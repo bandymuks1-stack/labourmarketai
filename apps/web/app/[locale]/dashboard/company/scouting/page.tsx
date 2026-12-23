@@ -1,3 +1,4 @@
+import { statedPayText } from "@/lib/worker/stated-pay";
 import { Suspense, type ReactNode } from "react";
 import { countryDisplayName } from "@/lib/location/country-model";
 import { setRequestLocale, getTranslations } from "next-intl/server";
@@ -744,6 +745,7 @@ async function ScoutingNeed({
   readonly supply: ReactNode;
 }) {
   const t = await getTranslations("scouting");
+  const tCard = await getTranslations("auth.dashboard.workCard");
   // Contract-v2 criterion vocabulary is localized ONCE, in the shared
   // opportunities.discovery namespace (same tier explanation both sides see).
   const tCrit = await getTranslations("opportunities.discovery.criterion");
@@ -1343,7 +1345,7 @@ async function ScoutingNeed({
                           </StatusChip>
                         ) : null}
                         {p.rate.minEur != null ? (
-                          <StatusChip variant="neutral">{t("rateFrom", { min: p.rate.minEur })}</StatusChip>
+                          <StatusChip variant="neutral">{statedPayText({ unit: p.rate.unit, min: p.rate.minEur, max: null, basis: p.rate.basis }, locale, tCard)}</StatusChip>
                         ) : null}
                         {p.experienceYears != null && p.experienceYears > 0 ? (
                           <StatusChip variant="neutral" testid={`scout-experience-${h.workerId}`}>
@@ -2341,7 +2343,7 @@ async function ScoutingNeed({
                       {t("fields.rate")}
                     </dt>
                     <dd className="truncate text-xs text-text-primary">
-                      {p.rate.minEur != null ? t("rateFrom", { min: p.rate.minEur }) : t("noRate")}
+                      {p.rate.minEur != null ? statedPayText({ unit: p.rate.unit, min: p.rate.minEur, max: null, basis: p.rate.basis }, locale, tCard) : t("noRate")}
                     </dd>
                   </div>
                   {p.experienceYears != null && p.experienceYears > 0 ? (

@@ -156,11 +156,11 @@ export function TodayScreen({ locale }: { locale: ActiveLocale }) {
  *  (`home-cls-stability.test.ts` pins both, and that no player-card read is
  *  awaited here). The slow readers stream inside the frame it draws. */
 async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
-  const [t, tNav, tCard, tPay, tAvatar, displayName, workerRow] = await Promise.all([
+  const [t, tNav, tCard, tDemand, tAvatar, displayName, workerRow] = await Promise.all([
     getTranslations("todayScreen.home"),
     getTranslations("common.nav"),
     getTranslations("auth.dashboard.workCard"),
-    getTranslations("cvImport"),
+    getTranslations("structuredDemand"),
     getTranslations("profileAvatar"),
     loadTodayDisplayName(),
     getWorkerCoreRow(),
@@ -198,9 +198,9 @@ async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
               </Suspense>
             </>
           }
-          facts={statedWorkFactLines(deriveStatedWorkFacts(workerRow, utcTodayKey()), locale, tCard, tPay("perMonth"))}
+          facts={statedWorkFactLines(deriveStatedWorkFacts(workerRow, utcTodayKey()), locale, tCard)}
           values={workCardValuesFromRow(workerRow)}
-          labels={workCardFieldLabels(tCard, tAvatar("remove"), locale)}
+          labels={workCardFieldLabels(tCard, tDemand, tAvatar("remove"), locale)}
         />
       </header>
 

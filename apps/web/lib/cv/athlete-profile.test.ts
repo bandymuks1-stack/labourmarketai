@@ -61,8 +61,7 @@ const blank = (patch: Partial<AthleteCvInput> = {}): AthleteCvInput => ({
   organizationHistory: [],
   professionalExperience: null,
   privateDetails: {
-    salaryMinEur: null,
-    salaryMaxEur: null,
+    pay: null,
     availabilityStatus: null,
     availableFrom: null,
     willingToRelocate: null,

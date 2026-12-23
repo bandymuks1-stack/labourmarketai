@@ -61,7 +61,7 @@ export const INTENT_HINTS: Readonly<Record<RoutedIntent, string>> = {
   "offer-value": "offer a service or value on the marketplace",
   "profession-statement": "the person states their profession or a past job ('esu buhalteris', 'dirbau projektų vadovu 5 metus')",
   availability: "the person states from when they can work ('galiu dirbti nuo spalio 1 d.', 'available from October')",
-  "pay-statement": "the person states their monthly pay / salary expectation ('mano atlyginimo lūkestis nuo 2500 iki 3500 eurų', 'at least 3000 EUR')",
+  "pay-statement": "the person states their pay expectation per hour, day or month ('mano atlyginimo lūkestis nuo 2500 iki 3500 eurų', 'at least 3000 EUR')",
   "language-statement": "the person states which languages they speak ('kalbu angliškai ir rusiškai', 'I speak English B2')",
   "skill-statement": "the person states a skill they learned or have ('išmokau skaityti techninius brėžinius')",
   "saved-opportunities": "the jobs / opportunities the person saved (bookmarked) on the opportunities page",

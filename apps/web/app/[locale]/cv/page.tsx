@@ -1,3 +1,4 @@
+import { statedPayText } from "@/lib/worker/stated-pay";
 import { cvProjectRecords } from "@/lib/cv-export/project-records";
 import type { Metadata } from "next";
 import { OrganizationsLeadership } from "@/components/app/organization/organizations-leadership";
@@ -150,6 +151,7 @@ export default async function VerifiedCvPage({
   setRequestLocale(locale);
   const t = await getTranslations("cvExport");
   const tProf = await getTranslations("professions");
+  const tCard = await getTranslations("auth.dashboard.workCard");
   const tSkill = await getTranslations("skillNames");
   const tUnits = await getTranslations("productivityUnits");
   const tMilestones = await getTranslations("cvSections.workMilestones");
@@ -385,8 +387,7 @@ export default async function VerifiedCvPage({
     achievementsCount: cv.achievements.length,
     projectsCount: Math.max(cv.projects.length, cv.professionalExperience?.projects.length ?? 0),
     hasSalary:
-      cv.privateDetails.salaryMinEur !== null ||
-      cv.privateDetails.salaryMaxEur !== null,
+      cv.privateDetails.pay !== null,
     hasAvailability:
       cv.privateDetails.availabilityStatus !== null ||
       cv.privateDetails.availableFrom !== null ||
@@ -458,8 +459,7 @@ export default async function VerifiedCvPage({
   const priv = cv.privateDetails;
   const cardChecks = deriveWorkCardChecks(
     {
-      salaryMin: priv.salaryMinEur,
-      salaryMax: priv.salaryMaxEur,
+      pay: priv.pay,
       availabilityStatus: priv.availabilityStatus,
       availableFrom: priv.availableFrom,
     },
@@ -475,18 +475,8 @@ export default async function VerifiedCvPage({
 
   // Pre-localised private-detail rows (only real saved facts become rows).
   const privateRows: { label: string; value: string }[] = [];
-  if (priv.salaryMinEur !== null || priv.salaryMaxEur !== null) {
-    // A one-sided expectation must keep its direction — a bare "1800" says
-    // nothing about whether it is a floor or a ceiling.
-    privateRows.push({
-      label: t("privateDetails.salary"),
-      value:
-        priv.salaryMinEur !== null && priv.salaryMaxEur !== null
-          ? `${priv.salaryMinEur}–${priv.salaryMaxEur}`
-          : priv.salaryMinEur !== null
-            ? t("privateDetails.salaryFrom", { amount: priv.salaryMinEur })
-            : t("privateDetails.salaryTo", { amount: priv.salaryMaxEur ?? 0 }),
-    });
+  if (priv.pay) {
+    privateRows.push({ label: t("privateDetails.salary"), value: statedPayText(priv.pay, locale, tCard) });
   }
   if (priv.availabilityStatus) {
     const known = ["available", "busy", "unavailable"].includes(

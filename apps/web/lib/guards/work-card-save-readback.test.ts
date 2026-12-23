@@ -21,7 +21,7 @@ describe("the work card shows what persisted, not what was typed", () => {
     const fn = ACTION.slice(ACTION.indexOf("export async function saveWorkerCardAction"));
     expect(fn.indexOf("saveWorkerCardCore(")).toBeLessThan(fn.indexOf("readBackCard(supabase, user.id)"));
     expect(fn).toMatch(/if \(!result\.ok\) return result;/);
-    expect(ACTION).toMatch(/salary_min_eur, salary_max_eur/);
+    expect(ACTION).toMatch(/preferred_countries, \$\{STATED_PAY_COLUMNS\}`/);
     expect(ACTION).toMatch(/\.eq\("profile_id", userId\)/);
   });
 
