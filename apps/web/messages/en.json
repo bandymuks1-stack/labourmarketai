@@ -13986,6 +13986,7 @@
       "empty": "The observations store is enabled but contains no rows yet.",
       "readError": "The observations store could not be read. Check the server logs.",
       "unknownValue": "unknown",
+      "superseded": "Superseded {at}",
       "field": {
         "id": "Observation ID",
         "hash": "Content hash",
@@ -14203,7 +14204,7 @@
       },
       "sectionTitle": "European labour-market context",
       "sectionIntro": "Official Eurostat aggregates for the EU and selected European markets.",
-      "asOf": "Eurostat publication of {date} — these figures do not refresh here on their own.",
+      "asOf": "Eurostat publication of {date}",
       "dataBasis": "Official Eurostat aggregate (source: Eurostat)",
       "whyVisible": "Shown as official European labour-market context.",
       "headline": {
@@ -17495,9 +17496,18 @@
       "not_found": "Timesheet not found.",
       "limit_reached": "Too many open timesheets — submit or remove existing ones first.",
       "error": "Something went wrong. Nothing was saved.",
-      "schedule_saved": "Timesheet schedule saved."
+      "schedule_saved": "Timesheet schedule saved.",
+      "unconfirmed": "It is not known whether the schedule was saved. Check it in your timesheets."
     },
     "taskAmbiguous": "{count} tasks linked — hours not attributed to one",
+    "rules": {
+      "title": "Automations",
+      "lastRun": "Last run: {date} ({zone})",
+      "disabled": "Turned off",
+      "savedSearch": "Saved search",
+      "accessEnded": "You no longer have access to this organization.",
+      "turnOff": "Turn off"
+    },
     "schedule": {
       "title": "Automatic timesheets",
       "consent": "Submit my recorded work for the preceding day, seven days or calendar month to the selected approval flow. No work is approved automatically.",

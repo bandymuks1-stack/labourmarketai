@@ -112,6 +112,7 @@ export const INTENT_HINTS: Readonly<Record<RoutedIntent, string>> = {
   "admin-approvals": "the approvals area (what awaits approval)",
   "admin-requests": "admin requests area",
   timesheets: "timesheets and planning area",
+  "hours-report-schedule": "send the person's own hours report automatically every day, week or month",
   "hours-import": "import hours from a file",
   "work-hours": "work hours and allocations",
   absences: "absences, leave or holidays",

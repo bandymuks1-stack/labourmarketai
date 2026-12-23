@@ -41,6 +41,7 @@ import { UNICODE_WORD_BOUNDARY } from "@/lib/structuring/unicode-word-boundary";
 import { looksSwedish } from "@/lib/structuring/looks-swedish";
 import { SV_WORD_NUMBER_SOURCE, WORD_NUMBER_SOURCE } from "@/lib/structuring/word-numbers";
 import { CAPABILITY_DOOR_PATTERNS, CAPABILITY_DOOR_WEIGHT } from "./capability-doors";
+import { isHoursReportScheduleRequest } from "./hours-report-statement";
 import { HELP_TOPICS } from "./product-help-topics";
 import { mapPlaceAndMonthSaid } from "./map-request";
 
@@ -132,6 +133,7 @@ export type ConversationIntent =
   // ── §9 chat-first coverage: whole domains that EXIST in the product but
   //    could only be reached by knowing their URL. Route-class, one `link:`
   //    chip each, never a second view inside the chat. ─────────────────────
+  | "hours-report-schedule" // "kiekvieną penktadienį siųsk mano valandų ataskaitą" — own recurring report
   | "hours-import" // "įkelk tabelį" — the historical timesheet import surface
   | "work-hours" // "atidaryk darbo valandas" — the daily hours screen
   | "absences" // "kiek atostogų dienų man liko?" — leave & absence
@@ -4613,6 +4615,13 @@ export function classifyIntent(text: string): IntentMatch {
   // them. `fold` also lowercases.
   const q = fold(text ?? "");
   if (!q.trim()) return { intent: "unknown", score: 0, matched: [] };
+
+  // THE PERSON'S OWN RECURRING REPORT (vision §12: automations by
+  // conversation). Read from the message AS A WHOLE, never from a word in it,
+  // so it needs no weight and every other message is untouched.
+  if (isHoursReportScheduleRequest(text)) {
+    return { intent: "hours-report-schedule", score: 14, matched: ["hours-report-schedule"] };
+  }
 
   // Asked ONCE, then answered in O(1) for every `noSeek` pattern below.
   // Swedish vocabulary applies to Swedish sentences only — see `sv()`. Read

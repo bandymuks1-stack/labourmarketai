@@ -12,6 +12,11 @@ const reads = vi.hoisted(() => ({
 const state = vi.hoisted(() => ({
   activeWorkspaceId: "org-b",
   schedulesAvailable: true,
+  orgOptionsComplete: true,
+  scheduleOrganization: "org-b",
+  scheduleEnabled: true,
+  lastRun: null as string | null,
+  searches: [] as unknown[],
   options: [
     { organizationId: "org-a", name: "Organization A", canGovern: false },
     { organizationId: "org-b", name: "Organization B", canGovern: false },
@@ -39,7 +44,7 @@ vi.mock("@/lib/timesheets/timesheets", () => ({
     return {
     status: "ok", mine: [], org: [], workerNames: new Map(), workflows: new Map(),
     templates: new Map(state.options.map(o => [o.organizationId, { published: true }])),
-    orgOptions: state.options, error: null,
+    orgOptions: state.options, orgOptionsComplete: state.orgOptionsComplete, error: null,
     };
   },
 }));
@@ -54,10 +59,14 @@ vi.mock("@/lib/timesheets/timesheet-schedules", () => ({
   getTimesheetSchedules: (...args: unknown[]) => {
     reads.schedules(...args);
     return { available: state.schedulesAvailable,
-    schedules: [{ id:'schedule-b',organization_id:'org-b',definition_id:'template-b',frequency:'weekly',local_time:'09:15:00',time_zone:'Europe/Vilnius',weekday:2,enabled:true,next_run_at:'2026-12-01T07:15:00Z',last_outcome:null,last_run_at:null }],
+    schedules: [{ id:'schedule-b',organization_id:state.scheduleOrganization,definition_id:'template-b',frequency:'weekly',local_time:'09:15:00',time_zone:'Europe/Vilnius',weekday:2,enabled:state.scheduleEnabled,next_run_at:'2026-12-01T07:15:00Z',last_outcome:state.lastRun?'submitted':null,last_run_at:state.lastRun }],
     templates: [{ id:'template-a',organization_id:'org-a',name:'Approvers A' },{ id:'template-b',organization_id:'org-b',name:'Approvers B' }],
     };
   },
+}));
+
+vi.mock("@/lib/opportunities/saved-searches", () => ({
+  getMySavedSearches: async () => ({ available: true, searches: state.searches }),
 }));
 
 vi.mock("@/lib/planning/planning", () => ({ getPlanning: reads.calendar }));
@@ -83,6 +92,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.activeWorkspaceId = "org-b";
   state.schedulesAvailable = true;
+  state.orgOptionsComplete = true;
+  state.scheduleOrganization = "org-b";
+  state.scheduleEnabled = true;
+  state.lastRun = null;
+  state.searches = [];
   reads.calendar.mockResolvedValue({
     status: "ok", items: [], journalConfirmedIds: null,
     sources: Object.fromEntries(PLANNING_SOURCE_TYPES.map((id) => [id, { status: "ok", count: 0 }])),
@@ -128,6 +142,63 @@ describe("timesheet schedule settings",()=>{
     expect(html).toContain('data-testid="timesheet-create-form"');
   });
 });
+
+describe("the person's own rules in one list", () => {
+  it("shows a report schedule's organization, state, next run, last run and last result", async () => {
+    state.lastRun = "2026-11-24T07:15:00Z";
+    const html = await rules();
+    expect(html).toContain("timesheets.schedule.title · Organization B");
+    expect(html).toContain("timesheets.schedule.weekly · Tuesday · 09:15");
+    for (const key of ["schedule.enabled", "schedule.next", "rules.lastRun", "schedule.outcome.submitted"]) {
+      expect(html).toContain("timesheets." + key);
+    }
+  });
+  it("claims no last run or result before the first run", async () => {
+    const html = await rules();
+    expect(html).toContain("schedule.next");
+    expect(html).not.toContain("rules.lastRun");
+    expect(html).not.toContain("schedule.outcome");
+  });
+  it("a schedule for an organization the person left: says so and can be switched off", async () => {
+    state.scheduleOrganization = "org-left";
+    const html = await rules();
+    expect(html).toContain("timesheets.rules.accessEnded");
+    expect(html).not.toContain("unnamedOrganization");
+    // Nothing will be submitted for it, so no next submission is promised.
+    expect(html).not.toContain("schedule.next");
+    const off = html.match(/<form[\s\S]*?<\/form>/)?.[0] ?? "";
+    expect(off).toContain('name="organizationId" value="org-left"');
+    expect(off).not.toContain('name="enabled"');
+    expect(off).toContain("timesheets.rules.turnOff");
+
+    state.scheduleEnabled = false;
+    expect(await rules()).not.toContain("rules.turnOff");
+  });
+  it("does not say that access has ended when the memberships were not read", async () => {
+    state.scheduleOrganization = "org-c";
+    state.orgOptionsComplete = false;
+    const html = await rules();
+    expect(html).not.toContain("accessEnded");
+    expect(html).not.toContain("unnamedOrganization");
+    expect(html).toContain("rules.turnOff");
+  });
+  it("a schedule for an active organization is changed in the form, not in the list", async () => {
+    expect(await rules()).not.toContain("rules.turnOff");
+  });
+  it("lists a saved search with only what is stored: its link and whether it notifies", async () => {
+    state.searches = [{ id: "s1", label: "Welding", criteria: { country: "NL" }, notify: false, lastSeenAt: null }];
+    const html = await rules();
+    const search = html.match(/<li[^>]*data-testid="automation-search"[\s\S]*?<\/li>/)?.[0] ?? "";
+    expect(search).toContain('href="/dashboard/opportunities?country=NL"');
+    expect(search).toContain("timesheets.rules.disabled");
+    expect(search).not.toMatch(/schedule\.next|lastRun|outcome/);
+  });
+});
+
+async function rules() {
+  const html = renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
+  return html.match(/data-testid="automations"[\s\S]*?<\/ul>/)?.[0] ?? "";
+}
 
 async function renderPlanning(query: Record<string, string>) {
   const stream = await renderToReadableStream(createElement(PlanningPage, {

@@ -217,6 +217,9 @@ import { WorkerInvitationAction } from "@/components/app/conversation/worker-inv
 import { LeaveRequestAction } from "@/components/app/conversation/leave-request-action";
 import { isExistingLeaveChange, readLeaveStatement, readOwnLeaveRequest } from "@/lib/conversation/leave-statement";
 import { loadLeaveChatContextAction } from "@/lib/conversation/leave-request-chat";
+import { HoursReportScheduleAction } from "@/components/app/conversation/hours-report-schedule-action";
+import { readHoursReportSchedule } from "@/lib/conversation/hours-report-statement";
+import { loadHoursReportChatAction } from "@/lib/conversation/hours-report-chat";
 import { confirmCapabilityDoorAction, prepareCapabilityDoorAction } from "@/lib/conversation/capability-door-actions";
 import {
   readCapabilityDoor,
@@ -3704,6 +3707,36 @@ export function ConversationChat({
       return true;
     },
     [assistant, pushEmbed, tLeave, labels.adminRouteHint, labels.adminRequestsChip, labels.absencesChip],
+  );
+
+  /**
+   * "EVERY FRIDAY SEND MY HOURS REPORT" — the person's own report schedule.
+   * The sentence fills the card; the card's button saves it through the
+   * timesheets form's own write. Without a published approval template there
+   * is nobody to send to, and the answer says so. Switching it off is the
+   * timesheets page's own control.
+   */
+  const startHoursReportSchedule = useCallback(
+    (sentence: string) => {
+      const chip = [{ id: "link:/dashboard/planning?section=timesheets", label: labels.timesheetsChip }];
+      const draft = readHoursReportSchedule(sentence);
+      if (draft.stop) {
+        assistant(labels.adminRouteHint, chip);
+        return;
+      }
+      setTyping(true);
+      loadHoursReportChatAction()
+        .then((ctx) => {
+          setTyping(false);
+          assistant(ctx.text, chip);
+          if (ctx.kind === "ok") pushEmbed(<HoursReportScheduleAction draft={draft} context={ctx} />);
+        })
+        .catch(() => {
+          setTyping(false);
+          assistant(labels.adminRouteHint, chip);
+        });
+    },
+    [assistant, pushEmbed, labels.adminRouteHint, labels.timesheetsChip],
   );
 
   /**
@@ -8512,6 +8545,7 @@ export function ConversationChat({
               label: labels.timesheetsChip,
             },
           ]),
+        hoursReportSchedule: () => startHoursReportSchedule(text),
         // ── §9 chat-first coverage ────────────────────────────────────────
         // Six domains the product already ships, each of which could only be
         // reached by KNOWING ITS URL until now. Every one answers the same
@@ -8972,7 +9006,7 @@ export function ConversationChat({
           askToClarify(t("answerFailed"));
         });
     },
-    [startLeaveRequest, startCapabilityDoor, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
+    [startLeaveRequest, startHoursReportSchedule, startCapabilityDoor, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
   );
 
   /**
