@@ -184,7 +184,7 @@ export default async function AdminBillingPage({
                   ) : null}
                 </span>
                 <span className="font-mono text-meta uppercase tracking-label text-text-secondary">
-                  {s.status}{s.cancelAtPeriodEnd ? " · cancel@end" : ""}{s.currentPeriodEnd ? ` · ${s.currentPeriodEnd.slice(0, 10)}` : ""}
+                  {s.status}{s.cancelAtPeriodEnd ? " · cancel@end" : ""}{s.currentPeriodEnd && s.status !== "cancelled" ? ` · ${s.currentPeriodEnd.slice(0, 10)}` : ""}
                 </span>
               </li>
             ))}

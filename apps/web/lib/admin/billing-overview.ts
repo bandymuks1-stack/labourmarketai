@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { isSuperadmin } from "@/lib/auth/superadmin";
 import { getBillingConfig } from "@/lib/billing/config";
+import { effectivePilotPassStatus, invoicePlanEnded } from "@/lib/billing/pilot-pass-core";
 import { PRE_PAYMENT_PLANS } from "@/lib/billing/plans";
 
 /**
@@ -99,15 +100,8 @@ export async function getAdminBillingOverview(): Promise<AdminBillingOverview> {
   base.subscriptions = ((subs.data ?? []) as any[]).map((r) => ({
     ownerId: r.owner_id,
     planKey: r.plan_key,
-    // A plan paid by invoice ends on its date and no event comes to change the
-    // stored status: read it as the entitlement lookup does.
-    status:
-      r.status === "active" &&
-      String(r.provider_subscription_id ?? "").startsWith("manual_") &&
-      typeof r.current_period_end === "string" &&
-      Date.parse(r.current_period_end) <= Date.now()
-        ? "expired"
-        : r.status,
+    // Read as the entitlement lookup reads it: these rows end on their date by themselves.
+    status: r.status === "active" && invoicePlanEnded(r, new Date()) ? "expired" : (effectivePilotPassStatus(r, new Date()) ?? r.status),
     testMode: r.test_mode,
     cancelAtPeriodEnd: r.cancel_at_period_end,
     lastPaymentStatus: r.last_payment_status ?? null,

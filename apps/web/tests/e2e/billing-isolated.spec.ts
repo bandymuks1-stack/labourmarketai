@@ -1,5 +1,5 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { chmodSync, mkdtempSync } from "node:fs";
+import { chmodSync, mkdtempSync, rmSync } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -243,9 +243,10 @@ test.describe("order and payment by invoice", () => {
       .toBe(200);
   }
 
+  let mailDir = "";
   /** The local mail catcher of signup-isolated.yml: implicit TLS on 465, any login, relays nothing. */
   async function startMailCatcher(): Promise<string> {
-    const dir = mkdtempSync(path.join(tmpdir(), "billing-mail-"));
+    const dir = (mailDir = mkdtempSync(path.join(tmpdir(), "billing-mail-")));
     chmodSync(dir, 0o755);
     execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", `${dir}/key.pem`, "-out", `${dir}/cert.pem`,
       "-days", "1", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1"], { stdio: "ignore" });
@@ -377,8 +378,15 @@ test.describe("order and payment by invoice", () => {
   test.afterAll(async () => {
     await visitor?.context().close();
     await operator?.context().close();
-    for (const child of apps) if (child.pid) process.kill(-child.pid);
+    for (const child of apps) {
+      try {
+        if (child.pid) process.kill(-child.pid);
+      } catch {
+        // The app has already ended.
+      }
+    }
     execFileSync("docker", ["rm", "-f", CATCHER], { stdio: "ignore" });
+    if (mailDir) rmSync(mailDir, { recursive: true, force: true });
   });
 
   test("I-1. a visitor orders START by invoice on /pricing; the request is stored and the team is told", async () => {
