@@ -1029,6 +1029,23 @@
         "from": "Nuo",
         "to": "Iki",
         "failed": "Nepavyko nuskaityti valandų. Bandykite dar kartą.",
+        "act": {
+          "download": "Atsisiųsti darbų priėmimo aktą",
+          "empty": "Jūsų organizacija šiuo laikotarpiu neturi patvirtintų valandų, kurias būtų galima įtraukti į aktą.",
+          "title": "Darbų priėmimo aktas",
+          "contractor": "Vykdytojas",
+          "customer": "Užsakovas",
+          "period": "Laikotarpis",
+          "people": "Darbuotojų skaičius",
+          "total": "Iš viso",
+          "leftOut": "Į šį aktą neįtraukta",
+          "unconfirmed": "Nepatvirtintos valandos",
+          "otherConfirmed": "Kitos patvirtintos projekto valandos",
+          "withoutDuration": "Įrašai be trukmės",
+          "name": "Vardas, pavardė, pareigos",
+          "signature": "Parašas",
+          "signedOn": "Data"
+        },
         "file": {
           "columns": {
             "worker": "Darbuotojas",

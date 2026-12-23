@@ -1029,6 +1029,23 @@
         "from": "Van",
         "to": "Tot en met",
         "failed": "De uren konden niet worden gelezen. Probeer het opnieuw.",
+        "act": {
+          "download": "Acceptatieformulier downloaden",
+          "empty": "Uw organisatie heeft in deze periode geen bevestigde uren die in het formulier kunnen worden opgenomen.",
+          "title": "Acceptatieformulier uitgevoerd werk",
+          "contractor": "Opdrachtnemer",
+          "customer": "Opdrachtgever",
+          "period": "Periode",
+          "people": "Aantal medewerkers",
+          "total": "Totaal",
+          "leftOut": "Niet opgenomen in dit formulier",
+          "unconfirmed": "Niet-bevestigde uren",
+          "otherConfirmed": "Andere bevestigde uren van het project",
+          "withoutDuration": "Vermeldingen zonder duur",
+          "name": "Naam en functie",
+          "signature": "Handtekening",
+          "signedOn": "Datum"
+        },
         "file": {
           "columns": {
             "worker": "Medewerker",

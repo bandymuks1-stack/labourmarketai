@@ -1029,6 +1029,23 @@
         "from": "Fra",
         "to": "Til",
         "failed": "Timerne kunne ikke læses. Prøv igen.",
+        "act": {
+          "download": "Hent godkendelsesprotokol",
+          "empty": "Din organisation har ingen bekræftede timer i perioden, som kan medtages i protokollen.",
+          "title": "Godkendelsesprotokol for udført arbejde",
+          "contractor": "Udførende",
+          "customer": "Kunde",
+          "period": "Periode",
+          "people": "Antal arbejdstagere",
+          "total": "I alt",
+          "leftOut": "Ikke medtaget i denne protokol",
+          "unconfirmed": "Ikke bekræftede timer",
+          "otherConfirmed": "Andre bekræftede timer på projektet",
+          "withoutDuration": "Poster uden varighed",
+          "name": "Navn og stilling",
+          "signature": "Underskrift",
+          "signedOn": "Dato"
+        },
         "file": {
           "columns": {
             "worker": "Arbejdstager",

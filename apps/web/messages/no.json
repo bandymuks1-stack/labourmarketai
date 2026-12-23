@@ -9107,6 +9107,23 @@
         "from": "Fra",
         "to": "Til",
         "failed": "Timene kunne ikke leses. Prøv igjen.",
+        "act": {
+          "download": "Last ned godkjenningsprotokoll",
+          "empty": "Organisasjonen din har ingen bekreftede timer i perioden som kan tas med i protokollen.",
+          "title": "Godkjenningsprotokoll for utført arbeid",
+          "contractor": "Utførende",
+          "customer": "Kunde",
+          "period": "Periode",
+          "people": "Antall arbeidstakere",
+          "total": "Totalt",
+          "leftOut": "Ikke tatt med i denne protokollen",
+          "unconfirmed": "Ikke bekreftede timer",
+          "otherConfirmed": "Andre bekreftede timer på prosjektet",
+          "withoutDuration": "Oppføringer uten varighet",
+          "name": "Navn og stilling",
+          "signature": "Underskrift",
+          "signedOn": "Dato"
+        },
         "file": {
           "columns": {
             "worker": "Arbeidstaker",

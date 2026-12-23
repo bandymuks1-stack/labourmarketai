@@ -1029,6 +1029,23 @@
         "from": "Från",
         "to": "Till",
         "failed": "Timmarna kunde inte läsas in. Försök igen.",
+        "act": {
+          "download": "Ladda ner godkännandeprotokoll",
+          "empty": "Din organisation har inga bekräftade timmar under perioden som kan tas med i protokollet.",
+          "title": "Godkännandeprotokoll för utfört arbete",
+          "contractor": "Utförare",
+          "customer": "Beställare",
+          "period": "Tidsperiod",
+          "people": "Antal arbetstagare",
+          "total": "Totalt",
+          "leftOut": "Ingår inte i detta protokoll",
+          "unconfirmed": "Ej bekräftade timmar",
+          "otherConfirmed": "Andra bekräftade timmar i projektet",
+          "withoutDuration": "Poster utan tidsangivelse",
+          "name": "Namn och befattning",
+          "signature": "Underskrift",
+          "signedOn": "Datum"
+        },
         "file": {
           "columns": {
             "worker": "Arbetstagare",
