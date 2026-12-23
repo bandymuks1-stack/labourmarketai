@@ -14,7 +14,9 @@ import { activeLocales } from "@/lib/i18n/config";
  */
 const runtime = vi.hoisted(() => {
   type Cell = { value?: unknown; deps?: readonly unknown[]; cleanup?: unknown };
-  let cells: Cell[] = [];
+  // Several panels can be open at once: each has its own cells.
+  let panels: Cell[][] = [[]];
+  let cells = panels[0];
   let cursor = 0;
   let dirty = false;
   let effects: (() => void)[] = [];
@@ -64,9 +66,13 @@ const runtime = vi.hoisted(() => {
       }
       throw new Error("the panel never settles");
     },
+    show(panel: number) {
+      cells = panels[panel] ??= [];
+    },
     unmount() {
-      for (const c of cells) if (typeof c.cleanup === "function") c.cleanup();
-      cells = [];
+      for (const c of panels.flat()) if (typeof c.cleanup === "function") c.cleanup();
+      panels = [[]];
+      cells = panels[0];
     },
   };
 });
@@ -253,6 +259,53 @@ describe("withdrawing the consent ends browser dictation", () => {
     expect(recogniser().told).toEqual(["start", "abort"]);
     expect(transcript()).toBe("I painted walls for six hours");
     expect(get("voice-continue").disabled).toBe(true);
+  });
+});
+
+describe("one consent covers every panel open on the page", () => {
+  const [A, B] = [0, 1];
+  /** Card A is asking for the microphone, then card B is opened next to it. */
+  function openSecondCard() {
+    screen();
+    ask();
+    runtime.show(B);
+    expect(get("voice-disclosure-ack").checked).toBe(true);
+  }
+
+  it("withdrawing it in one ends the listening in the other", () => {
+    openSecondCard();
+    recogniser().onstart?.();
+    recogniser().hears("I painted walls");
+    consent(false);
+    expect(recogniser().told).toEqual(["start", "abort"]);
+    runtime.show(A);
+    expect(get("voice-disclosure-ack").checked).toBe(false);
+    expect(state()).toBe("ready");
+    expect(get("voice-start").disabled).toBe(true);
+  });
+
+  it("and the other keeps its reviewed text, but cannot go on without the consent", () => {
+    openSecondCard();
+    runtime.show(A);
+    dictate("I painted walls for six hours");
+    screen();
+    runtime.show(B);
+    consent(false);
+    runtime.show(A);
+    expect(state()).toBe("review");
+    expect(transcript()).toBe("I painted walls for six hours");
+    expect(get("voice-continue").disabled).toBe(true);
+    expect(Recogniser.all).toHaveLength(1);
+  });
+
+  it("giving it again in one opens the other, and nothing starts by itself", () => {
+    openSecondCard();
+    consent(false);
+    consent(true);
+    runtime.show(A);
+    expect(get("voice-disclosure-ack").checked).toBe(true);
+    expect(get("voice-start").disabled).toBe(false);
+    expect(Recogniser.all).toHaveLength(1);
   });
 });
 

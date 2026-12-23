@@ -89,8 +89,8 @@ and the chat microphone use it **only while no speech server is configured**
 (owner order 2026-12-23) - a configured server always wins. In Chrome/Safari the
 audio goes to the browser vendor. Option A is implemented for all three: one
 disclosure the person must accept before the first start (remembered per browser
-and per disclosure version, and withdrawable in the panel at any moment, which
-ends the listening at once), a named failure state, and no claim that "no external service" is involved.
+and per disclosure version, and withdrawable in any open panel at any moment,
+which ends the listening at once in every open one), a named failure state, and no claim that "no external service" is involved.
 
 In the panel the recognised text lands in the same review box; nothing is handed
 over before the person presses the button. A browser may end the dictation by

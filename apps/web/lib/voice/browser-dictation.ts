@@ -102,8 +102,16 @@ function writeDictationConsent(accepted: boolean): void {
     if (accepted) window.localStorage.setItem(SPEECH_CONSENT_KEY, "accepted");
     else window.localStorage.removeItem(SPEECH_CONSENT_KEY);
   } catch {
-    /* the choice still applies while this surface is open */
+    /* the choice still applies on the surfaces that are open now */
   }
+}
+
+/** One consent for the whole page: every open surface hears each change. */
+const consentListeners = new Set<(accepted: boolean) => void>();
+
+function setDictationConsent(accepted: boolean): void {
+  writeDictationConsent(accepted);
+  consentListeners.forEach((hear) => hear(accepted));
 }
 
 /**
@@ -137,12 +145,14 @@ export interface DictationEnd {
 /**
  * One dictation surface. `onTranscript` receives the whole text so far each
  * time the browser recognises more; `onEnd` fires once when the session is
- * over, never after `abort` or unmount.
+ * over, never after `abort` or unmount. `onWithdrawn` fires when the consent
+ * was withdrawn, on any open surface, and that ended this session.
  */
 export function useBrowserDictation(handlers: {
   readonly onTranscript?: (text: string) => void;
   readonly onStart?: () => void;
   readonly onEnd?: (end: DictationEnd) => void;
+  readonly onWithdrawn?: () => void;
 }) {
   /** null until the browser has been asked (server render, first paint). */
   const [supported, setSupported] = useState<boolean | null>(null);
@@ -165,19 +175,20 @@ export function useBrowserDictation(handlers: {
   useEffect(() => {
     setSupported(isBrowserDictationSupported());
     setConsented(readDictationConsent());
-    // Unmount safety: never leave the microphone open.
-    return abort;
-  }, [abort]);
-
-  /** Withdrawing also ends a dictation that is asking or listening. */
-  const setConsent = useCallback(
-    (accepted: boolean) => {
-      writeDictationConsent(accepted);
+    // Withdrawing also ends a dictation that is asking or listening.
+    const hear = (accepted: boolean) => {
       setConsented(accepted);
-      if (!accepted) abort();
-    },
-    [abort],
-  );
+      if (accepted || !recognitionRef.current) return;
+      abort();
+      handlersRef.current.onWithdrawn?.();
+    };
+    consentListeners.add(hear);
+    // Unmount safety: never leave the microphone open.
+    return () => {
+      consentListeners.delete(hear);
+      abort();
+    };
+  }, [abort]);
 
   const stop = useCallback(() => recognitionRef.current?.stop(), []);
 
@@ -236,7 +247,7 @@ export function useBrowserDictation(handlers: {
   return {
     supported,
     consented,
-    setConsent,
+    setConsent: setDictationConsent,
     listening,
     failed,
     clearFailure,

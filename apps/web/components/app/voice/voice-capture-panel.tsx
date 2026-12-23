@@ -376,12 +376,10 @@ export function VoiceCapturePanel({
       else setFailure(why.failure);
       setPhase(kept ? "review" : "mic" in why ? "idle" : "failed");
     },
+    onWithdrawn: () => cancel(),
   });
   const browserMode = !serviceConfigured && dictationSupported === true;
   const ack = browserMode ? consented : serverAck;
-  const dictating =
-    browserMode &&
-    (phase === "requesting" || phase === "recording" || phase === "transcribing");
   const spokenLanguage = browserMode
     ? dictationLanguage(language, locale)
     : language;
@@ -510,12 +508,6 @@ export function VoiceCapturePanel({
     setNotice("cancelled");
     setPhase(hasTranscript ? "review" : "cancelled");
   }, [abortDictation, clearTimer, stopStream, hasTranscript]);
-
-  // Withdrawing the consent ends the listening at once (the hook aborts it).
-  const changeConsent = (accepted: boolean) => {
-    setConsent(accepted);
-    if (!accepted && dictating) cancel();
-  };
 
   const discard = useCallback(() => {
     pendingRef.current = null;
@@ -708,7 +700,7 @@ export function VoiceCapturePanel({
             checked={ack}
             onChange={(e) =>
               browserMode
-                ? changeConsent(e.target.checked)
+                ? setConsent(e.target.checked)
                 : setServerAck(e.target.checked)
             }
             // Our own recorder is stopped with its own buttons; the consent to
