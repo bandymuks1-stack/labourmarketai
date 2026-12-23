@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { toActiveLocale } from "@/lib/i18n/config";
 import { getOrCreateDirectConversation } from "@/lib/communication/direct-conversation";
-import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { getActiveOrganizationContext, governedActiveOrganizationId } from "@/lib/company/active-organization";
 import {
   canOpenPurchaseConversation,
   isPurchaseStatus,
@@ -19,25 +19,19 @@ function asAny(supabase: SupabaseClient): any {
 }
 
 /**
- * Open (or reopen) the buyer ↔ seller conversation of a goods PURCHASE
- * (registry 6.13) — the message thread of the purchase, through the ONE
- * conversation system (no second messaging path).
+ * Open (or reopen) the buyer and seller conversation of a goods PURCHASE
+ * (registry 6.13), through the ONE conversation system.
  *
- * §8.1 discipline, mirroring openServiceRequestConversationAction: the
- * granting fact is verified SERVER-SIDE here — the purchase row is read under
- * the caller's own RLS (only the two parties and the managers of either
- * side's organization can read it), the caller's side is resolved from that
- * row, and the status must still be live or done (requested / accepted /
- * fulfilled). Only then is the explicit `allowed_listing_purchase` grant
- * passed. The counterpart is the OTHER side's person (seller_id or buyer_id);
- * no profile id ever reaches the client.
+ * §8.1, as openServiceRequestConversationAction: the granting fact is verified
+ * SERVER-SIDE here. The purchase is read under the caller's own RLS, the side
+ * is resolved from it, and the status must be live or done. Only then is
+ * `allowed_listing_purchase` passed. The counterpart is the other side's
+ * person; no profile id ever reaches the client.
  *
  * No source stamp: the closed conversation-source set mirrors a DB CHECK and
- * has no purchase member; widening it is owner-gated SQL (residue, named in
- * docs/plans/not-implemented-architecture-2026-10-23.md).
+ * has no purchase member.
  *
- * Failure never bounces silently: it lands on the messages list with the
- * existing honest `?notice=cannot_open` restricted state.
+ * A failure lands on the messages list with `?notice=cannot_open`.
  */
 export async function openListingPurchaseConversationAction(
   formData: FormData,
@@ -74,23 +68,14 @@ export async function openListingPurchaseConversationAction(
     redirect(cannotOpen);
   }
 
-  const needsOrgs = purchase!.buyer_id !== user!.id && purchase!.seller_id !== user!.id;
-  const governed = needsOrgs
-    ? new Set(
-        (await getWorkspaceContext()).workspaces
-          .filter((w) => w.kind === "organization" && (w.relationship === "owner" || w.relationship === "manager"))
-          .map((w) => w.id),
-      )
-    : new Set<string>();
-  const who = sideOf(purchase!, user!.id, governed);
-  if (!who) redirect(cannotOpen);
-  const counterpart = who!.side === "buyer" ? purchase!.seller_id : purchase!.buyer_id;
+  const orgId = governedActiveOrganizationId(await getActiveOrganizationContext());
+  const counterpart = sideOf(purchase!, user!.id, orgId)?.counterpartId;
   if (!counterpart || counterpart === user!.id) redirect(cannotOpen);
 
   const subject = purchase!.listing_title?.slice(0, 120) ?? null;
   // Passed only AFTER the gate above held.
   const result = await getOrCreateDirectConversation(
-    counterpart,
+    counterpart!,
     locale,
     subject,
     "allowed_listing_purchase",

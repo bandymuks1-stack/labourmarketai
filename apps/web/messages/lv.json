@@ -9180,5 +9180,84 @@
     "formAmountLabel": "Cena",
     "formExpiryHint": "Pēc šī datuma sludinājums citiem vairs nav redzams.",
     "priceHint": "Maksājumi šeit netiek pieņemti."
+  },
+  "listingPurchases": {
+    "sectionTitle": "Pirkumi",
+    "paymentHonest": "Par samaksu pircējs un pārdevējs vienojas tieši. LabourMarket.ai nepieņem un neglabā maksājumus.",
+    "unavailable": "Pirkumus pašlaik neizdevās nolasīt. Mēģiniet pēc brīža vēlreiz.",
+    "empty": "Pirkumu vēl nav.",
+    "buyingTitle": "Ko es vēlos nopirkt",
+    "sellingTitle": "Pirkuma pieprasījumi maniem sludinājumiem",
+    "requestButton": "Vēlos pirkt",
+    "quantityLabel": "Daudzums",
+    "methodLabel": "Nodošana",
+    "methodChoose": "Izvēlieties saņemšanu uz vietas vai piegādi",
+    "methods": {
+      "pickup": "Saņemšana uz vietas",
+      "delivery": "Piegāde"
+    },
+    "deliveryPlaceLabel": "Piegādes vieta",
+    "deliveryCountryLabel": "Valsts",
+    "requestedDateLabel": "Vajadzīgs līdz",
+    "noteLabel": "Ziņa pārdevējam (nav obligāti)",
+    "buyAsLabel": "Pērku",
+    "buyAsSelf": "Sev",
+    "submit": "Nosūtīt pirkuma pieprasījumu",
+    "sending": "Sūta…",
+    "cancelForm": "Aizvērt",
+    "sent": "Pirkuma pieprasījums nosūtīts.",
+    "errorGeneric": "Kaut kas nogāja greizi. Nekas netika mainīts. Mēģiniet vēlreiz.",
+    "errors": {
+      "quantity": "Ievadiet daudzumu, kas lielāks par nulli un nepārsniedz pārdevēja norādīto.",
+      "fulfilmentMethod": "Izvēlieties saņemšanu uz vietas vai piegādi.",
+      "deliveryLocationLabel": "Norādiet, kur piegādāt.",
+      "requestedDate": "Izvēlieties šodienu vai vēlāku datumu."
+    },
+    "refusals": {
+      "listing_not_active": "Šis sludinājums vairs nav aktīvs.",
+      "listing_not_purchasable": "Šis sludinājums nav preču pārdošana.",
+      "cannot_purchase_own_listing": "Savu vai savas organizācijas sludinājumu pirkt nevar.",
+      "not_authorized_for_organization": "Pirkt varat tikai organizācijai, kuru pārvaldāt.",
+      "already_requested": "Jums jau ir atvērts pieprasījums par šo sludinājumu."
+    },
+    "statuses": {
+      "requested": "Pieprasīts",
+      "accepted": "Pieņemts",
+      "fulfilled": "Nodots",
+      "declined": "Noraidīts",
+      "cancelled": "Atcelts"
+    },
+    "actions": {
+      "accept": "Pieņemt",
+      "decline": "Noraidīt",
+      "handed_over": "Atzīmēt kā nodotu",
+      "cancel": "Atcelt"
+    },
+    "confirm": {
+      "decline": "Noraidīt šo pieprasījumu? To nevarēs atsaukt.",
+      "handed_over": "Atzīmēt kā nodotu? To nevarēs atsaukt.",
+      "cancel": "Atcelt šo pirkumu? To nevarēs atsaukt."
+    },
+    "sellerNoteLabel": "Ziņa pircējam (nav obligāti)",
+    "carrierNoteLabel": "Piezīme par pārvadātāju vai nodošanu (nav obligāti)",
+    "transitionRefused": {
+      "not_found": "Šī pirkuma vairs nav.",
+      "invalid_transition": "Šis pirkums jau ir mainījies. Tagad redzat tā pašreizējo stāvokli.",
+      "already_handed_over": "Jūs atzīmējāt nodošanu, tāpēc atcelt vairs nevarat.",
+      "other_party_left": "Otras puses konta vairs nav."
+    },
+    "factPriceAsShown": "Cena pieprasījuma brīdī",
+    "factRequestedOn": "Pieprasīts",
+    "factBuyerNote": "Pircēja ziņa: {note}",
+    "factSellerNote": "Pārdevēja ziņa: {note}",
+    "factCarrierNote": "Piezīme par pārvadātāju: {note}",
+    "handedOverByMe": "Jūs atzīmējāt nodošanu. Gaidām otru pusi.",
+    "handedOverByBuyer": "Pircējs atzīmēja nodošanu.",
+    "handedOverBySeller": "Pārdevējs atzīmēja nodošanu.",
+    "cancelledByBuyer": "Atcēla pircējs.",
+    "cancelledBySeller": "Atcēla pārdevējs.",
+    "listingRemoved": "Sludinājums ir noņemts; šis pirkums saglabājas.",
+    "viaOrganization": "Jūsu organizācijai",
+    "openConversation": "Atvērt sarunu"
   }
 }

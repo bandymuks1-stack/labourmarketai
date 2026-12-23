@@ -1,24 +1,17 @@
 /**
- * Listing purchases — the PURE model of the goods purchase lifecycle
- * (registry 6.13) with its delivery fields (6.14).
+ * Listing purchases: the PURE model of the goods purchase (registry 6.13) with
+ * its delivery fields (6.14).
  *
- * The owner calls it an "order"; the product vocabulary is a PURCHASE REQUEST
- * on a goods listing, so ONE transaction dictionary survives (service request
- * for services, purchase request for goods — "order" stays out of in-app
+ * The product word is a PURCHASE REQUEST on a goods listing (service request
+ * for services, purchase request for goods; the other word stays out of in-app
  * copy, lib/guards/concept-naming-drift.test.ts).
  *
- * This module mirrors the SQL of migration 20261023161500_listing_purchases_v1
- * exactly (statuses, actions, who may move what, which listings are
- * purchasable, the input bounds) so the client never offers a button the
- * database will refuse. The database stays the authority: every rule here is
- * re-checked by request_listing_purchase_v1 / transition_listing_purchase_v1.
+ * It mirrors migration 20261223173000_listing_purchases_v1: statuses, who may
+ * do what, which listings are purchasable, the input bounds. The database stays
+ * the authority: request_listing_purchase_v1 and transition_listing_purchase_v1
+ * check every rule again. No money moves through the platform.
  *
- * NO PAYMENT. `direct_between_parties` is the only payment arrangement: the
- * parties settle payment themselves. A later, owner-armed checkout (MKT-7, two
- * owner acts) adds a member here and widens the SQL CHECK — it never
- * repurposes this one.
- *
- * Pure + deterministic: no IO, no supabase, importable by client and server.
+ * Pure: no IO, importable by client and server.
  */
 
 import { domainOfSubject } from "@/lib/marketplace/market-model";
@@ -32,23 +25,13 @@ export const PURCHASE_STATUSES = [
 ] as const;
 export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
 
-export const PURCHASE_ACTIONS = ["accept", "decline", "fulfil", "cancel"] as const;
+export const PURCHASE_ACTIONS = ["accept", "decline", "handed_over", "cancel"] as const;
 export type PurchaseAction = (typeof PURCHASE_ACTIONS)[number];
 
 export type PurchaseSide = "buyer" | "seller";
 
 export const FULFILMENT_METHODS = ["pickup", "delivery"] as const;
 export type FulfilmentMethod = (typeof FULFILMENT_METHODS)[number];
-
-/** The ONLY payment arrangement today — the honest state, and the extension point. */
-export const PAYMENT_ARRANGEMENTS = ["direct_between_parties"] as const;
-export type PaymentArrangement = (typeof PAYMENT_ARRANGEMENTS)[number];
-
-export const TERMINAL_PURCHASE_STATUSES: readonly PurchaseStatus[] = [
-  "fulfilled",
-  "declined",
-  "cancelled",
-];
 
 export function isPurchaseStatus(v: unknown): v is PurchaseStatus {
   return typeof v === "string" && (PURCHASE_STATUSES as readonly string[]).includes(v);
@@ -63,38 +46,20 @@ export function isFulfilmentMethod(v: unknown): v is FulfilmentMethod {
 }
 
 /**
- * The state machine, mirroring transition_listing_purchase_v1:
- *   seller: requested → accept → accepted · requested → decline → declined
- *           accepted → fulfil → fulfilled · accepted → cancel → cancelled
- *   buyer:  requested | accepted → cancel → cancelled
- * Terminal states never move. A person who holds BOTH sides (never true for
- * one purchase: the request RPC refuses a self-purchase) is not modelled.
+ * The buttons one side has now, mirroring transition_listing_purchase_v1:
+ *   requested: the seller accepts or declines, the buyer cancels;
+ *   accepted:  each side marks the handover once (the second mark closes the
+ *              purchase) or cancels, until it has marked it.
+ * A closed purchase has none.
  */
-export function nextPurchaseStatus(
-  status: PurchaseStatus,
-  action: PurchaseAction,
-  side: PurchaseSide,
-): PurchaseStatus | null {
-  if (TERMINAL_PURCHASE_STATUSES.includes(status)) return null;
-  if (side === "seller") {
-    if (action === "accept" && status === "requested") return "accepted";
-    if (action === "decline" && status === "requested") return "declined";
-    if (action === "fulfil" && status === "accepted") return "fulfilled";
-    if (action === "cancel" && status === "accepted") return "cancelled";
-    return null;
-  }
-  if (action === "cancel" && (status === "requested" || status === "accepted")) {
-    return "cancelled";
-  }
-  return null;
-}
-
-/** The actions a side may take on a purchase in this status (UI buttons). */
-export function availablePurchaseActions(
-  status: PurchaseStatus,
-  side: PurchaseSide,
-): PurchaseAction[] {
-  return PURCHASE_ACTIONS.filter((a) => nextPurchaseStatus(status, a, side) !== null);
+export function availablePurchaseActions(row: {
+  status: PurchaseStatus;
+  side: PurchaseSide;
+  handedOverByMe: boolean;
+}): PurchaseAction[] {
+  if (row.status === "requested") return row.side === "seller" ? ["accept", "decline"] : ["cancel"];
+  if (row.status === "accepted" && !row.handedOverByMe) return ["handed_over", "cancel"];
+  return [];
 }
 
 /** Work-resource subjects that are movable goods (property is not a goods purchase). */
@@ -124,12 +89,8 @@ export function isPurchasableListing(input: {
   return false;
 }
 
-/**
- * The in-app conversation of a purchase may open while the purchase is live
- * or done (requested / accepted / fulfilled) — never for a declined or
- * cancelled one, which closed the relationship. Mirrors the grant the server
- * action passes (`allowed_listing_purchase`).
- */
+/** The conversation opens while the purchase is live or done, never for a
+ *  declined or cancelled one (grant `allowed_listing_purchase`). */
 export function canOpenPurchaseConversation(status: PurchaseStatus): boolean {
   return status === "requested" || status === "accepted" || status === "fulfilled";
 }
@@ -192,7 +153,6 @@ export function validatePurchaseInput(
 
 /** Reason tokens the request RPC raises, mapped to copy keys (closed set). */
 export const REQUEST_REFUSALS = [
-  "listing_not_found",
   "listing_not_active",
   "listing_not_purchasable",
   "cannot_purchase_own_listing",
@@ -210,21 +170,40 @@ export type RequestRefusal = (typeof REQUEST_REFUSALS)[number];
 /** Map a database error to a refusal token; unknown → null (generic error copy). */
 export function requestRefusalFrom(error: { message?: string; code?: string } | null): RequestRefusal | null {
   if (!error) return null;
-  if (error.code === "23505" || /listing_purchases_one_open_idx/.test(error.message ?? "")) {
-    return "already_requested";
-  }
+  if (error.code === "23505") return "already_requested";
   const m = (error.message ?? "").trim();
   return (REQUEST_REFUSALS as readonly string[]).includes(m) ? (m as RequestRefusal) : null;
+}
+
+/** The words of a refusal under `listingPurchases`: an input refusal reads as
+ *  the field's own message; null = the generic one. */
+const INPUT_REFUSAL_FIELD: Partial<Record<RequestRefusal, PurchaseInputField>> = {
+  invalid_quantity: "quantity",
+  quantity_exceeds_listing: "quantity",
+  invalid_fulfilment_method: "fulfilmentMethod",
+  delivery_place_required: "deliveryLocationLabel",
+  requested_date_in_past: "requestedDate",
+};
+const NAMED_FIELDS = new Set<PurchaseInputField>(["quantity", "fulfilmentMethod", "deliveryLocationLabel", "requestedDate"]);
+const GENERIC_REFUSALS = new Set<string>(["invalid_country", "bad_action", "not_seller"]);
+
+export function purchaseMessageKey(res: Exclude<ListingPurchaseMutateResult, { kind: "ok" }>): string {
+  if (res.kind === "invalid") return NAMED_FIELDS.has(res.field) ? `errors.${res.field}` : "errorGeneric";
+  if (res.kind !== "refused" || GENERIC_REFUSALS.has(res.reason)) return "errorGeneric";
+  if (isTransitionResult(res.reason)) return `transitionRefused.${res.reason}`;
+  const field = INPUT_REFUSAL_FIELD[res.reason as RequestRefusal];
+  return field ? `errors.${field}` : `refusals.${res.reason}`;
 }
 
 /** Tokens the transition RPC returns (never raised). */
 export const TRANSITION_RESULTS = [
   "ok",
   "not_found",
-  "not_party",
   "not_seller",
   "bad_action",
   "invalid_transition",
+  "already_handed_over",
+  "other_party_left",
 ] as const;
 export type TransitionResult = (typeof TRANSITION_RESULTS)[number];
 
@@ -235,11 +214,13 @@ export function isTransitionResult(v: unknown): v is TransitionResult {
 /** One purchase as a party sees it. Never carries the counterpart's profile id. */
 export interface ListingPurchaseRow {
   readonly id: string;
-  /** Null when the listing was deleted afterwards (the purchase survives). */
+  /** Null when the listing was deleted afterwards (the purchase stays). */
   readonly listingId: string | null;
   readonly side: PurchaseSide;
-  /** True when the caller acts for an organization on this side. */
+  /** The caller's side acts for an organization. */
   readonly viaOrganization: boolean;
+  /** The other side's account is gone: no conversation can open. */
+  readonly counterpartLeft: boolean;
   readonly listingTitle: string;
   readonly unit: string | null;
   readonly priceAmount: number | null;
@@ -252,46 +233,55 @@ export interface ListingPurchaseRow {
   readonly deliveryCountry: string | null;
   readonly requestedDate: string | null;
   readonly carrierNote: string | null;
-  readonly paymentArrangement: PaymentArrangement;
   readonly status: PurchaseStatus;
+  readonly handedOverByMe: boolean;
+  readonly handedOverByOther: boolean;
   readonly sellerNote: string | null;
   readonly cancelledBy: PurchaseSide | null;
   readonly createdAt: string;
-  readonly updatedAt: string;
 }
 
-/**
- * `needs-migration` = the RED migration is not applied yet: the purchase door
- * stays hidden and nothing pretends to work. `unavailable` = a read failed —
- * never rendered as "no purchases" (SEP-7).
- */
+/** `unavailable` = the purchases could not be read, whatever the reason: the
+ *  page offers no purchase door, and never says there are none (SEP-7). */
 export type ListingPurchaseListResult =
   | { kind: "ok"; buying: ListingPurchaseRow[]; selling: ListingPurchaseRow[] }
-  | { kind: "needs-migration" }
   | { kind: "unavailable" }
   | { kind: "not-authed" };
 
 export type ListingPurchaseMutateResult =
-  | { kind: "ok"; id?: string }
+  | { kind: "ok" }
   | { kind: "invalid"; field: PurchaseInputField }
   | { kind: "refused"; reason: RequestRefusal | Exclude<TransitionResult, "ok"> }
-  | { kind: "needs-migration" }
   | { kind: "not-authed" }
   | { kind: "error" };
 
-/** Which side the caller is on, from facts the RLS-scoped read already proved. */
+/** The one person an erased account is replaced by (privacy_erasure_sentinel_profile_id). */
+const ERASED_PERSON_ID = "00000000-0000-4000-a000-00000000e5a0";
+
+/** Which side the caller is on: themselves first, then the organization they
+ *  act for now. The other organizations they manage stay out of this workspace
+ *  (decision 0024). */
 export function sideOf(
   row: { buyer_id: string; seller_id: string; buyer_organization_id: string | null; seller_organization_id: string | null },
   userId: string,
-  governedOrganizationIds: ReadonlySet<string>,
-): { side: PurchaseSide; viaOrganization: boolean } | null {
-  if (row.seller_id === userId) return { side: "seller", viaOrganization: false };
-  if (row.buyer_id === userId) return { side: "buyer", viaOrganization: false };
-  if (row.seller_organization_id && governedOrganizationIds.has(row.seller_organization_id)) {
-    return { side: "seller", viaOrganization: true };
-  }
-  if (row.buyer_organization_id && governedOrganizationIds.has(row.buyer_organization_id)) {
-    return { side: "buyer", viaOrganization: true };
-  }
-  return null;
+  activeOrganizationId: string | null,
+): { side: PurchaseSide; viaOrganization: boolean; counterpartId: string | null } | null {
+  const org = activeOrganizationId;
+  const side: PurchaseSide | null =
+    row.seller_id === userId
+      ? "seller"
+      : row.buyer_id === userId
+        ? "buyer"
+        : org && row.seller_organization_id === org
+          ? "seller"
+          : org && row.buyer_organization_id === org
+            ? "buyer"
+            : null;
+  if (!side) return null;
+  const other = side === "seller" ? row.buyer_id : row.seller_id;
+  return {
+    side,
+    viaOrganization: Boolean(side === "seller" ? row.seller_organization_id : row.buyer_organization_id),
+    counterpartId: other === ERASED_PERSON_ID ? null : other,
+  };
 }

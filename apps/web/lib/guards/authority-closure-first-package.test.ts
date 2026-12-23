@@ -165,8 +165,6 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-10-23 (RED, needs-human-gate, NOT applied): COM-3 web push channel
       // (web_push_subscriptions + register command + push opt-in channel value).
       "20261023171500_",
-      // 2026-10-23 (RED by SECURITY DEFINER + GRANT, needs-human-gate): goods purchase lifecycle (6.13 + 6.14).
-      "20261023161500_",
       // 2026-10-23 (RED by GRANT, needs-human-gate, NOT applied): runtime stall sampler evidence table.
       "20261023190000_",
       // 2026-10-23 (RED, needs-human-gate, NOT applied): journal evidence integrity v1
@@ -388,6 +386,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261222170000_need_draft_per_organization_v1.sql",
       // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED draft, needs-human-gate, NOT applied.
       "20261223080000_team_roles_project_role_v1.sql",
+      // 2026-12-23 goods purchase requests (FN-6.13, 6.14): one table, two writers. RED draft, needs-human-gate, NOT applied.
+      "20261223173000_listing_purchases_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||

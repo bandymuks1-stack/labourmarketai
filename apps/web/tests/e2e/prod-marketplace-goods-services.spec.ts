@@ -16,7 +16,12 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  *       and by a private person, each contact a thread where the other side
  *       ANSWERS and the answer arrives;
  *   S   a service found by another organization, requested, accepted with a
- *       note, and the conversation continuing both ways after acceptance.
+ *       note, and the conversation continuing both ways after acceptance;
+ *   P   a purchase of the listed chair (rows 6.13 / 6.14): asked for with a
+ *       delivery place, accepted with the carrier named, marked as handed over
+ *       by both sides, invisible to a third person. No money moves. Last on
+ *       purpose: until its migration is applied these steps are red and the
+ *       ones above still run.
  *
  * Several locales on purpose: the seller works in lt, the company in pl, the
  * other organization in de and the private buyer in ru — the market is one,
@@ -384,6 +389,86 @@ test("S-5. the provider receives it and answers; the requester receives the answ
   await requester.ctx.close();
 });
 
+// ── P: the chair is bought: asked for, accepted, handed over by both ───────
+
+const PLACE = say("Kaunas, sandėlio vartai");
+
+/** The caller's own purchase of the chair, on the purchases tab. */
+async function openPurchase(page: Page, l: string, side: "buying" | "selling"): Promise<Locator> {
+  await page.goto(`/${l}/dashboard/listings?tab=purchases`);
+  await expect(inMain(page).getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
+  const row = inMain(page).getByTestId(`listing-purchases-${side}`).getByTestId("listing-purchase-row").filter({ hasText: SALE });
+  await expect(row, "the purchases tab shows this purchase").toHaveCount(1, { timeout: 30_000 });
+  // The buttons are onClick server actions: they need the hydrated page.
+  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+  return row;
+}
+
+/** Press a purchase button (a second press confirms the ones that cannot be
+ *  undone) and wait for the state the page itself then shows. */
+async function press(row: Locator, action: "accept" | "handed_over" | "cancel", status: string): Promise<void> {
+  await row.getByTestId(`listing-purchase-${action}`).click();
+  if (action !== "accept") await row.getByTestId(`listing-purchase-${action}-yes`).click();
+  await expect(row.getByTestId(`listing-purchase-${action}`)).toHaveCount(0, { timeout: 30_000 });
+  await expect(row).toHaveAttribute("data-status", status, { timeout: 30_000 });
+}
+
+const fitsPhone = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+
+test("P-1. the buyer asks to buy the chair with delivery, on a phone", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker2");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sale = await findInMarket(page, l, "goods", SALE);
+  await sale.getByTestId(`listing-purchase-open-${saleId}`).click();
+  await sale.getByTestId("listing-purchase-method").selectOption("delivery");
+  await sale.getByTestId("listing-purchase-place").fill(PLACE);
+  await sale.getByTestId("listing-purchase-country").selectOption("LT");
+  await sale.getByTestId("listing-purchase-note").fill(say("pirkėjas: tinka vakare"));
+  expect(await fitsPhone(page), "the open form does not widen the phone page").toBe(true);
+  await sale.getByTestId(`listing-purchase-submit-${saleId}`).click();
+  await expect(sale.getByTestId(`listing-purchase-sent-${saleId}`)).toBeVisible({ timeout: 30_000 });
+  const mine = await openPurchase(page, l, "buying");
+  await expect(mine).toHaveAttribute("data-status", "requested");
+  await ctx.close();
+});
+
+test("P-2. the seller sees the place and the note, accepts and marks the handover", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker");
+  const row = await openPurchase(page, l, "selling");
+  await expect(row).toContainText(PLACE);
+  await expect(row).toContainText(say("pirkėjas: tinka vakare"));
+  await row.getByTestId("listing-purchase-carrier").fill(say("vežėjas: savo furgonu"));
+  await press(row, "accept", "accepted");
+  await press(row, "handed_over", "accepted");
+  await ctx.close();
+});
+
+test("P-3. the buyer reads the carrier, marks the handover too, and the purchase is closed for both", async ({ browser }) => {
+  const buyer = await as(browser, "worker2");
+  await buyer.page.setViewportSize({ width: 390, height: 844 });
+  const row = await openPurchase(buyer.page, buyer.l, "buying");
+  await expect(row).toContainText(say("vežėjas: savo furgonu"));
+  expect(await fitsPhone(buyer.page), "the purchases tab does not widen the phone page").toBe(true);
+  await press(row, "handed_over", "fulfilled");
+  await buyer.ctx.close();
+
+  const seller = await as(browser, "worker");
+  await expect(await openPurchase(seller.page, seller.l, "selling")).toHaveAttribute("data-status", "fulfilled");
+  await seller.ctx.close();
+});
+
+test("P-4. a third person sees nothing of the purchase", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "manager");
+  await page.goto(`/${l}/dashboard/listings?tab=purchases`);
+  await expect(
+    inMain(page).getByTestId("listing-purchases-section").or(inMain(page).getByTestId("listing-purchases-empty")),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(inMain(page)).not.toContainText(PLACE);
+  await expect(inMain(page).getByTestId("listing-purchase-row").filter({ hasText: SALE })).toHaveCount(0);
+  await ctx.close();
+});
+
 // ── Z: leave nothing published ─────────────────────────────────────────────
 //
 // `afterAll`, not a last test: a serial walk stops at its first red step, and
@@ -438,11 +523,22 @@ async function pauseService(page: Page, l: string, id: string): Promise<void> {
   }
 }
 
+/** A red step may leave the purchase open: the buyer takes it back. Nothing to do when it is closed. */
+async function cancelPurchase(page: Page, l: string, id: string): Promise<void> {
+  await page.goto(`/${l}/dashboard/listings?tab=purchases`);
+  await expect(inMain(page).getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
+  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+  const row = inMain(page).locator(`[data-testid="listing-purchase-row"][data-listing="${id}"][data-side="buyer"]`);
+  const cancel = row.getByTestId("listing-purchase-cancel");
+  if ((await cancel.count()) > 0) await press(row, "cancel", "cancelled");
+}
+
 test.afterAll(async ({ browser }) => {
   // Own budget: the default hook timeout is 30 s, less than one listing close
   // (company-chain run 39960149411 lost its cleanup to it).
   test.setTimeout(300_000);
   const jobs: { what: string; slot: string; org: string | null; id: string; run: (p: Page, l: string, id: string) => Promise<void> }[] = [
+    { what: "purchase", slot: "worker2", org: null, id: saleId, run: cancelPurchase },
     { what: "sale listing", slot: "worker", org: null, id: saleId, run: closeListing },
     { what: "rental listing", slot: "owner", org: ALFA, id: rentalId, run: closeListing },
     { what: "wanted listing", slot: "worker2", org: null, id: wantedId, run: closeListing },

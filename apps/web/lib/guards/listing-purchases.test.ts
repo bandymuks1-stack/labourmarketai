@@ -2,24 +2,26 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { activeLocales } from "@/lib/i18n/config";
-import { PURCHASE_STATUSES } from "@/lib/marketplace/listing-purchase-model";
+import { locales } from "@/lib/i18n/config";
+import {
+  PURCHASE_STATUSES,
+  REQUEST_REFUSALS,
+  TRANSITION_RESULTS,
+  purchaseMessageKey,
+} from "@/lib/marketplace/listing-purchase-model";
 
 /**
- * GOODS PURCHASE LIFECYCLE (registry 6.13 + 6.14 delivery fields, 2026-10-23).
+ * GOODS PURCHASE REQUESTS (registry 6.13, delivery fields 6.14).
  *
- * Pins what makes the slice safe and honest so a later edit cannot quietly
- * weaken it:
- *   1. ONE table, two-party + organization-aware RLS, RPC-only writes, no
- *      anon, definer functions with a pinned search_path, a guarded rollback,
- *      a GDPR erasure decision per person FK.
- *   2. NO payment anywhere: one payment arrangement (direct between the
- *      parties), no billing / Stripe / LMC import in the slice, honest copy in
- *      every active locale.
- *   3. Writes go through the two RPCs only; the purchase door is hidden until
- *      the migration exists; the conversation opens through the ONE
- *      conversation system with its own grant.
- *   4. A deleted listing never erases a purchase (ON DELETE SET NULL).
+ *   1. ONE table: two-party and organization-aware RLS, function-only writes,
+ *      nothing for anon, a pinned search_path, a guarded rollback, an erasure
+ *      decision per person column, refusals PostgREST does not repeat.
+ *   2. NO payment anywhere, and every catalogue says so.
+ *   3. The buy button and the tab show only while the purchases can be read;
+ *      a failed read is never shown as "no purchases"; the conversation opens
+ *      through the ONE conversation system with its own grant.
+ *   4. A deleted listing never erases a purchase, and an erasure never fails
+ *      on this table's own rules.
  */
 
 const APP = resolve(__dirname, "..", "..");
@@ -28,8 +30,8 @@ const read = (rel: string) => readFileSync(resolve(APP, rel), "utf8");
 const readRepo = (rel: string) => readFileSync(resolve(REPO, rel), "utf8");
 const strip = (s: string) => s.replace(/--[^\n]*/g, "");
 
-const MIGRATION = "supabase/migrations/20261023161500_listing_purchases_v1.sql";
-const ROLLBACK = "supabase/rollbacks/20261023161500_listing_purchases_v1.down.sql";
+const MIGRATION = "supabase/migrations/20261223173000_listing_purchases_v1.sql";
+const ROLLBACK = "supabase/rollbacks/20261223173000_listing_purchases_v1.down.sql";
 const sql = strip(readRepo(MIGRATION));
 const down = readRepo(ROLLBACK);
 
@@ -41,12 +43,10 @@ describe("1. the migration: one table, closed by default", () => {
 
   it("creates exactly one table and alters no existing one", () => {
     expect(sql.match(/create table/gi)?.length).toBe(1);
-    expect(sql).toMatch(/create table if not exists public\.listing_purchases/);
+    expect(sql).toMatch(/create table public\.listing_purchases/);
     expect(sql).not.toMatch(/alter table public\.(?!listing_purchases)/i);
     expect(sql).not.toMatch(/\bdrop\s+(table|column)\b/i);
-    // The only policy drop is the idempotent re-create of its OWN policy.
-    expect(sql.match(/drop policy/gi)?.length).toBe(1);
-    expect(sql).toMatch(/drop policy if exists listing_purchases_select on public\.listing_purchases;/);
+    expect(sql).not.toMatch(/drop policy/i);
   });
 
   it("the status CHECK is the model's status set", () => {
@@ -58,8 +58,12 @@ describe("1. the migration: one table, closed by default", () => {
 
   it("RLS on, select only for the two parties, their organizations' managers and admin", () => {
     expect(sql).toMatch(/alter table public\.listing_purchases enable row level security/);
-    expect(sql).toMatch(/buyer_id = auth\.uid\(\)/);
-    expect(sql).toMatch(/seller_id = auth\.uid\(\)/);
+    expect(sql).toMatch(/alter table public\.listing_purchases force row level security/);
+    expect(sql).toMatch(/buyer_id = \(select auth\.uid\(\)\)/);
+    expect(sql).toMatch(/seller_id = \(select auth\.uid\(\)\)/);
+    for (const role of ["public", "anon", "authenticated"]) {
+      expect(sql).toContain(`revoke all on public.listing_purchases from ${role};`);
+    }
     expect(sql).toMatch(/public\.manages_organization\(seller_organization_id\)/);
     expect(sql).toMatch(/public\.manages_organization\(buyer_organization_id\)/);
     expect(sql).not.toMatch(/using\s*\(\s*true\s*\)/i);
@@ -71,21 +75,40 @@ describe("1. the migration: one table, closed by default", () => {
 
   it("both definer functions pin search_path and are revoked from public and anon", () => {
     for (const fn of ["request_listing_purchase_v1", "transition_listing_purchase_v1"]) {
-      expect(sql).toMatch(new RegExp(`function public\\.${fn}\\([\\s\\S]*?security definer set search_path = public`));
-      expect(sql).toMatch(new RegExp(`revoke execute on function public\\.${fn}\\([^)]*\\) from public;`));
-      expect(sql).toMatch(new RegExp(`revoke execute on function public\\.${fn}\\([^)]*\\) from anon;`));
+      expect(sql).toMatch(new RegExp(`function public\\.${fn}\\([\\s\\S]*?security definer\\s+set search_path = ''`));
+      expect(sql).toMatch(new RegExp(`revoke all on function public\\.${fn}\\([^)]*\\) from public;`));
+      expect(sql).toMatch(new RegExp(`revoke all on function public\\.${fn}\\([^)]*\\) from anon;`));
       expect(sql).toMatch(new RegExp(`grant\\s+execute on function public\\.${fn}\\([^)]*\\) to authenticated;`));
     }
   });
 
   it("seller and seller organization are bound from the listing, never from the caller", () => {
-    expect(sql).toMatch(/v_listing\.id, v_listing\.owner_id, v_listing\.organization_id, uid, p_buyer_organization_id/);
+    expect(sql).toMatch(/v_listing\.id, v_listing\.owner_id, v_listing\.organization_id, v_uid, p_buyer_organization_id/);
     expect(sql).toMatch(/not public\.manages_organization\(p_buyer_organization_id\)/);
     expect(sql).toMatch(/raise exception 'cannot_purchase_own_listing'/);
   });
 
-  it("transitions lock the row (no lost update between two managers)", () => {
+  it("a request locks the listing and a transition locks the purchase", () => {
+    expect(sql).toMatch(/from public\.marketplace_listings where id = p_listing_id for share/);
     expect(sql).toMatch(/from public\.listing_purchases where id = p_id for update/);
+  });
+
+  it("fulfilled means both sides marked the handover", () => {
+    expect(sql).toMatch(
+      /\(status = 'fulfilled'\) = \(seller_handed_over_at is not null and buyer_handed_over_at is not null\)/,
+    );
+  });
+
+  it("refuses with codes PostgREST answers once, never a serialization failure", () => {
+    const codes = [...sql.matchAll(/errcode = '([^']+)'/g)].map((m) => m[1]);
+    expect(new Set(codes)).toEqual(new Set(["42501", "22023", "P0002", "23505"]));
+  });
+
+  it("every raised refusal and every answered word is known to the model", () => {
+    const raised = [...sql.matchAll(/raise exception '([a-z_]+)' using/g)].map((m) => m[1]);
+    expect(new Set(raised)).toEqual(new Set([...REQUEST_REFUSALS, "not_authenticated"]));
+    const answers = [...sql.matchAll(/return '([a-z_]+)';/g)].map((m) => m[1]);
+    expect(new Set(answers)).toEqual(new Set(TRANSITION_RESULTS));
   });
 
   it("a deleted listing never erases a purchase", () => {
@@ -96,6 +119,26 @@ describe("1. the migration: one table, closed by default", () => {
     expect(sql).toMatch(/insert into public\.privacy_erasure_registry_v3/);
     expect(sql).toMatch(/'listing_purchases', 'buyer_id', 'profiles'/);
     expect(sql).toMatch(/'listing_purchases', 'seller_id', 'profiles'/);
+  });
+
+  it("an erased account can always be severed: no table rule needs what the erasure removes", () => {
+    const table = /create table public\.listing_purchases \(([\s\S]*?)\n\);/.exec(sql)![1];
+    const scrubbed = [...sql.matchAll(/array\[([^\]]+)\]/g)].flatMap((m) =>
+      m[1].split(",").map((c) => c.trim().replace(/'/g, "")),
+    );
+    expect(scrubbed).toEqual([
+      "buyer_note",
+      "delivery_location_label",
+      "delivery_country",
+      "seller_note",
+      "carrier_note",
+    ]);
+    for (const column of scrubbed) {
+      const uses = table.split("\n").filter((l) => l.includes(column));
+      expect(uses, column).toHaveLength(1);
+      expect(uses[0], column).not.toMatch(/not null/);
+    }
+    expect(sql).toMatch(/where status = 'requested' and buyer_id <> public\.privacy_erasure_sentinel_profile_id\(\)/);
   });
 
   it("the rollback refuses while rows exist and removes what the migration made", () => {
@@ -111,13 +154,14 @@ describe("2. no payment anywhere in the slice", () => {
   const files = [
     "lib/marketplace/listing-purchase-model.ts",
     "lib/marketplace/listing-purchases.ts",
+    "lib/marketplace/listing-purchases-read.ts",
     "lib/marketplace/listing-purchase-conversation.ts",
     "components/app/listing-purchase-form.tsx",
     "components/app/listing-purchases-section.tsx",
   ];
 
-  it("exactly one payment arrangement in SQL: direct between the parties", () => {
-    expect(sql).toMatch(/check \(payment_arrangement in \('direct_between_parties'\)\)/);
+  it("the table holds no payment column", () => {
+    expect(sql).not.toMatch(/\b(paid|payment|charge|invoice|escrow)[a-z_]*\s+(text|numeric|boolean|timestamptz|uuid)/i);
   });
 
   it("no billing, Stripe, checkout or LMC import", () => {
@@ -131,8 +175,8 @@ describe("2. no payment anywhere in the slice", () => {
     }
   });
 
-  it("every active locale says payment is arranged directly, never 'paid' or 'secure payment'", () => {
-    for (const loc of activeLocales) {
+  it("every catalogue says payment is arranged directly, never 'paid' or 'secure payment'", () => {
+    for (const loc of locales) {
       const catalog = JSON.parse(read(`messages/${loc}.json`)) as {
         listingPurchases?: { paymentHonest?: string };
       };
@@ -148,30 +192,51 @@ describe("2. no payment anywhere in the slice", () => {
 
 describe("3. writes, doors and the conversation", () => {
   const server = read("lib/marketplace/listing-purchases.ts");
+  const reads = read("lib/marketplace/listing-purchases-read.ts");
 
   it("the server module writes ONLY through the two RPCs", () => {
     expect(server).toMatch(/\.rpc\("request_listing_purchase_v1"/);
     expect(server).toMatch(/\.rpc\("transition_listing_purchase_v1"/);
-    expect(server).not.toMatch(/\.(insert|update|upsert|delete)\(/);
+    for (const src of [server, reads]) expect(src).not.toMatch(/\.(insert|update|upsert|delete)\(/);
   });
 
-  it("a missing table/function is needs-migration, a failed read is unavailable (never empty)", () => {
-    expect(server).toMatch(/if \(isAbsent\(error\)\) return \{ kind: "needs-migration" \};\s*return \{ kind: "unavailable" \};/);
+  it("a failed read is unavailable, whatever the reason, and never empty", () => {
+    expect(reads).toMatch(/if \(error\) \{\s*console\.error\([^;]*;\s*return \{ kind: "unavailable" \};/);
+    const section = read("components/app/listing-purchases-section.tsx");
+    expect(section.indexOf('result.kind !== "ok"')).toBeGreaterThan(-1);
+    expect(section.indexOf('result.kind !== "ok"')).toBeLessThan(section.indexOf('t("empty")'));
   });
 
-  it("the purchase door renders only when the feature exists and the row is purchasable and not mine", () => {
+  it("the tab and the buy button show only while the purchases can be read", () => {
     const page = read("app/[locale]/dashboard/listings/page.tsx");
-    expect(page).toMatch(/const purchasesAvailable = purchases\.kind !== "needs-migration";/);
-    const section = read("components/app/marketplace-listings-section.tsx");
-    expect(section).toMatch(/purchasesAvailable && row\.purchasable && !row\.isMine && \(/);
-    expect(read("components/app/listing-purchases-section.tsx")).toMatch(
-      /if \(result\.kind === "needs-migration" \|\| result\.kind === "not-authed"\) return null;/,
+    expect(page).toMatch(/const purchasesAvailable = purchases\.kind === "ok";/);
+    expect(page).toMatch(/if \(purchasesAvailable \|\| tab === "purchases"\)/);
+    expect(read("components/app/marketplace-listings-section.tsx")).toMatch(
+      /purchasesAvailable && row\.purchasable && !row\.isMine && \(/,
     );
   });
 
-  it("both workspaces show purchases: listings (both sides) and the buyer workspace (buying side)", () => {
-    expect(read("app/[locale]/dashboard/listings/page.tsx")).toMatch(/sides=\{\["buyer", "seller"\]\}/);
-    expect(read("app/[locale]/dashboard/buyer/page.tsx")).toMatch(/sides=\{\["buyer"\]\}/);
+  it("purchases have one screen: the listings page's own tab", () => {
+    const users = ["app/[locale]/dashboard/listings/page.tsx", "app/[locale]/dashboard/buyer/page.tsx"].filter((f) =>
+      read(f).includes("<ListingPurchasesSection"),
+    );
+    expect(users).toEqual(["app/[locale]/dashboard/listings/page.tsx"]);
+  });
+
+  it("every refusal has words in every catalogue", () => {
+    const keys = [
+      ...REQUEST_REFUSALS.map((reason) => purchaseMessageKey({ kind: "refused", reason })),
+      ...TRANSITION_RESULTS.flatMap((reason) =>
+        reason === "ok" ? [] : [purchaseMessageKey({ kind: "refused", reason })],
+      ),
+    ];
+    for (const loc of locales) {
+      const words = JSON.parse(read(`messages/${loc}.json`)).listingPurchases;
+      for (const key of keys) {
+        const text = key.split(".").reduce((node: Record<string, unknown>, k) => node?.[k] as never, words);
+        expect(typeof text, `${loc}.${key}`).toBe("string");
+      }
+    }
   });
 
   it("the thread opens through the ONE conversation system after a server-side RLS read", () => {

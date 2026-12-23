@@ -10,7 +10,7 @@ import {
 } from "@/lib/marketplace/listings";
 import { MarketplaceListingsSection } from "@/components/app/marketplace-listings-section";
 import { ListingPurchasesSection } from "@/components/app/listing-purchases-section";
-import { listMyListingPurchases } from "@/lib/marketplace/listing-purchases";
+import { listMyListingPurchases } from "@/lib/marketplace/listing-purchases-read";
 import {
   getActiveOrganizationContext,
   governedActiveOrganizationId,
@@ -61,10 +61,8 @@ export default async function ListingsPage({
     getActiveOrganizationContext(),
     listMyListingPurchases(),
   ]);
-  // The goods purchase lifecycle (registry 6.13) exists only once its RED
-  // migration is applied; until then the "Request to buy" door stays hidden
-  // and the purchases section renders nothing.
-  const purchasesAvailable = purchases.kind !== "needs-migration";
+  // Buying is offered only while the purchases can be read (registry 6.13).
+  const purchasesAvailable = purchases.kind === "ok";
   // A company sells, rents out or looks for things as ITSELF: when the active
   // workspace (the chip) is an organization the person governs, the form
   // offers it as the publisher. The RPC re-checks `manages_organization`.
@@ -82,14 +80,23 @@ export default async function ListingsPage({
   const myRows = mine.kind === "ok" ? mine.rows : [];
   const discoveryRows = discovery.kind === "ok" ? discovery.rows : [];
   const unavailable = discovery.kind === "ok" ? (discovery.unavailable ?? []) : [];
-  // One block per screen (decision 0034): browse, or my listings — each with
-  // its own address. `?focus=<id>` names one of MY listings (the only rows
+  // One block per screen (decision 0034): browse, my listings or purchases,
+  // each with its own address. `?focus=<id>` names one of MY listings (the only rows
   // that carry that anchor), so it opens on that block.
   const focus = typeof query?.focus === "string" ? query.focus : null;
-  const tab: "browse" | "mine" =
-    query?.tab === "mine" || (focus !== null && myRows.some((r) => r.id === focus))
-      ? "mine"
-      : "browse";
+  const tab: "browse" | "mine" | "purchases" =
+    query?.tab === "purchases"
+      ? "purchases"
+      : query?.tab === "mine" || (focus !== null && myRows.some((r) => r.id === focus))
+        ? "mine"
+        : "browse";
+  const tabs: ["browse" | "mine" | "purchases", string][] = [
+    ["browse", t("browseTitle")],
+    ["mine", t("myTitle")],
+  ];
+  if (purchasesAvailable || tab === "purchases") {
+    tabs.push(["purchases", (await getTranslations("listingPurchases"))("sectionTitle")]);
+  }
 
   return (
     <div className="flex flex-col gap-4" data-testid="listings-page">
@@ -97,13 +104,8 @@ export default async function ListingsPage({
         <PageTitle>{t("pageTitle")}</PageTitle>
       </header>
 
-      <nav aria-label={t("pageTitle")} data-testid="listings-tabs" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-        {(
-          [
-            ["browse", t("browseTitle")],
-            ["mine", t("myTitle")],
-          ] as const
-        ).map(([id, label]) => (
+      <nav aria-label={t("pageTitle")} data-testid="listings-tabs" className="flex flex-wrap gap-2">
+        {tabs.map(([id, label]) => (
           <Link
             key={id}
             href={(id === "browse" ? "/dashboard/listings" : `/dashboard/listings?tab=${id}`) as "/dashboard"}
@@ -120,22 +122,22 @@ export default async function ListingsPage({
         ))}
       </nav>
 
-      <MarketplaceListingsSection
-        myRows={myRows}
-        discoveryRows={discoveryRows}
-        needsMigration={needsMigration}
-        readUnavailable={readUnavailable}
-        extended={extended}
-        unavailable={unavailable}
-        publisher={publisher}
-        purchasesAvailable={purchasesAvailable}
-        locale={locale}
-        view={tab}
-      />
-
-      {/* Goods purchases (6.13 + 6.14 delivery fields): both sides, in the
-          workspace where listings already live. No payment is taken. */}
-      <ListingPurchasesSection result={purchases} sides={["buyer", "seller"]} locale={locale} />
+      {tab === "purchases" ? (
+        <ListingPurchasesSection result={purchases} locale={locale} />
+      ) : (
+        <MarketplaceListingsSection
+          myRows={myRows}
+          discoveryRows={discoveryRows}
+          needsMigration={needsMigration}
+          readUnavailable={readUnavailable}
+          extended={extended}
+          unavailable={unavailable}
+          publisher={publisher}
+          purchasesAvailable={purchasesAvailable}
+          locale={locale}
+          view={tab}
+        />
+      )}
 
       {/* Cross-link to the professional-services half of the marketplace —
           the canonical service_offerings surface (reused, not duplicated). */}

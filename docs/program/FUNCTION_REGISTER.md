@@ -539,8 +539,8 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | 5.20 | User-defined automations | NOT_VERIFIED | `OPTIONAL_OR_UNPLANNED` | partly built: a person's own hours-report schedule (timesheets page and chat) and one list of their rules; run history and other rule kinds are not built | vision §12/§19 | Coordinator: production walk, then the owner-gated migration for run history and the first missing kind |
 | 5.21 | SMS / WhatsApp channels | BLOCKED | `OPTIONAL_OR_UNPLANNED` | SMS / WhatsApp: a later channel that needs a paid provider | vision §11 | None now. Owner schedules it if wanted |
 | 6.12 | Cross-border deals | BLOCKED | `OPTIONAL_OR_UNPLANNED` | cross-border deals module: not built; 6.6 contracts + 6.11 readiness may suffice (owner to say) | registry NOT_BUILT | None now. Owner schedules it if wanted |
-| 6.13 | Orders goods purchase | BLOCKED | `OPTIONAL_OR_UNPLANNED` | goods purchase orders: not built; only organization plans take payments | registry NOT_BUILT | None now. Owner schedules it if wanted |
-| 6.14 | Logistics | BLOCKED | `OPTIONAL_OR_UNPLANNED` | logistics: not built, depends on 6.13 | registry NOT_BUILT | None now. Owner schedules it if wanted |
+| 6.13 | Orders goods purchase | BLOCKED | `OWNER_GATED` | built on the branch of #2713 (RED, `20261223173000`): a buyer asks to buy a listed good, the seller accepts or declines, both mark the handover; no money moves through the platform. Not merged, SQL not applied, not walked | `scripts/db-proof/listing-purchases-v1.sh`, local PostgreSQL 16 | Owner: approval of the exact head and SQL; then the production walk `marketplace-goods-services` |
+| 6.14 | Logistics | BLOCKED | `OWNER_GATED` | delivery fields of 6.13 on the same branch: pickup or delivery, place, country, wanted day, carrier note. Not merged, SQL not applied, not walked. Freight between companies is not built | with 6.13 | Owner: with 6.13 |
 | 6.22 | Housing / accommodation | BLOCKED | `OPTIONAL_OR_UNPLANNED` | housing: a vision item, owner scope first | vision §8 | None now. Owner schedules it if wanted |
 | 6.23 | Service order rating, cancellation and dispute | BLOCKED | `OPTIONAL_OR_UNPLANNED` | service-order rating and dispute: not built; request, accept and withdraw work | prod walk marketplace 41729310761 (2026-11-03, 7f0f06583) | None now. Owner schedules it if wanted |
 | 6.24 | Swipe-style B2C discovery feed | BLOCKED | `OPTIONAL_OR_UNPLANNED` | swipe discovery feed: lower-confidence pattern, owner to confirm | decision 0013 | None now. Owner schedules it if wanted |
@@ -644,7 +644,7 @@ The SEO, GEO, internal search and UX/UI tables and the 288 function rows are cou
 | E-6 | Employer: buys a plan alone | FAIL | 7.15 hidden by design (7.28 settled 2026-12-22) | Owner: G-8 steps of [the payment gate document](../human-gates/payments-price-table-gate.md) and the live switch, off |
 | C-1 | Customer: record and a request in the own workspace | PASS | prod walk buyer-workspace 41785749357 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
 | C-2 | Customer: finds goods and services, asks the seller | PASS | prod walk marketplace 41790404575 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
-| C-3 | Customer: buys goods with payment | BLOCKED | 6.13 not built; RED #2713 | Owner: scope decision |
+| C-3 | Customer: buys goods with payment | BLOCKED | 6.13 is built on RED #2713, not merged and not applied; it takes no payment | Owner: approval of 6.13; payment for goods through the platform is a separate decision |
 | C-4 | Customer: accepted request becomes a proposal | BLOCKED | RED draft #2946 | Owner: apply approval |
 | A-1 | Agency: roster, client, shared need, offer, decision | PASS | prod walk agency-chain 41787046374 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
 | A-2 | Agency: documents readiness and client records (#3004) | NOT VERIFIED | applied and catalog-checked; no walk opens these two surfaces | Coordinator: add two steps to agency-chain |
@@ -1133,8 +1133,8 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 6.10 | Project-cost calculator | LIVE_VERIFIED | 2026-10-25 | public-org-locales run 40205429467 10-25 (19 green, 2 skipped): U-7 project-cost calculator computes a result | yes |  |
 | 6.11 | Cross-border readiness | LIVE_VERIFIED | 2026-10-23 | live 10-23 public part | yes | copy D-2 |
 | 6.12 | Cross-border deals | NOT_VERIFIED | 2026-12-23 | No module is needed: organization offers with terms both sides confirm, and the country requirements, already exist (owner mandate 2026-12-10, one mechanism for one function). The offer terms open the work country's requirements on both sides (#4199, `2fc5bf8e`), live, not walked. Earlier: registry NOT_BUILT: cross-border deals module | no | Coordinator: walk |
-| 6.13 | Orders goods purchase | NOT_IMPLEMENTED | — | registry NOT_BUILT: goods purchase order lifecycle | no | depends on payments for goods (only org plans are armed); owner design |
-| 6.14 | Logistics | NOT_IMPLEMENTED | — | registry NOT_BUILT: logistics/shipment/freight | no | depends on 6.13 |
+| 6.13 | Orders goods purchase | NOT_IMPLEMENTED | — | registry NOT_BUILT until merged and applied; built on the branch of #2713 (RED, `20261223173000`): a buyer asks to buy a listed good, the seller accepts or declines, both mark the handover; no money moves through the platform. Not merged, SQL not applied, not walked | no | owner approval of the exact head and SQL |
+| 6.14 | Logistics | NOT_IMPLEMENTED | — | registry NOT_BUILT until merged and applied; delivery fields of 6.13 on the same branch: pickup or delivery, place, country, wanted day, carrier note. Not merged, SQL not applied, not walked. Freight between companies is not built | no | with 6.13 |
 | 6.16 | Commercial handoff to the partner organization | LIVE_VERIFIED | 2026-10-24 | prod DB: commercial_handoffs 7 delivered, last 2026-10-24 08:58 UTC | yes |  |
 | 6.17 | CRM pipeline | LIVE_VERIFIED | 2026-10-25 | owner admin session 2026-10-25 12:30 LT, read-only Chromium (Claude in Chrome): /admin/pipeline renders all demand sources by stage (read-only by design) | yes |  |
 | 6.18 | Waitlist | LIVE_VERIFIED | 2026-11-01 | prod walk register-gaps 41357630136 2026-11-01 (3/3) G-1: real anonymous submit from the plan card stored, the same synthetic address again answers already-on-the-list (the stored row); since #4179 (2026-12-22) a paid plan card opens an order request instead of the waitlist form, not walked in production yet; earlier: modal + validation live; no real submit | yes |  |
@@ -1530,8 +1530,8 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 6.10 | Projekto kainos skaičiuoklė | Be registracijos apskaičiuoji projekto kainą. | klientas, įmonė, savarankiškas specialistas | /calculators/project-cost | projektai,savarankiskos-paslaugos | eisena | nenustatyta |  | kodas |
 | 6.11 | Pasirengimas darbui užsienyje | Matai, ko reikia dirbti kitoje šalyje. | įmonė, darbuotojas |  |  | ne | nenustatyta | Koordinatorius | registras |
 | 6.12 | Tarptautiniai sandoriai | Įmonės sudaro sandorius tarp šalių. | įmonė |  | verslo-valdymas | ne | nenustatyta | Niekas dabar; savininkas, jei norės | registras |
-| 6.13 | Prekių užsakymai | Perki prekes per platformą. | klientas, įmonė |  | savarankiskos-paslaugos | ne | nenustatyta | Niekas dabar; savininkas, jei norės | registras |
-| 6.14 | Logistika | Susitvarkai prekių pristatymą. | įmonė |  | verslo-valdymas | ne | nenustatyta | Niekas dabar; savininkas, jei norės | registras |
+| 6.13 | Prekių užsakymai | Perki prekes per platformą. | klientas, įmonė |  | savarankiskos-paslaugos | ne | nenustatyta | Savininkas: patvirtinti #2713 | registras |
+| 6.14 | Logistika | Susitvarkai prekių pristatymą. | įmonė |  | verslo-valdymas | ne | nenustatyta | Savininkas: kartu su 6.13 (#2713) | registras |
 | 6.16 | Perdavimas partnerio organizacijai | Užklausa perduodama partnerio organizacijai. | įmonė |  |  | ne | nenustatyta | Koordinatorius | registras |
 | 6.17 | Pardavimų eiga | Seki potencialių klientų eigą. | administratorius |  |  | savininkas | nenustatyta |  | registras |
 | 6.18 | Laukiančiųjų sąrašas | Užsirašai gauti žinią, kai funkcija atsiras. | darbuotojas, įmonė |  |  | eisena | nenustatyta |  | registras |
@@ -2221,8 +2221,8 @@ How it's tested:
 | 54 | 5.20 | Savos automatizacijos | D | new walk once it exists |  |  | Not built |
 | 55 | 5.21 | SMS ir WhatsApp kanalai | D | new walk once it exists |  |  | Not built |
 | 56 | 6.12 | Tarptautiniai sandoriai | D | new walk once it exists |  |  | Not built |
-| 57 | 6.13 | Prekių užsakymai | D | new walk once it exists |  |  | Not built |
-| 58 | 6.14 | Logistika | D | new walk once it exists |  |  | Not built |
+| 57 | 6.13 | Prekių užsakymai | D | `marketplace-goods-services`, steps P-1 to P-4 |  |  | Red until the SQL of #2713 is applied |
+| 58 | 6.14 | Logistika | D | `marketplace-goods-services`, steps P-1 to P-3 |  |  | With 6.13 |
 | 59 | 6.22 | Būstas | D | new walk once it exists |  |  | Not built |
 | 60 | 6.23 | Paslaugos įvertinimas ir ginčai | D | new walk once it exists |  |  | Not built |
 | 61 | 6.24 | Paslaugų srautas telefone | D | new walk once it exists |  |  | Not built |

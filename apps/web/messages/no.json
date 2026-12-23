@@ -9180,5 +9180,84 @@
     "formAmountLabel": "Pris",
     "formExpiryHint": "Etter datoen vises ikke annonsen lenger for andre.",
     "priceHint": "Ingen betaling tas imot her."
+  },
+  "listingPurchases": {
+    "sectionTitle": "Kjøp",
+    "paymentHonest": "Betalingen avtales direkte mellom kjøper og selger. LabourMarket.ai tar ikke imot og oppbevarer ingen betaling.",
+    "unavailable": "Kjøpene kunne ikke leses akkurat nå. Prøv igjen om et øyeblikk.",
+    "empty": "Ingen kjøp ennå.",
+    "buyingTitle": "Det jeg har bedt om å kjøpe",
+    "sellingTitle": "Kjøpsforespørsler på annonsene mine",
+    "requestButton": "Be om å kjøpe",
+    "quantityLabel": "Antall",
+    "methodLabel": "Overlevering",
+    "methodChoose": "Velg henting eller levering",
+    "methods": {
+      "pickup": "Henting",
+      "delivery": "Levering"
+    },
+    "deliveryPlaceLabel": "Leveringssted",
+    "deliveryCountryLabel": "Land",
+    "requestedDateLabel": "Ønskes senest",
+    "noteLabel": "Melding til selgeren (valgfritt)",
+    "buyAsLabel": "Kjøper for",
+    "buyAsSelf": "Meg selv",
+    "submit": "Send kjøpsforespørsel",
+    "sending": "Sender…",
+    "cancelForm": "Lukk",
+    "sent": "Kjøpsforespørsel sendt.",
+    "errorGeneric": "Noe gikk galt. Ingenting ble endret. Prøv igjen.",
+    "errors": {
+      "quantity": "Oppgi et antall over null og ikke mer enn selgeren har oppgitt.",
+      "fulfilmentMethod": "Velg henting eller levering.",
+      "deliveryLocationLabel": "Oppgi hvor det skal leveres.",
+      "requestedDate": "Velg i dag eller en senere dato."
+    },
+    "refusals": {
+      "listing_not_active": "Annonsen er ikke lenger aktiv.",
+      "listing_not_purchasable": "Annonsen er ikke et varesalg.",
+      "cannot_purchase_own_listing": "Du kan ikke kjøpe din egen eller organisasjonens annonse.",
+      "not_authorized_for_organization": "Du kan bare kjøpe for en organisasjon du administrerer.",
+      "already_requested": "Du har allerede en åpen forespørsel på denne annonsen."
+    },
+    "statuses": {
+      "requested": "Forespurt",
+      "accepted": "Godtatt",
+      "fulfilled": "Overlevert",
+      "declined": "Avslått",
+      "cancelled": "Avbrutt"
+    },
+    "actions": {
+      "accept": "Godta",
+      "decline": "Avslå",
+      "handed_over": "Merk som overlevert",
+      "cancel": "Avbryt"
+    },
+    "confirm": {
+      "decline": "Avslå forespørselen? Det kan ikke angres.",
+      "handed_over": "Merke som overlevert? Det kan ikke angres.",
+      "cancel": "Avbryte kjøpet? Det kan ikke angres."
+    },
+    "sellerNoteLabel": "Melding til kjøperen (valgfritt)",
+    "carrierNoteLabel": "Merknad om frakt eller overlevering (valgfritt)",
+    "transitionRefused": {
+      "not_found": "Kjøpet finnes ikke lenger.",
+      "invalid_transition": "Kjøpet er allerede endret. Nå ser du gjeldende status.",
+      "already_handed_over": "Du har merket overleveringen og kan ikke lenger avbryte.",
+      "other_party_left": "Den andre partens konto finnes ikke lenger."
+    },
+    "factPriceAsShown": "Pris vist ved forespørselen",
+    "factRequestedOn": "Forespurt",
+    "factBuyerNote": "Kjøperens melding: {note}",
+    "factSellerNote": "Selgerens melding: {note}",
+    "factCarrierNote": "Fraktmerknad: {note}",
+    "handedOverByMe": "Du har merket overleveringen. Venter på den andre parten.",
+    "handedOverByBuyer": "Kjøperen har merket overleveringen.",
+    "handedOverBySeller": "Selgeren har merket overleveringen.",
+    "cancelledByBuyer": "Avbrutt av kjøperen.",
+    "cancelledBySeller": "Avbrutt av selgeren.",
+    "listingRemoved": "Annonsen er fjernet; kjøpet blir stående.",
+    "viaOrganization": "For organisasjonen din",
+    "openConversation": "Åpne samtalen"
   }
 }

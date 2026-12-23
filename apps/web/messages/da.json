@@ -403,6 +403,85 @@
     "formPriceNoteLabel": "Pris i ord",
     "formPriceNotePlaceholder": "f.eks. efter aftale"
   },
+  "listingPurchases": {
+    "sectionTitle": "Køb",
+    "paymentHonest": "Betalingen aftales direkte mellem køber og sælger. LabourMarket.ai modtager eller opbevarer ingen betaling.",
+    "unavailable": "Købene kunne ikke læses lige nu. Prøv igen om et øjeblik.",
+    "empty": "Ingen køb endnu.",
+    "buyingTitle": "Det, jeg har bedt om at købe",
+    "sellingTitle": "Købsforespørgsler på mine annoncer",
+    "requestButton": "Anmod om at købe",
+    "quantityLabel": "Mængde",
+    "methodLabel": "Overdragelse",
+    "methodChoose": "Vælg afhentning eller levering",
+    "methods": {
+      "pickup": "Afhentning",
+      "delivery": "Levering"
+    },
+    "deliveryPlaceLabel": "Leveringssted",
+    "deliveryCountryLabel": "Land",
+    "requestedDateLabel": "Ønskes senest",
+    "noteLabel": "Besked til sælgeren (valgfrit)",
+    "buyAsLabel": "Køber for",
+    "buyAsSelf": "Mig selv",
+    "submit": "Send købsforespørgsel",
+    "sending": "Sender…",
+    "cancelForm": "Luk",
+    "sent": "Købsforespørgsel sendt.",
+    "errorGeneric": "Noget gik galt. Intet blev ændret. Prøv igen.",
+    "errors": {
+      "quantity": "Angiv en mængde over nul og ikke mere, end sælgeren har angivet.",
+      "fulfilmentMethod": "Vælg afhentning eller levering.",
+      "deliveryLocationLabel": "Angiv, hvor der skal leveres.",
+      "requestedDate": "Vælg i dag eller en senere dato."
+    },
+    "refusals": {
+      "listing_not_active": "Annoncen er ikke længere aktiv.",
+      "listing_not_purchasable": "Annoncen er ikke et varesalg.",
+      "cannot_purchase_own_listing": "Du kan ikke købe din egen eller din organisations annonce.",
+      "not_authorized_for_organization": "Du kan kun købe for en organisation, du administrerer.",
+      "already_requested": "Du har allerede en åben forespørgsel på denne annonce."
+    },
+    "statuses": {
+      "requested": "Anmodet",
+      "accepted": "Accepteret",
+      "fulfilled": "Overdraget",
+      "declined": "Afvist",
+      "cancelled": "Annulleret"
+    },
+    "actions": {
+      "accept": "Accepter",
+      "decline": "Afvis",
+      "handed_over": "Markér som overdraget",
+      "cancel": "Annuller"
+    },
+    "confirm": {
+      "decline": "Afvise forespørgslen? Det kan ikke fortrydes.",
+      "handed_over": "Markere som overdraget? Det kan ikke fortrydes.",
+      "cancel": "Annullere købet? Det kan ikke fortrydes."
+    },
+    "sellerNoteLabel": "Besked til køberen (valgfrit)",
+    "carrierNoteLabel": "Bemærkning om fragt eller overdragelse (valgfrit)",
+    "transitionRefused": {
+      "not_found": "Købet findes ikke længere.",
+      "invalid_transition": "Købet er allerede ændret. Nu ser du dets aktuelle status.",
+      "already_handed_over": "Du har markeret overdragelsen og kan ikke længere annullere.",
+      "other_party_left": "Den anden parts konto findes ikke længere."
+    },
+    "factPriceAsShown": "Pris vist ved forespørgslen",
+    "factRequestedOn": "Anmodet den",
+    "factBuyerNote": "Køberens besked: {note}",
+    "factSellerNote": "Sælgerens besked: {note}",
+    "factCarrierNote": "Fragtbemærkning: {note}",
+    "handedOverByMe": "Du har markeret overdragelsen. Venter på den anden part.",
+    "handedOverByBuyer": "Køberen har markeret overdragelsen.",
+    "handedOverBySeller": "Sælgeren har markeret overdragelsen.",
+    "cancelledByBuyer": "Annulleret af køberen.",
+    "cancelledBySeller": "Annulleret af sælgeren.",
+    "listingRemoved": "Annoncen er fjernet; købet bevares.",
+    "viaOrganization": "For din organisation",
+    "openConversation": "Åbn samtalen"
+  },
   "quality": {
     "title": "Fejl og kvalitet",
     "honestNote": "En fejl følger et reelt forløb. Intet accepteres automatisk — en leder angiver hver status. Fotos ligger i projektets galleri.",
