@@ -914,7 +914,7 @@
     "voiceStart": "Sprachsuche",
     "voiceStop": "Spracheingabe stoppen",
     "voiceListening": "Zuhören... sagen Sie, was Sie suchen — der Text erscheint im Suchfeld.",
-    "voiceConsentText": "Das Diktieren im Suchfeld nutzt die eingebaute Spracherkennung Ihres Browsers. Je nach Browser (z. B. Chrome oder Safari) wird das Audio an den Sprachdienst des Browser-Herstellers gesendet, nicht an LabourMarket.ai. Wir speichern nichts. Für Audio, das auf dem eigenen Server von LabourMarket.ai verarbeitet wird, nutzen Sie das Sprach-Journal.",
+    "voiceConsentText": "Das Diktieren nutzt die eingebaute Spracherkennung Ihres Browsers. Je nach Browser (z. B. Chrome oder Safari) wird das Audio an den Sprachdienst des Browser-Herstellers gesendet, nicht an LabourMarket.ai. Wir erhalten und speichern das Audio nicht.",
     "voiceConsentAllow": "Mit Browser-Diktat fortfahren",
     "voiceConsentCancel": "Jetzt nicht",
     "voiceFailed": "Diktat beendet - der Browser konnte Mikrofon oder Sprachdienst nicht nutzen."
@@ -1029,6 +1029,23 @@
         "from": "Von",
         "to": "Bis",
         "failed": "Die Stunden konnten nicht gelesen werden. Bitte versuchen Sie es erneut.",
+        "act": {
+          "download": "Abnahmeprotokoll herunterladen",
+          "empty": "Ihre Organisation hat in diesem Zeitraum keine bestätigten Stunden, die in das Protokoll aufgenommen werden können.",
+          "title": "Abnahmeprotokoll",
+          "contractor": "Auftragnehmer",
+          "customer": "Auftraggeber",
+          "period": "Zeitraum",
+          "people": "Anzahl der Mitarbeiter",
+          "total": "Summe",
+          "leftOut": "In diesem Protokoll nicht enthalten",
+          "unconfirmed": "Nicht bestätigte Stunden",
+          "otherConfirmed": "Andere bestätigte Stunden des Projekts",
+          "withoutDuration": "Einträge ohne Dauer",
+          "name": "Name und Funktion",
+          "signature": "Unterschrift",
+          "signedOn": "Datum"
+        },
         "file": {
           "columns": {
             "worker": "Mitarbeiter",
@@ -2528,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Rollenkoordination",
-        "coordinationBody": "Polier-, Brigadier- und Manager-Rollen sind noch nicht aktiviert. Teams stellen Sie auf dieser Seite zusammen.",
+        "coordinationBody": "Polier-, Brigadier- und Manager-Rollen mit eigenen Rechten sind noch nicht aktiviert. Teams stellen Sie auf dieser Seite zusammen.",
         "coordinationNextAction": "Laden Sie unten Arbeitskräfte ein und weisen Sie jeder eine Betriebsrolle zu.",
         "inviteEmailLabel": "E-Mail-Adresse",
         "inviteEmailPlaceholder": "z. B. john@example.com",
@@ -6696,6 +6713,7 @@
       "label": "Aktive oder abgeschlossene Projekte",
       "active": "Aktiv",
       "archived": "Abgeschlossen",
+      "responsible": "Meine Verantwortung",
       "empty": "Noch keine abgeschlossenen Projekte.",
       "partial": "Angezeigt werden die neuesten {shown} von {total}.",
       "range": "{from}–{to} von {total} angezeigt.",
@@ -7009,6 +7027,7 @@
       "assignmentActive": "Aktive Zuweisung",
       "assignmentEnded": "Zuweisung beendet",
       "viaTeam": "über Team {team}",
+      "role": "Ihre Rolle: {role}",
       "projectRestricted": "Projektdetails sind für Sie derzeit nicht verfügbar. Ihre Zuweisung bleibt sichtbar.",
       "journalCta": "Journaleintrag schreiben",
       "chatCta": "Nachricht senden",
@@ -7162,6 +7181,7 @@
     "decline": "Ablehnen",
     "withdraw": "Zurückziehen",
     "messageCta": "Nachricht senden",
+    "experienceCta": "Erfahrung schildern",
     "acceptedNextNotYet": "Ein Angebot an den Käufer senden, die Arbeit verfolgen und ein Arbeitsbericht sind für Serviceanfragen noch nicht verfügbar.",
     "errorGeneric": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "duplicate": "Sie haben bereits eine offene Anfrage für diese Dienstleistung.",
@@ -7811,6 +7831,7 @@
       "title": "Teamstruktur",
       "scopeNote": "Zeigt die Teams, die Sie verwalten, und die aktiven Personen des Unternehmens.",
       "kindTeam": "Team",
+      "lead": "Teamleiter",
       "teamEmpty": "Noch keine Mitglieder.",
       "company": "Unternehmen",
       "teamsCount": "{count, plural, one {Team} other {Teams}}",
@@ -7831,6 +7852,11 @@
       "done": "Aus dem Team entfernt.",
       "notAllowed": "Sie können dieses Mitglied nicht entfernen.",
       "failed": "Entfernen fehlgeschlagen. Bitte erneut versuchen."
+    },
+    "memberRole": {
+      "label": "{name}: Rolle im Team",
+      "member": "Mitglied",
+      "failed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut."
     }
   },
   "teamEnquiries": {
@@ -20508,6 +20534,7 @@
       "propose": "Bedingungen senden",
       "proposed": "Version {version} gesendet.",
       "place": "Arbeitsort",
+      "countryRequirements": "{country}: Anforderungen an die Arbeit",
       "placePlaceholder": "z. B. Vilnius, Žirmūnų g. 1, Baustelle des Kunden",
       "confirm": "Version {version} bestätigen",
       "confirmedMine": "Bestätigt. Warten auf die andere Seite.",
@@ -21315,6 +21342,10 @@
     "due": "fällig {date}",
     "overdue": "überfällig",
     "responsible": "Verantwortlich für die Phase: {stage}",
+    "role": "Rolle im Projekt",
+    "roleSave": "Speichern",
+    "roleSaved": "Gespeichert",
+    "roleFailed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "close": "Schließen",
     "recordedHere": "In diesem Projekt erfasst",
     "confirmed": "Bestätigt {value}",

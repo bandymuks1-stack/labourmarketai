@@ -914,7 +914,7 @@
     "voiceStart": "Sök med rösten",
     "voiceStop": "Stoppa röstinmatning",
     "voiceListening": "Lyssnar... säg vad du letar efter – texten visas i sökfältet.",
-    "voiceConsentText": "Diktering i sökrutan använder webbläsarens inbyggda taligenkänning. Beroende på webbläsare (till exempel Chrome eller Safari) skickas ljudet till webbläsarleverantörens taltjänst, inte till LabourMarket.ai. Vi sparar ingenting. Använd röstjournalen för ljud som behandlas på LabourMarket.ais egen server.",
+    "voiceConsentText": "Diktering använder webbläsarens inbyggda taligenkänning. Beroende på webbläsare (till exempel Chrome eller Safari) skickas ljudet till webbläsarleverantörens taltjänst, inte till LabourMarket.ai. Vi tar inte emot och sparar inte ljudet.",
     "voiceConsentAllow": "Fortsätt med webbläsarens diktering",
     "voiceConsentCancel": "Inte nu",
     "voiceFailed": "Dikteringen stoppades – webbläsaren kunde inte använda mikrofonen eller taltjänsten."
@@ -1029,6 +1029,23 @@
         "from": "Från",
         "to": "Till",
         "failed": "Timmarna kunde inte läsas in. Försök igen.",
+        "act": {
+          "download": "Ladda ner godkännandeprotokoll",
+          "empty": "Din organisation har inga bekräftade timmar under perioden som kan tas med i protokollet.",
+          "title": "Godkännandeprotokoll för utfört arbete",
+          "contractor": "Utförare",
+          "customer": "Beställare",
+          "period": "Tidsperiod",
+          "people": "Antal arbetstagare",
+          "total": "Totalt",
+          "leftOut": "Ingår inte i detta protokoll",
+          "unconfirmed": "Ej bekräftade timmar",
+          "otherConfirmed": "Andra bekräftade timmar i projektet",
+          "withoutDuration": "Poster utan tidsangivelse",
+          "name": "Namn och befattning",
+          "signature": "Underskrift",
+          "signedOn": "Datum"
+        },
         "file": {
           "columns": {
             "worker": "Arbetstagare",
@@ -2528,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Rollkoordinering",
-        "coordinationBody": "Roller som arbetsledare, lagbas och chef är inte aktiverade ännu. Team sätter du ihop på den här sidan.",
+        "coordinationBody": "Roller som arbetsledare, lagbas och chef med egna rättigheter är inte aktiverade ännu. Team sätter du ihop på den här sidan.",
         "coordinationNextAction": "Bjud in arbetstagare nedan och ge var och en en operativ roll.",
         "inviteEmailLabel": "E-postadress",
         "inviteEmailPlaceholder": "t.ex. john@example.com",
@@ -6696,6 +6713,7 @@
       "label": "Aktiva eller avslutade projekt",
       "active": "Aktiva",
       "archived": "Avslutade",
+      "responsible": "Mitt ansvar",
       "empty": "Inga avslutade projekt ännu.",
       "partial": "Visar de senaste {shown} av {total}.",
       "range": "Visar {from}–{to} av {total}.",
@@ -7009,6 +7027,7 @@
       "assignmentActive": "Aktiv tilldelning",
       "assignmentEnded": "Tilldelning avslutad",
       "viaTeam": "via arbetslaget {team}",
+      "role": "Din roll: {role}",
       "projectRestricted": "Projektdetaljer är inte tillgängliga för dig just nu. Din tilldelning förblir synlig.",
       "journalCta": "Skriv journalinlägg",
       "chatCta": "Skicka meddelande",
@@ -7162,6 +7181,7 @@
     "decline": "Avböj",
     "withdraw": "Dra tillbaka",
     "messageCta": "Skicka ett meddelande",
+    "experienceCta": "Beskriv upplevelsen",
     "acceptedNextNotYet": "Att skicka ett erbjudande till köparen, följa arbetet och en arbetsrapport finns ännu inte för tjänsteförfrågningar.",
     "errorGeneric": "Något gick fel. Försök igen.",
     "duplicate": "Du har redan en öppen förfrågan om den här tjänsten.",
@@ -7811,6 +7831,7 @@
       "title": "Teamstruktur",
       "scopeNote": "Visar teamen du leder och företagets aktiva personer.",
       "kindTeam": "arbetslag",
+      "lead": "Teamledare",
       "teamEmpty": "Inga medlemmar ännu.",
       "company": "Företag",
       "teamsCount": "{count, plural, one {arbetslag} other {arbetslag}}",
@@ -7831,6 +7852,11 @@
       "done": "Borttagen från teamet.",
       "notAllowed": "Du kan inte ta bort den här medlemmen.",
       "failed": "Det gick inte att ta bort. Försök igen."
+    },
+    "memberRole": {
+      "label": "{name}: roll i teamet",
+      "member": "Medlem",
+      "failed": "Det gick inte att spara. Försök igen."
     }
   },
   "teamEnquiries": {
@@ -20508,6 +20534,7 @@
       "propose": "Skicka villkor",
       "proposed": "Version {version} har skickats.",
       "place": "Arbetsplats",
+      "countryRequirements": "{country}: krav för arbete",
       "placePlaceholder": "t.ex. Vilnius, Žirmūnų g. 1, kundens plats",
       "confirm": "Bekräfta version {version}",
       "confirmedMine": "Bekräftat. Väntar på den andra parten.",
@@ -21315,6 +21342,10 @@
     "due": "senast {date}",
     "overdue": "försenad",
     "responsible": "Ansvarig för etappen: {stage}",
+    "role": "Roll i projektet",
+    "roleSave": "Spara",
+    "roleSaved": "Sparat",
+    "roleFailed": "Det gick inte att spara. Försök igen.",
     "close": "Stäng",
     "recordedHere": "Registrerat i projektet",
     "confirmed": "Bekräftat {value}",

@@ -338,10 +338,10 @@ type SquareRow = {
 
 const SQUARE_COLUMNS = "id,team_org_id,project_id,ended_at,end_reason,replaced_by_id,move_request_id";
 
-async function teamRows(teamId: string, projectIds: readonly string[]): Promise<SquareRow[]> {
+async function teamRows(teamId: string, projectIds: readonly string[], slot = "owner"): Promise<SquareRow[]> {
   const res = await qaApi(
     `/rest/v1/team_assignments?select=${SQUARE_COLUMNS}&team_org_id=eq.${teamId}&project_id=in.(${projectIds.join(",")})&order=assigned_at.asc`,
-    bearerOf("owner"),
+    bearerOf(slot),
   );
   expect(res.status, "the brigade's team assignments answered").toBe(200);
   return (await res.json()) as SquareRow[];
@@ -1143,7 +1143,20 @@ test("B2B-9b. the same hours by API: the buyer reads them, a third organization 
   console.info(`[b2b] API door: buyer ${buyer.rows} row(s) ${buyer.hours} h; third org ${third.rows}; anon ${anon.status}`);
 });
 
-test("B2B-10. the buyer ends this run's team assignment (history kept), so the next run can disband the brigade", async ({ browser }) => {
+test("B2B-9c (3.43). the buyer's project shows project → this run's brigade in its structure", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "manager");
+  await useWorkspace(page, GAMA, `/lt/dashboard/projects/${gamaProjectId}`);
+  const tree = page.getByRole("main").getByTestId("stadium-structure");
+  await expect(tree, "the project page draws its structure").toBeVisible({ timeout: 30_000 });
+  await expect(
+    tree.getByTestId("stadium-team").filter({ hasText: TEAM }),
+    "this run's brigade is one node of the project",
+  ).toHaveCount(1, { timeout: 30_000 });
+  await ctx.close();
+});
+
+/** The buyer's own control on its projects page: this run's brigade leaves the project, its history stays. */
+async function endBrigadeWork(browser: Browser): Promise<void> {
   const { ctx, page } = await as(browser, "manager");
   await useWorkspace(page, GAMA, "/lt/dashboard/projects");
   const row =page.getByTestId("project-team-row").filter({ hasText: TEAM }).first();
@@ -1151,6 +1164,207 @@ test("B2B-10. the buyer ends this run's team assignment (history kept), so the n
   await row.getByTestId("project-team-end").click();
   await expect(page.getByTestId("project-team-row").filter({ hasText: TEAM })).toHaveCount(0, { timeout: 30_000 });
   await ctx.close();
+}
+
+test("B2B-10. the buyer ends this run's team assignment (history kept), so the next run can disband the brigade", async ({ browser }) => {
+  await endBrigadeWork(browser);
+});
+
+// ── §5 A COMPANY OFFER (3.42): Alfa itself offers on the SAME synthetic need,
+// names this run's brigade as its crew, and the buyer's project then says which
+// company the crew came from. A brigade offer (B2B-2) records no company, so it
+// cannot prove this. No new need, project or team is made; the offer on Alfa and
+// the assignment on Gama's project are this run's own and are closed below.
+let alfaOrgId = "";
+let companyOfferId = "";
+
+/** Alfa's own offers on this run's need, newest first (its own session). */
+async function companyOffers(): Promise<{ offer_id: string; request_id: string; status: string }[]> {
+  const res = await qaApi("/rest/v1/rpc/list_team_demand_offers_for_team_v1", bearerOf("owner"), {
+    method: "POST",
+    body: { p_team_org_id: alfaOrgId },
+  });
+  expect(res.status, "Alfa's own offers answered").toBe(200);
+  const rows = (await res.json()) as { offer_id: string; request_id: string; status: string }[];
+  return rows.filter((r) => r.request_id === needId);
+}
+
+/** The offer's own page on the supplier's side: its terms and its next step, and no other offer. */
+const supplierOfferPath = () => `/lt/dashboard/company/people?offerNotice=team&offer=${companyOfferId}`;
+
+test("B2B-11. the company (Alfa) offers itself on the same need", async ({ browser }) => {
+  expect(needId, "B2B-1 retained the newly created need").not.toBe("");
+  alfaOrgId = await alfaOrganizationId(bearerOf("owner"));
+  const { ctx, page } = await as(browser, "owner");
+  await useWorkspaceId(page, alfaOrgId, "/lt/dashboard/services");
+  const select = page.getByTestId(`team-offer-demand-${alfaOrgId}`);
+  await clickUntilVisible(page.getByTestId(`team-demand-offer-section-${alfaOrgId}`).locator(":scope > summary"), select, {
+    attemptTimeout: 10_000,
+    what: "the company's offer form",
+  });
+  await expect(select.locator(`option[value="${needId}"]`), "this exact need is offerable").toHaveCount(1);
+  await select.selectOption(needId);
+  await page.getByTestId(`team-offer-note-${alfaOrgId}`).fill("QA-SYNTHETIC company offer: our own crew.");
+  await page.getByTestId(`team-offer-submit-${alfaOrgId}`).click();
+  await expect.poll(async () => (await companyOffers()).filter((o) => o.status === "offered").length, { timeout: 60_000 }).toBe(1);
+  companyOfferId = (await companyOffers()).find((o) => o.status === "offered")!.offer_id;
+  expect(companyOfferId).toMatch(UUID_RE);
+  await ctx.close();
+});
+
+test("B2B-12. the buyer agrees in principle to the company's offer", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "manager");
+  await useWorkspace(page, GAMA, `/lt/dashboard/company/scouting?request=${needId}`);
+  const received = page.getByTestId(`team-offer-received-${companyOfferId}`);
+  await expect(received.getByTestId(`team-offer-kind-org-${companyOfferId}`)).toBeVisible({ timeout: 30_000 });
+  await received.getByTestId(`team-offer-accept-${companyOfferId}`).click();
+  await expect(received.getByTestId(`offer-progress-${companyOfferId}`)).toBeVisible({ timeout: 30_000 });
+  await ctx.close();
+});
+
+test("B2B-13. the company names its crew, proposes the terms and confirms them", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "owner");
+  await useWorkspaceId(page, alfaOrgId, supplierOfferPath());
+  await page.getByTestId(`offer-progress-crew-select-${companyOfferId}`).selectOption(teamTestId.replace("team-brigade-", ""));
+  await page.getByTestId(`offer-progress-crew-submit-${companyOfferId}`).click();
+  await expect(page.getByTestId(`offer-progress-crew-${companyOfferId}`)).toContainText(TEAM, { timeout: 30_000 });
+  const box = await terms(page, companyOfferId);
+  await fillTerms(box.getByTestId(`team-offer-terms-form-${companyOfferId}`), "31 EUR/h");
+  await box.getByTestId(`team-offer-terms-propose-${companyOfferId}`).click();
+  await expect(box.getByTestId(`team-offer-terms-history-${companyOfferId}`)).toContainText("31 EUR/h", { timeout: 30_000 });
+  await box.getByTestId(`team-offer-terms-confirm-submit-${companyOfferId}`).click();
+  await expect(box.getByTestId(`team-offer-terms-confirm-${companyOfferId}`)).toContainText(TERMS.confirmedByYou.replace("{version}", "1"), { timeout: 30_000 });
+  await ctx.close();
+});
+
+test("B2B-14. the buyer confirms and starts the work; its project names the crew and the company it came from", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "manager");
+  const url = `/lt/dashboard/company/scouting?request=${needId}`;
+  await useWorkspace(page, GAMA, url);
+  const box = await terms(page, companyOfferId);
+  await box.getByTestId(`team-offer-terms-confirm-submit-${companyOfferId}`).click();
+  await expect(box.getByTestId(`team-offer-terms-confirm-${companyOfferId}`)).toContainText(TERMS.agreedBoth.replace("{version}", "1"), { timeout: 30_000 });
+  await page.goto(url);
+  // The buyer's reusable synthetic project (B2B-7), never a new one.
+  await page.getByTestId(`offer-progress-project-${companyOfferId}`).selectOption(gamaProjectId);
+  await page.getByTestId(`offer-progress-start-submit-${companyOfferId}`).click();
+  await page.waitForURL((u) => u.pathname.endsWith(`/dashboard/projects/${gamaProjectId}`), { timeout: 60_000 });
+  const crew = page.getByTestId("stadium-structure").locator("summary").filter({ has: page.getByTestId("stadium-team").filter({ hasText: TEAM }) });
+  await expect(crew, "this run's crew is on the buyer's project once").toHaveCount(1, { timeout: 30_000 });
+  await expect(crew.getByTestId("stadium-team-company"), "the project names the direct supplier").toContainText(ALFA, { timeout: 30_000 });
+  console.info("[b2b] company offer: the buyer's project names the crew and its supplier");
+  await ctx.close();
+});
+
+test("B2B-15. the buyer ends the crew's work on its project (history kept)", async ({ browser }) => {
+  await endBrigadeWork(browser);
+  expect((await teamRows(teamTestId.replace("team-brigade-", ""), [gamaProjectId], "manager")).filter((r) => r.ended_at === null)).toEqual([]);
+});
+
+/**
+ * WHATEVER STEP §4–§5 REACHED: no open offer of Alfa stays on this run's need
+ * (an open one counts towards Alfa's 20), and this run's brigade does not stay
+ * on the buyer's project (the next run could not disband it). Each side undoes
+ * only its own, through the RPC its own button calls; rows are kept.
+ */
+test.afterAll(async () => {
+  if (!ENABLED) return;
+  const failures: string[] = [];
+  const undo = async (slot: "owner" | "manager", fn: string, body: Record<string, string>, done: RegExp): Promise<void> => {
+    const res = await qaApi(`/rest/v1/rpc/${fn}`, bearerOf(slot), { method: "POST", body });
+    const text = (await res.text()).trim().slice(0, 80);
+    if (!res.ok || !done.test(text)) failures.push(`${fn}: ${res.status} ${text}`);
+  };
+  // Each half runs whatever happened to the other.
+  try {
+    if (teamTestId && gamaProjectId) {
+      const rows = await teamRows(teamTestId.replace("team-brigade-", ""), [gamaProjectId], "manager");
+      for (const r of rows.filter((x) => x.ended_at === null)) {
+        await undo("manager", "end_team_assignment_v1", { p_assignment_id: r.id, p_reason: `QA-SYNTHETIC ${RUN} walk cleanup` }, /^"(already_)?ended"$/);
+      }
+    }
+  } catch (e) {
+    failures.push(`assignment cleanup: ${String(e).slice(0, 160)}`);
+  }
+  try {
+    if (alfaOrgId && needId) {
+      for (const o of (await companyOffers()).filter((r) => r.status === "offered" || r.status === "accepted")) {
+        await undo("owner", "withdraw_team_demand_offer_v1", { p_offer_id: o.offer_id }, /^"(already_)?withdrawn"$/);
+      }
+    }
+  } catch (e) {
+    failures.push(`offer cleanup: ${String(e).slice(0, 160)}`);
+  }
+  if (failures.length > 0) throw new Error(`company offer cleanup failed: ${failures.join("; ")}`);
+});
+
+// ── Rows 3.43 and 3.39: the team structure and removing ONE member ─────────
+//
+// Last on purpose: the structure is read while the brigade still has both
+// members, then the owner removes the member who recorded the brigade's work
+// (B2B-8). Only this run's own synthetic brigade is touched. The removed
+// member is not re-invited: that would spend one more invitation of the daily
+// cap, and the next run's step 0 disbands the brigade as it is.
+const VYTAS = /Vytas Darbininkas/;
+const WORKER2 = /QA-SYNTHETIC Worker/;
+const memberRows = (card: Locator): Locator => card.locator('li[data-testid^="team-member-"]');
+
+test("B2B-16 (3.43). the owner sees company → this run's brigade → its two members in the structure view", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "owner");
+  await useWorkspace(page, ALFA, `${PEOPLE}?view=structure`);
+  const view = page.getByRole("main").getByTestId("company-people-structure-view");
+  await expect(view, "the people page opens its structure view").toBeVisible({ timeout: 30_000 });
+  const tree = view.getByTestId("company-team-tree");
+  await expect(tree).toBeVisible({ timeout: 30_000 });
+  const team = tree.locator("details").filter({ hasText: TEAM }).last();
+  await expect(team, "the brigade's node names it").toContainText(TEAM, { timeout: 30_000 });
+  await expect(team, "the first member is under the brigade").toContainText(VYTAS);
+  await expect(team, "the second member is under the brigade").toContainText(WORKER2);
+  await ctx.close();
+});
+
+test("B2B-17 (3.39). the owner removes ONE member: the brigade stays with the other, after a reload", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "owner");
+  await useWorkspace(page, ALFA);
+  const card = page.getByRole("main").getByTestId(teamTestId);
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await expect(memberRows(card), "the brigade has its two members before the removal").toHaveCount(2, { timeout: 30_000 });
+  const rowId = (await memberRows(card).filter({ hasText: VYTAS }).getAttribute("data-testid")) ?? "";
+  const membership = rowId.replace("team-member-", "");
+  expect(membership, "the member's row names its membership").toMatch(/^[0-9a-f-]{36}$/);
+  // Addressed by its id, never by its place in a list the panel re-renders.
+  const row = card.getByTestId(rowId);
+  const armed = row.getByTestId(`team-member-remove-${membership}-armed`);
+  await clickUntilVisible(row.getByTestId(`team-member-remove-${membership}`), armed, { what: "the removal question" });
+  await expect(armed, "the question names the person").toContainText(VYTAS);
+  await expect(memberRows(card), "asking removes nobody").toHaveCount(2);
+  await row.getByTestId(`team-member-remove-${membership}-yes`).click();
+  await expect(page.getByTestId("team-brigades-msg"), "the product says the member was removed").toContainText("Pašalinta iš komandos", { timeout: 30_000 });
+  // From the server, not the panel's memory: a fresh load.
+  await page.reload();
+  await expect(card, "the brigade itself stays").toContainText(TEAM, { timeout: 30_000 });
+  await expect(memberRows(card), "exactly one member is left").toHaveCount(1, { timeout: 30_000 });
+  await expect(memberRows(card), "and it is the other one").toContainText(WORKER2);
+  await expect(card.getByTestId(rowId), "the removed member is no longer listed").toHaveCount(0);
+  await ctx.close();
+});
+
+test("B2B-18 (3.39). the removed member's work stays: in their own journal and on the buyer's project", async ({ browser }) => {
+  const worker = await as(browser, "worker");
+  await worker.page.goto("/lt/dashboard/journal");
+  await expect(
+    worker.page.getByRole("main").locator('[data-testid^="journal-entry-card-"]', { hasText: RUN }).first(),
+    "the work recorded through the brigade is still in the member's own journal",
+  ).toBeVisible({ timeout: 30_000 });
+  await worker.ctx.close();
+
+  const buyer = await as(browser, "manager");
+  await useWorkspace(buyer.page, GAMA, `/lt/dashboard/projects/${gamaProjectId}/operations`);
+  expect(
+    await journaledHours(buyer.page, gamaProjectId, { navigate: false }),
+    "the brigade's hours stay on the buyer's project",
+  ).toBeGreaterThanOrEqual(journaledBefore + 6);
+  await buyer.ctx.close();
 });
 
 /**

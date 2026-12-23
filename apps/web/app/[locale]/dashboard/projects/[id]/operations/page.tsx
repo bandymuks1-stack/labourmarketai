@@ -44,6 +44,9 @@ import {
 import { buildActivityTimeline } from "@/lib/projects/stage-gantt";
 import { getTaskCollaboration } from "@/lib/tasks/tasks";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
+import { CrewHoursForm } from "@/components/app/reports/crew-hours-form";
+import { isIsoDay } from "@/lib/journal/hours-export";
+import { currentMonthPeriod } from "@/lib/timesheets/timesheets-model";
 import { journalReportHref } from "@/lib/journal/journal-report-href";
 import { getProjectEconomics } from "@/lib/economics/economics";
 import { getProjectAssets } from "@/lib/assets/assets";
@@ -105,7 +108,7 @@ export default async function ProjectOperationsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; act?: string; from?: string; to?: string }>;
 }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
@@ -445,6 +448,8 @@ export default async function ProjectOperationsPage({
   });
   const hasProjectWindow = ops.project.startDate !== null;
 
+  const actMonth = currentMonthPeriod((await viewerWorkToday()).todayIso);
+
   const chipClass =
     "inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary";
   /** The same chip when it opens what it states. */
@@ -570,7 +575,8 @@ export default async function ProjectOperationsPage({
             project, confirmed = approved review). Bridged, never merged:
             no total across the two, and a failed read says so. ── */}
       <section
-        className="card-border flex flex-col gap-2 p-5"
+        id="ops-hours"
+        className="card-border flex scroll-mt-20 flex-col gap-2 p-5"
         data-testid="ops-centre-hours"
       >
         <h2 className={sectionTitleClass}>{tCentre("hours.title")}</h2>
@@ -623,6 +629,19 @@ export default async function ProjectOperationsPage({
           <p className="text-meta leading-relaxed text-text-muted">
             {tCentre("hours.truncated", { count: projectHours.journaled.entries })}
           </p>
+        ) : null}
+        {/* The project's confirmed hours as a work-acceptance act. */}
+        {employer?.ok === true && projectOrgId === employer.organizationId ? (
+          <div className="pt-2 print:hidden">
+            <CrewHoursForm
+              locale={locale}
+              organizationId={employer.organizationId}
+              projectId={id}
+              from={isIsoDay(sp.from) ? sp.from : actMonth.start}
+              to={isIsoDay(sp.to) ? sp.to : actMonth.end}
+              failed={sp.act === "empty" ? "empty" : sp.act === "error"}
+            />
+          </div>
         ) : null}
       </section>
 

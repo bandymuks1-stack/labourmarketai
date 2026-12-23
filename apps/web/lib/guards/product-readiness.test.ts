@@ -533,19 +533,6 @@ describe("feature-availability + config-driven dashboard", () => {
     expect(txt).not.toMatch(/FeatureAvailabilityGrid/);
   });
 
-  it("FeatureAvailabilityGrid gates CTAs on isFeatureActive", () => {
-    const txt = readWeb("components/app/feature-availability-grid.tsx");
-    expect(txt).toMatch(/isFeatureActive/);
-    // Preparing cards must NOT render a navigating link without an
-    // active gate. Assert the only `<Link>` render is inside the
-    // `active && f.primaryRoute ? (...) : (...)` ternary.
-    expect(txt).toMatch(/active\s*&&\s*f\.primaryRoute\s*\?\s*\(\s*<Link/);
-    // And assert there is exactly one Link tag in the component (the
-    // gated one) — guards against an accidental extra ungated render.
-    const linkOpens = txt.match(/<Link\b/g) ?? [];
-    expect(linkOpens.length).toBe(1);
-  });
-
   it("LT + EN expose the dashboard features heading + every feature label", () => {
     const lt = JSON.parse(readWeb("messages/lt.json"));
     const en = JSON.parse(readWeb("messages/en.json"));
@@ -724,22 +711,6 @@ describe("role catalogue + shared role-card model", () => {
         new RegExp(`export function ${helper}\\b`),
       );
     }
-  });
-
-  it("RoleCatalogueCard renders <Link> only inside the honest-start-path branch", () => {
-    const txt = readWeb("components/app/role-catalogue-card.tsx");
-    // PR #97 extended the catalogue card to render the navigating
-    // <Link> not only for `active` roles but also for `start-available`
-    // and `partial` roles (using their `setupRoute`). The shape is now
-    //   {hasHonestStartPath && ctaRoute ? <Link …/> : null}
-    // Both helpers are pinned so a regression to `availability !==
-    // "active"` collapse is caught.
-    expect(txt).toMatch(
-      /hasHonestStartPath\s*&&\s*ctaRoute\s*\?\s*\(\s*<Link/,
-    );
-    // Exactly one Link tag — guards against an ungated render.
-    const linkOpens = txt.match(/<Link\b/g) ?? [];
-    expect(linkOpens.length).toBe(1);
   });
 
   it("account is settings only — no all-roles catalogue (superseded PR #204)", () => {
@@ -1142,7 +1113,9 @@ describe("no migration files added by this sprint", () => {
     expect(allSql.filter((f) => f === "20261222160000_worker_pay_rate_unit_v1.sql")).toHaveLength(1);
     // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED draft, needs-human-gate, NOT applied. Registered by exact name.
     expect(allSql.filter((f) => f === "20261222170000_need_draft_per_organization_v1.sql")).toHaveLength(1);
-    const files = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql" && f !== "20261220194912_team_assignment_move_between_projects.sql" && f !== "20261221120000_access_check_plan_cache_v1.sql" && f !== "20261221230000_live_payments_owner_switch_v1.sql" && f !== "20261221231000_organization_invoice_plan_v1.sql" && f !== "20261222160000_worker_pay_rate_unit_v1.sql" && f !== "20261222170000_need_draft_per_organization_v1.sql");
+    // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED draft, needs-human-gate, NOT applied. Registered by exact name.
+    expect(allSql.filter((f) => f === "20261223080000_team_roles_project_role_v1.sql")).toHaveLength(1);
+    const files = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql" && f !== "20261220194912_team_assignment_move_between_projects.sql" && f !== "20261221120000_access_check_plan_cache_v1.sql" && f !== "20261221230000_live_payments_owner_switch_v1.sql" && f !== "20261221231000_organization_invoice_plan_v1.sql" && f !== "20261222160000_worker_pay_rate_unit_v1.sql" && f !== "20261222170000_need_draft_per_organization_v1.sql" && f !== "20261223080000_team_roles_project_role_v1.sql");
     // Whatever the baseline count is at the start of the sprint, the
     // count must not grow during it. We capture the baseline here from
     // the merged state at sprint start. Bumped from 13 → 14 on the

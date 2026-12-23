@@ -121,7 +121,9 @@ describe("NO new DB migration in this PR", () => {
     expect(allSql.filter((f) => f === "20261222160000_worker_pay_rate_unit_v1.sql")).toHaveLength(1);
     // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED draft, needs-human-gate, NOT applied. Registered by exact name.
     expect(allSql.filter((f) => f === "20261222170000_need_draft_per_organization_v1.sql")).toHaveLength(1);
-    const count = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql" && f !== "20261220194912_team_assignment_move_between_projects.sql" && f !== "20261221120000_access_check_plan_cache_v1.sql" && f !== "20261221230000_live_payments_owner_switch_v1.sql" && f !== "20261221231000_organization_invoice_plan_v1.sql" && f !== "20261222160000_worker_pay_rate_unit_v1.sql" && f !== "20261222170000_need_draft_per_organization_v1.sql").length;
+    // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED draft, needs-human-gate, NOT applied. Registered by exact name.
+    expect(allSql.filter((f) => f === "20261223080000_team_roles_project_role_v1.sql")).toHaveLength(1);
+    const count = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql" && f !== "20261220194912_team_assignment_move_between_projects.sql" && f !== "20261221120000_access_check_plan_cache_v1.sql" && f !== "20261221230000_live_payments_owner_switch_v1.sql" && f !== "20261221231000_organization_invoice_plan_v1.sql" && f !== "20261222160000_worker_pay_rate_unit_v1.sql" && f !== "20261222170000_need_draft_per_organization_v1.sql" && f !== "20261223080000_team_roles_project_role_v1.sql").length;
     // 87 = baseline after W6 human_in_loop_learning (20260627132759) — ONE
     // additive RED migration, human-gated, NOT applied (previous: 86 for W8
     // service_offerings). The read layer itself adds no migration; the global

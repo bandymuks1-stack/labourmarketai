@@ -914,7 +914,7 @@
     "voiceStart": "Szukaj głosem",
     "voiceStop": "Zatrzymaj wprowadzanie głosowe",
     "voiceListening": "Słucham… proszę powiedzieć, czego Państwo szukają — tekst pojawi się w polu wyszukiwania.",
-    "voiceConsentText": "Dyktowanie w polu wyszukiwania korzysta z wbudowanego rozpoznawania mowy przeglądarki. W zależności od przeglądarki (np. Chrome lub Safari) dźwięk jest wysyłany do usługi mowy producenta przeglądarki, a nie do LabourMarket.ai. Niczego nie zapisujemy. Aby dźwięk był przetwarzany na własnym serwerze LabourMarket.ai, proszę użyć dziennika głosowego.",
+    "voiceConsentText": "Dyktowanie korzysta z wbudowanego rozpoznawania mowy przeglądarki. W zależności od przeglądarki (np. Chrome lub Safari) dźwięk jest wysyłany do usługi mowy producenta przeglądarki, a nie do LabourMarket.ai. Nie otrzymujemy ani nie przechowujemy dźwięku.",
     "voiceConsentAllow": "Kontynuuj z dyktowaniem przeglądarki",
     "voiceConsentCancel": "Nie teraz",
     "voiceFailed": "Dyktowanie zatrzymane - przeglądarka nie mogła użyć mikrofonu lub usługi mowy."
@@ -1029,6 +1029,23 @@
         "from": "Od",
         "to": "Do",
         "failed": "Nie udało się odczytać godzin. Proszę spróbować ponownie.",
+        "act": {
+          "download": "Pobierz protokół odbioru prac",
+          "empty": "Państwa organizacja nie ma w tym okresie potwierdzonych godzin, które można ująć w protokole.",
+          "title": "Protokół odbioru prac",
+          "contractor": "Wykonawca",
+          "customer": "Zamawiający",
+          "period": "Okres",
+          "people": "Liczba pracowników",
+          "total": "Razem",
+          "leftOut": "Nieujęte w tym protokole",
+          "unconfirmed": "Godziny niepotwierdzone",
+          "otherConfirmed": "Inne potwierdzone godziny projektu",
+          "withoutDuration": "Wpisy bez czasu trwania",
+          "name": "Imię, nazwisko i stanowisko",
+          "signature": "Podpis",
+          "signedOn": "Data"
+        },
         "file": {
           "columns": {
             "worker": "Pracownik",
@@ -2528,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Koordynacja ról",
-        "coordinationBody": "Role brygadzisty, majstra i kierownika nie są jeszcze włączone. Zespoły tworzą Państwo na tej stronie.",
+        "coordinationBody": "Role brygadzisty, majstra i kierownika z osobnymi uprawnieniami nie są jeszcze włączone. Zespoły tworzą Państwo na tej stronie.",
         "coordinationNextAction": "Mogą Państwo zaprosić pracowników poniżej i przypisać każdemu rolę operacyjną.",
         "inviteEmailLabel": "Adres e-mail",
         "inviteEmailPlaceholder": "np. jan@example.com",
@@ -6696,6 +6713,7 @@
       "label": "Aktywne lub zakończone projekty",
       "active": "Aktywne",
       "archived": "Zakończone",
+      "responsible": "Moja odpowiedzialność",
       "empty": "Nie ma jeszcze zakończonych projektów.",
       "partial": "Wyświetlono najnowsze {shown} z {total}.",
       "range": "Wyświetlono {from}–{to} z {total}.",
@@ -7009,6 +7027,7 @@
       "assignmentActive": "Aktywne przypisanie",
       "assignmentEnded": "Przypisanie zakończone",
       "viaTeam": "przez zespół {team}",
+      "role": "Państwa rola: {role}",
       "projectRestricted": "Szczegóły projektu są obecnie niedostępne. Państwa przypisanie pozostaje widoczne.",
       "journalCta": "Dodaj wpis do dziennika",
       "chatCta": "Napisz wiadomość",
@@ -7162,6 +7181,7 @@
     "decline": "Odrzuć",
     "withdraw": "Wycofaj",
     "messageCta": "Wyślij wiadomość",
+    "experienceCta": "Opisz doświadczenie",
     "acceptedNextNotYet": "Wysłanie oferty kupującemu, śledzenie pracy i raport z pracy nie są jeszcze dostępne dla zapytań o usługi.",
     "errorGeneric": "Coś poszło nie tak. Proszę spróbować ponownie.",
     "duplicate": "Mają Państwo już otwarte zapytanie dotyczące tej usługi.",
@@ -7811,6 +7831,7 @@
       "title": "Struktura zespołów",
       "scopeNote": "Pokazuje zespoły, którymi zarządzasz, i aktywne osoby w firmie.",
       "kindTeam": "zespół",
+      "lead": "Kierownik zespołu",
       "teamEmpty": "Brak członków.",
       "company": "Firma",
       "teamsCount": "{count, plural, one {zespół} few {zespoły} many {zespołów} other {zespołu}}",
@@ -7831,6 +7852,11 @@
       "done": "Usunięto z zespołu.",
       "notAllowed": "Nie mogą Państwo usunąć tego członka.",
       "failed": "Nie udało się usunąć. Spróbuj ponownie."
+    },
+    "memberRole": {
+      "label": "{name}: rola w zespole",
+      "member": "Członek",
+      "failed": "Nie udało się zapisać. Proszę spróbować ponownie."
     }
   },
   "teamEnquiries": {
@@ -20508,6 +20534,7 @@
       "propose": "Wyślij warunki",
       "proposed": "Wersja {version} wysłana.",
       "place": "Miejsce pracy",
+      "countryRequirements": "{country}: wymagania dotyczące pracy",
       "placePlaceholder": "np. Wilno, ul. Žirmūnų 1, budowa klienta",
       "confirm": "Potwierdź wersję {version}",
       "confirmedMine": "Potwierdzone. Oczekiwanie na drugą stronę.",
@@ -21315,6 +21342,10 @@
     "due": "do {date}",
     "overdue": "po terminie",
     "responsible": "Odpowiada za etap: {stage}",
+    "role": "Rola w projekcie",
+    "roleSave": "Zapisz",
+    "roleSaved": "Zapisano",
+    "roleFailed": "Nie udało się zapisać. Proszę spróbować ponownie.",
     "close": "Zamknij",
     "recordedHere": "Zapisane w tym projekcie",
     "confirmed": "Potwierdzone {value}",

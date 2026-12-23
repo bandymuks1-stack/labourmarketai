@@ -243,6 +243,10 @@ const nextConfig: NextConfig = {
         pnpmPatches: patches,
       };
     }
+    // `unzipper` (inside exceljs) can read from S3 and names the AWS client for
+    // it. This app never reads from S3 and does not install the client, so the
+    // name resolves to an empty module instead of failing the build.
+    config.resolve.alias["@aws-sdk/client-s3"] = false;
     return config;
   },
 };

@@ -914,7 +914,7 @@
     "voiceStart": "Search by voice",
     "voiceStop": "Stop voice input",
     "voiceListening": "Listening... say what you are looking for — the text will appear in the search field.",
-    "voiceConsentText": "Dictation in the search box uses your browser's built-in speech recognition. Depending on your browser (for example Chrome or Safari) the audio is sent to that browser vendor's speech service, not to LabourMarket.ai. Nothing is saved by us. Use the voice journal for audio processed on LabourMarket.ai's own server.",
+    "voiceConsentText": "Dictation uses your browser's built-in speech recognition. Depending on your browser (for example Chrome or Safari) the audio is sent to that browser vendor's speech service, not to LabourMarket.ai. We do not receive or store the audio.",
     "voiceConsentAllow": "Continue with browser dictation",
     "voiceConsentCancel": "Not now",
     "voiceFailed": "Dictation stopped - the browser could not use the microphone or speech service."
@@ -1029,6 +1029,23 @@
         "from": "From",
         "to": "To",
         "failed": "The hours could not be read. Try again.",
+        "act": {
+          "download": "Download work acceptance act",
+          "empty": "Your organization has no confirmed hours in this period that can be added to the act.",
+          "title": "Work acceptance act",
+          "contractor": "Contractor",
+          "customer": "Customer",
+          "period": "Period",
+          "people": "Workers",
+          "total": "Total",
+          "leftOut": "Not included in this act",
+          "unconfirmed": "Hours not confirmed",
+          "otherConfirmed": "Other confirmed hours of the project",
+          "withoutDuration": "Entries without a duration",
+          "name": "Name and position",
+          "signature": "Signature",
+          "signedOn": "Date"
+        },
         "file": {
           "columns": {
             "worker": "Worker",
@@ -2528,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Role coordination",
-        "coordinationBody": "Foreman, brigadier and manager roles are not enabled yet. Teams are formed on this page.",
+        "coordinationBody": "Foreman, brigadier and manager roles with their own rights are not enabled yet. Teams are formed on this page.",
         "coordinationNextAction": "Invite workers below and give each one an operations role.",
         "inviteEmailLabel": "Email address",
         "inviteEmailPlaceholder": "e.g. john@example.com",
@@ -6696,6 +6713,7 @@
       "label": "Active or finished projects",
       "active": "Active",
       "archived": "Finished",
+      "responsible": "My responsibility",
       "empty": "No finished projects yet.",
       "partial": "Showing the latest {shown} of {total}.",
       "range": "Showing {from}–{to} of {total}.",
@@ -7009,6 +7027,7 @@
       "assignmentActive": "Active assignment",
       "assignmentEnded": "Assignment ended",
       "viaTeam": "via team {team}",
+      "role": "Your role: {role}",
       "projectRestricted": "Project details are not available to you right now. Your assignment stays visible.",
       "journalCta": "Write a journal entry",
       "chatCta": "Message",
@@ -7162,6 +7181,7 @@
     "decline": "Decline",
     "withdraw": "Withdraw",
     "messageCta": "Send a message",
+    "experienceCta": "Describe your experience",
     "acceptedNextNotYet": "Sending an offer to the buyer, tracking the work and a work report are not available for service requests yet.",
     "errorGeneric": "Something went wrong. Please try again.",
     "duplicate": "You already have an open request for this service.",
@@ -7811,6 +7831,7 @@
       "title": "Team structure",
       "scopeNote": "Shows the teams you manage and the company's active people.",
       "kindTeam": "team",
+      "lead": "Team lead",
       "teamEmpty": "No members yet.",
       "company": "Company",
       "teamsCount": "{count, plural, one {team} other {teams}}",
@@ -7831,6 +7852,11 @@
       "done": "Removed from the team.",
       "notAllowed": "You cannot remove this member.",
       "failed": "Could not remove. Try again."
+    },
+    "memberRole": {
+      "label": "{name}: role in the team",
+      "member": "Member",
+      "failed": "Could not save. Please try again."
     }
   },
   "teamEnquiries": {
@@ -20508,6 +20534,7 @@
       "propose": "Send terms",
       "proposed": "Version {version} sent.",
       "place": "Place of work",
+      "countryRequirements": "{country}: work requirements",
       "placePlaceholder": "e.g. Vilnius, Žirmūnų g. 1, the client's site",
       "confirm": "Confirm version {version}",
       "confirmedMine": "Confirmed. Waiting for the other side.",
@@ -21315,6 +21342,10 @@
     "due": "due {date}",
     "overdue": "overdue",
     "responsible": "Responsible for the stage: {stage}",
+    "role": "Role on this project",
+    "roleSave": "Save",
+    "roleSaved": "Saved",
+    "roleFailed": "Could not save. Please try again.",
     "close": "Close",
     "recordedHere": "Recorded on this project",
     "confirmed": "Confirmed {value}",
