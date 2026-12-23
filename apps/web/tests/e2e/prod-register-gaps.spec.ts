@@ -98,6 +98,9 @@ import { bearerOf, qaApi, subOf } from "./prod-qa-api";
  *   E-1 (2.17)  the ESCO search: on the profile's skills block the QA worker
  *               types a Lithuanian prefix, gets Lithuanian suggestions, picks
  *               one and leaves without saving; a fresh load shows nothing kept.
+ *   G-5 (10.7)  the conversation's model half: the QA worker types a sentence
+ *               the rule-based router cannot read; the model proposes one
+ *               existing action and the chat answers it. Reads only.
  *   E-2 (2.36)  the ONE journal adapts its fields to the person's profession
  *               (owner decisions 2026-09-11 and 2026-12-05; separate journals
  *               per profession are superseded). The full composer shows the
@@ -106,9 +109,6 @@ import { bearerOf, qaApi, subOf } from "./prod-qa-api";
  *               after a fresh load, and removed through the journal's own
  *               delete control (again in afterAll when the step stopped
  *               half-way). It needs no template and activates none.
- *   G-5 (10.7)  the conversation's model half: the QA worker types a sentence
- *               the rule-based router cannot read; the model proposes one
- *               existing action and the chat answers it. Reads only.
  *
  * Synthetic data only: the waitlist address is a reserved example.com
  * address tagged with this run id, J-2 (2.36)'s and E-2's one entry each
@@ -591,6 +591,73 @@ test("E-1 (2.17). the skill field suggests ESCO skills in Lithuanian, one can be
   await ctx.close();
 });
 
+// ═══════════════════════════════════════ 10.7 conversation intent LLM (G-5)
+
+/**
+ * A sentence the deterministic layer cannot read, but whose meaning is one of
+ * the product's existing read-only intents (what to study next: the learning
+ * compass). Checked against the real router when this step was written:
+ * `classifyIntent` → unknown, `understand` → none, and the redaction keeps it
+ * sendable. No name, number or contact.
+ */
+const MODEL_SENTENCE = "Kokių kursų man reikia toliau?";
+
+test("G-5 (10.7). a sentence the rule-based router cannot read reaches the model half, and the chat answers the action it proposed", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "worker");
+  // The worker's PERSONAL space: the chat answers the person.
+  await page.goto("/lt/dashboard");
+  const chip = page.getByTestId("workspace-chip").first();
+  await expect(chip).toBeVisible({ timeout: 30_000 });
+  if (!(await chip.innerText()).includes("Asmeninė erdvė")) {
+    await chip.getByRole("button").first().click();
+    await page.getByTestId("workspace-chip-menu").locator('[data-testid^="workspace-option-"]', { hasText: "Asmeninė erdvė" }).first().click();
+    await expect(chip).toContainText("Asmeninė erdvė", { timeout: 30_000 });
+    await page.goto("/lt/dashboard");
+  }
+  const main = page.getByRole("main");
+  const composer = main.getByTestId("composer-input");
+  await expect(composer).toBeVisible({ timeout: 60_000 });
+  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+
+  // The proposer is a server action; its request carries this exact sentence
+  // as `{ sentence, locale, identity }`. Nothing else is read from it.
+  const proposal = page
+    .waitForResponse(
+      (r) => {
+        const req = r.request();
+        const body = req.postData() ?? "";
+        return req.method() === "POST" && !!req.headers()["next-action"] && body.includes(MODEL_SENTENCE) && body.includes('"identity"');
+      },
+      { timeout: 60_000 },
+    )
+    .then(async (r) => ({ status: r.status(), body: await r.text() }))
+    .catch(() => null);
+  await composer.fill(MODEL_SENTENCE);
+  await main.getByTestId("composer-send").click();
+  await expect(main.getByTestId("msg-user").filter({ hasText: MODEL_SENTENCE }).last(), "the sentence is in the conversation").toBeVisible({ timeout: 30_000 });
+  const answer = await proposal;
+  expect(answer, "10.7 NOT PROVEN: the model half was not asked (the rule-based router now reads this sentence, or the call never answered)").not.toBeNull();
+  expect(answer!.status, "the model half answered").toBe(200);
+  // The answer is the typed Understanding, re-validated server-side.
+  const kind = /"kind":"(intent|plan|reference|question|clarification|unsupported)"/.exec(answer!.body)?.[1] ?? "?";
+  const intent = /"intent":"([a-z-]+)"/.exec(answer!.body)?.[1] ?? "-";
+  const reason = /"reason":"([a-z_]+)"/.exec(answer!.body)?.[1] ?? "-";
+  console.log(`[intent-llm] model answer kind=${kind} intent=${intent} reason=${reason}`);
+  expect(["intent", "plan"], `10.7 NOT PROVEN: the model half proposed no action (kind ${kind}, reason ${reason})`).toContain(kind);
+  expect(["learning-compass", "skill-gap"], `10.7 NOT PROVEN: the sentence asks what to learn next, the model half read it as "${intent}"`).toContain(intent);
+  expect(answer!.body, "the proposal is the model half's own").toContain('"source":"model"');
+
+  // THE UI: the proposed action's own answer follows the sentence, and it is
+  // not the "not understood / assistant unavailable / failed" fallback.
+  const reply = async () => ((await main.getByTestId("conversation-thread").innerText()).split(MODEL_SENTENCE).pop() ?? "").trim();
+  await expect(main.getByTestId("chat-typing"), "the answer finished").toHaveCount(0, { timeout: 60_000 });
+  await expect.poll(async () => (await reply()).length, { message: "the chat answers the proposed action", timeout: 30_000 }).toBeGreaterThan(10);
+  expect(await reply(), "the proposed action was answered, not refused").not.toMatch(/nesupratau|Išplėstinis asistentas|įvyko klaida/i);
+  // The stored run of THIS proposal is not asserted: it is attributed to the
+  // surface, never to the person or the sentence (lib/conversation/llm-proposal.ts).
+  await ctx.close();
+});
+
 // ═══════════════════════════════════════ 2.36 the profession's journal fields (E-2)
 
 type ModuleGroups = ReturnType<typeof moduleGroupsFor>;
@@ -683,10 +750,11 @@ test("E-2 (2.36). the journal shows the fields of the worker's own profession; a
   const composer = main.getByTestId("journal-compose-full");
   await expect(composer, "the full composer is open").toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
-  await answerComposerQuestions(page);
   const more = main.getByTestId("journal-more-options");
   await more.locator(":scope > summary").click();
   await expect(more, "the disclosure opened").toHaveAttribute("open", "");
+  // The work-context and project questions sit inside the disclosure.
+  await answerComposerQuestions(page);
   for (const g of groups) {
     const group = main.getByTestId(`journal-module-fields-${g.moduleId}`);
     await expect(group, `the profession's "${g.moduleId}" group is shown`).toBeVisible({ timeout: 30_000 });
@@ -722,71 +790,5 @@ test("E-2 (2.36). the journal shows the fields of the worker's own profession; a
   expect(await removeOwnEntry(page, marker), "the synthetic entry was found to be removed").toBe(true);
   moduleEntry = null;
   console.log(`[module-fields] ${slot}: ${groups.length} group(s) shown, field ${slug} saved, read back, entry removed`);
-  await ctx.close();
-});
-
-// ═══════════════════════════════════════ 10.7 conversation intent LLM (G-5)
-
-/**
- * A sentence the deterministic layer cannot read, but whose meaning is one of
- * the product's existing read-only intents (what to study next: the learning
- * compass). Checked against the real router when this step was written:
- * `classifyIntent` → unknown, `understand` → none, and the redaction keeps it
- * sendable. No name, number or contact.
- */
-const MODEL_SENTENCE = "Kokių kursų man reikia toliau?";
-
-test("G-5 (10.7). a sentence the rule-based router cannot read reaches the model half, and the chat answers the action it proposed", async ({ browser }) => {
-  const { ctx, page } = await as(browser, "worker");
-  // The worker's PERSONAL space: the chat answers the person.
-  await page.goto("/lt/dashboard");
-  const chip = page.getByTestId("workspace-chip").first();
-  await expect(chip).toBeVisible({ timeout: 30_000 });
-  if (!(await chip.innerText()).includes("Asmeninė erdvė")) {
-    await chip.getByRole("button").first().click();
-    await page.getByTestId("workspace-chip-menu").locator('[data-testid^="workspace-option-"]', { hasText: "Asmeninė erdvė" }).first().click();
-    await expect(chip).toContainText("Asmeninė erdvė", { timeout: 30_000 });
-    await page.goto("/lt/dashboard");
-  }
-  const main = page.getByRole("main");
-  const composer = main.getByTestId("composer-input");
-  await expect(composer).toBeVisible({ timeout: 60_000 });
-  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
-
-  // The proposer is a server action; its request carries this exact sentence
-  // as `{ sentence, locale, identity }`. Nothing else is read from it.
-  const proposal = page
-    .waitForResponse(
-      (r) => {
-        const req = r.request();
-        const body = req.postData() ?? "";
-        return req.method() === "POST" && !!req.headers()["next-action"] && body.includes(MODEL_SENTENCE) && body.includes('"identity"');
-      },
-      { timeout: 60_000 },
-    )
-    .then(async (r) => ({ status: r.status(), body: await r.text() }))
-    .catch(() => null);
-  await composer.fill(MODEL_SENTENCE);
-  await main.getByTestId("composer-send").click();
-  await expect(main.getByTestId("msg-user").filter({ hasText: MODEL_SENTENCE }).last(), "the sentence is in the conversation").toBeVisible({ timeout: 30_000 });
-  const answer = await proposal;
-  expect(answer, "10.7 NOT PROVEN: the model half was not asked (the rule-based router now reads this sentence, or the call never answered)").not.toBeNull();
-  expect(answer!.status, "the model half answered").toBe(200);
-  // The answer is the typed Understanding, re-validated server-side.
-  const kind = /"kind":"(intent|plan|reference|question|clarification|unsupported)"/.exec(answer!.body)?.[1] ?? "?";
-  const intent = /"intent":"([a-z-]+)"/.exec(answer!.body)?.[1] ?? "-";
-  const reason = /"reason":"([a-z_]+)"/.exec(answer!.body)?.[1] ?? "-";
-  console.log(`[intent-llm] model answer kind=${kind} intent=${intent} reason=${reason}`);
-  expect(["intent", "plan"], `10.7 NOT PROVEN: the model half proposed no action (kind ${kind}, reason ${reason})`).toContain(kind);
-  expect(answer!.body, "the proposal is the model half's own").toContain('"source":"model"');
-
-  // THE UI: the proposed action's own answer follows the sentence, and it is
-  // not the "not understood / assistant unavailable / failed" fallback.
-  const reply = async () => ((await main.getByTestId("conversation-thread").innerText()).split(MODEL_SENTENCE).pop() ?? "").trim();
-  await expect(main.getByTestId("chat-typing"), "the answer finished").toHaveCount(0, { timeout: 60_000 });
-  await expect.poll(async () => (await reply()).length, { message: "the chat answers the proposed action", timeout: 30_000 }).toBeGreaterThan(10);
-  expect(await reply(), "the proposed action was answered, not refused").not.toMatch(/nesupratau|Išplėstinis asistentas|įvyko klaida/i);
-  // The stored run of THIS proposal is not asserted: it is attributed to the
-  // surface, never to the person or the sentence (lib/conversation/llm-proposal.ts).
   await ctx.close();
 });
