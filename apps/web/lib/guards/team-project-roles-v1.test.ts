@@ -56,6 +56,7 @@ vi.mock("@/lib/supabase/server", () => ({
 import { TeamBrigadesPanel } from "@/components/app/team-brigades-panel";
 import { setTeamMemberRoleAction } from "@/lib/company/team-brigade-actions";
 import { getTeamBrigadesData, type TeamBrigade } from "@/lib/company/team-brigades";
+import { listMyTeamLeadEngagements } from "@/lib/invitations/network";
 import { refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 import { activeLocales } from "@/lib/i18n/config";
 import { setProjectPersonRoleAction } from "@/lib/projects/actions";
@@ -131,6 +132,17 @@ describe("a team member's role", () => {
     expect(await setTeamMemberRoleAction(E1, "owner" as "lead")).toEqual({ outcome: "invalid_role" });
     expect(await setTeamMemberRoleAction("x", "lead")).toEqual({ outcome: "not_found" });
     expect(db.rpc).not.toHaveBeenCalled();
+  });
+  it("the lead finds the label beside their own membership, and a database without it only hides it", async () => {
+    db.tables = { engagement_contexts: () => ({ data: [{ id: E1 }], error: null }) };
+    expect([...(await listMyTeamLeadEngagements())]).toEqual([E1]);
+    db.tables = { engagement_contexts: () => missingColumn };
+    expect((await listMyTeamLeadEngagements()).size).toBe(0);
+    const read = code("apps/web/lib/invitations/network.ts").split("function listMyTeamLeadEngagements")[1].split("\n}\n")[0];
+    for (const own of ['.eq("profile_id", user.id)', '.eq("status", "active")', '.eq("team_role", "lead")']) expect(read).toContain(own);
+    expect(code("apps/web/app/[locale]/dashboard/network/page.tsx")).toMatch(
+      /teamLeadEngagements\.has\(e\.engagementId\)[\s\S]{0,200}tTeams\("structure\.lead"\)/,
+    );
   });
   it.each([...activeLocales])("the choice stands beside each member in %s, and only once applied", (locale) => {
     const messages = JSON.parse(readFileSync(resolve(ROOT, `apps/web/messages/${locale}.json`), "utf8"));

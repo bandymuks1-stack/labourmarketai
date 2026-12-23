@@ -139,7 +139,7 @@ The owner ordered a read-only audit of every parked PR (cloud session, 2026-12-0
 | #3320 + #3230 | Company e-mails, request alerts, operator escalation | N | R4 (being merged into one mechanism on #3320's branch; #3230 superseded) | P1 | Then R2 |
 | #3626 | Respectful address in consent texts (lt, nl, pl) | N | R3 (owner and legal) | P1 | Before #3232 |
 | #3296 | Login form in server HTML | N | R3 (auth surface) | P1 | Owner approval |
-| #3912 | Team lead, team roles, project role (3.37, 3.38, 3.40) | N | R2 | P1 | Then one UI PR per row; close #3295 |
+| `feat/cc/team-and-project-roles` (PR number to be added; replaces #3912 and #3295) | Team lead, team roles, project role (3.37, 3.38, 3.40) | N | R2 (decision taken 2026-11-30, item 12; code ready, migration not applied) | P1 | Draft PR, owner approval of the exact head, merge, apply, walk. The screens are in the same PR |
 | #3904 | Spoken languages beyond the interface locales; partial work-card stamp | N | R2 (two separate decisions) | P1 | Unblocks #3903's switches |
 | #3903 | Referral review decisions of 2026-12-02 | N | R1 (being refreshed; switches off) | P1 | Merge decision |
 | #3906 | Agency offer progress speed | N | R2 | P1 | SQL packet |
