@@ -59,7 +59,7 @@ export function dictationLanguage(
 
 /** Minimal structural typing for the browser SpeechRecognition object -
  *  lib.dom carries no types for the prefixed webkit implementation. */
-type RecognitionResults = ArrayLike<ArrayLike<{ transcript: string }>>;
+type RecognitionResults = ArrayLike<ArrayLike<{ transcript: string; confidence?: number }>>;
 export type SpeechRecognitionLike = {
   lang: string;
   continuous: boolean;
@@ -116,23 +116,26 @@ function setDictationConsent(accepted: boolean): void {
 
 /**
  * All recognised segments as one text. Some Android browsers repeat the whole
- * phrase so far in every new segment, so a segment that only begins the next
- * one is dropped instead of being written twice.
+ * phrase so far in every new segment and give the unfinished ones no
+ * confidence; such a segment is dropped when the next one begins with it. Two
+ * segments the browser is sure of are two things the person said: both stay.
  */
 export function joinRecognitionResults(results: RecognitionResults): string {
-  const kept: string[] = [];
+  const kept: { text: string; sure: boolean }[] = [];
   for (let i = 0; i < results.length; i += 1) {
-    const segment = (results[i][0]?.transcript ?? "").trim();
-    if (!segment) continue;
+    const text = (results[i][0]?.transcript ?? "").trim();
+    if (!text) continue;
+    const sure = (results[i][0]?.confidence ?? 0) > 0;
     const previous = kept[kept.length - 1];
     if (
       previous !== undefined &&
-      `${segment} `.toLowerCase().startsWith(`${previous} `.toLowerCase())
+      !(previous.sure && sure) &&
+      `${text} `.toLowerCase().startsWith(`${previous.text} `.toLowerCase())
     )
       kept.pop();
-    kept.push(segment);
+    kept.push({ text, sure });
   }
-  return kept.join(" ");
+  return kept.map((segment) => segment.text).join(" ");
 }
 
 export interface DictationEnd {

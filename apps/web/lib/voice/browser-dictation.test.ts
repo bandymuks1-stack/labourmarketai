@@ -37,6 +37,26 @@ describe("browser dictation", () => {
     );
   });
 
+  it("keeps two phrases the browser is sure of, though the second begins like the first", () => {
+    const sure = (transcript: string, confidence: number) => [
+      { transcript, confidence },
+    ];
+    expect(
+      joinRecognitionResults([
+        sure("I checked it", 0.9),
+        sure("I checked it again", 0.8),
+      ]),
+    ).toBe("I checked it I checked it again");
+    // The unfinished segments of a repeating browser carry no confidence.
+    expect(
+      joinRecognitionResults([
+        sure("dažiau", 0),
+        sure("dažiau sienas", 0),
+        sure("dažiau sienas 6 valandas", 0.9),
+      ]),
+    ).toBe("dažiau sienas 6 valandas");
+  });
+
   it("every speech language, and so every active locale, has a recognition tag", () => {
     for (const l of SPEECH_LANGUAGES)
       expect(SPEECH_RECOGNITION_TAG[l]).toMatch(/^[a-z]{2}-[A-Z]{2}$/);
