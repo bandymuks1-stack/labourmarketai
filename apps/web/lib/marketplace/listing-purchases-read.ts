@@ -45,7 +45,8 @@ const text = (v: unknown): string | null => (typeof v === "string" && v !== "" ?
 
 /** The caller, their managed organizations and the one they work for now, off
  *  the one workspace resolution of the request. An organization somebody left
- *  is not in it. */
+ *  is not in it. A plain member who manages it by an active engagement does
+ *  manage it (`engagementManages`), as `manages_organization` answers. */
 export async function purchaseViewer(): Promise<
   | (PurchaseViewer & {
       readonly supabase: SupabaseClient;
@@ -62,7 +63,9 @@ export async function purchaseViewer(): Promise<
   if (!user) return null;
   const { workspaces, activeWorkspaceId, membershipsComplete } = await getWorkspaceContext();
   const managed = workspaces.filter(
-    (w) => w.kind === "organization" && (w.relationship === "owner" || w.relationship === "manager"),
+    (w) =>
+      w.kind === "organization" &&
+      (w.relationship === "owner" || w.relationship === "manager" || w.engagementManages === true),
   );
   const active = managed.find((w) => w.id === activeWorkspaceId) ?? null;
   return {

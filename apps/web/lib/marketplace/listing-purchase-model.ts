@@ -327,7 +327,9 @@ export function sideOf(
   };
 }
 
-/** What waits on this person: a request to answer, or a handover to mark. */
+/** What waits on this person: a request to answer, or a handover to mark. A
+ *  declined or cancelled purchase waits on nobody: nothing records that it was
+ *  seen, so counting it would leave a number in the bell that no step clears. */
 export function purchaseWaitsFor(row: {
   status: PurchaseStatus;
   side: PurchaseSide;

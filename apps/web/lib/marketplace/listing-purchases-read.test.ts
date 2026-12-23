@@ -93,6 +93,23 @@ describe("goods purchases, read", () => {
     expect(await listMyListingPurchases()).toEqual({ kind: "ok", buying: [], selling: [] });
   });
 
+  it("a plain member who manages the organization by an engagement has its side", async () => {
+    rows = [
+      row("sale", { seller_id: "p-other", seller_organization_id: "A" }),
+      row("bought", { buyer_id: ME, seller_id: "p-s", buyer_organization_id: "A", status: "accepted" }),
+    ];
+    workspace = {
+      workspaces: [{ ...org("A", "other"), governanceRole: "member", engagementManages: true }],
+      activeWorkspaceId: "A",
+      membershipsComplete: true,
+    };
+    const list = await listMyListingPurchases();
+    if (list.kind !== "ok") throw new Error(list.kind);
+    expect(list.selling.map((r) => [r.mayAct, r.organizationName])).toEqual([[true, "Org A"]]);
+    expect(list.buying.map((r) => [r.mayAct, r.organizationName])).toEqual([[true, "Org A"]]);
+    expect(await getListingPurchaseAttention()).toEqual({ toAnswer: 1, toMark: 1 });
+  });
+
   it("a buyer who left the company reads the purchase and nothing waits on them", async () => {
     rows = [row("a", { buyer_id: ME, seller_id: "p-s", buyer_organization_id: "A", status: "accepted" })];
     const list = await listMyListingPurchases();
