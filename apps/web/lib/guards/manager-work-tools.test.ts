@@ -31,6 +31,8 @@ const state = vi.hoisted(() => ({
   /** Every read, as `table: column=value, …` — the scope must be in the query. */
   reads: [] as string[],
   projectReads: [] as unknown[],
+  /** The columns each read asked for, as `table: columns`. */
+  selects: [] as string[],
 }));
 
 /** `a.b` reads the embedded row's column, as PostgREST does for `eq("a.b", v)`. */
@@ -60,7 +62,7 @@ vi.mock("@/lib/supabase/server", () => ({
       const named: string[] = [];
       const rows = () => (state.tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
       const q = {
-        select: () => q,
+        select: (columns?: string) => (state.selects.push(`${table}: ${columns ?? ""}`), q),
         order: () => q,
         limit: () => q,
         eq: (c: string, v: unknown) => (filters.push((r) => cell(r, c) === v), named.push(`${c}=${String(v)}`), q),
@@ -149,6 +151,7 @@ beforeEach(() => {
   state.managed = [];
   state.reads = [];
   state.projectReads = [];
+  state.selects = [];
 });
 
 describe("the asset registry is bound to the organization the manager stands in", () => {
@@ -284,6 +287,8 @@ describe("the manager side is ONE predicate on all three pages", () => {
     ];
     const r = await getProjectAssets("project-b");
     expect(r.applied && r.assets.map((a) => [a.assetId, a.organizationId])).toEqual([["asset-b", ORG_B], ["asset-a", ORG_A]]);
+    // The mock returns whole rows, so the column has to be asked for by name.
+    expect(state.selects.find((s) => s.startsWith("asset_assignments: "))).toMatch(/\bassets\([^)]*\borganization_id\b[^)]*\)/);
   });
 
   it("a project's asset opens the registry that holds it, and the manage link the project's organization's", () => {

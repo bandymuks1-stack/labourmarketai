@@ -211,7 +211,8 @@ export default async function ProjectOperationsPage({
   const progress = progressById[id] ?? null;
   const projectOrgId: string | null = manageFacts?.organizationId ?? null;
   // The asset registry and the instruction composer each show one
-  // organization: this page's links to them name the project's.
+  // organization: this page's links to them name the project's, and an asset's
+  // own link names the organization that owns the asset.
   const { workspaces } = await getWorkspaceContext();
   const projectWorkspace = rowWorkspaceOf(projectOrgId, workspaces);
   const responsibleProfileId: string | null =
