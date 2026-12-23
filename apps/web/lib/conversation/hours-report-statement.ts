@@ -357,6 +357,14 @@ function named(q: string, w: Words): string {
   s = put(s, `${g(w.my)}\\s+${g(w.hours)}`, "<hours>");
   s = put(s, `${g(w.my)}\\s+${g(w.plain)}`, "<plain>");
   if (!/<(?:report|sheet|hours|plain)>/u.test(s)) return "";
+  // "Kiekvieną penktadienį 17 val. siųsk mano valandų ataskaitą": beside a named
+  // weekday and a report by name, "17 val." can only be the hour of sending.
+  if (w === LT && /<(?:report|sheet)>/u.test(s) && says(s, `(kas|kiekviena) ${LT_DAY}i|${LT_DAY}iais`)) {
+    s = s.replace(
+      re(`(${LT_DAY}i(?:ais)?|<(?:report|sheet)>) (?:[01]?\\d|2[0-3]) (?:val\\.?|valanda)(?= (?!ryto|vakaro)|[.!?]*$)`),
+      "$1 <t>",
+    );
+  }
   s = put(s, `${g(`${w.daily}|${w.weekly}|${w.monthly}|${w.automatic}`)}${part}`, "<r>");
   s = put(s, `${g(w.weekday)}${part}`, "<d>");
   s = put(s, timeSource(w), "<t>");
