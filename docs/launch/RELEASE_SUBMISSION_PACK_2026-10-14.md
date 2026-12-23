@@ -259,7 +259,7 @@ _Checked against the code on 2026-12-23. Two answers changed since the 2026-11-0
 | Field | Value |
 |---|---|
 | MCP URL | `https://labourmarket.ai/api/mcp/chatgpt` (stateless streamable HTTP, POST; curated profile `lib/mcp/chatgpt-profile.ts`, pinned by `chatgpt-profile.test.ts`) |
-| Auth | OAuth 2.1 via Supabase Auth (DCR + PKCE), discovered from `/.well-known/oauth-protected-resource/api/mcp/chatgpt` (`resource` = the curated URL). Consent screen `/[locale]/oauth/consent`; users revoke under account settings → "Connected apps". With #3221, `jobs_search`/`jobs_get` also run without sign-in (`securitySchemes: noauth + oauth2`); every other tool is `oauth2` and, when called signed out, answers with `_meta["mcp/www_authenticate"]` |
+| Auth | OAuth 2.1 via Supabase Auth (DCR + PKCE), discovered from `/.well-known/oauth-protected-resource/api/mcp/chatgpt` (`resource` = the curated URL). Consent screen `/[locale]/oauth/consent`; users revoke under account settings → "Connected apps". With #3221, `jobs_search`/`jobs_get` also run without sign-in (`securitySchemes: noauth + oauth2`); a signed-out caller is shown only those two; any other tool, when called signed out, answers with `_meta["mcp/www_authenticate"]` |
 | Domain verification | `/.well-known/openai-apps-challenge` serves `OPENAI_APPS_CHALLENGE_TOKEN` as plain text (PR #2374). The owner pastes the portal's token into that env var |
 | CSP | connect domains: `https://labourmarket.ai`. Widget (item 4): `connect_domains: []`, `resource_domains: []`; it fetches nothing and loads no external asset |
 | Tool annotations | every tool carries `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` (required fields of the capability contract); in the profile only `demand_create_confirm`, `company_respond-team-offer_confirm` and `context_switch` write, and nothing is destructive |
@@ -275,9 +275,10 @@ _Checked against the code on 2026-12-23. Two answers changed since the 2026-11-0
 3. Check the **first unknown**: does Supabase OAuth accept `resource=https://labourmarket.ai/api/mcp/chatgpt` (#3219)?
    - If the consent page opens and the connector links, it works.
    - If not, write down the exact error. The fallback is the PRM `resource` change, which needs an owner decision.
-4. **Signed out** (only with #3221): ask "find tiling jobs".
-   - `jobs_search` must run without linking, showing only anonymous fields.
-   - Then ask "show my company's needs". `demand_list` must ask you to connect, and nothing may run.
+4. **Signed out:** the tool list shows only `jobs_search` and `jobs_get`. Ask "find tiling jobs".
+   - `jobs_search` must run without linking, showing only anonymous fields. `jobs_get` also names the ad's source (NAV or Arbetsförmedlingen), as the public job page does.
+   - Do not expect a connect prompt for anything else: the other tools are hidden while signed out, so ChatGPT has none to call. Connect the account by hand in the connector's settings; then 22 tools appear.
+   - **Open question:** does OpenAI's tool scan run signed in? If it runs signed out, it sees only the two public tools. Write down what the portal shows.
 5. **Signed in:** run P1–P5 and N1–N3 below. Check that the tool list shows 22 tools, not 236.
 6. **Widget** (item 4): after `jobs_search`, a job list must appear, and "Open" must open `https://labourmarket.ai/<locale>/jobs/<id>`. Take the screenshots for submission here.
 7. After #3220: run one `prod-mcp-chain` walk (within the 12/day walk budget) and one call in ChatGPT. **If either answers 401, revert #3220.**
