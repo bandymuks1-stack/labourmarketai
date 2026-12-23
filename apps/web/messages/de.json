@@ -914,7 +914,7 @@
     "voiceStart": "Sprachsuche",
     "voiceStop": "Spracheingabe stoppen",
     "voiceListening": "Zuhören... sagen Sie, was Sie suchen — der Text erscheint im Suchfeld.",
-    "voiceConsentText": "Das Diktieren im Suchfeld nutzt die eingebaute Spracherkennung Ihres Browsers. Je nach Browser (z. B. Chrome oder Safari) wird das Audio an den Sprachdienst des Browser-Herstellers gesendet, nicht an LabourMarket.ai. Wir speichern nichts. Für Audio, das auf dem eigenen Server von LabourMarket.ai verarbeitet wird, nutzen Sie das Sprach-Journal.",
+    "voiceConsentText": "Das Diktieren nutzt die eingebaute Spracherkennung Ihres Browsers. Je nach Browser (z. B. Chrome oder Safari) wird das Audio an den Sprachdienst des Browser-Herstellers gesendet, nicht an LabourMarket.ai. Wir erhalten und speichern das Audio nicht.",
     "voiceConsentAllow": "Mit Browser-Diktat fortfahren",
     "voiceConsentCancel": "Jetzt nicht",
     "voiceFailed": "Diktat beendet - der Browser konnte Mikrofon oder Sprachdienst nicht nutzen."

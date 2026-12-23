@@ -80,13 +80,23 @@ worker_input`, written by the one canonical `createJournalEntryCore`; no
 migration). It is a **self-declared label** like every worker_input field -
 "dictated and reviewed by the worker" - never a verification.
 
-### Browser-vendor dictation (command finder)
+### Browser-vendor dictation (one shared adapter)
 
-The finder's Web Speech mic is browser-native and, in Chrome/Safari, sends audio
-to the browser vendor. Option A is implemented: a one-time disclosure the person
-must accept before the first start (remembered per browser), a named failure
-state, and no claim that "no external service" is involved. Audio that
-LabourMarket.ai itself processes goes through the voice journal.
+`lib/voice/browser-dictation.ts` is the only code that touches the browser's
+speech recognition. The command finder uses it always; the voice journal page
+and the chat microphone use it **only while no speech server is configured**
+(owner order 2026-12-23) - a configured server always wins. In Chrome/Safari the
+audio goes to the browser vendor. Option A is implemented for all three: one
+disclosure the person must accept before the first start (remembered per browser
+and per disclosure version, and withdrawable in the panel), a named failure
+state, and no claim that "no external service" is involved.
+
+In the panel the recognised text lands in the same review box; nothing is handed
+over before the person presses the button. The result carries
+`BROWSER_DICTATION_DISCLOSURE_VERSION` (`browser-...`), so a saved entry never
+claims that our own server processed the audio. A browser without speech
+recognition shows no microphone, no journal link and, on a direct visit, the
+not-available state.
 
 ## Action classification (for the generic door)
 
@@ -128,7 +138,8 @@ exact production origin list for `ALLOWED_ORIGINS`.
 ## Generic door v1.1 (this slice)
 
 One persistent, discoverable control: the **composer microphone** (44 px, shown
-only when the transcription service exists - honest absence). It opens the
+only when the transcription service exists or the browser can dictate - honest
+absence). It opens the
 reusable `VoiceCapturePanel` as a card in the thread. The reviewed text enters
 the same `handleSend` a typed sentence takes, tagged `origin = "voice"`; the
 intent router, action registry, executors, authority and confirmation cards are

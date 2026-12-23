@@ -181,6 +181,7 @@ import { extractWorkLog, journalDraftReadiness } from "@/lib/conversation/worklo
 import { VOICE_TRANSCRIPT_DRAFT_KEY } from "@/lib/voice/constants";
 import { decodeVoiceHandoff } from "@/lib/voice/capture-model";
 import { isVoiceTranscriptionConfigured } from "@/lib/voice/transcribe-action";
+import { isBrowserDictationSupported } from "@/lib/voice/browser-dictation";
 import { VoiceCapturePanel, type VoiceCaptureResult } from "@/components/app/voice/voice-capture-panel";
 import {
   preRouteDisposition,
@@ -1264,15 +1265,18 @@ export function ConversationChat({
   // routing, authority and confirmation are the typed path's, unchanged.
   const turnOriginRef = useRef<TurnOrigin>("typed");
   const voiceProvenanceRef = useRef<{ language: string; disclosureVersion: string } | null>(null);
-  const [voiceAvailable, setVoiceAvailable] = useState(false);
+  // null = not answered yet: no microphone until the server has said which.
+  const [voiceService, setVoiceService] = useState<boolean | null>(null);
+  const voiceAvailable =
+    voiceService === true || (voiceService === false && isBrowserDictationSupported());
   useEffect(() => {
     let alive = true;
     isVoiceTranscriptionConfigured()
       .then((ok) => {
-        if (alive) setVoiceAvailable(ok);
+        if (alive) setVoiceService(ok);
       })
       .catch(() => {
-        /* honest absence: no microphone button when the service is not there */
+        /* honest absence: no microphone button without an answer */
       });
     return () => {
       alive = false;
@@ -8975,12 +8979,13 @@ export function ConversationChat({
    * THE VOICE DOOR. One reusable capture panel enters the thread as a card
    * (like every other flow); the REVIEWED text is sent through the same
    * `handleSend` a typed sentence takes, tagged "voice". The panel imports no
-   * action module (guard: voice-door-adapter-boundary).
+   * action module (guard: voice-door-adapter-boundary). Without a speech
+   * server the panel listens through the browser's own dictation.
    */
   const openVoiceDoor = useCallback(() => {
     pushEmbed(
       <VoiceCapturePanel
-        serviceConfigured
+        serviceConfigured={voiceService === true}
         onUse={(r: VoiceCaptureResult) => {
           voiceProvenanceRef.current = { language: r.language, disclosureVersion: r.disclosureVersion };
           handleSend(r.text, "voice");
@@ -8988,7 +8993,7 @@ export function ConversationChat({
         }}
       />,
     );
-  }, [pushEmbed, handleSend]);
+  }, [pushEmbed, handleSend, voiceService]);
 
   /**
    * Public entry hand-off (frozen design contract §5 P1, #1528): the landing

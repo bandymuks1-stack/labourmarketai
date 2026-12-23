@@ -914,7 +914,7 @@
     "voiceStart": "Szukaj głosem",
     "voiceStop": "Zatrzymaj wprowadzanie głosowe",
     "voiceListening": "Słucham… proszę powiedzieć, czego Państwo szukają — tekst pojawi się w polu wyszukiwania.",
-    "voiceConsentText": "Dyktowanie w polu wyszukiwania korzysta z wbudowanego rozpoznawania mowy przeglądarki. W zależności od przeglądarki (np. Chrome lub Safari) dźwięk jest wysyłany do usługi mowy producenta przeglądarki, a nie do LabourMarket.ai. Niczego nie zapisujemy. Aby dźwięk był przetwarzany na własnym serwerze LabourMarket.ai, proszę użyć dziennika głosowego.",
+    "voiceConsentText": "Dyktowanie korzysta z wbudowanego rozpoznawania mowy przeglądarki. W zależności od przeglądarki (np. Chrome lub Safari) dźwięk jest wysyłany do usługi mowy producenta przeglądarki, a nie do LabourMarket.ai. Nie otrzymujemy ani nie przechowujemy dźwięku.",
     "voiceConsentAllow": "Kontynuuj z dyktowaniem przeglądarki",
     "voiceConsentCancel": "Nie teraz",
     "voiceFailed": "Dyktowanie zatrzymane - przeglądarka nie mogła użyć mikrofonu lub usługi mowy."

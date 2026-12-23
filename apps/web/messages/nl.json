@@ -914,7 +914,7 @@
     "voiceStart": "Zoeken met spraak",
     "voiceStop": "Spraakinvoer stoppen",
     "voiceListening": "Luisteren... zeg wat u zoekt — de tekst verschijnt in het zoekveld.",
-    "voiceConsentText": "Dicteren in het zoekveld gebruikt de ingebouwde spraakherkenning van uw browser. Afhankelijk van uw browser (bijv. Chrome of Safari) wordt de audio naar de spraakdienst van die browserleverancier gestuurd, niet naar LabourMarket.ai. Wij slaan niets op. Gebruik het spraakjournaal voor audio die op de eigen server van LabourMarket.ai wordt verwerkt.",
+    "voiceConsentText": "Dicteren gebruikt de ingebouwde spraakherkenning van uw browser. Afhankelijk van uw browser (bijv. Chrome of Safari) wordt de audio naar de spraakdienst van die browserleverancier gestuurd, niet naar LabourMarket.ai. Wij ontvangen de audio niet en slaan die niet op.",
     "voiceConsentAllow": "Doorgaan met browserdictaat",
     "voiceConsentCancel": "Niet nu",
     "voiceFailed": "Dicteren gestopt - de browser kon de microfoon of spraakdienst niet gebruiken."
