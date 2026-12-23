@@ -20507,6 +20507,7 @@
       "propose": "Siųsti sąlygas",
       "proposed": "{version} versija išsiųsta.",
       "place": "Darbų vieta",
+      "countryRequirements": "{country}: darbo reikalavimai",
       "placePlaceholder": "pvz. Vilnius, Žirmūnų g. 1, užsakovo objektas",
       "confirm": "Patvirtinti {version} versiją",
       "confirmedMine": "Patvirtinta. Laukiama kitos šalies.",

@@ -20507,6 +20507,7 @@
       "propose": "Надіслати умови",
       "proposed": "Версію {version} надіслано.",
       "place": "Місце роботи",
+      "countryRequirements": "{country}: вимоги до роботи",
       "placePlaceholder": "напр. Vilnius, Žirmūnų g. 1, об’єкт клієнта",
       "confirm": "Підтвердити версію {version}",
       "confirmedMine": "Підтверджено. Очікуємо іншу сторону.",

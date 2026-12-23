@@ -20507,6 +20507,7 @@
       "propose": "Skicka villkor",
       "proposed": "Version {version} har skickats.",
       "place": "Arbetsplats",
+      "countryRequirements": "{country}: krav för arbete",
       "placePlaceholder": "t.ex. Vilnius, Žirmūnų g. 1, kundens plats",
       "confirm": "Bekräfta version {version}",
       "confirmedMine": "Bekräftat. Väntar på den andra parten.",

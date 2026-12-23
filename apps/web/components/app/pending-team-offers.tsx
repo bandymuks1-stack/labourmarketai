@@ -18,6 +18,7 @@ import type { ReceivedTeamOffer } from "@/lib/market/team-offer-model";
 export type PendingOfferGroup = {
   readonly demandId: string;
   readonly title: string;
+  readonly country?: string | null;
   readonly offers: readonly ReceivedTeamOffer[];
 };
 
@@ -98,11 +99,12 @@ function PendingList({ groups }: { groups: readonly PendingOfferGroup[] }) {
     <KeptOfferAnswersContext.Provider value={kept}>
       <OfferAnswerStatus said={state.offerId && !here ? words(state) : null} ok={state.status === "ok"} answer={state} />
       <div ref={list} className="flex flex-col gap-4">
-        {shown.map(({ demandId, title, offers }) => (
+        {shown.map(({ demandId, title, country, offers }) => (
           <TeamOffersReceived
             key={demandId}
             requestId={demandId}
             demandTitle={title}
+            workCountry={country}
             offers={offers.map((offer) => ({
               offer,
               match: null,

@@ -20507,6 +20507,7 @@
       "propose": "Send terms",
       "proposed": "Version {version} sent.",
       "place": "Place of work",
+      "countryRequirements": "{country}: work requirements",
       "placePlaceholder": "e.g. Vilnius, Žirmūnų g. 1, the client's site",
       "confirm": "Confirm version {version}",
       "confirmedMine": "Confirmed. Waiting for the other side.",

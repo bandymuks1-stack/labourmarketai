@@ -20044,6 +20044,7 @@
       "propose": "Send vilkår",
       "proposed": "Version {version} er sendt.",
       "place": "Arbejdssted",
+      "countryRequirements": "{country}: krav til arbejde",
       "placePlaceholder": "f.eks. Vilnius, Žirmūnų g. 1, kundens arbejdsplads",
       "confirm": "Bekræft version {version}",
       "confirmedMine": "Bekræftet. Venter på den anden side.",

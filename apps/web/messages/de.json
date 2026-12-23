@@ -20507,6 +20507,7 @@
       "propose": "Bedingungen senden",
       "proposed": "Version {version} gesendet.",
       "place": "Arbeitsort",
+      "countryRequirements": "{country}: Anforderungen an die Arbeit",
       "placePlaceholder": "z. B. Vilnius, Žirmūnų g. 1, Baustelle des Kunden",
       "confirm": "Version {version} bestätigen",
       "confirmedMine": "Bestätigt. Warten auf die andere Seite.",

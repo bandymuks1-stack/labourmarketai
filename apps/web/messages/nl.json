@@ -20507,6 +20507,7 @@
       "propose": "Voorwaarden versturen",
       "proposed": "Versie {version} verstuurd.",
       "place": "Werklocatie",
+      "countryRequirements": "{country}: eisen voor werk",
       "placePlaceholder": "bijv. Vilnius, Žirmūnų g. 1, de locatie van de klant",
       "confirm": "Versie {version} bevestigen",
       "confirmedMine": "Bevestigd. Wachten op de andere partij.",

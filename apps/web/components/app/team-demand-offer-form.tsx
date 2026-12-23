@@ -329,7 +329,7 @@ export function TeamDemandOfferForm({
                       ) : null}
                       </div>
                       {o.status === "offered" || o.status === "accepted" || o.status === "assigned" ? (
-                        <TeamOfferTerms offerId={o.offerId} offerStatus={o.status} canAgree />
+                        <TeamOfferTerms offerId={o.offerId} offerStatus={o.status} workCountry={o.country} canAgree />
                       ) : null}
                       {org && (o.status === "offered" || o.status === "accepted" || o.status === "assigned") ? (
                         // A company offer: name the crew that will do the work,

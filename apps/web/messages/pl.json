@@ -20507,6 +20507,7 @@
       "propose": "Wyślij warunki",
       "proposed": "Wersja {version} wysłana.",
       "place": "Miejsce pracy",
+      "countryRequirements": "{country}: wymagania dotyczące pracy",
       "placePlaceholder": "np. Wilno, ul. Žirmūnų 1, budowa klienta",
       "confirm": "Potwierdź wersję {version}",
       "confirmedMine": "Potwierdzone. Oczekiwanie na drugą stronę.",
