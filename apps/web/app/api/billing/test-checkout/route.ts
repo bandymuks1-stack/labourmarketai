@@ -463,6 +463,9 @@ export async function POST(req: Request) {
     const tax = await provider.prepareOrganizationCheckoutTax({
       organizationId: scope.id, customerId: customer.customerId, operationId: operation.id,
       readOnly: !ownsOperation, billingTax: parsed.data.billingTax,
+      // A typed VAT number VIES did not confirm is said to the buyer first,
+      // never dropped silently; they retry, or go on without it.
+      stopOnUnconfirmedVat: !parsed.data.billingTax?.continueUnconfirmedVat,
     });
     if (!tax.ok && (ownsOperation || tax.reason !== "billing_tax_confirmation_required")) {
       if (ownsOperation) await markCheckoutOperationFailed(operation.id, tax.reason);

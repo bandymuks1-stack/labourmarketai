@@ -1127,6 +1127,7 @@
     "ctaStartFree": "Kom i gang gratis i organisasjonskontoen din",
     "ctaCreateAccount": "Opprett konto",
     "ctaOrder": "Bestill {plan}",
+    "ctaInvoice": "Betal med faktura",
     "ctaSubscribe": "Aktiver i organisasjonskontoen din",
     "priceState": {
       "owner_confirmed": "Prisene er bekreftet. Ingenting belastes på denne siden."
