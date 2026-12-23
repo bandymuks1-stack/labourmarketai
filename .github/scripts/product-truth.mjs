@@ -236,7 +236,11 @@ OPEN OWNER DECISIONS — ${ownerDecisions.length}. None of these may be resolved
 
   console.log(`
 BEFORE YOU CHANGE ANYTHING
-  1. docs/ARCHITECTURE.md          — the canonical entry point, §7 process
+  1. docs/OWNER_TARGET_ARCHITECTURE_V1.md
+                                   — the canonical entry point: the target
+                                     graph, the foundational principles P1–P11
+                                     and the document hierarchy (§1.14), the
+                                     registry (§9), the §12 process
   2. docs/PRODUCT_CONSTITUTION.md  — axioms, the graph (§14), separations (§15),
                                      journeys (§16), and what is NOT machine-
                                      checkable (§17)

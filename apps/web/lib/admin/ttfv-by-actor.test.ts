@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { actorFromMetadata, summariseTtfv, type TtfvRow } from "./ttfv-by-actor";
+import {
+  actorFromMetadata,
+  getTimeToFirstValueByActor,
+  isTtfvStartRow,
+  summariseTtfv,
+  type TtfvRow,
+} from "./ttfv-by-actor";
 
 const t = (min: number) => new Date(Date.UTC(2026, 8, 3, 8, min)).toISOString();
 const row = (event_name: string, profile_id: string | null, min: number, metadata: Record<string, unknown> | null = null): TtfvRow => ({
@@ -115,5 +121,111 @@ describe("time to first real value, per actor (pure)", () => {
         medianToActionMs: 2 * 60_000, medianToSystemResultMs: null, medianToHumanResultMs: null,
       },
     ]);
+  });
+
+  it("starts at arrival: the server-recorded signup_completed (at completion) is never the start", () => {
+    // 2026-12-04: signup_completed moved from arrival (browser) to onboarding
+    // completion (server, session server:signup). The start stays at arrival.
+    const server = { ...row("signup_completed", "n1", 10), session_id: "server:signup" };
+    expect(isTtfvStartRow(server)).toBe(false);
+    expect(isTtfvStartRow({ ...row("signup_completed", "o1", 0), session_id: "s_abc" })).toBe(true);
+    expect(isTtfvStartRow(row("onboarding_started", "n1", 0))).toBe(true);
+    const s = summariseTtfv([
+      row("onboarding_started", "n1", 0),
+      row("onboarding_completed", "n1", 10, { role_context: "worker" }),
+      server,
+      row("journal_entry_saved", "n1", 15),
+    ]);
+    expect(s.byActor[0].medianToActionMs).toBe(15 * 60_000);
+    // Only the server row and no arrival event: the completion events cannot
+    // pull the start later than onboarding_completed, the start of last resort.
+    const late = summariseTtfv([server, row("journal_entry_saved", "n1", 15)]);
+    expect(late.usersWithStart).toBe(0);
+  });
+});
+
+describe("the read excludes the server signup rows IN THE QUERY; a capped read covers the newest 8,000 events (Codex P2)", () => {
+  type Call = [string, ...unknown[]];
+  /** A PostgREST-shaped fake: records every filter; each page answers `page(n)`. */
+  function fakeSupabase(page: (n: number, want: number) => unknown[]) {
+    const queries: Call[][] = [];
+    let n = 0;
+    const client = {
+      from(table: string) {
+        const calls: Call[] = [["from", table]];
+        queries.push(calls);
+        let want = 1000;
+        const q: Record<string, unknown> = {};
+        for (const m of ["select", "in", "not", "lte", "or", "order"]) {
+          q[m] = (...args: unknown[]) => {
+            calls.push([m, ...args]);
+            return q;
+          };
+        }
+        q.limit = (k: number) => {
+          want = k;
+          calls.push(["limit", k]);
+          return q;
+        };
+        q.then = (ok: (v: unknown) => void) => ok({ data: page(n++, want), error: null });
+        return q;
+      },
+    };
+    return { client, queries };
+  }
+  const startRow = (i: number) => ({
+    id: `id-${String(i).padStart(6, "0")}`,
+    event_name: "onboarding_started",
+    profile_id: `p-${i}`,
+    created_at: new Date(Date.UTC(2026, 11, 1) - i * 1000).toISOString(),
+    metadata: null,
+    session_id: "s",
+  });
+
+  it("filters session_id NOT LIKE server:signup* on every page", async () => {
+    const { client, queries } = fakeSupabase((n) => (n === 0 ? [startRow(1)] : []));
+    const out = await getTimeToFirstValueByActor(client as never);
+    expect(out.available).toBe(true);
+    expect(queries.length).toBeGreaterThan(0);
+    for (const calls of queries) {
+      expect(calls).toContainEqual(["not", "session_id", "like", "server:signup*"]);
+      expect(calls).toContainEqual(["not", "profile_id", "is", null]);
+    }
+  });
+
+  it("a read that fills the 8,000-row cap is the report over the newest 8,000 events, still available (Codex P2 round 21)", async () => {
+    let pages = 0;
+    const { client, queries } = fakeSupabase((n, want) => {
+      pages = n + 1;
+      return Array.from({ length: want }, (_, i) => startRow(n * 1000 + i));
+    });
+    const out = await getTimeToFirstValueByActor(client as never);
+    expect(out.available).toBe(true);
+    // Exactly the newest 8,000 rows were read (8 pages of 1,000), no more.
+    expect(pages).toBe(8);
+    expect(out.usersWithStart).toBe(8000);
+    for (const calls of queries) {
+      expect(calls).toContainEqual(["not", "session_id", "like", "server:signup*"]);
+    }
+  });
+
+  it("only a failed read is unavailable", async () => {
+    const client = {
+      from() {
+        const q: Record<string, unknown> = {};
+        for (const m of ["select", "in", "not", "lte", "or", "order", "limit"]) q[m] = () => q;
+        q.then = (ok: (v: unknown) => void) => ok({ data: null, error: { message: "boom" } });
+        return q;
+      },
+    };
+    const out = await getTimeToFirstValueByActor(client as never);
+    expect(out).toEqual({ available: false, byActor: [], usersWithStart: 0, excludedPreview: 0 });
+  });
+
+  it("a read below the cap is a number", async () => {
+    const { client } = fakeSupabase((n) => (n === 0 ? Array.from({ length: 10 }, (_, i) => startRow(i)) : []));
+    const out = await getTimeToFirstValueByActor(client as never);
+    expect(out.available).toBe(true);
+    expect(out.usersWithStart).toBe(10);
   });
 });

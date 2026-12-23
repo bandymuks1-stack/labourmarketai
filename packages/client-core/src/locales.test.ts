@@ -10,8 +10,8 @@ import {
 } from "./locales";
 
 describe("the doctrine set", () => {
-  it("holds all eleven locales and never shrinks", () => {
-    expect(LOCALES).toHaveLength(11);
+  it("holds all twelve locales (UK since 2026-12-01) and never shrinks", () => {
+    expect(LOCALES).toHaveLength(12);
     expect([...ACTIVE_LOCALES].every((l) => (LOCALES as readonly string[]).includes(l))).toBe(
       true,
     );

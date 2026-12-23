@@ -24,6 +24,7 @@ import { readVerifiedSessionEmail } from "@/lib/auth/verified-email-gate";
  *   billing/customer-store (user.email -> provider)   NOT AUTHORISATION (attribute)
  *   lead intake / waitlist / external referral        WRITE-ONLY or TOKEN-PROVED
  *   qa/synthetic-fixture isSyntheticViewer            ACCEPTED, see below
+ *   telemetry/signup-completed (skip QA identity)     EXCLUSION ONLY, see below
  */
 
 const WEB = join(__dirname, "..", "..");
@@ -188,7 +189,12 @@ describe("accepted, documented residual: the synthetic-QA viewer address shape",
       "lib/marketplace/qa-marked.ts",
       "lib/opportunities/load-worker-opportunities.ts",
       "lib/qa/synthetic-fixture.ts",
+      "lib/telemetry/signup-completed.ts",
     ]);
+    // signup_completed (2026-12-04) only LEAVES OUT a synthetic QA identity's
+    // telemetry row: the address can stop a count, never grant or write one.
+    const signup = stripComments(read("lib/telemetry/signup-completed.ts"));
+    expect(signup).toMatch(/if \(isSyntheticViewer\(user\)\) return false;/);
     // The worker board (2026-10-20) likewise only CHOOSES which rows the
     // worker-visibility RPC already returned are listed — no read, no write.
     const board = stripComments(read("lib/opportunities/load-worker-opportunities.ts"));

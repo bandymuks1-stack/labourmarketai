@@ -210,6 +210,10 @@ export function taskNeedsAttention(
   return task.status === "blocked" || isOverdue(task.dueAt, now);
 }
 
+export function parseTaskReturnView(value: unknown): "board" | "attention" | null {
+  return value === "board" || value === "attention" ? value : null;
+}
+
 /** Derive the attention counts from a bounded task list (pure). */
 export function deriveTaskAttention(
   tasks: readonly Pick<WorkTask, "status" | "dueAt">[],
@@ -224,7 +228,7 @@ export function deriveTaskAttention(
     const b = t.status === "blocked";
     if (o) overdue++;
     if (b) blocked++;
-    if (o || b) total++;
+    if (taskNeedsAttention(t, now)) total++;
   }
   return { overdue, blocked, total };
 }

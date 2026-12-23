@@ -1,3 +1,4 @@
+import { Link } from "@/lib/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/Button";
@@ -285,9 +286,13 @@ export async function ProcurementSection({
                     </span>
                   ) : null}
                   {inquiry.financeRecordId ? (
-                    <span data-testid="procurement-invoice-linked">
-                      {t("invoiceLinked")}
-                    </span>
+                    <Link
+                          href={`/dashboard/finance#finance-record-${inquiry.financeRecordId}` as "/dashboard"}
+                          className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                          data-testid="procurement-invoice-linked"
+                        >
+                          {t("invoiceLinked")}
+                        </Link>
                   ) : null}
                 </div>
 

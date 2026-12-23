@@ -57,8 +57,8 @@ describe("the composer stays immediately available on the canonical home", () =>
    */
   it("an opening context hands the composer to the sticky bar, not the inline slot", () => {
     const chat = read("components/app/conversation/chat/conversation-chat.tsx");
-    expect(chat).toMatch(/composer=\{\s*openingContext \? undefined : \(/);
-    expect(chat).toMatch(/\{opening && !openingContext \? null : \(/);
+    expect(chat).toMatch(/composer=\{\s*openingContext \|\| openingNavigation \? undefined : \(/);
+    expect(chat).toMatch(/\{opening && !openingContext && !openingNavigation \? null : \(/);
   });
 });
 

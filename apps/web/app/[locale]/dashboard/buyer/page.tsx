@@ -1,7 +1,11 @@
+import { ClipboardList, FilePlus2, IdCard, NotebookPen } from "lucide-react";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
+import { BUYER_MENU_HREF } from "@/lib/navigation/work-areas";
 import { PageBack } from "@/components/app/premium/page-back";
 import { Link } from "@/lib/i18n/navigation";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { OrgTier1Warning } from "@/components/app/org-tier1-warning";
 import { DemandDraftForm } from "@/components/app/demand-draft-form";
 import { BuyerRequestsSection } from "@/components/app/buyer-requests-section";
@@ -10,7 +14,9 @@ import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { getDemandDraft } from "@/lib/demand/demand-drafts";
 import { getOwnCustomer } from "@/lib/buyer/customers";
 import { listOwnCustomerRequests } from "@/lib/buyer/customer-requests";
+import { OPEN_DEMAND_STATUSES } from "@/lib/reports/reports-hub";
 import { listOwnAttachments } from "@/lib/buyer/customer-request-attachments";
+import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { ListingPurchasesSection } from "@/components/app/listing-purchases-section";
 import { listMyListingPurchases } from "@/lib/marketplace/listing-purchases";
@@ -27,12 +33,26 @@ const BUYER_FIELDS = [
   { key: "notes" as const, labelKey: "field.notes.label", placeholderKey: "field.notes.placeholder", variant: "textarea" as const },
 ];
 
+/**
+ * ONE SCREEN PER BLOCK (owner decision 0034, 2026-11-24). The page was one
+ * 4.4-screen scroll at 390 px: profile, requests, the request form and the
+ * private notes, one under another. Each is now a block with its own address
+ * (`?tab=`), reached from the buyer directory.
+ */
+const BUYER_TABS = ["requests", "new", "profile", "notes"] as const;
+type BuyerTab = (typeof BUYER_TABS)[number];
+
 export default async function BuyerDashboardPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ tab?: string; status?: string }>;
 }) {
   const { locale } = await params;
+  const sp = await searchParams;
+  const asked = sp?.tab;
+  const tab = asked === "menu" ? "menu" : BUYER_TABS.includes(asked as BuyerTab) ? (asked as BuyerTab) : "requests";
   setRequestLocale(locale);
   await requireRoleOrRedirect(locale, "customer");
 
@@ -40,6 +60,54 @@ export default async function BuyerDashboardPage({
   const tSpaces = await getTranslations("spaces");
   const tSetup = await getTranslations("roleDashboards.buyer.setup");
   const tRequests = await getTranslations("roleDashboards.buyer.requests");
+  const menuTitle = (await getTranslations("activitySetupHub"))("buyer");
+  const functions = {
+    requests: { label: tRequests("listHeading"), icon: ClipboardList },
+    new: { label: tRequests("newRequestHeading"), icon: FilePlus2 },
+    profile: { label: tSetup("formTitle"), icon: IdCard },
+    notes: { label: tRequests("fieldNotes"), icon: NotebookPen },
+  };
+
+  if (tab === "menu") {
+    return (
+      <div className="flex min-w-0 flex-col gap-6" data-testid="buyer-dashboard">
+        <header className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <PageBack href="/dashboard" data-testid="back-to-action-center">{t("backToActions")}</PageBack>
+            <Link
+              href="/dashboard"
+              className="shrink-0 rounded-md border border-brand-blue/40 px-2.5 py-1 text-xs font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+              data-testid="room-my-spaces-link"
+            >
+              {tSpaces("mySpaces")} →
+            </Link>
+          </div>
+          {/* Breadcrumb: this is an ACTION under the company identity, not a
+              separate top-level system. */}
+          <p
+            className="font-mono text-meta uppercase tracking-label text-text-muted"
+            data-testid="company-context"
+          >
+            {t("companyContext")}
+          </p>
+          <PageTitle>{menuTitle}</PageTitle>
+        </header>
+        <PremiumActionDeck
+          ariaLabel={menuTitle}
+          testId="buyer-tabs"
+          className="[&_a]:[overflow-wrap:anywhere] lg:[&>ul]:grid-cols-4"
+          items={BUYER_TABS.map((id) => ({
+            key: id,
+            href: id === "requests" ? "/dashboard/buyer" : `/dashboard/buyer?tab=${id}`,
+            ...functions[id],
+            documentLink: true,
+            testId: `buyer-tab-${id}`,
+          }))}
+        />
+      </div>
+    );
+  }
+
   // The two synthetic placeholder titles are shared with the company
   // read-back, so both surfaces render them from ONE source of truth.
   const tDemandReadback = await getTranslations("demandReadback");
@@ -49,6 +117,15 @@ export default async function BuyerDashboardPage({
   const migrationNeeded = customerRead.kind === "needs-migration";
   const requestsResult = await listOwnCustomerRequests();
   const purchasesResult = await listMyListingPurchases();
+  // The "open" figure of the reports, by its own list of statuses.
+  const openOnly = tab === "requests" && sp?.status === "open";
+  const shownRequests: typeof requestsResult =
+    openOnly && requestsResult.kind === "ok"
+      ? {
+          kind: "ok",
+          rows: requestsResult.rows.filter((r) => (OPEN_DEMAND_STATUSES as readonly string[]).includes(r.status)),
+        }
+      : requestsResult;
   const attachmentsResultRaw = await listOwnAttachments();
   type AttachmentItemDto = {
     id: string;
@@ -244,30 +321,16 @@ export default async function BuyerDashboardPage({
   };
 
   return (
-    <div className="flex flex-col gap-6" data-testid="buyer-dashboard">
-      <header className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <PageBack href="/dashboard" data-testid="back-to-action-center">{t("backToActions")}</PageBack>
-          <Link
-            href="/dashboard"
-            className="shrink-0 rounded-md border border-brand-blue/40 px-2.5 py-1 text-xs font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
-            data-testid="room-my-spaces-link"
-          >
-            {tSpaces("mySpaces")} →
-          </Link>
-        </div>
-        {/* Breadcrumb: this is an ACTION under the company identity, not a
-            separate top-level system. */}
-        <p
-          className="font-mono text-meta uppercase tracking-label text-text-muted"
-          data-testid="company-context"
-        >
-          {t("companyContext")}
-        </p>
-        <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
+    <div className="flex min-w-0 flex-col gap-6" data-testid="buyer-dashboard">
+      <header className="flex flex-col gap-3">
+        <PageBack href={BUYER_MENU_HREF} prefetch={false} data-testid="buyer-back-to-menu">
+          {menuTitle}
+        </PageBack>
+        <PageTitle>{functions[tab].label}</PageTitle>
       </header>
 
+      {tab === "profile" ? (
+        <>
       <CompanyActionNextActions room="buyer" primaryHref="/dashboard/start/buyer" />
 
       <section
@@ -281,7 +344,7 @@ export default async function BuyerDashboardPage({
 
       {customer ? (
         <section
-          className="card-border flex flex-col gap-3 p-5"
+          className="card-border relative flex flex-col gap-3 p-5"
           data-testid="buyer-dashboard-customer-state"
         >
           <header className="flex items-center gap-2">
@@ -326,7 +389,7 @@ export default async function BuyerDashboardPage({
           </dl>
           <Link
             href={"/dashboard/start/buyer" as "/dashboard"}
-            className="self-start text-sm text-brand-blue hover:underline"
+            className={`self-start text-sm text-brand-blue hover:underline ${CARD_LINK_CLASS}`}
             data-testid="buyer-dashboard-edit-setup"
           >
             ← {tSetup("formTitle")}
@@ -366,30 +429,63 @@ export default async function BuyerDashboardPage({
           </Link>
         </section>
       )}
+        </>
+      ) : null}
 
+      {tab === "requests" || tab === "new" ? (
+        <>
+          {tab === "requests" ? (
+            <>
       {/* The way from the buyer workspace to the providers (J-13): the ONE
           service-request loop, where active offerings are discovered and
           requested. Navigation only — no second intake. */}
-      <Link
-        href={"/dashboard/service-requests" as "/dashboard"}
-        className="inline-flex min-h-11 items-center self-start rounded-md border border-brand-blue px-3 text-sm text-brand-blue hover:bg-brand-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-        data-testid="buyer-dashboard-find-provider"
-      >
-        {t("findProviderLink")} →
-      </Link>
-
+      <div className="flex flex-wrap gap-2">
+        {requestsResult.kind === "ok" && requestsResult.rows.length > 0 && (
+          <LocalizedDocumentLink
+            href="/dashboard/buyer?tab=new"
+            className="inline-flex min-h-11 items-center rounded-md border border-brand-blue px-3 text-sm font-medium text-brand-blue hover:bg-brand-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+            data-testid="buyer-requests-new-link"
+          >
+            {functions.new.label}
+          </LocalizedDocumentLink>
+        )}
+        <Link
+          href={"/dashboard/service-requests" as "/dashboard"}
+          className="inline-flex min-h-11 items-center self-start rounded-md border border-brand-blue px-3 text-sm text-brand-blue hover:bg-brand-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+          data-testid="buyer-dashboard-find-provider"
+        >
+          {t("findProviderLink")} →
+        </Link>
+      </div>
+            </>
+          ) : null}
+      {openOnly ? (
+        <p className="flex flex-wrap items-center gap-x-3 text-sm" data-testid="buyer-requests-open-filter">
+          <span className="font-medium text-text-primary">{(await getTranslations("reports"))("org.demand.open")}</span>
+          <Link
+            href="/dashboard/buyer"
+            className="inline-flex min-h-11 items-center text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          >
+            {(await getTranslations("marketplace"))("filterClear")}
+          </Link>
+        </p>
+      ) : null}
       <BuyerRequestsSection
-        listResult={requestsResult}
+        listResult={shownRequests}
         attachmentsResult={attachmentsResult}
         labels={requestsLabels}
         countryOptions={countryOptionsForLocale(locale)}
+        view={tab === "new" ? "form" : "list"}
       />
+        </>
+      ) : null}
 
       {/* Goods the buyer asked to buy from marketplace listings (6.13) — the
           same rows the listings page shows; renders nothing until the
           purchases migration is applied. */}
       <ListingPurchasesSection result={purchasesResult} sides={["buyer"]} locale={locale} />
 
+      {tab === "notes" ? (
       <section
         className="card-border flex flex-col gap-4 p-5"
         data-testid="buyer-dashboard-first-action"
@@ -409,7 +505,9 @@ export default async function BuyerDashboardPage({
           initialDraft={existingDraft}
         />
       </section>
+      ) : null}
 
+      {tab === "profile" ? (
       <Link
         href="/dashboard/profile"
         className="self-start text-sm text-brand-blue hover:underline"
@@ -417,6 +515,7 @@ export default async function BuyerDashboardPage({
       >
         {t("profileLink")} →
       </Link>
+      ) : null}
     </div>
   );
 }

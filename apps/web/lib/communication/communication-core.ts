@@ -19,6 +19,10 @@ import {
 } from "@/lib/communication/attachment-model";
 import { isContactAuthority, type ContactAuthority } from "@/lib/communication/contact-authority";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  purgeConversationAttachmentCdn,
+  readConversationAttachmentPaths,
+} from "@/lib/communication/attachment-cdn-purge";
 import { emitMessageReceivedNotifications } from "@/lib/notifications/event-emitters";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -66,7 +70,11 @@ export type CommunicationErrorCode =
   | "rate_limited"
   /** §8.2 abuse cap: the safety count could not be read — write refused
    *  (default-closed; a failed check is never a bypass path). */
-  | "rate_check_unavailable";
+  | "rate_check_unavailable"
+  /** Participant management: only the thread's creator or a platform admin. */
+  | "not_authorized"
+  /** Participant management: the thread already holds the creator + 20 people. */
+  | "participant_cap";
 
 const SUBJECT_MAX = 240;
 const BODY_MIN = 1;
@@ -283,6 +291,173 @@ export async function createConversationCore(
   }
 
   return { ok: true, data: { id: conversationId } };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Map a participant RPC's raised reason to the tagged result. */
+function participantRpcFailure(error: { code?: string; message?: string } | null): {
+  ok: false;
+  code: CommunicationErrorCode;
+  message: string;
+} {
+  const msg = error?.message ?? "";
+  if (/not_authorized/.test(msg)) {
+    return { ok: false, code: "not_authorized", message: "Dalyvius keisti gali tik pokalbio kūrėjas arba administratorius." };
+  }
+  if (/participant_cap/.test(msg)) {
+    return { ok: false, code: "participant_cap", message: `Per daug dalyvių (daugiausia ${MAX_PARTICIPANTS}).` };
+  }
+  if (/conversation_not_found/.test(msg)) {
+    return { ok: false, code: "conversation_not_found", message: "Pokalbis nerastas." };
+  }
+  if (/participant_not_found|invalid_input|cannot_revoke_creator/.test(msg)) {
+    return { ok: false, code: "invalid_input", message: "Netinkamas dalyvis." };
+  }
+  // The function is absent (migration not applied yet): an honest state.
+  if (error?.code === "PGRST202" || error?.code === "42883") {
+    return { ok: false, code: "rpc_unavailable", message: "Dalyvių keitimas dar neįjungtas šioje aplinkoje." };
+  }
+  return { ok: false, code: "update_failed", message: "Dalyvių pakeisti nepavyko. Bandykite dar kartą." };
+}
+
+/**
+ * Add people to an EXISTING thread (owner approval 2026-11-30). The same rules
+ * as `createConversationCore`, for a thread that already has a history:
+ *   - each person needs their OWN ContactAuthority — proof the §8.1 contact
+ *     gate held for the caller and that person (minted only by the gate
+ *     module, see ./direct-conversation-core.ts); default-closed, checked
+ *     before any read or write;
+ *   - only the thread's creator or a platform admin; the same cap (creator +
+ *     20 live people);
+ *   - the write is the server's: `add_conversation_participant_v1`
+ *     (20261130080000, service_role only), which re-checks creator-or-admin
+ *     and the cap in SQL, re-activates a removed person, and writes the
+ *     audit row. The new person reads only what is written from the moment
+ *     they are added (visible_from); earlier messages and files stay closed.
+ */
+export async function addConversationParticipantsCore(
+  caller: CommunicationCaller,
+  input: {
+    conversationId: string;
+    participantProfileIds: readonly string[];
+    /** The caller's real admin signal (deriveIsAdmin), resolved server-side. */
+    callerIsAdmin: boolean;
+  },
+  authorities: ReadonlyMap<string, ContactAuthority>,
+): Promise<CommunicationResult<{ added: string[]; readded: string[]; already: string[] }>> {
+  const ids = [...new Set((input.participantProfileIds ?? []).filter((id) => UUID.test(id ?? "")))].filter(
+    (id) => id !== caller.userId,
+  );
+  if (!UUID.test(input.conversationId ?? "") || ids.length === 0) {
+    return { ok: false, code: "invalid_input", message: "Netinkamas dalyvis." };
+  }
+  if (ids.length > MAX_PARTICIPANTS) {
+    return { ok: false, code: "participant_cap", message: `Per daug dalyvių (daugiausia ${MAX_PARTICIPANTS}).` };
+  }
+  // §8.1 AUTHORITY GATE — one proof per person, before ANY read or write.
+  if (!ids.every((id) => isContactAuthority(authorities.get(id)))) {
+    return {
+      ok: false,
+      code: "no_permission",
+      message: "Nėra ryšio, leidžiančio pridėti šį asmenį.",
+    };
+  }
+
+  const conv = await asAny(caller.supabase)
+    .from("conversations")
+    .select("id, created_by")
+    .eq("id", input.conversationId)
+    .maybeSingle();
+  if (conv.error || !conv.data) {
+    return { ok: false, code: "conversation_not_found", message: "Pokalbis nerastas." };
+  }
+  if (conv.data.created_by !== caller.userId && !input.callerIsAdmin) {
+    return participantRpcFailure({ message: "not_authorized" });
+  }
+
+  const live = await asAny(caller.supabase)
+    .from("conversation_participants")
+    .select("profile_id")
+    .eq("conversation_id", input.conversationId)
+    .is("revoked_at", null);
+  if (live.error) {
+    return { ok: false, code: "update_failed", message: "Dalyvių patikrinti nepavyko. Bandykite dar kartą." };
+  }
+  const liveIds = new Set(((live.data ?? []) as { profile_id: string }[]).map((r) => r.profile_id));
+  const newcomers = ids.filter((id) => !liveIds.has(id));
+  if (liveIds.size + newcomers.length > MAX_PARTICIPANTS + 1) {
+    return participantRpcFailure({ message: "participant_cap" });
+  }
+
+  const added: string[] = [];
+  const readded: string[] = [];
+  const already: string[] = [];
+  for (const id of ids) {
+    const { data, error } = await asAny(createAdminClient()).rpc("add_conversation_participant_v1", {
+      p_actor: caller.userId,
+      p_conversation_id: input.conversationId,
+      p_profile_id: id,
+    });
+    if (error) {
+      console.error("[communication] add participant failed:", error.code ?? "unknown");
+      return participantRpcFailure(error);
+    }
+    if (data === "readded") readded.push(id);
+    else if (data === "already_participant") already.push(id);
+    else added.push(id);
+  }
+  return { ok: true, data: { added, readded, already } };
+}
+
+/**
+ * Remove a person from a thread: the existing `revoke_conversation_participant`
+ * RPC (20260612170000) under the CALLER's own session — creator or admin only,
+ * an UPDATE (never a delete), audited. The removed person loses the thread,
+ * its messages and files at once; the history stays. After the database
+ * accepted the removal, the storage CDN copies of the thread's files are
+ * purged (`attachment-cdn-purge.ts`), so a direct Storage call by the removed
+ * person stops being served from the edge; repeating the removal retries it.
+ */
+export async function removeConversationParticipantCore(
+  caller: CommunicationCaller,
+  input: { conversationId: string; profileId: string },
+): Promise<CommunicationResult<{ status: "ok" | "already_revoked" }>> {
+  if (!UUID.test(input.conversationId ?? "") || !UUID.test(input.profileId ?? "")) {
+    return { ok: false, code: "invalid_input", message: "Netinkamas dalyvis." };
+  }
+  const { data, error } = await asAny(caller.supabase).rpc("revoke_conversation_participant", {
+    p_conversation_id: input.conversationId,
+    p_profile_id: input.profileId,
+  });
+  if (error) {
+    console.error("[communication] remove participant failed:", error.code ?? "unknown");
+    return participantRpcFailure(error);
+  }
+  const answer = { ok: true as const, data: { status: data === "already_revoked" ? ("already_revoked" as const) : ("ok" as const) } };
+  // The grant is already gone. The thread's file paths are read with the
+  // CALLER's session: the service role has no grant on the attachments table,
+  // so a service-client read is refused (42501) and nothing would be purged.
+  // The caller (the creator or a platform admin; the database allows no one
+  // else) still reads every file after the revoke. The read never throws.
+  const read = await readConversationAttachmentPaths(caller.supabase, input.conversationId);
+  if (!read) {
+    console.error("[communication] attachment CDN purge error: paths not read");
+    return answer;
+  }
+  // The purge (service key, Storage only) runs in the background so the
+  // removal answers at once; its outcome is logged (counts only), never fatal.
+  void Promise.resolve()
+    .then(() => purgeConversationAttachmentCdn(input.conversationId, read))
+    .then((r) => {
+      if (r.status === "partial" || r.status === "error") {
+        console.error(`[communication] attachment CDN purge ${r.status}: purged ${r.purged}, failed ${r.failed}`);
+      }
+    })
+    .catch(() => {
+      console.error("[communication] attachment CDN purge failed to start");
+    });
+  return answer;
 }
 
 /**
@@ -604,3 +779,15 @@ export async function sendMessageCore(
   return { ok: true, data: { id: result.data.id as string, attachmentsFailed } };
 }
 
+/**
+ * The same "new message" notification for a message written through another
+ * canonical door: the work-instruction RPCs and the worker's clarification
+ * reply (MSG-3). One emitter for every message insert; never a second one.
+ */
+export async function notifyNewMessageRecipients(
+  supabase: SupabaseClient,
+  authorId: string,
+  conversationId: string,
+): Promise<void> {
+  await notifyOtherParticipants(supabase, authorId, conversationId);
+}

@@ -28,6 +28,7 @@ import {
 } from "@/lib/agreements/agreements-actions";
 import { getOrgDocumentRegister } from "@/lib/documents/document-files";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Agreement register (Agreement & Rights Engine v1) — the organization's
@@ -382,6 +383,7 @@ export async function AgreementsRegister({
                     <input
                       type="date"
                       name="effectiveFrom"
+                      max={LAST_DATE}
                       className="rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary"
                     />
                   </label>
@@ -390,6 +392,7 @@ export async function AgreementsRegister({
                     <input
                       type="date"
                       name="effectiveTo"
+                      max={LAST_DATE}
                       className="rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary"
                     />
                   </label>
@@ -675,6 +678,7 @@ function AgreementRowItem({
                     type="date"
                     name="effectiveFrom"
                     defaultValue={row.effectiveFrom ?? ""}
+                    max={LAST_DATE}
                     className="rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary"
                   />
                 </label>
@@ -684,6 +688,7 @@ function AgreementRowItem({
                     type="date"
                     name="effectiveTo"
                     defaultValue={row.effectiveTo ?? ""}
+                    max={LAST_DATE}
                     className="rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary"
                   />
                 </label>
@@ -827,6 +832,7 @@ function AgreementRowItem({
                     <input
                       type="date"
                       name="effectiveDate"
+                      max={LAST_DATE}
                       className="rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary"
                     />
                   </label>

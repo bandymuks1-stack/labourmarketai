@@ -26,8 +26,6 @@ const ROOM_PAGES = [
 // action components (dashboard-chain-actions, current-space-header) — only
 // the surviving action surfaces are audited here.
 const ACTION_COMPONENTS = [
-  "components/app/role-catalogue-card.tsx",
-  "components/app/feature-availability-grid.tsx",
   "components/app/demand-request-button.tsx",
 ] as const;
 
@@ -56,26 +54,16 @@ describe("the journey stepper was removed (active-role overview)", () => {
   });
 });
 
-describe("future / preparing cards are not styled as active actions", () => {
-  it("role + feature cards keep a flat inactive variant (no hover) for preparing", () => {
-    const role = read("components/app/role-catalogue-card.tsx");
-    const feat = read("components/app/feature-availability-grid.tsx");
-    expect(role).toMatch(/border-ink-600 bg-ink-800\/30/);
-    expect(feat).toMatch(/border-ink-600 bg-ink-800\/30/);
-  });
-  it("the preparing CTA is conditional, never unconditional", () => {
-    const role = read("components/app/role-catalogue-card.tsx");
-    expect(role).toMatch(/hasHonestStartPath && ctaRoute \?/);
-  });
-});
-
 describe("info-only cards do not look clickable", () => {
   for (const rel of [
     "components/app/manager-evidence-card.tsx",
     "components/app/worker-readiness-summary.tsx",
   ]) {
     it(`${rel} has no pointer cursor / hover-button on the card`, () => {
-      const src = read(rel);
+      // The card itself must not look clickable. A disclosure's own <summary>
+      // row is a real control (worker-readiness-summary folds, coordinator
+      // decision 2026-11-22 item 3), so it is left out of the check.
+      const src = read(rel).replace(/<summary\b[^>]*>/g, "");
       expect(src).not.toMatch(/cursor-pointer|hover:border-brand|hover:bg-brand/);
     });
   }

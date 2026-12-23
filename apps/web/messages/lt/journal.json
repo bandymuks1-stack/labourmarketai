@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} iš {total} įrašų peržiūrėta — peržiūrėti darbo įrašai matomi jūsų CV.",
+  "cvBridge": "{confirmed} iš {total} įrašų peržiūrėta",
   "cvBridgeEmpty": "Įrašų dar nėra — čia sukurti darbo įrašai pildys jūsų CV.",
   "cvBridgeLink": "Atidaryti CV",
   "noContext": {
@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (per komandą {team})",
   "projectClient": "{project} (kliento projektas)",
   "unconfirmedTimeBlocked": "{count, plural, one {# užfiksuota trukmė dar laukia jūsų peržiūros ir nebūtų išsaugota.} few {# užfiksuotos trukmės dar laukia jūsų peržiūros ir nebūtų išsaugotos.} other {# užfiksuotų trukmių dar laukia jūsų peržiūros ir nebūtų išsaugotos.}} Pirma palikite arba pašalinkite.",
+  "timeMismatch": "Laikas ({time}) nesutampa su darbais ({items}). Pataisykite laiką arba darbus.",
   "entry": {
     "reviewedBy": "Peržiūrėjo",
     "confirmerRole": {
@@ -451,7 +452,8 @@
       "projectOnCard": "Projektas: {name}",
       "noProjectOnCard": "Be projekto"
     },
-    "loadFailed": "Peržiūros eilės nepavyko įkelti. Tai nereiškia, kad peržiūrėti nėra ko — pabandykite dar kartą."
+    "loadFailed": "Peržiūros eilės nepavyko įkelti. Tai nereiškia, kad peržiūrėti nėra ko — pabandykite dar kartą.",
+    "mayBeIncomplete": "Įrašų per daug, kad būtų perskaityti vienu kartu, todėl šis sąrašas gali būti neišsamus."
   },
   "listEmpty": "Kol kas neturite darbo įrašų — jūsų įrašai atsiras čia.",
   "listEmptyTitle": "Pradėkite kurti darbo įrašus",
@@ -535,7 +537,7 @@
     "pageTitle": "Įrašas balsu",
     "pageIntro": "Papasakokite apie savo darbo dieną — tekstą peržiūrėsite ir pataisysite prieš ką nors išsaugant.",
     "backToJournal": "Grįžti į dienoraštį",
-    "unavailable": "Balso transkribavimas dar neprieinamas — įrašymas kol kas išjungtas. Įrašą visada galite parašyti tekstu.",
+    "unavailable": "Ši naršyklė nepalaiko diktavimo. Atverkite šį puslapį kitoje naršyklėje, pvz., Chrome ar Safari, arba parašykite įrašą tekstu.",
     "disclosureTitle": "Prieš įrašant",
     "disclosureProcessing": "Jūsų garso įrašas siunčiamas į LabourMarket.ai valdomą apdorojimo serverį, kad būtų paverstas tekstu. Jokia trečiųjų šalių balso paslauga nenaudojama.",
     "disclosureWhy": "Įrašas naudojamas tik žemiau esančiam tekstui sukurti — niekam kitam.",
@@ -554,7 +556,8 @@
     "cancel": "Atšaukti",
     "processing": "Įrašas verčiamas tekstu — tai gali užtrukti minutę…",
     "reviewTitle": "Peržiūrėkite tekstą",
-    "reviewHint": "Štai ką išgirdome. Pataisykite, kas netikslu — tekstas taps dienoraščio įrašu tik tada, kai jį ten išsaugosite.",
+    "reviewHint": "Tai atpažintas tekstas. Pataisykite, kas netikslu.",
+    "reviewHintJournal": "Tekstas taps dienoraščio įrašu tik tada, kai jį ten išsaugosite.",
     "useInJournal": "Naudoti dienoraščio įraše",
     "discard": "Atmesti ir įrašyti iš naujo",
     "errors": {
@@ -608,6 +611,13 @@
     "dayEmpty": "Šią dieną įrašų nėra.",
     "moreDays": "Rodoma naujausia diena su įrašais. Dar {count, plural, one {# diena} few {# dienos} other {# dienų}} su įrašais — pasirinkite datą kalendoriuje.",
     "periodEmpty": "Šiuo laikotarpiu įrašų nėra."
+  },
+  "dayChoice": {
+    "today": "Šiandien",
+    "yesterday": "Vakar",
+    "weekAgo": "Prieš savaitę",
+    "calendar": "Kalendorius",
+    "earlier": "Ankstesni įrašai"
   },
   "spreadsheet": {
     "title": "Lentelės režimas — keli įrašai iš karto",
@@ -855,9 +865,12 @@
     }
   },
   "errors": {
+    "projectsUnreadable": "Jūsų projektų dabar nepavyko perskaityti, todėl niekas neišsaugota. Bandykite dar kartą po akimirkos.",
+    "projectAmbiguous": "Dirbate keliuose projektuose. Prieš išsaugant pasirinkite, kuriam projektui priklauso šios valandos (arba pažymėkite, kad tai ne projekto darbas).",
     "sessionExpired": "Sesija nutrūko. Prisijunkite iš naujo.",
-    "noWorkerProfile": "Nerastas darbuotojo profilis. Atidarykite paskyros nustatymus ir įjunkite darbuotojo vaidmenį.",
+    "noWorkerProfile": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl darbo dabar įrašyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
     "engagementRequired": "Pasirinkite darbo kontekstą (organizaciją ar projektą), prie kurio priklauso šis įrašas.",
+    "engagementEnded": "Šis darbo santykis baigtas. Po paskutinės jo dienos atlikto darbo čia įrašyti negalima.",
     "projectNotAssignable": "Pasirinktas projektas jums nepriskirtas arba priklauso kitai organizacijai. Pasirinkite projektą iš sąrašo.",
     "notesRequired": "Aprašykite ką dirbote — laisvas tekstas yra įrašo pagrindas.",
     "workDateRequired": "Pasirinkite dieną, kurią šis darbas buvo atliktas.",
@@ -867,7 +880,7 @@
     "unitSlugUnknown": "Šis vienetas kol kas neatpažįstamas: {units}. Pasirinkite kitą vienetą arba pabandykite vėliau.",
     "sourceDocumentInvalid": "Nurodytas šaltinio dokumentas nerastas tarp jūsų dokumentų.",
     "saveFailed": "Įrašo išsaugoti nepavyko: {reason}",
-    "unknownReason": "nežinoma klaida",
+    "unknownReason": "techninė klaida, pabandykite dar kartą",
     "missingOldEntryId": "Trūksta keičiamo įrašo identifikatoriaus.",
     "oldEntryNotFound": "Keičiamas įrašas nerastas. Perkraukite puslapį.",
     "entrySupersededElsewhere": "Šis įrašas jau buvo pakeistas kitur (kitame lange ar sesijoje). Perkraukite puslapį ir redaguokite naujausią įrašo versiją.",
@@ -1180,7 +1193,6 @@
     }
   },
   "record": {
-    "hint": "Vienu sakiniu: ką dirbote, kur ir kiek laiko. Nuotrauka — neprivaloma, pridedama prieš išsaugant.",
     "placeholder": "Pvz.: klijavau plyteles 6 val. objekte Kaune",
     "understand": "Suprasti",
     "whatOnDay": "Ką dirbote {day}?",
@@ -1201,6 +1213,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# įrašas} few {# įrašai} other {# įrašų}}",
     "dayEmpty": "{day} — įrašų nėra",
     "exportHours": "Atsisiųsti valandas:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "savaitė",
       "2weeks": "2 savaitės",

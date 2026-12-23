@@ -87,13 +87,15 @@ describe("§5.2 the card really carries data visualizations", () => {
 
 describe("§5.2 the series are REAL rows, never invented", () => {
   it("the evidence timeline reads the worker's own live journal entries", () => {
-    expect(DATA).toContain("journalEntryTimestamps");
-    expect(DATA).toMatch(/\.from\("journal_entries"\)[\s\S]{0,200}\.select\("created_at"\)/);
+    expect(DATA).toContain("journalEntryWorkDays");
+    expect(DATA).toMatch(/\.from\("journal_entries"\)\s*\.select\("id, created_at, correction_of, journal_entry_metrics\(/);
     // Was `.is("deleted_at", null)` written inline — which let a SUPERSEDED
     // entry keep drawing a mark on the timeline. The read now goes through
     // the shared live-entry rule, which filters BOTH lifecycle columns.
     expect(DATA).toMatch(/liveJournalEntriesOnly\(/);
-    expect(DATA).toMatch(/\.gte\("created_at", windowStart\.toISOString\(\)\)/);
+    // Counted by the day worked, once per correction chain — the basis the
+    // journal opens a month by.
+    expect(DATA).toMatch(/countedOnce\(rows\)\.map\(\(r\) => resolveWorkDay\(/);
   });
 
   it("skill evidence reads the real journal↔skill link table", () => {
@@ -102,16 +104,17 @@ describe("§5.2 the series are REAL rows, never invented", () => {
     expect(DATA).toMatch(/\.eq\("worker_id", workerId\)/);
   });
 
-  it("both series degrade to [] on a read error — never to a filler series", () => {
-    // Each reader ends in a catch that returns an empty array.
+  it("both series degrade to null on a read error — never to a filler series, never a silent []", () => {
+    // Each reader ends in a catch that returns null: the card keeps the empty
+    // shape and names the series in `unavailable` (SEP-7).
     const readers = DATA.split("async function").filter(
       (chunk) =>
-        chunk.startsWith(" journalEntryTimestamps") ||
+        chunk.startsWith(" journalEntryWorkDays") ||
         chunk.startsWith(" journalSkillLinkSlugs"),
     );
     expect(readers).toHaveLength(2);
     for (const r of readers) {
-      expect(r).toMatch(/catch \{[\s\S]{0,40}return \[\];/);
+      expect(r).toMatch(/catch \{[\s\S]{0,40}return null;/);
     }
   });
 
@@ -289,8 +292,8 @@ describe("§5.2 no raw i18n key can reach a chart", () => {
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.replace(/\.json$/, ""));
 
-  it("all 11 served locales exist", () => {
-    expect(LOCALES.length).toBe(11);
+  it("all 12 catalog locales exist (UK since 2026-12-01)", () => {
+    expect(LOCALES.length).toBe(12);
   });
 
   it("every visuals key the resolver reads exists in EVERY served locale", () => {

@@ -29,6 +29,8 @@ import { cache } from "react";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { anonClient } from "@/lib/supabase/anon";
+import { withTimeout } from "@/lib/async/with-timeout";
 
 /**
  * These three functions were applied to production on 2026-08-18 but are not in
@@ -81,10 +83,9 @@ export type PublicVacancyPreviewStatus = "ok" | "not_provisioned";
 /**
  * Exactly the fields an anonymous caller may receive. There is intentionally no
  * employerName, country, region, city, lat, lng, applicationUrl or description:
- * those are member-only and the SQL function never returns them. Since
- * 20260824120000_public_vacancy_anon_boundary_v2 the raw title and the named
- * source attribution are withheld too (both NULL): titles embed employer and
- * location wording, and the named source identifies the country.
+ * those are member-only and the SQL function never returns them. Raw titles
+ * remain withheld. Owner approval 2026-11-27 permits only the recorded NAV or
+ * Arbetsförmedlingen source label; this also identifies the source country.
  */
 export interface PublicVacancyPreview {
   readonly id: string;
@@ -103,10 +104,8 @@ export interface PublicVacancyPreview {
   readonly compensationMin: number | null;
   readonly compensationMax: number | null;
   readonly sourceLanguage: string | null;
-  /** ALWAYS NULL on the anonymous path since 2026-08-24: the named source is
-   *  a national employment service and therefore identifies the country. The
-   *  UI renders a generic source line anonymously; members receive the full
-   *  named attribution via their own read path. */
+  /** Owner-approved known source label only (2026-11-27). Unknown source
+   *  codes remain null; no source is inferred from language or location. */
   readonly attributionCode: string | null;
   readonly publishedAt: string | null;
 }
@@ -141,6 +140,8 @@ interface PreviewRow {
   source_language: string | null;
   attribution_code: string | null;
   published_at: string | null;
+  /** Not in the anonymous projection today; honoured by the preview cache when present. */
+  expires_at?: string | null;
   total_count?: number | string | null;
 }
 
@@ -159,8 +160,8 @@ function toPreview(row: PreviewRow): PublicVacancyPreview {
     id: row.id,
     // Defense-in-depth for the anonymous boundary (owner directive
     // 2026-08-24): even if the SQL projection ever regressed and returned the
-    // raw title or the named attribution again, this module — the ONLY
-    // anonymous read path — drops them before they can reach a component,
+    // raw title again, this module — the ONLY anonymous read path — drops
+    // it before it can reach a component,
     // an RSC payload or generated metadata.
     title: null,
     professionSlug: row.profession_slug,
@@ -172,7 +173,9 @@ function toPreview(row: PreviewRow): PublicVacancyPreview {
     compensationMin: toNumber(row.compensation_min),
     compensationMax: toNumber(row.compensation_max),
     sourceLanguage: row.source_language,
-    attributionCode: null,
+    attributionCode: row.attribution_code === "vacancySources.attribution.nav" ||
+      row.attribution_code === "vacancySources.attribution.arbetsformedlingen"
+      ? row.attribution_code : null,
     publishedAt: row.published_at,
   };
 }
@@ -256,6 +259,8 @@ function remember(key: string, entry: CacheEntry): void {
 export function __resetPublicVacancyCache(): void {
   resultCache.clear();
   inFlight.clear();
+  previewCache.clear();
+  previewInFlight.clear();
   lastTimeoutAt = 0;
 }
 
@@ -379,8 +384,140 @@ async function runSearch(
 export const getPublicVacancyPreview = cache(async function getPublicVacancyPreview(
   id: string,
 ): Promise<PublicVacancyPreview | null | "not_provisioned"> {
-  return readPublicVacancyPreviewWith(await createClient(), id);
+  // One entry per ad: the upper- and lower-case spellings of the same UUID
+  // share the cache entry and the in-flight read (previewKey).
+  const key = previewKey(id);
+  const hit = previewCache.get(key);
+  if (hit) {
+    // Read-time check: an entry is a miss once its window has passed; a kept
+    // entry's window never reaches past the ad's own expiry (rememberPreview).
+    if (Date.now() < hit.until) return hit.value;
+    previewCache.delete(key);
+  }
+  let shared = previewInFlight.get(key);
+  if (!shared) {
+    shared = withTimeout(
+      readAnonymousPreview(key),
+      PREVIEW_SHARED_READ_MS,
+      PREVIEW_TIMEOUT_LABEL,
+    )
+      .then(({ value, remember }) => {
+        // Runs only when the read beat the bound: a read that answers after it
+        // is never kept.
+        remember();
+        return value;
+      })
+      .finally(() => previewInFlight.delete(key));
+    previewInFlight.set(key, shared);
+  }
+  try {
+    return await shared;
+  } catch (error) {
+    if (!isSharedReadTimeout(error)) throw error;
+    // The shared read hung. It no longer holds anybody: this visitor asks for
+    // themselves, exactly as before the read was shared.
+    return (await readAnonymousPreview(key)).value;
+  }
 });
+
+/**
+ * One anonymous read. The cookie-less anon client: the read is shared by every
+ * waiter, so it must not ride one caller's session (an expired token would
+ * fail them all). `remember` keeps a found, live ad; "not found" and "not
+ * provisioned" are re-asked every time, so a new or reopened ad is never
+ * hidden by a cache. Freshness counts from before the read, not from its answer.
+ */
+async function readAnonymousPreview(key: string): Promise<{
+  readonly value: PublicVacancyPreview | null | "not_provisioned";
+  readonly remember: () => void;
+}> {
+  const askedAt = Date.now();
+  const read = await readPreviewRowWith(anonClient(), key);
+  if (!read || read === "not_provisioned") return { value: read, remember: () => {} };
+  return {
+    value: read.preview,
+    remember: () => rememberPreview(key, read.preview, read.expiresAt, askedAt),
+  };
+}
+
+/**
+ * ── THE ANONYMOUS PREVIEW, SHARED ACROSS REQUESTS (DB load, 2026-12-02) ────
+ * Job pages are rendered mostly for crawlers, and each render asked the
+ * database for the same preview (measured in production; evidence in the
+ * private record). The page itself is `force-dynamic`, and stays so: a
+ * member's full ad must never be replayed from a shared cache.
+ *
+ * What IS shareable is this RPC's RESULT, for the same reason as the search
+ * cache above: `get_public_vacancy_preview_v1` reads no `auth.uid()`, no
+ * `auth.jwt()` and no `current_setting` (verified against the live function
+ * 2026-12-02); it depends on `p_id` and `now()` only, and returns the
+ * anonymous projection (no employer, no place, no apply URL; `title_raw` is
+ * NULL). Two callers asking for the same id are entitled to identical bytes.
+ *
+ * FRESHNESS. Only a source on PREVIEW_CACHEABLE_SOURCES is kept, for at most
+ * PREVIEW_FRESH_MS (the window the search cache above already uses), and never
+ * past the ad's own `expires_at` when the row carries it.
+ *   NAV is NOT on that list: its terms, accepted by the company, require an ad
+ *   to disappear immediately when NAV removes it
+ *   (docs/human-gates/nav-activation-gate.md, obligation 1). Every NAV render
+ *   asks the database, whose own filter drops withdrawn and expired ads.
+ *   An UNLABELLED source is not kept either: it cannot be shown not to be NAV.
+ * Simultaneous renders still share one read, whatever the source; that read is
+ * bounded by PREVIEW_SHARED_READ_MS, so it never serves an older answer and a
+ * hung one never holds the visitors behind it.
+ * Bounded: at most PREVIEW_MAX_ENTRIES ids (small records), oldest out first.
+ */
+const PREVIEW_FRESH_MS = FRESH_MS;
+/** Just past the `anon` role's 3 s statement timeout: the database has given
+ *  up by then, so a shared read still pending is hung, not slow. */
+const PREVIEW_SHARED_READ_MS = 4_000;
+/** The label `withTimeout` is given, so its rejection is recognisable. */
+const PREVIEW_TIMEOUT_LABEL = "public-vacancy-preview";
+function isSharedReadTimeout(error: unknown): boolean {
+  return error instanceof Error && error.message === `${PREVIEW_TIMEOUT_LABEL}-timeout`;
+}
+/** The sources whose terms allow a short-lived copy. An allow-list: a source
+ *  added later is not cached until its terms are read. */
+const PREVIEW_CACHEABLE_SOURCES: ReadonlySet<string> = new Set([
+  "vacancySources.attribution.arbetsformedlingen",
+]);
+const PREVIEW_MAX_ENTRIES = 2_000;
+const previewCache = new Map<string, { readonly until: number; readonly value: PublicVacancyPreview }>();
+const previewInFlight = new Map<string, Promise<PublicVacancyPreview | null | "not_provisioned">>();
+
+const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * The cache and in-flight key: a well-formed UUID in lower case, so the
+ * spellings of one id cannot hold separate entries (and push other ads out of
+ * the bounded cache). Anything else is passed through unchanged: the RPC
+ * answers it as before (an invalid uuid is "not found", never kept).
+ */
+export function previewKey(id: string): string {
+  return UUID_SHAPE.test(id) ? id.toLowerCase() : id;
+}
+
+function rememberPreview(
+  id: string,
+  value: PublicVacancyPreview,
+  expiresAt: string | null,
+  askedAt: number,
+): void {
+  if (!value.attributionCode || !PREVIEW_CACHEABLE_SOURCES.has(value.attributionCode)) return;
+  const until = askedAt + PREVIEW_FRESH_MS;
+  if (expiresAt) {
+    const expiry = Date.parse(expiresAt);
+    // An unreadable expiry is not trusted to be far away: do not keep it.
+    if (!Number.isFinite(expiry)) return;
+    // An ad expiring inside the window is not cached: every render re-asks,
+    // so the RPC's own expiry check answers the moment it lapses.
+    if (expiry <= until) return;
+  }
+  if (previewCache.size >= PREVIEW_MAX_ENTRIES) {
+    const oldest = previewCache.keys().next();
+    if (!oldest.done) previewCache.delete(oldest.value);
+  }
+  previewCache.set(id, { until, value });
+}
 
 /**
  * The same single-preview read over a SUPPLIED client — the capability door
@@ -392,6 +529,15 @@ export async function readPublicVacancyPreviewWith(
   supabase: SupabaseClient,
   id: string,
 ): Promise<PublicVacancyPreview | null | "not_provisioned"> {
+  const read = await readPreviewRowWith(supabase, id);
+  return read && read !== "not_provisioned" ? read.preview : read;
+}
+
+/** The one RPC read; also hands back the row's own expiry when it carries one. */
+async function readPreviewRowWith(
+  supabase: SupabaseClient,
+  id: string,
+): Promise<{ preview: PublicVacancyPreview; expiresAt: string | null } | null | "not_provisioned"> {
   const { data, error } = await asAny(supabase).rpc("get_public_vacancy_preview_v1", {
     p_id: id,
   });
@@ -405,7 +551,7 @@ export async function readPublicVacancyPreviewWith(
 
   const rows = (data ?? []) as PreviewRow[];
   const row = rows[0];
-  return row ? toPreview(row) : null;
+  return row ? { preview: toPreview(row), expiresAt: row.expires_at ?? null } : null;
 }
 
 /**

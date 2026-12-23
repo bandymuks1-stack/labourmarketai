@@ -100,10 +100,18 @@ describe("worker launch — cross-sector example placeholders", () => {
       }
     }
   });
-  it("salary inputs carry numeric example placeholders", () => {
+  // Decision 0032 (lane A report 2026-11-22): "1500" / "2500" in the salary
+  // fields read as real values, so the fields carry no example figures — the
+  // labels ("Salary from (€)") say what goes there.
+  it("salary inputs carry no example figures that read as real pay", () => {
     const src = read("components/app/work-card-editor.tsx");
-    expect(src).toContain('placeholder="1500"');
-    expect(src).toContain('placeholder="2500"');
+    expect(src).not.toMatch(/placeholder="\d/);
+    expect(read("lib/conversation/worker-forms.ts")).not.toMatch(/salaryM(in|ax)Placeholder/);
+    for (const loc of ACTIVE) {
+      const f = deep(msg(loc), "conversation.forms.fields") as Record<string, unknown>;
+      expect(f?.salaryMinPlaceholder, `${loc} salaryMinPlaceholder`).toBeUndefined();
+      expect(f?.salaryMaxPlaceholder, `${loc} salaryMaxPlaceholder`).toBeUndefined();
+    }
   });
 });
 
@@ -117,10 +125,10 @@ describe("worker launch — email signup is never a silent dead-end", () => {
   it("a LIVE session goes straight to onboarding with no email step (registration friction removal)", () => {
     const afterSignUp = src.slice(src.indexOf("await supabase.auth.signUp"));
     const noSessionBlock = afterSignUp.indexOf("if (!data.session)");
-    const liveBranch = afterSignUp.indexOf('markSignupPending("email")');
+    const liveBranch = afterSignUp.indexOf("const onboardingPath = nextParam");
     const toOnboarding = afterSignUp.indexOf("router.replace(onboardingPath)");
     // The defensive no-session block comes first and RETURNS; the live-session
-    // branch then marks the signup and lands on /onboarding.
+    // branch then lands on /onboarding.
     expect(noSessionBlock).toBeGreaterThan(0);
     expect(liveBranch).toBeGreaterThan(noSessionBlock);
     expect(toOnboarding).toBeGreaterThan(liveBranch);
@@ -129,8 +137,8 @@ describe("worker launch — email signup is never a silent dead-end", () => {
     expect(afterSignUp.slice(liveBranch, toOnboarding)).not.toMatch(/resend|check_email|verify/i);
     expect(src).toContain('"/onboarding"');
   });
-  it("marks the signup pending so signup_completed fires on the next authed surface", () => {
-    expect(src).toContain('markSignupPending("email")');
+  it("never decides signup_completed in the browser (the server records it once per account)", () => {
+    expect(src).not.toMatch(/markSignupPending|FUNNEL_EVENTS\.signupCompleted/);
   });
   it("check_email copy exists in every active locale", () => {
     for (const loc of ACTIVE) {
@@ -146,7 +154,9 @@ describe("worker launch — Google signup is measurable", () => {
     const src = read("components/app/google-button.tsx");
     expect(src).toContain("registrationStarted");
     expect(src).toContain('context === "signup"');
-    expect(src).toContain('markSignupPending("google")');
+    // signup_completed is recorded by the server at onboarding completion,
+    // never from a press-time marker (2026-12-04).
+    expect(src).not.toMatch(/markSignupPending/);
   });
   it("the signup form passes signup context to the Google button", () => {
     expect(read("components/app/signup-form.tsx")).toContain('context="signup"');

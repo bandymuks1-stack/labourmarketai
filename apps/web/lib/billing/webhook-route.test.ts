@@ -23,13 +23,17 @@ vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
 // D3: the route reads the adapter STATE to match the event's mode. Every test
 // that predates D3 runs under `stripe_test` (the historical behaviour).
 const billingCfg = vi.hoisted(() => ({ state: "stripe_test" as string, testMode: true }));
-vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => billingCfg }));
+vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => billingCfg, billingStripeTaxEnabled: () => false }));
 vi.mock("@/lib/billing/subscription-store", () => ({
   recordWebhookEvent: vi.fn(),
   markWebhookProcessed: vi.fn(),
   markWebhookFailed: vi.fn(),
   upsertSubscription: vi.fn(),
   applyInvoicePayment: vi.fn(),
+  // OI-197: every refund with a payment intent is recorded; a full one ends a
+  // person ONE-TIME purchase only (every organization plan: recorded, no row).
+  recordPaymentRefund: vi.fn(async () => "ok"),
+  readSubscriptionState: vi.fn(async () => ({ status: "none" })),
 }));
 // Billing safety v1: the route also books the server-side checkout operation
 // (checkout.session.completed / expired). Mocked so no service-role client is
@@ -288,7 +292,8 @@ describe("webhook route — invoice.paid parity", () => {
     id: `evt_${type}`,
     type,
     testMode: true,
-    object: { parent: { subscription_details: { subscription: "sub_9" } } },
+    object: { id: "in_trial", status: "paid", total: 0, amount_paid: 0, currency: "eur",
+      parent: { subscription_details: { subscription: "sub_9" } } },
   });
 
   // Billing safety v1: the route now also passes the event {id, created} for

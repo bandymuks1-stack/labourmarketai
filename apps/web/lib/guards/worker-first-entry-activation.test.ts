@@ -94,18 +94,22 @@ describe("#5 — one honest 'Save', then the Living CV and a calm way back", () 
     expect(FLOW).toMatch(/confirmationToken: token/);
   });
 
-  it("the confirmation links the Living CV and carries the come-back line", () => {
+  it("the confirmation links the Living CV and shows the evidence state as a chip, with no explanatory lines", () => {
     const done = FLOW.slice(FLOW.indexOf('data-testid="worklog-done"'), FLOW.indexOf("const confirming ="));
     expect(done).toMatch(/href="\/cv"[\s\S]{0,400}data-testid="worklog-living-cv-link"/);
-    expect(done).toContain('data-testid="worklog-living-cv-note"');
-    expect(done).toContain('data-testid="worklog-come-back"');
+    expect(done).toMatch(/<StatusChip variant="neutral" testid="worklog-living-cv-note">/);
     // Shown after EVERY save — not gated on skills or the pipeline outcome.
     const note = done.slice(done.indexOf("worklog-living-cv-note") - 200, done.indexOf("worklog-living-cv-note"));
     expect(note).not.toMatch(/&&\s*\(\s*$/);
+    // Owner 2026-12-20: no come-back, matching or "CV updated" sentences.
+    for (const gone of ["comeBackNote", "matchingNote", "cvUpdatedNote", "worklog-come-back", "worklog-matching-note", "worklog-cv-updated"]) {
+      expect(FLOW, gone).not.toContain(gone);
+      expect(LABELS, gone).not.toContain(`"${gone}"`);
+    }
   });
 
   it("the new label keys are resolved for every surface that mounts the flow", () => {
-    for (const k of ["continue", "livingCvNote", "viewLivingCv", "comeBackNote"]) {
+    for (const k of ["continue", "livingCvNote", "viewLivingCv"]) {
       expect(LABELS, k).toContain(`"${k}",`);
       expect(FLOW, k).toMatch(new RegExp(`\\b${k}: string;`));
     }
@@ -116,21 +120,22 @@ describe("#5 — one honest 'Save', then the Living CV and a calm way back", () 
       lt: /nepatvirtint/,
       en: /not yet confirmed/,
       ru: /не подтвержден|никем не подтвержден/,
-      nl: /nog door niemand bevestigd/,
-      de: /noch von niemandem bestätigt/,
+      nl: /niet bevestigd/,
+      de: /nicht bestätigt/,
       pl: /niepotwierdzon/,
       sv: /inte bekräfta|ännu inte bekräftat|obekräfta/,
     };
     for (const loc of activeLocales) {
       const w = at(mono(loc), "conversation.worklog") as Record<string, string>;
-      for (const k of ["continue", "livingCvNote", "viewLivingCv", "comeBackNote"]) {
+      for (const k of ["continue", "livingCvNote", "viewLivingCv"]) {
         expect(w[k]?.trim(), `${loc} conversation.worklog.${k}`).toBeTruthy();
       }
       expect(w.continue, `${loc}: the first button must not read as a save`).not.toBe(w.save);
       // A locale without a pattern must FAIL here, not pass on toMatch(undefined).
       expect(NOT_CONFIRMED[loc], `${loc}: no NOT_CONFIRMED pattern`).toBeInstanceOf(RegExp);
       expect(w.livingCvNote, `${loc}: says it is NOT confirmed`).toMatch(NOT_CONFIRMED[loc]!);
-      const all = `${w.livingCvNote} ${w.comeBackNote} ${w.viewLivingCv}`;
+      for (const gone of ["comeBackNote", "matchingNote", "cvUpdatedNote"]) expect(w[gone], `${loc} ${gone}`).toBeUndefined();
+      const all = `${w.livingCvNote} ${w.viewLivingCv}`;
       expect(all, loc).not.toMatch(/\bverified\b|patikrint|verifiz|zweryfikow|проверен|verifiera/i);
       expect(all, loc).not.toMatch(/streak|\bXP\b|level[- ]?up|points|taškai|балл|punkty|poäng|\bdemo\b/i);
     }

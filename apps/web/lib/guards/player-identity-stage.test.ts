@@ -128,8 +128,8 @@ describe("the stage", () => {
   });
 
   it("working-now is current engagements only — an ended organization stays in history", () => {
-    expect(LABELS).toMatch(/\.filter\(\(h\) => h\.current\)/);
-    expect(HUB).toMatch(/\.filter\(\(h\) => h\.current\)/);
+    expect(LABELS).toMatch(/\.filter\(isCurrentWork\)/);
+    expect(HUB).toMatch(/\.filter\(isCurrentWork\)/);
   });
 
   it("the card transforms through its modes under ONE identity stage — IDENTITY is the card CLOSED", () => {
@@ -147,7 +147,7 @@ describe("the stage", () => {
       expect(lensBody, `${sec} reachable through a lens`).toContain(`{${sec}}`);
     }
     // Each lens opens in the owner's order.
-    expect(flat).toContain("work:(<>{secJ}{secG}{secEvidenceChart}{secF}{secWorkDoor}</>)");
+    expect(flat).toContain("work:(<>{divisions}{secJ}{secG}{secEvidenceChart}{secF}{secWorkDoor}</>)");
     expect(flat).toContain("next:(<>{secB}{secMobility}{secA}{secI}{secNextDoor}</>)");
     // A closed card shows no empty panel.
     expect(MODES.replace(/\s+/g, "")).toContain("{sections[mode]?(");

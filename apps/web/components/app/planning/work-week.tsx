@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { createUtcFormatter } from "@/lib/time/display";
 import {
   compactHours,
@@ -71,6 +73,9 @@ export async function WorkWeek({
   const shortFmt = createUtcFormatter(locale, { day: "numeric", month: "short" });
 
   const scale = Math.max(rhythm.maxDayMinutes, 8 * 60);
+  const first = rhythm.days[0];
+  const last = rhythm.days[rhythm.days.length - 1];
+  const week = first && last ? { startIso: first.day, endIso: last.day } : null;
   // A block line is read against the longest single block in view, so a
   // long day of several entries does not shrink every line to a dot.
   const blockScale = Math.max(
@@ -94,7 +99,10 @@ export async function WorkWeek({
         data-testid="planning-rhythm-summary"
       >
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <div className="flex flex-col gap-1">
+          <WeekFact
+            href={rhythm.recordedDays > 0 && week ? journalRecordReviewHref("recorded", week) : null}
+            className="flex flex-col gap-1"
+          >
             <span className="font-mono text-meta uppercase tracking-label text-text-muted">
               {t("rhythm.label")}
             </span>
@@ -102,38 +110,44 @@ export async function WorkWeek({
               className="font-display text-4xl font-bold leading-none tracking-tightest text-text-primary tabular-nums sm:text-5xl"
               data-testid="planning-rhythm-total"
             >
-              {rhythm.recordedMinutes > 0 ? dur(rhythm.recordedMinutes) : "0"}
+              {rhythm.recordedMinutes > 0 ? dur(rhythm.recordedMinutes) : rhythm.recordedDays > 0 ? "—" : "0"}
             </span>
             <span className="text-sm text-text-secondary">
               {rhythm.recordedDays > 0
                 ? t("rhythm.daysWorked", { count: rhythm.recordedDays })
                 : t("rhythm.empty")}
             </span>
-          </div>
+          </WeekFact>
           {rhythm.blocks > 0 && rhythm.confirmedBlocks > 0 ? (
-            <span
-              className="inline-flex items-center gap-2 rounded-full border border-trust-accent/40 bg-trust-accent/[0.06] px-3 py-1.5 font-mono text-meta uppercase tracking-label text-trust-accent"
-              data-testid="planning-rhythm-confirmed"
+            <WeekFact
+              href={week ? journalRecordReviewHref("confirmed", week) : null}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-trust-accent/40 bg-trust-accent/[0.06] px-3 py-1.5 font-mono text-meta uppercase tracking-label text-trust-accent"
+              testid="planning-rhythm-confirmed"
             >
               <span aria-hidden className="size-1.5 rounded-full bg-trust-accent" />
               {t("rhythm.confirmedOf", {
                 confirmed: rhythm.confirmedBlocks,
                 total: rhythm.blocks,
               })}
-            </span>
+            </WeekFact>
           ) : null}
         </div>
 
         <div
           className="mt-5 grid grid-cols-7 items-end gap-1.5 sm:gap-3"
-          aria-hidden
           data-testid="planning-rhythm-bars"
         >
           {rhythm.days.map((d, i) => {
             const pct = d.recordedMinutes > 0 ? Math.max(6, (d.recordedMinutes / scale) * 100) : 0;
             return (
-              <div key={d.day} className="flex flex-col items-center gap-1.5">
-                <span className="h-4 font-mono text-[0.625rem] tabular-nums text-text-secondary">
+              <Link
+                key={d.day}
+                href={dayViewHref(d.day) as "/dashboard"}
+                aria-label={[dayLongFmt(d.day) ?? d.day, d.recordedMinutes > 0 ? dur(d.recordedMinutes) : null].filter(Boolean).join(", ")}
+                data-testid={`planning-rhythm-bar-${d.day}`}
+                className="flex min-h-11 flex-col items-center gap-1.5 rounded-md transition-colors hover:bg-ink-700/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              >
+                <span className="h-[1.125rem] font-mono text-meta tabular-nums text-text-secondary">
                   {d.recordedMinutes > 0 ? compactHours(d.recordedMinutes, locale) : ""}
                 </span>
                 <div className="relative flex h-20 w-full items-end justify-center rounded-md bg-ink-800/40 sm:h-24">
@@ -152,13 +166,13 @@ export async function WorkWeek({
                   ) : null}
                 </div>
                 <span
-                  className={`font-mono text-[0.625rem] uppercase tracking-label ${
+                  className={`font-mono text-meta uppercase tracking-label ${
                     d.isToday ? "text-brand-blue" : "text-text-muted"
                   }`}
                 >
                   {(weekdayFmt(d.day) ?? "").slice(0, 2)}
                 </span>
-              </div>
+              </Link>
             );
           })}
         </div>
@@ -182,6 +196,33 @@ export async function WorkWeek({
         ))}
       </ol>
     </section>
+  );
+}
+
+/** A figure of the week; with records behind it, the way to them. */
+function WeekFact({
+  href,
+  className,
+  testid,
+  children,
+}: {
+  href: string | null;
+  className: string;
+  testid?: string;
+  children: ReactNode;
+}) {
+  return href ? (
+    <Link
+      href={href as "/dashboard"}
+      className={`${className} rounded-md transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`}
+      data-testid={testid}
+    >
+      {children}
+    </Link>
+  ) : (
+    <div className={className} data-testid={testid}>
+      {children}
+    </div>
   );
 }
 
@@ -267,7 +308,7 @@ function DayColumn({
           <WorkBlock key={b.id} b={b} t={t} dur={dur} scale={scale} index={i} />
         ))}
         {empty ? (
-          <span className="self-center py-1 text-meta text-text-muted/60 lg:mt-auto lg:self-start">
+          <span className="self-center py-1 text-meta text-text-muted lg:mt-auto lg:self-start">
             {d.isFuture ? "" : "—"}
           </span>
         ) : null}
@@ -299,7 +340,7 @@ function PlanBand({
         continuesAfter ? "rounded-r-none border-r-0" : "rounded-r-md"
       } ${p.conflict ? "ring-1 ring-inset ring-state-danger/60" : ""}`}
     >
-      <span className="flex items-center gap-1.5 font-mono text-[0.625rem] uppercase tracking-label">
+      <span className="flex items-center gap-1.5 font-mono text-meta uppercase tracking-label">
         {t(`source.${p.sourceType}`)}
         {p.startTime ? <span className="text-text-muted">{p.startTime}</span> : null}
         {p.conflict ? (
@@ -312,12 +353,12 @@ function PlanBand({
         {p.label ?? t(`fallback.${p.sourceType}`)}
       </span>
       {(p.place || p.organization) && !continuesBefore ? (
-        <span className="truncate text-[0.6875rem] text-text-secondary">
+        <span className="truncate text-meta text-text-secondary">
           {[p.organization, p.place].filter(Boolean).join(" · ")}
         </span>
       ) : null}
       {continuesAfter && !continuesBefore && p.endDate ? (
-        <span className="font-mono text-[0.625rem] text-text-muted">→ {fmtShort(p.endDate)}</span>
+        <span className="font-mono text-meta text-text-muted">→ {fmtShort(p.endDate)}</span>
       ) : null}
     </Link>
   );
@@ -354,7 +395,7 @@ function WorkBlock({
         className={`absolute inset-y-0 left-0 w-1 ${b.confirmed ? "bg-trust-accent" : "bg-brand-cyan/70"}`}
       />
       {where.length > 0 ? (
-        <span className="truncate font-mono text-[0.625rem] font-semibold uppercase tracking-label text-text-secondary">
+        <span className="truncate font-mono text-meta font-semibold uppercase tracking-label text-text-secondary">
           {where.join(" · ")}
         </span>
       ) : null}
@@ -380,7 +421,7 @@ function WorkBlock({
       ) : null}
       {b.confirmed ? (
         <span
-          className="inline-flex items-center gap-1 self-start font-mono text-[0.625rem] font-semibold uppercase tracking-label text-trust-accent"
+          className="inline-flex items-center gap-1 self-start font-mono text-meta font-semibold uppercase tracking-label text-trust-accent"
           data-testid={`planning-week-confirmed-${b.id}`}
         >
           <span aria-hidden>✓</span>

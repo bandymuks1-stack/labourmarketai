@@ -34,7 +34,9 @@ function stage(opener: string): string {
 
 describe("scouting page — the reads after the need is chosen run in stages", () => {
   it("stage 1 batches the scouting run with the reads that need only the need", () => {
-    const s1 = stage("const [result, offeredCandidates, contactRequests] = await Promise.all([");
+    // Started beside the picker, awaited by the need's own section (2026-12-21).
+    const s1 = stage("const needRead: NeedRead = started(Promise.all([");
+    expect(PAGE).toContain("const [result, offeredRead, contactRequests] = await needRead;");
     expect(s1).toMatch(/runScouting\(selected, requestedFilters\)/);
     expect(s1).toMatch(/listOfferedCandidatesForRequest\(selected\)/);
     expect(s1).toMatch(/getScoutingContactRequestStates\(selected\)/);

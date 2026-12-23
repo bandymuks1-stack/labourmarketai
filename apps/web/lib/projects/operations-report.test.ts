@@ -27,6 +27,7 @@ const worker = (over: Partial<WorkerOps>): WorkerOps => ({
   ready: true,
   missing: [],
   needsFollowUp: false,
+  readinessUnknown: false,
   operationalStatus: null,
   readinessItems: [],
   docsMissing: 0,
@@ -56,6 +57,7 @@ const ops = (workers: WorkerOps[]): ProjectOperations => ({
     needsFollowUp: 0,
     openReviewItems: 0,
     instructionsSent: 0,
+    readinessUnknown: 0,
     byOperationalStatus: {
       candidate: 0,
       contacted: 0,
@@ -100,6 +102,16 @@ describe("buildOperationsCsv — real data only", () => {
     expect(lines[2]).toContain("not_ready");
     // never an unbacked claim
     expect(csv).not.toMatch(/verified|approved|guaranteed/i);
+  });
+
+  it("a person whose readiness could not be read is 'unknown', never 'not_ready' or 0 (decision 0022)", () => {
+    const row = buildOperationsCsv(
+      ops([worker({ ready: false, readinessUnknown: true, missing: [], declaredSkills: null, journalEntries: null, openReviewItems: null })]),
+    )
+      .trimEnd()
+      .split("\r\n")[1];
+    expect(row).toContain("unknown");
+    expect(row).not.toContain("not_ready");
   });
 
   it("escapes a worker name with a comma so columns stay aligned", () => {

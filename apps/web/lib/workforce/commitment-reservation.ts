@@ -175,3 +175,30 @@ export function reserveCapacity(input: {
     ? { state: "unknown", collisions: [], gaps }
     : { state: "clear", collisions: [], gaps: [] };
 }
+
+/**
+ * The verdict as a COUNTERPARTY may see it (decision 0033). An agency checking
+ * its own worker learns THAT the worker is held, by which kind of commitment
+ * and on which days — never another party's project title or trip
+ * destination (`label` is always null), and no row id leaves the server
+ * (`sourceId` becomes a positional placeholder that only keys the list).
+ */
+export function counterpartySafeVerdict(verdict: ReservationVerdict): ReservationVerdict {
+  return {
+    state: verdict.state,
+    collisions: verdict.collisions.map((c, i) => ({
+      source: c.source,
+      sourceId: `held-${i}`,
+      label: null,
+      startDate: c.startDate,
+      endDate: c.endDate,
+      overlapStart: c.overlapStart,
+      overlapEnd: c.overlapEnd,
+    })),
+    gaps: verdict.gaps.map((g, i) =>
+      g.reason === "undated_commitment"
+        ? { reason: g.reason, source: g.source, sourceId: `held-${i}`, label: null }
+        : g,
+    ),
+  };
+}

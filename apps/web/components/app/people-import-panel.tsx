@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Explain } from "@/components/app/premium/grammar";
 
 import {
   commitPeopleIngestAction,
@@ -17,6 +18,8 @@ import {
   type RowResolution,
 } from "@/lib/organization-people/ingest-core";
 import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
+import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
+import type { PlanCapRefusal as PlanCapRefusalData } from "@/lib/billing/plan-caps-core";
 
 /**
  * BRING YOUR PEOPLE IN — the human half of organization people ingestion.
@@ -48,7 +51,9 @@ type Stage =
   | { kind: "reading" }
   | { kind: "preview"; preview: Extract<PeopleFilePreview, { kind: "ok" }> }
   | { kind: "done"; created: number; existing: number; skipped: number }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string }
+  /** FN-7.15: the list does not fit the organization's plan. Nothing written. */
+  | { kind: "planCap"; refusal: PlanCapRefusalData };
 
 /** Plain-language answers, mapped to truthful relationship slugs. */
 const CHOICES: ReadonlyArray<{ readonly slug: IngestRelationship; readonly key: string }> = [
@@ -70,6 +75,7 @@ export function PeopleImportPanel({
   readonly suggested?: IngestRelationship;
 }) {
   const t = useTranslations("peopleImport");
+  const tDisclosure = useTranslations("common.disclosure");
   const router = useRouter();
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const [relationship, setRelationship] = useState<IngestRelationship>(suggested);
@@ -131,6 +137,10 @@ export function PeopleImportPanel({
         resolutions: Object.values(resolutions),
         expectedWorkspaceId,
       });
+      if (res.kind === "over-plan-cap") {
+        setStage({ kind: "planCap", refusal: res });
+        return;
+      }
       if (res.kind !== "ok") {
         // The commit names its refusal the same way the preview does; only a
         // real failure is "something went wrong".
@@ -178,7 +188,10 @@ export function PeopleImportPanel({
       className="rounded-card border border-ink-600 bg-ink-800/60 p-4"
     >
       <h3 className="text-body font-medium text-text-primary">{t("title")}</h3>
-      <p className="mt-1 text-meta text-text-secondary">{t("lead")}</p>
+      {/* One row, the detail one tap away (coordinator decision 2026-11-22, item 5). */}
+      <Explain summary={tDisclosure("details")} testId="people-import-explain" className="mt-1">
+        <p>{t("lead")}</p>
+      </Explain>
 
       <label className="mt-3 block text-meta text-text-secondary" htmlFor="people-import-rel">
         {t("relationship")}
@@ -219,6 +232,17 @@ export function PeopleImportPanel({
         <p className="mt-3 text-meta text-brand-champagne" role="status" data-testid="people-import-error">
           {stage.message}
         </p>
+      ) : null}
+
+      {stage.kind === "planCap" ? (
+        <div className="mt-3">
+          <PlanCapRefusal
+            refusal={stage.refusal}
+            workspaceId={expectedWorkspaceId}
+            batch
+            testId="people-import-plan-cap"
+          />
+        </div>
       ) : null}
 
       {stage.kind === "preview" && counts ? (

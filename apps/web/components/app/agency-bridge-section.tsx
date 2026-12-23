@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
+import { useTranslations } from "next-intl";
 import {
   ArrowUpRight,
   Check,
@@ -13,6 +16,7 @@ import {
 } from "lucide-react";
 
 import {
+  isOpenNeedConnection,
   clientInviteRowState,
   deliveryByEmail,
   effectiveReviewStage,
@@ -35,6 +39,7 @@ import { openAgencyConnectionConversationAction } from "@/lib/agency/bridge-conv
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { ReservationNotice, useReservationLabels } from "@/components/app/project-assignment-manager";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -59,6 +64,8 @@ export interface AgencyBridgeLabels {
   readonly gatedHeading: string;
   readonly gatedBody: string;
   readonly connectionsHeading: string;
+  /** A connection made by the client choosing a candidate on an open need (no address). */
+  readonly openNeedClient: string;
   readonly inviteEmailLabel: string;
   readonly inviteButton: string;
   readonly revokeButton: string;
@@ -80,6 +87,9 @@ export interface AgencyBridgeLabels {
   readonly withdrawButton: string;
   readonly openScouting: string;
   readonly errorLabel: string;
+  /** Too many offers in a short time, on one need or in 24 h. */
+  readonly offerLimitLabel: string;
+  /** The worker forbade this agency to propose them (OI-198). */
   readonly statusLabels: Record<string, string>;
   readonly stageLabels: Record<string, string>;
   // Delivery through the invitation primitive.
@@ -119,7 +129,9 @@ function failed(s: BridgeActionState): boolean {
     s.status === "error" ||
     s.status === "forbidden" ||
     s.status === "invalid" ||
-    s.status === "not-found"
+    s.status === "not-found" ||
+    s.status === "rate-limited" ||
+    s.status === "worker-unavailable"
   );
 }
 
@@ -127,6 +139,7 @@ export function AgencyBridgeSection({
   agencyCompanyId,
   connections,
   shared,
+  sharedReadMessage,
   progress,
   roster,
   deliveries,
@@ -142,6 +155,7 @@ export function AgencyBridgeSection({
   agencyCompanyId: string;
   connections: AgencyConnectionsState;
   shared: SharedRequestsState;
+  sharedReadMessage?: string | null;
   progress: OfferProgressState;
   roster: readonly { workerId: string; label: string }[];
   /** The agency's sent connection invitations (the primitive's rows), so a
@@ -150,9 +164,23 @@ export function AgencyBridgeSection({
   labels: AgencyBridgeLabels;
   locale: string;
 }) {
+  const workspaceId = useDisplayedWorkspaceId() ?? null;
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   const [inviteState, inviteAction, invitePending] = useActionState(inviteClientAction, IDLE);
   const [revokeState, revokeAction] = useActionState(revokeConnectionAction, IDLE);
   const [offerState, offerAction, offerPending] = useActionState(submitOfferAction, IDLE);
+  const reservationLabels = useReservationLabels();
+  // CAL-7: after an offer, whether the offered worker is already held on the
+  // need's days. A need without dates says nothing (there is nothing to
+  // compare); a clash or an unreadable calendar is named under that need.
+  const offerReservation =
+    offerState.status === "ok" &&
+    offerState.reservation &&
+    (offerState.reservation.verdict.state === "collides" ||
+      (offerState.reservation.verdict.state === "unknown" &&
+        offerState.reservation.verdict.gaps.some((g) => g.reason !== "undated_window")))
+      ? offerState.reservation
+      : null;
   const [withdrawState, withdrawAction] = useActionState(withdrawOfferAction, IDLE);
   const [linkState, linkAction, linkPending] = useActionState(refreshClientInviteLinkAction, IDLE);
 
@@ -269,7 +297,9 @@ export function AgencyBridgeSection({
                   return (
                     <li key={c.id} className="flex flex-col gap-1.5 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2" data-testid="agency-bridge-connection-row">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-sm text-text-primary">{c.invitedEmail}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm text-text-primary">
+                          {isOpenNeedConnection(c.invitedEmail) ? labels.openNeedClient : c.invitedEmail}
+                        </span>
                         <span className="shrink-0 rounded-full border border-ink-500 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-muted">
                           {labels.statusLabels[c.status] ?? c.status}
                         </span>
@@ -353,7 +383,7 @@ export function AgencyBridgeSection({
                 })}
               </ul>
             )}
-            <form action={inviteAction} className="flex flex-col gap-2 sm:flex-row sm:items-end" data-testid="agency-bridge-invite-form">
+            <form id="invite-client" action={inviteAction} className="flex scroll-mt-20 flex-col gap-2 sm:flex-row sm:items-end" data-testid="agency-bridge-invite-form">
               <input type="hidden" name="agencyCompanyId" value={agencyCompanyId} />
               <input type="hidden" name="locale" value={locale} />
               <label className="flex min-w-48 flex-1 flex-col gap-1">
@@ -393,15 +423,23 @@ export function AgencyBridgeSection({
           </div>
 
           {/* Shared requests + offer form */}
-          <div className="flex flex-col gap-2" data-testid="agency-bridge-shared">
+          <div id="shared-requests-awaiting-offer" className="flex scroll-mt-20 flex-col gap-2" data-testid="agency-bridge-shared">
             <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{labels.sharedHeading}</h3>
-            {sharedRows.length === 0 ? (
+            {sharedReadMessage ? (
+              <p role="status" className="text-xs text-text-muted">{sharedReadMessage}</p>
+            ) : sharedRows.length === 0 ? (
               <p className="text-xs text-text-muted">{labels.noShared}</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {sharedRows.map((s) => (
                   <li key={s.shareId} className="card-border flex flex-col gap-2 p-3" data-testid="agency-bridge-shared-row">
-                    <span className="truncate text-sm font-semibold text-text-primary">{s.title}</span>
+                    <a
+                      href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${s.requestId}`, workspaceId)}
+                      className="inline-flex min-h-11 w-fit max-w-full items-center truncate text-sm font-semibold text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                      data-testid="agency-bridge-shared-open"
+                    >
+                      {s.title}
+                    </a>
                     {roster.length === 0 ? (
                       <p className="text-xs text-text-muted">
                         {labels.noRoster}{" "}
@@ -431,6 +469,9 @@ export function AgencyBridgeSection({
                         </Button>
                       </form>
                     )}
+                    {offerReservation?.shareId === s.shareId ? (
+                      <ReservationNotice verdict={offerReservation.verdict} labels={reservationLabels} />
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -462,7 +503,16 @@ export function AgencyBridgeSection({
                       </span>
                       )}
                       <span className="min-w-0 text-sm text-text-primary" data-testid="agency-bridge-progress-who">
-                        {workerLabel.get(p.workerId) ?? "—"}
+                        {workerLabel.has(p.workerId) ? (
+                        <a
+                          href={`/${locale}/dashboard/people/${p.workerId}`}
+                          className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                        >
+                          {workerLabel.get(p.workerId)}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
                         {needTitle.get(p.requestId) ? (
                           <span className="text-text-muted"> · {needTitle.get(p.requestId)}</span>
                         ) : null}
@@ -510,7 +560,12 @@ export function AgencyBridgeSection({
             <p className="text-xs text-state-danger" role="alert" data-testid="agency-bridge-error">
               {[inviteState, offerState, revokeState, withdrawState, linkState].some((s) => s.status === "invalid")
                 ? labels.invalidLabel
-                : labels.errorLabel}
+                : offerState.status === "rate-limited"
+                  ? labels.offerLimitLabel
+                  : offerState.status === "worker-unavailable"
+                    ? // The worker withdrew from this need (20261210091000).
+                      tRecheck("notAvailable")
+                    : labels.errorLabel}
             </p>
           )}
         </>

@@ -114,7 +114,8 @@ describe("the sentences reach the answer", () => {
     // The workflow layer enters ONE canonical use case (W4: no query here);
     // the use case reads the same document centre the documents page renders.
     expect(WF).toMatch(/loadWorkerDocumentGap\(\)/);
-    expect(USE_CASE).toMatch(/getWorkerDocumentCentre\(\)/);
+    // Inventory only: the journal work-proof counts are skipped (perf 2026-12-02).
+    expect(USE_CASE).toMatch(/getWorkerDocumentCentre\(undefined, \{ workProof: false \}\)/);
     expect(USE_CASE).toMatch(/deriveDocumentGap\(/);
     // The skill-gap answer continues to the document gap (§16) and names the
     // closing step; the route itself is emitted by the chat, never here.

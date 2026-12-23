@@ -108,9 +108,38 @@ e-mail, a profession, a CV or a `reach` flag.
 
 ## Responses
 
+**`delivery` and account privacy (owner decision 2026-12-01, decision 0033).**
+`delivery` is `sent` when LabourMarket.ai mailed the link, and `not_sent` for
+every other case, whatever the reason: no e-mail given, no provider, a
+provider failure, or the address already holding a live link or a send in
+progress. The partner cannot tell these apart, by design. Whether the address
+already has a LabourMarket.ai account plays no part: such an address is mailed
+like any other, and the invite page signs that person in ("I already have an
+account"). The automatic delivery retry and its re-issued links treat such
+an address the same way. So neither `delivery`, nor the `status` of a later
+replay, nor whether and when the `inviteUrl` is replaced says anything about
+an account. The reason is recorded inside LabourMarket.ai only.
+`delivery_failed` stays in the contract for backward compatibility and is no
+longer returned. In every `not_sent` case the source delivers `inviteUrl`
+itself.
+
+A mailed invitation that expired unaccepted no longer blocks a new referral:
+a new `leadId` for that address is mailed again. On the expired invitation's
+own page the person can ask for one new link, sent only to the invited
+address, at most once per 24 hours and three times per invitation (renewals
+and automatic retries share those three re-issues). An address that bounced,
+failed permanently or was given up on is not mailed again. Pressing it retires
+the old link whether or not a new one is mailed, an account holder is treated
+like anyone else, and the page answers the same way at the same speed, so the
+holder of the old link learns nothing about the address. If the new link's
+mail fails, the invitation stays open: when the failure is temporary and the
+shared re-issue budget is not spent, the usual delivery retry mails a fresh
+link to the invited address; and the person who registers with that address
+gets the referral without any link.
+
 | Status | Body | Meaning |
 |---|---|---|
-| `201` | `{ ok: true, outcome: "created", invitationId, inviteUrl, delivery: "sent" \| "delivery_failed" \| "not_sent", leadId }` | Stored. `inviteUrl` is the one-time capability — returned **only** here. `delivery` is the truthful e-mail result (`not_sent` when no provider is configured or no e-mail was given): **the source delivers the link itself unless `delivery` is `sent`.** |
+| `201` | `{ ok: true, outcome: "created", invitationId, inviteUrl, delivery: "sent" \| "not_sent", leadId }` | Stored. `inviteUrl` is the one-time capability — returned **only** here. `delivery` is `sent` when the link was mailed and the one neutral `not_sent` for every other reason (see above; `delivery_failed` is no longer returned): **the source delivers the link itself unless `delivery` is `sent`.** For referrals received after 2026-11-30, LabourMarket.ai's automatic delivery retry re-sends this same link, so it stays valid until the invitation expires (a renewal on the expired page replaces it). |
 | `200` | `{ ok: true, outcome: "duplicate", invitationId, status, leadId }` | Replay of a known `(source, leadId)`. Nothing written, **no link** (the first link is not recoverable; a replay must not mint a second capability). |
 | `400` | `{ ok: false, reason: "invalid_json" \| "invalid_envelope", issues?: ["path: code"] }` | Schema refusal. Issues name paths and codes only, never values. |
 | `401` | `{ ok: false, reason: "unknown_source" \| "not_configured" \| "unauthorized" }` | Auth refusal, before the body is read. |
@@ -118,6 +147,12 @@ e-mail, a profession, a CV or a `reach` flag.
 | `422` | `{ ok: false, reason: "consent_required" \| "invalid_*" }` | The database refused (consent re-check or a bound). Nothing stored. |
 | `429` | `{ ok: false, reason: "rate_limited", retryAfterSeconds }` | 60 / minute per source+address. |
 | `503` | `{ ok: false, reason: "not_enabled" }` | The migration is not applied on this database. Nothing stored — never a stored claim for something not stored. |
+
+**The invite token (2026-11-30).** The token in `inviteUrl` is derived, not drawn at random: HMAC-SHA256 over the source slug and the `leadId`, keyed with the LabourMarket.ai server's Supabase service-role key under a fixed domain label (`lib/invitations/referral-invite-token.ts`). That is what lets the automatic delivery retry and the manual reprocess re-send the same link instead of replacing it.
+
+- **Rotating the service-role key** changes the derivation. A retry or reprocess of a referral received before the rotation then falls back to a fresh random token, and the link shown earlier stops working (the behaviour before 2026-11-30). Rotate only with that in mind.
+- **A `leadId` must never be reused** for a different person. `(source, leadId)` is the idempotency key, and it now also determines the link: a reused `leadId` is answered `duplicate` and points at the first person's invitation.
+- A row created before 2026-11-30 holds a random token. Its first retry still replaces it.
 
 ## What the worker sees
 

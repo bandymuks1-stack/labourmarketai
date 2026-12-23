@@ -42,10 +42,9 @@ describe("operations read service — read-only & RLS-scoped", () => {
 });
 
 describe("access control — manager-gated, project-scoped", () => {
-  it("the page gates on company/agency manager roles", () => {
-    expect(route).toMatch(/MANAGER_ROLES/);
-    expect(route).toMatch(/"company"/);
-    expect(route).toMatch(/"agency"/);
+  it("the page gates on authority over THIS project, not on the acting role", () => {
+    expect(route).toMatch(/if \(!\(await callerManagesProject\(id\)\)\)/);
+    expect(route).not.toMatch(/MANAGER_ROLES/);
     // Control room PR G: the page reads through the operations-centre
     // composition, whose authorisation gate IS getProjectOperations
     // (null = not the caller's project) — guarded in
@@ -59,7 +58,8 @@ describe("access control — manager-gated, project-scoped", () => {
   it("the CSV route rejects anon (401) and non-managers (403)", () => {
     expect(csvRoute).toMatch(/status:\s*401/);
     expect(csvRoute).toMatch(/status:\s*403/);
-    expect(csvRoute).toMatch(/MANAGER_ROLES/);
+    expect(csvRoute).toMatch(/await callerManagesProject\(id\)/);
+    expect(csvRoute).toMatch(/status:\s*503/);
     expect(csvRoute).toMatch(/getProjectOperations/);
   });
 });
@@ -76,11 +76,11 @@ describe("reachability", () => {
     expect(mapCard).toMatch(/operations/);
     expect(mapCard).toMatch(/project-operations-link/);
   });
-  it("the board links Mano CV (work records), instructions, and skill clarify", () => {
-    // Player-card merged into the Mano CV surface (/dashboard/journal).
-    expect(board).toMatch(/dashboard\/journal/);
+  it("the board links the WORKER's own page and skills (never the manager's journal or profile), and instructions", () => {
+    expect(board).toMatch(/dashboard\/people\/\$\{worker\.workerId\}/);
+    expect(board).toMatch(/\$\{personHref\}#person-skills/);
     expect(board).toMatch(/dashboard\/instructions/);
-    expect(board).toMatch(/dashboard\/profile/);
+    expect(board).not.toMatch(/dashboard\/journal|dashboard\/profile/);
   });
   it("the board renders an honest empty state for zero workers", () => {
     expect(board).toMatch(/ops-no-workers/);
@@ -99,9 +99,9 @@ describe("honesty copy (en + lt)", () => {
       expect(s).not.toMatch(/\bverified by ai\b|ai understand|guaranteed ready/);
     }
   });
-  it("states documents are not tracked (never approved/verified here)", () => {
-    expect(ops(en).toLowerCase()).toMatch(/not tracked/);
-    expect(ops(lt).toLowerCase()).toMatch(/nesekam/);
+  it("states no document shows as received unless a manager marks it (never approved/verified here)", () => {
+    expect(ops(en).toLowerCase()).toMatch(/nothing on this board shows a document as received/);
+    expect(ops(lt).toLowerCase()).toMatch(/nerodomas kaip priimtas/);
   });
   it("states candidate-skill clarifications are private to the worker", () => {
     expect(ops(en).toLowerCase()).toMatch(/private/);

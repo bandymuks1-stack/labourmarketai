@@ -175,21 +175,17 @@ describe("G — activity and relationship are different axes", () => {
     expect([...capabilities].some((c) => industries.has(c))).toBe(false);
   });
 
-  it("the setup help says the industry does not decide what the organization DOES", () => {
-    // Choosing "construction" used to read as "you are not an agency": the
-    // help named only the per-need role and never the capability question.
+  it("the setup names the field as the main activity, with no help paragraph (owner 2026-12-20)", () => {
+    // The capability question stays its own control on the company profile;
+    // the activity field no longer carries a paragraph explaining the axes.
     for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
-      const help = (
+      const setup = (
         JSON.parse(read(join("messages", `${locale}.json`))) as {
           roleDashboards: { company: { setup: Record<string, string> } };
         }
-      ).roleDashboards.company.setup.companyTypeHelp;
-      expect(help, `${locale} help missing`).toBeTruthy();
-      expect(help.length, `${locale} help is too short to explain the axes`).toBeGreaterThan(80);
-      // It must not promise a control that is not on that page.
-      expect(help, `${locale} points at the wrong page`).not.toMatch(
-        /this page|šiame puslapyje|этой странице|deze pagina|dieser Seite/i,
-      );
+      ).roleDashboards.company.setup;
+      expect(setup.companyType, `${locale} label missing`).toBeTruthy();
+      expect(setup.companyTypeHelp, `${locale} help`).toBeUndefined();
     }
   });
 

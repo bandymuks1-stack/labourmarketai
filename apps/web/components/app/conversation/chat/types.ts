@@ -18,6 +18,9 @@ export type ChoiceChip = {
    *  neutral — a recommendation is never invented to make the row look
    *  designed. */
   recommended?: boolean;
+  /** The index of the text line this chip is the door of (`OpeningChip.line`):
+   *  that line then opens the same place itself, one activation from the fact. */
+  line?: number;
 };
 
 export type WorkLogDraft = {

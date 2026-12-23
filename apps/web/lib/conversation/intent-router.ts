@@ -39,7 +39,11 @@ import {
 import { PRESENT_ACTIVITY_VERB_SOURCE, SV_PRESENT_ACTIVITY_VERB_SOURCE } from "@/lib/structuring/value-statement";
 import { UNICODE_WORD_BOUNDARY } from "@/lib/structuring/unicode-word-boundary";
 import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { SV_WORD_NUMBER_SOURCE, WORD_NUMBER_SOURCE } from "@/lib/structuring/word-numbers";
+import { CAPABILITY_DOOR_PATTERNS, CAPABILITY_DOOR_WEIGHT } from "./capability-doors";
+import { isHoursReportScheduleRequest } from "./hours-report-statement";
 import { HELP_TOPICS } from "./product-help-topics";
+import { mapPlaceAndMonthSaid } from "./map-request";
 
 export type ConversationIntent =
   | "log-work" // "šiandien dirbau nuo 8 iki 17" — record a work-journal entry
@@ -129,6 +133,7 @@ export type ConversationIntent =
   // ── §9 chat-first coverage: whole domains that EXIST in the product but
   //    could only be reached by knowing their URL. Route-class, one `link:`
   //    chip each, never a second view inside the chat. ─────────────────────
+  | "hours-report-schedule" // "kiekvieną penktadienį siųsk mano valandų ataskaitą" — own recurring report
   | "hours-import" // "įkelk tabelį" — the historical timesheet import surface
   | "work-hours" // "atidaryk darbo valandas" — the daily hours screen
   | "absences" // "kiek atostogų dienų man liko?" — leave & absence
@@ -149,6 +154,11 @@ export type ConversationIntent =
   //    the owner's rename request was answered with CV / profile / job chips.
   | "rename-organization" // "pervadink agentūrą į X" / "rename my company to X"
   | "lmc" // "kiek turiu LMC?" / "už ką buvo nuskaičiuota?" — the credit ledger
+  // ── ORDERS AND MONEY BY SENTENCE (owner P0 2026-11-12, chat as the one
+  //    control layer). Both had a page and MCP tools and NO sentence: "parodyk
+  //    mano sutartis" and "kokia mano prenumerata?" scored 0 on every rule.
+  | "commercial" // "parodyk mano sutartis" / "my orders" — proposals, contracts, service requests
+  | "billing-plan" // "kokia mano prenumerata?" / "what plan am I on?" — plan + subscription, read-only
   // ── V9 value-intent: a stated OFFER of value (goods to sell, free
   //    capacity) — the structurer (lib/structuring/value-statement.ts)
   //    refines it; the router only opens the door. ─────────────────────────
@@ -189,6 +199,14 @@ export type ConversationIntent =
   //
   //    MAN REIKIA ↔ AŠ TURIU / GALIU. This is the second side.
   | "offer-capacity" // "turime 20 suvirintojų, ieškome jiems darbo" — capacity offered to the market
+  /**
+   * "Noriu pasiūlyti savo komandą" — the organisation offers ITS OWN team
+   * against an open need (owner P1 2026-11-22). Measured before this id: the
+   * sentence went to `offer-value` (6) in LT and RU and to `my-team` (6) in EN
+   * — a roster read. The answer is the existing team-offer flow
+   * (`TeamDemandOfferForm`, `offer_team_to_demand_v1`), never a second one.
+   */
+  | "offer-team"
   | "invite-client" // "noriu pakviesti klientą" — agency ↔ client connection
   | "invite-candidate" // "pakviesk darbuotoją į komandą" — roster invitation
   | "client-demand" // "ką klientas pasidalino?" — the requests clients shared
@@ -249,6 +267,12 @@ export type ConversationIntent =
   //    is the current state, read, then the EXISTING consent — never a write
   //    by sentence. ─────────────────────────────────────────────────────────
   | "employer-visibility" // "kas mato mano profilį?" / "make me visible to employers"
+  // ── CAPABILITY DOORS (owner order 2026-12-19). A change the person asks
+  //    for by name — cancel my leave, pause project X, close / reopen a
+  //    need, withdraw our offer — runs that action's own prepare step and
+  //    ends on the chat's confirmation card. The reviewed rows live in
+  //    `capability-doors.ts`; this route only names that one of them was said.
+  | "capability-door" // "atšauk mano atostogas", "sustabdyk projektą Alfa", "withdraw our offer"
   | "unknown";
 
 export type IntentMatch = {
@@ -257,6 +281,14 @@ export type IntentMatch = {
   score: number;
   /** The patterns that fired — surfaced for transparency + tests. */
   matched: string[];
+  /**
+   * Set only when the map took the sentence from another route: the route it
+   * had before (see `classifyIntent`). WHOSE thing a sentence is about — the
+   * space it belongs to, the visitor's family — is read from this route, not
+   * from the map: "parodyk mano darbuotojus žemėlapyje" is still a question
+   * about an organization's people.
+   */
+  before?: Exclude<ConversationIntent, "unknown">;
 };
 
 type Pattern = {
@@ -302,6 +334,12 @@ type Pattern = {
   noSeek?: true;
   /** A Swedish pattern: counted only in a Swedish sentence — see `sv()`. */
   sv?: true;
+  /**
+   * The map named beside what it should show (FN-12.1). Such a pattern lets
+   * the map win over the route the sentence had; the router scores the rule
+   * without it as well, to know that route (`IntentMatch.before`).
+   */
+  mapNamed?: true;
 };
 type IntentRule = { intent: ConversationIntent; patterns: Pattern[] };
 
@@ -312,6 +350,11 @@ type IntentRule = { intent: ConversationIntent; patterns: Pattern[] };
  * it without importing this router; re-exported here for existing callers.
  */
 export { UNICODE_WORD_BOUNDARY };
+
+/** Units that follow a number and are not people: money, quantities,
+ *  measures. Used with DURATION_UNIT_SOURCE by the headcount rules. */
+const NOT_PEOPLE_UNIT_SOURCE =
+  "euro|eur|chf|prozent|procent|kg|km|liter|st\\b|stuck|stk|stuks|ton|palett|pallet";
 
 const UB = UNICODE_WORD_BOUNDARY;
 
@@ -411,6 +454,14 @@ function sv(source: string, weight = 1): Pattern {
   return Object.assign(p(source, weight), { sv: true as const });
 }
 
+/**
+ * Marks a pattern of the map rule that reads a sentence NAMING THE MAP beside
+ * what it should show (FN-12.1) — see `Pattern.mapNamed`.
+ */
+function mapNamed(pattern: Pattern): Pattern {
+  return Object.assign(pattern, { mapNamed: true as const });
+}
+
 /** `sv()` + `pNoSeek()`. */
 function svNoSeek(source: string, weight = 1): Pattern {
   return Object.assign(p(source, weight), { sv: true as const, noSeek: true as const });
@@ -437,6 +488,67 @@ const SEEK_GUARD_SOURCE =
   // "Jestem spawaczem, szukam pracy" must run the search exactly like its lt /
   // en / ru / nl / de twins do, instead of stopping at the self-introduction.
   "iesk|surask|\\brask\\b|noriu\\s+(?:dirbti|darbo)|reikia|truksta|looking\\s+for|\\bwant\\s+(?:a\\s+)?(?:job|work)|\\bneed\\b|ищу|ищем|хочу\\s+работ|нужн|\\bzoek|\\bsuche\\b|\\bbrauch|\\bszuka|\\bposzukuj|\\bpotrzebuj";
+
+/**
+ * FILLING IN A WORK RECORD IS AN ACTION ON THE JOURNAL, NOT A REPORT READ
+ * (owner P1 2026-11-21).
+ *
+ * Measured on this router before the rule existed: "noriu užpildyti darbo
+ * ataskaitas" ("I want to fill in work reports") scored 4 on `figures` — the
+ * bare `\bataskait` noun — and 0 on `log-work`, because no rule knew the verb
+ * FILL. The chat answered with the organisation's project figures and CSV
+ * exports. "Хочу заполнить рабочие отчёты" did the same through `отчёт`, and
+ * "I want to fill in work reports" went to `find-work` (10: "I want … work").
+ *
+ * The discriminator is the VERB, not the noun: "paruošk ataskaitą" / "prepare
+ * a report" asks for figures to be READ; "užpildyk ataskaitą" / "fill in the
+ * report" asks to WRITE the day's work, and the only place a person writes
+ * their work is the journal. So the rule binds a FILL verb to a WORK-RECORD
+ * noun, in either order (German and Dutch put the verb last), and is weighted
+ * above every read rule and above the job-seek direction rule (10) — an
+ * action the person asked to take outranks a read that merely shares a noun.
+ *
+ * MORPHOLOGY BY STEM, not by phrase. `pild` carries every Lithuanian form
+ * (užpildyti / užpildyk / pildau / užpildysiu / užpildžiau); `заполн` every
+ * Russian one (заполнить / заполни / заполняю); `ataskait` / `отч[её]т` /
+ * `žurnal` / `журнал` every case ending. `\b` before `pild` keeps
+ * "papildyti" (to supplement) out. Without a work-record noun a FILL verb
+ * stays where it was: "fill the position" is still the employer's need.
+ */
+const FILL_VERB_SOURCE =
+  "\\b(?:už|iš)?pild|заполн|\\bfill(?:ing|ed|s)?\\b|ausf[uü]ll|invul|wype[lł]n|uzupe[lł]n";
+const WORK_RECORD_NOUN_SOURCE =
+  "ataskait|žurnal|tabel|dienyn|\\breports?\\b|journal|time\\s*sheet|work\\s*log|отч[её]т|журнал|табел|bericht|tagebuch|stundenzettel|arbeitsnachweis|rapport|dagboek|urenbriefje|urenstaat|raport|dziennik|sprawozdan|karta\\s+pracy";
+const FILL_WORK_RECORD_SOURCES = [
+  `(${FILL_VERB_SOURCE})[^?.!]{0,40}?(${WORK_RECORD_NOUN_SOURCE})`,
+  `(${WORK_RECORD_NOUN_SOURCE})[^?.!]{0,30}?(${FILL_VERB_SOURCE})`,
+  // The separable verbs carry the noun INSIDE them: de "ich fülle den
+  // Stundenzettel aus", nl "vul het rapport in".
+  `\\bf[uü]ll\\w*\\s+[^?.!]{0,40}?(${WORK_RECORD_NOUN_SOURCE})[^?.!]{0,20}?\\baus\\b`,
+  `\\bvul\\s+[^?.!]{0,40}?(${WORK_RECORD_NOUN_SOURCE})[^?.!]{0,20}?\\bin\\b`,
+] as const;
+/** A request to get in touch that names nobody — "Padėk susisiekti", "Help
+ *  me get in touch", "Помоги связаться". Read by the `open-conversation` rule
+ *  and by `isBareContactRequest` (the handler then asks WHOM). */
+const BARE_CONTACT_SOURCES = [
+  "\\bpadek\\w*\\s+(?:man\\s+)?(?:susisiekt|susisiek|parasyt|pasikalbet)",
+  "\\bhelp\\s+me\\s+(?:to\\s+)?(?:get\\s+in\\s+touch|contact|reach\\s+out|message)",
+  "помог[^\\s]*\\s+(?:мне\\s+)?(?:связаться|написать|выйти\\s+на\\s+связь)",
+  "\\bhilf\\s+mir\\b[^?.!]{0,20}(?:kontakt|schreiben|erreichen)",
+  "\\bhelp\\s+me\\b[^?.!]{0,20}(?:contact\\s+opnemen|in\\s+contact|bereiken)",
+  "\\bpom[oó][zż]\\s+(?:mi\\s+)?(?:si[eę]\\s+)?(?:skontaktowa|napisa|dotrze)",
+] as const;
+const SV_BARE_CONTACT_SOURCE = "\\bhjalp\\s+mig\\b[^?.!]{0,20}(?:kontakt|skriva|na\\s+)";
+
+/** Up to three words between an OFFER verb and the TEAM noun — never a word
+ *  for a candidate or a worker ("pasiūlyk kandidatą komandai" proposes a
+ *  person, not the team). See the `offer-team` rule. */
+const OFFER_TEAM_GAP =
+  "(?:(?!kandidat|darbuotoj|candidat|worker|кандидат|работник|kandydat|pracownik|bewerber|mitarbeiter|medewerker|kandidaat)[^\\s]+\\s+){0,3}?";
+
+/** sv — "fyll i tidrapporten / dagboken". Swedish sentences only (see `sv()`). */
+const SV_FILL_WORK_RECORD_SOURCE =
+  "\\bfyll(?:a|er|de)?\\s+i\\b[^?.!]{0,40}?(tidrapport|rapport|dagbok|arbetslogg|journal)";
 
 /** The Swedish seek forms (folded) — "Jag är svetsare och söker jobb" runs
  *  the search too. Apart from `SEEK_GUARD_SOURCE` on purpose: they count only
@@ -495,6 +607,22 @@ const RENAME_NAMED_DE =
   "(firmenname|unternehmensname|namen\\s+(der|des|meiner|meines|unserer|unseres|dieser|dieses)\\s+[^?]{0,20}(firma|unternehmen|agentur|organisation|betrieb))";
 const RENAME_ORG_PL = "(\\bfirm|agencj|organizacj|sp[oó][lł]k)";
 const RENAME_ORG_SV = "(foretag|firma|firman|bolag|organisation|byra|agentur)";
+
+/** A figure paid per hour or day: "20,40 €/val.", "18 euro pro Stunde", "20 € в час". */
+const PAY_RATE =
+  "\\d[\\d.,]*\\s*(€|eur\\w*|евро)?\\s*(/|per|uz|pro|je|na|za|an?|am|die|i|в|за)\\s*(val\\w*|h|hr|hour|stunde|std|uur|godz\\w*|timm\\w*|tim|dien\\w*|day|tag|dag|dzien|час|день)";
+/** Three digits and more are the pay noun's own patterns, whatever the unit. */
+const SMALL_RATE = `(?<!\\d|\\d[.,])(?!\\d{3})${PAY_RATE}`;
+const PAY_NOUN_WORD =
+  "(atlyginim|atlygi|alg[aoųue]|uzdarb|lukest|gehalt|lohn|verdienst|salaris|loon|verdien|wynagrodz|pensj|zarob)\\w*|(salary|pay|wages?|earnings)\\b";
+/** An invoice, people being hired, a service or an offer: a rate there is not
+ *  the pay the person expects, whether or not another rule knows the sentence. */
+const OTHER_RATE = p(
+  "\\b(saskait|invoice|rechnung|factuur|faktur|klient|client)|сч[её]т|клиент|" +
+    "\\b(samdo|samdau|idarbin|hiring|hire|einstell|zatrudni|anstall)|\\bstellen\\b.{0,40}\\bein\\b|нанима|" +
+    "\\b(siulau|siulome?|we\\s+(offer|pay)|i\\s+offer|mokame|ich\\s+biete|wir\\s+(bieten|zahlen)|bieden|bied|wij\\s+betalen|oferuje|placimy|erbjud)|предлага|" +
+    "(\\b(sukur|paruos|pareng|create|make|prepare|draft|erstell|maak|stworz|przygotuj|skapa)|созда|подготов).{0,30}(pasiulym|offer|quote|angebot|ofert|предложен)",
+);
 
 const RULES: IntentRule[] = [
   /**
@@ -780,6 +908,20 @@ const RULES: IntentRule[] = [
       // sv — "Vad behöver jag lära mig för att jobba som elektriker?" (the
       // lt 11-weight learn-for-work shape).
       sv("\\bvad\\s+(behover|borde|bor|ska|maste)\\s+jag\\s*.{0,8}lara\\s+mig\\s*.{0,40}(jobba|arbeta|jobb)", 11),
+      // RETRAINING (chat path check 2026-11-19): "Noriu persikvalifikuoti į
+      // elektriką", "I want to retrain as an electrician", "Ich möchte mich
+      // zum Elektriker umschulen" measured `unknown` in all seven languages.
+      // A person changing occupation asks what separates them from it — the
+      // same target-occupation gap as "what am I missing to work as X", read
+      // from the same sentence (targetOccupationFromSentence). The retrain
+      // VERB is required; "become" alone stays with the rules that read it.
+      p("persikvalifik", 12),
+      p("\\b(retrain|retraining|reskill|reskilling|re-skill|requalify|requalifying)\\b", 12),
+      p("(переквалифиц|переучит|переобуч)", 12),
+      p("(przekwalifik|przebranzow)", 12),
+      p("(umschul|umsattel)", 12),
+      p("\\b(omscholen|omscholing|omgeschoold|omschol)", 12),
+      sv("\\b(omskol|skola\\s+om\\s+mig)", 12),
     ],
   },
   {
@@ -993,6 +1135,13 @@ const RULES: IntentRule[] = [
       ),
       p("\\bataskait", 4),
       p("\\breport\\b", 4),
+      // STATISTICS is the reports read too (the reports hub's own synonym in
+      // lib/navigation/command-registry.ts). "Show project stats" scored 6 on
+      // `projects` and listed the projects instead; bound to a project noun
+      // it outranks that list (7 + 4 > 6). A FILL verb still wins (12).
+      p("(statisti|statystyk|\\bstats\\b|статисти)", 4),
+      p("(projekt|project|проект)[^?.!]{0,24}(statisti|statystyk|\\bstats\\b|статисти)", 7),
+      p("(statisti|statystyk|\\bstats\\b|статисти)[^?.!]{0,24}(projekt|project|проект)", 7),
       p("(отчёт|отчет)", 4),
       p("\\braport", 4), // pl — "przygotuj raport" (not the nl `rapport`)
       p("(bericht|rapport)", 3),
@@ -1444,6 +1593,8 @@ const RULES: IntentRule[] = [
   {
     intent: "invite-student",
     patterns: [
+      // The exact short prompts from the German and Swedish education actions.
+      p("^\\s*(lernenden\\s+einladen|bjud\\s+in\\s+en\\s+studerande)[.!]?\\s*$", 8),
       // "pakviesk studentą / mokinį", "invite a learner", "Schüler einladen",
       // "student uitnodigen", "пригласить студента"
       p("(pakvies|pakviesk|kviesk|kviesti|prid[eė]|invite|add|einlad|hinzuf|uitnodig|toevoeg|приглас|добав|zapro[sś]|zaprasza)\\w*\\s*.{0,24}(student|mokin|besimokan|learner|studier|schüler|leerling|студент|учащ|ученик|ucze[nń]|uczni|s[lł]uchacz)", 8),
@@ -1455,6 +1606,12 @@ const RULES: IntentRule[] = [
   {
     intent: "programmes",
     patterns: [
+      // A typed assignment button has no cohort yet. The same workspace
+      // picker as the button must resolve it, never a guessed student or group.
+      p("^\\s*(priskirti\\s+studenta|assign\\s+a\\s+learner|назначить\\s+студента|leerling\\s+toewijzen|lernenden\\s+zuweisen|przypisz\\s+ucznia(?:\\s+do\\s+grupy)?|tilldela\\s+elev)[.!]?\\s*$", 8),
+      p("^\\s*groep\\s+aanmaken[.!]?\\s*$", 7),
+      // The same registration commands `educationModeFromText` reads, so each reaches it.
+      p("^\\s*((een\\s+)?groep\\s+registreren|registreer\\s+(een\\s+)?groep|(zarejestruj|zarejestrowa[cć])\\s+(program|grup[eę]))[.!]?\\s*$", 7),
       // "sukurk programą", "nauja grupė / kohorta", "create a cohort",
       // "Programm anlegen", "nieuwe opleiding", "создать программу"
       // REGISTER is how an institution says it (measured 2026-09-08, public
@@ -2033,6 +2190,52 @@ const RULES: IntentRule[] = [
       p("map[aeęy]\\s*.{0,16}(rynku|pracy|rynek)", 8),
       sv("(arbetsmarknads|marknads)karta", 8), // sv — arbetsmarknadskartan
       sv("karta\\w*\\s+(over|av)\\s+(arbets)?marknad", 8), // sv
+      /**
+       * THE MAP DRIVEN BY SENTENCE (FN-12.1). The sentence NAMES THE MAP and
+       * says what it should show — "parodyk projektus žemėlapyje", "show
+       * demand on the map", "покажи проекты на карте" — and `map-request.ts`
+       * reads the layer, the place and the time out of it.
+       *
+       * ONLY A SENTENCE THAT NAMES THE MAP IS WEIGHED HERE. Weight 18 for the
+       * map named beside what it shows: that thing carries its own strong
+       * words ("zeig mir meine Projekte" is 15 on `projects`), and naming the
+       * map with it is what decides. A sentence with no map word is never
+       * taken from the route it had: see `MAP_FALLBACK` below.
+       *
+       * `mapNamed` marks these patterns, so the router can still say which
+       * route the sentence had without them (`IntentMatch.before`).
+       *
+       * THE CARD IS NOT THE MAP. "Karte", "kaart" and "карта" are also the
+       * person's own card, so in those languages "on the map" alone weighs
+       * nothing, and the words beside it are whole words: "werkervaring op
+       * de kaart" is the card ("werk" is not in it), "een vraag over … op de
+       * kaart" is a question ("vraag naar" is the demand). English "map",
+       * Polish "mapa" and Swedish "karta" are maps only, yet "on the map"
+       * alone still takes over no question: it is read in `MAP_FALLBACK`.
+       */
+      mapNamed(p("žemėlap\\S*\\s+.{0,40}?(projekt|poreik|paklaus|žmon|darbuotoj|komand|brigad|dirb)", 18)), // lt
+      mapNamed(p("(projekt|poreik|paklaus|žmon|darbuotoj|komand|brigad|dirb)\\S*\\s+.{0,40}?žemėlap", 18)), // lt
+      mapNamed(p("\\b(show|open|see|view|display)\\s+(me\\s+)?(the|a|our|my)\\s+(world\\s+)?map\\b", 6)), // en
+      mapNamed(p("\\bworld\\s+map\\b", 6)), // en
+      mapNamed(p("\\b(projects?|demand|people|workers?|employees?|team|crew|staff|work|works|working)\\b.{0,40}?\\bon\\s+(the|a)\\s+map\\b", 18)), // en
+      mapNamed(p("\\bon\\s+(the|a)\\s+map\\b.{0,40}?\\b(projects?|demand|people|workers?|employees?|team|crew|staff|work|works|working)\\b", 18)), // en
+      mapNamed(p("\\bmap\\s+(of|with|for)\\s+.{0,20}?\\b(projects?|demand|people|workers?|employees?|team|crew|staff|work)\\b", 18)), // en
+      mapNamed(p("(проект\\S*|спрос(а|у|ом|е)?|потребност\\S*|люди|людей|работник\\S*|сотрудник\\S*|команд\\S*|бригад\\S*|работа(ю|ет|ем|ют))\\s+.{0,40}?на\\s+карте\\b", 18)), // ru
+      mapNamed(p("на\\s+карте\\b.{0,40}?(проект|\\bспрос(а|у|ом|е)?\\b|потребност|люди|людей|работник|сотрудник|команд|бригад|работа(ю|ет|ем|ют)\\b)", 18)), // ru
+      mapNamed(p("карт[ауеы]\\s+(проектов|спроса|потребностей)", 18)), // ru — "карта проектов"
+      mapNamed(p("\\b(projekte?n?|bedarf|nachfrage|leute|mitarbeiter(n|innen)?|teams?|arbeite[nt]?)\\b.{0,40}?\\bauf\\s+(der|einer)\\s+karte\\b", 18)), // de
+      mapNamed(p("\\bauf\\s+(der|einer)\\s+karte\\b.{0,40}?\\b(projekte?n?|bedarf|nachfrage|leute|mitarbeiter(n|innen)?|teams?|arbeite[nt]?)\\b", 18)), // de
+      mapNamed(p("\\bkarte\\s+(der|mit|von)\\s+.{0,20}?\\b(projekte?n?|bedarf|nachfrage|leute|mitarbeiter(n|innen)?)\\b", 18)), // de
+      mapNamed(p("\\b(project(en)?|vraag\\s+naar|behoeften?|mensen|medewerkers?|team|ploeg(en)?|werk(en|t)?)\\b.{0,40}?\\bop\\s+(de|een)\\s+kaart\\b", 18)), // nl
+      mapNamed(p("\\bop\\s+(de|een)\\s+kaart\\b.{0,40}?\\b(project(en)?|vraag\\s+naar|behoeften?|mensen|medewerkers?|team|ploeg(en)?|werk(en|t)?)\\b", 18)), // nl
+      mapNamed(p("\\bkaart\\s+(van|met)\\s+.{0,20}?\\b(project(en)?|behoeften?|mensen|medewerkers)\\b", 18)), // nl
+      mapNamed(p("\\b(pokaż|otwórz)\\s+map[eę]\\b", 6)), // pl
+      mapNamed(p("(projekt\\S*|zapotrzebowani\\S*|popyt(u|em)?|ludzi|ludzie|pracowni\\S*|zesp[oó][lł]\\S*|brygad\\S*|pracuj\\S*)\\s+.{0,40}?\\bna\\s+mapie\\b", 18)), // pl
+      mapNamed(p("\\bna\\s+mapie\\b.{0,40}?(projekt|zapotrzebowani|\\bpopyt(u|em)?\\b|ludzi|ludzie|pracowni|zesp[oó][lł]|brygad|pracuj)", 18)), // pl
+      mapNamed(p("\\bmap[aeęy]\\s+.{0,20}?(projekt|zapotrzebowan|popytu|ludzi|pracownik)", 18)), // pl
+      mapNamed(sv("(projekt\\S*|behov\\S*|efterfragan|medarbetare|anstallda|folk|jobbar|arbetar)\\s+.{0,40}?\\bpa\\s+kartan\\b", 18)), // sv
+      mapNamed(sv("\\bpa\\s+kartan\\b.{0,40}?(projekt|behov|efterfragan|medarbetare|anstallda|folk|jobbar|arbetar)", 18)), // sv
+      mapNamed(sv("\\bkarta\\w*\\s+(over|med)\\s+.{0,20}?(projekt|behov|efterfrag)", 18)), // sv
     ],
   },
   {
@@ -2628,6 +2831,11 @@ const RULES: IntentRule[] = [
   {
     intent: "log-work",
     patterns: [
+      // FILL + a WORK RECORD — "noriu užpildyti darbo ataskaitas", "fill in
+      // my timesheet", "заполни рабочий отчёт" (see FILL_VERB_SOURCE). 12:
+      // above `figures` (the shared noun, 4) and the seek direction rule (10).
+      ...FILL_WORK_RECORD_SOURCES.map((source) => p(source, 12)),
+      sv(SV_FILL_WORK_RECORD_SOURCE, 12),
       // past-tense "worked" across LT/EN/RU/other launch stems
       p("\\bdirbau\\b", 3),
       p("\\bdirbome\\b", 3),
@@ -2639,7 +2847,7 @@ const RULES: IntentRule[] = [
       p("\\b(prze)?pracowali[sś]my\\b", 3), // pl
       sv("\\b(jobbade|arbetade)\\b", 3), // sv — "jag jobbade / arbetade"
       sv("\\bfran\\s*\\d{1,2}(?:[:.]\\d{2})?\\D{0,4}till\\s*\\d{1,2}", 3), // sv "från 8 till 17"
-      sv("\\d{1,2}\\s*(timm|tim\\b)", 2), // sv — "8 timmar"
+      sv(`(?:\\d{1,2}\\s*|\\b(?:${WORD_NUMBER_SOURCE}|${SV_WORD_NUMBER_SOURCE})\\s+)(timm|tim\\b)`, 2), // sv — "8 / åtta timmar"
       svNoSeek("\\b(idag|i\\s+dag|igar|i\\s+gar)\\b.{0,80}\\d{1,2}([.,]\\d)?\\s*(timm|tim\\b)", 2), // sv
       sv("\\b(rast|lunchrast)\\b", 1), // sv
       sv("\\b(bygget|arbetsplatsen)\\b", 1), // sv
@@ -2655,15 +2863,19 @@ const RULES: IntentRule[] = [
       p("\\bvon\\s*\\d{1,2}(?:[:.]\\d{2})?\\D{0,4}bis\\s*\\d{1,2}", 3), // de "von 8 bis 17"
       p("\\bvan\\s*\\d{1,2}(?:[:.]\\d{2})?\\D{0,4}tot\\s*\\d{1,2}", 3), // nl "van 8 tot 17"
       p("\\bod\\s*\\d{1,2}(?:[:.]\\d{2})?\\D{0,4}do\\s*\\d{1,2}", 3), // pl "od 8 do 17"
-      // "8 valandas / hours / часов / Stunden / uur / godzin"
-      p("\\d{1,2}\\s*(val\\.?|valand|hour|hrs?|час|stunden|std|uur|uren|godz)", 2),
+      // "8 valandas / hours / часов / Stunden / uur / godzin" — and the same
+      // count as a WORD ("aštuonias valandas", "eight hours", "восемь часов",
+      // "acht Stunden", "osiem godzin"; 2026-11-22: those routed `unknown`).
+      p(`(?:\\d{1,2}\\s*|\\b(?:${WORD_NUMBER_SOURCE})\\s+)(val\\.?|valand|hour|hrs?|час|stunden|std|uur|uren|godz)`, 2),
       // A DAY + A DURATION is a report of work done, whatever the verb (owner
       // launch order 2026-10-10 §5). "Šiandien Oslo projekte armavome
       // pamatus, 8 valandas" scored 2 here and 3 on `projects` (the bare
       // locative "projekte"), so the owner's own work-log sentence listed
       // the projects instead of opening the record. Not when the sentence
       // also seeks work or workers.
-      pNoSeek("\\b(šiandien|vakar|užvakar|today|yesterday|сегодня|вчера|heute|gestern|vandaag|gisteren|dzisiaj|wczoraj)\\b.{0,80}\\d{1,2}([.,]\\d)?\\s*(val\\.?|valand|hour|hrs?|час|stunden|std|uur|uren|godz)", 2),
+      // The day before yesterday counts as a day too ("vorgestern" holds no
+      // word boundary before "gestern"), and the duration may be a word.
+      pNoSeek(`\\b(šiandien|vakar|užvakar|today|yesterday|сегодня|вчера|позавчера|heute|gestern|vorgestern|vandaag|gisteren|eergisteren|dzisiaj|wczoraj|przedwczoraj)\\b.{0,80}(?:\\d{1,2}([.,]\\d)?\\s*|\\b(?:${WORD_NUMBER_SOURCE})\\s+)(val\\.?|valand|hour|hrs?|час|stunden|std|uur|uren|godz)`, 2),
       // break / lunch minutes
       p("(pertrauk|pietūs|pietus|break|lunch|обед|перерыв|przerw|obiad)", 1),
       // "objekte / site / на объекте" — a work site
@@ -2842,23 +3054,24 @@ const RULES: IntentRule[] = [
      * nothing offered to record the new figures. The fact's one home is the
      * work card (`worker.save-work-card`), so this opens that form with the
      * figures in it (`lib/conversation/pay-statement.ts`) — never a write from
-     * the sentence. A pay noun bound to a 3+ digit figure, or a "at least N €"
+     * the sentence. A pay noun bound to a 3+ digit figure or to a rate
+     * ("20,40 €/val."), or a "at least N €"
      * shape; a sentence that also SEEKS work keeps find-work (noSeek).
      */
     intent: "pay-statement",
     patterns: [
-      pNoSeek(`\\b(atlyginim|atlygi|alg[aoųue]|uzdarb|lukest)\\w*\\b.{0,60}\\d{3,}`, 7),
-      pNoSeek(`\\b(maziausiai|ne\\s+maziau(\\s+(kaip|nei))?|bent)\\s+(€\\s*)?\\d[\\d\\s.]{2,}\\s*(eur|€)`, 7),
-      pNoSeek(`\\b(salary|pay|wage|wages|earnings)\\b.{0,60}\\d{3,}`, 7),
-      pNoSeek(`\\bat\\s+least\\s+(€\\s*)?\\d[\\d\\s,.]{2,}\\s*(eur|euro|€)`, 7),
-      pNoSeek(`(зарплат|оплат|заработ|оклад).{0,60}\\d{3,}`, 7),
-      pNoSeek(`(минимум|не\\s+менее)\\s+\\d[\\d\\s.]{2,}\\s*(евро|eur|€)`, 7),
-      pNoSeek(`\\b(gehalt|lohn|verdienst)\\w*\\b.{0,60}\\d{3,}`, 7),
-      pNoSeek(`\\b(salaris|loon|verdien)\\w*\\b.{0,60}\\d{3,}`, 7),
-      pNoSeek(`\\b(wynagrodz|pensj|zarob)\\w*\\b.{0,60}\\d{3,}`, 7),
+      pNoSeek("\\b(atlyginim|atlygi|alg[aoųue]|uzdarb|lukest)\\w*\\b.{0,60}\\d{3,}", 7),
+      pNoSeek("\\b(maziausiai|ne\\s+maziau(\\s+(kaip|nei))?|bent)\\s+(€\\s*)?\\d[\\d\\s.]{2,}\\s*(eur|€)", 7),
+      pNoSeek("\\b(salary|pay|wage|wages|earnings)\\b.{0,60}\\d{3,}", 7),
+      pNoSeek("\\bat\\s+least\\s+(€\\s*)?\\d[\\d\\s,.]{2,}\\s*(eur|euro|€)", 7),
+      pNoSeek("(зарплат|оплат|заработ|оклад).{0,60}\\d{3,}", 7),
+      pNoSeek("(минимум|не\\s+менее)\\s+\\d[\\d\\s.]{2,}\\s*(евро|eur|€)", 7),
+      pNoSeek("\\b(gehalt|lohn|verdienst)\\w*\\b.{0,60}\\d{3,}", 7),
+      pNoSeek("\\b(salaris|loon|verdien)\\w*\\b.{0,60}\\d{3,}", 7),
+      pNoSeek("\\b(wynagrodz|pensj|zarob)\\w*\\b.{0,60}\\d{3,}", 7),
       // sv — "Min löneförväntan är 30000 till 35000 kr", "minst 30000 kr"
-      svNoSeek(`\\b(lon|lonen|lone(forvantan|krav|ansprak)\\w*|manadslon\\w*|timlon\\w*|ersattning\\w*)\\b.{0,60}\\d{3,}`, 7),
-      svNoSeek(`\\b(minst|lagst)\\s+\\d[\\d\\s.]{2,}\\s*(kr|kronor|sek)\\b`, 7),
+      svNoSeek("\\b(lon|lonen|lone(forvantan|krav|ansprak)\\w*|manadslon\\w*|timlon\\w*|ersattning\\w*)\\b.{0,60}\\d{3,}", 7),
+      svNoSeek("\\b(minst|lagst)\\s+\\d[\\d\\s.]{2,}\\s*(kr|kronor|sek)\\b", 7),
     ],
   },
   {
@@ -3056,7 +3269,7 @@ const RULES: IntentRule[] = [
       p("работник", 4),
       p("сотрудник", 4),
       p("\\b(mitarbeiter|arbeiter|arbeitskräfte|fachkräfte)\\b", 4), // de
-      p("\\b(medewerkers|personeel|arbeiders|arbeidskrachten|vakmensen)\\b", 4), // nl
+      p("\\b(medewerkers|werknemers|personeel|arbeiders|arbeidskrachten|vakmensen)\\b", 4), // nl — "Ik heb vijf werknemers nodig"
       p("(pracownik|robotnik|pracownic)", 4), // pl — pracownicy / pracowników
       p("\\b(hire|hiring|recruit(ing|ment)?|staffing)\\b", 3),
       p("(нанять|наним|найм)", 3),
@@ -3064,6 +3277,13 @@ const RULES: IntentRule[] = [
       p("\\baannemen\\b", 3), // nl "mensen aannemen"
       p("(zatrudni|rekrutacj|rekrutuj)", 3), // pl
       p("\\breikia\\s+žmoni", 3), // "reikia žmonių"
+      // "post a need" / "publish a vacancy" (2026-11-23, owner P0): the
+      // employer names the ACT, not the people. It measured `unknown`. The
+      // object is a need / vacancy / job ad — never "work" or "a job" alone,
+      // which is the person's own search (find-work).
+      // Explicit publication outranks the generic "new job" (15) and
+      // first-person "I want ... job" (10) search readings.
+      p("\\b(post|publish|create|add|place|submit)\\s+(?:(?:a|an|my|our|the|new)\\s+){0,2}(need|vacancy|job\\s+(?:ad|advert|posting|listing))\\b", 18),
       // SOMEBODY, WITHOUT NAMING A TRADE — in the other four locales. The
       // line above has covered Lithuanian since the demand path was built;
       // "we need people in rotterdam" measured `unknown` on 2026-09-08, as
@@ -3079,8 +3299,10 @@ const RULES: IntentRule[] = [
         // — but by `\breikia\s+žmoni`, bound to ONE verb. "ieškome 10 žmonių
         // klientui" (an agency buying for a client) uses a different verb and
         // measured `unknown`. Reading the shared seek vocabulary instead of a
-        // single hard-coded verb is the point of this rule.
-        `(?:${SEEK_VERB_SOURCE})\\s+(?:[^\\s]+\\s+){0,3}?(people|mensen|leute|personen|personeel|люд|человек|рабочих|žmoni|zmoni)`,
+        // single hard-coded verb is the point of this rule. `рабочие`,
+        // `darbininkai` and `hands` join 2026-11-22: "требуются пять рабочие",
+        // "reikia penki darbininkai", "we need five hands" measured `unknown`.
+        `(?:${SEEK_VERB_SOURCE})\\s+(?:[^\\s]+\\s+){0,3}?(people|hands|mensen|leute|personen|personeel|arbeiders|люд|человек|рабоч(?:их|ие|ий)(?!\\s+(?:дн|час|мест|смен|недел|журнал|график|одежд|инструмент|врем|процесс))|строител|builders|statybinink|bauarbeiter|bouwvakkers|žmoni|zmoni|darbinink)`,
         5,
       ),
       // pl (2026-09-20). `SEEK_VERB_SOURCE` lives in lib/structuring and
@@ -3089,7 +3311,9 @@ const RULES: IntentRule[] = [
       p("(potrzebuj|poszukuj|szuka|brakuje\\s+nam)\\w*\\s*(?:[^\\s]+\\s+){0,3}?(ludzi|os[oó]b|pracownik|pracownic|robotnik|r[aą]k\\s+do\\s+pracy)", 5),
       // …and the same verbs beside a TRADE, which is the vocabulary
       // `TRADE_STEM_SOURCE` already shares with the supply direction.
-      p(`(potrzebuj|poszukuj|szukam[y]?|brakuje\\s+nam|zatrudni)\\w*\\s*.{0,30}(?:${TRADE_STEM_SOURCE})`, 6),
+      // The words between may never be a WORK noun: "Szukam pracy jako
+      // spawacz" is the person's own job search (pinned in chat-goal-paths).
+      p(`(potrzebuj|poszukuj|szukam[y]?|brakuje\\s+nam|zatrudni)\\w*\\s+(?:(?!prac[ayeo]?\\b|zleceni|zatrudnieni)[^\\s]+\\s+){0,4}?(?:${TRADE_STEM_SOURCE})`, 6),
       // sv (2026-11-12) — "Jag behöver 12 ställningsbyggare i Rotterdam",
       // "Vi söker personal", "Vi behöver 3 svetsare". The words between the
       // verb and the noun may never be a WORK noun: "Jag söker jobb som
@@ -3118,6 +3342,25 @@ const RULES: IntentRule[] = [
       // pattern it would otherwise be mistaken for. Caught by the supply
       // guard's cross-check, not in production.
       p("\\bhebben\\b\\s*.{0,30}\\bnodig\\b", 10),
+      // A HEADCOUNT WITH A NEED VERB THAT IS NOT NEXT TO IT (chat path check
+      // 2026-11-19). "Ich brauche ab Montag 3 Lagerarbeiter" and "Ik heb vanaf
+      // maandag 3 magazijnmedewerkers nodig" measured `unknown`: the count is
+      // separated from the verb by a date, the trade is a compound word
+      // (no \\b before "arbeiter"), and the Dutch rule above takes the plural
+      // `hebben` only. A number of PEOPLE needed is a demand; durations,
+      // money and quantities ("3 Stunden", "500 euro nodig", "5 St. Ziegel")
+      // are excluded, so they never open the demand form. The German rule
+      // needs a word between the verb and the count: "wir brauchen 12
+      // Schweisser" is already read by the rules above and is not counted
+      // twice.
+      p(
+        `\\b(brauche|brauchen|benotige|benotigen)\\s+(?:[^\\s0-9]+\\s+){1,4}?[0-9]{1,4}\\s+(?!(?:${DURATION_UNIT_SOURCE}|${NOT_PEOPLE_UNIT_SOURCE})\\w*\\b)[a-z]`,
+        6,
+      ),
+      p(
+        `\\b(heb|hebt)\\s+(?:[^\\s0-9]+\\s+){0,4}?[0-9]{1,4}\\s+(?!(?:${DURATION_UNIT_SOURCE}|${NOT_PEOPLE_UNIT_SOURCE})\\w*\\b)[a-z]\\S*\\s*.{0,20}\\bnodig\\b`,
+        10,
+      ),
       // ── A NEED VERB AND A HEADCOUNT, WHATEVER THE TRADE IS CALLED ───────
       //
       // "reikia 12 TIG kitai savaitei" measured `unknown` on 2026-09-08. TIG
@@ -3249,6 +3492,27 @@ const RULES: IntentRule[] = [
     ],
   },
   {
+    /**
+     * OFFER OUR TEAM (owner P1 2026-11-22). An OFFER verb bound to a TEAM noun,
+     * by stem and in either order (de/nl put the verb last). Weight 12: above
+     * `offer-value` and `my-team` (6), which these sentences reached before.
+     * The words between may not name a candidate or a worker — "pasiūlyk
+     * kandidatą komandai" proposes a PERSON (`propose-candidate`).
+     */
+    intent: "offer-team",
+    patterns: [
+      p(`(pasiul|siul)\\w*\\s+${OFFER_TEAM_GAP}(komand|brigad|ekip)`, 12),
+      p(`\\boffer(?:ing|s|ed)?\\b\\s+${OFFER_TEAM_GAP}(team|crew|brigade|squad)s?\\b`, 12),
+      p(`предлож[^\\s]*\\s+${OFFER_TEAM_GAP}(команд|бригад)`, 12), // `\w` is ASCII-only, so Cyrillic endings need `[^\s]`
+      p(`\\bbiete\\w*\\s+${OFFER_TEAM_GAP}(team|brigade|kolonne)`, 12),
+      p(`\\b(team|brigade|kolonne)\\w*\\s+(?:[^\\s]+\\s+){0,2}?(anbieten|anzubieten)`, 12),
+      p(`\\bbied\\w*\\s+${OFFER_TEAM_GAP}(team|ploeg)`, 12),
+      p(`\\b(team|ploeg)\\w*\\s+(?:[^\\s]+\\s+){0,2}?aan\\s*(te\\s+)?bied`, 12),
+      p(`(zaoferow|oferow|zaproponow)\\w*\\s+${OFFER_TEAM_GAP}(zesp[oó][lł]|zespo|brygad|ekip)`, 12),
+      sv(`\\berbjud\\w*\\s+${OFFER_TEAM_GAP}(team|arbetslag|lag)\\b`, 12),
+    ],
+  },
+  {
     // FIND BUSINESS PARTNERS (owner 2026-10-01). Direction rule, not a
     // deny-list: a seek verb (any launch language) bound, within three
     // words, to the PARTNER noun. The words between may never be a WORK noun
@@ -3272,7 +3536,8 @@ const RULES: IntentRule[] = [
           // a job.
           "tiekej[^\\s]*|supplier[^\\s]*|subrangov[^\\s]*|subcontractor[^\\s]*|paslaug[^\\s]*\\s+teikej[^\\s]*|" +
           "service\\s+provider[^\\s]*|lieferant[^\\s]*|subunternehmer[^\\s]*|leverancier[^\\s]*|onderaannemer[^\\s]*|" +
-          "поставщик[^\\s]*|подрядчик[^\\s]*|dostawc[^\\s]*|podwykonawc[^\\s]*|uslugodawc[^\\s]*)",
+          // "субподрядчиков" carries its prefix: the token starts with "суб".
+          "поставщик[^\\s]*|(?:суб)?подрядчик[^\\s]*|dostawc[^\\s]*|podwykonawc[^\\s]*|uslugodawc[^\\s]*)",
         15,
       ),
       // sv (2026-11-12) — "Jag vill hitta affärspartner", "vi söker
@@ -3388,6 +3653,12 @@ const RULES: IntentRule[] = [
       // common German job-seek sentence; nl "ik zoek werk / een baan".
       p("(ich\\s+)?suche\\s+.{0,12}(arbeit\\b|job\\b|stelle\\b)", 3),
       p("\\bzoek\\s+.{0,12}(baan|werk)\\b", 3),
+      // VERB LAST (2026-11-23, owner P0 "the assistant answers real actions"):
+      // nl "werk zoeken", de "Arbeit finden" are how a person names the goal
+      // as a whole, the infinitive after the noun. Both measured `unknown`.
+      // The noun is WORK, never a person, so this cannot read an employer.
+      p("\\b(werk|een\\s+baan|baan)\\s+(zoeken|vinden)\\b", 3), // nl
+      p("\\b(arbeit|einen\\s+job|job|eine\\s+stelle|stelle)\\s+(finden|suchen)\\b", 3), // de
       p("\\bbaan\\b", 1), // nl job noun
       p("\\bstelle\\b", 1), // de job noun
       p("найди", 3),
@@ -3724,6 +3995,12 @@ const RULES: IntentRule[] = [
     patterns: [
       p("\\b(?:parasyk|parasykite|rasyk)\\s+(?:(?:jam|jai|zinute|zinutes)\\s+)?(?!siai\\b|sitam\\b|siam\\b|tam\\b|tai\\b|visiems\\b|imonei|imonej|darbdav|man\\b|kam\\b|laisk|cv\\b|ataskait|santrauk|pranesim|aprasym|tekst|atsakym|pasiulym|skelbim|zinut)[^\\s]{3,}", 9),
       p("(?:pokalb\\w*|pasikalb\\w*)\\s+su\\s+[^\\s]{3,}", 12),
+      // A CONTACT REQUEST WITH NOBODY NAMED (owner P1 2026-11-22): "Padėk
+      // susisiekti", "Help me get in touch", "Помоги связаться" scored 0. The
+      // handler asks WHICH of the person's own counterparts they mean; nothing
+      // is created or sent until a person is picked and the message is sent.
+      ...BARE_CONTACT_SOURCES.map((source) => p(source, 10)),
+      sv(SV_BARE_CONTACT_SOURCE, 10),
       p("\\bsusisiek\\s+su\\s+(?!siuo\\b|sia\\b|siai\\b|imone)[^\\s]{3,}", 12),
       p("\\b(?:message|chat\\s+with|talk\\s+to|open\\s+(?:a\\s+)?(?:conversation|chat)\\s+with)\\s+(?!the\\b|this\\b|my\\b|them\\b|an?\\b|company\\b|employer\\b|us\\b|me\\b|support\\b)[^\\s]{2,}", 10),
       p("(?:напиши|написать|свяжись\\s+с|открой\\s+(?:чат|диалог)\\s+с)\\s+(?!этой\\b|этому\\b|компании|работодател)[^\\s]{3,}", 10),
@@ -3982,6 +4259,60 @@ const RULES: IntentRule[] = [
       ),
     ],
   },
+  /**
+   * ORDERS — commercial proposals, contracts and service requests.
+   *
+   * A ROUTE, not a read and never a write: the answer is the two canonical
+   * screens (`/dashboard/commercial`, `/dashboard/service-requests`). Creating,
+   * sending, accepting or signing anything stays an explicit act there (and,
+   * for an assistant, the draft → confirm capability pair) — a sentence
+   * commits nobody to a commercial obligation.
+   *
+   * The noun alone is NOT enough: "sutartis" / "contract" is also a DOCUMENT
+   * a person uploads (`add-document`) — so every pattern needs a possessive or
+   * a show verb, and none fires when the sentence carries an upload verb.
+   * A STATEMENT about one's own contract ("my contract ends on the 31st")
+   * is not a request to open the orders screen, so an end / expiry verb
+   * keeps the possessive pattern silent.
+   */
+  {
+    intent: "commercial",
+    patterns: [
+      p(
+        "^(?!.*(ikel|pridek|pridet|upload|\\badd\\b|import|загруз|добав|hochlad|hinzufug|uploaden|toevoeg|wgra|dodaj|przesl|ladda upp|lagg till))(?!.*(baigias|\\bends?\\b|expires?|закан|истека|endet|lauft ab|loopt af|kończy|konczy|wygasa|gar ut|upphor)).*\\b(mano|musu|my|our|мои|мой|наши|meine|unsere|mijn|onze|moje|nasze|mina|vara)\\s+.{0,16}(sutart|contracts?\\b|договор|vertrag|vertrage|contracten|umow|avtal)",
+        6,
+      ),
+      p(
+        "^(?!.*(ikel|pridek|pridet|upload|\\badd\\b|import|загруз|добав|hochlad|hinzufug|uploaden|toevoeg|wgra|dodaj|przesl|ladda upp|lagg till)).*(parodyk|rodyk|perziur|atidaryk|\\bshow\\b|\\blist\\b|\\bview\\b|покажи|открой|zeig|toon|pokaz|\\bvisa\\b|\\boppna\\b)[^\\s]*\\s+.{0,24}(sutart|contracts?\\b|договор|vertrag|vertrage|contracten|umow|avtal)",
+        6,
+      ),
+      p("(komercin[^\\s]*\\s+pasiulym|commercial\\s+(proposal|offer)|коммерческ[^\\s]*\\s+предложени|kommerziell[^\\s]*\\s+angebot|commercie[^\\s]*\\s+(voorstel|offerte)|ofert[^\\s]*\\s+handlow)", 6),
+      p(
+        "\\b(mano|musu|my|our|мои|наши|meine|unsere|mijn|onze|moje|nasze|mina|vara)\\s+.{0,12}(uzsakym|orders?\\b|заказ|auftrag|auftrage|bestelling|opdracht|zamowien|bestallning)",
+        5,
+      ),
+    ],
+  },
+  /**
+   * PLAN AND SUBSCRIPTION — what the workspace is on.
+   *
+   * A ROUTE to the one account screen (`/dashboard/account#account-plan`),
+   * and deliberately nothing more: ordering, paying, cancelling or changing a
+   * plan is the person's own click there. No sentence, and no assistant, runs
+   * a financial operation. The LMC credit ledger keeps its own intent above.
+   */
+  {
+    intent: "billing-plan",
+    patterns: [
+      p("(prenumerat|subscription|подписк|\\babonnement|\\babonnemang|subskrypc)", 6),
+      p("(тариф|\\btarif\\b|\\btarifplan)", 5),
+      p("(mokam[^\\s]*|paid|pricing|payment|платн[^\\s]*|bezahl[^\\s]*|betaald[^\\s]*|platn[^\\s]*)\\s+plan", 5),
+      // A bare "mano planas" stays the CALENDAR reading (a plan is first a
+      // schedule); only a named subscription / tariff / paid plan lands here.
+      p("\\b(mano|musu|my|our|мои|наши|meine|unsere|mijn|onze|moje|nasze|mina|vara)\\s+.{0,12}(mokejim|payments?\\b|платеж|zahlung|betaling|platnosc|betalning)", 5),
+      p("\\bbilling\\b", 5),
+    ],
+  },
   {
     // ACCEPT what is waiting (launch completion 2026-09-20). Placed BEFORE
     // `offers` so the accept verb outranks the list: "priimu pasiūlymą" is a
@@ -4103,6 +4434,20 @@ const RULES: IntentRule[] = [
       sv("\\bvar\\s+(slutade|stannade)\\s+jag\\b|\\bvar\\s+var\\s+jag\\b", 3), // sv — "Var slutade jag?"
     ],
   },
+  /**
+   * CAPABILITY DOORS (owner order 2026-12-19) — LAST, so on a tie every
+   * older route keeps its sentence. Each pattern needs the change's verb AND
+   * its object ("atšauk" + "atostogas", "pause" + "project"), so one pattern
+   * outweighs a route that read only one of the two ("atšauk atostogas" was
+   * the requests area at 5; "приостанови проект" was project creation at 8).
+   * Which door, and which object, is read again by the door itself.
+   */
+  {
+    intent: "capability-door",
+    patterns: CAPABILITY_DOOR_PATTERNS.map((d) =>
+      d.sv ? sv(d.source, CAPABILITY_DOOR_WEIGHT) : p(d.source, CAPABILITY_DOOR_WEIGHT),
+    ),
+  },
 ];
 
 /**
@@ -4155,7 +4500,7 @@ export function isAvailabilityChangeRequest(text: string): boolean {
  */
 export function prewarmIntentRouter(): () => void {
   if (typeof window === "undefined") return () => {};
-  const pending = RULES.flatMap((rule) => rule.patterns);
+  const pending = [...OWN_RATE_FALLBACK, ...MAP_FALLBACK, ...RULES.flatMap((rule) => rule.patterns)];
   let cancelled = false;
   let handle: number | undefined;
   const idle: (cb: (d?: IdleDeadline) => void) => number =
@@ -4182,12 +4527,101 @@ export function prewarmIntentRouter(): () => void {
   };
 }
 
+/**
+ * A RATE AS ONE'S OWN PAY, read only when no other rule claimed the sentence:
+ * the pay noun or "at least" beside it, or the unit as the pay's own name
+ * ("valandinis 204–500 eur", "Stundenlohn 25 Euro"). A rate is said about
+ * worked hours, crews and clients too ("Šiandien 8 valandos, valandinis
+ * 15 eur"); those sentences keep the route they have.
+ */
+const OWN_RATE_FALLBACK: readonly Pattern[] = [
+  pNoSeek(`(\\b(${PAY_NOUN_WORD})|зарплат|оплат|заработ|оклад).{0,60}${SMALL_RATE}`, 7),
+  pNoSeek(`(\\b(maziausiai|ne\\s+maziau(\\s+(kaip|nei))?|bent|at\\s+least|mindestens|minimaal|co\\s+najmniej)|не\\s+менее|минимум)\\s+(€\\s*)?${PAY_RATE}`, 7),
+  pNoSeek("(\\b(valandin|hourly|stundenl|stundensatz|uurl|uurtarief|godzinow)|почасов|часов(ая|ой|ую))\\w*\\b.{0,60}\\d\\s*(eur|€|евро)", 7),
+  // The expectation itself named beside a rate: "mano lūkestis 18 eur/val".
+  pNoSeek(`(\\b(lukest|expect|gehaltsvorstell|lohnvorstell|verwacht|oczek)|ожида)\\w*.{0,60}${SMALL_RATE}`, 7),
+  svNoSeek(`\\b(lon|lonen|timlon\\w*|ersattning\\w*)\\b.{0,60}${SMALL_RATE}`, 7),
+];
+
+/**
+ * THE MAP AS A FALLBACK (FN-12.1) — the map mentioned in passing, and the
+ * sentences with NO map word that the map can answer: the market's demand
+ * asked to be shown, and what is ahead by month. They are read ONLY when no
+ * rule above claimed the sentence, so they cannot take a sentence from the
+ * route it had: "What absences are planned next month?" stays with absences,
+ * "Pokaż nasze zapotrzebowania" with the organization's own needs.
+ *
+ * NOUNS, WHOLE. "Спросить", "nachfragen", "popytać" and the English verb
+ * ("what do employers demand?") are questions about asking, not the market's
+ * demand: each stem is bound to its noun forms, English to "demand for / in /
+ * is" or an article. A show- or where-word is required ("we have demand for
+ * five welders" states a need), and a client named makes it `client-demand`.
+ *
+ * NOT HERE: "where do my people work". The map's projects layer spans every
+ * organization the person can read and has no parameter that binds it to the
+ * active one, so that question keeps its route until the layer can be bound.
+ */
+const MAP_FALLBACK: readonly Pattern[] = [
+  // "ON THE MAP", AND NOTHING ELSE UNDERSTOOD — "show me on the map". Beside a
+  // real question ("am I visible on the map?", "add your country in your
+  // profile to appear on the map") the question keeps its route.
+  p("\\bon\\s+(the|a)\\s+map\\b", 4), // en
+  p("\\bna\\s+mapie\\b", 4), // pl
+  sv("\\bpa\\s+kartan\\b", 4), // sv
+  p(
+    "^(?!.*(klient|client|kunde|klant|užsakov|клиент|заказчик)).*" +
+      "(\\bparodyk\\b|\\brodyk\\b|\\bkur\\b|\\bkoki[aą]\\b|\\bshow\\b|\\bwhere\\b|\\bwhat\\b|\\bпокажи\\b|\\bгде\\b|\\bкакой\\b|\\bzeig\\S*|\\bwo\\b|\\btoon\\b|\\bwaar\\b|\\bpokaż\\b|\\bgdzie\\b|\\bjaki\\b)" +
+      "\\s+.{0,30}?(\\bpaklaus(a|os|ą|ai|oje)\\b|\\b(the|a|market|labou?r)\\s+demand\\b|\\bdemand\\s+(for|in|is)\\b|\\bспрос(а|у|ом|е)?\\b|\\bnachfrage\\b|\\bvraag\\s+naar\\b|\\bpopyt(u|em)?\\b|\\bzapotrzebowani[ea]\\b)",
+    8,
+  ),
+  sv("^(?!.*(kund|klient)).*\\b(visa|var)\\b\\s+.{0,30}?\\befterfragan\\b", 8),
+  // WHAT IS AHEAD, BY MONTH — "what is coming up next month?", "kas numatoma
+  // kitą mėnesį?". The question is about everything: a thing named between
+  // the question word and the verb ("what MEETINGS are planned next month?")
+  // asks about that thing, and is not answered by the map. German "was" opens
+  // the sentence; mid-sentence it is the English verb.
+  p(
+    "(?:\\b(?:kas|k[aą]|what(?:['’]?s)?|что|wat|co)\\b|^was\\b)\\s+(?:(?:is|are|yra|mums|we|have|нам|у|нас|ist|er|jest|nas|u)\\s+){0,2}" +
+      "(numatom|numatyt|planuojam|suplanuot|laukia|coming\\s+up|upcoming|planned|предстоит|запланирован|планируется|steht\\s+an|geplant|gepland|komt\\s+eraan|planowan|zaplanowan|nadchodz)" +
+      "\\S*\\s+.{0,30}?(mėnes|month|месяц|monat|maand|miesi[aą]c)",
+    8,
+  ),
+  p(
+    "(?:\\b(?:kas|k[aą]|what(?:['’]?s)?|что|wat|co)\\b|^was\\b)\\s+(?:(?:is|are|yra|ist|jest)\\s+)?(?:(?:in|im|в|w|for|für|voor|na|на)\\s+)?(?:\\S+\\s+)?(mėnes|month|месяц|monat|maand|miesi[aą]c)\\S*\\s+(?:(?:is|are|yra|ist|jest)\\s+)?" +
+      "(numatom|numatyt|planuojam|suplanuot|laukia|coming\\s+up|planned|предстоит|запланирован|планируется|geplant|gepland|planowan|zaplanowan)",
+    8,
+  ),
+  p("^was\\s+steht\\s+(?:\\S+\\s+){0,2}monat\\S*\\s+an\\b", 8), // de — "was steht nächsten Monat an"
+  sv("\\bvad\\b\\s+.{0,30}?(planera|kommande|pa\\s+gang)\\S*\\s+.{0,30}?manad", 8),
+];
+
+/**
+ * Projects in the plural, folded: a request for the LIST. One project is not
+ * a list — Lithuanian "projekte" ("Oslo projekte armavome pamatus") and the
+ * Polish genitive "projektu" ("status projektu w Berlinie") — so the German
+ * plural counts only after its own article or possessive, and "projektu" not
+ * at all.
+ */
+const PROJECT_LIST_RE =
+  /projekt(ai|us|uose|en|y|ach|ow)(?![a-z])|\b(meine|unsere|die|alle|welche)\s+(\S+\s+)?projekte(?![a-z])|project(s|en)(?![a-z])|проект(ы|ов|ах)/u;
+/** A request for the list, not a mention of a project in passing. */
+const PROJECT_LIST_MIN_SCORE = 6;
+/** A where-question, folded: the one question a list cannot answer. */
+const WHERE_RE = /(?:^|\s)(kur|where|где|wo|waar|gdzie)(?=\s|$|[?.,!])/u;
+
 export function classifyIntent(text: string): IntentMatch {
   // Folded to base letters so a sentence typed WITHOUT diacritics — the norm
   // on most keyboards — reaches exactly the same intent as one typed with
   // them. `fold` also lowercases.
   const q = fold(text ?? "");
   if (!q.trim()) return { intent: "unknown", score: 0, matched: [] };
+
+  // THE PERSON'S OWN RECURRING REPORT (vision §12: automations by
+  // conversation). Read from the message AS A WHOLE, never from a word in it,
+  // so it needs no weight and every other message is untouched.
+  if (isHoursReportScheduleRequest(text)) {
+    return { intent: "hours-report-schedule", score: 14, matched: ["hours-report-schedule"] };
+  }
 
   // Asked ONCE, then answered in O(1) for every `noSeek` pattern below.
   // Swedish vocabulary applies to Swedish sentences only — see `sv()`. Read
@@ -4196,8 +4630,12 @@ export function classifyIntent(text: string): IntentMatch {
   const seeks = SEEK_GUARD_RE.test(q) || (swedish && SV_SEEK_GUARD_RE.test(q));
 
   let best: IntentMatch = { intent: "unknown", score: 0, matched: [] };
+  // The same contest without the patterns that name the map beside what it
+  // shows: the route the sentence had before the map could take it.
+  let before: { intent: ConversationIntent; score: number } = { intent: "unknown", score: 0 };
   for (const rule of RULES) {
     let score = 0;
+    let named = 0;
     const matched: string[] = [];
     for (const pattern of rule.patterns) {
       if (pattern.sv && !swedish) continue;
@@ -4205,15 +4643,54 @@ export function classifyIntent(text: string): IntentMatch {
       const { re, weight } = pattern;
       if (re.test(q)) {
         score += weight;
+        if (pattern.mapNamed) named += weight;
         matched.push(re.source);
       }
     }
     // Strictly-greater keeps the earliest rule on ties, which encodes our
     // specificity ordering (log-work before find-work, etc.).
     if (score > best.score) best = { intent: rule.intent, score, matched };
+    if (score - named > before.score) before = { intent: rule.intent, score: score - named };
+  }
+  const had = before.intent;
+  if (best.intent === "market-map" && had !== "market-map" && had !== "unknown") {
+    return { ...best, before: had };
+  }
+  if (best.intent === "unknown" && !seeks && /\d/.test(q) && !OTHER_RATE.re.test(q)) {
+    const rate = OWN_RATE_FALLBACK.find((pattern) => (!pattern.sv || swedish) && pattern.re.test(q));
+    if (rate) return { intent: "pay-statement", score: rate.weight, matched: [rate.re.source] };
+  }
+  // NOTHING CLAIMED IT: the map answers the sentences `MAP_FALLBACK` names.
+  if (best.intent === "unknown") {
+    const matched: string[] = [];
+    let score = 0;
+    for (const pattern of MAP_FALLBACK) {
+      if (pattern.sv && !swedish) continue;
+      if (pattern.re.test(q)) {
+        score += pattern.weight;
+        matched.push(pattern.re.source);
+      }
+    }
+    return score > 0 ? { intent: "market-map", score, matched } : best;
+  }
+  // THE LIST OF PROJECTS, ASKED WHERE (FN-12.1). "Parodyk projektus Vilniuje
+  // kovo mėnesį" names a PLACE: the map's projects layer shows projects by
+  // place, the list does not. A place is a place only where a sentence puts
+  // one — after a place word or in the Lithuanian locative — so a person
+  // ("проекты Даниила"), an owner ("Lietuvos geležinkelių projektus") or one
+  // project ("status projektu w Berlinie") leaves the list where it was. A
+  // month alone is still the list ("mano projektai kovo mėnesį"); with a
+  // where-question it is the map. `before` keeps the route the sentence had,
+  // for the rules that are about WHOSE thing it is.
+  if (best.intent === "projects" && best.score >= PROJECT_LIST_MIN_SCORE && PROJECT_LIST_RE.test(q)) {
+    const said = mapPlaceAndMonthSaid(text);
+    if (said.place || (said.month && WHERE_RE.test(q))) {
+      return { ...best, intent: "market-map", before: "projects" };
+    }
   }
   return best;
 }
+
 
 /**
  * Does the sentence ASK for the Work Journal itself, rather than merely
@@ -4247,14 +4724,56 @@ const JOURNAL_REQUEST_PATTERNS: readonly RegExp[] = [
   p("записать\\s+работу").re,
   // pl — "zapisz pracę", "wprowadź godziny", "uzupełnij dziennik pracy"
   p("(zapisz|zapisa[cć]|wpisz|wprowad[zź]|uzupe[lł]nij|odnotuj)\\s*.{0,20}(prac|godzin)").re,
+  // FILL + a WORK RECORD ("noriu užpildyti darbo ataskaitas", "fill in my
+  // timesheet") — the same sources the `log-work` rule routes on, so the two
+  // halves cannot disagree about a request.
+  ...FILL_WORK_RECORD_SOURCES.map((source) => p(source).re),
 ];
 /** sv — "registrera mitt arbete", "för in timmarna". A Swedish sentence only:
  *  "logga" / "registrera" beside "job…" is other languages' text too. */
 const SV_JOURNAL_REQUEST = p("(registrera|fora\\s+in|skriv\\s+in|logga)\\s*.{0,20}(arbet|jobb|timm)");
+const SV_FILL_WORK_RECORD = p(SV_FILL_WORK_RECORD_SOURCE);
 
 export function isExplicitJournalRequest(text: string): boolean {
   const q = fold(text ?? "");
   if (!q.trim()) return false;
   if (JOURNAL_REQUEST_PATTERNS.some((re) => re.test(q))) return true;
-  return looksSwedish(text) && SV_JOURNAL_REQUEST.re.test(q);
+  return looksSwedish(text) && (SV_JOURNAL_REQUEST.re.test(q) || SV_FILL_WORK_RECORD.re.test(q));
+}
+
+/**
+ * A request to get in touch that names NOBODY ("Padėk susisiekti", "Help me
+ * get in touch", "Помоги связаться") — the `open-conversation` patterns for
+ * it, read on their own so the handler knows to ASK whom rather than search
+ * for a name the sentence does not contain.
+ */
+const BARE_CONTACT_REQUEST: readonly RegExp[] = BARE_CONTACT_SOURCES.map((source) => p(source).re);
+const SV_BARE_CONTACT = p(SV_BARE_CONTACT_SOURCE);
+export function isBareContactRequest(text: string): boolean {
+  const q = fold(text ?? "");
+  if (BARE_CONTACT_REQUEST.some((re) => re.test(q))) return true;
+  return looksSwedish(text ?? "") && SV_BARE_CONTACT.re.test(q);
+}
+
+/**
+ * The sentence with its REQUEST words taken out — what is left is what the
+ * person said about the work itself (folded).
+ *
+ * WHY. `journalDraftReadiness` asks whether a sentence carries work content,
+ * and one of its signals is the skill recogniser. "Noriu užpildyti darbo
+ * ataskaitas" names REPORTS, and report writing is a real skill in the
+ * catalogue — so the request itself read as work, and the flow would have
+ * opened with "noriu užpildyti darbo ataskaitas" as the entry's evidence: the
+ * request becoming the record, the defect `journalDraftReadiness` exists to
+ * prevent. The recogniser therefore reads only what remains once the request
+ * is removed. A sentence that is not a request is returned whole (folded).
+ */
+export function withoutJournalRequest(text: string): string {
+  let q = fold(text ?? "");
+  const swedish = looksSwedish(text ?? "");
+  const patterns = swedish ? [...JOURNAL_REQUEST_PATTERNS, SV_JOURNAL_REQUEST.re, SV_FILL_WORK_RECORD.re] : JOURNAL_REQUEST_PATTERNS;
+  for (const re of patterns) {
+    q = q.replace(new RegExp(re.source, "gu"), " ");
+  }
+  return q.trim();
 }

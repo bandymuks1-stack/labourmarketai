@@ -1,7 +1,7 @@
 import "server-only";
 import { countedOnce, type CorrectionChainRow } from "@/lib/journal/counted-once";
 import { createClient } from "@/lib/supabase/server";
-import { workerDisplayNamesByProfile } from "@/lib/operations/member-display-names";
+import { workerDisplayNamesByProfile, workerRowsByProfile } from "@/lib/operations/member-display-names";
 
 /**
  * Read model for the owner's canonical org-members panel (Phase 2). All reads
@@ -63,6 +63,9 @@ export type OrgMember = {
    *  RPC refuses to end that membership (last-owner protection); the panel
    *  reflects the same truth instead of offering a control that would fail. */
   isRegisteredOwner: boolean;
+  /** The person's worker row, when the viewer can read it: their page
+   *  (`/dashboard/people/<workerId>`) opens for this viewer. */
+  workerId?: string | null;
 };
 
 export type AddableWorker = { workerId: string; name: string };
@@ -90,6 +93,10 @@ export type OrgMembersData = {
    *  `grant_org_manager` admits. Drives whether the control is offered. */
   viewerIsRegisteredOwner: boolean;
   governanceWithoutReviewer: GovernanceWithoutReviewer[];
+  /** The canonical members read (`engagement_contexts`) failed: `members` is
+   *  then empty because it is UNKNOWN, not because the organization has none.
+   *  A caller that claims completeness from `members` must say it is not. */
+  membersReadFailed: boolean;
 };
 
 function nameOf(p: { full_name: string | null; email: string | null } | null): string {
@@ -148,7 +155,7 @@ export async function getOrgMembersData(
   // another (the People page's longest chain). Same queries, same handling of
   // each answer below.
   const [
-    { data: ecRows },
+    { data: ecRows, error: ecError },
     { data: rtRows, error: rtError },
     { data: linkRows },
     { data: membershipRows },
@@ -197,7 +204,14 @@ export async function getOrgMembersData(
   const unnamed = (ecRows ?? [])
     .filter((r) => profName(r.profiles) === "—" && r.profile_id)
     .map((r) => r.profile_id as string);
-  const displayByProfile = await workerDisplayNamesByProfile(supabase, unnamed);
+  const workerRows = await workerRowsByProfile(supabase, unnamed);
+  const linkedWorkerByProfile = new Map(
+    (linkRows ?? []).flatMap((r) => {
+      const w = (Array.isArray(r.workers) ? r.workers[0] : r.workers) as { profile_id: string | null } | null;
+      const workerId = (r as { worker_id: string | null }).worker_id;
+      return w?.profile_id && workerId ? [[w.profile_id, workerId] as const] : [];
+    }),
+  );
   const reviewableSlugs = new Set<string>(
     rtError || !rtRows ? ["employee"] : (rtRows as { slug: string }[]).map((r) => r.slug),
   );
@@ -206,13 +220,17 @@ export async function getOrgMembersData(
     profileId: (r.profile_id as string | null) ?? null,
     name:
       profName(r.profiles) === "—"
-        ? (displayByProfile.get(r.profile_id as string) ?? "—")
+        ? (workerRows.get(r.profile_id as string)?.displayName ?? "—")
         : profName(r.profiles),
     reviewEnabled: r.journal_review_enabled === true,
     reviewable: reviewableSlugs.has(String(r.relationship_slug ?? "")),
     role: (r.relationship_slug as string | null) ?? "other",
     isRegisteredOwner:
       org.ownerProfileId !== null && r.profile_id === org.ownerProfileId,
+    workerId:
+      linkedWorkerByProfile.get(r.profile_id as string) ??
+      workerRows.get(r.profile_id as string)?.workerId ??
+      null,
   }));
   const memberProfileIds = new Set(
     (ecRows ?? []).map((r) => r.profile_id).filter((v): v is string => Boolean(v)),
@@ -266,7 +284,14 @@ export async function getOrgMembersData(
   const viewerIsRegisteredOwner =
     org.ownerProfileId !== null && user?.id === org.ownerProfileId;
 
-  return { orgId, members, addable, viewerIsRegisteredOwner, governanceWithoutReviewer };
+  return {
+    orgId,
+    members,
+    addable,
+    viewerIsRegisteredOwner,
+    governanceWithoutReviewer,
+    membersReadFailed: Boolean(ecError) || !ecRows,
+  };
 }
 
 /**
@@ -286,13 +311,65 @@ export async function countWorkersWithUnconfirmableWork(
   days = 30,
 ): Promise<number | null> {
   const supabase = await createClient();
+  const selection = await readReviewableRelationships(supabase);
+  if (!selection) return null;
+  return (await readRecordedOffEngagementIds(supabase, orgId, selection, days))?.size ?? null;
+}
+
+type CallerClient = Awaited<ReturnType<typeof createClient>>;
+
+const REVIEW_MEMBER_COLUMNS = "id, profile_id, relationship_slug, journal_review_enabled, profiles(full_name, email)";
+const REVIEW_MEMBER_PAGE = 500;
+
+function otherActiveEmployees<T extends string>(
+  supabase: CallerClient,
+  orgId: string,
+  viewerId: string,
+  columns: T,
+  options?: { head: true; count: "exact" },
+) {
+  return supabase.from("engagement_contexts").select(columns, options)
+    .eq("organization_id", orgId).eq("status", "active").eq("relationship_slug", "employee")
+    .or(`profile_id.is.null,profile_id.neq.${viewerId}`);
+}
+
+/** The approval facts count the same other active employees that the focused list uses. */
+export async function readOtherEmployeeApprovalCounts(supabase: CallerClient, orgId: string, viewerId: string) {
+  const head = () => otherActiveEmployees(supabase, orgId, viewerId, "id", { head: true, count: "exact" });
+  const [total, off] = await Promise.all([head(), head().not("journal_review_enabled", "is", true)]);
+  if (total.error || off.error || total.count === null || off.count === null || off.count > total.count) return null;
+  return { total: total.count, reviewOff: off.count };
+}
+
+async function readOtherEmployeesWithoutReview(supabase: CallerClient, orgId: string, viewerId: string) {
+  const rows = [];
+  for (let start = 0; ; start += REVIEW_MEMBER_PAGE) {
+    const { data, error } = await otherActiveEmployees(supabase, orgId, viewerId, REVIEW_MEMBER_COLUMNS)
+      .not("journal_review_enabled", "is", true)
+      .order("id", { ascending: true }).range(start, start + REVIEW_MEMBER_PAGE - 1);
+    if (error || !data) return null;
+    rows.push(...data);
+    if (data.length < REVIEW_MEMBER_PAGE) return rows;
+  }
+}
+
+async function readReviewableRelationships(supabase: CallerClient): Promise<string[] | null> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: rtRows, error: rtError } = await (supabase as any)
     .from("relationship_types")
     .select("slug")
     .eq("journal_reviewable", true);
-  const reviewable: string[] =
-    rtError || !rtRows ? ["employee"] : (rtRows as { slug: string }[]).map((r) => r.slug);
+  return rtError || !rtRows ? null : (rtRows as { slug: string }[]).map((r) => r.slug);
+}
+
+/** Shared authoritative population behind the recorded-work count and list. */
+async function readRecordedOffEngagementIds(
+  supabase: CallerClient,
+  orgId: string,
+  reviewable: readonly string[],
+  days = 30,
+): Promise<Set<string> | null> {
+  if (reviewable.length === 0) return new Set();
   const { data: ecs, error: ecError } = await supabase
     .from("engagement_contexts")
     .select("id")
@@ -302,7 +379,7 @@ export async function countWorkersWithUnconfirmableWork(
     .in("relationship_slug", reviewable);
   if (ecError) return null;
   const ids = (ecs ?? []).map((e) => e.id as string);
-  if (ids.length === 0) return 0;
+  if (ids.length === 0) return new Set();
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
   const { data: entries, error: entryError } = await supabase
     .from("journal_entries")
@@ -311,6 +388,8 @@ export async function countWorkersWithUnconfirmableWork(
     .is("superseded_by", null)
     .is("deleted_at", null)
     .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(1000);
   if (entryError) return null;
   // Counted once per correction chain (counted-once.ts). This figure is a
@@ -321,5 +400,55 @@ export async function countWorkersWithUnconfirmableWork(
     countedOnce((entries ?? []) as unknown as (CorrectionChainRow & { engagement_context_id: string })[]).map(
       (e) => e.engagement_context_id,
     ),
-  ).size;
+  );
+}
+
+/** Only the already-admitted organization is passed here by its People page. */
+export async function readOrgMemberReviewSelection(
+  orgId: string,
+  mode: "off" | "recorded",
+): Promise<{ kind: "ready"; members: OrgMember[] } | { kind: "unavailable" } | { kind: "unreadable" }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { kind: "unavailable" };
+  // Match the existing review toggle's authority and the organization-wide
+  // read. A self-only engagement read cannot truthfully produce an empty list.
+  const manager = await supabase.rpc("manages_organization", { org: orgId });
+  if (manager.data !== true) {
+    const admin = await supabase.rpc("is_admin");
+    if (admin.data !== true) {
+      return { kind: manager.error || admin.error ? "unreadable" : "unavailable" };
+    }
+  }
+
+  const reviewable = await readReviewableRelationships(supabase);
+  if (!reviewable) return { kind: "unreadable" };
+  const recordedIds = mode === "recorded" ? await readRecordedOffEngagementIds(supabase, orgId, reviewable) : null;
+  if (mode === "recorded" && !recordedIds) return { kind: "unreadable" };
+  if (recordedIds?.size === 0) return { kind: "ready", members: [] };
+
+  const recorded = recordedIds ? await supabase.from("engagement_contexts").select(REVIEW_MEMBER_COLUMNS)
+    .eq("organization_id", orgId).eq("status", "active")
+    .in("id", [...recordedIds]).eq("journal_review_enabled", false).in("relationship_slug", reviewable) : null;
+  const selected = recordedIds
+    ? recorded?.error ? null : recorded?.data
+    : await readOtherEmployeesWithoutReview(supabase, orgId, user.id);
+  if (!selected) return { kind: "unreadable" };
+  const rows = recordedIds ? selected.filter((row) => recordedIds.has(row.id)) : selected;
+  const profiles = rows.map((row) => row.profile_id).filter((id): id is string => Boolean(id));
+  const display = await workerDisplayNamesByProfile(supabase, profiles);
+  const members = rows.map((row) => {
+    const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    const name = nameOf(profile ?? null);
+    return {
+      engagementId: row.id,
+      profileId: row.profile_id,
+      name: name === "—" ? display.get(row.profile_id ?? "") ?? name : name,
+      role: row.relationship_slug,
+      reviewEnabled: false,
+      reviewable: reviewable.includes(row.relationship_slug),
+      isRegisteredOwner: false,
+    };
+  });
+  return { kind: "ready", members };
 }

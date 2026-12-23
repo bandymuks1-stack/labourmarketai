@@ -5,8 +5,10 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import {
   ENGAGEMENTS_RESULT_LIMIT,
+  parseEndedEngagementId,
   type EngagementRow,
   type EngagementsContext,
   type EngagementsResult,
@@ -68,6 +70,43 @@ function trimmedOrNull(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
+type EngagementRecord = {
+  id: string;
+  status: string | null;
+  started_at: string | null;
+  ended_at: string | null;
+  company_id: string | null;
+  worker_id: string | null;
+  companies: { display_name: string | null; legal_name: string | null } | null;
+  workers: { profile_id: string | null; display_name: string | null } | null;
+};
+
+const ENGAGEMENT_COLUMNS =
+  "id, status, started_at, ended_at, company_id, worker_id, " +
+  "companies(display_name, legal_name), workers(profile_id, display_name)";
+
+function isEngagedWorker(row: EngagementRecord, profileId: string): boolean {
+  return row.worker_id !== null && row.workers?.profile_id === profileId;
+}
+
+function engagementRow(
+  record: EngagementRecord,
+  status: EngagementStatus,
+  startedAt: string,
+  viewerSide: EngagementRow["viewerSide"],
+): EngagementRow {
+  return {
+    engagementId: record.id,
+    status,
+    startedAt,
+    endedAt: record.ended_at,
+    viewerSide,
+    counterpartyName: viewerSide === "worker"
+      ? trimmedOrNull(record.companies?.display_name) ?? trimmedOrNull(record.companies?.legal_name)
+      : trimmedOrNull(record.workers?.display_name),
+  };
+}
+
 /**
  * The engagements this person may see, in the context they are standing in.
  *
@@ -94,10 +133,7 @@ export async function loadEngagementsForResult(
 
     const res = await asAny(supabase)
       .from("company_worker_engagements")
-      .select(
-        "id, status, started_at, ended_at, company_id, worker_id, " +
-          "companies(display_name, legal_name), workers(profile_id, display_name)",
-      )
+      .select(ENGAGEMENT_COLUMNS)
       // Active first, then most recently started — a stable, deterministic
       // order, so the same data never renders in two different sequences.
       .order("status", { ascending: true })
@@ -110,19 +146,8 @@ export async function loadEngagementsForResult(
         : { kind: "blocked" };
     }
 
-    type Row = {
-      id: string;
-      status: string | null;
-      started_at: string | null;
-      ended_at: string | null;
-      company_id: string | null;
-      worker_id: string | null;
-      companies: { display_name: string | null; legal_name: string | null } | null;
-      workers: { profile_id: string | null; display_name: string | null } | null;
-    };
-
     const rows: EngagementRow[] = [];
-    for (const r of (res.data ?? []) as Row[]) {
+    for (const r of (res.data ?? []) as EngagementRecord[]) {
       const status = toStatus(r.status);
       // A row whose status or start we cannot read is not rendered at all —
       // better absent than shown in a state we had to guess.
@@ -133,30 +158,64 @@ export async function loadEngagementsForResult(
       // 20260723120000) must never be presented as the current worker's
       // engagement. Such a row can still be the COMPANY's row, and the company
       // may still end it.
-      const isOwnWorker =
-        r.worker_id !== null && r.workers?.profile_id === user.id;
+      const isOwnWorker = isEngagedWorker(r, user.id);
       const viewerSide: "company" | "worker" = isOwnWorker ? "worker" : "company";
 
       if (context === "personal" && !isOwnWorker) continue;
       if (context === "organization" && isOwnWorker) continue;
 
-      rows.push({
-        engagementId: r.id,
-        status,
-        counterpartyName:
-          viewerSide === "worker"
-            ? trimmedOrNull(r.companies?.display_name) ??
-              trimmedOrNull(r.companies?.legal_name)
-            : trimmedOrNull(r.workers?.display_name),
-        startedAt: r.started_at,
-        endedAt: r.ended_at,
-        viewerSide,
-      });
+      rows.push(engagementRow(r, status, r.started_at, viewerSide));
     }
 
     return rows.length > 0 ? { kind: "engagements", rows } : { kind: "empty" };
   } catch {
     // A thrown read is never rendered as "you have no engagements".
+    return { kind: "blocked" };
+  }
+}
+
+
+/** The historical notification is a record locator, never evidence of today's access. */
+export async function loadEndedEngagementForNotice(engagementId: string): Promise<EngagementsResult> {
+  const id = parseEndedEngagementId(engagementId);
+  if (!id) return { kind: "empty" };
+
+  try {
+    const supabase = await createClient();
+    const { data: { user }, error: sessionError } = await supabase.auth.getUser();
+    if (sessionError) return { kind: "blocked" };
+    if (!user) return { kind: "empty" };
+
+    const { data, error } = await asAny(supabase)
+      .from("company_worker_engagements")
+      .select(ENGAGEMENT_COLUMNS)
+      .eq("id", id)
+      .eq("status", "ended")
+      .maybeSingle();
+    if (error) return ABSENT.has(error.code ?? "") ? { kind: "needs-migration" } : { kind: "blocked" };
+
+    const record = data as EngagementRecord | null;
+    if (!record || record.id !== id || record.status !== "ended" || !record.started_at) return { kind: "empty" };
+    if (isEngagedWorker(record, user.id)) {
+      return { kind: "engagements", rows: [engagementRow(record, "ended", record.started_at, "worker")] };
+    }
+
+    // RLS also admits platform admins. An incidentally readable row is not
+    // one of their engagements. Require the active employer scope AND the
+    // same canonical owner/admin membership predicate that the table uses.
+    const employer = await resolveEmployerCompanyContext();
+    if (employer.kind !== "ok") {
+      if (employer.reason === "error") return { kind: "blocked" };
+      if (employer.reason === "needs-migration") return { kind: "needs-migration" };
+      return { kind: "empty" };
+    }
+    const governsWorkspace = employer.role === "owner" || employer.role === "admin" || employer.isCreator === true;
+    if (employer.companyId !== record.company_id || !governsWorkspace) return { kind: "empty" };
+    const authority = await asAny(supabase).rpc("owns_company", { c: employer.companyId });
+    if (authority.error) return { kind: "blocked" };
+    if (authority.data !== true) return { kind: "empty" };
+    return { kind: "engagements", rows: [engagementRow(record, "ended", record.started_at, "company")] };
+  } catch {
     return { kind: "blocked" };
   }
 }

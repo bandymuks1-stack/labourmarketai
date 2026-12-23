@@ -61,8 +61,7 @@ const blank = (patch: Partial<AthleteCvInput> = {}): AthleteCvInput => ({
   organizationHistory: [],
   professionalExperience: null,
   privateDetails: {
-    salaryMinEur: null,
-    salaryMaxEur: null,
+    pay: null,
     availabilityStatus: null,
     availableFrom: null,
     willingToRelocate: null,
@@ -124,6 +123,7 @@ const engagement = (patch: Partial<AthleteCvInput["workHistory"][number]>): Athl
   title: "Stogdengys",
   startedAt: "2021-03-01",
   endedAt: "2024-06-30",
+  current: false,
   id: "e1",
   description: null,
   operationsRole: null,
@@ -165,6 +165,13 @@ const orgRecord = (
   attestedByRole: null,
   contested: false,
   ...patch,
+});
+
+describe("buildAthleteProfile: a job whose entries state no hours", () => {
+  it("has no hours figure, never 0 h", () => {
+    const [s] = build(blank({ workHistory: [engagement({ recorded: { hours: 0, confirmedHours: 0, entries: 3 } })] })).seasons;
+    expect(s).toMatchObject({ hours: null, hoursNotStated: true });
+  });
 });
 
 describe("buildAthleteProfile: a person with almost nothing", () => {
@@ -307,12 +314,26 @@ describe("stats: every number names who stands behind it", () => {
 });
 
 describe("seasons: one history, newest first, evidence apart", () => {
-  it("orders current first, then by end date, with undated last", () => {
+  it("keeps an ended engagement with an unknown end in the past", () => {
+    const p = build(blank({ workHistory: [engagement({ startedAt: "2020-01-01", endedAt: null, current: false })] }));
+    expect(p.seasons[0]?.period).toMatchObject({ from: "2020-01-01", to: null, current: false });
+  });
+
+  it("distinguishes an explicitly current undated role from a merely undated one", () => {
+    const p = build(blank({ workHistory: [
+      engagement({ id: "earlier", startedAt: null, endedAt: null, current: false }),
+      engagement({ id: "now", startedAt: null, endedAt: null, current: true }),
+    ] }));
+    expect(p.seasons.map((s) => seasonPeriodLabel(s.period, "en", "now"))).toEqual(["now", null]);
+    expect(p.seasons[0]?.period).toMatchObject({ from: null, to: null });
+  });
+
+  it("orders current first, then by end date, with unknown periods last", () => {
     const p = build(
       blank({
         workHistory: [
           engagement({ id: "old", startedAt: "2015-01-01", endedAt: "2016-12-31" }),
-          engagement({ id: "now", startedAt: "2024-07-01", endedAt: null }),
+          engagement({ id: "now", startedAt: "2024-07-01", endedAt: null, current: true }),
           engagement({ id: "undated", startedAt: null, endedAt: null }),
         ],
         organizationHistory: [orgRecord({ key: "mid", from: "2019-01-01", to: "2020-12-31" })],
@@ -769,6 +790,21 @@ describe.each(["lt", "en", "ru", "nl", "de", "pl", "sv"])("the view in %s", (loc
     expect(html).not.toContain("MISSING_MESSAGE");
     expect(html).not.toContain("cvExport.");
     expect(html).not.toMatch(/role="img"|<progress|<meter/);
+    // The person opens what they see: figures, seasons, skills, availability.
+    expect(html).toMatch(/href="\/cv\?tab=projects"/);
+    // Confirmed hours open the confirmed entries, not the whole journal.
+    expect(html).toMatch(/data-testid="athlete-stat-confirmed"[^>]*>(?:(?!<\/div>)[\s\S])*href="\/cv\?tab=reviews#cv-proof"/);
+    expect(html).toMatch(/href="\/cv\?tab=experience#cv-work-history"/);
+    expect(html).toMatch(/href="\/dashboard\/profile\?tab=skills#candidate-skills"/);
+    expect(html).toMatch(/href="\/dashboard\/profile\?tab=background#cv-languages"/);
+    expect(html).toMatch(/href="\/dashboard\/profile\?tab=details#cv-availability"/);
+  });
+
+  it("another reader gets the same words with no door into the person's editors", () => {
+    const html = render(blank({ tiers: { confirmed: ["roofing"], evidence: [], declared: [] } }), { readerIsThePerson: false });
+    expect(html).toContain("skill:roofing");
+    expect(html).not.toContain("tab=skills#candidate-skills");
+    expect(html).not.toContain("#cv-work-history");
   });
 
   it("an unknown figure shows a dash and words, never a zero", () => {

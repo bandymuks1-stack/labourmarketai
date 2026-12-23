@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { locales } from "@/lib/i18n/config";
+import { CATALOGS_AWAITING_OWNER_VERIFICATION } from "@/lib/i18n/unsupported-language";
 
 /**
  * COMPANY-NEED INTAKE KEEPS THE VISITOR'S LANGUAGE (20261110140000).
@@ -50,7 +51,15 @@ const localeSet = (sql: string): string[] =>
 
 describe("the intake RPC keeps every UI locale", () => {
   it("its closed locale set is exactly lib/i18n/config.ts `locales`", () => {
-    expect(localeSet(forward)).toEqual([...locales]);
+    // A catalog the owner holds back is not routed, so no intake can arrive in
+    // it yet. `uk` joined `locales` on 2026-12-01, after this migration:
+    // activating it needs the migration that adds it to this set (with its
+    // rollback). `da` is held back too (2026-12-23) but was in this set from
+    // the start, so holding a catalog back is not what removes it here.
+    const notYetInIntake = ["uk"];
+    for (const l of notYetInIntake) expect(l in CATALOGS_AWAITING_OWNER_VERIFICATION).toBe(true);
+    const routable = locales.filter((l) => !notYetInIntake.includes(l));
+    expect(localeSet(forward)).toEqual([...routable]);
   });
 
   it("every active advert language (de, nl, pl) is in it, and the fallback is still 'lt'", () => {

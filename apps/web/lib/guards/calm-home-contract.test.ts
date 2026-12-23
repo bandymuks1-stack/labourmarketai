@@ -222,8 +222,10 @@ describe("ŠIANDIEN leaves an empty line out instead of stating it", () => {
 
 describe("the home's Context Panel shows no map at depth 0", () => {
   it("the one map mount is gated on a selection and on being visible", () => {
+    // …and on the selection being a type the map can place at all (a
+    // selection it cannot show would leave other pins reading as its place).
     expect(PANEL).toMatch(
-      /const mapAsked = panel\.mode === "entity" && \(expanded \|\| wideScreen\);/,
+      /const mapAsked =\s*panel\.mode === "entity" && isMappedEntityType\(panel\.ref\.type\) && \(expanded \|\| wideScreen\);/,
     );
     const mounts = [...PANEL.matchAll(/<WorkspaceMap\b/g)];
     expect(mounts, "one map mount").toHaveLength(1);
@@ -278,8 +280,8 @@ describe("the opening composition is not scrolled past ŠIANDIEN", () => {
   });
 
   it("ŠIANDIEN hands the composer to the sticky bar, so holding the top never hides the composer", () => {
-    expect(CHAT).toMatch(/composer=\{\s*openingContext \? undefined : \(/);
-    expect(CHAT).toMatch(/\{opening && !openingContext \? null : \(/);
+    expect(CHAT).toMatch(/composer=\{\s*openingContext \|\| openingNavigation \? undefined : \(/);
+    expect(CHAT).toMatch(/\{opening && !openingContext && !openingNavigation \? null : \(/);
   });
 
   it("NEGATIVE CONTROL: the retired always-scroll effect would fail", () => {

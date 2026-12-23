@@ -2,6 +2,10 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { CheckCircle2, Circle } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
+import { cn } from "@/lib/utils";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
+import { WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
+import { StatusChip } from "@/components/app/status-chip";
 import { statedIsoText } from "@/lib/cv/period-dates";
 import { deriveProfileNextAction } from "@/lib/dashboard/next-action";
 import { skillEvidenceStatus } from "@/lib/profile/skill-evidence";
@@ -14,7 +18,7 @@ import {
   missingReadinessPillars,
   type ReadinessPillarKey,
 } from "@/lib/player-card/readiness";
-import { countCurrentEngagements } from "@/lib/player-card/work-history-model";
+import { countCurrentEngagements, isCurrentWork, shownWorkHistory } from "@/lib/player-card/work-history-model";
 import { contextHoursById } from "@/lib/player-card/context-hours";
 import type { ContextWorkTime } from "@/lib/journal/work-intelligence";
 import { buildWorkTypeLabelMap } from "@/lib/taxonomy/work-categories";
@@ -22,7 +26,7 @@ import {
   buildPlayerCardMinimum,
   type PlayerCardMinimumSource,
 } from "@/lib/identity/player-card-minimum";
-import { IdentityStage } from "@/components/app/player-card/identity-stage";
+import { IdentityStage, OWN_IDENTITY_HREFS } from "@/components/app/player-card/identity-stage";
 import { buildIdentityFacts } from "@/lib/player-card/identity-facts";
 import { playerInitials } from "@/lib/identity/player-identity";
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
@@ -123,7 +127,39 @@ const PILLAR_HREF: Readonly<Record<ReadinessPillarKey, string>> = {
   evidence: "/dashboard/journal",
 };
 
+/**
+ * THE HUB'S READS, startable by the page (phone LCP 2026-12-02). They need
+ * only the worker id, yet they used to start when the hub began to render —
+ * after every stage of the page — and were the last three waves of the
+ * profile (consent, the own-row preview chain, today's count). The page
+ * starts them as soon as it knows the worker and hands the promise in; the
+ * hub awaits it in the same place. Rendered without one, the hub starts them
+ * itself. Same reads, same inputs, called once per render.
+ */
+export function startProfileHubReads({
+  workerId,
+  hasWorker,
+}: {
+  readonly workerId: string | null;
+  readonly hasWorker: boolean;
+}) {
+  return Promise.all([
+    getWorkerPlayerCard(),
+    getProfileOpportunitySignal(),
+    workerId ? countTodayJournalEntries(workerId) : Promise.resolve(0),
+    // The profile-discoverability consent (capability matrix P0: 57 of 59
+    // workers were invisible to all supply matching, the switch reachable
+    // only behind "More"). Same stage — no new serial await. Workers only:
+    // it is the worker profile an employer could find.
+    hasWorker ? getMyDiscoverabilityState() : Promise.resolve(null),
+    // "This is how companies would see your profile" — the own-row preview the
+    // consent text points at. Same stage, workers only.
+    hasWorker ? buildOwnDiscoverabilityPreview() : Promise.resolve([]),
+  ]);
+}
+
 export async function ProfileHubOverview({
+  reads,
   cvProvided,
   selfDeclaredCount,
   hasWorker,
@@ -139,6 +175,8 @@ export async function ProfileHubOverview({
   professionalExperienceHours = null,
   unrecordedHours = null,
 }: {
+  /** The hub's reads, already started by the page (`startProfileHubReads`). */
+  reads?: ReturnType<typeof startProfileHubReads>;
   cvProvided: boolean;
   selfDeclaredCount: number;
   hasWorker: boolean;
@@ -185,7 +223,7 @@ export async function ProfileHubOverview({
    * even be started. `tReview` is the absorbed SkillsReviewBanner's own copy,
    * reused verbatim — the message and destination the worker already knows.
    */
-  const [t, tStep, tState, tLive, tAction, tReview, tSkill, tVisuals, tConsent, tProf, tIdentity, locale] =
+  const [t, tStep, tState, tLive, tAction, tReview, tSkill, tVisuals, tConsent, tProf, tIdentity, tAvatar, locale] =
     await Promise.all([
       getTranslations("profileHub"),
       getTranslations("setupJourney"),
@@ -203,6 +241,7 @@ export async function ProfileHubOverview({
       // The identity stage: every profession's name + the fact strip's words.
       getTranslations("professions"),
       getTranslations("playerCard.identity"),
+      getTranslations("profileAvatar"),
       getLocale(),
     ]);
 
@@ -233,19 +272,8 @@ export async function ProfileHubOverview({
    * start together — measured as a real TTFB regression before this batch was
    * introduced, which is exactly the trap this slice exists to avoid.
    */
-  const [playerCard, signalOrNull, todayCount, discoverability, visibilityPreview] = await Promise.all([
-    getWorkerPlayerCard(),
-    getProfileOpportunitySignal(),
-    workerId ? countTodayJournalEntries(workerId) : Promise.resolve(0),
-    // The profile-discoverability consent (capability matrix P0: 57 of 59
-    // workers were invisible to all supply matching, the switch reachable
-    // only behind "More"). Same stage — no new serial await. Workers only:
-    // it is the worker profile an employer could find.
-    hasWorker ? getMyDiscoverabilityState() : Promise.resolve(null),
-    // "This is how companies would see your profile" — the own-row preview the
-    // consent text points at. Same stage, workers only.
-    hasWorker ? buildOwnDiscoverabilityPreview() : Promise.resolve([]),
-  ]);
+  const [playerCard, signalOrNull, todayCount, discoverability, visibilityPreview] =
+    await (reads ?? startProfileHubReads({ workerId: workerId ?? null, hasWorker }));
   // SEP-7: a failed read is `unknown`, never `off`.
   const visibility = hasWorker ? employerVisibilityOf(discoverability) : null;
   const readiness = playerCard ? deriveWorkerReadiness(playerCard) : null;
@@ -306,15 +334,23 @@ export async function ProfileHubOverview({
   // Completeness is a NAMED list, never a percentage (§19). The canonical
   // helper decides what is missing; this only drops the pillars a plain-
   // language step already covers, so nothing is stated twice.
-  const missingStepless = readiness
+  const missingSteplessAll = readiness
     ? missingReadinessPillars(readiness).filter((k) =>
         STEPLESS_PILLARS.includes(k),
       )
     : [];
+  // "Rašyti įrašą" and "Pridėti darbo įrašą" both open the journal: one row
+  // for one action (coordinator decision 2026-11-22 13:05 UTC). Evidence shows
+  // alone only once the journal itself is no longer missing.
+  const missingStepless = missingSteplessAll.includes("journal")
+    ? missingSteplessAll.filter((k) => k !== "evidence")
+    : missingSteplessAll;
   const nothingMissing =
     steps.length > 0 &&
     missingSteps.length === 0 &&
-    missingStepless.length === 0;
+    missingStepless.length === 0 &&
+    // Never "nothing missing" while a pillar could not be read (SEP-7).
+    !(readiness?.pillars.some((p) => p.unknown) ?? false);
 
   // ── freshness + today's activity (absorbed from ProfileStateStrip) ──────
   const dayKey = (d: Date): string => utcDayKey(d) ?? "";
@@ -322,7 +358,17 @@ export async function ProfileHubOverview({
   const latest = playerCard?.latestEvidenceAt
     ? new Date(playerCard.latestEvidenceAt)
     : null;
-  let freshness = tState("freshness.none");
+  // An unread date is "could not be read", never "no evidence yet" (SEP-7).
+  const latestUnread = (playerCard?.unavailable ?? []).includes("latestEvidence");
+  // "No entries yet" is a sentence about the person's own journal. When
+  // organizations recorded work about them (the history the facts above
+  // state, decision 0025) it is left out: never a denial of that history.
+  const historyWithoutJournal = !latestUnread && !latest && (organizationHistoryHours ?? 0) > 0;
+  let freshness: string | null = latestUnread
+    ? tState("freshness.unread")
+    : historyWithoutJournal
+      ? null
+      : tState("freshness.none");
   if (latest && !Number.isNaN(latest.getTime())) {
     const k = dayKey(latest);
     freshness =
@@ -350,6 +396,9 @@ export async function ProfileHubOverview({
 
   const rowCls =
     "flex min-h-11 items-start gap-3 rounded-md border border-border-subtle p-3 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+
+  const factLinkCls =
+    "inline-flex min-h-11 items-center rounded-control underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
   /** A step / pillar row. Internal anchors stay <a>; routes use <Link>. */
   const row = (
@@ -435,8 +484,9 @@ export async function ProfileHubOverview({
         name={personName}
         avatarUrl={avatarUrl}
         initials={playerInitials(personName)}
+        editPortraitLabel={avatarUrl ? tAvatar("change") : tAvatar("upload")}
         heading={
-          <h2 className="truncate font-display text-2xl font-bold leading-tight tracking-tightest text-text-primary max-sm:whitespace-normal max-sm:break-words sm:text-4xl">
+          <h2 className="break-words font-display text-2xl font-bold leading-tight tracking-tightest text-text-primary [overflow-wrap:anywhere] sm:text-4xl">
             {personName}
           </h2>
         }
@@ -456,13 +506,15 @@ export async function ProfileHubOverview({
         currentWork={[
           ...new Set(
             (playerCard?.workHistory ?? [])
-              .filter((h) => h.current)
+              .filter(isCurrentWork)
               .map((h) => (h.organizationName ?? "").trim())
               .filter((n) => n.length > 0),
           ),
         ]}
         currentWorkLabel={tIdentity("currentWork")}
+        ownHrefs={OWN_IDENTITY_HREFS}
         facts={buildIdentityFacts({
+          own: true,
           allTime: workAllTime?.totals,
           truncated: workAllTime?.truncated ?? false,
           organizationHistoryHours,
@@ -520,12 +572,14 @@ export async function ProfileHubOverview({
                   done: readiness.met,
                   total: readiness.total,
                 })}
-                {" · "}
-                <span data-testid="profile-hub-freshness">{freshness}</span>
+                {freshness !== null ? (
+                  <>
+                    {" · "}
+                    <span data-testid="profile-hub-freshness">{freshness}</span>
+                  </>
+                ) : null}
               </p>
-            ) : (
-              <p className="text-sm text-text-secondary">{t("explainer")}</p>
-            )}
+            ) : null}
         </div>
       </IdentityStage>
 
@@ -545,6 +599,7 @@ export async function ProfileHubOverview({
           data-visibility={visibility}
         >
           <DiscoverabilityConsent
+            compact
             locale={locale}
             source="profile"
             state={discoverability}
@@ -558,48 +613,48 @@ export async function ProfileHubOverview({
       {/* ── WHAT IS MISSING ──────────────────────────────────────────────── */}
       {steps.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
-            {tLive("missingTitle")}
-          </h3>
-          {nothingMissing ? (
-            <p
-              className="text-sm text-text-secondary"
-              data-testid="profile-hub-missing-none"
-            >
-              {tLive("missingNone")}
-            </p>
-          ) : (
-            <ul
-              className="flex flex-col gap-2"
-              data-testid="profile-hub-missing"
-              // Honest, machine-checkable view of the identity-card essentials
-              // still missing — sourced from the ONE contract, never a
-              // percentage and never a rating.
-              data-card-missing={card ? card.missing.join(",") : undefined}
-            >
-              {missingSteps.map((s, i) =>
-                row(
-                  s.key,
-                  `setup-step-${s.key}`,
-                  s.href,
-                  `${i + 1}. ${tStep(`steps.${s.key}.title`)}`,
-                  tStep(`steps.${s.key}.hint`),
-                  false,
-                ),
-              )}
-              {/* Readiness signals with no setup step of their own — the
-                  absorbed LiveProfileSection's missing-list, same copy. */}
-              {missingStepless.map((k) =>
-                row(
-                  k,
-                  `profile-hub-missing-${k}`,
-                  PILLAR_HREF[k],
-                  tAction(k),
-                  null,
-                  false,
-                ),
-              )}
-            </ul>
+          {nothingMissing ? null : (
+            <>
+              <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
+                {tLive("missingTitle")}
+              </h3>
+              <ul
+                className="flex flex-col gap-2"
+                data-testid="profile-hub-missing"
+                // Honest, machine-checkable view of the identity-card essentials
+                // still missing — sourced from the ONE contract, never a
+                // percentage and never a rating.
+                data-card-missing={card ? card.missing.join(",") : undefined}
+              >
+                {missingSteps.map((s, i) =>
+                  row(
+                    s.key,
+                    `setup-step-${s.key}`,
+                    s.href,
+                    `${i + 1}. ${tStep(`steps.${s.key}.title`)}`,
+                    // Only the profession step keeps its line: it says several
+                    // are allowed (owner §5); every other title is the question.
+                    s.key === "goal" ? tStep("steps.goal.hint") : null,
+                    false,
+                  ),
+                )}
+                {/* Readiness signals with no setup step of their own — the
+                    absorbed LiveProfileSection's missing-list, same copy. */}
+                {/* One list, one count: these rows continue the steps'
+                    numbers (the profile read "1. … 5." and then an unnumbered
+                    "Rašyti įrašą", design audit 2026-11-22). */}
+                {missingStepless.map((k, j) =>
+                  row(
+                    k,
+                    `profile-hub-missing-${k}`,
+                    PILLAR_HREF[k],
+                    `${missingSteps.length + j + 1}. ${tAction(k)}`,
+                    null,
+                    false,
+                  ),
+                )}
+              </ul>
+            </>
           )}
           {/* The absorbed SkillsReviewBanner: declared skills not yet backed by
               work evidence. Same real count, same destination, no second card
@@ -629,13 +684,11 @@ export async function ProfileHubOverview({
         </div>
       )}
 
-      {/* The single honest verification disclaimer for the unified profile. */}
-      <p
-        className="text-meta leading-relaxed text-text-muted"
-        data-testid="profile-hub-not-verified"
-      >
+      {/* The single honest evidence state for the unified profile: a chip,
+          never a sentence (owner rule 2026-12-20). */}
+      <StatusChip variant="neutral" testid="profile-hub-not-verified">
         {t("notVerified")}
-      </p>
+      </StatusChip>
 
       {/* ── WHAT TO DO NEXT ──────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-3">
@@ -683,8 +736,15 @@ export async function ProfileHubOverview({
             {t("journalLink")} →
           </Link>
         )}
-        {/* The EXISTING CV import path, shown only when no CV text is saved. */}
-        {!aboutOk && (
+        {/* The EXISTING CV import path, shown only when no CV text is saved
+            and the primary action is the journal. When the primary action is
+            "add what is missing ↓" it already opens this same editor
+            (#profile-edit), so a second link there was a duplicate. At most two
+            quiet links follow the primary action (owner orders 2026-11-21/22,
+            decision 0032; coordinator decision 2026-11-22 13:05 UTC). The
+            opportunities link went too: the page header carries "Man tinkamos
+            galimybės" (`profile-opportunities-link`). */}
+        {!aboutOk && journalIsPrimary && (
           <a
             href="#profile-edit"
             className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
@@ -692,15 +752,6 @@ export async function ProfileHubOverview({
           >
             {t("cvImportLink")} ↓
           </a>
-        )}
-        {hasWorker && (
-          <Link
-            href="/dashboard/opportunities"
-            className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
-            data-testid="profile-hub-opportunities-link"
-          >
-            {t("opportunitiesLink")} →
-          </Link>
         )}
       </div>
 
@@ -724,13 +775,20 @@ export async function ProfileHubOverview({
             <WorkContextSection card={playerCard} name={personName} avatarUrl={avatarUrl} />
 
             {/* today's activity — absorbed from ProfileStateStrip */}
-            <p
-              className="text-sm text-text-secondary"
-              data-testid="profile-hub-activity"
-            >
-              {todayCount > 0
-                ? tState("activity.count", { n: todayCount })
-                : tState("activity.none")}
+            <p className="text-sm text-text-secondary">
+              <Link
+                href={
+                  (todayCount > 0
+                    ? journalRecordReviewHref("filed", { startIso: dayKey(now), endIso: dayKey(now) })
+                    : "/dashboard/journal#journal-composer") as "/dashboard"
+                }
+                className={factLinkCls}
+                data-testid="profile-hub-activity"
+              >
+                {todayCount > 0
+                  ? tState("activity.count", { n: todayCount })
+                  : tState("activity.none")}
+              </Link>
             </p>
 
             {/* where the work happened — absorbed from LiveProfileSection */}
@@ -765,9 +823,13 @@ export async function ProfileHubOverview({
                       dashed country-level chip, never a city. */}
                   <div className="mt-1.5" data-testid="live-profile-history">
                     <WorkSpine>
-                      {playerCard.workHistory.map((e) => (
+                      {shownWorkHistory(playerCard.workHistory).map((e) => (
                         <WorkSpineNode key={e.id}>
-                          <span className="flex flex-col gap-0.5 text-basis text-text-primary">
+                          <Link
+                            href={WORK_EXPERIENCE_HREF as "/dashboard"}
+                            className="flex min-h-11 flex-col justify-center gap-0.5 rounded-control text-basis text-text-primary transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                            data-testid="live-profile-history-row"
+                          >
                             <span>
                               {/* An unknown employer or date renders as an
                                   honest gap, not a guess — the model already
@@ -818,7 +880,7 @@ export async function ProfileHubOverview({
                                 <PlacePrecision kind="country" label={e.countryCode} />
                               ) : null}
                             </span>
-                          </span>
+                          </Link>
                         </WorkSpineNode>
                       ))}
                     </WorkSpine>
@@ -839,17 +901,18 @@ export async function ProfileHubOverview({
               <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
                 {tLive("evidenceTitle")}
               </h3>
-              <p
-                className="mt-1.5 text-basis text-text-secondary"
+              <Link
+                href="/dashboard/profile?tab=skills#capabilities"
+                className={cn(factLinkCls, "mt-1.5 text-basis text-text-secondary")}
                 data-testid="live-profile-evidence"
               >
                 {tLive("evidenceLine", {
                   declared: playerCard.skillsDeclared,
                   journal: playerCard.journalSupportedSkills,
                   confirmed: playerCard.verifiedSkills.length,
-                  entries: playerCard.evidenceEntries,
+                  entries: playerCard.unavailable.includes("evidenceEntries") ? "—" : playerCard.evidenceEntries,
                 })}
-              </p>
+              </Link>
               {/* Journal → skill evidence-support layer (v1), kept verbatim
                   from the pre-W7-S1 hub. It is NOT the same fact as the line
                   above: that one counts skill POPULATIONS on the card, this
@@ -858,15 +921,12 @@ export async function ProfileHubOverview({
                   "not yet supported" — never a verification claim. */}
               {skillEvidence && skillEvidence.declared > 0 && (
                 <div className="mt-2" data-testid="profile-hub-skill-evidence">
-                  <p className="text-xs leading-relaxed text-text-secondary">
-                    {t("evidence.intro")}
-                  </p>
-                  <p className="text-xs font-medium text-text-primary">
+                  <Link href="/dashboard/profile?tab=skills#capabilities" className={cn(factLinkCls, "text-xs font-medium text-text-primary")}>
                     {t("evidence.supported", {
                       supported: skillEvidence.supported,
                       declared: skillEvidence.declared,
                     })}
-                  </p>
+                  </Link>
                   {/* systemic-ux-skills-v1: ONE deterministic status line that
                       always agrees with the count above. */}
                   {(() => {
@@ -903,16 +963,20 @@ export async function ProfileHubOverview({
                   </p>
                 ) : (
                   <div data-testid="live-profile-opportunity">
-                    <p className="mt-1.5 text-basis text-text-primary">
+                    <Link href="/dashboard/opportunities?view=all" className={cn(factLinkCls, "mt-1.5 text-basis text-text-primary")} data-testid="live-profile-opportunity-count">
                       {tLive("opportunityCount", {
                         count: signal.matchingCount,
                       })}
-                    </p>
+                    </Link>
                     {signal.closest && (
                       <>
                         {/* The §19 form: a basis tied to ONE concrete need,
                             with its counts. Never a standalone percentage. */}
-                        <p className="mt-1 text-basis text-text-secondary">
+                        <Link
+                          href={`/dashboard/opportunities?view=all#opp-${signal.closest.requestId}` as "/dashboard"}
+                          className={cn(factLinkCls, "mt-1 text-basis text-text-secondary")}
+                          data-testid="live-profile-closest"
+                        >
                           {tLive("closestBasis", {
                             what:
                               signal.closest.companyName ??
@@ -924,7 +988,7 @@ export async function ProfileHubOverview({
                             required: signal.closest.requiredSkills,
                             confirmed: signal.closest.confirmedSkills,
                           })}
-                        </p>
+                        </Link>
                         {signal.closest.matchedSkillSlugs.length > 0 && (
                           <ul
                             className="mt-1.5 flex flex-wrap gap-1.5"

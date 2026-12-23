@@ -1,5 +1,4 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getTranslations } from "next-intl/server";
 
@@ -19,11 +18,12 @@ import {
 import { buildInvitationBody, buildInvitationSubject } from "@/lib/invitations/email-content";
 import { KNOWN_HISTORICAL_OUTCOMES, withKnownHistorical } from "@/lib/invitations/known-historical-outcomes";
 import { buildInviteLink } from "@/lib/invitations/model";
+import { tokenForRetry } from "@/lib/invitations/referral-invite-token";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * The server wiring of `delivery-retry.ts` (owner P0 2026-11-13): the service-role reads and
- * writes — invitation_delivery_retry_candidates_v1, reissue_external_referral_v1,
+ * writes — invitation_delivery_retry_candidates_v2 (v1 fallback), reissue_external_referral_v1,
  * mark_external_referral_delivery_v1, record_invitation_delivery_attempt_v1,
  * dead_letter_invitation_delivery_v1, invitation_delivery_health_v1,
  * invitation_known_historical_unknown_v1 — and the ledgered provider
@@ -90,7 +90,12 @@ export async function runInvitationDeliveryRetry(input: {
   const admin = createAdminClient();
   let candidates: RetryCandidate[] = [];
   if (!input.healthOnly) {
-    const { data, error } = await asAny(admin).rpc("invitation_delivery_retry_candidates_v1");
+    // v2 (migration 20261130210000) adds the source, lead id and token hash the
+    // retry needs to re-send the SAME link (P4); v1 while v2 is not applied.
+    let { data, error } = await asAny(admin).rpc("invitation_delivery_retry_candidates_v2");
+    if (error && (error.code === "42883" || error.code === "PGRST202")) {
+      ({ data, error } = await asAny(admin).rpc("invitation_delivery_retry_candidates_v1"));
+    }
     if (error) {
       return error.code === "42883" || error.code === "PGRST202"
         ? { kind: "needs_migration" }
@@ -103,6 +108,9 @@ export async function runInvitationDeliveryRetry(input: {
         invitedEmail: r.invited_email as string,
         locale: (r.locale as string | null) ?? null,
         attempts: Number(r.delivery_attempts ?? 1) || 1,
+        sourceSlug: typeof r.external_source_slug === "string" ? r.external_source_slug : null,
+        reference: typeof r.external_reference === "string" ? r.external_reference : null,
+        tokenHash: typeof r.token_hash === "string" ? r.token_hash : null,
       }));
   }
   const report: RetryReport = input.healthOnly
@@ -118,9 +126,9 @@ export async function runInvitationDeliveryRetry(input: {
       }
     : await retryDueDeliveries(candidates, {
         emailConfigured: isTransactionalEmailConfigured,
-        mintToken: () => {
-          const token = randomBytes(32).toString("base64url");
-          return { token, hash: createHash("sha256").update(token).digest("hex") };
+        mintToken: (row) => {
+          const { token, hash } = tokenForRetry(row);
+          return { token, hash };
         },
         reissue: async (id, hash) => {
           const r = await asAny(admin).rpc("reissue_external_referral_v1", {

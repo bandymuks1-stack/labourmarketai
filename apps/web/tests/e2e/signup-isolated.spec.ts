@@ -2,6 +2,8 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { FIRST_VISIT_CAMPAIGN, refuseOnFirstVisit, storedAnalytics } from "./first-visit-consent";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
+import { onboardInvited } from "./isolated-web-a-helpers";
+import { expectOrgBoundPage, openEducationView } from "./education-view-link";
 
 /**
  * SELF-SERVE SIGN-UP, end to end, on a THROWAWAY LOCAL Supabase stack
@@ -377,12 +379,106 @@ test("S-6. a forgotten password: the reset mail arrives, the new password works,
   await page.locator('input[type="email"][name="email"]').fill(address);
   await page.locator('form button[type="submit"]').first().click();
   const link = await lastMailLink(address);
-  await page.goto(link);
-  await page.waitForURL(/reset-password/, { timeout: 60_000 });
-  await page.locator('input[name="password"]').fill(NEW_PASSWORD);
-  await page.locator('input[name="confirm_password"]').fill(NEW_PASSWORD);
-  await page.locator('form button[type="submit"]').first().click();
-  await page.waitForURL(/\/en\/(auth\/login|dashboard)/, { timeout: 60_000 });
+  await openRecoveryLink(page, link, /reset-password/);
+  await changePasswordAndVerify(page, address);
+});
+
+test("S-6b. a recovery template link waits for confirmation before the password can change", async ({ page }) => {
+  // S-3b created this local account. The company still uses S-6's password in S-8.
+  const address = email("student");
+  // Use the local Auth API directly, like userId(). This fixture needs no
+  // Realtime client or WebSocket. S-6 covers the separate mail delivery path.
+  const hashedToken = await localRecoveryToken(address);
+  const callback = new URL("/en/auth/callback", BASE);
+  callback.searchParams.set("token_hash", hashedToken);
+  callback.searchParams.set("type", "recovery");
+  await openRecoveryLink(page, callback.href, `${BASE}/en/auth/forgot-password`);
+
+  const confirm = page.locator("form[data-recovery-confirm]")
+    .getByRole("button", { name: "Continue", exact: true });
+  await expect(confirm).toBeVisible();
+  await expect(page.locator('input[name="confirm_password"]')).toHaveCount(0);
+
+  // A failed POST can redirect back to a URL containing the unspent token.
+  let status: number | undefined;
+  try {
+    const [posted] = await Promise.all([
+      page.waitForResponse((response) =>
+        response.url() === `${BASE}/en/auth/callback` && response.request().method() === "POST",
+      ),
+      confirm.click(),
+    ]);
+    await page.waitForURL(`${BASE}/en/auth/reset-password`, { timeout: 60_000 });
+    status = posted.status();
+  } catch {
+    status = undefined;
+  }
+  if (status === undefined) throw new Error("Recovery confirmation did not open the password form");
+  expect(status).toBe(303);
+  await changePasswordAndVerify(page, address);
+});
+
+test("S-6c. a recovery link rewritten to type=magiclink still waits for confirmation", async ({ page }) => {
+  // Codex P2 (PR #4007): GoTrue verifies a recovery token under `magiclink`
+  // too. The relabelled link must show the same form, spend nothing and set
+  // no session until Continue. Continue is not pressed: the token stays unspent.
+  const address = email("student");
+  const hashedToken = await localRecoveryToken(address);
+  const callback = new URL("/en/auth/callback", BASE);
+  callback.searchParams.set("token_hash", hashedToken);
+  callback.searchParams.set("type", "magiclink");
+  await openRecoveryLink(page, callback.href, `${BASE}/en/auth/forgot-password`);
+
+  await expect(page.locator("form[data-recovery-confirm]")
+    .getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+  await expect(page.locator('form[data-recovery-confirm] input[name="type"]')).toHaveValue("magiclink");
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  const cookies = await page.context().cookies();
+  expect(cookies.filter((c) => c.name.includes("auth-token"))).toHaveLength(0);
+});
+
+async function localRecoveryToken(address: string): Promise<string> {
+  try {
+    const response = await fetch(`${SB_URL}/auth/v1/admin/generate_link`, {
+      method: "POST",
+      redirect: "error",
+      headers: { apikey: SB_SERVICE, Authorization: `Bearer ${SB_SERVICE}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "recovery", email: address }),
+    });
+    if (response.ok) {
+      const data = (await response.json()) as { hashed_token?: unknown };
+      if (typeof data?.hashed_token === "string" && data.hashed_token.trim()) return data.hashed_token;
+    }
+  } catch {
+    // Never include response content, request credentials or a token in the report.
+  }
+  throw new Error("Local recovery link was not issued");
+}
+
+// Playwright errors may include the full recovery URL. Like the mail-reset
+// walk, surface only a fixed message, with no original error or call log.
+async function openRecoveryLink(page: Page, link: string, destination: string | RegExp): Promise<void> {
+  let opened = true;
+  try {
+    await page.goto(link, { timeout: 30_000 });
+    await page.waitForURL(destination, { timeout: 60_000 });
+  } catch {
+    opened = false;
+  }
+  if (!opened) throw new Error("Recovery link did not reach its expected page");
+}
+
+async function changePasswordAndVerify(page: Page, address: string): Promise<void> {
+  let saved = true;
+  try {
+    await page.locator('input[name="password"]').fill(NEW_PASSWORD);
+    await page.locator('input[name="confirm_password"]').fill(NEW_PASSWORD);
+    await page.locator('form button[type="submit"]').first().click();
+    await page.waitForURL(/\/en\/(auth\/login|dashboard)/, { timeout: 60_000 });
+  } catch {
+    saved = false;
+  }
+  if (!saved) throw new Error("The local recovery form did not save the new password");
   await page.goto(`${BASE}/en/auth/logout`);
   // The old password is refused…
   await page.goto(`${BASE}/en/auth/login`);
@@ -396,7 +492,7 @@ test("S-6. a forgotten password: the reset mail arrives, the new password works,
   await expect(page).toHaveURL(/\/en\/auth\/login/);
   // …the new one works.
   await signIn(page, address, NEW_PASSWORD);
-});
+}
 
 // ── Worker: Work Journal → Living CV ────────────────────────────────────────
 
@@ -482,7 +578,7 @@ test("S-9. an invited person opens the link, registers through it, and the invit
   if (await confirm.count()) await confirm.fill(PASSWORD);
   await page.locator('form button[type="submit"]').click();
   await page.waitForURL(/\/en\/(onboarding|invite|dashboard)/, { timeout: 60_000 });
-  if (/\/onboarding/.test(page.url())) await onboard(page, "work", "Synthetic Invited Worker");
+  if (/\/onboarding/.test(page.url())) await onboardInvited(page, "Synthetic Invited Worker");
   await page.waitForURL(/\/en\/(dashboard|invite)/, { timeout: 60_000 });
   if (/\/invite\//.test(page.url())) {
     const accept = page.getByTestId("invite-accept");
@@ -547,12 +643,9 @@ test("M-1. seed: a synthetic worker for the isolated mobile CV forms journey", a
   // The booking journey: the company finds this worker only with their own
   // consent (employer visibility), and offers a start only to someone available.
   await grantEmployerVisibility(page);
-  await page.goto(`${BASE}/en/dashboard/profile#work-card-editor-section`);
-  const toggle = page.getByRole("main").getByTestId("work-card-editor-toggle");
-  await expect(toggle, "the work card editor is on the worker's profile").toBeVisible({ timeout: 60_000 });
+  await page.goto(`${BASE}/en/dashboard/profile?tab=details#work-card-editor-section`);
   const editor = page.getByRole("main").getByTestId("work-card-editor");
-  await toggle.click();
-  await expect(editor).toBeVisible({ timeout: 30_000 });
+  await expect(editor, "a link to the work card opens its fields").toBeVisible({ timeout: 60_000 });
   await editor.locator('select[name="availability_status"]').selectOption("available");
   await editor.getByTestId("work-card-save").click();
   await expect(page.getByTestId("work-card-saved"), "availability is saved").toBeVisible({ timeout: 30_000 });
@@ -667,9 +760,6 @@ test("M-3. seed: an employee with one journal entry waiting for the company's re
   if (!(await reviewOn())) {
     await co.goto(`${BASE}/en/dashboard/company/people#org-members`);
     const main = co.getByRole("main");
-    const fold = main.getByTestId("people-more").first();
-    await expect(fold).toBeAttached({ timeout: 30_000 });
-    if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
     const toggle = main.getByTestId(`toggle-review-${engagementId}`);
     await expect(toggle, "journal review is offered for the employee").toBeVisible({ timeout: 30_000 });
     await toggle.click();
@@ -993,7 +1083,9 @@ test("P-3. onboarding on a phone: the bar covers neither the end of the form, a 
       const form = el.closest("form");
       if (!form) return null;
       // The last thing in the form that is not the bar itself.
-      const rest = [...form.querySelectorAll<HTMLElement>("input, select, textarea, button, [role=combobox], label, p")].filter((n) => !el.contains(n) && n.getClientRects().length > 0);
+      // Shown ones only: text folded inside a closed <details> still reports a
+      // box in Chromium (content-visibility), though nobody can see it.
+      const rest = [...form.querySelectorAll<HTMLElement>("input, select, textarea, button, [role=combobox], label, p")].filter((n) => !el.contains(n) && n.checkVisibility());
       const last = rest.reduce<number>((max, n) => Math.max(max, n.getBoundingClientRect().bottom), 0);
       return Math.round(last);
     });
@@ -1118,7 +1210,7 @@ test("ST-1. a student signs up, keeps one worker record with no company, and the
   // beside <main> and the row resolved twice (lib/auth/context.tsx).
   const profileErrors: string[] = [];
   page.on("pageerror", (e) => profileErrors.push(String(e.message).slice(0, 300)));
-  await page.goto(`${BASE}/en/dashboard/profile#cv-education`);
+  await page.goto(`${BASE}/en/dashboard/profile?tab=background#cv-education`);
   await page.reload();
   await expect(page.locator("#cv-education").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("worker-education-row").filter({ hasText: school })).toBeVisible({ timeout: 30_000 });
@@ -1130,7 +1222,8 @@ test("ST-1. a student signs up, keeps one worker record with no company, and the
   await expect(page.getByTestId("worker-education-self-stated")).toBeVisible();
 
   // CV with zero work history: the education block is there, labelled the same way.
-  await page.goto(`${BASE}/en/cv`);
+  // Education sits in the CV's Documents block (decision 0034).
+  await page.goto(`${BASE}/en/cv?tab=documents`);
   await expect(page.getByTestId("cv-education-row").filter({ hasText: school })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("cv-education-self-stated")).toBeVisible();
 
@@ -1247,6 +1340,9 @@ async function inviteLearnerLink(page: Page, name: string): Promise<string> {
   await expect(page.getByTestId("company-education")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("institution-learners-invite").click();
   await page.waitForURL(/\/dashboard\/network/, { timeout: 30_000 });
+  // Button = action (owner directive 2026-11-21): the page opens AS the invite,
+  // titled after the button, not as the relationships overview.
+  await expect(page.getByTestId("invite-page-title")).toHaveText("Invite students", { timeout: 30_000 });
   // UX_GAPS I-4: the door preset type, organisation and relationship — one read-only line, link mode by default.
   const preset = page.getByTestId("invite-preset");
   await expect(preset).toHaveAttribute("data-relationship", "student", { timeout: 30_000 });
@@ -1290,14 +1386,29 @@ test("E-1. an institution trains people and invites a learner by link; a student
   const more = inst.getByTestId("header-nav-more");
   const phoneNav = !(await more.isVisible().catch(() => false));
   await (phoneNav ? inst.getByTestId("header-nav-sheet-trigger") : more).click();
-  await expect(
-    inst.getByTestId(phoneNav ? "header-nav-sheet-area:education" : "header-nav-more-area:education"),
-  ).toHaveAttribute("href", "/en/dashboard/company/education", { timeout: 30_000 });
+  let education = inst.getByTestId("header-area-area:education");
+  if (phoneNav) {
+    const hub = inst.getByTestId("organization-areas-link");
+    const company = inst.locator('a[data-menu-group="company"]');
+    await expect(hub.or(company)).toBeInViewport({ ratio: 1 });
+    if (await hub.isVisible()) {
+      await hub.click();
+      education = inst.getByTestId("organization-door-directory").locator('a[data-card-id="education"]');
+    } else {
+      await company.click();
+    }
+    await expect(education).toBeInViewport({ ratio: 1 });
+  }
+  await expect(education).toHaveAttribute("href", "/en/dashboard/company/education", { timeout: 30_000 });
+  if (phoneNav) {
+    await education.click();
+    await expect(inst.getByTestId("company-education")).toBeVisible({ timeout: 30_000 });
+  }
   // UX_GAPS I-2: the institution's home leads with the learner invite, not "Describe a need".
   await inst.goto(`${BASE}/en/dashboard`);
   await expect(inst.getByTestId("company-model-primary")).toHaveAttribute(
     "href",
-    /\/en\/dashboard\/network\?type=join_organization&org=[0-9a-f-]+&relationship=student$/,
+    /\/en\/dashboard\/network\?invite=1&type=join_organization&relationship=student&org=[0-9a-f-]+$/,
     { timeout: 30_000 },
   );
   const link = await inviteLearnerLink(inst, EDU.learnerName);
@@ -1324,6 +1435,7 @@ test("E-1. an institution trains people and invites a learner by link; a student
   const again = await c.newPage();
   await signIn(again, EDU.institution, PASSWORD);
   await again.goto(`${BASE}/en/dashboard/company/education`);
+  await openEducationView(again, "learners");
   await expect(again.getByTestId("institution-learners-counts")).toContainText("1 connected", { timeout: 30_000 });
   await c.close();
 });
@@ -1334,7 +1446,7 @@ test("E-3. the student becomes a worker: studies end, work is recorded, and noth
   // details; the page's own hash opener unfolds it for #cv-education (as ST-1
   // and prod P-9 reach it). A real load, never a click on the fold: a click can
   // race the opener and close it again, leaving the row counted but hidden.
-  await page.goto(`${BASE}/en/dashboard/profile#cv-education`);
+  await page.goto(`${BASE}/en/dashboard/profile?tab=background#cv-education`);
   await page.reload();
   const main = page.getByRole("main");
   await expect(main.locator("#cv-education").first()).toBeVisible({ timeout: 30_000 });
@@ -1379,7 +1491,8 @@ test("E-3. the student becomes a worker: studies end, work is recorded, and noth
   if (links) expect(links.map((l) => l.relationship_slug), "the student period is kept").toContain("student");
 
   // One history on the Living CV: the study, the student period at the institution, and the work.
-  await page.goto(`${BASE}/en/cv`);
+  // The history sits in the CV's Experience block (decision 0034).
+  await page.goto(`${BASE}/en/cv?tab=experience`);
   await expect(page.getByTestId("cv-education-row").filter({ hasText: EDU.studiesAt }), "the study on the CV").toHaveCount(1, { timeout: 30_000 });
   const periods = page
     .locator('[data-testid="cv-practice-history"], [data-testid="cv-organizations-roles"], [data-testid="cv-work-history"]')
@@ -1484,22 +1597,13 @@ test("E-4. the institution ends the student link: it loses access, the learner k
   const inst = await a.newPage();
   await signIn(inst, EDU.institution, PASSWORD);
   await inst.goto(`${BASE}/en/dashboard/company/people`);
-  await inst.waitForLoadState("networkidle").catch(() => undefined);
+  await inst.getByRole("main").getByTestId("company-people-back").click();
+  await inst.getByRole("main").getByTestId("company-people-employment-card").click();
+  await expectOrgBoundPage(inst, /^\/en\/dashboard\/company\/people$/, "employment", orgId, "the institution's employment view");
   const member = inst.getByRole("main").getByTestId("lifecycle-member").filter({ hasText: "Student" });
   await expect(member, "the institution's learner is in its people lifecycle").toHaveCount(1, { timeout: 30_000 });
-  // Each member's controls sit in that member's own fold, and the list itself
-  // may sit in folded sections. Open exactly the folds that hold this learner's
-  // controls (its ancestors and its own), by setting `open`: a click on a
-  // summary toggles, so it can close a fold the page has already opened.
-  await member.evaluate((li) => {
-    for (let el: Element | null = li; el; el = el.parentElement) {
-      if (el instanceof HTMLDetailsElement) el.open = true;
-    }
-    li.querySelectorAll("details").forEach((d) => {
-      (d as HTMLDetailsElement).open = true;
-    });
-  });
   const end = member.getByRole("button", { name: "End employment" });
+  if (!(await end.isVisible())) await member.locator("details:not([open]) > summary").click();
   await expect(end, "the institution is offered an end control for its learner").toBeVisible({ timeout: 30_000 });
   await end.click();
 
@@ -1508,7 +1612,7 @@ test("E-4. the institution ends the student link: it loses access, the learner k
   await expect
     .poll(
       async () => {
-        await inst.goto(`${BASE}/en/dashboard/company/education`);
+        await inst.goto(`${BASE}/en/dashboard/company/education?view=learners`);
         return (await inst.getByTestId("institution-learners-counts").innerText().catch(() => "")).trim();
       },
       { message: "no connected learner remains", timeout: 60_000, intervals: [1_000, 2_000, 5_000] },

@@ -1,4 +1,5 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import { Download, Printer } from "lucide-react";
 import { countryDisplayName } from "@/lib/location/country-model";
 import type { CredentialValidityState } from "@/lib/documents/credential-validity";
 
@@ -19,16 +20,20 @@ import { unmatchableRequirementRows } from "@/lib/country-readiness/requirement-
 import {
   getOrgDocumentCentre,
   getWorkerDocumentCentre,
+  readOwnDocumentFields,
   type WorkProofSummary,
 } from "@/lib/documents/document-centre";
 import {
+  DOC_CENTRE_EDITOR_ID,
   DOC_CENTRE_INVENTORY_ANCHOR,
   DOCUMENT_STATUS_FILTERS,
   canRequestVerification,
+  documentEditorHref,
   filterCentreDocuments,
   inventoryHref,
   parseInventoryFilters,
   type DocumentVerificationState,
+  type CentreDocumentRow,
 } from "@/lib/documents/document-centre-model";
 import { WorkerDocumentVerifyRequestButton } from "@/components/app/worker-document-verify-request-button";
 import { WorkerDocumentFileSlot } from "@/components/app/worker-document-file-slot";
@@ -37,13 +42,23 @@ import { DocumentAckInbox } from "@/components/app/document-ack-inbox";
 import { OrgDocumentsRegister } from "@/components/app/org-documents-register";
 import { TrainingRegister } from "@/components/app/training-register";
 import { OwnRecognitionsBlock } from "@/components/app/own-recognitions-block";
-import { getWorkerDocumentFiles } from "@/lib/documents/document-files";
+import { getWorkerDocumentFiles, type WorkerDocumentFilesResult } from "@/lib/documents/document-files";
+import {
+  parseDocumentNoticeOrganization,
+  parseDocumentNoticeTarget,
+} from "@/lib/documents/document-notice-target";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { activeRoleOpensOrgRegister } from "@/lib/company/role-capabilities";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
+import { recordRecoveryNotice } from "@/components/app/access-refusal-notice";
+import { PageBack } from "@/components/app/premium/page-back";
 import { parseOrgRegisterFilters } from "@/lib/documents/document-file-model";
 import { getDocsConsent } from "@/lib/documents/consent-actions";
 import { DocsConsentToggle } from "@/components/app/docs-consent-toggle";
 import { WorkerDocumentForm } from "@/components/app/worker-document-form";
 import { LtDocumentGuidance } from "@/components/app/lt-document-guidance";
-import { HashScrollOnLoad } from "@/components/app/hash-scroll-on-load";
+import { HashScrollOnLoad, RevealOnMount } from "@/components/app/hash-scroll-on-load";
 import {
   workerReadinessFromChecklist,
   type WorkerCountryReadinessStatus,
@@ -51,6 +66,7 @@ import {
 import type { Role } from "@/lib/auth/actions";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/documents", "documents.title");
@@ -117,8 +133,6 @@ const CHIP_BASE =
   "inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 font-mono text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const CHIP_ACTIVE = "border-brand-blue text-brand-blue";
 const CHIP_IDLE = "border-ink-500 text-text-secondary hover:border-brand-blue";
-
-const ORG_ROLES = new Set<Role>(["company", "agency"]);
 
 /** The honest `?docNotice=` vocabulary the document-file actions redirect
  *  with — an unknown value renders nothing (never an error surface). */
@@ -193,12 +207,21 @@ export default async function WorkerDocumentsPage({
     type?: string;
     status?: string;
     docNotice?: string;
+    ack?: string;
+    workerDocument?: string;
+    orgDocument?: string;
+    /** The organization an org-register notice names (its workspace). */
+    org?: string;
     /* Org register (delta v1) filter axes — searchParams only, no route. */
     regStatus?: string;
     regDirection?: string;
     regObject?: string;
     regRetention?: string;
     regQ?: string;
+    /** One of the person's own documents, opened in the editor below. */
+    edit?: string;
+    /** A document type to add in the editor below. */
+    add?: string;
     /** C2b — document → journal draft review (searchParams only, no route). */
     draftFrom?: string;
     /** Training & Certification v1 outcome notice (closed vocabulary,
@@ -208,13 +231,15 @@ export default async function WorkerDocumentsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("documents");
   const tc = await getTranslations("documentCentre");
   const tf = await getTranslations("documentFiles");
-  // Reused, not duplicated: the requirement explanations already live in
-  // the countryReadiness namespace, keyed by the requirement's own
-  // explanationKey, in every locale that has the matrix.
-  const tcr = await getTranslations("countryReadiness");
+  const tEdit = await getTranslations("cvSections.education");
 
   // Role branch (page-level active_role read, the overview's pattern): org
   // sessions get the consent-gated aggregate view — a worker document row
@@ -231,7 +256,84 @@ export default async function WorkerDocumentsPage({
 
   const sp = await searchParams;
 
-  if (activeRole && ORG_ROLES.has(activeRole)) {
+  const target = parseDocumentNoticeTarget(sp);
+  if (target) {
+    const title = target.kind === "document_acknowledgement"
+      ? tf("ackInbox.title")
+      : target.kind === "org_document"
+        ? (await getTranslations("orgDocuments"))("title")
+        : t("list.title");
+    const organizationRole = activeRoleOpensOrgRegister(activeRole);
+    const id = user ? target.id : null;
+    let panel;
+    // A register entry opened from a notice that names its organization
+    // (`?org=`) while ANOTHER workspace is active: the register reads the
+    // active workspace, so offer to open the entry's own workspace (the
+    // people / inbox pattern) instead of answering "unavailable". Not switched
+    // automatically: a render cannot write the workspace cookie (only the
+    // membership-checked switch action can), and opening a link must not
+    // change state. OpenWorkspaceButton is that action in one click, and the
+    // same URL then renders the entry.
+    const noticeOrg = id && target.kind === "org_document" ? parseDocumentNoticeOrganization(sp) : null;
+    if (noticeOrg) {
+      const workspace = await getWorkspaceContext();
+      const owning = workspace.workspaces.find((w) => w.kind === "organization" && w.id === noticeOrg);
+      if (owning && owning.id !== workspace.activeWorkspaceId) {
+        panel = (
+          <WorkspaceChangedNotice state="changed" organizationId={owning.id}
+            labels={await workspaceNoticeLabels()} testId="documents-notice-workspace-changed" />
+        );
+      } else if (!owning && workspace.membershipsComplete === false) {
+        // Not in an INCOMPLETE membership list: unknown, so try again, never
+        // "unavailable" (decision 0022, PR #4014 round 6).
+        panel = (
+          <WorkspaceChangedNotice state="read-failed"
+            labels={await workspaceNoticeLabels()} testId="documents-notice-workspace-read-failed" />
+        );
+      }
+    }
+    if (panel) {
+      // The workspace notice answers this visit.
+    } else if (id && target.kind === "document_acknowledgement") {
+      panel = <DocumentAckInbox locale={locale} ackId={id} />;
+    } else if (id && target.kind === "org_document" && organizationRole) {
+      panel = <OrgDocumentsRegister locale={locale} documentId={id} />;
+    } else if (id && target.kind === "worker_document" && !organizationRole) {
+      const { inventory } = await getWorkerDocumentCentre(id);
+      if (inventory.kind === "error") panel = await recordRecoveryNotice("read-failed", t("error"));
+      if (inventory.kind === "needs-migration" || inventory.kind === "disabled") {
+        panel = await recordRecoveryNotice("not-ready", t("needsMigration"));
+      }
+      const document = inventory.kind === "ok" ? inventory.documents.find((row) => row.id === id) : null;
+      if (inventory.kind === "ok" && document) {
+        const fileState = await getWorkerDocumentFiles([id], { focused: true });
+        panel = (
+          <ul className="flex flex-col gap-2">
+            <WorkerDocumentInventoryRow d={document} locale={locale} t={t} tc={tc}
+              verificationAvailable={inventory.verificationAvailable} fileState={fileState} />
+          </ul>
+        );
+      }
+    }
+
+    return (
+      <div className="flex flex-col gap-4" data-testid="documents-notice-target">
+        <header className="flex flex-col gap-2">
+          <PageBack href="/dashboard/documents" prefetch={false}>{t("title")}</PageBack>
+          <PageTitle>{title}</PageTitle>
+        </header>
+        <DocNoticeBanner notice={sp.docNotice} tf={tf} />
+        {panel ?? await recordRecoveryNotice("unavailable")}
+      </div>
+    );
+  }
+
+  // Reused, not duplicated: the requirement explanations already live in
+  // the countryReadiness namespace, keyed by the requirement's own
+  // explanationKey, in every locale that has the matrix.
+  const tcr = await getTranslations("countryReadiness");
+
+  if (activeRoleOpensOrgRegister(activeRole)) {
     const org = await getOrgDocumentCentre();
     return (
       <div className="flex flex-col gap-6" data-testid="documents-page">
@@ -389,10 +491,42 @@ export default async function WorkerDocumentsPage({
       : { type: null, status: null };
   const visibleDocuments =
     inv.kind === "ok" ? filterCentreDocuments(inv.documents, filters) : [];
+  // Only a document already in the person's own list opens in the editor.
+  const editId =
+    inv.kind === "ok" && typeof sp.edit === "string" && inv.documents.some((d) => d.id === sp.edit)
+      ? sp.edit
+      : null;
+  const editedDocument = editId ? await readOwnDocumentFields(editId) : null;
+  const addType =
+    editId === null && inv.kind === "ok" && typeof sp.add === "string" && inv.typeSlugs.includes(sp.add)
+      ? sp.add
+      : null;
+  const editorTypeSlugs =
+    inv.kind === "ok" ? inv.typeSlugs.filter((s) => t.has(`types.${s}` as never)) : [];
+  // The form that adds a document starts on one not held yet; on a held one it
+  // offers that document's own editing instead of saving over it.
+  const newDocument = addType
+    ? { typeSlug: addType, country: country ?? undefined }
+    : {
+        typeSlug: editorTypeSlugs.find(
+          (s) => inv.kind === "ok" && !inv.documents.some((d) => d.documentTypeSlug === s && d.country === null),
+        ),
+      };
   const ownedTypeSlugs =
     inv.kind === "ok"
       ? [...new Set(inv.documents.map((d) => d.documentTypeSlug))]
       : [];
+
+  // A required type opens the editor on the document already held for it,
+  // else ready to add that type.
+  const editorHrefFor = (type: string, forCountry: string) => {
+    const held =
+      inv.kind === "ok"
+        ? (inv.documents.find((d) => d.documentTypeSlug === type && d.country === forCountry) ??
+          inv.documents.find((d) => d.documentTypeSlug === type && d.country === null))
+        : undefined;
+    return documentEditorHref(held ? { edit: held.id, country: forCountry } : { type, country: forCountry });
+  };
 
   // Document & Evidence Engine v1 — the FILE layer state. `available` only
   // when the human-gated migration really answered here; otherwise the page
@@ -410,6 +544,9 @@ export default async function WorkerDocumentsPage({
           the hash. The link only looked alive while the section sat above the
           fold; now that the documents lead the page it has to actually work. */}
       <HashScrollOnLoad />
+      {editId || addType ? (
+        <RevealOnMount key={editId ?? `${addType}-${country ?? ""}`} targetId={DOC_CENTRE_EDITOR_ID} block="start" />
+      ) : null}
       <Header t={t} />
       <DocNoticeBanner notice={sp.docNotice} tf={tf} />
 
@@ -581,102 +718,9 @@ export default async function WorkerDocumentsPage({
             ) : (
               <ul className="flex flex-col gap-2">
                 {visibleDocuments.map((d) => (
-                  <li
-                    key={d.id}
-                    className="card-border glow-hover rise-in flex flex-wrap items-center justify-between gap-2 p-3"
-                    data-testid="doc-centre-item"
-                    data-type={d.documentTypeSlug}
-                    data-country={d.country ?? ""}
-                    data-status={d.derivedStatus}
-                  >
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-sm font-semibold text-text-primary">
-                        {t(`types.${d.documentTypeSlug}` as never)}
-                        {d.country ? ` · ${d.country}` : ""}
-                      </span>
-                      {d.validUntil ? (
-                        <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                          {t("fields.validUntil")}: {d.validUntil}
-                        </span>
-                      ) : null}
-                      {/* Train E1: the reviewer's decision date is a fact of
-                          the history; shown as a date, never as a score. */}
-                      {d.verifiedAt ? (
-                        <span
-                          className="font-mono text-meta uppercase tracking-label text-text-muted"
-                          data-testid="doc-centre-reviewed-on"
-                        >
-                          {tc("validity.reviewedOn", { date: d.verifiedAt.slice(0, 10) })}
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {/* Train E1 — CURRENT validity, derived by the pure rule
-                          (lib/documents/credential-validity) from the stored
-                          row + the append-only history. Rendered only when the
-                          verification axis is readable; the stored verification
-                          below stays VERBATIM next to it — current state and
-                          history are shown apart, never merged. */}
-                      {d.validity ? (
-                        <span
-                          className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${VALIDITY_TONE[d.validity.state]}`}
-                          data-testid="doc-centre-validity"
-                          data-validity={d.validity.state}
-                        >
-                          {tc(`validity.${d.validity.state}`)}
-                        </span>
-                      ) : null}
-                      {/* Verification VERBATIM — rendered only when the axis
-                          is really readable; no claim otherwise. */}
-                      {inv.verificationAvailable && d.verification ? (
-                        <span
-                          className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${VERIFICATION_TONE[d.verification]}`}
-                          data-testid="doc-centre-verification"
-                          data-verification={d.verification}
-                        >
-                          {tc(`verification.${d.verification}`)}
-                        </span>
-                      ) : null}
-                      <span
-                        className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${STATUS_TONE[d.derivedStatus]}`}
-                      >
-                        {t(`status.${d.derivedStatus}` as never)}
-                      </span>
-                      {/* Worker-side "send for verification" — the first
-                          link of the approval chain (RPC 20260613100200
-                          finally gets its caller). Rendered only for
-                          eligible rows: stored ready + unverified/rejected
-                          on a readable verification axis. */}
-                      {inv.verificationAvailable && canRequestVerification(d) ? (
-                        <WorkerDocumentVerifyRequestButton
-                          locale={locale}
-                          documentId={d.id}
-                          labels={{
-                            submit: tc("verifyRequest.submit"),
-                            sent: tc("verifyRequest.sent"),
-                            notReady: tc("verifyRequest.notReady"),
-                            unavailable: tc("verifyRequest.unavailable"),
-                            error: tc("verifyRequest.error"),
-                          }}
-                        />
-                      ) : null}
-                    </div>
-                    {/* Document & Evidence Engine v1 — REAL per-document
-                        file controls, rendered ONLY when the file layer
-                        actually answered in this environment. */}
-                    {fileState.available ? (
-                      <WorkerDocumentFileSlot
-                        locale={locale}
-                        workerDocumentId={d.id}
-                        info={
-                          fileState.byDocument.get(d.id) ?? {
-                            current: null,
-                            versionCount: 0,
-                          }
-                        }
-                      />
-                    ) : null}
-                  </li>
+                  <WorkerDocumentInventoryRow key={d.id} d={d} locale={locale} t={t} tc={tc}
+                    verificationAvailable={inv.verificationAvailable} fileState={fileState}
+                    editHref={documentEditorHref({ edit: d.id, country })} />
                 ))}
               </ul>
             )}
@@ -697,7 +741,35 @@ export default async function WorkerDocumentsPage({
                 the audited upsert RPC finally has a caller. Facts about a
                 document the worker HOLDS (the note above stays honest about
                 files). Renders only when the schema is present (inv ok). */}
+            {editId && !editedDocument ? (
+              // The stored fields could not be read: no form, because saving
+              // blanks over them would lose them.
+              <p
+                id={DOC_CENTRE_EDITOR_ID}
+                role="alert"
+                className="scroll-mt-20 rounded-md border border-state-warning bg-state-warning/10 px-3 py-2 text-xs text-state-warning"
+                data-testid="worker-document-unread"
+              >
+                {t("error")}
+              </p>
+            ) : (
             <WorkerDocumentForm
+              // Named by the address, not by what is held: a save must not
+              // remount the form and lose its answer.
+              key={editId ?? (addType ? `${addType}-${country ?? ""}` : "new")}
+              held={inv.documents.map((d) => ({
+                typeSlug: d.documentTypeSlug,
+                country: d.country ?? "",
+                href: documentEditorHref({ edit: d.id, country }),
+                label: tEdit("editNamed", {
+                  name: [
+                    t.has(`types.${d.documentTypeSlug}` as never) ? t(`types.${d.documentTypeSlug}` as never) : d.documentTypeSlug,
+                    d.country ? countryDisplayName(d.country, locale) || d.country : null,
+                  ].filter(Boolean).join(" · "),
+                }),
+              }))}
+              editing={editedDocument !== null}
+              initial={editedDocument ?? newDocument}
               labels={{
                 title: t("editor.title"),
                 typeLabel: t("editor.typeLabel"),
@@ -715,8 +787,7 @@ export default async function WorkerDocumentsPage({
                 needsMigration: t("needsMigration"),
                 errorMsg: t("editor.errorMsg"),
               }}
-              typeOptions={inv.typeSlugs
-                .filter((s) => t.has(`types.${s}` as never))
+              typeOptions={editorTypeSlugs
                 .map((s) => [s, t(`types.${s}` as never)] as const)}
               statusOptions={(["ready", "missing", "blocked"] as const).map(
                 (s) => [s, t(`status.${s}` as never)] as const,
@@ -727,13 +798,13 @@ export default async function WorkerDocumentsPage({
                 (code) => [code, countryDisplayName(code, locale) || code] as const,
               )}
             />
+            )}
           </section>
 
           <section className="flex flex-col gap-3" data-testid="documents-country">
             <h2 className="font-display text-lg font-semibold text-text-primary">
               {t("country.title")}
             </h2>
-            <p className="text-xs text-text-secondary">{t("country.help")}</p>
             {hasMyCountries ? (
               <p className="text-xs text-text-secondary" data-testid="documents-country-mine">
                 {t("country.mine")}
@@ -786,10 +857,16 @@ export default async function WorkerDocumentsPage({
                       <span className="font-mono text-meta uppercase tracking-label">
                         {t(`overall.${overall.status}` as never)}
                       </span>
+                      {/* The one missing input is a door to where it is set,
+                          not a sentence asking for it (owner rule 2026-12-20). */}
                       {!inv.readiness.availabilitySet ? (
-                        <span className="text-meta text-text-muted">
-                          {t("overall.availabilityHint")}
-                        </span>
+                        <Link
+                          href={"/dashboard/profile#work-card-editor-section" as "/dashboard"}
+                          className="inline-flex min-h-11 items-center text-meta font-medium text-brand-blue underline-offset-2 hover:underline"
+                          data-testid="documents-set-availability"
+                        >
+                          {t("overall.setAvailability")} <span aria-hidden>→</span>
+                        </Link>
                       ) : null}
                     </div>
                     <ul className="flex flex-col gap-2">
@@ -799,7 +876,13 @@ export default async function WorkerDocumentsPage({
                           className="card-border glow-hover rise-in flex flex-wrap items-center justify-between gap-2 p-3"
                         >
                           <span className="text-sm text-text-primary">
-                            {t(`types.${i.documentTypeSlug}` as never)}
+                            <Link
+                              href={editorHrefFor(i.documentTypeSlug, country) as "/dashboard"}
+                              className={DOC_LINK}
+                              data-testid={`documents-requirement-${i.documentTypeSlug}`}
+                            >
+                              {t(`types.${i.documentTypeSlug}` as never)}
+                            </Link>
                             <span className="ml-2 font-mono text-meta uppercase tracking-label text-text-muted">
                               {t(`requirement.${i.requirementLevel}` as never)}
                             </span>
@@ -909,14 +992,15 @@ export default async function WorkerDocumentsPage({
                       );
                     })()}
                     {readiness.nextActionSlug ? (
-                      <p
-                        className="rounded-md border border-brand-blue/30 bg-brand-blue/5 px-3 py-2 text-sm text-text-secondary"
+                      <Link
+                        href={editorHrefFor(readiness.nextActionSlug, country) as "/dashboard"}
+                        className="flex min-h-11 items-center rounded-md border border-brand-blue/30 bg-brand-blue/5 px-3 py-2 text-sm text-text-secondary transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                         data-testid="documents-next-action"
                       >
                         {t("country.next", {
                           doc: t(`types.${readiness.nextActionSlug}` as never),
                         })}
-                      </p>
+                      </Link>
                     ) : (
                       <p className="rounded-md border border-state-success/30 bg-state-success/5 px-3 py-2 text-sm text-text-secondary">
                         {t("country.ok", { country })}
@@ -979,11 +1063,13 @@ export default async function WorkerDocumentsPage({
 
 /** Work proof & exports (§8.8 + PR H (c)): the real, working print→PDF
  *  exports (Verified CV, Evidence Report), the journal CSV download
- *  (quality-train PR I), the worker's OWN journal evidence counts linking the
- *  real journal surface, plus an HONEST format-status line. No fake export
- *  buttons — unavailable formats are stated, not shown as clickable. Existing
- *  routes only; no duplicate report system. The CSV entry is a plain anchor
- *  (a file download, not a page). */
+ *  (quality-train PR I), and the worker's OWN journal evidence counts linking
+ *  the real journal surface. Each export names its format on the control
+ *  itself (icon + "PDF" / "CSV") — print opens the printable page, download
+ *  fetches the file — so no note under it and no format-status line is needed
+ *  (owner rule 2026-12-20). Formats that do not exist are simply not offered.
+ *  Existing routes only; no duplicate report system. The CSV entry is a plain
+ *  anchor with `download` (a file, not a page). */
 function WorkProofExports({
   t,
   tc,
@@ -996,23 +1082,41 @@ function WorkProofExports({
   workProof: WorkProofSummary;
 }) {
   const exports = [
-    { key: "cv", href: "/cv", label: t("reports.cv"), note: t("reports.cvNote") },
+    { key: "cv", href: "/cv", label: t("reports.cv"), format: "PDF", download: false },
     {
       key: "evidence",
       href: "/dashboard/reports/evidence",
       label: t("reports.evidence"),
-      note: t("reports.evidenceNote"),
+      format: "PDF",
+      download: false,
     },
     {
       key: "journal",
       href: `/${locale}/dashboard/journal/export`,
       label: t("reports.journal"),
-      note: t("reports.journalNote"),
+      format: "CSV",
       download: true,
     },
-  ];
+  ] as const;
   const cardClass =
     "flex min-h-[3.25rem] flex-col rounded-md border border-ink-500 bg-ink-800/40 px-3 py-2 text-sm text-text-primary transition-colors hover:border-brand-blue";
+  const exportClass =
+    "flex min-h-[3.25rem] items-center gap-3 rounded-md border border-ink-500 bg-ink-800/40 px-3 py-2 text-sm text-text-primary transition-colors hover:border-brand-blue";
+  const exportBody = (e: (typeof exports)[number]) => {
+    const Icon = e.download ? Download : Printer;
+    return (
+      <>
+        <Icon aria-hidden className="h-4 w-4 shrink-0 text-text-muted" />
+        <span className="min-w-0 flex-1 font-semibold">{e.label}</span>
+        <span
+          className="font-mono text-meta uppercase tracking-label text-text-muted"
+          data-testid={`documents-report-${e.key}-format`}
+        >
+          {e.format}
+        </span>
+      </>
+    );
+  };
   const countsKnown =
     workProof.journalEntryCount !== null && workProof.journalPhotoCount !== null;
   return (
@@ -1023,11 +1127,12 @@ function WorkProofExports({
       <span className="font-mono text-meta uppercase tracking-label text-text-muted">
         {tc("workProof.title")}
       </span>
-      <p className="text-xs text-text-secondary">{t("reports.intro")}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {/* Own journal evidence — REAL counts (head counts over the worker's
             own rows) linking the real journal surface; unreadable counts say
-            so instead of showing a fake zero. */}
+            so instead of showing a fake zero. Photo evidence lives inside
+            these entries; project galleries render on each project page —
+            linked, never duplicated here. */}
         <Link
           href={"/dashboard/journal" as "/dashboard"}
           data-testid="doc-centre-journal-proof"
@@ -1048,37 +1153,150 @@ function WorkProofExports({
             <a
               key={e.key}
               href={e.href}
+              download
               data-testid={`documents-report-${e.key}`}
-              className={cardClass}
+              className={exportClass}
             >
-              <span className="font-semibold">{e.label}</span>
-              <span className="text-xs text-text-muted">{e.note}</span>
+              {exportBody(e)}
             </a>
           ) : (
             <Link
               key={e.key}
               href={e.href as "/dashboard"}
               data-testid={`documents-report-${e.key}`}
-              className={cardClass}
+              className={exportClass}
             >
-              <span className="font-semibold">{e.label}</span>
-              <span className="text-xs text-text-muted">{e.note}</span>
+              {exportBody(e)}
             </Link>
           ),
         )}
       </div>
-      {/* Photo evidence lives inside journal entries; project galleries render
-          on each project page — linked, never duplicated here. */}
-      <p className="text-meta text-text-muted" data-testid="doc-centre-gallery-note">
-        {tc("workProof.galleryNote")}
-      </p>
-      <p
-        className="font-mono text-meta uppercase tracking-label text-text-muted"
-        data-testid="documents-export-format-status"
-      >
-        {t("reports.formatStatus")}
-      </p>
     </section>
+  );
+}
+
+const DOC_LINK =
+  "inline-flex min-h-11 w-fit items-center rounded-control underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+
+function WorkerDocumentInventoryRow({
+  d, locale, t, tc, verificationAvailable, fileState, editHref,
+}: {
+  /** The editor opened on this document; absent where no editor is shown. */
+  editHref?: string;
+  d: CentreDocumentRow;
+  locale: string;
+  t: Awaited<ReturnType<typeof getTranslations>>;
+  tc: Awaited<ReturnType<typeof getTranslations>>;
+  verificationAvailable: boolean;
+  fileState: WorkerDocumentFilesResult;
+}) {
+  return (
+    <li
+      className="card-border glow-hover rise-in flex flex-wrap items-center justify-between gap-2 p-3"
+      data-testid="doc-centre-item"
+      data-type={d.documentTypeSlug}
+      data-country={d.country ?? ""}
+      data-status={d.derivedStatus}
+    >
+      <div className="flex min-w-0 flex-col gap-0.5">
+        {editHref ? (
+          <Link
+            href={editHref as "/dashboard"}
+            className={`${DOC_LINK} text-sm font-semibold text-text-primary`}
+            data-testid="doc-centre-item-edit"
+          >
+            {t(`types.${d.documentTypeSlug}` as never)}
+            {d.country ? ` · ${d.country}` : ""}
+          </Link>
+        ) : (
+          <span className="text-sm font-semibold text-text-primary">
+            {t(`types.${d.documentTypeSlug}` as never)}
+            {d.country ? ` · ${d.country}` : ""}
+          </span>
+        )}
+        {d.validUntil ? (
+          <span className="font-mono text-meta uppercase tracking-label text-text-muted">
+            {t("fields.validUntil")}: {d.validUntil}
+          </span>
+        ) : null}
+        {/* Train E1: the reviewer's decision date is a fact of
+            the history; shown as a date, never as a score. */}
+        {d.verifiedAt ? (
+          <span
+            className="font-mono text-meta uppercase tracking-label text-text-muted"
+            data-testid="doc-centre-reviewed-on"
+          >
+            {tc("validity.reviewedOn", { date: d.verifiedAt.slice(0, 10) })}
+          </span>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {/* Train E1 — CURRENT validity, derived by the pure rule
+            (lib/documents/credential-validity) from the stored
+            row + the append-only history. Rendered only when the
+            verification axis is readable; the stored verification
+            below stays VERBATIM next to it — current state and
+            history are shown apart, never merged. */}
+        {d.validity ? (
+          <span
+            className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${VALIDITY_TONE[d.validity.state]}`}
+            data-testid="doc-centre-validity"
+            data-validity={d.validity.state}
+          >
+            {tc(`validity.${d.validity.state}`)}
+          </span>
+        ) : null}
+        {/* Verification VERBATIM — rendered only when the axis
+            is really readable; no claim otherwise. */}
+        {verificationAvailable && d.verification ? (
+          <span
+            className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${VERIFICATION_TONE[d.verification]}`}
+            data-testid="doc-centre-verification"
+            data-verification={d.verification}
+          >
+            {tc(`verification.${d.verification}`)}
+          </span>
+        ) : null}
+        <span
+          className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${STATUS_TONE[d.derivedStatus]}`}
+        >
+          {t(`status.${d.derivedStatus}` as never)}
+        </span>
+        {/* Worker-side "send for verification" — the first
+            link of the approval chain (RPC 20260613100200
+            finally gets its caller). Rendered only for
+            eligible rows: stored ready + unverified/rejected
+            on a readable verification axis. */}
+        {verificationAvailable && canRequestVerification(d) ? (
+          <WorkerDocumentVerifyRequestButton
+            locale={locale}
+            documentId={d.id}
+            labels={{
+              submit: tc("verifyRequest.submit"),
+              sent: tc("verifyRequest.sent"),
+              notReady: tc("verifyRequest.notReady"),
+              unavailable: tc("verifyRequest.unavailable"),
+              error: tc("verifyRequest.error"),
+            }}
+          />
+        ) : null}
+      </div>
+      {/* Document & Evidence Engine v1 — REAL per-document
+          file controls, rendered ONLY when the file layer
+          actually answered in this environment. */}
+      {fileState.available ? (
+        <WorkerDocumentFileSlot
+          locale={locale}
+          workerDocumentId={d.id}
+          info={
+            fileState.byDocument.get(d.id) ?? {
+              current: null,
+              versionCount: 0,
+            }
+          }
+        />
+      ) : null}
+    </li>
   );
 }
 
@@ -1089,7 +1307,6 @@ function Header({ t }: { t: Awaited<ReturnType<typeof getTranslations>> }) {
         {t("eyebrow")}
       </p>
       <PageTitle>{t("title")}</PageTitle>
-      <p className="text-sm text-text-secondary">{t("subtitle")}</p>
     </header>
   );
 }

@@ -147,6 +147,7 @@ const IDENTIFIER_ALLOWLIST: Record<string, string> = {
   "organizations.public_contact_email": "organisation's published contact, not a person record (owner-entered)",
   "organizations.public_contact_phone": "organisation's published contact, not a person record (owner-entered)",
   "evidence_import_rows.person_label": "report_only via the value rule (mention)",
+  "organization_person_history_claims.recipient_email_hash": "SHA-256 digest of the one address a former-worker history claim is for (#3311, owner decision 2026-12-09 #2): the address itself is never stored, so no value rule can match it; the claim is the organization's audit trail and every profile column on it is set null on erasure",
 };
 
 describe("privacy erasure v3: every person reference has a registry decision", () => {

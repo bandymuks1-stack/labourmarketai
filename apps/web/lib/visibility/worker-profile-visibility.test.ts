@@ -60,7 +60,7 @@ describe("profile-safe preview — allowed fields", () => {
     expect(p.preferredCountries).toEqual(["NL", "DE"]);
     expect(p.availability).toBe("available");
     expect(p.availableFrom).toBe("2026-07-01");
-    expect(p.rate).toEqual({ minEur: 18, maxEur: 26 });
+    expect(p.rate).toEqual({ minEur: 18, maxEur: 26, unit: "month" });
     expect(p.evidenceCount).toBe(4);
     expect(p.experienceYears).toBe(10);
   });

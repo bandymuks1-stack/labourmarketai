@@ -15,15 +15,18 @@ import { headerAuthPathFor } from "@/lib/marketing/worker-profile-door";
 
 export function HeaderAuthCtaLink({
   relPath,
+  fromWorkerIntake = false,
   className,
   children,
 }: {
   /** Locale-prefixed internal path, e.g. "/lt/auth/login". */
   relPath: string;
+  fromWorkerIntake?: boolean;
   className?: string;
   children: ReactNode;
 }) {
-  const pathname = usePathname();
+  const currentPath = usePathname();
+  const pathname = fromWorkerIntake ? "/worker-intake" : currentPath;
   return (
     <AuthCtaLink relPath={headerAuthPathFor(relPath, pathname)} className={className}>
       {children}

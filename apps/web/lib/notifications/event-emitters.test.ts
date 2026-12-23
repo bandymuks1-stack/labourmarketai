@@ -56,6 +56,15 @@ function fakeAdmin() {
               error: state.insertErrorCode ? { code: state.insertErrorCode } : null,
             };
           },
+          // The emit's ON CONFLICT DO NOTHING + returning.
+          upsert: (payload: Insert) => ({
+            select: async () => {
+              state.inserts.push(payload);
+              return state.insertErrorCode
+                ? { data: null, error: { code: state.insertErrorCode } }
+                : { data: [{ id: "x" }], error: null };
+            },
+          }),
         };
       }
       throw new Error(`unexpected table in this test: ${table}`);
@@ -411,6 +420,7 @@ describe("demand interest (already fact-carrying since #1761) answers the same w
   it("the demand owner hears it, keyed on the signal row", async () => {
     const result = await emitDemandInterestNotification({
       signalId: SIGNAL,
+      requestId: BOOKING,
       ownerProfileId: OWNER,
       actorProfileId: WORKER_PROFILE,
       country: "NL",
@@ -421,7 +431,7 @@ describe("demand interest (already fact-carrying since #1761) answers the same w
       eventType: "demand_interest_expressed",
       entityType: "demand_interest_signal",
       entityId: SIGNAL,
-      metadata: { country: "NL" },
+      metadata: { country: "NL", requestId: BOOKING },
     });
   });
 

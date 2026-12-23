@@ -35,7 +35,7 @@ vi.mock("@/lib/data/worker-core", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: m.createClient }));
 // Readers the head does not use — stubbed so importing the module reads nothing.
-vi.mock("@/lib/booking/booking-actions", () => ({ listMyBookings: vi.fn() }));
+vi.mock("@/lib/booking/booking-actions", () => ({ listMyPendingIncomingBookings: vi.fn() }));
 vi.mock("@/lib/communication/unread", () => ({ getUnreadConversationIdsResult: vi.fn() }));
 vi.mock("@/lib/invitations/attention", () => ({ listInvitationsAddressedToMe: vi.fn() }));
 vi.mock("@/lib/journal/growth-reading", () => ({ deriveGrowthReading: vi.fn() }));
@@ -156,7 +156,7 @@ describe("the head's work card adds no sequential round-trip", () => {
     );
     expect(card.signals.confirmedAtMs).toBeNull();
     expect(card.signals.paySet).toBe(false);
-    expect(card.values.salaryMin).toBeNull();
+    expect(card.values.pay).toBeNull();
     expect(m.createClient).not.toHaveBeenCalled();
   });
 

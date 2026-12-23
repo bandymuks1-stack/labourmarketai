@@ -81,9 +81,10 @@ export const FUNNEL_EVENTS = {
   //    end-to-end. All carry ONLY bounded scalars already on the allowlist
   //    (surface / success / role_context) — no new metadata key, no schema
   //    or RLS change, no third-party tracker, no PII.
-  //    signup_completed fires once when a NEW signup first reaches an
-  //    authenticated surface (distinguished from a returning login via a
-  //    one-shot pending flag set at signup time — see lib/telemetry/task.ts).
+  //    signup_completed: ONE completed registration, recorded exactly once
+  //    per account by the server when the first onboarding completes
+  //    (lib/telemetry/signup-completed.ts; unique in the database since
+  //    20261208190000). No browser emits it.
   signupCompleted: "signup_completed",
   cvUploadStarted: "cv_upload_started",
   cvUploadSucceeded: "cv_upload_succeeded",
@@ -195,6 +196,12 @@ export const FUNNEL_EVENTS = {
   invitationOpened: "invitation_opened",
   invitationDeclined: "invitation_declined",
   externalReferralReceived: "external_referral_received",
+  //    2026-11-30 (P1): an acceptance the SERVER attempted for the invitation
+  //    the person came through (onboarding finish, or the retry at the next
+  //    sign-in) that did not end accepted. result = "error", error_code = the
+  //    database's own outcome (email_unverified, expired, not_found, …). It
+  //    is retried at the next sign-in; never a token, an e-mail or an id.
+  invitationAcceptFailed: "invitation_accept_failed",
   // ── Worker → real vacancy → interest → Nonstop commercial handoff
   //    (2026-09-17). The funnel states the owner asked to measure, as
   //    bounded scalars at the real action points: `recognition_*` when the
@@ -300,6 +307,13 @@ export const FUNNEL_EVENTS = {
   // conversion.
   trialStarted: "trial_started",
   subscriptionInvoicePaid: "subscription_invoice_paid",
+  // ── Invitation STARTED (2026-11-30, P6.1). `invitation_opened` is counted
+  //    on the logged-out landing's server render, which a mail scanner's
+  //    prefetch also triggers. `invitation_started` is the HUMAN action: the
+  //    person submitted "Register" or "Sign in" on that page (a POST a scanner
+  //    does not make; lib/invitations/invite-page-actions.ts). step = 'signup'
+  //    | 'login', surface = 'invite_page'. Bounded scalars only.
+  invitationStarted: "invitation_started",
 } as const;
 
 /**
@@ -394,7 +408,8 @@ export type FunnelMetadata = {
   utm_medium?: string;
   utm_campaign?: string;
   utm_content?: string;
-  utm_term?: string;
+  // No `utm_term`: it can carry the visitor's own typed search query, so it
+  // is never stored on any event (owner verification 2026-12-05).
   /** Referrer HOST only (e.g. 'google.com') — never the full referrer URL. */
   referrer_host?: string;
   /** The path (no query) the visitor first landed on, e.g. '/for-workers'. */

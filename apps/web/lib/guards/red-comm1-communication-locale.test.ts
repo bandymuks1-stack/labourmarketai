@@ -131,7 +131,14 @@ describe("COMM-1 read path — tolerant select, viewer locale = preference ?? UI
     it(`${label} passes the viewer's communication locale (?? UI locale) to resolveViewerTexts`, () => {
       const page = readText(join(WEB, rel));
       expect(page).toMatch(/import \{ readCommunicationLocale, viewerLocaleFor \} from "@\/lib\/i18n\/communication-locale";/);
-      expect(page).toMatch(/const communicationLocale = await readCommunicationLocale\(supabase, user\.id\);/);
+      // Read either on its own line or inside the page's one read wave (the
+      // thread page, perf 2026-12-02), bound to `communicationLocale` either way.
+      expect(
+        /const communicationLocale = await readCommunicationLocale\(supabase, user\.id\);/.test(page) ||
+          (/\bcommunicationLocale,\s*\n[\s\S]*?\] = await Promise\.all\(\[/.test(page) &&
+            /\n\s*readCommunicationLocale\(supabase, user\.id\),\n/.test(page)),
+        "the viewer's communication locale is read with the viewer's own client and id",
+      ).toBe(true);
       expect(page).toMatch(/const viewerLocale = viewerLocaleFor\(communicationLocale, locale\);/);
       // the ONLY resolveViewerTexts call takes viewerLocale, never the raw route locale
       const calls = page.match(/resolveViewerTexts\(([\s\S]*?)\);/g) ?? [];
@@ -150,6 +157,8 @@ describe("COMM-1 read path — tolerant select, viewer locale = preference ?? UI
     expect(page).toMatch(/const communicationLocale = await readCommunicationLocale\(supabase, user\.id\);/);
     expect(page).toMatch(/await getTranslations\("communicationLocale"\)/);
     expect(ws(page)).toContain('<CommunicationLocaleSection value={communicationLocale.kind === "ok" ? communicationLocale.value : null} available={communicationLocale.kind !== "unavailable"}');
+    // A failed read is not "same as the interface" (journey matrix R06).
+    expect(ws(page)).toContain('readFailed={communicationLocale.kind === "error"}');
     expect((page.match(/<CommunicationLocaleSection/g) ?? []).length).toBe(1);
   });
 
@@ -162,12 +171,16 @@ describe("COMM-1 read path — tolerant select, viewer locale = preference ?? UI
     expect(cmp).toMatch(/\{communicationLanguageNames\[code\]\}/);
     expect(cmp).toMatch(/persistCommunicationLocaleAction\(next === "" \? null : next\)/);
     expect(cmp).toMatch(/setCurrent\(previous\);/);
-    expect(cmp).toMatch(/disabled=\{status === "unavailable" \|\| pending\}/);
+    expect(cmp).toMatch(/disabled=\{status === "unavailable" \|\| status === "readError" \|\| pending\}/);
+    // A failed read starts disabled and says so; it never starts as the empty choice.
+    expect(cmp).toMatch(/!available \? "unavailable" : readFailed \? "readError" : "idle"/);
+    expect(cmp).toContain('data-testid="account-communication-locale-read-error"');
   });
 });
 
 describe("COMM-1 i18n — keys in all 11 catalogs, real copy in every active locale", () => {
-  const KEYS = ["title", "intro", "label", "sameAsInterface", "saved", "error", "unavailable"];
+  // "intro" retired by the owner rule 2026-12-20: the label names the setting.
+  const KEYS = ["title", "label", "sameAsInterface", "saved", "error", "unavailable", "readError"];
   // The routed UI locales (pl + sv joined after this PR was drafted).
   const ACTIVE: readonly string[] = activeLocales;
   for (const loc of locales) {

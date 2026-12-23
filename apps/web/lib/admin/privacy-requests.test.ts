@@ -105,6 +105,14 @@ describe("2 · the matching workbench excludes privacy rows from demand", () => 
 });
 
 describe("3 · the admin queue read", () => {
+  it("names the requester's key in the profiles embed (two keys lead to profiles)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(__dirname, "privacy-requests.ts"), "utf8");
+    expect(src).toContain("profiles!customer_requests_profile_id_fkey(email)");
+    expect(src).not.toMatch(/payload, profiles\(email\)/);
+  });
+
   const load = async (tables: Parameters<typeof fakeClient>[0]) => {
     vi.doMock("@/lib/supabase/server", () => ({
       createClient: async () => fakeClient(tables),
@@ -298,7 +306,7 @@ describe("4 · wiring — an existing surface, visibility only", () => {
   it("the admin page passes ?deletionPlanFor= through — the section renders fine without it", () => {
     const page = read("app/[locale]/dashboard/admin/page.tsx");
     expect(page).toMatch(/deletionPlanFor\?: string/);
-    expect(page).toMatch(/deletionPlanFor=\{sp\.deletionPlanFor \?\? null\}/);
+    expect(page).toMatch(/deletionPlanFor=\{typeof query\.deletionPlanFor === "string" \? query\.deletionPlanFor : null\}/);
     const section = read("components/admin/privacy-requests-section.tsx");
     // The prop is optional with a null default — absent param = collapsed.
     expect(section).toMatch(/deletionPlanFor = null/);

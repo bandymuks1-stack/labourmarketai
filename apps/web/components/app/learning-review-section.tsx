@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, X, Sparkles } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
+import { journalRecordHref } from "@/lib/journal/journal-record-selection";
 import {
   applyAutoConfirmation,
   setReviewItemStatus,
@@ -30,8 +31,6 @@ import type {
  */
 
 export type LearningLabels = {
-  title: string;
-  lead: string;
   notAvailable: string;
   empty: string;
   workerHeading: string;
@@ -70,12 +69,19 @@ const STATUS_RING: Record<ReviewStatus, string> = {
 export function LearningReviewSection({
   initialItems,
   policies,
+  policiesUnreadable = false,
+  isManager,
   needsMigration,
   labels,
   viewerWorkerId,
 }: {
   initialItems: ReviewItemRow[];
   policies: LearningPolicyRow[];
+  /** The policy read failed: show no state rather than a false "Off". */
+  policiesUnreadable?: boolean;
+  /** The viewer manages an organization (real manager authority, decided by
+   *  the page) — NOT inferred from policy rows, which exist only once set. */
+  isManager: boolean;
   needsMigration: boolean;
   labels: LearningLabels;
   /** The caller's own workers.id (null when the viewer has no worker profile).
@@ -150,14 +156,19 @@ export function LearningReviewSection({
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h2 className="text-lg font-semibold text-text-primary">{labels.title}</h2>
-        <p className="text-sm text-text-muted">{labels.lead}</p>
-      </header>
+      {/* No second head here: the page title names the surface and the
+          queue below has its own heading; the explanation sits one tap away
+          on the page (decision 0032). */}
 
-      {/* Manager auto-confirmation policy state — DEFAULT OFF, shown honestly. */}
-      <section className="rounded-lg border border-ink-500 bg-ink-800/30 p-4">
-        <h3 className="text-sm font-medium text-text-secondary">{labels.manager.policyHeading}</h3>
+      {/* Manager auto-confirmation policy state — DEFAULT OFF, shown honestly.
+          Only for someone who manages a policy: a student or a worker has no
+          policy to read, so the panel was noise on their page (FN-11.2 S11).
+          A manager whose organization never set a policy has no row: that is
+          the default, shown as Off. An unreadable policy shows no state. */}
+      {isManager && (
+      <section className="rounded-lg border border-ink-500 bg-ink-800/30 p-4" data-testid="learning-policy-panel">
+        <h2 className="text-sm font-medium text-text-secondary">{labels.manager.policyHeading}</h2>
+        {!policiesUnreadable && (
         <ul className="mt-2 space-y-1 text-sm text-text-muted">
           {policies.map((p) => (
             <li key={p.id} data-testid="learning-policy-row">
@@ -167,17 +178,24 @@ export function LearningReviewSection({
               </span>
             </li>
           ))}
-          {policies.length === 0 && <li>{labels.manager.policyOff}</li>}
+          {policies.length === 0 && (
+            <li data-testid="learning-policy-row-default">
+              {labels.manager.policyState}:{" "}
+              <span className="text-text-muted">{labels.manager.policyOff}</span>
+            </li>
+          )}
         </ul>
+        )}
         <p className="mt-2 text-xs text-text-muted">{labels.manager.note}</p>
       </section>
+      )}
 
       {/* Worker transparency list — the viewer's OWN rows. Read-only by design:
           a subject never reviews suggestions about themselves; the confirmation
           authority lives with the org manager. */}
       {ownItems.length > 0 && (
         <section className="space-y-2" data-testid="learning-own-section">
-          <h3 className="text-sm font-medium text-text-secondary">{labels.workerHeading}</h3>
+          <h2 className="text-sm font-medium text-text-secondary">{labels.workerHeading}</h2>
           <p className="text-xs text-text-muted">{labels.workerIntro}</p>
           <ul className="space-y-2">
             {ownItems.map((item) => (
@@ -189,8 +207,9 @@ export function LearningReviewSection({
                 <ItemSummary item={item} labels={labels} skillName={skillName} />
                 {item.journalEntryId && (
                   <Link
-                    href={"/dashboard/journal" as "/dashboard"}
-                    className="text-xs text-brand-blue hover:underline"
+                    href={journalRecordHref(item.journalEntryId) as "/dashboard"}
+                    className="inline-flex min-h-11 w-fit items-center text-xs text-brand-blue hover:underline"
+                    data-testid="learning-own-context-link"
                   >
                     {labels.ownContextLink}
                   </Link>
@@ -205,13 +224,22 @@ export function LearningReviewSection({
           Every row states WHAT is suggested, ABOUT WHOM, and links the journal
           review context before offering a decision (never a blind approve). */}
       <section className="space-y-2">
-        <h3 className="text-sm font-medium text-text-secondary">{labels.manager.queueHeading}</h3>
+        <h2 className="text-sm font-medium text-text-secondary">{labels.manager.queueHeading}</h2>
         {orgItems.length === 0 ? (
           <div
             data-testid="learning-empty"
             className="rounded-lg border border-ink-500 bg-ink-800/40 p-6 text-sm text-text-muted"
           >
-            {labels.empty}
+            <p>{labels.empty}</p>
+            {/* Not a dead end: a manager goes to the review inbox, anyone
+                else to their own journal, where suggestions come from. */}
+            <Link
+              href={(isManager ? "/dashboard/inbox" : "/dashboard/journal") as "/dashboard"}
+              className="mt-2 inline-flex min-h-11 items-center text-brand-blue hover:underline"
+              data-testid="learning-empty-action"
+            >
+              {isManager ? labels.managerContextLink : labels.ownContextLink}
+            </Link>
           </div>
         ) : (
           <ul className="space-y-2">
@@ -224,8 +252,8 @@ export function LearningReviewSection({
                 <ItemSummary item={item} labels={labels} skillName={skillName} />
                 {item.journalEntryId && (
                   <Link
-                    href={"/dashboard/inbox" as "/dashboard"}
-                    className="text-xs text-brand-blue hover:underline"
+                    href={`/dashboard/inbox#inbox-entry-${item.journalEntryId}` as "/dashboard"}
+                    className="inline-flex min-h-11 w-fit items-center text-xs text-brand-blue hover:underline"
                     data-testid="learning-review-context-link"
                   >
                     {labels.managerContextLink}

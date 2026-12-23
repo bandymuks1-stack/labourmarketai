@@ -178,6 +178,10 @@ describe("1. exactly one migration owns work_tasks — the human-gated D2 pair",
     // 20261007150000 body (the same work_tasks read) plus one offer_kind check; its rollback restores
     // that body verbatim. Creates/alters/writes nothing on work_tasks.
     "20261011200000_supply_offer_negotiation_v1",
+    // 20261209230000 - company offer to work: hand_off_team_demand_offer_v2 repeats v1's read of
+    // public.work_tasks (a task belongs to the project the crew is handed off to). Creates/alters/
+    // writes nothing on work_tasks; its rollback only drops the v2 function.
+    "20261209230000_company_offer_to_work_v1",
     // 20261003150700 — team assignment as an active Journal/work context: widens the wt_select
     // predicate with ONE team-task OR-term (team assigned to THAT task or its work object) and
     // adds the team-or-person authority to the evidence link. Creates/drops/writes nothing on
@@ -226,6 +230,10 @@ describe("1. exactly one migration owns work_tasks — the human-gated D2 pair",
         // authorization guards made fail-closed. No table/column/policy/signature change;
         // pinned separately by null-safe-authorization-guards.test.ts.
         if (f.startsWith("20261002141500_work_task_authz_null_safe_v1")) continue;
+        // 20261123060000 — REVOKE only: takes EXECUTE on the old set_work_task_status_v1 from
+        // authenticated (v2 holds the rules). Defines, alters and writes nothing; pinned as
+        // revoke-only by revoke-bypassed-v1-doors.test.ts.
+        if (f.startsWith("20261123060000_revoke_bypassed_v1_doors_v1")) continue;
         if (f.startsWith(D2) || f.startsWith(TRAIN_D) || f.startsWith(STAGE_SUBTASK)) continue;
         const src = withoutErasureRegistrySeed(readFileSync(join(abs, f), "utf8"));
         if (CONSUMERS.some((c) => f.startsWith(c))) {
@@ -538,7 +546,7 @@ describe("6. registered everywhere a module must be", () => {
     const signal = SPINE_SIGNALS.find((s) => s.id === "open-task-attention");
     expect(signal).toBeTruthy();
     expect(signal!.type).toBe("open_task_attention");
-    expect(signal!.href).toBe("/dashboard/tasks");
+    expect(signal!.href).toBe("/dashboard/tasks?view=attention");
     // State-derived (like pending-bookings) — never a nav-tab badge.
     expect(signal!.featureKey).toBeUndefined();
     expect(buildSpineNotifications(ZERO, "worker")).toEqual([]);
@@ -550,7 +558,7 @@ describe("6. registered everywhere a module must be", () => {
     expect(rows[0]).toMatchObject({
       id: "open-task-attention",
       count: 3,
-      href: "/dashboard/tasks",
+      href: "/dashboard/tasks?view=attention",
     });
   });
 
@@ -560,6 +568,14 @@ describe("6. registered everywhere a module must be", () => {
     );
     expect(SPINE).toMatch(/getTaskAttentionCounts\(\)/);
     expect(SPINE).toMatch(/openTaskAttention: taskAttention\.total/);
+  });
+
+  it("initializes the shared card's task set before rendering the attention page", () => {
+    const candidates = PAGE.indexOf("const myTasks =");
+    const attention = PAGE.indexOf("if (attentionOnly) {");
+    expect(candidates).toBeGreaterThan(0);
+    expect(attention).toBeGreaterThan(candidates);
+    expect(PAGE.slice(attention)).toContain("<TaskList tasks={myResult.tasks}");
   });
 
   it("activity centre picks the signal up through the registry linkage", () => {
@@ -743,10 +759,8 @@ describe("8. copy resolves in every ACTIVE locale (frozen-subset convention)", (
         ...WORK_TASK_PRIORITIES.map((p) => `tasks.priority.${p}`),
         ...ACTION_KEYS.map((a) => `tasks.actions.${a}`),
         ...NOTICE_KEYS.map((n) => `tasks.notice.${n}`),
-        // The new spine signal reuses the bell's naming convention and the
-        // activity centre's read-semantics convention.
+        // The new spine signal reuses the bell's naming convention.
         "auth.notifications.types.open_task_attention",
-        "activityCentre.readSemantics.open_task_attention",
       ];
       for (const key of keys) {
         const v = resolve(msgs, key);

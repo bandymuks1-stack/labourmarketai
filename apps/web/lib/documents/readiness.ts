@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import {
   DOCUMENT_COUNTRIES,
   DOCUMENT_EXPIRING_WINDOW_DAYS,
@@ -192,7 +193,7 @@ export function documentReadinessScope(
   return scope === "worker_posted" ? "worker_posted" : "worker_solo";
 }
 
-export async function listMyDocuments(): Promise<DocumentsListResult> {
+export async function listMyDocuments(documentId?: string): Promise<DocumentsListResult> {
   if (!DOCUMENTS_READINESS_ENABLED) return { kind: "disabled" };
   const supabase = await createClient();
   const {
@@ -200,11 +201,12 @@ export async function listMyDocuments(): Promise<DocumentsListResult> {
   } = await supabase.auth.getUser();
   if (!user) return { kind: "no-worker" };
 
-  const { data: worker } = await asAny(supabase)
-    .from("workers")
-    .select("id, availability_status, available_from, current_location_country")
-    .eq("profile_id", user.id)
-    .maybeSingle();
+  // The ONE request-cached `workers` row (lib/data/worker-core) instead of a
+  // fourth select of the same row with fewer columns. Same outcomes: a failed
+  // read is an error for a focused document and "no worker" otherwise.
+  const workerRead = await readWorkerCoreRow({ supabase, userId: user.id });
+  if (documentId && !workerRead.ok) return { kind: "error", message: "worker read failed" };
+  const worker = workerRead.ok ? workerRead.value : null;
   if (!worker) return { kind: "no-worker" };
   const availabilitySet =
     worker.availability_status === "available" ||
@@ -215,15 +217,33 @@ export async function listMyDocuments(): Promise<DocumentsListResult> {
       ? worker.current_location_country.trim().toUpperCase()
       : null;
 
-  const { data: docs, error } = await asAny(supabase)
+  const documentQuery = asAny(supabase)
     .from("worker_documents")
     .select(
       "id, document_type_slug, country, status, valid_from, valid_until, note, verification",
     )
     .eq("worker_id", worker.id);
+  const { data: docs, error } = documentId
+    ? await documentQuery.eq("id", documentId).limit(1)
+    : await documentQuery;
   if (error) {
     if (error.code === RELATION_NOT_FOUND_CODE) return { kind: "needs-migration" };
     return { kind: "error", message: error.message };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const documents: WorkerDocumentRow[] = ((docs ?? []) as any[]).map((d) => ({
+    id: d.id as string,
+    documentTypeSlug: d.document_type_slug as string,
+    country: (d.country as string | null) ?? null,
+    storedStatus: d.status as "missing" | "ready" | "blocked",
+    verification: (d.verification as WorkerDocumentVerification | null | undefined) ?? "unverified",
+    validFrom: (d.valid_from as string | null) ?? null,
+    validUntil: (d.valid_until as string | null) ?? null,
+    note: (d.note as string | null) ?? null,
+  }));
+  if (documentId) {
+    return { kind: "ok", documents, requirements: [], typeSlugs: [], availabilitySet, homeCountry };
   }
 
   const [{ data: reqs }, { data: types }] = await Promise.all([
@@ -270,17 +290,7 @@ export async function listMyDocuments(): Promise<DocumentsListResult> {
 
   return {
     kind: "ok",
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    documents: ((docs ?? []) as any[]).map((d) => ({
-      id: d.id as string,
-      documentTypeSlug: d.document_type_slug as string,
-      country: (d.country as string | null) ?? null,
-      storedStatus: d.status as "missing" | "ready" | "blocked",
-      verification: (d.verification as WorkerDocumentVerification | null | undefined) ?? "unverified",
-      validFrom: (d.valid_from as string | null) ?? null,
-      validUntil: (d.valid_until as string | null) ?? null,
-      note: (d.note as string | null) ?? null,
-    })),
+    documents,
     requirements: [...dbRequirements, ...matrixRequirements],
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     typeSlugs: ((types ?? []) as any[]).map((t) => t.slug as string),

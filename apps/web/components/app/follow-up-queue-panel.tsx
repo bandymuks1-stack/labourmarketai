@@ -1,5 +1,6 @@
 "use client";
 
+import { PageTitle } from "@/components/app/premium/page-title";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -95,7 +96,8 @@ export function FollowUpQueuePanel({ data }: { data: FollowUpQueueData }) {
           <span>{t("subjectPerson")}</span>
           {isAdmin ? (
             <Link
-              href={`/dashboard/admin/users/${task.subjectProfileId}`}
+              href={`/dashboard/admin/users/${task.subjectProfileId}?from=follow-ups`}
+              prefetch={false}
               className="font-mono text-meta text-brand-blue hover:underline"
             >
               {task.subjectProfileId.slice(0, 8)}… → {t("openSubject")}
@@ -127,9 +129,7 @@ export function FollowUpQueuePanel({ data }: { data: FollowUpQueueData }) {
       data-testid="admin-follow-up-queue"
     >
       <div className="flex flex-col gap-0.5">
-        <h2 className="font-display text-lg font-semibold text-text-primary">
-          {t("title")}
-        </h2>
+        <PageTitle>{t("title")}</PageTitle>
         <p className="text-xs text-text-secondary">{t("intro")}</p>
         <p className="text-meta text-text-muted">{t("honestNote")}</p>
       </div>

@@ -258,9 +258,12 @@ describe("i18n — opportunities.saved / .recent / .compare parity in all 11 cat
   it("en defines the full key set", () => {
     expect(enKeys).toContain("saved.privateHint");
     expect(enKeys).toContain("saved.noLongerOpen");
+    expect(enKeys).toContain("saved.unreadable");
     expect(enKeys).toContain("recent.deviceOnly");
     expect(enKeys).toContain("compare.notStated");
     for (const k of COMPARE_FACT_KEYS) expect(enKeys).toContain(`compare.fact.${k}`);
+    // compare.limitNote left 2026-12-20: the bar shows "selected / capacity".
+    expect(enKeys).not.toContain("compare.limitNote");
     expect(enKeys).toHaveLength(28);
   });
 

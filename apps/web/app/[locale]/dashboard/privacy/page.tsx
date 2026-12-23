@@ -124,9 +124,10 @@ export default async function PrivacyPage({
   // applied the read is `unavailable` and the section renders exactly as
   // before — `deletionSectionMode` keeps the old rule for that case.
   const deletionMode = deletionSectionMode(deletionStatus, openDeletion?.status ?? null);
-  // The scheduled date is the RPC's `scheduled_erasure_at` (deletion_confirmed_at + the
-  // owner's 30-day waiting period, computed in the database) — never derived
-  // here, so there is one source of truth.
+  // The scheduled date is the RPC's `scheduled_erasure_at`
+  // (privacy_account_deletion_due_at: the owner's 30-day waiting period after
+  // confirmation, capped at one month from the request, computed in the
+  // database) — never derived here, so there is one source of truth.
   const deletionDate = (value: string | null) =>
     formatUtcDateTime(value, locale, {
       year: "numeric",
@@ -202,7 +203,6 @@ export default async function PrivacyPage({
     <div className="flex flex-col gap-5" data-testid="privacy-page">
       <header>
         <PageTitle>{t("title")}</PageTitle>
-        <p className="mt-2 text-sm text-text-secondary">{t("intro")}</p>
       </header>
 
       {/* 1. Employer visibility — the profile_discoverability consent. */}
@@ -353,6 +353,7 @@ export default async function PrivacyPage({
               withdrawGrant: tc("contactRequests.withdrawGrant"),
               withdrawGrantNote: tc("contactRequests.withdrawGrantNote"),
               withdrawnNote: tc("contactRequests.withdrawnNote"),
+              interestWithdrawn: tc("contactRequests.interestWithdrawn"),
               error: tc("contactRequests.error"),
             }}
           />
@@ -501,10 +502,7 @@ export default async function PrivacyPage({
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
           {tc("sections.rights")}
         </p>
-        <p className="mt-2 text-sm leading-relaxed text-text-primary">
-          {t("export.body")}
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-text-muted">
+        <p className="mt-2 text-xs leading-relaxed text-text-muted">
           {t("export.includes")}
         </p>
         <a

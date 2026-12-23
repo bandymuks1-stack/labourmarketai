@@ -8,13 +8,14 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { findWorkForChat } from "@/lib/conversation/find-work";
 import { loadWorkerOpportunityBoard } from "@/lib/marketplace/worker-opportunities";
 import { getReportsView } from "@/lib/reports/reports-hub";
-import { getJournalWindowReport, type JournalWindowKey } from "@/lib/journal/journal-window-report";
+import { getJournalWindowReport, type JournalWindowKey, type JournalWindowWorkerRow } from "@/lib/journal/journal-window-report";
 import { listManagedProjects } from "@/lib/projects/projects";
+import { daysSaidApart, recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import { listCompanyDemands } from "@/lib/scouting/scouting";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getPlanning } from "@/lib/planning/planning";
 import { loadOwnPrimaryProfessionSlug, loadOwnWorkIntelligence } from "@/lib/journal/work-intelligence-read";
-import type { WorkIntelligence, WorkPeriodKey, WorkPeriodScope } from "@/lib/journal/work-intelligence";
+import type { WorkIntelligence, WorkPeriodKey, WorkPeriodScope, WorkPeriodTotals } from "@/lib/journal/work-intelligence";
 import { deriveGrowthReading } from "@/lib/journal/growth-reading";
 import { readTargetOccupationGap, targetOccupationFromSentence } from "@/lib/conversation/target-occupation-gap";
 import { parseJournalPeriodPhrase, type JournalPeriodPhrase } from "@/lib/conversation/journal-period-phrase";
@@ -30,6 +31,7 @@ import { readLearningCompass } from "@/lib/learning/learning-compass";
 import { loadUnchosenCountryNextSteps } from "@/lib/conversation/country-next-steps-server";
 import { mergeFilters as mergeCarriedFilters } from "@/lib/conversation/conversation-goal";
 import type { DiscoveryFilterState } from "@/lib/opportunities/discovery-filters";
+import { dateLocale } from "@/lib/time/display";
 import { loadAiWorkspaceContext } from "./ai-context";
 import { buildUnavailableCountryTerms, buildWorkspaceVocabulary } from "./vocabulary-server";
 import { readWorldState, type WorldStateMatch } from "./world-state-language";
@@ -628,32 +630,80 @@ export async function runOrganizationJournal(text?: string): Promise<WorkflowRes
       explanation: { why },
     };
   }
+  // WORK NOBODY TIMED IS NOT ZERO HOURS (FN-3.43). The reports page's own
+  // rule and words: hours where an entry states them, entries without a
+  // duration as entries, day records in days. Every figure is the report's.
+  const tReports = await getTranslations("reports");
+  const tTeamView = await getTranslations("projectTeamView");
+  const untimedWords = (n: number) => tTeamView("untimed", { n });
+  const dayLine = (days: number) => tReports("journalWindow.dayUnits", { days: fmtHours(days, locale) });
   const work = report.totals.work;
+  const totalsLine = [
+    work !== null && recordedWithoutHours(daysSaidApart(work))
+      ? t("orgJournalTotalsNoHours", {
+          window: windowLabel,
+          entries: report.totals.entries,
+          workers: report.totals.workers,
+          confirmed: report.totals.confirmed,
+          awaiting: report.totals.awaitingReview,
+        })
+      : t("orgJournalTotals", {
+          window: windowLabel,
+          hours: fmtHours(work?.hours ?? 0, locale),
+          confirmed: fmtHours(work?.confirmedHours ?? 0, locale),
+          entries: report.totals.entries,
+          workers: report.totals.workers,
+          awaiting: report.totals.awaitingReview,
+        }),
+    ...(work !== null && work.dayUnits > 0 ? [t("journalDayUnits", { days: fmtHours(work.dayUnits, locale) })] : []),
+    ...(work !== null && work.entriesWithoutDuration > 0
+      ? [tReports("journalWindow.withoutDuration", { count: work.entriesWithoutDuration })]
+      : []),
+  ].join(" ");
+  const memberLine = (w: JournalWindowWorkerRow) => {
+    const timed = t("orgJournalMember", { name: w.name, hours: fmtHours(w.work?.hours ?? 0, locale), entries: w.entries });
+    if (w.work === null) return timed;
+    const said = daysSaidApart(w.work);
+    return [
+      // No hours figure for a member whose entries state none; otherwise the
+      // member's line as before, with the entries without a duration beside it.
+      recordedWithoutHours(said)
+        ? t("orgJournalMemberUntimed", { name: w.name, count: said.entriesWithoutDuration })
+        : recordedWorkWords(said, { hours: () => timed, days: String, untimed: untimedWords }),
+      ...(w.work.dayUnits > 0 ? [dayLine(w.work.dayUnits)] : []),
+    ].join(" ");
+  };
   const lines = [
-    t("orgJournalTotals", {
-      window: windowLabel,
-      hours: fmtHours(work?.hours ?? 0, locale),
-      confirmed: fmtHours(work?.confirmedHours ?? 0, locale),
-      entries: report.totals.entries,
-      workers: report.totals.workers,
-      awaiting: report.totals.awaitingReview,
-    }),
+    totalsLine,
     ...[...report.workers]
       .sort((a, b) => (b.work?.hours ?? 0) - (a.work?.hours ?? 0))
       .slice(0, ANSWER_LIMIT)
-      .map((w) =>
-        t("orgJournalMember", {
-          name: w.name,
-          hours: fmtHours(w.work?.hours ?? 0, locale),
-          entries: w.entries,
-        }),
-      ),
+      .map(memberLine),
   ];
   return {
     kind: "answer",
     text: lines.join("\n"),
     explanation: { why },
   };
+}
+
+/** A window whose entries state no hours, in words: the days recorded and the
+ *  entries without a duration, never "0 h" (the rule of the team's journal). */
+async function withoutHoursLine(
+  period: string,
+  totals: Pick<WorkPeriodTotals, "hours" | "dayUnits" | "entries" | "entriesWithoutDuration">,
+): Promise<string> {
+  if (totals.dayUnits === 0) {
+    const t = await getTranslations("workspace.ai");
+    return t("journalHoursNonePeriod", { period, entries: totals.entries });
+  }
+  const tTeamView = await getTranslations("projectTeamView");
+  const words = recordedWorkWords(totals, {
+    hours: String,
+    days: (n) => tTeamView("daysNoTimes", { n }),
+    untimed: (n) => tTeamView("untimed", { n }),
+  });
+  return `${period}: ${words}.`;
 }
 
 export async function runRecentJournal(text?: string): Promise<WorkflowResult> {
@@ -729,7 +779,7 @@ export async function runRecentJournal(text?: string): Promise<WorkflowResult> {
     };
   }
 
-  const fmt = new Intl.DateTimeFormat(locale, {
+  const fmt = new Intl.DateTimeFormat(dateLocale(locale), {
     month: "2-digit",
     day: "2-digit",
     timeZone: "UTC",
@@ -750,7 +800,7 @@ export async function runRecentJournal(text?: string): Promise<WorkflowResult> {
   const hoursLine =
     totals === null
       ? t("wiUnread")
-      : totals.hours > 0 || totals.dayUnits > 0
+      : totals.hours > 0
         ? (periodLabel === null
             ? t("journalHoursWindow", {
                 days,
@@ -764,9 +814,11 @@ export async function runRecentJournal(text?: string): Promise<WorkflowResult> {
                 confirmed: fmtHours(totals.confirmedHours, locale),
                 entries: totals.entries,
               })) + dayUnitsLine
-        : periodLabel === null
-          ? t("journalHoursNone", { entries: totals.entries })
-          : t("journalHoursNonePeriod", { period: periodLabel, entries: totals.entries });
+        : totals.dayUnits > 0
+          ? await withoutHoursLine(scopeLabel, totals)
+          : periodLabel === null
+            ? t("journalHoursNone", { entries: totals.entries })
+            : t("journalHoursNonePeriod", { period: periodLabel, entries: totals.entries });
 
   // A figure over a capped read names its base (SEP-7): "from the last N
   // entries", never a total that quietly stops at a page ceiling.
@@ -960,10 +1012,13 @@ export async function runWorkIntelligenceQuestion(
   // profession slug (LT lexicon) or skill slug (compact editor / intake's strong skill reading) — #1689
   const activityName = (key: string): string =>
     tProf.has(key) ? tProf(key) : tSkill.has(key) ? tSkill(key) : key;
-  const fmtDay = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit", timeZone: "UTC" });
+  const fmtDay = new Intl.DateTimeFormat(dateLocale(locale), { month: "2-digit", day: "2-digit", timeZone: "UTC" });
   const dayOf = (iso: string | null): string => (iso ? fmtDay.format(new Date(`${iso}T00:00:00Z`)) : "—");
   const chips = [{ id: "journal-numbers", label: t("chipJournalNumbers") }];
   const totalHours = fmtHours(totals.hours, locale);
+  // No entry of the window states hours: the answer says that, never "0 h".
+  const withoutHours = recordedWithoutHours(totals) ? await withoutHoursLine(periodLabel, totals) : null;
+  const tIntel = await getTranslations("journal.intelligence");
 
   if (totals.entries === 0) {
     return {
@@ -980,26 +1035,33 @@ export async function runWorkIntelligenceQuestion(
       read.skillSlugs.map((slug) => wi.skills.find((s) => s.slug === slug)).find((s) => s !== undefined) ?? null;
     if (skill) {
       const name = skillName(skill.slug);
+      const nothing = skill.entries === 0 && withoutHours !== null;
       const lines = [
-        t("wiSkillHours", {
-          skill: name,
-          hours: fmtHours(skill.attributedHours, locale),
-          total: totalHours,
-          period: periodLabel,
-          confirmed: fmtHours(skill.confirmedHours, locale),
-        }),
+        ...(nothing ? [t("wiSubjectNothing", { subject: name, period: periodLabel })] : []),
+        skill.entries > 0 && skill.attributedHours <= 0 && skill.sharedHours <= 0
+          ? `${name}: ${tIntel("noAttributedHours")}.`
+          : (withoutHours ??
+            t("wiSkillHours", {
+              skill: name,
+              hours: fmtHours(skill.attributedHours, locale),
+              total: totalHours,
+              period: periodLabel,
+              confirmed: fmtHours(skill.confirmedHours, locale),
+            })),
       ];
       if (skill.sharedHours > 0) lines.push(t("wiSkillShared", { hours: fmtHours(skill.sharedHours, locale) }));
-      lines.push(
-        skill.entries > 0
-          ? t("wiSkillWhere", {
-              entries: skill.entries,
-              days: skill.days,
-              contexts: skill.contexts,
-              day: dayOf(skill.lastWorkedDay),
-            })
-          : t("wiSkillNoEntries", { period: periodLabel }),
-      );
+      if (!nothing) {
+        lines.push(
+          skill.entries > 0
+            ? t("wiSkillWhere", {
+                entries: skill.entries,
+                days: skill.days,
+                contexts: skill.contexts,
+                day: dayOf(skill.lastWorkedDay),
+              })
+            : t("wiSkillNoEntries", { period: periodLabel }),
+        );
+      }
       return {
         kind: "answer",
         text: lines.join("\n"),
@@ -1038,7 +1100,9 @@ export async function runWorkIntelligenceQuestion(
       // Recognised, but nothing recorded under it in this window.
       return {
         kind: "answer",
-        text: t("wiSubjectNone", { subject, period: periodLabel, total: totalHours, entries: totals.entries }),
+        text: withoutHours
+          ? `${t("wiSubjectNothing", { subject, period: periodLabel })}\n${withoutHours}`
+          : t("wiSubjectNone", { subject, period: periodLabel, total: totalHours, entries: totals.entries }),
         explanation: { why },
         chips,
       };
@@ -1052,7 +1116,7 @@ export async function runWorkIntelligenceQuestion(
     if (top.length === 0) {
       return {
         kind: "answer",
-        text: t("wiSkillsNone", { period: periodLabel, total: totalHours, entries: totals.entries }),
+        text: withoutHours ?? t("wiSkillsNone", { period: periodLabel, total: totalHours, entries: totals.entries }),
         explanation: { why },
         chips,
       };
@@ -1087,7 +1151,7 @@ export async function runWorkIntelligenceQuestion(
     if (top.length === 0) {
       return {
         kind: "answer",
-        text: t("wiActivitiesNone", { period: periodLabel, total: totalHours, entries: totals.entries }),
+        text: withoutHours ?? t("wiActivitiesNone", { period: periodLabel, total: totalHours, entries: totals.entries }),
         explanation: { why },
         chips,
       };
@@ -1135,22 +1199,29 @@ export async function runWorkIntelligenceQuestion(
           ? t("wiGrowthBasisSkill", { skill: skillName(s.slug), hours: fmtHours(s.attributedHours, locale) })
           : s.sharedHours > 0
             ? t("wiGrowthBasisSkillInvolved", { skill: skillName(s.slug), hours: fmtHours(s.sharedHours, locale) })
-            : // backed only by untimed entries — counted, not timed (SEP-7)
-              t("wiGrowthBasisSkillUntimed", { skill: skillName(s.slug), entries: s.entries }),
+            : s.entriesWithoutDuration < s.entries
+              ? // some state days: counted, never said to lack a duration
+                `${skillName(s.slug)} ${tIntel("entriesCount", { count: s.entries })}`
+              : // backed only by untimed entries — counted, not timed (SEP-7)
+                t("wiGrowthBasisSkillUntimed", { skill: skillName(s.slug), entries: s.entries }),
       )
       .join(", ")
       // the sentence template closes with its own full stop; a unit
       // abbreviation ("val.") at the end of the list must not double it
       .replace(/\.$/, "");
-    const lines = [
-      t("wiGrowthBasis", {
-        period: periodLabel,
-        count: growth.basis.skills.length,
-        total: totalHours,
-        entries: totals.entries,
-        list: withMore(basisList, Math.min(ANSWER_LIMIT, growth.basis.skills.length), growth.basis.skills.length, " · "),
-      }),
-    ];
+    const basis = withMore(basisList, Math.min(ANSWER_LIMIT, growth.basis.skills.length), growth.basis.skills.length, " · ");
+    const lines =
+      withoutHours !== null
+        ? [withoutHours, ...(basis ? [`${basis}.`] : [])]
+        : [
+            t("wiGrowthBasis", {
+              period: periodLabel,
+              count: growth.basis.skills.length,
+              total: totalHours,
+              entries: totals.entries,
+              list: basis,
+            }),
+          ];
     if (growth.basis.declaredOnly > 0) lines.push(t("wiGrowthDeclaredOnly", { count: growth.basis.declaredOnly }));
     lines.push(t("wiGrowthDerived"));
     if (growth.limitation === "insufficient_skills") {
@@ -1225,6 +1296,23 @@ export async function runWorkIntelligenceQuestion(
   }
 
   // journal-confirmed
+  if (withoutHours !== null) {
+    const confirmed =
+      totals.dayUnits > 0
+        ? tIntel("confirmedOfDays", {
+            confirmed: fmtHours(totals.confirmedDayUnits, locale),
+            total: fmtHours(totals.dayUnits, locale),
+          })
+        : wi.evidence.confirmed > 0
+          ? tIntel("confirmedNoDuration", { confirmed: wi.evidence.confirmed, entries: totals.entries })
+          : null;
+    return {
+      kind: "answer",
+      text: confirmed === null ? withoutHours : `${periodLabel}: ${confirmed}.`,
+      explanation: { why },
+      chips,
+    };
+  }
   const confirmedSkills = wi.skills.filter((s) => s.confirmedHours > 0).slice(0, ANSWER_LIMIT);
   if (totals.confirmedHours <= 0 && wi.evidence.confirmed === 0) {
     return {
@@ -1279,6 +1367,13 @@ export async function runFigures(): Promise<WorkflowResult> {
 
   const view = await getReportsView(ctx.identity === "company" ? "company" : "worker");
   if (view.kind === "worker") {
+    if (!view.evidence && view.evidenceUnavailable) {
+      return {
+        kind: "answer",
+        text: t("wiUnread"),
+        explanation: { why: t("whyFigures") },
+      };
+    }
     if (!view.evidence) {
       return {
         kind: "answer",
@@ -1311,7 +1406,7 @@ export async function runFigures(): Promise<WorkflowResult> {
           ? t("figuresWorkerHours", {
               total: fmtHours(all.hours, locale),
               confirmed: fmtHours(all.confirmedHours, locale),
-              month: fmtHours(month.hours, locale),
+              month: month.hours > 0 || month.entries === 0 ? fmtHours(month.hours, locale) : "—",
             })
           : t("figuresWorkerHoursNone", { entries: all.entries });
     return {

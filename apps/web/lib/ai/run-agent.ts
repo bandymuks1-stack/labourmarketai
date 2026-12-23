@@ -31,6 +31,7 @@ import { providerKindFor, type AiRuntimeConfig, type AiDisabledReason } from "./
 import type { AiCompletionRequest, AiCompletionResult, AiLocale, AiErrorCode } from "./runtime/types";
 import type { PromptRegistryEntry, AiAgentKey } from "./registry/types";
 import { assessOrgRunBudget } from "./runtime/org-run-cap";
+import { assessMonthlyCostCap } from "./runtime/monthly-cost-cap";
 import {
   computeActualCostUsd,
   estimateCostUsd,
@@ -115,12 +116,30 @@ export interface RunAgentOptions {
    */
   readonly orgRunsToday?: number;
   readonly orgDailyRunCap?: number;
+  /**
+   * Monthly euro cap on vendor runs (lib/ai/runtime/monthly-cost-cap.ts) and
+   * this UTC month's recorded spend. Supplied by the server wrapper on live
+   * runs only when AI_MONTHLY_COST_CAP_EUR is set; an absent/null cap = OFF.
+   * With a cap present, a null/absent spend means "unreadable" and refuses
+   * (fail-closed).
+   */
+  readonly monthlyCostCapEur?: number | null;
+  readonly monthAiSpendEur?: number | null;
+  /**
+   * The person's own monthly AI allowance (OI-197,
+   * lib/billing/person-ai-allowance-core.ts). Supplied by the server wrapper
+   * only for a METERED task in the person's own workspace while the meter is
+   * live (person switch on + owner figures set); absent = not applied. Only
+   * `allowed: false` refuses, and only for a vendor tier.
+   */
+  readonly personAiAllowance?: { readonly allowed: boolean };
   /** Language of the run — a routing dimension (activates languageRouting). */
   readonly language?: string;
   /** Input-source LABEL for the audit trail (e.g. "cv_upload") — never content. */
   readonly inputSource?: string;
-  /** Profile the run relates to — used ONLY by the server wrapper for the
-   *  ai_runs audit row (the core never reads it). */
+  /** Profile the run relates to — used ONLY by the server wrapper (the
+   *  ai_runs audit row, the cost row, the per-person allowance meter); the
+   *  core never reads it. */
   readonly profileId?: string;
   /**
    * Observed readiness of every chain provider (runtime/provider-health.ts).
@@ -344,7 +363,8 @@ export async function runAiAgentCore<T = unknown>(
       status: "needs_review",
       reason: "budget_exceeded",
       detail: `daily run budget reached (${opts.runsToday}/${cfg.dailyRunBudget})`,
-      routing: skippedAudit(decision),
+      // Pre-dispatch refusal: persisted as `rejected`, never as spend.
+      routing: skippedAudit({ ...decision, blocked: "daily_run_budget" }),
     };
   }
 
@@ -357,7 +377,47 @@ export async function runAiAgentCore<T = unknown>(
       status: "needs_review",
       reason: "budget_exceeded",
       detail: `organization daily AI allowance reached (${opts.orgRunsToday}/${opts.orgDailyRunCap}); resets at 00:00 UTC`,
-      routing: skippedAudit(decision),
+      // Pre-dispatch refusal: persisted as `rejected`, never as spend.
+      routing: skippedAudit({ ...decision, blocked: "org_daily_run_cap" }),
+    };
+  }
+
+  // Monthly euro cap — vendor tiers only (a deterministic resolution engages
+  // no vendor and costs nothing).
+  if (
+    opts.monthlyCostCapEur !== undefined &&
+    opts.monthlyCostCapEur !== null &&
+    decision.tier !== "deterministic" &&
+    assessMonthlyCostCap(opts.monthAiSpendEur ?? null, opts.monthlyCostCapEur) ===
+      "budget_exceeded"
+  ) {
+    const spend = opts.monthAiSpendEur ?? null;
+    return {
+      status: "needs_review",
+      reason: "budget_exceeded",
+      detail:
+        spend === null
+          ? "monthly AI cost cap set but this month's spend is unreadable; refusing (fail-closed)"
+          : `monthly AI cost cap reached (€${spend.toFixed(2)}/€${opts.monthlyCostCapEur.toFixed(2)}); resets on the 1st, 00:00 UTC`,
+      // A pre-dispatch refusal: named as a block so the cost row lands as
+      // `rejected` (no vendor ran) and never counts as this month's spend.
+      routing: skippedAudit({ ...decision, blocked: "monthly_cost_cap" }),
+    };
+  }
+
+  // The person's own monthly AI allowance (OI-197) — vendor tiers only, and
+  // only when the server wrapper supplied a live meter that says no.
+  if (
+    opts.personAiAllowance !== undefined &&
+    !opts.personAiAllowance.allowed &&
+    decision.tier !== "deterministic"
+  ) {
+    return {
+      status: "needs_review",
+      reason: "budget_exceeded",
+      detail: "personal monthly AI allowance reached; resets on the 1st, 00:00 UTC",
+      // Pre-dispatch refusal: persisted as `rejected`, never as spend.
+      routing: skippedAudit({ ...decision, blocked: "person_monthly_allowance" }),
     };
   }
 
@@ -384,7 +444,6 @@ export async function runAiAgentCore<T = unknown>(
     sourceLanguage: opts.language,
     mock: opts.mock,
   });
-  const request = requestForDecision(decision);
 
   // Latency enforcement: the adapters honor a clamped timeout (their own
   // AbortController / SDK timeout) AND the dispatch is raced against the
@@ -397,28 +456,46 @@ export async function runAiAgentCore<T = unknown>(
 
   // Chain context — supplied only when the caller observed provider states.
   // Without it run-core keeps its legacy single-provider behaviour.
-  const chainFor = (d: TaskRouteDecision): ChainDispatchContext | undefined =>
-    opts.providerStates
+  const dispatchOnce = async (
+    d: TaskRouteDecision,
+    over: Pick<ChainDispatchContext, "secondaries"> = {},
+  ): Promise<AiCompletionResult> => {
+    let asked: { readonly provider: string; readonly model?: string } | null = null;
+    const chain: ChainDispatchContext | undefined = opts.providerStates
       ? {
           decision: d,
           states: opts.providerStates,
           cooldown: opts.providerCooldown,
           counters: opts.providerCounters,
+          onAsk: (a) => {
+            asked = a;
+          },
+          ...over,
         }
       : undefined;
+    const result = await withLatencyTimeout(
+      dispatcher(requestForDecision(d), guardedCfg, chain),
+      policy.maxLatencyMs,
+    );
+    // Cut off by the latency ceiling: the provider being asked at that moment
+    // is the one that did not answer, not the first one in the list.
+    return result.status === "error" && result.provider === undefined && asked !== null
+      ? { ...result, ...(asked as { readonly provider: string; readonly model?: string }) }
+      : result;
+  };
 
   let effectiveDecision = decision;
   let fallbackReason: string | null = null;
   const startedAt = Date.now();
-  let result = await withLatencyTimeout(
-    dispatcher(request, guardedCfg, chainFor(decision)),
-    policy.maxLatencyMs,
-  );
+  let result = await dispatchOnce(decision);
 
-  // Timeout → ONE fallback-tier retry with an honest, visible reason.
+  // Timeout → ONE fallback-tier retry with an honest, visible reason. Not when
+  // only a dedicated engine could answer: the fallback tier is a model choice,
+  // so the retry would ask the same engine and hold the reader twice as long.
   if (
     result.status === "error" &&
     result.code === "timeout" &&
+    !result.final &&
     !decision.fallbackApplied
   ) {
     const fbDecision = resolveTaskRoute(taskType, {
@@ -429,17 +506,16 @@ export async function runAiAgentCore<T = unknown>(
     if (!fbDecision.blocked && fbDecision.tier !== "deterministic") {
       effectiveDecision = fbDecision;
       fallbackReason = "latency_timeout";
-      result = await withLatencyTimeout(
-        dispatcher(
-          requestForDecision(fbDecision),
-          guardedCfg,
-          chainFor(fbDecision),
-        ),
-        policy.maxLatencyMs,
-      );
+      // The dedicated engines had their turn in the first attempt.
+      result = await dispatchOnce(fbDecision, { secondaries: [] });
     }
   }
   const latencyMs = Date.now() - startedAt;
+
+  // The model that was asked: `null` = none was, `undefined` = not reported
+  // (the single-provider path, where it is the request's own model).
+  const failedModel: string | null | undefined =
+    result.status === "error" ? result.model : result.status === "disabled" ? null : undefined;
 
   // A data-egress refusal is a ROUTER-level outcome, not a vendor failure:
   // no provider was engaged. It is recorded under its own block reason so the
@@ -470,7 +546,8 @@ export async function runAiAgentCore<T = unknown>(
       // mock results keep the router figure (never persisted, tests stay
       // deterministic); `local` mirrors the router's free-by-construction 0;
       // an unpriced serving model yields an honest null, never another
-      // vendor's number.
+      // vendor's number. A FAILED run follows the same rule: it is priced from
+      // the model that was asked, and nothing asked = no estimate at all.
       estimatedCostUsd:
         result.status === "ok" &&
         result.provider !== "mock" &&
@@ -482,7 +559,13 @@ export async function runAiAgentCore<T = unknown>(
                 expectedInputTokens,
                 estimateOutputBound,
               )
-          : auditBase.estimatedCostUsd,
+          : failedModel === null
+            ? null
+            : failedModel !== undefined && routeCtx.estimatedCostUsd === undefined
+              ? result.provider === "local"
+                ? 0
+                : estimateCostUsd(failedModel, expectedInputTokens, estimateOutputBound)
+              : auditBase.estimatedCostUsd,
       // Which adapter ACTUALLY handled it. On the chain path a failure can come
       // from a candidate several places down the list, and `result.provider`
       // carries that — falling back to `cfg.provider` would have recorded the
@@ -490,7 +573,8 @@ export async function runAiAgentCore<T = unknown>(
       providerAdapter:
         result.status === "ok"
           ? result.provider
-          : (result.provider ?? providerKindFor(cfg)),
+          : (result.provider ??
+            (result.status === "error" && failedModel === null ? "none" : providerKindFor(cfg))),
       schemaValidation,
       confidence,
       latencyMs,
@@ -511,7 +595,12 @@ export async function runAiAgentCore<T = unknown>(
               result.usage.outputTokens ?? null,
             )
           : null,
-      modelId: result.status === "ok" ? result.model : (request.model ?? null),
+      modelId:
+        result.status === "ok"
+          ? result.model
+          : failedModel === undefined
+            ? (requestForDecision(effectiveDecision).model ?? null)
+            : failedModel,
       outputExcerpt,
       fallbackReason,
       // ADAPTER-level failures only. `result.message` on an `error` is built by

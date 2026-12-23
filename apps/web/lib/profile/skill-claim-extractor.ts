@@ -22,7 +22,8 @@
  */
 
 export type SkillClaimSuggestion = {
-  /** Display label shown to the user (canonical form, localised LT). */
+  /** The canonical (LT) label that is stored; shown through
+   *  `localizeCapabilityLabel` in the reader's language. */
   label: string;
   /** Lowercased/trimmed form used for dedupe; matches DB `normalized_label`. */
   normalizedLabel: string;
@@ -38,7 +39,7 @@ export type SkillClaimSuggestion = {
 type DictionaryRow = {
   /** Lowercased substrings; ANY match in the user's lowercased text counts. */
   needles: readonly string[];
-  /** Canonical LT display label (UI-visible). */
+  /** Canonical LT label — stored; shown via `localizeCapabilityLabel`. */
   label: string;
   /** Universal journal pipeline v2 — SEMANTIC DEDUP metadata (consumed by
    *  `deriveJournalRecognition`, NOT by this extractor):
@@ -1171,6 +1172,10 @@ const DICTIONARY: readonly DictionaryRow[] = [
   },
 ];
 
+/** Every label the dictionary can store; each needs a display name per
+ *  language in `lib/structuring/capability-labels.ts`. */
+export const SKILL_CLAIM_LABELS: readonly string[] = DICTIONARY.map((r) => r.label);
+
 // Bumped from 12 → 24 for the max-capture upgrade: owner's expanded
 // narrative now reliably yields 15+ chips when it touches multiple
 // domains. Cap stays so an extreme adversarial CV-paste doesn't blow
@@ -1242,6 +1247,19 @@ export function extractProfileSkillClaims(
  */
 export function normalizeClaimLabel(label: string): string {
   return label.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** The longest label `profile_skill_claims` stores. */
+export const MAX_CLAIM_LABEL_LEN = 80;
+
+/**
+ * The label `saveProfileSkillClaims` actually persists: trimmed, internal
+ * whitespace collapsed, capped at {@link MAX_CLAIM_LABEL_LEN}. The ONE rule:
+ * the writer applies it, and any check whether a label is already saved
+ * applies it too, so a long label is recognised once stored.
+ */
+export function cleanClaimLabel(input: string): string {
+  return input.trim().replace(/\s+/g, " ").slice(0, MAX_CLAIM_LABEL_LEN);
 }
 
 /** Semantic-dedup metadata per canonical claim label (universal journal

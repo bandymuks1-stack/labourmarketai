@@ -5,6 +5,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { PrintButton } from "@/components/app/print-button";
 import { createClient } from "@/lib/supabase/server";
 import { buildVerifiedCv } from "@/lib/cv-export/verified-cv";
+import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
 import { buildEvidenceReport } from "@/lib/reports/evidence-report";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -43,7 +44,11 @@ export default async function EvidenceReportPage({
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-3">
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary" data-testid="evidence-report-not-worker">{t("notWorker")}</p>
+        {cvRes.code === "unavailable" ? (
+          <p className="text-sm text-text-secondary" data-testid="evidence-report-unavailable">{t("unavailable")}</p>
+        ) : (
+          <p className="text-sm text-text-secondary" data-testid="evidence-report-not-worker">{t("notWorker")}</p>
+        )}
         <Link href="/dashboard/profile" className="text-sm font-medium text-brand-blue hover:underline">{t("back")} →</Link>
       </div>
     );
@@ -52,7 +57,7 @@ export default async function EvidenceReportPage({
   const supported = cv.tiers.evidence.map(skillName);
   const unsupported = [
     ...cv.tiers.declared.map(skillName),
-    ...cv.declaredClaims.map((c) => c.label),
+    ...cv.declaredClaims.map((c) => localizeCapabilityLabel(c.label, locale)),
   ];
 
   const report = buildEvidenceReport({

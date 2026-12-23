@@ -30,6 +30,11 @@ import { AGENCY_DOOR_NEXT, INSTITUTION_DOOR_NEXT } from "@/lib/marketing/public-
 import { WORKER_PROFILE_DOOR_HREF, WORKER_PROFILE_DOOR_NEXT } from "@/lib/marketing/worker-profile-door";
 import { requestDoorHref } from "@/lib/staffing/request-door-link";
 
+/** Sign-up that returns to `next` after the account exists. */
+function signUpThen(next: string): string {
+  return `/auth/signup?next=${encodeURIComponent(next)}`;
+}
+
 export const PUBLIC_INTENT_IDS = [
   "work",
   "workers",
@@ -106,11 +111,12 @@ export const PUBLIC_INTENTS: readonly PublicIntent[] = [
   },
   {
     // The BUYER's goal (D1, variant A): someone who needs a service or a
-    // contractor. Its two actions open the matching form of the landing's
-    // "Submit a request" block — no account, no new form, no new route.
+    // contractor. Public personal services reuse the existing offering loop;
+    // both structured enquiry doors remain reachable.
     id: "contractors",
     iconKey: "fileSignature",
     links: [
+      { id: "findServices", href: "/services", account: false },
       { id: "b2bEnquiry", href: requestDoorHref("b2b"), account: false },
       { id: "projectEnquiry", href: requestDoorHref("project"), account: false },
     ],
@@ -119,7 +125,10 @@ export const PUBLIC_INTENTS: readonly PublicIntent[] = [
     id: "partners",
     iconKey: "handshake",
     links: [
-      { id: "network", href: "/dashboard/network", account: true },
+      // Signed out, the first step is an account: sign-up that returns here
+      // (its page offers sign-in, keeping `next`, to people who have one).
+      // A first-time visitor was sent to sign-in (walk 2026-12-13).
+      { id: "network", href: "/dashboard/network", account: true, guestHref: signUpThen("/dashboard/network") },
       // The partner enquiry door — the same destination the landing's
       // PARTNER_DOOR uses (a commercial relationship with the company behind
       // the product, not a workspace).
@@ -132,7 +141,7 @@ export const PUBLIC_INTENTS: readonly PublicIntent[] = [
         id: "setUpInstitution",
         href: INSTITUTION_DOOR_NEXT,
         account: true,
-        guestHref: `/auth/signup?next=${encodeURIComponent(INSTITUTION_DOOR_NEXT)}`,
+        guestHref: signUpThen(INSTITUTION_DOOR_NEXT),
       },
     ],
   },
@@ -143,7 +152,8 @@ export const PUBLIC_INTENTS: readonly PublicIntent[] = [
       { id: "forAgencies", href: "/for-agencies", account: false },
       // Derived from the onboarding router, never retyped: the ONE canonical
       // organisation setup with the staffing-agency type preselected.
-      { id: "setUpAgency", href: AGENCY_DOOR_NEXT, account: true },
+      // Signed out: sign-up first, then this setup (walk 2026-12-13).
+      { id: "setUpAgency", href: AGENCY_DOOR_NEXT, account: true, guestHref: signUpThen(AGENCY_DOOR_NEXT) },
     ],
   },
 ];
@@ -185,6 +195,10 @@ export function canonicalGoalId(id: string | null): string | null {
  * landing stays one static page) without adding a new public screen, which
  * the product constitution (A-09) reserves for an owner decision.
  */
+export function publicNavigationHref(section: string): string {
+  return "/navigation/" + encodeURIComponent(section);
+}
+
 export const GOAL_FRAGMENT_PREFIX = "#goal=";
 
 export function goalHref(id: PublicIntentId | typeof MORE_GOAL_ID): string {

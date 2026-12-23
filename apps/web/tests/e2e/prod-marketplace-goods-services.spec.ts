@@ -90,7 +90,7 @@ async function publishListing(
   l: string,
   f: { domain: string; kind: string; category: string; title: string; asOrganization?: boolean },
 ): Promise<string> {
-  await page.goto(`/${l}/dashboard/listings`);
+  await page.goto(`/${l}/dashboard/listings?tab=mine`);
   // Scoped to <main>: see `findInMarket`.
   const main = page.getByRole("main");
   await expect(main.getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
@@ -106,7 +106,7 @@ async function publishListing(
   }
   await main.getByTestId("listing-form-title").fill(f.title);
   await main.getByTestId("listing-form-description").fill(`${say("aprašymas")}. Kaunas.`);
-  await main.getByTestId("listing-form-country").fill("LT");
+  await main.getByTestId("listing-form-country").selectOption("LT");
   await main.getByTestId("listing-form-save").click();
   const row = main.getByTestId("my-listing-row").filter({ hasText: f.title }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
@@ -165,6 +165,11 @@ async function findInMarket(page: Page, l: string, group: string, title: string)
   await expect(main.getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
   await main.getByTestId(`market-group-${group}`).click().catch(() => undefined);
   const card = main.getByTestId("market-browse-row").filter({ hasText: title }).first();
+  // The list folds after its first rows (decision 0034): open the fold when the row is below it.
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  if (!(await card.isVisible().catch(() => false))) {
+    await main.getByTestId("market-browse-more").locator("summary").click().catch(() => undefined);
+  }
   await expect(card, `"${group}" shows the row`).toBeVisible({ timeout: 30_000 });
   return card;
 }
@@ -278,7 +283,7 @@ test("S-1. the provider offers a service and makes it discoverable", async ({ br
   await inMain(page).getByTestId("service-offering-add").click();
   await inMain(page).getByTestId("service-offering-title").fill(SERVICE);
   await inMain(page).getByTestId("service-offering-category").fill("painting");
-  await inMain(page).getByTestId("service-offering-country").fill("LT");
+  await inMain(page).getByTestId("service-offering-country").selectOption("LT");
   await inMain(page).getByTestId("service-offering-rate").fill("12 EUR/m²");
   await inMain(page).getByTestId("service-offering-save").click();
   const row = page.locator('[data-testid^="service-offering-row-"]', { hasText: SERVICE }).first();
@@ -357,6 +362,10 @@ test("S-4. the requester sees the acceptance and its note, opens the thread and 
   const out = inMain(page).getByTestId("marketplace-outgoing-row").filter({ hasText: SERVICE }).first();
   await expect(out).toBeVisible({ timeout: 30_000 });
   await expect(out.getByTestId("marketplace-outgoing-note")).toContainText(say("tiekėjas: tinka"), { timeout: 30_000 });
+  // 6.23: the accepted request opens the one experience form for THIS request.
+  await expect(out.getByTestId("marketplace-outgoing-experience-cta")).toHaveAttribute(
+    "href", /\/dashboard\?result=experiences&full=1&interaction=concluded_service_request(:|%3A)[0-9a-f-]{36}$/,
+  );
   await out.getByTestId("marketplace-outgoing-message-cta").click();
   await page.waitForURL(/\/dashboard\/communication\/[0-9a-f-]{36}/, { timeout: 30_000 });
   serviceThread = new URL(page.url()).pathname;
@@ -382,7 +391,7 @@ test("S-5. the provider receives it and answers; the requester receives the answ
 // cleaned on its own and a failure is logged, never thrown over the result.
 
 async function closeListing(page: Page, l: string, id: string): Promise<void> {
-  await page.goto(`/${l}/dashboard/listings`);
+  await page.goto(`/${l}/dashboard/listings?tab=mine`);
   // Scoped to <main> (hidden streaming copy, see `findInMarket`; run
   // 40054092916 left the rental listing open on exactly this line).
   const main = page.getByRole("main");
@@ -402,7 +411,7 @@ async function closeListing(page: Page, l: string, id: string): Promise<void> {
  * close control. Returns how many it closed.
  */
 async function closeEarlierListings(page: Page, l: string): Promise<number> {
-  await page.goto(`/${l}/dashboard/listings`);
+  await page.goto(`/${l}/dashboard/listings?tab=mine`);
   const main = page.getByRole("main");
   await expect(main.getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
   const open = main

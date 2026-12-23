@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { deriveWorkIntelligence } from "@/lib/journal/work-intelligence";
 import {
   presentSkills,
+  skillPracticeFromIntelligence,
   skillMagnitude,
   skillTimeReading,
+  skillUseHours,
   topPresentedSkills,
   type SkillPracticeFacts,
 } from "./skill-presentation";
@@ -26,6 +29,51 @@ const NAMES: Record<string, string> = {
   tiling: "Plytelių klojimas",
 };
 const nameOf = (slug: string) => NAMES[slug] ?? slug;
+
+describe("a self-stated skill is named in the reader's language", () => {
+  it("only the shown name changes; the stored label and the count stay", () => {
+    const input = {
+      tiers: { confirmed: [], evidence: [], declared: [] },
+      claims: [{ label: "Pipe welding", origin: "profile" as const }, { label: "Aitvarų gamyba", origin: "profile" as const }],
+      practice: null,
+      nameOf,
+    };
+    const itemsOf = (claimNameOf?: (label: string) => string) =>
+      presentSkills({ ...input, claimNameOf }).groups.flatMap((g) => g.items);
+    const stored = itemsOf();
+    const shown = itemsOf((label) => (label === "Pipe welding" ? "Vamzdžių suvirinimas" : label));
+    expect(stored.map((s) => s.name).sort()).toEqual(["Aitvarų gamyba", "Pipe welding"]);
+    expect(shown.map((s) => s.name).sort()).toEqual(["Aitvarų gamyba", "Vamzdžių suvirinimas"]);
+    expect(shown.map((s) => s.variants)).toEqual(stored.map((s) => s.variants));
+  });
+});
+
+describe("canonical skill sample projection", () => {
+  it("passes bounded examples through to the same presented skill without creating evidence for a claim", () => {
+    const wi = deriveWorkIntelligence({
+      todayIso: "2026-11-25",
+      includeSkillSamples: true,
+      skills: [{ skillId: "s-tiling", slug: "tiling", verified: false, source: "work_journal" }],
+      entries: [{
+        entryId: "entry-a", createdAt: "2026-11-25T12:00:00Z", originalText: "Laid tiles around the doorway.",
+        metrics: [], engagementContextId: "context-a", reviewResult: "submitted", linkedSkillIds: ["s-tiling"],
+      }],
+    });
+    const practice = skillPracticeFromIntelligence(wi);
+    const shown = presentSkills({
+      tiers: { confirmed: [], evidence: ["tiling"], declared: [] },
+      claims: [{ label: "A different self-stated skill", origin: "profile" }], practice, nameOf,
+    }).groups.flatMap((g) => g.items);
+    expect(practice.tiling!.samples).toEqual(wi.skills[0]!.samples);
+    expect(shown.find((s) => s.slug === "tiling")!.practice!.samples).toEqual(wi.skills[0]!.samples);
+    expect(shown.find((s) => s.kind === "claim")!.practice).toBeNull();
+    const unknown = presentSkills({
+      tiers: { confirmed: [], evidence: ["tiling"], declared: [] }, claims: [], practice: null, nameOf,
+    });
+    expect(unknown.groups[0]!.items[0]!.practice).toBeNull();
+    expect(unknown.groups[0]!.items[0]!.magnitude).toBe("unknown");
+  });
+});
 
 describe("skill presentation — duplicates fold without a destructive merge (owner defect D)", () => {
   // NEGATIVE CONTROL: on the pre-change tree the CV page rendered
@@ -181,5 +229,13 @@ describe("skill time reading — attributed hours and unattributed involvement s
     expect(skillTimeReading(undefined, true)).toEqual({ kind: "none" });
     expect(skillTimeReading(facts({ entries: 2 }), true)).toEqual({ kind: "none" });
     expect(skillTimeReading(facts({ attributedHours: 5 }), false)).toEqual({ kind: "unknown" });
+  });
+});
+
+describe("skillUseHours — the overview order", () => {
+  it("uses the larger of own and mixed time, never their sum; unread stays last", () => {
+    expect(skillUseHours(facts({ attributedHours: 1, sharedHours: 850 }))).toBe(850);
+    expect(skillUseHours(facts({ attributedHours: 108, sharedHours: 35 }))).toBe(108);
+    expect(skillUseHours(null)).toBe(-1);
   });
 });

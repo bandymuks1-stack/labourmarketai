@@ -5,6 +5,8 @@ import { join } from "node:path";
 import {
   NOTIFICATION_ENTITY_HREF,
   notificationEventHref,
+  type NotificationEntityType,
+  type NotificationEventMetadata,
 } from "@/lib/notifications/events";
 
 /**
@@ -79,6 +81,29 @@ describe("every stored event points at a real surface", () => {
   it("an unknown entity type yields no link rather than a broken one", () => {
     expect(notificationEventHref("not_a_real_entity")).toBeUndefined();
   });
+
+  it.each(Object.keys(NOTIFICATION_ENTITY_HREF) as NotificationEntityType[])(
+    "%s opens a different target for a different record, including when the receipt ID differs",
+    (entity) => {
+      const receipt = "d4524077-3463-44a2-91f4-b67ee16969ea";
+      const records = ["04379248-210b-4857-94b2-f035a557515e", "36bc4ae0-678f-440b-bde3-882892ef4973"];
+      for (const record of records) {
+        let metadata: NotificationEventMetadata = {};
+        let entityId = record;
+        switch (entity) {
+          case "conversation": metadata = { conversationId: record }; entityId = receipt; break;
+          case "public_vacancy": metadata = { vacancyId: record }; entityId = receipt; break;
+          case "saved_search": metadata = { savedSearchId: record }; entityId = receipt; break;
+          case "journal_entry": metadata = { journalEntryId: record }; entityId = receipt; break;
+          case "weekly_digest": metadata = { focus: "journal" }; break;
+        }
+        const href = notificationEventHref(entity, metadata, entityId, entity === "engagement" ? "engagement_ended" : undefined);
+        expect(href).toContain(record);
+        expect(href).not.toBe(NOTIFICATION_ENTITY_HREF[entity]);
+        expect(href).not.toContain(receipt);
+      }
+    },
+  );
 });
 
 describe("mark-all-read is keyed off durability, not off a missing link", () => {

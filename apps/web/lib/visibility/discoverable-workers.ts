@@ -10,7 +10,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * A worker an employer found through the employer-visibility consent is reached ONLY through the
  * two definer reads below, which return professional fields and ids, never a name or free text:
  *
- *   - list_discoverable_worker_profiles_v1(ids) — the professional projection;
+ *   - list_discoverable_worker_profiles_v1(ids) — the professional projection (and its pay
+ *     companion list_discoverable_worker_pay_rates_v1, for a rate per hour or day);
  *   - list_discoverable_worker_ids_v1(country, limit) — which discoverable workers, as ids.
  *
  * Every helper here answers "the relationship read first, the discovery projection for the rest",
@@ -34,6 +35,10 @@ export interface DiscoverableWorkerRow {
   readonly available_from: string | null;
   readonly salary_min_eur: number | null;
   readonly salary_max_eur: number | null;
+  /** The rate stated instead of a month's pay — its own definer read, same access. */
+  readonly pay_rate_min?: number | null;
+  readonly pay_rate_max?: number | null;
+  readonly pay_rate_unit?: string | null;
   readonly preferred_contract_type: string | null;
   readonly pay_basis_preference: string | null;
   readonly night_shifts_ok: boolean | null;
@@ -75,12 +80,15 @@ export async function readDiscoverableWorkers(
   for (let i = 0; i < unique.length; i += PROJECTION_CAP) {
     const chunk = unique.slice(i, i + PROJECTION_CAP);
     try {
-      const { data, error } = await asAny(supabase).rpc("list_discoverable_worker_profiles_v1", {
-        p_worker_ids: chunk,
-      });
+      const [{ data, error }, rates] = await Promise.all([
+        asAny(supabase).rpc("list_discoverable_worker_profiles_v1", { p_worker_ids: chunk }),
+        asAny(supabase).rpc("list_discoverable_worker_pay_rates_v1", { p_worker_ids: chunk }),
+      ]);
       if (error || !Array.isArray(data)) continue;
+      const rateOf = new Map<string, Partial<DiscoverableWorkerRow>>();
+      if (Array.isArray(rates?.data)) for (const r of rates.data) rateOf.set(r.id, r);
       for (const r of data as DiscoverableWorkerRow[]) {
-        if (r && typeof r.id === "string") out.set(r.id, r);
+        if (r && typeof r.id === "string") out.set(r.id, { ...r, ...rateOf.get(r.id) });
       }
     } catch {
       // unavailable → nothing more (fail closed)
@@ -120,16 +128,28 @@ export async function readWorkerProfileIds(
   supabase: SupabaseClient,
   ids: readonly (string | null | undefined)[],
 ): Promise<Map<string, string>> {
+  // Callers that fall through to the projection keep the empty fallback.
+  return (await readWorkerProfileIdsOrNull(supabase, ids)) ?? new Map();
+}
+
+/** The same read with a failure kept apart from "no related workers" (null):
+ *  a caller that STATES a fact from the answer (e.g. "no conversation") must
+ *  not state it over a read that did not answer (decision 0022). */
+export async function readWorkerProfileIdsOrNull(
+  supabase: SupabaseClient,
+  ids: readonly (string | null | undefined)[],
+): Promise<Map<string, string> | null> {
   const out = new Map<string, string>();
   const unique = cleanIds(ids);
   if (unique.length === 0) return out;
   try {
-    const { data } = await asAny(supabase).from("workers").select("id, profile_id").in("id", unique);
+    const { data, error } = await asAny(supabase).from("workers").select("id, profile_id").in("id", unique);
+    if (error) return null;
     for (const w of (data ?? []) as { id: string; profile_id: string | null }[]) {
       if (w.profile_id) out.set(w.id, w.profile_id);
     }
   } catch {
-    // fall through to the projection
+    return null;
   }
   return out;
 }

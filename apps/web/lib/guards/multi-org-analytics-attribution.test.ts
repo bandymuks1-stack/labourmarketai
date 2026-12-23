@@ -25,7 +25,7 @@ const read = (p: string) => readFileSync(p, "utf8");
 describe("§14 one attribution seam", () => {
   it("server-funnel stamps attribution for every emitted event", () => {
     const funnel = read(join(WEB, "lib", "telemetry", "server-funnel.ts"));
-    expect(funnel).toMatch(/analyticsAttributionMetadata\(\)/);
+    expect(funnel).toMatch(/analyticsAttributionMetadata\(/);
     expect(funnel).toMatch(/\.\.\.attribution/);
   });
 

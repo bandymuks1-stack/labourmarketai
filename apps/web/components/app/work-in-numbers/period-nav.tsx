@@ -6,7 +6,7 @@ import {
 } from "@/lib/journal/work-intelligence";
 import { formatUtcDate } from "@/lib/time/display";
 
-import { fmtHours, type Translate } from "./format";
+import { fmtHours, recordedHours, type Translate } from "./format";
 
 /**
  * The period selector — REAL links (`?period=`), server-rendered: every
@@ -47,7 +47,7 @@ export function PeriodNav({
         className="whitespace-nowrap font-display text-xl font-bold tabular-nums text-text-primary"
         data-testid={`wi-period-hours-${key}`}
       >
-        {t("hours", { hours: fmtHours(p.hours, locale) })}
+        {recordedHours(p, locale, t)}
       </span>
       <span className="text-meta tabular-nums text-text-muted">
         {p.entries > 0
@@ -73,7 +73,7 @@ export function PeriodNav({
     >
       {/* The windows read the JOURNAL only — an organization's span (months,
           no days) is never placed into a journal window (#2169, 2026-10-15). */}
-      <span className="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-text-muted" data-testid="wi-period-nav-scope">
+      <span className="font-mono text-meta uppercase tracking-[0.14em] text-text-muted" data-testid="wi-period-nav-scope">
         {t("experience.periodsLabel")}
       </span>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">

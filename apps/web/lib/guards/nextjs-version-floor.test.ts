@@ -38,8 +38,14 @@ import { join } from "node:path";
  * MIN_NEXT_VERSION here in the same commit as the dependency bump.
  */
 
-/** Minimum patched Next.js version. Audit H-01: advisories fixed in 15.5.21. */
-const MIN_NEXT_VERSION = "15.5.21";
+/**
+ * Minimum patched Next.js version. Audit H-01: advisories fixed in 15.5.21.
+ * Raised to 15.5.29 (2026-11-29), then to 15.5.31 (2026-12-23): both are later
+ * 15.5.x security releases. 15.5.31 fixes credential disclosure through Server
+ * Action redirects (GHSA-4f2j-f7g9-g3gf) and denial of service in self-hosted
+ * image optimization (GHSA-7v27-pfr2-q832).
+ */
+const MIN_NEXT_VERSION = "15.5.31";
 
 const WEB_ROOT = join(__dirname, "..", "..");
 const REPO_ROOT = join(WEB_ROOT, "..", "..");
@@ -85,8 +91,9 @@ function explain(what: string, found: string): string {
     "advisories, including CVE-2026-64643 (unauthenticated disclosure of internal",
     "Server Function endpoints) — directly relevant to this app's server actions.",
     "",
-    "Fix: set `next` (and `eslint-config-next`) to >= 15.5.21 in apps/web/package.json,",
-    "then run `pnpm install` so pnpm-lock.yaml is regenerated. Do NOT pin back.",
+    "Fix: set `next` (and `eslint-config-next`) to >= ${MIN_NEXT_VERSION} in apps/web/package.json,",
+    "then run `pnpm install` so pnpm-lock.yaml is regenerated. A `patches/next@x.y.z.patch`",
+    "must be ported to the new version in the same change. Do NOT pin back.",
   ].join("\n");
 }
 

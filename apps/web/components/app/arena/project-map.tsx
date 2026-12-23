@@ -5,11 +5,14 @@ import { CalendarRange, MapPin, MessageSquare, Users } from "lucide-react";
 import type { ProjectMapCard } from "@/lib/projects/map";
 import type { ProjectProgress } from "@/lib/projects/progress-model";
 import { CountUp } from "@/components/app/today/count-up";
+import { hoursKnown } from "@/components/app/work-in-numbers/format";
 import {
   WORKSPACE_ACCENT_DOT,
   WORKSPACE_PERSONAL_DOT,
 } from "@/components/app/conversation/chat/workspace-chip";
 import { workspaceAccentIndex } from "@/lib/company/organization-switch";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * Manager MAP (TASK 07 slice 2 — MAP → ARENA → DRAFT). The infrastructure
@@ -22,9 +25,15 @@ export async function ProjectMap({
   projects,
   locale,
   progress,
+  workspace = null,
 }: {
   projects: ProjectMapCard[];
   locale: string;
+  /** The organization the LIST was explicitly opened for (`?org=A`, its
+   *  read scope). Both project links keep it, so a switch made in another
+   *  tab cannot open A's project for B. `null` (an account-wide list, an
+   *  agency- or team-only result) leaves the links unbound (PR #4014). */
+  workspace?: string | null;
   /** Train D: per-project DERIVED progress (tasks + stages). Optional —
    *  surfaces without the read simply render no progress row. */
   progress?: Readonly<Record<string, ProjectProgress>>;
@@ -39,7 +48,7 @@ export async function ProjectMap({
   const showOrg = distinctOrgs.size > 1;
   // Server-rendered only (this is a server component), so the locale's own
   // date and number formats cannot drift between server and browser.
-  const day = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+  const day = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "medium", timeZone: "UTC" });
   const fmtDay = (iso: string) => day.format(new Date(`${iso}T00:00:00Z`));
   const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 
@@ -56,7 +65,7 @@ export async function ProjectMap({
           >
             {/* Card body → STADIONAS (the live project view, T07.3). */}
             <Link
-              href={`/${locale}/dashboard/projects/${p.id}`}
+              href={keepWorkspaceParam(`/${locale}/dashboard/projects/${p.id}`, workspace)}
               data-testid="project-stadium-link"
               className="flex flex-1 flex-col gap-3"
             >
@@ -123,7 +132,9 @@ export async function ProjectMap({
                   <span className="text-xs text-text-secondary">
                     {t("documented.facts", {
                       days: p.documentedPeriod.recordedDays,
-                      hours: num.format(p.documentedPeriod.dayHours),
+                      hours: hoursKnown({ hours: p.documentedPeriod.dayHours, entries: p.documentedPeriod.recordedDays })
+                        ? num.format(p.documentedPeriod.dayHours)
+                        : "—",
                       people: p.documentedPeriod.people,
                     })}
                     {p.documentedPeriod.periodRecords > 0
@@ -190,7 +201,7 @@ export async function ProjectMap({
                 scoped communication entry (systemic-ux-project-v1). */}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <Link
-                href={`/${locale}/dashboard/projects/${p.id}/operations`}
+                href={keepWorkspaceParam(`/${locale}/dashboard/projects/${p.id}/operations`, workspace)}
                 data-testid="project-operations-link"
                 className="inline-flex min-h-11 w-fit items-center font-mono text-meta uppercase tracking-label text-brand-blue hover:underline"
               >

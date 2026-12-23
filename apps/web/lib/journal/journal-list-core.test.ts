@@ -19,12 +19,13 @@ vi.mock("@/lib/data/worker-core", () => ({
   readWorkerCoreRow: async () => ({ ok: true, value: { id: "w-1" } }),
 }));
 
-const { JOURNAL_LIST_PAGE_SIZE, listJournalEntries, readAllPages } = await import(
+const { JOURNAL_LIST_MAX_PAGES, JOURNAL_LIST_PAGE_SIZE, listJournalEntries, listOwnJournalEntriesByIds, readAllPages } = await import(
   "./journal-list-core"
 );
 
 type Row = {
   id: string;
+  worker_id?: string;
   original_text: string;
   created_at: string;
   deleted_at: string | null;
@@ -72,7 +73,19 @@ function pagedClient(
         selects.push(s);
         return b;
       };
-      for (const m of ["eq", "order", "is", "in"]) b[m] = () => b;
+      const predicates: Array<(row: Row) => boolean> = [];
+      b.eq = (column: keyof Row, value: unknown) => {
+        predicates.push((row) => (column === "worker_id" ? row.worker_id ?? "w-1" : row[column]) === value);
+        return b;
+      };
+      b.is = b.eq;
+      b.in = (column: keyof Row, values: readonly unknown[]) => {
+        predicates.push((row) => values.includes(row[column]));
+        return b;
+      };
+      b.order = () => b;
+      const matching = () => data.filter((row) => predicates.every((predicate) => predicate(row)));
+      b.then = (resolve: (value: { data: Row[]; error: null }) => unknown) => resolve({ data: matching(), error: null });
       b.range = async (from: number, to: number) => {
         ranges.push([from, to]);
         if (opts.failSelectContaining && select.includes(opts.failSelectContaining)) {
@@ -83,14 +96,14 @@ function pagedClient(
         if (opts.failFrom !== undefined && from === opts.failFrom) {
           return { data: null, error: { message: "boom" } };
         }
-        return { data: data.slice(from, to + 1), error: null };
+        return { data: matching().slice(from, to + 1), error: null };
       };
       b.limit = async (n: number) => {
         limits.push(n);
         if (opts.failSelectContaining && select.includes(opts.failSelectContaining)) {
           return { data: null, error: { message: "undefined_column" } };
         }
-        return { data: data.slice(0, n), error: null };
+        return { data: matching().slice(0, n), error: null };
       };
       return b;
     },
@@ -98,6 +111,26 @@ function pagedClient(
   const caller = { supabase: client, userId: "u-1" } as unknown as DomainCaller;
   return { caller, ranges, limits, selects };
 }
+
+describe("exact Journal notice targets outside the diary cap", () => {
+  it("finds the older owned record and excludes deleted, replaced and foreign records", async () => {
+    const cap = JOURNAL_LIST_PAGE_SIZE * JOURNAL_LIST_MAX_PAGES;
+    const dataset = rows(cap + 5, (i) => {
+      if (i === 0) return { correction_of: `e-${cap + 3}` };
+      if (i === cap + 1) return { deleted_at: "2026-01-02T00:00:00Z" };
+      if (i === cap + 2) return { worker_id: "another-worker" };
+      if (i === cap + 4) return { superseded_by: "replacement" };
+      return {};
+    });
+    const { caller } = pagedClient(dataset);
+    const diary = await listJournalEntries(caller, { workerId: "w-1" });
+    expect(diary.ok && diary.coverage.truncated).toBe(true);
+    expect(diary.ok && diary.entries.some((row) => row.id === dataset[cap].id)).toBe(false);
+    const requestedIds = dataset.slice(cap).map((row) => row.id);
+    const selected = await listOwnJournalEntriesByIds(caller, "w-1", requestedIds);
+    expect(selected?.map((row) => row.id)).toEqual([dataset[cap].id]);
+  });
+});
 
 describe("readAllPages — the one paging loop", () => {
   it("reads until a SHORT page (a full last page is followed by one more, empty, read)", async () => {

@@ -12,7 +12,7 @@
 --
 --   G1  exactly ONE auth user with that address AND app_metadata.qa_synthetic = true
 --   G2  the only invitations deleted are addressed to it AND carry the synthetic reference
---       (QA-SYNTHETIC-invited-mbx1); no other invitation names the account
+--       (QA-SYNTHETIC-invited-mbx2); no other invitation names the account
 --   G3  afterwards: no auth user, profile, worker, role, journal row, acceptance or
 --       synthetic invitation is left for it
 -- Order matters: invitations FIRST (`invitations.accepted_by_profile_id` is NO ACTION and
@@ -24,7 +24,7 @@ begin;
 do $$
 declare
   c_email constant text := 'qa.invited@labourmarket.ai';
-  c_ref   constant text := 'QA-SYNTHETIC-invited-mbx1';
+  c_ref   constant text := 'QA-SYNTHETIC-invited-mbx2';
   v_uid uuid;
   v_n int;
   v_other int;

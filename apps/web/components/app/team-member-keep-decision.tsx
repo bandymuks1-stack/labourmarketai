@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import {
   ReservationNotice,
+  useReservationLabels,
   type OverrideReasonLabels,
   type ReservationLabels,
 } from "@/components/app/project-assignment-manager";
@@ -49,22 +50,7 @@ export function TeamMemberKeepDecision({
   const [decided, setDecided] = useState(false);
   const [keepFailed, setKeepFailed] = useState(false);
 
-  const labels: ReservationLabels = {
-    reservationCollidesTitle: tRes("collidesTitle"),
-    reservationNotBlocking: tRes("notBlocking"),
-    reservationUnknown: tRes("unknown"),
-    reservationAlternativesTitle: tRes("alternativesTitle"),
-    reservationSwap: tRes("swap"),
-    reservationUndo: tRes("undo"),
-    reservationKeep: tRes("keep"),
-    reservationSource: {
-      project: tRes("source.project"),
-      booking: tRes("source.booking"),
-      trip: tRes("source.trip"),
-      absence: tRes("source.absence"),
-      plan: tRes("source.plan"),
-    },
-  };
+  const labels: ReservationLabels = useReservationLabels();
   const reasons: OverrideReasonLabels = {
     label: tRes("reasonLabel"),
     none: tRes("reasonNone"),

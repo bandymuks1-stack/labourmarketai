@@ -286,10 +286,12 @@ describe("the manager's refused write is NAMED (never a generic error)", () => {
 });
 
 describe("spine: the membership-invitation signal is wired end to end", () => {
-  it("is in the catalogue, points at the hub, badges no tab", () => {
+  it("points at the invitation panel on the hub and badges no tab", () => {
     const s = SPINE_SIGNALS.find((x) => x.id === "pending-membership-invitations");
     expect(s).toBeDefined();
-    expect(s?.href).toBe("/dashboard/start");
+    expect(s?.href).toBe("/dashboard/start#membership-invitations");
+    expect(code(read("app/[locale]/dashboard/start/page.tsx"))).toMatch(/<MembershipInvitationsPanel\b/);
+    expect(code(read("components/app/membership-invitations-panel.tsx"))).toContain('id="membership-invitations"');
     expect(s?.featureKey).toBeUndefined();
     expect(s?.count({
       unreadConversations: 0,
@@ -348,7 +350,6 @@ describe("i18n: every catalogue carries the membership copy (all 11), the active
     "auth.notifications.types.pending_membership_invitations",
   ];
   const ACTIVE_ONLY = [
-    "activityCentre.readSemantics.pending_membership_invitations",
     "companyOps.createProject.errorNotAuthorized",
   ];
   const en = JSON.parse(read("messages/en.json")) as unknown;

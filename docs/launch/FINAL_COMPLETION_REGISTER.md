@@ -1,5 +1,8 @@
 # FINAL COMPLETION REGISTER — LabourMarket.ai
 
+> **SUPERSEDED as a status register (2026-11-29).** Current status lives only in [`docs/program/FUNCTION_REGISTER.md`](/docs/program/FUNCTION_REGISTER.md) (functions) and [`docs/program/COORDINATION_REGISTER.md`](/docs/program/COORDINATION_REGISTER.md) (work, PRs, owner decisions). This file is kept for history; do not update or rely on its statuses.
+
+
 > **Status:** canonical train-level register of the FINAL COMPLETION stage.
 > Opened 2026-09-02 from the owner's control-window handoff, reconciled against
 > `main = 428d013a` (= production, `#1416`) and the live Supabase project

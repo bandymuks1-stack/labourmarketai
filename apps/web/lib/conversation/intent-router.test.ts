@@ -829,6 +829,15 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     pl: "Otwórz moją ewidencję czasu pracy",
     sv: "Öppna min tidrapport",
   },
+  "hours-report-schedule": {
+    lt: "Kiekvieną penktadienį siųsk mano valandų ataskaitą",
+    en: "Every Friday send my hours report",
+    ru: "Каждую пятницу отправляй мой отчёт о работе",
+    nl: "Stuur elke vrijdag mijn urenstaat",
+    de: "Schicke jeden Freitag meinen Stundenzettel",
+    pl: "Co piątek wysyłaj moją ewidencję czasu pracy",
+    sv: "Skicka min tidrapport varje fredag",
+  },
   "hours-import": {
     lt: "Įkelk tabelį",
     en: "Import a timesheet",
@@ -963,6 +972,24 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Benenne meine Firma in Nonstop Group um",
     pl: "Zmień nazwę firmy na Nonstop Group",
     sv: "Byt namn på mitt företag till Nonstop Group",
+  },
+  commercial: {
+    lt: "Parodyk mano sutartis",
+    en: "Show my contracts",
+    ru: "Покажи мои договоры",
+    nl: "Toon mijn contracten",
+    de: "Zeig meine Verträge",
+    pl: "Pokaż moje umowy",
+    sv: "Visa mina avtal",
+  },
+  "billing-plan": {
+    lt: "Kokia mano prenumerata?",
+    en: "What subscription do I have?",
+    ru: "Какая у меня подписка?",
+    nl: "Wat is mijn abonnement?",
+    de: "Welches Abonnement habe ich?",
+    pl: "Jaka jest moja subskrypcja?",
+    sv: "Vilket abonnemang har jag?",
   },
   lmc: {
     lt: "Kiek turiu LMC?",
@@ -1164,6 +1191,15 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     pl: "Mamy 20 spawaczy i szukamy dla nich pracy.",
     sv: "Vi har 20 svetsare tillgängliga.",
   },
+  "offer-team": {
+    lt: "Noriu pasiūlyti savo komandą",
+    en: "I want to offer my team",
+    ru: "Хочу предложить свою команду",
+    nl: "Ik wil mijn team aanbieden",
+    de: "Ich möchte unser Team anbieten",
+    pl: "Chcę zaoferować swój zespół",
+    sv: "Jag vill erbjuda mitt team",
+  },
   "agency-invites": {
     lt: "Agentūra mane pakvietė bendradarbiauti",
     en: "An agency invited us to connect",
@@ -1336,6 +1372,17 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wer sieht mein Profil?",
     pl: "Kto widzi mój profil?",
     sv: "Vem ser min profil?",
+  },
+  // A reviewed capability door (owner order 2026-12-19): a change asked for
+  // by name, prepared by the action's own draft and confirmed on the card.
+  "capability-door": {
+    lt: "Atšauk mano atostogas",
+    en: "Withdraw our offer",
+    ru: "Приостанови проект Альфа",
+    nl: "Heropen de behoefte aan lassers",
+    de: "Schließe den Bedarf an Schweißern",
+    pl: "Wycofaj naszą ofertę",
+    sv: "Jag vill avboka min semester",
   },
 };
 

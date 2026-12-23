@@ -1,3 +1,4 @@
+import { StatusChip } from "@/components/app/status-chip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { isAssessedFit } from "@/lib/opportunities/fit-band";
 import { TelemetryView } from "@/components/app/telemetry-view";
@@ -10,7 +11,8 @@ import {
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import Link from "next/link";
 
-import { FeatureNote } from "@/components/app/feature-note";
+import { DetailsHashOpener } from "@/components/app/details-hash-opener";
+import { HomeRetry } from "@/components/app/home/home-retry";
 import { MatchSignals } from "@/components/app/match-signals";
 import { MatchTierExplanation } from "@/components/app/match-tier-explanation";
 import {
@@ -19,17 +21,23 @@ import {
   selectExternalFirstView,
 } from "@/components/app/external-vacancies-section";
 import { ProfessionRecoveryPrompt } from "@/components/app/profession-recovery-prompt";
-import { OpportunityDetailsDisclosure } from "@/components/app/opportunity-details-disclosure";
+import {
+  OpportunityDetailsDisclosure,
+  OpportunityDetailsScope,
+  OpportunityDetailsTitle,
+} from "@/components/app/opportunity-details-disclosure";
 import { RequirementLedgerRows } from "@/components/app/instruction-project-asks";
 import { loadOwnOpportunityLedgers } from "@/lib/player-card/requirement-ledger-server";
 import { buildRequirementLedgerLabels } from "@/lib/player-card/requirement-ledger-labels";
 import { FitBandChip } from "@/components/app/opportunities/fit-band-chip";
+import { HashScrollOnLoad } from "@/components/app/hash-scroll-on-load";
 import { OpportunityBandSection } from "@/components/app/opportunities/opportunity-band-section";
 import {
   OpportunityStructuredChips,
   OpportunityStructuredSections,
   payText,
 } from "@/components/app/opportunity-structured-detail";
+import { PROFILE_SKILLS_HREF } from "@/lib/home/opportunity-focus";
 import { OpportunitiesShownMarker } from "@/components/app/marketplace/opportunities-shown-marker";
 import { RecentlyViewedStrip } from "@/components/app/recently-viewed-strip";
 import { WorkerSaveOpportunityButton } from "@/components/app/worker-save-opportunity-button";
@@ -60,8 +68,11 @@ import { TrustInsightCard } from "@/components/intelligence/trust-insight-card";
 import { buildOpportunityInsightRow } from "@/lib/intelligence/trust-card-model";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { getWorkerSalaryIntelligence } from "@/lib/intelligence/intelligence-read";
-import { loadWorkerOpportunityBoard } from "@/lib/marketplace/worker-opportunities";
+import { loadUnseenMarketplaceMatches, loadWorkerInterestNotice, loadWorkerOpportunityBoard } from "@/lib/marketplace/worker-opportunities";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
+import type { MyInterestViewRow } from "@/lib/opportunities/my-interest-view";
 import { getWeeklyPersonalIntelligence } from "@/lib/worker/weekly-intelligence";
+import { WeeklyDigestNotice } from "./weekly-digest-notice";
 import { getMyPartnerSupplyState } from "@/lib/privacy/partner-supply-actions";
 import { getMyDiscoverabilityState } from "@/lib/privacy/discoverability-actions";
 import { employerVisibilityOf } from "@/lib/privacy/employer-visibility";
@@ -84,8 +95,9 @@ import { SavedSearchesStrip } from "@/components/app/saved-searches-strip";
 import { createClient as createSessionClient } from "@/lib/supabase/server";
 import { buildOwnWorkerContext } from "@/lib/opportunities/worker-subject";
 import { missingJobAlertCriteria } from "@/lib/opportunities/job-alert-model";
-import { getMySavedSearches, notifySavedSearchMatches } from "@/lib/opportunities/saved-searches";
-import { hasAnyCriteria, readSavedSearches } from "@/lib/opportunities/saved-search-model";
+import { resolveVacancyInterestLabels } from "@/lib/opportunities/vacancy-interest-labels";
+import { getMySavedSearches, notifySavedSearchMatches, readMySavedSearchNotice } from "@/lib/opportunities/saved-searches";
+import { hasAnyCriteria, readSavedSearchMatches, readSavedSearches } from "@/lib/opportunities/saved-search-model";
 import {
   activeFilterEntries,
   applyDiscoveryFilters,
@@ -100,7 +112,7 @@ import {
 } from "@/lib/opportunities/discovery-filters";
 import type { ExternalOpportunityCardV1 } from "@/lib/opportunities/external-vacancies";
 import { deriveFitBand, type FitBand } from "@/lib/opportunities/fit-band";
-import type { OpportunityCard } from "@/lib/opportunities/load-worker-opportunities";
+import { loadWorkerPlatformDemand, type OpportunityCard } from "@/lib/opportunities/load-worker-opportunities";
 import {
   deriveWorldReading,
   retrievalCounts,
@@ -264,6 +276,129 @@ async function JobAlertReadiness({ locale }: { locale: string }) {
   );
 }
 
+function InterestRecords({
+  locale,
+  rows,
+  t,
+  roleLabel,
+  countryLabel,
+  openInitially,
+}: {
+  locale: string;
+  rows: readonly MyInterestViewRow[];
+  t: Awaited<ReturnType<typeof getTranslations>>;
+  roleLabel: (slug: string | null) => string;
+  countryLabel: (country: string | null) => string;
+  openInitially?: boolean;
+}) {
+  const dateFmt = createUtcFormatter(locale, { dateStyle: "medium" });
+  const displayRows: MyInterestDisplayRow[] = rows.map((row) => {
+    const country = countryLabel(row.country);
+    const place = [row.locationLabel, country].filter(Boolean).join(" · ");
+    const date = row.dateIso ? dateFmt(row.dateIso) : null;
+    return {
+      key: row.key,
+      source: row.source,
+      requestId: row.requestId,
+      vacancyId: row.vacancyId,
+      status: row.status,
+      statusText: t(`myInterest.status.${row.status}`),
+      stillOpen: row.stillOpen,
+      title: row.source === "vacancy" ? (row.roleText ?? roleLabel(null)) : roleLabel(row.roleText),
+      metaLine: [row.companyName, place, date].filter(Boolean).join(" · "),
+      nextAction: row.nextAction,
+      cvHref: row.cvTemplate && row.requestId
+        ? `/${locale}/cv?need=${encodeURIComponent(row.requestId)}&template=${encodeURIComponent(row.cvTemplate)}`
+        : null,
+    };
+  });
+  return (
+    <WorkerMyInterestSection
+      locale={locale}
+      rows={displayRows}
+      openInitially={openInitially}
+      labels={{
+        title: t("myInterest.title"),
+        summary: t("myInterest.summary", { count: displayRows.length }),
+        intro: t("myInterest.intro"),
+        closed: t("myInterest.closed"),
+        withdrawnStatusText: t("myInterest.status.withdrawn"),
+        withdraw: t("interest.withdraw"),
+        contactEmployer: t("interest.contactEmployer"),
+        openConversation: t("interest.contactedLink"),
+        viewDemand: t("myInterest.viewDemand"),
+        cvLink: t("myInterest.cvLink"),
+        error: t("interest.error"),
+        internalNote: t("interest.internalNote"),
+      }}
+    />
+  );
+}
+
+async function SavedSearchNoticeResults({
+  locale,
+  viewerId,
+  searchId,
+  noticeId,
+  t,
+}: {
+  locale: string;
+  viewerId: string;
+  searchId: unknown;
+  noticeId: unknown;
+  t: Awaited<ReturnType<typeof getTranslations>>;
+}) {
+  const searchRead = await readMySavedSearchNotice({ userId: viewerId, searchId, noticeId });
+  const search = searchRead.kind === "ready" ? searchRead.search : null;
+  const board = search ? await loadWorkerPlatformDemand().catch(() => null) : null;
+  const reading = search && board?.kind === "ready" && !board.needsDataAccess
+    ? readSavedSearchMatches(search, board.opportunities)
+    : null;
+  const workLabels = buildWorkTypeLabelMap(locale);
+  const base = `/${locale}/dashboard/opportunities?view=all`;
+  const retry = reading === null && searchRead.kind !== "missing" ? await getTranslations("homeRegions") : null;
+  return (
+    <section
+      id="saved-search-results"
+      className="mx-auto flex w-full max-w-content scroll-mt-20 flex-col gap-4"
+      data-testid="saved-search-notice-results"
+    >
+      <PageTitle>{search?.label ?? t("savedSearches.title")}</PageTitle>
+      {reading === null ? (
+        <p role="status" className="text-sm text-text-secondary">
+          {t(searchRead.kind === "missing" ? "savedSearches.noticeUnavailable" : "savedSearches.noticeReadFailed")}
+        </p>
+      ) : reading.newMatches === null ? (
+        <p role="status" className="text-sm text-text-secondary">{t("savedSearches.noticeNewUnknown")}</p>
+      ) : (
+        <>
+          <p className="text-sm text-text-secondary">{t("savedSearches.noticeNewMatches", { count: reading.newMatches.length })}</p>
+          {reading.newMatches.length > 0 && (
+            <ul className="flex flex-col gap-2" data-testid="saved-search-notice-list">
+              {reading.newMatches.map(({ need }) => (
+                <li key={need.id} data-testid={`saved-search-match-${need.id}`}>
+                  <Link href={`${base}#opp-${need.id}`} className="card-border flex flex-col gap-1 p-3 hover:border-brand-blue">
+                    <span className="text-sm font-semibold text-text-primary">
+                      {(need.roleText && workLabels[need.roleText]) || t("fieldRoleUnknown")}
+                    </span>
+                    {(need.companyName || need.locationLabel) && <span className="text-sm text-text-secondary">
+                      {[need.companyName, need.locationLabel].filter(Boolean).join(" · ")}
+                    </span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      {retry && <HomeRetry label={retry("retry")} pendingLabel={retry("retrying")} testid="saved-search-notice-retry" />}
+      <Link href={`${base}#${search ? "saved-searches" : "opportunities-controls"}`} className="inline-flex min-h-11 w-fit items-center text-sm text-brand-blue hover:underline">
+        {t(search ? "savedSearches.title" : "discovery.filters.title")}
+      </Link>
+    </section>
+  );
+}
+
 export default async function OpportunitiesPage({
   params,
   searchParams,
@@ -274,10 +409,95 @@ export default async function OpportunitiesPage({
   const { locale } = await params;
   const sp = await searchParams;
   setRequestLocale(locale);
-  await requireRoleOrRedirect(locale, "worker");
+  const viewerId = await requireRoleOrRedirect(locale, "worker");
 
   const t = await getTranslations("opportunities");
+  if (sp.savedSearch !== undefined || sp.savedSearchNotice !== undefined) {
+    return <SavedSearchNoticeResults locale={locale} viewerId={viewerId} searchId={sp.savedSearch} noticeId={sp.savedSearchNotice} t={t} />;
+  }
   const tlm = await getTranslations("labourMarket");
+  if (sp.interestNotice !== undefined) {
+    const tNotice = await getTranslations("auth.notifications.types");
+    const unavailable = await getTranslations("scouting.ack");
+    const signal = isUuid(sp.interestNotice) && (sp.request === undefined || isUuid(sp.request))
+      ? await loadWorkerInterestNotice(viewerId, sp.interestNotice.toLowerCase(), sp.request?.toLowerCase())
+      : { kind: "missing" as const };
+    const workLabels = buildWorkTypeLabelMap(locale);
+    return (
+      <section id="worker-interest-notice" className="mx-auto flex w-full max-w-content scroll-mt-20 flex-col gap-4" data-testid="worker-interest-notice">
+        <PageTitle>{tNotice("event_demand_interest_reviewed")}</PageTitle>
+        {signal.kind === "ok" ? (
+          <InterestRecords
+            locale={locale}
+            rows={[signal.row]}
+            t={t}
+            roleLabel={(slug) => (slug && workLabels[slug]) || t("fieldRoleUnknown")}
+            countryLabel={(country) => country && tlm.has(`countryNames.${country}`)
+              ? tlm(`countryNames.${country}`)
+              : (country ?? "")}
+            openInitially
+          />
+        ) : (
+          <div className="flex flex-col items-start gap-2">
+            <p role="status" className="text-sm text-text-secondary">{unavailable("notAvailable")}</p>
+            <Link href={`/${locale}/dashboard/opportunities?view=all#worker-my-interests`} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="worker-interest-recovery">
+              {t("myInterest.title")} →
+            </Link>
+          </div>
+        )}
+      </section>
+    );
+  }
+  if (sp.view === "new-matches") {
+    const [result, tNotice, tRec, tHome] = await Promise.all([
+      loadUnseenMarketplaceMatches(),
+      getTranslations("auth.notifications.types"),
+      getTranslations("opportunities.recommendations"),
+      getTranslations("homeRegions"),
+    ]);
+    const workLabels = buildWorkTypeLabelMap(locale);
+    return (
+      <section id="unseen-job-matches" className="mx-auto flex w-full max-w-content scroll-mt-20 flex-col gap-4" data-testid="unseen-job-matches">
+        <PageTitle>{tNotice("new_job_matches")}</PageTitle>
+        {result.kind !== "ready" ? (
+          <p role="status" className="text-sm text-text-secondary">{tHome("availability.totalTitle")}</p>
+        ) : result.matches.length === 0 ? (
+          <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
+        ) : (
+          <>
+            <ul className="flex flex-col gap-2">
+              {result.matches.map((match) => (
+                <li key={match.requestId} data-testid={`unseen-job-${match.requestId}`}>
+                  <Link
+                    href={`/${locale}/dashboard/opportunities?view=all#opp-${match.requestId}`}
+                    className="card-border flex flex-col gap-1 p-3 hover:border-brand-blue"
+                  >
+                    <span className="text-sm font-semibold text-text-primary">
+                      {(match.roleSlug && workLabels[match.roleSlug]) || t("fieldRoleUnknown")}
+                    </span>
+                    {(match.companyName || match.locationLabel) && <span className="text-sm text-text-secondary">
+                      {[match.companyName, match.locationLabel].filter(Boolean).join(" · ")}
+                    </span>}
+                    <span className="text-xs text-text-muted">
+                      {tRec("basisCompact", {
+                        matched: match.basis.matchedTotal,
+                        total: match.basis.needTotal,
+                        confirmed: match.basis.matchedConfirmed,
+                      })}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <OpportunitiesShownMarker surface="opportunities_board" requestIds={result.matches.map((match) => match.requestId)} />
+          </>
+        )}
+      </section>
+    );
+  }
+  if (sp.weeklyJournal !== undefined || sp.view === "weekly") {
+    return <WeeklyDigestNotice recipientProfileId={viewerId} locale={locale} journalEntityId={sp.weeklyJournal} />;
+  }
   const tSkill = await getTranslations("skillNames");
   const tsd = await getTranslations("structuredDemand");
   // Discovery params parsed BEFORE the load so an active profession/country
@@ -465,6 +685,7 @@ export default async function OpportunitiesPage({
 
   const workLabels = buildWorkTypeLabelMap(locale);
   const profileHref = `/${locale}/dashboard/profile`;
+  const workCardHref = `${profileHref}#work-card-editor-section`;
   const boardHref = `/${locale}/dashboard/opportunities`;
   const statusLabel = (s: OpportunityStatus) => t(`status.${s}`);
   const gapLabel = (g: OpportunityGap) => t(`gap.${g}`);
@@ -518,7 +739,10 @@ export default async function OpportunitiesPage({
     patch: Partial<Record<keyof DiscoveryFilterState, string | null>> & {
       sort?: DiscoverySort;
     },
-  ) => `${boardHref}${buildDiscoveryQuery(filters, sort, patch)}`;
+  ) => `${boardHref}${buildDiscoveryQuery(filters, sort, patch, view)}`;
+  // Clearing filters keeps the person on the board they chose: the whole
+  // market stays the whole market, the default view stays the default view.
+  const resetHref = view === "all" ? `${boardHref}?view=all` : boardHref;
   const chipClass = (isActive: boolean) =>
     `inline-flex min-h-11 items-center rounded-md border px-2.5 text-support transition-colors ${
       isActive
@@ -561,38 +785,9 @@ export default async function OpportunitiesPage({
     } · ${startLabel(need.startPeriod)}`;
   // "I want this job" on a public ad (2026-09-17) — every sentence states
   // what the action does and does not do; the ineligibility reasons are
-  // stable codes → words, never a raw code on screen.
-  const vacancyInterestLabels = {
-    express: t("vacancyInterest.express"),
-    sent: t("vacancyInterest.sent"),
-    withdraw: t("vacancyInterest.withdraw"),
-    consentLabel: t("vacancyInterest.consentLabel"),
-    consentHint: t("vacancyInterest.consentHint"),
-    handoffQueued: t("vacancyInterest.handoffQueued"),
-    handoffQueuedConsentWithheld: t("vacancyInterest.handoffQueuedConsentWithheld"),
-    handoffDelivered: t("vacancyInterest.handoffDelivered"),
-    handoffClosed: t("vacancyInterest.handoffClosed"),
-    handoffTooNew: t("vacancyInterest.handoffTooNew"),
-    // A serializable map (client-component prop), one entry per stable code.
-    handoffIneligible: Object.fromEntries(
-      [
-        "worker_not_matchable",
-        "not_public_vacancy",
-        "vacancy_not_live",
-        "interest_not_active",
-        "employer_not_identifiable",
-        "publication_date_unusable",
-      ].map((code) => [
-        code,
-        t.has(`vacancyInterest.ineligible.${code}`)
-          ? (t(`vacancyInterest.ineligible.${code}` as never) as string)
-          : t("vacancyInterest.sent"),
-      ]),
-    ) as Record<string, string>,
-    handoffPending: t("vacancyInterest.handoffPending"),
-    scopeNote: t("vacancyInterest.scopeNote"),
-    error: t("vacancyInterest.error"),
-  };
+  // stable codes → words, never a raw code on screen. ONE bag for every
+  // surface that mounts the control (board, public job page, Context Panel).
+  const vacancyInterestLabels = await resolveVacancyInterestLabels();
   const savedLabels = {
     save: t("saved.save"),
     saved: t("saved.saved"),
@@ -609,7 +804,6 @@ export default async function OpportunitiesPage({
     open: t("compare.open"),
     close: t("compare.close"),
     clear: t("compare.clear"),
-    limitNote: t("compare.limitNote"),
     title: t("compare.title"),
   };
   const compareFactLabels = Object.fromEntries(
@@ -680,40 +874,6 @@ export default async function OpportunitiesPage({
   //    client boundary). Live board facts win; a closed demand keeps its row
   //    with the honest "no longer active" label from the click-time snapshot.
   const dateFmt = createUtcFormatter(locale, { dateStyle: "medium" });
-  const myInterestDisplayRows: MyInterestDisplayRow[] =
-    result.kind === "ready"
-      ? result.myInterestRows.map((r) => {
-          const parts: string[] = [];
-          if (r.companyName) parts.push(r.companyName);
-          if (r.locationLabel) {
-            parts.push(`${r.locationLabel} · ${countryLabel(r.country)}`);
-          } else if (r.country) {
-            parts.push(countryLabel(r.country));
-          }
-          if (r.dateIso) {
-            const when = dateFmt(r.dateIso);
-            if (when) parts.push(when);
-          }
-          return {
-            key: r.key,
-            source: r.source,
-            requestId: r.requestId,
-            vacancyId: r.vacancyId,
-            status: r.status,
-            statusText: t(`myInterest.status.${r.status}` as never) as string,
-            stillOpen: r.stillOpen,
-            // A public ad's title is the publisher's own words — rendered as
-            // written, never passed through the platform role lexicon.
-            title: r.source === "vacancy" ? (r.roleText ?? roleLabel(null)) : roleLabel(r.roleText),
-            metaLine: parts.join(" · "),
-            nextAction: r.nextAction,
-            cvHref:
-              r.cvTemplate && r.requestId
-                ? `/${locale}/cv?need=${encodeURIComponent(r.requestId)}&template=${encodeURIComponent(r.cvTemplate)}`
-                : null,
-          };
-        })
-      : [];
 
   // ── THE ROWS — platform needs (the compressed first view) and public ads
   //    (the same first-view budget), each banded by the ONE engine's verdict.
@@ -903,7 +1063,23 @@ export default async function OpportunitiesPage({
                 className="font-mono text-meta uppercase tracking-label text-text-muted"
                 data-testid="opportunities-counts"
               >
-                {statusParts.join(" · ")}
+                {statusParts.map((part, i) => (
+                  <span key={part}>
+                    {i > 0 ? " · " : ""}
+                    {/* The rows a filter holds back open by taking it off. */}
+                    {filteredOut > 0 && i === statusParts.length - 1 ? (
+                      <Link
+                        href={resetHref}
+                        className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline"
+                        data-testid="opportunities-counts-filtered"
+                      >
+                        {part}
+                      </Link>
+                    ) : (
+                      part
+                    )}
+                  </span>
+                ))}
               </p>
             ) : null}
           </>
@@ -1141,7 +1317,8 @@ export default async function OpportunitiesPage({
                     profile — profile facts are not search filters; a filter
                     exists only when the person set it. */}
                 <div
-                  className="flex flex-wrap items-center gap-2"
+                  id="opportunities-controls"
+                  className="flex scroll-mt-20 flex-wrap items-center gap-2"
                   data-testid="opportunities-controls"
                 >
                   {showFilterControls ? (
@@ -1165,7 +1342,7 @@ export default async function OpportunitiesPage({
                         {active.length > 0 ? (
                           <div className="flex flex-wrap items-center justify-end gap-2">
                             <Link
-                              href={boardHref}
+                              href={resetHref}
                               data-testid="opportunities-filters-reset"
                               className="inline-flex min-h-11 items-center text-support font-medium text-brand-blue hover:text-brand-champagne"
                             >
@@ -1253,7 +1430,7 @@ export default async function OpportunitiesPage({
                       })}
                     </p>
                     <Link
-                      href={boardHref}
+                      href={resetHref}
                       className={`mt-3 ${buttonLinkClassName("secondary", "sm")}`}
                       data-testid="opportunities-filtered-empty-reset"
                     >
@@ -1310,7 +1487,6 @@ export default async function OpportunitiesPage({
                     shownOfTotal: (shown, total) =>
                       t("external.shownOfTotal", { shown, total }),
                     sectionTitle: t("external.sectionTitle"),
-                    sectionNote: t("external.sectionNote"),
                     // How old this supply is, in the worker's own words. The
                     // date is locale-formatted through the page's UTC-pinned
                     // formatter (W12); no infrastructure state is surfaced.
@@ -1338,6 +1514,7 @@ export default async function OpportunitiesPage({
                     data-testid="opportunities-list"
                     data-discovery-only={world.discoveryOnly ? "true" : undefined}
                   >
+                    <HashScrollOnLoad />
                     <OpportunitiesShownMarker
                       surface="opportunities_board"
                       requestIds={initialView.visible.map((o) => o.need.id)}
@@ -1378,6 +1555,7 @@ export default async function OpportunitiesPage({
                           {section.rows.map((row) =>
                             row.kind === "external" ? (
                               <ExternalOpportunityRow
+                                locale={locale}
                                 key={row.key}
                                 card={row.card}
                                 band={row.band}
@@ -1450,8 +1628,9 @@ export default async function OpportunitiesPage({
                                     data-status={fit.status}
                                     data-band={row.band}
                                   >
+                                    <OpportunityDetailsScope anchorId={`opp-${need.id}`}>
                                     <Card compact variant="interactive" className="flex flex-col gap-2">
-                                      <div className="flex flex-wrap items-start justify-between gap-2">
+                                      <div className="relative flex flex-wrap items-start justify-between gap-2 rounded-sm">
                                         <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 font-display text-card-title font-bold text-text-primary">
                                           {/* POSITION, NOT A SCORE: the shared comparator's
                                               order, stated. Rendered ONLY under the relevance
@@ -1464,7 +1643,9 @@ export default async function OpportunitiesPage({
                                               #{rankIndex + 1}
                                             </span>
                                           ) : null}
-                                          <span className="min-w-0">{roleLabel(need.roleText)}</span>
+                                          <OpportunityDetailsTitle recentlyViewedId={need.id}>
+                                            {roleLabel(need.roleText)}
+                                          </OpportunityDetailsTitle>
                                           {/* Declared opportunity type (internship / apprenticeship /
                                               temporary …) — stated by the employer, never inferred.
                                               Plain employment is the default and gets no chip. */}
@@ -1763,33 +1944,56 @@ export default async function OpportunitiesPage({
                                                 total: match.skillFit.needTotal,
                                                 confirmed: match.skillFit.matchedConfirmed,
                                               })}
-                                              {match.missingData.includes("need_recognized_not_confirmed") ? (
-                                                <span className="text-text-muted"> · {t("skillMatch.recognizedNote")}</span>
-                                              ) : null}
                                             </p>
+                                            {/* Requirements read from the need's text, not confirmed
+                                                by its publisher: a named state, not just an outline. */}
+                                            {match.missingData.includes("need_recognized_not_confirmed") ? (
+                                              <StatusChip variant="neutral" testid="opportunity-skill-match-unconfirmed">
+                                                {t("skillMatch.unconfirmed")}
+                                              </StatusChip>
+                                            ) : null}
                                           </div>
                                         ) : null}
 
                                         {match.skillFit && match.skillFit.matchedUris.length > 0 ? (
-                                          <div className="flex flex-wrap gap-1.5" data-testid="opportunity-matched-skills">
+                                          // Requirements recognised from the need's text, not confirmed by
+                                          // its publisher: an outline-only (dashed, unfilled) chip that
+                                          // also NAMES its state to a screen reader — the state is never
+                                          // carried by the visual alone, and needs no legend.
+                                          <div
+                                            className="flex flex-wrap gap-1.5"
+                                            data-testid="opportunity-matched-skills"
+                                            data-recognized={match.missingData.includes("need_recognized_not_confirmed") ? "yes" : "no"}
+                                          >
                                             {match.skillFit.matchedUris.map((slug) => (
                                               <span
                                                 key={slug}
-                                                className="rounded-md border border-state-success/30 bg-state-success/10 px-2 py-0.5 text-meta text-state-success"
+                                                className={`rounded-md border ${match.missingData.includes("need_recognized_not_confirmed") ? "border-dashed bg-transparent " : "bg-state-success/10 "}border-state-success/30 px-2 py-0.5 text-meta text-state-success`}
                                               >
-                                                ✓ {skillLabel(slug)}
+                                                <span aria-hidden>✓ </span>
+                                                {skillLabel(slug)}
+                                                {match.missingData.includes("need_recognized_not_confirmed") ? (
+                                                  <span className="sr-only">{` (${t("skillMatch.unconfirmed")})`}</span>
+                                                ) : null}
                                               </span>
                                             ))}
                                           </div>
                                         ) : null}
                                         {match.skillFit && match.skillFit.missingUris.length > 0 ? (
-                                          <div className="flex flex-wrap gap-1.5" data-testid="opportunity-missing-skills">
+                                          <div
+                                            className="flex flex-wrap gap-1.5"
+                                            data-testid="opportunity-missing-skills"
+                                            data-recognized={match.missingData.includes("need_recognized_not_confirmed") ? "yes" : "no"}
+                                          >
                                             {match.skillFit.missingUris.map((slug) => (
                                               <span
                                                 key={slug}
-                                                className="rounded-md border border-state-amber/30 bg-state-amber/5 px-2 py-0.5 text-meta text-state-amber"
+                                                className={`rounded-md border ${match.missingData.includes("need_recognized_not_confirmed") ? "border-dashed bg-transparent " : "bg-state-amber/5 "}border-state-amber/30 px-2 py-0.5 text-meta text-state-amber`}
                                               >
                                                 {t("skillMatch.missingPrefix")} {skillLabel(slug)}
+                                                {match.missingData.includes("need_recognized_not_confirmed") ? (
+                                                  <span className="sr-only">{` (${t("skillMatch.unconfirmed")})`}</span>
+                                                ) : null}
                                               </span>
                                             ))}
                                           </div>
@@ -1841,9 +2045,6 @@ export default async function OpportunitiesPage({
                                           >
                                             {t("ctaProfile")} →
                                           </Link>
-                                          {fit.status === "possible_match" ? (
-                                            <span className="text-meta text-text-muted">{t("possibleNote")}</span>
-                                          ) : null}
                                         </div>
 
                                         {/* WHAT THIS OPPORTUNITY WOULD NEED FROM ME.
@@ -1866,6 +2067,7 @@ export default async function OpportunitiesPage({
                                         })()}
                                       </OpportunityDetailsDisclosure>
                                     </Card>
+                                    </OpportunityDetailsScope>
                                   </li>
                                 );
                               })()
@@ -1911,7 +2113,8 @@ export default async function OpportunitiesPage({
                 {result.capabilities.savedAvailable &&
                 (savedLive.length > 0 ||
                   savedStaleCount > 0 ||
-                  result.savedVacancies.length > 0) ? (
+                  result.savedVacancies.length > 0 ||
+                  !result.savedVacanciesReadable) ? (
                   <section
                     className="flex flex-col gap-2 rounded-lg border border-ink-600 bg-ink-800/30 p-4"
                     id="opportunities-saved"
@@ -1919,8 +2122,11 @@ export default async function OpportunitiesPage({
                     aria-label={t("saved.sectionTitle")}
                   >
                     <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                      {t("saved.sectionTitle")} ·{" "}
-                      {savedLive.length + result.savedVacancies.length}
+                      {t("saved.sectionTitle")}
+                      {/* An unread ads list is an unknown count, never a number. */}
+                      {result.savedVacanciesReadable
+                        ? ` · ${savedLive.length + result.savedVacancies.length}`
+                        : null}
                     </span>
                     {savedLive.length > 0 ? (
                       <ul className="flex flex-wrap gap-1.5">
@@ -1981,6 +2187,17 @@ export default async function OpportunitiesPage({
                         ))}
                       </ul>
                     ) : null}
+                    {!result.savedVacanciesReadable ? (
+                      /* The saved ads could not be read: say so, never let
+                         the list read as "no saved ads" (decision 0022). */
+                      <p
+                        role="status"
+                        className="text-basis text-text-muted"
+                        data-testid="opportunities-saved-vacancies-unreadable"
+                      >
+                        {t("saved.unreadable")}
+                      </p>
+                    ) : null}
                     {savedStaleCount > 0 ? (
                       /* One honest line — the demand behind these saves is
                          no longer on the board (closed or unpublished). */
@@ -2010,27 +2227,17 @@ export default async function OpportunitiesPage({
               whose demand closed stays here with an honest label instead of
               silently vanishing. Renders only when at least one signal
               exists. Actions reuse EXISTING flows only. */}
-          {myInterestDisplayRows.length > 0 ? (
-            <WorkerMyInterestSection
-              locale={locale}
-              rows={myInterestDisplayRows}
-              labels={{
-                title: t("myInterest.title"),
-                summary: t("myInterest.summary", {
-                  count: myInterestDisplayRows.length,
-                }),
-                intro: t("myInterest.intro"),
-                closed: t("myInterest.closed"),
-                withdrawnStatusText: t("myInterest.status.withdrawn"),
-                withdraw: t("interest.withdraw"),
-                contactEmployer: t("interest.contactEmployer"),
-                openConversation: t("interest.contactedLink"),
-                viewDemand: t("myInterest.viewDemand"),
-                cvLink: t("myInterest.cvLink"),
-                error: t("interest.error"),
-                internalNote: t("interest.internalNote"),
-              }}
-            />
+          {result.kind === "ready" && result.myInterestRows.length > 0 ? (
+            <>
+              <InterestRecords
+                locale={locale}
+                rows={result.myInterestRows}
+                t={t}
+                roleLabel={roleLabel}
+                countryLabel={countryLabel}
+              />
+              <DetailsHashOpener targetId="worker-my-interests" />
+            </>
           ) : null}
 
           {/* MARKET SITUATION -- on request, not by default. The same
@@ -2106,28 +2313,28 @@ export default async function OpportunitiesPage({
                 className="flex flex-col gap-3 rounded-lg border border-ink-600 bg-ink-800/40 p-4"
                 data-testid="opportunities-readiness"
               >
-                <p className="text-basis leading-relaxed text-text-secondary">
-                  {t("readinessIntro")}
-                </p>
                 <ul className="flex flex-wrap gap-2">
                   {(
                     [
-                      ["workType", result.readiness.hasWorkType],
-                      ["skills", result.readiness.hasSkills],
-                      ["country", result.readiness.countries.length > 0],
-                      ["availability", result.readiness.availabilitySet],
+                      ["workType", result.readiness.hasWorkType, workCardHref],
+                      ["skills", result.readiness.hasSkills, `/${locale}${PROFILE_SKILLS_HREF}`],
+                      ["country", result.readiness.countries.length > 0, workCardHref],
+                      ["availability", result.readiness.availabilitySet, workCardHref],
                     ] as const
-                  ).map(([key, ok]) => (
+                  ).map(([key, ok, href]) => (
                     <li
                       key={key}
-                      className={`rounded-md border px-2.5 py-1 text-basis ${
+                      className={`rounded-md border text-basis ${
                         ok
-                          ? "border-state-success/40 bg-state-success/10 text-state-success"
-                          : "border-state-amber/40 bg-state-amber/5 text-state-amber"
+                          ? "border-state-success/40 bg-state-success/10 text-state-success hover:border-brand-blue"
+                          : "border-state-amber/40 bg-state-amber/5 text-state-amber hover:border-brand-blue"
                       }`}
                       data-ready={ok ? "yes" : "no"}
                     >
-                      {t(`ready.${key}`)} · {ok ? t("ready.set") : t("ready.missing")}
+                      {/* Each fact opens the place where it is stated and changed. */}
+                      <Link href={href} className="inline-flex min-h-11 items-center px-2.5">
+                        {t(`ready.${key}`)} · {ok ? t("ready.set") : `${t("ready.missing")} →`}
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -2184,7 +2391,7 @@ export default async function OpportunitiesPage({
             </div>
           </details>
 
-          {/* How matching works — deterministic rules + calc version, no AI
+          {/* Sources and calculation — retrieval counts + calc version, no AI
               claims, no global score (contract v2 presentation rule). */}
           <details
             className="group rounded-lg border border-ink-600 bg-ink-800/40"
@@ -2194,7 +2401,6 @@ export default async function OpportunitiesPage({
               {t("discovery.how.title")}
             </summary>
             <div className="flex flex-col gap-2 px-4 pb-4 text-basis leading-relaxed text-text-secondary">
-              <p>{t("discovery.how.body")}</p>
               {/* WHERE THE RETRIEVAL NUMBERS LIVE NOW (§7). They were the second
                   line of the page; they are provenance, so they belong beside
                   the calculation version and the trust note. Same strings, no
@@ -2211,11 +2417,6 @@ export default async function OpportunitiesPage({
               <p className="font-mono text-meta uppercase tracking-label text-text-muted">
                 {t("discovery.how.version", { version: MATCH_CALC_VERSION })}
               </p>
-              <p data-testid="opportunities-trust-note">{t("trustNote")}</p>
-              {/* What this surface is — answers the reader who actually asked. */}
-              <FeatureNote testId="feature-note-opportunities">
-                {(await getTranslations("featureNotes"))("opportunities")}
-              </FeatureNote>
             </div>
           </details>
 
@@ -2233,7 +2434,6 @@ export default async function OpportunitiesPage({
             />
           ) : null}
 
-          <p className="text-meta leading-relaxed text-text-muted">{t("footnote")}</p>
         </>
       )}
 

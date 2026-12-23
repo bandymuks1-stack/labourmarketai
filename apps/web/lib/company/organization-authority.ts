@@ -1,6 +1,7 @@
 import {
   hasOrganizationCapability,
   isGovernanceRole,
+  membershipOpensEmployerSurface,
   type GovernanceRole,
 } from "@/lib/company/role-capabilities";
 import {
@@ -195,6 +196,48 @@ export function authorityForWorkspace(
   return NO_AUTHORITY;
 }
 
+/**
+ * Would the EMPLOYER resolver (`resolveEmployerCompanyCore`) answer for this
+ * listed organization once it is the active workspace? Its own rule, asked of
+ * the list row: the organization is bound to a company, and the person's
+ * governance role is not `member` (`membershipOpensEmployerSurface`), or the
+ * row is an owned one (the resolver's creator arm). Narrower than `canOpen`:
+ * a `member` and an engagement-only manager open the workspace, and the
+ * resolver still answers them "no company". For a surface that offers a
+ * switch INTO an organization so that an employer read can answer there.
+ * The list cannot see every refusal (an ended creator governance, a missing
+ * company row), so the resolver stays the authority after the switch.
+ */
+export function workspaceResolvesEmployerCompany(
+  workspace:
+    | Pick<WorkspaceInfo, "kind" | "relationship" | "governanceRole" | "companyBound">
+    | null
+    | undefined,
+): boolean {
+  if (!workspace || workspace.kind !== "organization" || workspace.companyBound !== true) return false;
+  return membershipOpensEmployerSurface(workspace.governanceRole) || workspace.relationship === "owner";
+}
+
+/**
+ * JOURNAL REVIEW AUTHORITY in one listed organization (PR #4014 round 15) —
+ * the rule the review RPC enforces (`journal_entry_review_authority_v1` →
+ * `profile_manages_organization_v1`): an active governance membership that
+ * operates (owner, admin, manager, external_manager) OR an active managing
+ * engagement (owner, manager, external_manager). The workspace list keeps one
+ * row per organization, so a governance MEMBER who is also an engagement
+ * manager is listed with the member role; `engagementManages` carries the
+ * engagement arm, and either arm admits — never the listed role alone.
+ */
+export function reviewAuthorityForWorkspace(
+  workspace:
+    | Pick<WorkspaceInfo, "kind" | "relationship" | "governanceRole" | "engagementManages">
+    | null
+    | undefined,
+): boolean {
+  if (!workspace || workspace.kind !== "organization") return false;
+  return authorityForWorkspace(workspace).canOperate || workspace.engagementManages === true;
+}
+
 /** The shape every workspace resolution exposes (`WorkspaceContext`), typed
  *  structurally so this module stays pure and server-free. */
 export interface ActiveWorkspaceLike {
@@ -231,4 +274,28 @@ export function activeOrganizationAuthority(ctx: ActiveWorkspaceLike): {
  */
 export function workspaceOpensCompanySpace(ctx: ActiveWorkspaceLike): boolean {
   return activeOrganizationAuthority(ctx).authority.canOpen;
+}
+
+/**
+ * Does the person govern the NAMED organization (an active governance
+ * membership, or ownership, in their own validated workspace list), whichever
+ * workspace is active? The SAME projection the gate's membership arm uses,
+ * asked of one organization instead of the active one. It opens nothing by
+ * itself: the education door uses it only so a link naming that organization
+ * (`?org=`) reaches its workspace gate, which renders nothing of another
+ * workspace and offers the switch instead.
+ */
+export function workspaceGovernsOrganization(
+  ctx: Pick<ActiveWorkspaceLike, "workspaces">,
+  organizationId: string | null | undefined,
+): boolean {
+  if (!organizationId) return false;
+  const wanted = organizationId.toLowerCase();
+  const target = ctx.workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === wanted);
+  return authorityForWorkspace(target).canOpen;
+}
+
+/** Any organization in the person's own list that opens the company space (not only the active one). */
+export function anyWorkspaceOpensCompanySpace(ctx: Pick<ActiveWorkspaceLike, "workspaces">): boolean {
+  return ctx.workspaces.some((w) => authorityForWorkspace(w).canOpen);
 }

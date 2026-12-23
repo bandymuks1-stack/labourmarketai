@@ -97,16 +97,18 @@ const NO_COUNTS: WorkProofSummary = {
  *  null when signed out or no worker profile exists. */
 async function getOwnWorkerId(
   supabase: SupabaseClient,
+  onError: "none" | "throw" = "none",
 ): Promise<string | null> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data: worker } = await asAny(supabase)
+  const { data: worker, error } = await asAny(supabase)
     .from("workers")
     .select("id")
     .eq("profile_id", user.id)
     .maybeSingle();
+  if (error && onError === "throw") throw error;
   return (worker?.id as string | undefined) ?? null;
 }
 
@@ -115,16 +117,19 @@ async function getOwnWorkerId(
 async function readVerificationByDocument(
   supabase: SupabaseClient,
   workerId: string,
+  documentId?: string,
 ): Promise<ReadonlyMap<
   string,
   { verification: DocumentVerificationState; verifiedAt: string | null }
 > | null> {
   try {
-    const { data, error } = await asAny(supabase)
+    const query = asAny(supabase)
       .from("worker_documents")
       .select("id, verification, verified_at")
-      .eq("worker_id", workerId)
-      .limit(DOC_CENTRE_VERIFICATION_READ_LIMIT);
+      .eq("worker_id", workerId);
+    const { data, error } = documentId
+      ? await query.eq("id", documentId).limit(1)
+      : await query.limit(DOC_CENTRE_VERIFICATION_READ_LIMIT);
     if (error) return null; // 42703 column absent, or any other failure
     const map = new Map<
       string,
@@ -231,29 +236,40 @@ async function readOwnJournalProofCounts(
   }
 }
 
-/** Compose the worker view. Every source degrades independently. */
-export async function getWorkerDocumentCentre(): Promise<WorkerDocumentCentre> {
+/** Compose the worker view. Every source degrades independently.
+ *
+ *  `workProof: false` is for callers that read only the inventory (the chat's
+ *  document gap, the assist attention): they skip the two journal work-proof
+ *  reads and get `NO_COUNTS`, the same "unknown" a single-document view gets.
+ *  The documents page and the reports hub keep the default. */
+export async function getWorkerDocumentCentre(
+  documentId?: string,
+  options: { readonly workProof?: boolean } = {},
+): Promise<WorkerDocumentCentre> {
   const supabase = await createClient();
   const [readiness, workerId] = await Promise.all([
-    listMyDocuments(),
+    documentId ? listMyDocuments(documentId) : listMyDocuments(),
     getOwnWorkerId(supabase),
   ]);
 
-  const workProof = workerId
-    ? await readOwnJournalProofCounts(supabase, workerId)
-    : NO_COUNTS;
+  // Independent of the verification reads below, so it runs beside them
+  // instead of before them. readOwnJournalProofCounts never rejects.
+  const workProofRead: Promise<WorkProofSummary> =
+    workerId && !documentId && options.workProof !== false
+      ? readOwnJournalProofCounts(supabase, workerId)
+      : Promise.resolve(NO_COUNTS);
 
   if (readiness.kind !== "ok") {
     return {
       inventory:
         readiness.kind === "error" ? { kind: "error" } : { kind: readiness.kind },
-      workProof,
+      workProof: await workProofRead,
     };
   }
 
   const verification =
     workerId !== null
-      ? await readVerificationByDocument(supabase, workerId)
+      ? await readVerificationByDocument(supabase, workerId, documentId)
       : null;
 
   // History (append-only events) is read ONLY to tell revoked from rejected;
@@ -304,8 +320,66 @@ export async function getWorkerDocumentCentre(): Promise<WorkerDocumentCentre> {
       attention: deriveDocumentAttention(documents),
       readiness,
     },
-    workProof,
+    workProof: await workProofRead,
   };
+}
+
+export type OwnDocumentFields = {
+  readonly id: string;
+  readonly typeSlug: string;
+  readonly country: string;
+  readonly status: string;
+  readonly validFrom: string;
+  readonly validUntil: string;
+  readonly note: string;
+};
+
+/** The stored fields of ONE of the caller's own documents, for the editor.
+ *  Null = not theirs, gone or unreadable: the editor must then not open on it,
+ *  because saving blanks over stored values would lose them. */
+export async function readOwnDocumentFields(documentId: string): Promise<OwnDocumentFields | null> {
+  try {
+    const supabase = await createClient();
+    const workerId = await getOwnWorkerId(supabase);
+    if (!workerId) return null;
+    const { data, error } = await asAny(supabase)
+      .from("worker_documents")
+      .select("id, document_type_slug, country, status, valid_from, valid_until, note")
+      .eq("worker_id", workerId)
+      .eq("id", documentId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      id: data.id,
+      typeSlug: data.document_type_slug,
+      country: data.country ?? "",
+      status: data.status,
+      validFrom: data.valid_from ?? "",
+      validUntil: data.valid_until ?? "",
+      note: data.note ?? "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Whether the caller already holds a document of this type and country (the
+ *  key `upsert_worker_document` replaces by). Null = could not be read. */
+export async function ownDocumentHeld(typeSlug: string, country: string): Promise<boolean | null> {
+  try {
+    const supabase = await createClient();
+    const workerId = await getOwnWorkerId(supabase, "throw");
+    if (!workerId) return false; // no worker row holds nothing; the RPC names it
+    const query = asAny(supabase)
+      .from("worker_documents")
+      .select("id")
+      .eq("worker_id", workerId)
+      .eq("document_type_slug", typeSlug);
+    const { data, error } = await (country ? query.eq("country", country) : query.is("country", null)).limit(1);
+    return error ? null : (data ?? []).length > 0;
+  } catch {
+    return null;
+  }
 }
 
 export type OrgDocumentCentre =

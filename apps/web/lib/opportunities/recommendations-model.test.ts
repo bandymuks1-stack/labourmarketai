@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { MATCH_CALC_VERSION, type MatchResultV1 } from "@/lib/market/match-v1";
 import type { FitBasis } from "@/lib/market/fit";
@@ -359,5 +359,67 @@ describe("journal↔job connection (deterministic, from journal_entry_skills)", 
       NOW,
     );
     expect(journalConnections(rec, new Set(["unrelated"]))).toEqual([]);
+  });
+});
+
+// Exercise the same repository reader the badge and focused page use. The
+// fake database applies its row cap after query filters, like PostgREST.
+const unseenFixture = vi.hoisted(() => ({
+  client: vi.fn(),
+  platform: vi.fn(),
+  publicBoard: vi.fn(),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: unseenFixture.client }));
+vi.mock("./load-worker-opportunities", () => ({
+  loadWorkerPlatformDemand: unseenFixture.platform,
+  loadWorkerOpportunities: unseenFixture.publicBoard,
+}));
+
+describe("unseen recommendation notice scope", () => {
+  it("excludes a recently posted job already seen and never reads external ads", async () => {
+    const { loadUnseenRecommendations, loadUnseenRecommendationCount } = await import("./recommendations");
+    const mine = "viewer";
+    const seenBefore = "recently-posted-and-seen";
+    const open = "unseen";
+    const ineligible = "not-recommendable";
+    const authorized = [seenBefore, open, ineligible];
+    const seenRows = [
+      ...Array.from({ length: 1_000 }, (_, i) => ({ profile: mine, id: `old-marker-${i}` })),
+      { profile: mine, id: seenBefore },
+      { profile: "someone-else", id: open },
+    ];
+    const filterIds = vi.fn();
+    unseenFixture.client.mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: { id: mine } } }) },
+      from: () => ({
+        select() { return this; },
+        eq: (_column: string, profile: string) => ({
+          in: (column: string, ids: string[]) => {
+            filterIds(column, ids);
+            return {
+              error: null,
+              data: seenRows
+                .filter((row) => row.profile === profile && ids.includes(row.id))
+                .slice(0, 1_000)
+                .map((row) => ({ customer_request_id: row.id })),
+            };
+          },
+        }),
+      }),
+    });
+    unseenFixture.platform.mockResolvedValue({
+      kind: "ready",
+      needsDataAccess: false,
+      opportunities: [
+        source(seenBefore, makeMatch(), new Date().toISOString()),
+        source(open, makeMatch({ status: "weak" })),
+        source(ineligible, makeMatch({ eligible: false })),
+      ],
+    });
+    const result = await loadUnseenRecommendations();
+    expect(result.kind === "ready" && result.matches.map((row) => row.requestId)).toEqual([open]);
+    await expect(loadUnseenRecommendationCount()).resolves.toBe(1);
+    expect(filterIds).toHaveBeenCalledWith("customer_request_id", authorized);
+    expect(unseenFixture.publicBoard).not.toHaveBeenCalled();
   });
 });

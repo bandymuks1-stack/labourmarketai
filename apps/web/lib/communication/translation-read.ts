@@ -5,6 +5,7 @@ import { aiLocaleFor } from "@/lib/ai/runtime/types";
 import { aiTaskServableNow } from "@/lib/ai/egress-precheck-server";
 import { communicationLanguageNames, isCommunicationLocale } from "@/lib/i18n/config";
 import { rateLimit } from "@/lib/security/rate-limit";
+import { renderingIsFaithful } from "@/lib/translation/faithfulness";
 
 import {
   needsTranslation,
@@ -41,6 +42,11 @@ import {
  * in-process cache keyed by message id + body + target locale means a thread
  * re-opened on the same instance costs nothing. Doctrine §2 keeps the
  * translation OUT of the database: it is a rendering, not a record.
+ *
+ * Messages past the provider's input limit are shown in full as originals.
+ * Before showing a translation, check its numeric sequence and selected
+ * currency and contract terms. If the check fails, show the original with
+ * a failed translation state and keep the rejected text out of the cache.
  *
  * AUTHORITY is unchanged: the caller passes messages it already read under
  * the conversation's RLS (participants only); this module reads nothing.
@@ -179,6 +185,7 @@ export function isTransientProviderRefusal(reason: string, detail: string | unde
 }
 
 const TRANSIENT_RETRY_DELAY_MS = 1200;
+const MAX_SOURCE_LENGTH = 8000;
 
 /** Answers that will repeat for every message of this read — a refusal, not a failure. */
 const REFUSAL_REASONS: ReadonlySet<string> = new Set([
@@ -198,13 +205,16 @@ async function translateOnce(
     // No configured provider may receive a message body right now (grant
     // suspended / only external providers): the gate would refuse every
     // message of this read. Decline with zero ledger IO (audit 2026-10-16).
-    if (!(await aiTaskServableNow("translate_message"))) {
+    // The same answer for a language the only engine does not have, and while
+    // an engine that just timed out rests.
+    const languages = { source: m.original_language, target: viewerLocale };
+    if (!(await aiTaskServableNow("translate_message", languages))) {
       return { ok: false, reason: "declined" };
     }
     const outcome = await runAiAgent(
       "translation_copy",
       {
-        canonicalMessage: m.body.slice(0, 8000),
+        canonicalMessage: m.body,
         locale: viewerLocale,
         context: translationContext(viewerLocale, m.original_language),
       },
@@ -239,6 +249,9 @@ async function translateOnce(
         ? { text: text.trim(), provider: outcome.provider }
         : null;
     if (!value) return { ok: false, reason: "failed" };
+    // A lost or changed number, or a dropped money unit / contract word, is
+    // not a translation of what was agreed: the original stands.
+    if (!renderingIsFaithful(m.body, value.text)) return { ok: false, reason: "failed" };
     remember(key, value);
     return { ok: true, value };
   } catch {
@@ -273,6 +286,7 @@ export async function resolveViewerTexts(
   const candidates = messages.filter(
     (m) =>
       m.author_id !== viewerId &&
+      m.body.length <= MAX_SOURCE_LENGTH &&
       needsTranslation({ body: m.body, originalLanguage: m.original_language ?? null, viewerLocale }),
   );
   // Newest first: the tail of the thread is what the reader is looking at.
@@ -309,18 +323,25 @@ export async function resolveViewerTexts(
   // A few at a time: a thread of forty foreign messages must not open forty
   // vendor calls at once.
   const CONCURRENCY = 4;
+  // A refusal is about the LANGUAGE pair: an engine without Georgian may still
+  // serve the Lithuanian message below it.
+  const declined = new Set<string | null>();
+  const languageOf = (m: TranslatableMessage) => m.original_language ?? null;
   for (let i = 0; i < uncached.length; i += CONCURRENCY) {
     const batch = uncached.slice(i, i + CONCURRENCY);
-    const results = await Promise.all(batch.map((m) => translateOne(m, viewerLocale)));
+    const results = await Promise.all(
+      batch.map((m): Promise<TranslateResult> =>
+        declined.has(languageOf(m))
+          ? Promise.resolve({ ok: false, reason: "declined" })
+          : translateOne(m, viewerLocale),
+      ),
+    );
     batch.forEach((m, j) => {
       const r = results[j];
       out.set(m.id, r.ok ? original(m, r.value) : original(m, null, r.reason));
+      // The gate said no once; it will say no to the rest of this language too.
+      if (!r.ok && r.reason === "declined") declined.add(languageOf(m));
     });
-    // The gate said no once; it will say no to the rest of this read too.
-    if (results.every((r) => !r.ok && r.reason === "declined")) {
-      for (const m of uncached.slice(i + CONCURRENCY)) out.set(m.id, original(m, null, "declined"));
-      break;
-    }
   }
   return out;
 }

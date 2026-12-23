@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { Link } from "@/lib/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
@@ -28,13 +29,15 @@ import { recordEvent } from "@/lib/telemetry/task";
  */
 export function SupportConversationLauncher({
   locale,
+  initialSubject,
 }: {
   locale: string;
+  initialSubject?: string;
 }) {
   const t = useTranslations("communication.launcher");
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [subject, setSubject] = useState("");
+  const [open, setOpen] = useState(initialSubject !== undefined);
+  const [subject, setSubject] = useState(initialSubject ?? "");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -118,7 +121,11 @@ export function SupportConversationLauncher({
         <h3 className="font-display text-base font-semibold text-text-primary">
           {t("title")}
         </h3>
-        <Button
+        {initialSubject !== undefined ? (
+          <Link href="/dashboard" className="inline-flex min-h-11 items-center px-3 text-sm font-medium hover:underline">
+            {t("cancel")}
+          </Link>
+        ) : <Button
           type="button"
           variant="ghost"
           onClick={() => {
@@ -127,7 +134,7 @@ export function SupportConversationLauncher({
           }}
         >
           {t("cancel")}
-        </Button>
+        </Button>}
       </header>
       <p className="text-meta leading-relaxed text-text-secondary">
         {t("intro")}

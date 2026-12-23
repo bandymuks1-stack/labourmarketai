@@ -210,6 +210,30 @@ export interface InterestLabelBag {
 }
 
 /**
+ * The strings the canonical `VacancyInterestButton` ("I want this job" on a
+ * public ad) needs, from the ONE `opportunities.vacancyInterest.*` namespace.
+ * Declared here for the same reason as `InterestLabelBag`: the server-only
+ * resolver and the client surfaces agree on one shape. `handoffIneligible` is
+ * a MAP of stable code → words, never a function: it crosses the RSC boundary.
+ */
+export interface VacancyInterestLabelBag {
+  readonly express: string;
+  readonly sent: string;
+  readonly withdraw: string;
+  readonly consentLabel: string;
+  readonly consentHint: string;
+  readonly handoffQueued: string;
+  readonly handoffQueuedConsentWithheld: string;
+  readonly handoffDelivered: string;
+  readonly handoffClosed: string;
+  readonly handoffTooNew: string;
+  readonly handoffIneligible: Readonly<Record<string, string>>;
+  readonly handoffPending: string;
+  readonly scopeNote: string;
+  readonly error: string;
+}
+
+/**
  * One EXTERNAL public-source ad, as the panel renders it.
  *
  * A projection of `ExternalOpportunityCardV1` limited to what a compact row
@@ -223,6 +247,14 @@ export interface InterestLabelBag {
 export interface OpportunitiesResultExternalRow {
   /** Stable render key: provider + the publisher's own id. */
   readonly key: string;
+  /**
+   * The ad's row id in the public vacancy store, or null when the row has
+   * none. It is what lets the workspace OPEN the ad in its Context Panel (an
+   * entity selection) instead of sending the person to the public page for
+   * it. Optional for older result payloads; absent or null = the row is
+   * plain text, never a control that cannot open anything.
+   */
+  readonly vacancyId?: string | null;
   readonly title: string;
   readonly employerName: string | null;
   readonly city: string | null;
@@ -242,6 +274,8 @@ export interface OpportunitiesResultExternalRow {
    * attribution wording.
    */
   readonly attributionText: string;
+  /** Known publisher from recorded provenance; optional for older result payloads. */
+  readonly sourceName?: string | null;
   /**
    * The ONE engine's own status for this worker against this ad — a
    * passthrough, never recomputed (#1689, defect H). It used to be DROPPED

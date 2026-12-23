@@ -81,7 +81,9 @@ export function sanitiseDiagnostics(d: SendDiagnostics | null | undefined): Send
 }
 
 /** Reasons produced by our own guards BEFORE any provider call: nothing can have left. */
-const NOTHING_SENT_GUARDS = new Set(["rate_limited", "ledger_unavailable"]);
+// `address_unreadable`: the partner renewal could not read the stored address
+// back after rotating (lib/invitations/expired-referral-renewal.ts).
+const NOTHING_SENT_GUARDS = new Set(["rate_limited", "ledger_unavailable", "address_unreadable"]);
 
 /** The class of one failed attempt. */
 export function classifyDeliveryFailure(

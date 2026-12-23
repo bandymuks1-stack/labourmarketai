@@ -1,4 +1,5 @@
 import type { GrowthDirection, GrowthReading } from "@/lib/journal/growth-reading";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import type { WorkIntelligence, WorkPeriodTotals } from "@/lib/journal/work-intelligence";
 import type { WorkTimeCheck } from "@/lib/journal/work-time-plausibility";
 import type { OpportunitiesResultView } from "@/lib/marketplace/worker-opportunities-contract";
@@ -61,6 +62,11 @@ export type TodayPeriodFigures = {
   /** Of `hours`, the part on entries a manager/client APPROVED (the journal
    *  model's own `confirmedHours`) — a second party stands behind it. */
   readonly confirmedHours?: number;
+  /** The journal records these figures were counted from. */
+  readonly recordsHref?: string;
+  /** Of them, the ones behind `confirmedHours`. */
+  readonly confirmedHref?: string;
+  readonly untimedHref?: string;
 };
 
 export type TodayWork =
@@ -93,23 +99,30 @@ export type TodayAttention = {
   readonly invitationsNeedMailboxProof?: boolean;
   /** Unread conversations; `onlyId` when exactly one, so the door opens it. */
   readonly unread: { readonly count: number; readonly onlyId: string | null } | null;
+  /** Lines a partner declared about the person, still to confirm or reject
+   *  (Nonstop referral P2). Absent or null when not read — then no item. */
+  readonly referralReview?: number | null;
 };
 
 export type TodayDoorKind = "offers" | "invitations" | "unread";
 
 /** The EXISTING doors each attention item opens — no new route. */
 export const TODAY_DOOR_HREFS: Readonly<Record<TodayDoorKind, string>> = {
-  offers: "/dashboard/bookings",
-  invitations: "/dashboard/network",
+  offers: "/dashboard/bookings?view=incoming-pending",
+  invitations: "/dashboard/network?view=pending-invitations",
   unread: "/dashboard/communication",
 };
+
+/** Where the declared-line review lives for a signed-in person. */
+export const REFERRAL_REVIEW_HREF = "/dashboard/profile#referral-review";
 
 export type TodayOpenItem =
   | { readonly kind: "offers"; readonly count: number; readonly href: string }
   | { readonly kind: "invitations"; readonly count: number; readonly href: string }
+  | { readonly kind: "referral"; readonly count: number; readonly href: string }
   | { readonly kind: "unread"; readonly count: number; readonly href: string }
-  | { readonly kind: "untimed"; readonly entries: number }
-  | { readonly kind: "unlabelled"; readonly entries: number }
+  | { readonly kind: "untimed"; readonly entries: number; readonly href: string }
+  | { readonly kind: "unlabelled"; readonly entries: number; readonly href: string }
   | { readonly kind: "check"; readonly check: WorkTimeCheck };
 
 export type TodayOpenItems =
@@ -173,7 +186,15 @@ function period(wi: WorkIntelligence, key: "today" | "week"): WorkPeriodTotals |
 }
 
 function figures(p: WorkPeriodTotals): TodayPeriodFigures {
-  return { hours: p.hours, entries: p.entries, untimed: p.entriesWithoutDuration, confirmedHours: p.confirmedHours };
+  return {
+    hours: p.hours,
+    entries: p.entries,
+    untimed: p.entriesWithoutDuration,
+    confirmedHours: p.confirmedHours,
+    ...(p.entries > 0 ? { recordsHref: journalRecordReviewHref("recorded", p) } : {}),
+    ...(p.confirmedHours > 0 ? { confirmedHref: journalRecordReviewHref("confirmed", p) } : {}),
+    ...(p.entriesWithoutDuration > 0 ? { untimedHref: journalRecordReviewHref("untimed", p) } : {}),
+  };
 }
 
 export function deriveTodayState(wi: WorkIntelligence | null): TodayState {
@@ -236,13 +257,18 @@ export function deriveTodayDoors(attention: TodayAttention | null): TodayOpenIte
       href: TODAY_DOOR_HREFS.invitations,
     });
   }
+  // A partner's declaration waiting for the person's yes / no — the review
+  // on their own profile (the invite link is not needed any more).
+  if (typeof attention.referralReview === "number" && attention.referralReview > 0) {
+    items.push({ kind: "referral", count: attention.referralReview, href: REFERRAL_REVIEW_HREF });
+  }
   if (attention.unread !== null && attention.unread.count > 0) {
     items.push({
       kind: "unread",
       count: attention.unread.count,
       href: attention.unread.onlyId
         ? `${TODAY_DOOR_HREFS.unread}/${attention.unread.onlyId}`
-        : TODAY_DOOR_HREFS.unread,
+        : `${TODAY_DOOR_HREFS.unread}?view=unread`,
     });
   }
   return items;
@@ -284,10 +310,11 @@ export function deriveTodayOpenItems(
   }
   const items: TodayOpenItem[] = [];
   if (week.entriesWithoutDuration > 0) {
-    items.push({ kind: "untimed", entries: week.entriesWithoutDuration });
+    items.push({ kind: "untimed", entries: week.entriesWithoutDuration, href: journalRecordReviewHref("untimed", week) });
   }
-  if (wi.unlabelledEntries > 0) {
-    items.push({ kind: "unlabelled", entries: wi.unlabelledEntries });
+  const focus = period(wi, "today");
+  if (wi.unlabelledEntries > 0 && wi.scope === "today" && focus) {
+    items.push({ kind: "unlabelled", entries: wi.unlabelledEntries, href: journalRecordReviewHref("unlabelled", focus) });
   }
   for (const check of wi.checks) {
     if (check.acknowledged !== null) continue;

@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
-import { CircleDashed, MapPin } from "lucide-react";
+import { CircleDashed, MapPin, Pencil } from "lucide-react";
 
 import { PLAYER_AVATAR_PX } from "@/lib/identity/player-identity";
+import { WorkCardEditorLink } from "@/components/app/work-card-editor-link";
 import { PersonPortrait } from "@/components/app/identity/person-portrait";
 import { cn } from "@/lib/utils";
+import { WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
+import { Link } from "@/lib/i18n/navigation";
 
 /**
  * THE IDENTITY STAGE — the person as the primary visual object of the
@@ -41,7 +44,23 @@ export interface IdentityFact {
   /** Visual role: recorded work is evidence (cyan); confirmed is trust green. */
   readonly tone: "evidence" | "confirmed" | "neutral";
   readonly testid: string;
+  /** The records behind the figure — set only on your own identity. */
+  readonly href?: string;
 }
+
+/** Where your own stated facts are kept. Supplied only on your own identity. */
+export interface IdentityOwnHrefs {
+  readonly professions: string;
+  readonly currentWork: string;
+}
+
+export const OWN_IDENTITY_HREFS: IdentityOwnHrefs = {
+  professions: "/dashboard/profile?tab=edit#profile-edit",
+  currentWork: WORK_EXPERIENCE_HREF,
+};
+
+const OWN_LINK =
+  "transition-colors hover:border-brand-blue hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
 const FACT_TONE: Record<IdentityFact["tone"], string> = {
   evidence: "text-brand-cyan",
@@ -66,6 +85,8 @@ export function IdentityStage({
   facts = [],
   trailing,
   children,
+  editPortraitLabel,
+  ownHrefs,
   avatarTestids = { photo: "identity-stage-photo", monogram: "identity-stage-monogram" },
 }: {
   readonly name: string;
@@ -88,9 +109,21 @@ export function IdentityStage({
   readonly trailing?: ReactNode;
   /** Lines under the identity (provenance words, status). */
   readonly children?: ReactNode;
+  /** Supplied only on your own identity. Other people’s portraits stay read-only. */
+  readonly editPortraitLabel?: string;
+  readonly ownHrefs?: IdentityOwnHrefs;
   readonly avatarTestids?: { readonly photo: string; readonly monogram: string };
 }) {
   const px = PLAYER_AVATAR_PX.portrait;
+  const portrait = (
+    <PersonPortrait
+      name={name}
+      avatarUrl={avatarUrl}
+      initials={initials}
+      width={`clamp(96px, 30vw, ${px}px)`}
+      testids={avatarTestids}
+    />
+  );
   return (
     <div
       className="identity-stage relative isolate overflow-hidden rounded-2xl border border-ink-600 bg-surface-1/60 p-4 sm:p-6"
@@ -114,13 +147,21 @@ export function IdentityStage({
         {/* ── THE PERSON ───────────────────────────────────────────────── */}
         <div className="identity-stage-person flex items-stretch gap-3 sm:row-span-2">
           {edge}
-          <PersonPortrait
-            name={name}
-            avatarUrl={avatarUrl}
-            initials={initials}
-            width={`clamp(96px, 30vw, ${px}px)`}
-            testids={avatarTestids}
-          />
+          {editPortraitLabel ? (
+            <Link
+              href="/dashboard/profile?tab=details#profile-identity"
+              aria-label={editPortraitLabel}
+              title={editPortraitLabel}
+              prefetch={false}
+              data-testid="identity-edit-portrait"
+              className="group/portrait relative inline-flex self-start rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+            >
+              {portrait}
+              <span aria-hidden className="absolute bottom-1 right-1 grid size-8 place-items-center rounded-full border border-ink-500 bg-surface-1 text-text-primary shadow-sm motion-safe:transition-colors group-hover/portrait:border-brand-blue group-hover/portrait:text-brand-blue">
+                <Pencil size={16} />
+              </span>
+            </Link>
+          ) : portrait}
         </div>
 
         {/* ── WHO, WHAT, WHERE, NOW ───────────────────────────────────── */}
@@ -143,19 +184,25 @@ export function IdentityStage({
               className="flex flex-wrap items-center gap-x-2 gap-y-1.5"
               data-testid="identity-stage-professions"
             >
-              {professions.map((p, i) => (
-                <li
-                  key={`${p}-${i}`}
-                  className={cn(
-                    "inline-flex min-h-8 items-center rounded-full border px-3 py-1 text-sm",
-                    i === 0
-                      ? "border-ink-500 bg-ink-700/70 font-semibold text-text-primary"
-                      : "border-ink-600 bg-ink-800/60 text-text-secondary",
-                  )}
-                >
-                  {p}
-                </li>
-              ))}
+              {professions.map((p, i) => {
+                const chip = cn(
+                  "inline-flex min-h-8 items-center rounded-full border px-3 py-1 text-sm",
+                  i === 0
+                    ? "border-ink-500 bg-ink-700/70 font-semibold text-text-primary"
+                    : "border-ink-600 bg-ink-800/60 text-text-secondary",
+                );
+                return ownHrefs ? (
+                  <li key={`${p}-${i}`}>
+                    <Link href={ownHrefs.professions as "/dashboard"} prefetch={false} className={cn(chip, "min-h-11", OWN_LINK)} data-testid="identity-stage-profession-link">
+                      {p}
+                    </Link>
+                  </li>
+                ) : (
+                  <li key={`${p}-${i}`} className={chip}>
+                    {p}
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
 
@@ -170,15 +217,35 @@ export function IdentityStage({
                   <span className="whitespace-nowrap font-mono text-meta uppercase tracking-label text-text-muted">
                     {currentWorkLabel}
                   </span>
-                  <span className="min-w-0 break-words font-medium text-text-primary">
-                    {currentWork.join(" · ")}
-                  </span>
+                  {ownHrefs ? (
+                    <Link
+                      href={ownHrefs.currentWork as "/dashboard"}
+                      prefetch={false}
+                      className={cn("inline-flex min-h-11 min-w-0 items-center break-words rounded-control font-medium text-text-primary underline-offset-4 hover:underline", OWN_LINK)}
+                      data-testid="identity-stage-current-work-link"
+                    >
+                      {currentWork.join(" · ")}
+                    </Link>
+                  ) : (
+                    <span className="min-w-0 break-words font-medium text-text-primary">
+                      {currentWork.join(" · ")}
+                    </span>
+                  )}
                 </span>
               ) : null}
               {location ? (
                 <span className="inline-flex items-center gap-1.5" data-testid="identity-stage-location">
-                  <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
-                  {location}
+                  {ownHrefs ? (
+                    <WorkCardEditorLink className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-control underline-offset-4 hover:underline", OWN_LINK)} testid="identity-stage-location-link">
+                      <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                      {location}
+                    </WorkCardEditorLink>
+                  ) : (
+                    <>
+                      <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                      {location}
+                    </>
+                  )}
                 </span>
               ) : null}
               {availability ? (
@@ -205,9 +272,20 @@ export function IdentityStage({
                   {facts
                     .filter((f) => f.value !== null)
                     .map((f) => (
-                      <div key={f.testid} className="flex min-w-0 flex-col gap-0.5" data-testid={f.testid}>
-                        <dt className="order-2 min-w-0 break-words font-mono text-[0.625rem] uppercase tracking-label text-text-muted sm:text-meta">
+                      <div key={f.testid} className="relative flex min-w-0 flex-col gap-0.5" data-testid={f.testid}>
+                        <dt className="order-2 min-w-0 break-words font-mono text-meta uppercase tracking-label text-text-muted">
                           {f.label}
+                          {/* The whole tile is the target; the figure's own
+                              description list keeps its semantics. */}
+                          {f.href ? (
+                            <Link
+                              href={f.href as "/dashboard"}
+                              prefetch={false}
+                              aria-label={`${f.value} ${f.label}`}
+                              className="absolute -inset-1.5 min-h-11 rounded-control border border-transparent transition-colors hover:border-ink-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                              data-testid={`${f.testid}-link`}
+                            />
+                          ) : null}
                         </dt>
                         <dd
                           className={cn(
@@ -233,7 +311,13 @@ export function IdentityStage({
                         className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-md border border-dashed border-ink-500 px-2 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
                       >
                         <CircleDashed className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
-                        <span className="min-w-0 break-words">{f.label}</span>
+                        {f.href ? (
+                          <Link href={f.href as "/dashboard"} prefetch={false} className={cn("-my-1 inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:underline", OWN_LINK)} data-testid={`${f.testid}-link`}>
+                            {f.label}
+                          </Link>
+                        ) : (
+                          <span className="min-w-0 break-words">{f.label}</span>
+                        )}
                       </li>
                     ))}
                 </ul>

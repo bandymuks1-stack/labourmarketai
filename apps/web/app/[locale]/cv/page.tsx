@@ -1,10 +1,11 @@
+import { statedPayText } from "@/lib/worker/stated-pay";
+import { cvProjectRecords } from "@/lib/cv-export/project-records";
 import type { Metadata } from "next";
 import { OrganizationsLeadership } from "@/components/app/organization/organizations-leadership";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Check } from "lucide-react";
+import { BadgeCheck, CalendarRange, Check, Clock, Layers } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
-import { PageQuickNav } from "@/components/app/page-quick-nav";
 import { PrintButton } from "@/components/app/print-button";
 import { chipLinkClassName } from "@/components/ui/Chip";
 import { Notice } from "@/components/ui/Notice";
@@ -21,7 +22,8 @@ import { HomeTrace } from "@/components/app/home/home-trace";
 import { toActiveLocale } from "@/lib/i18n/config";
 import type { CvSkillTier } from "@/lib/cv-export/skill-tiers";
 import { derivePotentialSkills } from "@/lib/skills/potential-skills";
-import { presentSkills, skillTimeReading, type SkillMagnitude } from "@/lib/cv-export/skill-presentation";
+import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
+import { presentSkills, skillTimeReading, skillUseHours, type SkillMagnitude } from "@/lib/cv-export/skill-presentation";
 import {
   cvSectionVisibility,
   orderSkillsForNeed,
@@ -36,24 +38,47 @@ import { formatUtcDate } from "@/lib/time/display";
 import { EuFormatCv } from "@/components/app/cv/eu-format-cv";
 import { CvOrganizationHistory } from "@/components/app/cv/cv-organization-history";
 import { organizationHistoryLines } from "@/components/app/cv/organization-history-lines";
-import { FORMER_NAME_RELATIONS, formerNamesOf, periodFor } from "@/lib/journal/professional-experience";
+import { FORMER_NAME_RELATIONS, periodFor } from "@/lib/journal/professional-experience";
 import { experienceStopsOf, type ExperienceStop } from "@/lib/cv-export/experience-stops";
-import {
-  PremiumLivingCv,
-  type PremiumCvCapability,
-  type PremiumCvExperience,
-  type PremiumCvFact,
-} from "@/components/app/cv/premium-living-cv";
+import { PremiumLivingCv, type PremiumCvFact } from "@/components/app/cv/premium-living-cv";
+import { Suspense } from "react";
+import { CvMarketReach } from "@/components/app/cv/cv-market-reach";
+import { bestEvidencedProfession } from "@/lib/opportunities/adjacent-directions";
+import { CvSkillOverview, CvEvidenceMix, CvProjectCards, CvTimeline, type CvSkillOverviewRow, type CvEvidenceSlice } from "@/components/app/cv/cv-overview-analytics";
+import { hoursRowsInState } from "@/lib/cv/confirmed-hours";
+import { durationPendingPage } from "@/lib/cv/duration-pending-page";
+import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { ScreenLink } from "@/components/app/cv/screen-link";
+import { journalRecordHref, journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
+import { listWorkerProjects } from "@/lib/projects/worker-project-access";
+import { CvBlockTabs, CvTabPanel, CV_BLOCKS, parseCvBlock, type CvBlock } from "@/components/app/cv/cv-block-tabs";
+import { CvHashToBlock } from "@/components/app/cv/cv-hash-to-block";
+import { PersonDivisionsBlock } from "@/components/app/leagues/person-divisions";
+import { derivePersonDivisions, organizationHoursOf } from "@/lib/leagues/divisions";
+import { loadOwnWorkIntelligence } from "@/lib/journal/work-intelligence-read";
+import { readAthleteProfileFacts } from "@/lib/cv/athlete-profile-read";
+import { playerInitials } from "@/lib/identity/player-identity";
+import { countryDisplayName } from "@/lib/location/country-model";
 import { ownEngagementHeading } from "@/lib/cv-export/own-engagement-heading";
 import { endedUnnamedOrganizationContexts } from "@/lib/journal/engagement-label";
-import { statedDateLabel } from "@/lib/cv/period-dates";
+import { recordedDateLabel, statedDateLabel, statedIntervalLabel } from "@/lib/cv/period-dates";
 import {
   buildEuFormatCv,
   resolveEuFormatDocument,
 } from "@/lib/cv-export/eu-format";
 import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
+import { WORK_CARD_EDITOR_HREF } from "@/lib/worker/editor-anchor";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
+import { workPeriodBounds } from "@/lib/journal/work-intelligence";
 import { RecognisedByBlock } from "@/components/app/recognised-by-block";
+import { WorkMilestones } from "@/components/app/work-milestones";
+import {
+  buildWorkMilestonesView,
+  milestoneDayFormatter,
+  ownWorkMilestoneHref,
+  workMilestonesHaveFacts,
+} from "@/lib/journal/work-milestone-rows";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -108,6 +133,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+const CONTEXT_LABEL_CODEPOINT_LIMIT = 90;
+function boundedContextLabel(value: string): string {
+  const chars = Array.from(value.trim());
+  return chars.length > CONTEXT_LABEL_CODEPOINT_LIMIT
+    ? `${chars.slice(0, CONTEXT_LABEL_CODEPOINT_LIMIT - 1).join("")}…`
+    : chars.join("");
+}
+
 export default async function VerifiedCvPage({
   params,
   searchParams,
@@ -120,13 +153,18 @@ export default async function VerifiedCvPage({
   setRequestLocale(locale);
   const t = await getTranslations("cvExport");
   const tProf = await getTranslations("professions");
+  const tCard = await getTranslations("auth.dashboard.workCard");
   const tSkill = await getTranslations("skillNames");
   const tUnits = await getTranslations("productivityUnits");
+  const tMilestones = await getTranslations("cvSections.workMilestones");
+  const tAchievements = await getTranslations("cvSections.achievements");
   const tRel = await getTranslations("relationshipTypes");
   const tTier = await getTranslations("evidenceTier");
-  const tQuick = await getTranslations("quickNav");
+  const tAck = await getTranslations("documentFiles.ackInbox");
   const tPremium = await getTranslations("cvExport.premium");
+  const tMyZone = await getTranslations("auth.dashboard.myZone.actions");
   const tJourney = await getTranslations("careerJourney");
+  const tHomeTrace = await getTranslations("homeTrace");
   const tIntel = await getTranslations("journal.intelligence");
   const tJournal = await getTranslations("journal");
   const fmtHours = (h: number) =>
@@ -134,6 +172,12 @@ export default async function VerifiedCvPage({
   const tRole = await getTranslations("auth.signup.role");
   const tDocTypes = await getTranslations("documents.types");
   const tEduTypes = await getTranslations("cvSections.educationTypes");
+  const tDates = await getTranslations("cvImport");
+  const periodWords = {
+    start: tDates("fieldStart"),
+    end: tDates("fieldEnd"),
+    present: tPremium("present"),
+  };
   const tOrgHist = await getTranslations("cvOrganizationHistory");
   const tLead = await getTranslations("organizationsLeadership");
   const tHistCtx = await getTranslations("historyContext");
@@ -142,11 +186,15 @@ export default async function VerifiedCvPage({
   const tEvRel = await getTranslations("evidenceImport.relationship");
 
   const template = parseCvTemplateId(sp.template);
+  // ONE SCREEN PER BLOCK (decision 0034): the active block comes from the
+  // address, so a link, a notification or the chat opens it directly.
+  // Owner 2026-11-26: the existing professional journey is the temporary entry view.
+  const activeBlock = parseCvBlock(sp.tab ?? "experience");
   const compact = template === "compact";
   const needParam =
     (Array.isArray(sp.need) ? sp.need[0] : sp.need)?.trim() ?? "";
 
-  const result = await buildVerifiedCv();
+  const result = await buildVerifiedCv({ includeSkillSamples: true }, "own-screen");
   if (!result.ok && result.code === "not_authenticated") {
     redirect(`/${locale}/auth/login`);
   }
@@ -154,14 +202,21 @@ export default async function VerifiedCvPage({
   const generatedAt = formatUtcDate(new Date(), locale) ?? "";
 
   if (!result.ok) {
-    // Honest worker-only gate: the Verified CV is built from the worker's
-    // journal/skills chain; other roles have no such data to export.
+    // Never a role gate: every account has a personal record (0009 trigger),
+    // so whoever is signed in has a CV. This is the unreadable/missing state.
     return (
       <main className="cv-doc min-h-screen bg-ink-900 px-6 py-10 text-text-primary">
         <div className="mx-auto flex max-w-2xl flex-col gap-4">
-          <p className="text-sm text-text-secondary" data-testid="cv-not-worker">
-            {t("notWorker")}
-          </p>
+          {result.code === "unavailable" ? (
+            // A CV that could not be read is not "not a worker" (decision 0022).
+            <p className="text-sm text-text-secondary" data-testid="cv-unavailable">
+              {t("unavailable")}
+            </p>
+          ) : (
+            <p className="text-sm text-text-secondary" data-testid="cv-not-worker">
+              {t("notWorker")}
+            </p>
+          )}
           <Link
             href="/dashboard/profile"
             className="w-fit text-sm font-medium text-brand-blue hover:underline"
@@ -175,6 +230,9 @@ export default async function VerifiedCvPage({
 
   const { cv } = result;
   const cvProfileId = (await (await createSupabaseServerClient()).auth.getUser()).data.user?.id ?? null;
+  // The person's consented photo and country for the identity card — the
+  // same read the athlete form uses; it degrades to the monogram on its own.
+  const identityFacts = await readAthleteProfileFacts(cvProfileId);
 
   // The athlete-profile form (owner order 2026-11-07): a view over the SAME
   // `cv`, reachable only by this query value. Everything below is untouched.
@@ -214,6 +272,40 @@ export default async function VerifiedCvPage({
     ],
   );
 
+  // LIVING CV -> MARKET (#4040): the same evidenced/known split, handed to the
+  // "where your work is asked for" section. Its profession is the declared
+  // primary one, else the one recorded work evidences (exactly how the market
+  // map's jobs layer and the opportunities market panel resolve it).
+  const marketProvenSkills = [...cv.tiers.confirmed, ...livePracticeSlugs];
+  const marketHeldSkills = [
+    ...cv.tiers.evidence,
+    ...cv.tiers.declared,
+    ...cv.declaredClaims.flatMap((c) => c.mappedSlugs ?? []),
+  ];
+  const marketDeclaredProfession =
+    cv.professionSlugs.find((p) => p.isPrimary && p.slug)?.slug ??
+    cv.professionSlugs.find((p) => p.slug)?.slug ??
+    null;
+  const marketProfession =
+    marketDeclaredProfession ??
+    bestEvidencedProfession({
+      workerSkillSlugs: [...marketProvenSkills, ...marketHeldSkills],
+      declaredProfessionSlug: null,
+    });
+  const marketReach =
+    template !== "eu" ? (
+      // Streams in after the CV itself: the market read never holds back the document.
+      <Suspense fallback={null}>
+        <CvMarketReach
+          professionSlug={marketProfession}
+          derived={!marketDeclaredProfession && !!marketProfession}
+          provenSkillSlugs={marketProvenSkills}
+          heldSkillSlugs={marketHeldSkills}
+          locale={locale}
+        />
+      </Suspense>
+    ) : null;
+
   // ONE presentation for every skill on this document: tiers from the
   // catalogue rows, free labels folded into the skill they already are or
   // into each other by case/diacritic variant, magnitude from the journal's
@@ -223,6 +315,7 @@ export default async function VerifiedCvPage({
     claims: cv.declaredClaims,
     practice: cv.skillPractice,
     nameOf: (slug) => tSkill(slug),
+    claimNameOf: (label) => localizeCapabilityLabel(label, locale),
   });
   // A count we could not read is null (see lib/profile/trust-signals.ts). It
   // must never reach the page as a raw value: React renders null as an empty
@@ -230,9 +323,9 @@ export default async function VerifiedCvPage({
   // "null" onto a person's CV. An em dash in both places, and never a 0 -
   // this document is what they hand to an employer.
   const summary = [
-    { key: "verifiedSkills", value: cv.signals.verifiedSkills },
-    { key: "managerConfirmations", value: cv.signals.managerConfirmations },
-    { key: "journalEntries", value: cv.signals.journalEntries },
+    { key: "verifiedSkills", value: cv.signals.verifiedSkills, href: "#cv-skills" },
+    { key: "managerConfirmations", value: cv.signals.managerConfirmations, href: "#cv-proof" },
+    { key: "journalEntries", value: cv.signals.journalEntries, href: `/${locale}/dashboard/journal#journal-entries` },
   ].map((s) => ({ ...s, text: s.value === null ? "—" : String(s.value) }));
   // A brand-new CV has nothing to count. Three tiles reading "0" beside
   // "manager-confirmed" look like a result on a document handed to an
@@ -245,8 +338,51 @@ export default async function VerifiedCvPage({
   // exist on the export (no empty headers on a printed CV).
   // Employment and placements print under separate headings. A student's real
   // placement belongs on the CV — it is simply not the same claim as a job.
+  // A person's own fact opens where it is changed; on paper it is plain text
+  // (ScreenLink), so no private address reaches whoever receives the PDF.
+  const ownLink =
+    "underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+  const pendingSpan = (p: { readonly from: string | null; readonly to: string | null }) =>
+    p.from && p.to && p.from !== p.to
+      ? `${formatUtcDate(p.from, locale)} – ${formatUtcDate(p.to, locale)}`
+      : p.from
+        ? (formatUtcDate(p.from, locale) ?? "")
+        : t("durationPendingUndated");
+  // Every record the all-time figures count, up to the same last day.
+  const { todayIso, horizonIso } = await viewerWorkToday();
+  const allTime = workPeriodBounds("all", todayIso, null, horizonIso);
+  const allTimeRecordsHref = (review: "recorded" | "confirmed") =>
+    journalRecordReviewHref(review, allTime);
+  const ownRowLink = `${CARD_LINK_CLASS} hover:text-brand-blue`;
+  // The journal files an undated entry under the day it was saved.
+  const confirmedRecordHref = (c: { readonly entryDate: string | null; readonly entrySavedDay?: string | null }) => {
+    const day = c.entryDate?.slice(0, 10) ?? c.entrySavedDay;
+    return day
+      ? `/${locale}/dashboard/journal?date=${day}#journal-entries`
+      : `/${locale}/dashboard/journal#journal-entries`;
+  };
   const employmentHistory = cv.workHistory.filter((e) => e.kind === "employment");
   const practiceHistory = cv.workHistory.filter((e) => e.kind === "practice");
+
+  // WORK MILESTONES (FN-2.8): what the recorded work itself states, printed in
+  // the achievements section beside the self-declared rows. The same reading
+  // and wording as the profile's achievements block; an unread journal prints
+  // no list here (the experience block already says what could not be read).
+  const workMilestonesView = cv.workMilestones
+    ? buildWorkMilestonesView(cv.workMilestones, {
+        view: "own",
+        t: (key, values) => tMilestones(key, values),
+        skillName: (slug) => (tSkill.has(slug as never) ? tSkill(slug as never) : slug.replace(/[-_]+/g, " ")),
+        formatDay: milestoneDayFormatter(locale),
+        formatHours: fmtHours,
+        hrefFor: ownWorkMilestoneHref,
+        // The experience block of this document lists every organization
+        // with its dates already.
+        organizations: false,
+      })
+    : null;
+  // A note about an unread part alone does not open the section.
+  const hasWorkMilestones = workMilestonesHaveFacts(workMilestonesView);
 
   const visibility = cvSectionVisibility({
     professionalSummary: cv.professionalSummary,
@@ -258,10 +394,9 @@ export default async function VerifiedCvPage({
     declaredCertificatesCount: cv.declaredCertificates.length,
     educationCount: cv.education.length,
     achievementsCount: cv.achievements.length,
-    projectsCount: cv.projects.length,
+    projectsCount: Math.max(cv.projects.length, cv.professionalExperience?.projects.length ?? 0),
     hasSalary:
-      cv.privateDetails.salaryMinEur !== null ||
-      cv.privateDetails.salaryMaxEur !== null,
+      cv.privateDetails.pay !== null,
     hasAvailability:
       cv.privateDetails.availabilityStatus !== null ||
       cv.privateDetails.availableFrom !== null ||
@@ -286,7 +421,10 @@ export default async function VerifiedCvPage({
           : `${facts.firstMonth} – ${facts.lastMonth}`
         : null;
     factsSentences.push(
-      span
+      facts.hours <= 0
+        ? // Entries that state no hours: said as entries, never "0 h".
+          `${t("summary.journalEntries")}: ${facts.entries}${span ? ` (${span})` : ""}.`
+      : span
         ? t("facts.recordedSpan", {
             hours: fmtNum.format(roundHours(facts.hours)),
             count: facts.entries,
@@ -333,8 +471,7 @@ export default async function VerifiedCvPage({
   const priv = cv.privateDetails;
   const cardChecks = deriveWorkCardChecks(
     {
-      salaryMin: priv.salaryMinEur,
-      salaryMax: priv.salaryMaxEur,
+      pay: priv.pay,
       availabilityStatus: priv.availabilityStatus,
       availableFrom: priv.availableFrom,
     },
@@ -350,18 +487,8 @@ export default async function VerifiedCvPage({
 
   // Pre-localised private-detail rows (only real saved facts become rows).
   const privateRows: { label: string; value: string }[] = [];
-  if (priv.salaryMinEur !== null || priv.salaryMaxEur !== null) {
-    // A one-sided expectation must keep its direction — a bare "1800" says
-    // nothing about whether it is a floor or a ceiling.
-    privateRows.push({
-      label: t("privateDetails.salary"),
-      value:
-        priv.salaryMinEur !== null && priv.salaryMaxEur !== null
-          ? `${priv.salaryMinEur}–${priv.salaryMaxEur}`
-          : priv.salaryMinEur !== null
-            ? t("privateDetails.salaryFrom", { amount: priv.salaryMinEur })
-            : t("privateDetails.salaryTo", { amount: priv.salaryMaxEur ?? 0 }),
-    });
+  if (priv.pay) {
+    privateRows.push({ label: t("privateDetails.salary"), value: statedPayText(priv.pay, locale, tCard) });
   }
   if (priv.availabilityStatus) {
     const known = ["available", "busy", "unavailable"].includes(
@@ -397,41 +524,48 @@ export default async function VerifiedCvPage({
 
   // Template link helper — plain query links so the registry can grow.
   const templateHref = (id: string) =>
-    `?template=${id}${needParam ? `&need=${encodeURIComponent(needParam)}` : ""}`;
+    `?template=${id}&tab=${activeBlock}${needParam ? `&need=${encodeURIComponent(needParam)}` : ""}`;
+
+  // Block link helper (decision 0034): the same query links, plus `tab`.
+  // Explicit tab addresses keep every block reachable when the entry view changes.
+  const blockHref = (b: CvBlock) => {
+    const q = new URLSearchParams();
+    if (sp.template && !Array.isArray(sp.template)) q.set("template", sp.template);
+    if (needParam) q.set("need", needParam);
+    q.set("tab", b);
+    const qs = q.toString();
+    return qs ? `?${qs}` : "?";
+  };
+  // DIVISIONS (decision 0035): one per kind of work, from the person's whole
+  // work model and the organization records in the one
+  // history. Read only when the block is the one on screen; a failed read is
+  // unknown, never "no divisions".
+  const tDivisions = await getTranslations("leagues.person");
+  const divisions =
+    activeBlock === "divisions"
+      ? derivePersonDivisions({
+          wi: await loadOwnWorkIntelligence().catch(() => null),
+          organizationHours: organizationHoursOf(cv.professionalExperience),
+        })
+      : null;
+  // A block with nothing in it has no tab (no empty tabs).
+  const blockHasContent: Record<CvBlock, boolean> = {
+    overview: true,
+    experience: true,
+    // Any recorded work, or a history that could not be read (said there).
+    divisions: cv.professionalExperience === null || cv.professionalExperience.lines.length > 0,
+    projects: visibility.projects || visibility.achievements || hasWorkMilestones,
+    photos: false,
+    documents: visibility.education || visibility.languages || visibility.certificates || cardChecks.length > 0 || privateRows.length > 0,
+    reviews: true,
+  };
+  const cvBlocks = CV_BLOCKS.filter((b) => blockHasContent[b]);
 
   const sectionTitle = compact
     ? "font-display text-base font-bold"
     : "font-display text-lg font-bold";
   const bodyText = compact ? "text-xs" : "text-sm";
   const pageGap = compact ? "gap-4" : "gap-6";
-  /**
-   * The jump strip's anchors. ONE list, built from the SAME predicates the
-   * sections below are rendered under — a section that is omitted (no work
-   * history, no languages, no certificates) can never appear here as a dead
-   * link, which is exactly what the dead-UI guard exists to prevent.
-   */
-  const cvQuickNavItems = [
-    cv.professionalSummary || factsSentences.length > 0
-      ? { href: "#cv-summary-section", label: t("summaryTitle") }
-      : null,
-    visibility.workHistory
-      ? { href: "#cv-work-history", label: t("workHistoryTitle") }
-      : null,
-    visibility.practiceHistory
-      ? { href: "#cv-practice-history", label: t("practiceHistoryTitle") }
-      : null,
-    { href: "#cv-skills", label: t("skills") },
-    visibility.education ? { href: "#cv-education", label: t("educationTitle") } : null,
-    visibility.languages ? { href: "#cv-languages", label: t("languagesTitle") } : null,
-    visibility.certificates
-      ? { href: "#cv-certificates", label: t("certificatesTitle") }
-      : null,
-    visibility.projects ? { href: "#cv-projects", label: t("projectsTitle") } : null,
-    visibility.achievements
-      ? { href: "#cv-achievements", label: t("achievementsTitle") }
-      : null,
-    { href: "#cv-proof", label: t("proofTitle") },
-  ].filter((i): i is { href: string; label: string } => i !== null);
 
   // WORK → CONFIRMATION → HISTORY AS ONE CHAIN (premium Living CV,
   // 2026-09-29). Each confirmation row knows the engagement its entry was
@@ -455,6 +589,13 @@ export default async function VerifiedCvPage({
 
   // One renderer for both history sections — employment and placements differ
   // in their HEADING, never in how a real engagement is described.
+  const confirmationDateLabel = (c: (typeof cv.proof)[number]) =>
+    tAck("confirmedAt", { date: formatUtcDate(c.confirmedAt, locale) ?? "—" });
+  const confirmationDescription = (c: (typeof cv.proof)[number]) => {
+    const role = tRel.has(c.confirmerRole) ? tRel(c.confirmerRole) : c.confirmerRole;
+    const workDay = formatUtcDate(c.entryDate, locale);
+    return workDay ? t("history.chain.confirmedBy", { role, date: workDay }) : [role, confirmationDateLabel(c)].join(" · ");
+  };
   const historyItems = (rows: typeof cv.workHistory) =>
     rows.map((e, i) => {
       const confirmations = e.id ? (proofByEngagement.get(e.id) ?? []) : [];
@@ -487,13 +628,14 @@ export default async function VerifiedCvPage({
       const range =
         start && end
           ? `${start} – ${end}`
-          : start
+          : start && e.current
             ? `${start} – ${t("present")}`
-            : (end ?? "");
+            : (start ?? end ?? (e.current ? t("present") : ""));
       return (
         <li
           key={`${e.relationship}-${i}`}
-          className="group/node relative flex flex-col pb-4 pl-6 last:pb-0 print:pl-4"
+          id={e.id ? `cv-history-${e.id}` : undefined}
+          className="group/node relative flex scroll-mt-20 flex-col pb-4 pl-6 last:pb-0 print:pl-4"
           data-testid="cv-history-node"
           data-standing={standing}
         >
@@ -513,7 +655,9 @@ export default async function VerifiedCvPage({
             }`}
           />
           <span className={`font-display text-base font-semibold sm:text-lg ${bodyText}`}>
-            {orgDisplay}
+            <ScreenLink href={CV_EDITORS.history} className={`inline-flex min-h-11 items-center [overflow-wrap:anywhere] ${ownLink}`}>
+              {orgDisplay}
+            </ScreenLink>
           </span>
           <span className="text-xs text-text-secondary">
             {roleLabel}
@@ -553,7 +697,9 @@ export default async function VerifiedCvPage({
               className="mt-1 text-xs text-text-secondary"
               data-testid="cv-history-recorded"
             >
-              {e.recorded.confirmedHours > 0
+              {e.recorded.hours <= 0
+                ? `${t("summary.journalEntries")}: ${e.recorded.entries}`
+                : e.recorded.confirmedHours > 0
                 ? t("history.recordedConfirmed", {
                     hours: fmtNum.format(roundHours(e.recorded.hours)),
                     confirmed: fmtNum.format(roundHours(e.recorded.confirmedHours)),
@@ -563,6 +709,15 @@ export default async function VerifiedCvPage({
                     hours: fmtNum.format(roundHours(e.recorded.hours)),
                     count: e.recorded.entries,
                   })}
+              {/* What the entries cover — the records' span, not the job's. */}
+              {e.recorded.from && e.recorded.to ? (
+                <span data-testid="cv-history-recorded-span">
+                  {" · "}
+                  {e.recorded.from === e.recorded.to
+                    ? formatUtcDate(e.recorded.from, locale)
+                    : `${formatUtcDate(e.recorded.from, locale)} – ${formatUtcDate(e.recorded.to, locale)}`}
+                </span>
+              ) : null}
             </span>
           ) : null}
           {/* The confirmations of THIS job's work — role and date only, the
@@ -574,28 +729,24 @@ export default async function VerifiedCvPage({
             >
               {confirmations.slice(0, 3).map((c, ci) => (
                 <li key={`${c.confirmedAt}-${ci}`} className="text-xs text-text-secondary">
-                  {/* The confirmation leads to the day of the work it
-                      confirms — the same fact in the Work Journal (one
-                      system). Printed as plain text. */}
-                  <a
-                    href={`/${locale}/dashboard/journal?date=${c.entryDate.slice(0, 10)}#journal-entries`}
-                    className="underline-offset-2 hover:text-text-primary hover:underline print:no-underline"
+                  {/* The journal files an undated entry under the day it was saved. */}
+                  <ScreenLink
+                    raw
+                    href={confirmedRecordHref(c)}
+                    className="inline-flex min-h-11 items-center underline-offset-2 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                     data-testid="cv-history-confirmation-day"
                   >
-                    {t("history.chain.confirmedBy", {
-                      role: tRel.has(c.confirmerRole) ? tRel(c.confirmerRole) : c.confirmerRole,
-                      date: formatUtcDate(c.entryDate, locale) ?? "",
-                    })}
-                  </a>
+                    {confirmationDescription(c)}
+                  </ScreenLink>
                   {c.automatic ? <span className="text-text-muted"> · {tTier("autoConfirmQualifier")}</span> : null}
                   {c.selfConfirmed ? <span className="text-text-muted"> · {tTier("selfConfirmQualifier")}</span> : null}
                 </li>
               ))}
               {confirmations.length > 3 ? (
                 <li className="text-xs text-text-muted">
-                  <a href="#cv-proof" className="underline-offset-2 hover:underline">
+                  <ScreenLink raw href="#cv-proof" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue">
                     {t("history.chain.more", { count: confirmations.length - 3 })}
-                  </a>
+                  </ScreenLink>
                 </li>
               ) : null}
             </ul>
@@ -635,8 +786,9 @@ export default async function VerifiedCvPage({
   // former name bands as "Period: X"; any other relation is a separate legal
   // entity of the time — said so, with the organization that administers the
   // records today. The raw sheet label is never printed.
-  const periodLabelOf = (sourceLabel: string): string | null => {
-    const p = periodFor(sourceLabel, businessPeriods);
+  const periodLabelOf = (sourceLabel: string): string | null =>
+    periodBandOf(periodFor(sourceLabel, businessPeriods));
+  const periodBandOf = (p: (typeof businessPeriods)[number] | null | undefined): string | null => {
     if (!p) return null;
     if (FORMER_NAME_RELATIONS.has(p.legalEntityRelation)) return tOrgHist("periodBand", { label: p.label });
     return tOrgHist("legalEntityBand", {
@@ -644,53 +796,204 @@ export default async function VerifiedCvPage({
       org: orgNameOfPeriod.get(p.id) ?? "—",
     });
   };
-  const formerNamesByOrgName = new Map<string, string[]>();
-  for (const r of cv.professionalExperience?.roles ?? []) {
-    if (!r.organizationName) continue;
-    const names = formerNamesOf(r.businessPeriods);
-    if (names.length > 0 && !formerNamesByOrgName.has(r.organizationName)) formerNamesByOrgName.set(r.organizationName, names);
+  // THE FACT STRIP (owner reference 2026-11-24): years, projects, hours —
+  // all from the ONE experience reading (decision 0025). A fact that is not
+  // known is not drawn: UNKNOWN is never 0, and nothing is estimated.
+  const experience = cv.professionalExperience;
+  const projectRecords = cvProjectRecords(experience?.projects ?? [], cv.proof);
+  if (experience) {
+    // The SPAN of the records, never "years of experience": `from`/`to` are
+    // the first and latest recorded days, and the work between them may have
+    // gaps (Codex P1 on #3782) — so the strip states the span as it is.
+    const fromYear = experience.from?.slice(0, 4) ?? null;
+    const toYear = (experience.to ?? experience.from)?.slice(0, 4) ?? null;
+    if (fromYear && toYear && /^\d{4}$/.test(fromYear) && /^\d{4}$/.test(toYear))
+      premiumFacts.push({
+        value: fromYear === toYear ? fromYear : `${fromYear}–${toYear}`,
+        label: tPremium("facts.span"),
+        testid: "premium-cv-fact-span",
+        href: blockHref("experience"),
+        icon: CalendarRange,
+      });
   }
-  const withFormerNames = (orgName: string | null): string | null => {
-    if (!orgName) return null;
-    const names = formerNamesByOrgName.get(orgName);
-    return names && names.length > 0 ? `${orgName} (${tOrgHist("formerly", { names: names.join(", ") })})` : orgName;
-  };
-  if (
-    experienceTotal !== null &&
-    experienceTotal.total > 0 &&
-    experienceTotal.organizationDays + experienceTotal.organizationPeriods > 0
-  )
-    premiumFacts.push({ value: premiumHours(experienceTotal.total), label: tPremium("facts.experienceTotal") });
-  if (cv.recordedHoursTotal !== null && cv.recordedHoursTotal > 0)
-    premiumFacts.push({ value: premiumHours(cv.recordedHoursTotal), label: tPremium("facts.recorded") });
-  if (cv.recordedHoursConfirmed !== null && cv.recordedHoursConfirmed > 0)
-    premiumFacts.push({ value: premiumHours(cv.recordedHoursConfirmed), label: tPremium("facts.confirmed") });
-  if (cv.organizationRecordedHours !== null && cv.organizationRecordedHours.totalHours > 0)
-    premiumFacts.push({ value: premiumHours(cv.organizationRecordedHours.totalHours), label: tPremium("facts.organization") });
-  if (cv.languages.length > 0)
-    premiumFacts.push({ value: cv.languages.map((l) => l.lang.toUpperCase()).join(" · "), label: tPremium("facts.languages") });
-  const tierLevel = { confirmed: "confirmed", evidence: "recorded", declared: "declared" } as const;
-  const premiumCapsAll: PremiumCvCapability[] = (["confirmed", "evidence", "declared"] as const).flatMap((tier) =>
-    cv.tiers[tier].map((slug): PremiumCvCapability => {
-      const practice = cv.skillPractice?.[slug] ?? null;
-      const hours = practice && practice.attributedHours > 0 ? practice.attributedHours : null;
-      const confirmedHours = practice?.confirmedHours ?? 0;
-      const evidenceText =
-        hours !== null && confirmedHours > 0
-          ? tPremium("evidence.both", { confirmed: fmtNum.format(roundHours(confirmedHours)), recorded: fmtNum.format(roundHours(hours)) })
-          : hours !== null
-            ? tPremium("evidence.recorded", { hours: fmtNum.format(roundHours(hours)) })
-            : practice && practice.sharedHours > 0
-              ? tPremium("evidence.involved", { hours: fmtNum.format(roundHours(practice.sharedHours)) })
-              : tier === "declared"
-                ? tPremium("evidence.declared")
-                : tPremium("evidence.shown");
-      return { key: `${tier}:${slug}`, label: skillLabel(slug), level: tierLevel[tier], hours, confirmedHours, evidenceText };
-    }),
+  if (projectRecords.count > 0)
+    premiumFacts.push({ value: String(projectRecords.count), label: tPremium("facts.projects"), testid: "premium-cv-fact-projects", href: blockHref("projects"), icon: Layers });
+  // An unknown experience reading supplies no hours, even when a project has proof.
+  if (experience && experience.hours !== null && experience.hours.total > 0) {
+    premiumFacts.push({ value: premiumHours(experience.hours.total), label: tPremium(experience.hours.organizationUnknown ? "facts.recorded" : "facts.experienceTotal"), testid: "premium-cv-fact-hours", href: blockHref("experience"), icon: Clock });
+    if (experience.hours.journalConfirmed > 0)
+      premiumFacts.push({ value: premiumHours(experience.hours.journalConfirmed), label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours", href: blockHref("experience"), icon: BadgeCheck });
+  }
+  const confirmationLine = (c: (typeof cv.proof)[number]) =>
+    [
+      confirmationDescription(c),
+      c.automatic ? tTier("autoConfirmQualifier") : null,
+      c.selfConfirmed ? tTier("selfConfirmQualifier") : null,
+    ].filter(Boolean).join(" · ");
+  // THE HOURS IN ONE STATE, by the record that holds them: the person's journal
+  // and the organizations' own records stay apart, each saying which it is.
+  const hoursRowsOf = (state: CvEvidenceSlice["key"]) => hoursRowsInState(experience, state).map(({ line: l, hours }) => {
+    const journal = l.source === "journal";
+    const confirmations = journal && state === "confirmed"
+      ? cv.proof.filter((c) => c.engagementId === l.engagementContextId && (c.projectId ?? null) === l.projectId)
+      : [];
+    const job = l.engagementContextId ? cv.workHistory.find((e) => e.id === l.engagementContextId) : undefined;
+    const project = l.projectName ??
+      (journal ? cv.proof.find((c) => c.projectTitle && (c.projectId ?? null) === l.projectId && (l.projectId || confirmations.includes(c))) : undefined)?.projectTitle ?? null;
+    const title =
+      l.organizationName ??
+      job?.orgName ??
+      (l.engagementContextId && endedUnnamed.has(l.engagementContextId) ? tJournal("unnamedOrganization.ended") : null) ??
+      project ?? job?.title ?? l.place ?? l.label ??
+      (journal && !l.engagementContextId ? tIntel("experience.personalRecords") : tPremium("untitled"));
+    const span = [...new Set([formatUtcDate(l.from, locale), formatUtcDate(l.to, locale)])].filter(Boolean).join(" – ");
+    // Entries that an organization's period already counts are not in these
+    // hours, and the journal cannot leave them out: then the job is opened.
+    const partlyCounted = journal && experience?.lines.some((o) =>
+      o.source === "journal" && !o.counted && o.engagementContextId === l.engagementContextId && o.projectId === l.projectId);
+    return {
+      key: l.key,
+      source: l.source,
+      title,
+      hours,
+      shown: formatDuration(Math.round(hours * 100) / 100, "hours", durationLocale(locale), { splitFractions: false }),
+      detail: [
+        ...new Set([project, l.place]),
+        l.periodLabel ? periodBandOf(businessPeriods.find((p) => p.label === l.periodLabel)) : null,
+        span,
+      ].filter((v) => v && v !== title).join(" · "),
+      provenance: [
+        tPremium(journal ? "facts.recorded" : "facts.organization"),
+        confirmations.length > 0 && confirmations.every((c) => c.selfConfirmed) ? tTier("selfConfirmQualifier") : null,
+        l.contested ? tOrgHist("contested") : null,
+      ].filter(Boolean).join(" · "),
+      href: !journal
+        ? cv.organizationHistory?.length ? "/cv?tab=experience#cv-organization-history" : null
+        : partlyCounted
+          ? job ? `/cv?tab=experience#cv-history-${job.id}` : null
+          : journalRecordReviewHref(state === "confirmed" ? "confirmed" : "actual", { ...allTime, work: l }),
+    };
+  });
+  const confirmedHours = hoursRowsOf("confirmed");
+  // Only a project page that already serves this person becomes a link.
+  const openableProjects = new Set(
+    projectRecords.count > 0 ? (await listWorkerProjects()).map((p) => p.projectId) : [],
   );
-  const levelRank = { confirmed: 0, recorded: 1, declared: 2 } as const;
-  premiumCapsAll.sort((a, b) => levelRank[a.level] - levelRank[b.level] || (b.hours ?? 0) - (a.hours ?? 0));
-  const PREMIUM_CAPS_SHOWN = 8;
+  const workedProjects = projectRecords.worked.map(({ project: p, title, confirmation, excludedHours }) => {
+    const monthOf = (iso: string | null) => (iso ? formatUtcDate(iso, locale, { month: "short", year: "numeric" }) : null);
+    const span = [...new Set([monthOf(p.from), monthOf(p.to)])].filter(Boolean).join(" – ");
+    // Quarter hours stay exact, so the rows add up to the total above them.
+    const exact = (h: number) => formatDuration(Math.round(h * 100) / 100, "hours", durationLocale(locale), { splitFractions: false });
+    return {
+      key: p.key,
+      title: title ?? tIntel("experience.projectUnnamed"),
+      href: openableProjects.has(p.projectId) ? `/${locale}/dashboard/projects/${p.projectId}` : null,
+      detail: [p.organizationName, span].filter(Boolean).join(" · "),
+      confirmation: confirmation ? confirmationLine(confirmation) : null,
+      // With the total unknown, the same hour may stand in two records: no figure is given.
+      hours: experience?.hours
+        ? [
+            p.totalHours > 0 ? exact(p.totalHours) : null,
+            excludedHours > 0 ? `${exact(excludedHours)} (${tIntel("experience.notCountedTitle")})` : null,
+          ].filter(Boolean).join(" · ") || tIntel("experience.rowNoHours")
+        : null,
+    };
+  });
+  const confirmedOnlyProjects = projectRecords.confirmedOnly.map(({ key, title, confirmation }) => ({
+    key, title, confirmation: confirmationLine(confirmation),
+    href: openableProjects.has(key) ? `/${locale}/dashboard/projects/${key}` : null,
+  }));
+  // Overview graphics are projections of the SAME skill presentation and
+  // capacity-adjusted hours ledger. The full evidence register stays below.
+  const overviewContexts = new Map(cv.workHistory.filter((context) => context.id).map((context) => [context.id, context]));
+  const overviewSkills: CvSkillOverviewRow[] = presentation.groups
+    .flatMap((group) => group.items)
+    // The most used first, by whichever is larger: the time the journal gives
+    // to the skill alone, or the time worked together with other work. Never their sum.
+    // Skills without known time keep their order.
+    .sort((a, b) => skillUseHours(b.practice) - skillUseHours(a.practice))
+    .slice(0, 6)
+    .map((item) => {
+      const time = skillTimeReading(item.practice, cv.skillPractice !== null);
+      const attributed = time.kind === "attributed";
+      const involved = attributed || time.kind === "involvement_only" ? time.involvedHours : 0;
+      const share = attributed && item.practice && Number.isFinite(item.practice.share)
+        // The share is rounded to whole hundredths: 0 there means "too small to
+        // draw", never "no time", so it has no bar and no percentage.
+        && item.practice.share > 0 && item.practice.share <= 1 ? item.practice.share : null;
+      // A sample belongs to this exact skill in the canonical journal reading.
+      // Context descriptions and whole-project hours are never used as its proof.
+      const sample = item.practice?.samples?.[0] ?? null;
+      const contextIds = sample
+        ? sample.engagementContextId ? [sample.engagementContextId] : []
+        : item.practice?.contextIds?.slice(0, 3) ?? [];
+      const contexts = contextIds.map((id) => overviewContexts.get(id)).filter((context) => context !== undefined);
+      const contextNames = [...new Set(
+        contexts
+          .flatMap((context) => [context.projectName, context.orgName, context.title])
+          .filter((value): value is string => !!value)
+          .map(boundedContextLabel)
+          .filter(Boolean),
+      )].slice(0, 3);
+      const context = contextNames.length > 0 ? tPremium("analytics.contextLabel") + ": " + contextNames.join(" · ") : null;
+      const details = [
+        item.practice && item.practice.entries > 0 ? t("skillEntries", { count: item.practice.entries }) : null,
+        sample?.date ? formatUtcDate(sample.date, locale) : null,
+        time.kind === "none" && item.kind === "catalog" && item.magnitude === "none" ? t("skillNoRecords") : null,
+      ].filter((v): v is string => v !== null);
+      return {
+        key: item.key,
+        name: item.name,
+        level: item.tier === "confirmed" ? "confirmed" : item.tier === "evidence" ? "recorded" : "declared",
+        connections: item.practice?.samples?.length
+          ? item.practice.samples.map((work) => ({
+              key: "entry:" + work.entryId,
+              href: `/${locale}${journalRecordHref(work.entryId)}`,
+              label: work.originalText,
+              detail: work.originalText + (work.textTruncated ? "…" : ""),
+              meta: work.date ? formatUtcDate(work.date, locale) ?? undefined : undefined,
+            }))
+          : contexts.map((work) => {
+              const label = boundedContextLabel([work.projectName, work.title, work.orgName].filter(Boolean).join(" · "));
+              return {
+                key: "context:" + work.id,
+                label: label || tPremium("analytics.contextLabel"),
+                detail: tPremium("analytics.contextLabel"),
+                href: `${blockHref("experience")}#cv-history-${work.id}`,
+              };
+            }),
+        tier: item.tier === "self_stated" ? t("selfStatedTitle") : t(`tiers.${item.tier}`),
+        activity: sample ? sample.originalText + (sample.textTruncated ? "…" : "") : null,
+        // Without a sample the contexts themselves are the listed work.
+        context: sample ? context : null,
+        attributedHours: attributed ? premiumHours(time.attributedHours) : null,
+        involvementHours: involved > 0 ? t("skillInvolvedHours", { hours: fmtHours(involved) }) : null,
+        confirmation: attributed && time.confirmedHours > 0 ? tPremium("analytics.confirmedTime", { hours: premiumHours(time.confirmedHours) }) : null,
+        detail: details.length > 0 ? details.join(" · ") : null,
+        share,
+        shareLabel: share === null ? null : new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(share),
+      };
+    });
+  const coverageNote = cv.journalCoverage?.truncated
+    ? t("recordedHoursScopeTruncated", { count: cv.journalCoverage.entriesRead }) : null;
+  const evidenceSlices: CvEvidenceSlice[] = experience?.hours !== null && experience?.ledger
+    ? (["actual", "reported", "estimated", "confirmed"] as const).map((key) => ({
+        key,
+        label: tPremium(`analytics.states.${key}`),
+        hours: experience.ledger.byState[key],
+        value: premiumHours(experience.ledger.byState[key]),
+        records: key === "confirmed" ? confirmedHours : hoursRowsOf(key),
+      })) : [];
+  const openPeriodNote = result.openRecordedPeriod ? t("organizationPeriodInProgress") : null;
+  const evidenceScope = [
+    experience?.hours?.organizationUnknown ? tIntel("experience.totalSubJournalOnly") : null,
+    coverageNote,
+    openPeriodNote,
+  ].filter((v): v is string => v !== null);
+  // SKILLS ARE LISTED ONCE (owner P0 2026-11-23): by the `cv-skills` section
+  // below, through the ONE presentation (`presentSkills` above — claims folded
+  // into the skill they already are, potential capabilities beside them). The
+  // hero no longer carries a second list read straight from the raw tiers.
   const monthYear = (iso: string | null) =>
     iso ? (formatUtcDate(iso, locale, { month: "short", year: "numeric" }) ?? null) : null;
   // THE ENTRIES THE ENGAGEMENT LIST CANNOT SHOW (decision 0025, 2026-10-20):
@@ -714,25 +1017,31 @@ export default async function VerifiedCvPage({
     ]
       .filter((x): x is string => !!x)
       .join(" · ") || null;
-  const stopEntry = (s: ExperienceStop): PremiumCvExperience & { sortKey: string } => ({
+  // ONE LINE OF THE "ORGANIZATIONS AND LEADERSHIP" LIST (decision 0025).
+  type OrganizationRoleLine = {
+    readonly key: string;
+    readonly kind: ExperienceStop["kind"];
+    readonly period: string;
+    readonly title: string;
+    readonly subtitle: string | null;
+    readonly detail: string | null;
+    readonly source: string;
+    readonly level: "recorded" | "declared";
+  };
+  const stopEntry = (s: ExperienceStop): OrganizationRoleLine => ({
     key: s.key,
+    kind: s.kind,
     period: stopPeriod(s),
     title: s.name ?? tPremium("untitled"),
     subtitle: stopSubtitle(s),
     detail: s.hours !== null ? tPremium("evidence.recorded", { hours: fmtNum.format(roundHours(s.hours)) }) : null,
     source: tPremium("source.organization"),
     level: "recorded",
-    current: s.current,
-    sortKey: s.current ? "9999-12-31" : (s.to ?? s.from ?? "0000"),
   });
-  // The premium layout's own leadership block lists CURRENT governing
-  // memberships only, so the premium list adds the earlier legal entities AND
-  // every leadership stop that block cannot show (an ended or engagement-only
-  // manager / owner role); the classic / print layout lists every stop.
-  // One entry PER uncovered role, with that role's own dates and provenance:
-  // an engagement role is the person's own entry (declared), a governing
-  // membership is the organization's record. A current membership is the
-  // leadership block's and is not repeated here.
+  // The leadership block lists CURRENT governing memberships only, so the
+  // career journey adds the earlier legal entities AND every leadership stop
+  // that block cannot show (an ended or engagement-only manager / owner role).
+  // A current membership is the leadership block's and is not repeated there.
   const earlierEntityStops = stops.filter((s) => s.kind === "earlier_legal_entity");
   const uncoveredRoles = stops
     .filter((s) => s.kind === "organization")
@@ -741,82 +1050,38 @@ export default async function VerifiedCvPage({
         .filter((r) => !(r.source === "membership" && r.current))
         .map((r, i) => ({ stop: s, role: r, key: `${s.key}:${r.relationship}:${i}` })),
     );
+  // The organizations-and-roles SECTION is the document's list (it prints;
+  // the leadership block does not), so it carries every role. One entry PER
+  // role, with that role's own dates and provenance — never an aggregate stop
+  // that would date an ended 2020–2022 manager role and a current ownership
+  // both "2020 – now": an engagement role is the person's own entry
+  // (declared), a governing membership is the organization's record.
+  const everyRole = stops
+    .filter((s) => s.kind === "organization")
+    .flatMap((s) => s.roles.map((r, i) => ({ stop: s, role: r, key: `${s.key}:${r.relationship}:${i}` })));
   const rolePeriod = (r: ExperienceStop["roles"][number]): string => {
     const from = monthYear(r.startedAt);
     const to = r.current ? tPremium("present") : monthYear(r.endedAt);
     return from || to ? `${from ?? "…"} – ${to ?? "…"}` : tLead("notDocumented");
   };
-  const roleEntry = ({ stop, role, key }: (typeof uncoveredRoles)[number]): PremiumCvExperience & { sortKey: string } => ({
+  const roleEntry = ({ stop, role, key }: (typeof everyRole)[number]): OrganizationRoleLine => ({
     key,
+    kind: stop.kind,
     period: rolePeriod(role),
     title: stop.name ?? tPremium("untitled"),
     subtitle: roleLabel(role.relationship),
     detail: null,
     source: role.source === "membership" ? tPremium("source.organization") : tPremium("source.own"),
     level: role.source === "membership" ? "recorded" : "declared",
-    current: role.current,
-    sortKey: role.current ? "9999-12-31" : (role.endedAt ?? role.startedAt ?? "0000"),
   });
-  const premiumExperience: (PremiumCvExperience & { sortKey: string })[] = [
+  // EVERY JOB IS LISTED ONCE (owner P0 2026-11-23): the person's engagements
+  // by the work-history sections, the organizations' records by their own
+  // section, leadership and earlier legal entities here — never a second,
+  // merged list of the same rows in the hero above them.
+  const organizationRoleLines: OrganizationRoleLine[] = [
     ...earlierEntityStops.map(stopEntry),
-    ...uncoveredRoles.map(roleEntry),
-    ...cv.workHistory.map((e, i): PremiumCvExperience & { sortKey: string } => {
-      const heading = ownEngagementHeading({
-        orgName: orgSlotOf(e),
-        title: e.title,
-        relationshipLabel: tRel.has(e.relationship) ? tRel(e.relationship) : e.relationship,
-        practice: e.kind === "practice",
-      });
-      const from = e.orgName ? monthYear(e.startedAt) : statedDateLabel(e.startedAt, "start", locale, "month");
-      const to = !e.endedAt
-        ? tPremium("present")
-        : e.orgName
-          ? monthYear(e.endedAt)
-          : statedDateLabel(e.endedAt, "end", locale, "month");
-      const rec = e.recorded && e.recorded.entries > 0 ? e.recorded : null;
-      return {
-        key: `own:${e.id ?? i}`,
-        period: from ? `${from} – ${to}` : e.endedAt ? to : null,
-        ...heading,
-        detail: rec
-          ? rec.confirmedHours > 0
-            ? tPremium("evidence.both", { confirmed: fmtNum.format(roundHours(rec.confirmedHours)), recorded: fmtNum.format(roundHours(rec.hours)) })
-            : tPremium("evidence.recorded", { hours: fmtNum.format(roundHours(rec.hours)) })
-          : null,
-        source: tPremium("source.own"),
-        level: rec && rec.confirmedHours > 0 ? "confirmed" : rec ? "recorded" : "declared",
-        current: !e.endedAt,
-        sortKey: e.endedAt ?? "9999-12-31",
-      };
-    }),
-    ...(cv.organizationHistory ?? []).map((h): PremiumCvExperience & { sortKey: string } => {
-      const title = h.project ?? h.place ?? h.organizationName ?? tPremium("untitled");
-      const from = monthYear(h.from);
-      const to = monthYear(h.to);
-      const detailParts = [
-        h.dayHours !== null ? tPremium("orgDayHours", { hours: fmtNum.format(roundHours(h.dayHours)), count: h.dayRecords }) : null,
-        h.periodHours !== null ? tPremium("orgPeriodHours", { hours: fmtNum.format(roundHours(h.periodHours)) }) : null,
-      ].filter((x): x is string => !!x);
-      const periodBand = h.sourceLabel ? periodLabelOf(h.sourceLabel) : null;
-      return {
-        key: `org:${h.key}`,
-        period: from && to && from !== to ? `${from} – ${to}` : (from ?? to),
-        title,
-        subtitle:
-          [
-            h.organizationName && h.organizationName !== title ? withFormerNames(h.organizationName) : null,
-            periodBand,
-          ]
-            .filter((x): x is string => !!x)
-            .join(" · ") || null,
-        detail: detailParts.length > 0 ? detailParts.join(" · ") : null,
-        source: tPremium("source.organization"),
-        level: h.proof.includes("INDEPENDENTLY_VERIFIED") || h.proof.includes("EMPLOYER_CONFIRMED") ? "confirmed" : "recorded",
-        current: false,
-        sortKey: h.to ?? h.from ?? "0000",
-      };
-    }),
-  ].sort((a, b) => Number(b.current) - Number(a.current) || b.sortKey.localeCompare(a.sortKey));
+    ...everyRole.map(roleEntry),
+  ];
 
   // THE CAREER JOURNEY (Future Experience B, owner 2026-10-14): the SAME
   // rows the Living CV above lists, drawn as a route — engagements and
@@ -825,10 +1090,10 @@ export default async function VerifiedCvPage({
   const yearOf = (iso: string | null) => (iso && /^\d{4}/.test(iso) ? iso.slice(0, 4) : null);
   const journeyMeta: Record<string, string> = {};
   const journey = deriveCareerJourney({
-    todayIso: (await viewerWorkToday()).todayIso,
+    todayIso,
     stations: [
       ...earlierEntityStops.map((s) => {
-        journeyMeta[s.key] = [stopPeriod(s), s.hours !== null ? premiumHours(s.hours) : null].filter(Boolean).join(" · ");
+        journeyMeta[s.key] = [stopPeriod(s), s.hours ? premiumHours(s.hours) : null].filter(Boolean).join(" · ");
         return {
           key: s.key,
           title: s.name ?? tPremium("untitled"),
@@ -869,14 +1134,14 @@ export default async function VerifiedCvPage({
         });
         const rec = e.recorded && e.recorded.entries > 0 ? e.recorded : null;
         const key = `own:${e.id ?? i}`;
-        const years = [yearOf(e.startedAt), e.endedAt ? yearOf(e.endedAt) : tJourney("now")].filter(Boolean).join("–");
-        journeyMeta[key] = [years, rec ? premiumHours(rec.hours) : null].filter(Boolean).join(" · ");
+        const years = [yearOf(e.startedAt), e.current ? tJourney("now") : yearOf(e.endedAt)].filter(Boolean).join("–");
+        journeyMeta[key] = [years, rec?.hours ? premiumHours(rec.hours) : null].filter(Boolean).join(" · ");
         return {
           key,
           ...heading,
           from: e.startedAt,
           to: e.endedAt,
-          current: !e.endedAt,
+          current: e.current,
           source: "own" as const,
           level: (rec && rec.confirmedHours > 0 ? "confirmed" : rec ? "recorded" : "declared") as JourneyLevel,
           contextId: e.id,
@@ -887,7 +1152,7 @@ export default async function VerifiedCvPage({
       ...(cv.organizationHistory ?? []).map((h) => {
         const key = `org:${h.key}`;
         const hours = h.dayHours ?? h.periodHours;
-        journeyMeta[key] = [[yearOf(h.from), yearOf(h.to)].filter(Boolean).join("–"), hours !== null ? premiumHours(hours) : null]
+        journeyMeta[key] = [[yearOf(h.from), yearOf(h.to)].filter(Boolean).join("–"), hours ? premiumHours(hours) : null]
           .filter(Boolean)
           .join(" · ");
         return {
@@ -922,6 +1187,26 @@ export default async function VerifiedCvPage({
       : null,
     horizon: cv.growthAdjacent ?? [],
   });
+  // The overview's timeline: the same stops, running ones first, then the latest.
+  // A stop opens its own row in the lists below.
+  const journeyStopHash = (key: string) =>
+    key.startsWith("own:")
+      ? cv.workHistory.some((e) => key === `own:${e.id}`) ? `#cv-history-${key.slice(4)}` : "#cv-work-history"
+      : key.startsWith("org:") ? "#cv-organization-history" : "#cv-organizations-roles";
+  const overviewStops = [...journey.stations]
+    .sort((a, b) => Number(b.current) - Number(a.current) || b.endDay - a.endDay || b.startDay - a.startDay)
+    .slice(0, 5)
+    .map((stop) => ({
+      key: stop.key,
+      title: stop.title,
+      href: `${blockHref("experience")}${journeyStopHash(stop.key)}`,
+      subtitle: stop.subtitle,
+      meta: journeyMeta[stop.key] || null,
+      level: stop.level,
+      levelLabel: tJourney(`level.${stop.level}`),
+    }));
+  const overviewLink =
+    "inline-flex min-h-11 items-center text-sm font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
   const journeyLabels: CareerJourneyLabels = {
     title: tJourney("title"),
     summary: tJourney("summary"),
@@ -930,8 +1215,8 @@ export default async function VerifiedCvPage({
     horizon: tJourney("horizon"),
     derived: tJourney("derived"),
     linksUnknown: tJourney("linksUnknown"),
+    journalUnknown: tHomeTrace("journalUnknown"),
     level: { confirmed: tJourney("level.confirmed"), recorded: tJourney("level.recorded"), declared: tJourney("level.declared") },
-    focusHint: tJourney("focusHint"),
     showAll: tJourney("showAll"),
     skill: Object.fromEntries(journey.lines.map((l) => [l.slug, skillLabel(l.slug)])),
     horizonItem: journey.horizon.map((h) => ({
@@ -949,7 +1234,9 @@ export default async function VerifiedCvPage({
   // outside the dashboard chrome, which is what supplies <main> elsewhere.
   return (
     <main className="cv-doc min-h-screen bg-ink-900 px-4 py-6 text-text-primary sm:px-6 sm:py-8 print:p-0">
-      <div className={`mx-auto flex max-w-3xl flex-col ${pageGap}`}>
+      {/* Wide on screen (the reference's 1440 layout); the printed document
+          keeps its reading width. */}
+      <div className={`mx-auto flex max-w-3xl flex-col lg:max-w-6xl print:max-w-3xl ${pageGap}`}>
         {/* Screen-only toolbar — never printed. */}
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link
@@ -974,7 +1261,9 @@ export default async function VerifiedCvPage({
                 {t(`templates.${tpl.id}`)}
               </a>
             ))}
-            <PrintButton label={t("print")} tone="primary" className="min-h-11" />
+            {/* The Living CV's own header carries Download CV; the EU format
+                has no hero, so its toolbar keeps it. */}
+            {template === "eu" ? <PrintButton label={t("print")} tone="primary" className="min-h-11" /> : null}
           </div>
         </div>
 
@@ -1014,9 +1303,14 @@ export default async function VerifiedCvPage({
               // The on-screen CV labels a declared certificate; the EU CV
               // keeps the same label instead of printing it like a document.
               declaredCertificate: t("declaredCertHint"),
-              date: (iso) => formatUtcDate(iso, locale),
+              date: (iso, precision) => recordedDateLabel(iso, locale, precision),
               statedDate: (iso, edge) => statedDateLabel(iso, edge, locale),
               present: t("present"),
+              periodWords,
+              earlierEntity: (s) => {
+                const line = stopEntry(s);
+                return { heading: line.title, subheading: line.subtitle, note: line.detail };
+              },
               // Organization-provided history: the SAME composition the
               // on-screen CV uses, so the two documents never disagree.
               organizationHistory: (e) => {
@@ -1071,33 +1365,108 @@ export default async function VerifiedCvPage({
         {/* Player-card style header — identity + honest counters. */}
         {template !== "eu" ? (
           <PremiumLivingCv
-            formatHours={premiumHours}
             name={cv.personName.trim() && cv.personName.trim() !== "—" ? cv.personName : t("nameNotProvided")}
             eyebrow={professionNames.length > 0 ? professionNames.join(" · ") : tPremium("eyebrowFallback")}
-            /* The summary renders ONCE, in its own section below (which also
-               prints); the hero carries name + professions only. */
-            summary={null}
+            /* Overview introduces the person; the Experience block retains
+               the full printable summary without repeating it on screen. */
+            summary={activeBlock === "overview" ? cv.professionalSummary : null}
             facts={premiumFacts}
-            capabilities={premiumCapsAll.slice(0, PREMIUM_CAPS_SHOWN)}
-            hiddenCapabilities={Math.max(premiumCapsAll.length - PREMIUM_CAPS_SHOWN, 0)}
-            moreLabel={tPremium("more", { count: Math.max(premiumCapsAll.length - PREMIUM_CAPS_SHOWN, 0) })}
-            capabilitiesHead={{
-              eyebrow:
-                cv.recordedHoursTotal !== null && cv.recordedHoursTotal > 0
-                  ? tPremium("capEyebrowHours", { hours: fmtNum.format(roundHours(cv.recordedHoursTotal)) })
-                  : tPremium("capEyebrow"),
-              title: tPremium("capTitle"),
+            portraitUrl={identityFacts.portraitUrl}
+            initials={playerInitials(cv.personName)}
+            countryCode={identityFacts.countryCode}
+            countryName={identityFacts.countryCode ? countryDisplayName(identityFacts.countryCode, locale) : null}
+            languages={cv.languages.map((l) => l.lang.toUpperCase())}
+            editors={{
+              photo: `/${locale}${CV_EDITORS.photo}`,
+              profession: `/${locale}${CV_EDITORS.profession}`,
+              summary: `/${locale}${CV_EDITORS.summary}`,
+              languages: `/${locale}${CV_EDITORS.languages}`,
+              country: `/${locale}${CV_EDITORS.workFacts}`,
             }}
-            experience={premiumExperience}
-            experienceHead={{ eyebrow: tPremium("expEyebrow"), title: tPremium("expTitle") }}
-            emptyCapabilities={tPremium("emptyCapabilities")}
-            emptyExperience={tPremium("emptyExperience")}
-            leadership={<OrganizationsLeadership locale={locale} variant="cv" />}
+            /* Own CV: recording work is the person's next step, so the
+               journal is one tap from the Overview (every worker surface
+               shows the way to the journal, journal-reach R-1). */
+            actions={
+              <>
+                <Link
+                  href="/dashboard/journal"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full border border-ink-500 bg-ink-800 px-4 text-sm font-medium text-text-primary transition-colors hover:border-brand-blue hover:bg-ink-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue"
+                  data-testid="cv-record-work"
+                >
+                  {tMyZone("recordWork.title")}
+                </Link>
+                <PrintButton label={t("print")} tone="primary" className="min-h-11" />
+              </>
+            }
           />
         ) : null}
 
+        {template !== "eu" ? <CvHashToBlock active={activeBlock} /> : null}
+        {template !== "eu" ? (
+          <CvBlockTabs
+            active={activeBlock}
+            blocks={cvBlocks}
+            hrefFor={blockHref}
+            labelFor={(b) => t(`blocks.${b}`)}
+            ariaLabel={tPremium("eyebrowFallback")}
+          />
+        ) : null}
+
+        <CvTabPanel block="overview" active={activeBlock}>
+          {activeBlock === "overview" ? (
+            <div className="grid min-w-0 gap-5 print:hidden">
+              <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] [&>*:only-child]:col-span-full">
+                <CvSkillOverview
+                  title={t("skills")}
+                  attributedLabel={tPremium("analytics.attributedTime")}
+                  activityLabel={tPremium("analytics.activityLabel")}
+                  locale={locale}
+                  basis={coverageNote}
+                  rows={overviewSkills}
+                  action={<a href={`${blockHref("experience")}#cv-skills`} className={overviewLink}>{t("blocks.experience")} →</a>}
+                />
+                <CvEvidenceMix
+                  title={tPremium("analytics.evidenceTitle")}
+                  locale={locale}
+                  total={experience?.hours !== null ? experience?.ledger.total ?? 0 : 0}
+                  totalValue={premiumHours(experience?.ledger.total ?? 0)}
+                  totalLabel={tPremium("facts.experienceTotal")}
+                  slices={evidenceSlices}
+                  scope={evidenceScope}
+                  action={<a href={blockHref("experience")} className={overviewLink}>{t("blocks.experience")} →</a>}
+                />
+              </div>
+              <div className="grid min-w-0 items-start gap-5 empty:hidden lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] [&>*:only-child]:col-span-full">
+                {visibility.projects ? (
+                  <CvProjectCards
+                    title={t("projectsTitle")}
+                    projects={workedProjects.map((p) => ({ ...p, href: p.href ?? `${blockHref("projects")}#cv-projects` }))}
+                    action={<a href={blockHref("projects")} className={overviewLink}>{t("blocks.projects")} →</a>}
+                  />
+                ) : null}
+                <CvTimeline
+                  title={tJourney("title")}
+                  stops={overviewStops}
+                  action={<a href={blockHref("experience")} className={overviewLink}>{t("blocks.experience")} →</a>}
+                />
+              </div>
+              {marketReach}
+              <OrganizationsLeadership locale={locale} variant="cv" />
+            </div>
+          ) : null}
+        </CvTabPanel>
+
+        <CvTabPanel block="experience" active={activeBlock}>
+        {/* Keep leadership facts and organization-history doors in Experience.
+            Inactive panels still render children, so only the active block reads them. */}
+        {activeBlock === "experience" ? <OrganizationsLeadership locale={locale} /> : null}
         {/* THE CAREER JOURNEY — screen-only route over the same rows. */}
-        {template !== "eu" ? <CareerJourneyMap journey={journey} labels={journeyLabels} /> : null}
+        {template !== "eu" ? <CareerJourneyMap journey={journey} labels={journeyLabels} stopHref={Object.fromEntries(journey.stations.map((s) => [s.key, journeyStopHash(s.key)]))} /> : null}
+
+        {/* WHERE YOUR WORK IS ASKED FOR (#4040): the CV's door to the market
+            map and the filtered opportunities board. Screen-only; only the
+            active block reads it. */}
+        {activeBlock === "experience" ? marketReach : null}
 
         {/* THE SHARED CONSEQUENCE TRACE (owner 2026-10-14 §4): the same
             chains the home draws, here only the work that feeds this CV —
@@ -1108,7 +1477,16 @@ export default async function VerifiedCvPage({
           </div>
         ) : null}
 
-        <header className={`rounded-xl border-2 border-ink-500 ${compact ? "p-4" : "p-6"}`}>
+        {/* On screen the name and professions live in the hero above (this
+            header keeps them for PRINT); with no tailored basis and no
+            figures, the screen was left an empty bordered box reading only
+            "Mano CV" (design audit 2026-11-22). It is then print-only. */}
+        <header
+          className={`rounded-xl border-2 border-ink-500 ${compact ? "p-4" : "p-6"} ${
+            template !== "eu" && !tailoredOk && !summaryHasFigures ? "hidden print:block" : ""
+          }`}
+          data-testid="cv-document-header"
+        >
           <p className="font-mono text-meta uppercase tracking-widest text-text-muted">
             {t("pageTitle")}
           </p>
@@ -1161,22 +1539,23 @@ export default async function VerifiedCvPage({
             </div>
           ) : null}
           {!summaryHasFigures ? null : !compact ? (
-            <dl className="mt-4 grid grid-cols-3 gap-3" data-testid="cv-summary">
+            <dl className="mt-4 grid min-w-0 sm:grid-cols-3 sm:gap-3" data-testid="cv-summary">
               {summary.map((s) => (
                 <div
                   key={s.key}
-                  className="min-w-0 rounded-lg border border-ink-600 p-2 text-center sm:p-3"
+                  className="relative flex min-h-11 min-w-0 items-center justify-between gap-3 border-ink-600 py-2 max-sm:border-b max-sm:last:border-b-0 sm:block sm:rounded-lg sm:border sm:p-3 sm:text-center"
                 >
-                  {/* A third of a phone is ~100px: one long compound word
-                      ("Dagboekregistraties", "Tagebucheinträge") overflowed
-                      the tile and the page slid 21px sideways (UX review
-                      2026-10-24). It hyphenates where the locale's dictionary
-                      can, and breaks inside the word where it cannot. */}
-                  <dt className="hyphens-auto break-words text-meta uppercase tracking-wide text-text-muted">
+                  <dt className="min-w-0 hyphens-auto break-words text-sm text-text-secondary sm:text-meta sm:uppercase sm:tracking-wide sm:text-text-muted">
                     {t(`summary.${s.key}`)}
                   </dt>
-                  <dd className="mt-1 font-display text-2xl font-bold">
-                    {s.text}
+                  <dd className="shrink-0 font-display text-xl font-bold tabular-nums sm:mt-1 sm:text-2xl">
+                    {s.value !== null && s.value > 0 ? (
+                      <ScreenLink raw href={s.href} className={CARD_LINK_CLASS} aria-label={`${t(`summary.${s.key}`)}: ${s.text}`}>
+                        {s.text}
+                      </ScreenLink>
+                    ) : (
+                      s.text
+                    )}
                   </dd>
                 </div>
               ))}
@@ -1190,23 +1569,8 @@ export default async function VerifiedCvPage({
           )}
         </header>
 
-        {/* SECTION JUMP — screen-only, never printed (owner direction
-            2026-09-13: a phone must not force a scroll to reach a section).
-            A CV is a DOCUMENT: it is meant to be read top to bottom and the
-            sections are not collapsed. What it lacked was a way IN. The
-            anchors are built from the SAME visibility predicates that decide
-            whether each section renders, so the strip can never offer a
-            link to a section that is not on the page — and each label is the
-            section's own heading, so no second vocabulary is introduced.
-            `PageQuickNav` is the existing primitive (its own docstring names
-            "Mano CV" as an intended consumer); no new nav is added. */}
-        {cvQuickNavItems.length > 1 ? (
-          <PageQuickNav
-            ariaLabel={tQuick("ariaLabel")}
-            items={cvQuickNavItems}
-            className="print:hidden"
-          />
-        ) : null}
+        {/* SECTION JUMP replaced by the block tabs (decision 0034): every
+            section is reached by its tab, each with its own address. */}
 
         {/* Built-from explainer — screen-only, standard template only (the
             compact template keeps the screen dense too). */}
@@ -1241,7 +1605,9 @@ export default async function VerifiedCvPage({
           <section id="cv-summary-section" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-summary-section">
             <h2 className={sectionTitle}>{t("summaryTitle")}</h2>
             <p className={`whitespace-pre-wrap leading-relaxed text-text-secondary ${bodyText}`}>
-              {cv.professionalSummary}
+              <ScreenLink href={CV_EDITORS.summary} className={`inline-flex min-h-11 items-center ${ownLink}`}>
+                {cv.professionalSummary}
+              </ScreenLink>
             </p>
           </section>
         ) : null}
@@ -1304,10 +1670,10 @@ export default async function VerifiedCvPage({
 
         {/* ORGANIZATIONS AND LEADERSHIP (decision 0025, 2026-10-20): earlier
             legal entities and leadership held without an employment
-            engagement — their own entries, from the one reading. The premium
-            layout shows leadership in its own block; here every stop is
-            listed. Omitted when there is none. */}
-        {stops.length > 0 ? (
+            engagement — their own entries, from the one reading: one line
+            per earlier entity and one per role, each dated by its own role
+            and naming its provenance. Omitted when there is none. */}
+        {organizationRoleLines.length > 0 ? (
           <section
             id="cv-organizations-roles"
             className="flex flex-col gap-3 scroll-mt-20"
@@ -1315,12 +1681,13 @@ export default async function VerifiedCvPage({
           >
             <h2 className={sectionTitle}>{tLead("eyebrow")}</h2>
             <ul className="flex flex-col gap-2">
-              {stops.map((s) => (
-                <li key={s.key} className={bodyText} data-testid="cv-organization-role" data-kind={s.kind}>
-                  <span className="font-semibold text-text-primary">{s.name ?? "—"}</span>
-                  {stopSubtitle(s) ? <span className="text-text-secondary"> · {stopSubtitle(s)}</span> : null}
-                  <span className="text-text-muted"> · {stopPeriod(s)}</span>
-                  {s.hours !== null ? <span className="text-text-muted"> · {premiumHours(s.hours)}</span> : null}
+              {organizationRoleLines.map((l) => (
+                <li key={l.key} className={bodyText} data-testid="cv-organization-role" data-kind={l.kind} data-level={l.level}>
+                  <span className="font-semibold text-text-primary">{l.title}</span>
+                  {l.subtitle ? <span className="text-text-secondary"> · {l.subtitle}</span> : null}
+                  <span className="text-text-muted"> · {l.period}</span>
+                  {l.detail ? <span className="text-text-muted"> · {l.detail}</span> : null}
+                  <span className="text-text-muted"> · {l.source}</span>
                 </li>
               ))}
             </ul>
@@ -1341,20 +1708,26 @@ export default async function VerifiedCvPage({
           />
         ) : null}
 
+        </CvTabPanel>
+        <CvTabPanel block="documents" active={activeBlock}>
         {/* Education — self-declared entries; slug labels from i18n. */}
         {visibility.education ? (
           <section id="cv-education" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-education">
             <h2 className={sectionTitle}>{t("educationTitle")}</h2>
             <ul className="flex flex-col gap-2">
               {cv.education.map((e, i) => {
-                const range =
-                  e.startYear || e.endYear || e.isCurrent
-                    ? `${e.startYear ?? ""}–${e.isCurrent ? t("present") : (e.endYear ?? "")}`
-                    : null;
+                const range = statedIntervalLabel(
+                  e.startYear == null ? null : String(e.startYear),
+                  e.endYear == null ? null : String(e.endYear),
+                  e.isCurrent,
+                  periodWords,
+                );
                 return (
-                  <li key={i} className="flex flex-col border-l-2 border-ink-600 pl-3" data-testid="cv-education-row">
+                  <li key={i} className="relative flex min-h-11 flex-col border-l-2 border-ink-600 pl-3" data-testid="cv-education-row">
                     <span className={`font-semibold ${bodyText}`}>
-                      {e.institutionName}
+                      <ScreenLink href={CV_EDITORS.education} className={ownRowLink}>
+                        {e.institutionName}
+                      </ScreenLink>
                     </span>
                     <span className="text-xs text-text-secondary">
                       {tEduTypes(e.educationTypeSlug)}
@@ -1375,9 +1748,11 @@ export default async function VerifiedCvPage({
             <h2 className={sectionTitle}>{t("languagesTitle")}</h2>
             <div className="flex flex-wrap gap-1.5">
               {cv.languages.map((l) => (
-                <span
+                <ScreenLink
                   key={l.lang}
-                  className="rounded-full border border-ink-500 bg-ink-700 px-2.5 py-0.5 text-xs text-text-secondary"
+                  href={CV_EDITORS.languages}
+                  className="inline-flex min-h-11 items-center rounded-full border border-ink-500 bg-ink-700 px-3 py-0.5 text-xs text-text-secondary hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  paperClassName="rounded-full border border-ink-500 px-3 py-0.5 text-xs print:inline-flex"
                 >
                   {/* The language's own name, as on the EU template and
                       the profile; the code only when no name is known. */}
@@ -1385,18 +1760,22 @@ export default async function VerifiedCvPage({
                     l.lang as keyof typeof WORKER_LANGUAGE_NATIVE_NAMES
                   ] ?? l.lang.toUpperCase()}{" "}
                   · {l.level}
-                </span>
+                </ScreenLink>
               ))}
             </div>
             <p className="text-meta text-text-muted">{t("languagesSelfStated")}</p>
           </section>
         ) : null}
 
+        </CvTabPanel>
+        <CvTabPanel block="reviews" active={activeBlock}>
         {/* RECOGNISED BY - an independent assessor's decision (evidence class
             assessor_recognition). Renders only when a current skill or
             profession recognition exists; never a score, never "verified". */}
         {cvProfileId ? <RecognisedByBlock profileId={cvProfileId} variant="cv" locale={locale} /> : null}
 
+        </CvTabPanel>
+        <CvTabPanel block="documents" active={activeBlock}>
         {/* Certificates & licences — document inventory rows (READY +
             unexpired), driving licence categories, and text-declared
             certificates (always labelled declared, never verified). */}
@@ -1405,8 +1784,10 @@ export default async function VerifiedCvPage({
             <h2 className={sectionTitle}>{t("certificatesTitle")}</h2>
             <ul className="flex flex-col gap-1.5">
               {cv.certificateDocs.map((d, i) => (
-                <li key={`doc-${i}`} className={`flex flex-wrap items-baseline gap-2 ${bodyText}`}>
-                  <span className="font-medium">{tDocTypes(d.typeSlug)}</span>
+                <li key={`doc-${i}`} className={`relative flex min-h-11 flex-wrap items-center gap-2 print:min-h-0 ${bodyText}`}>
+                  <ScreenLink href={CV_EDITORS.documents} className={`font-medium ${ownRowLink}`} paperClassName="font-medium print:inline">
+                    {tDocTypes(d.typeSlug)}
+                  </ScreenLink>
                   {d.country ? (
                     <span className="text-xs text-text-secondary">{d.country}</span>
                   ) : null}
@@ -1427,8 +1808,10 @@ export default async function VerifiedCvPage({
                 </li>
               ))}
               {cv.drivingLicenceCategories.length > 0 ? (
-                <li className={`flex flex-wrap items-baseline gap-2 ${bodyText}`} data-testid="cv-driving-licences">
-                  <span className="font-medium">{t("drivingLicences")}</span>
+                <li className={`relative flex min-h-11 flex-wrap items-center gap-2 print:min-h-0 ${bodyText}`} data-testid="cv-driving-licences">
+                  <ScreenLink href={CV_EDITORS.workFacts} className={`font-medium ${ownRowLink}`} paperClassName="font-medium print:inline">
+                    {t("drivingLicences")}
+                  </ScreenLink>
                   <span className="text-xs text-text-secondary">
                     {cv.drivingLicenceCategories.join(", ")}
                   </span>
@@ -1437,10 +1820,12 @@ export default async function VerifiedCvPage({
               {cv.declaredCertificates.map((c, i) => (
                 <li
                   key={`decl-${i}`}
-                  className={`flex flex-wrap items-baseline gap-2 ${bodyText}`}
+                  className={`relative flex min-h-11 flex-wrap items-center gap-2 print:min-h-0 ${bodyText}`}
                   data-testid="cv-declared-certificate-row"
                 >
-                  <span className="font-medium">{c.title}</span>
+                  <ScreenLink href={CV_EDITORS.achievements} className={`font-medium ${ownRowLink}`} paperClassName="font-medium print:inline">
+                    {c.title}
+                  </ScreenLink>
                   {c.achievedAt ? (
                     <span className="text-xs text-text-secondary">
                       {formatUtcDate(c.achievedAt, locale, { year: "numeric" })}
@@ -1455,6 +1840,8 @@ export default async function VerifiedCvPage({
           </section>
         ) : null}
 
+        </CvTabPanel>
+        <CvTabPanel block="experience" active={activeBlock}>
         {/* Skills by honest tier — tailored mode only REORDERS (matched
             first) and highlights; nothing is added or hidden. */}
         <section id="cv-skills" className="flex flex-col gap-4 scroll-mt-20" data-testid="cv-skills">
@@ -1466,7 +1853,7 @@ export default async function VerifiedCvPage({
           {cv.recordedHoursTotal !== null && (
             <p className="text-meta text-text-muted" data-testid="cv-recorded-hours">
               {cv.recordedHoursTotal > 0
-                ? `${t("recordedHours", {
+                ? <ScreenLink href={allTimeRecordsHref("recorded")} className={`inline-flex min-h-11 items-center ${ownLink}`}>{`${t("recordedHours", {
                     hours: fmtHours(cv.recordedHoursTotal),
                     // Unreadable is not zero: an em dash, as in the summary
                     // tiles above, never "0 h confirmed".
@@ -1480,7 +1867,7 @@ export default async function VerifiedCvPage({
                           count: cv.journalCoverage.entriesRead,
                         })
                       : t("recordedHoursScope")
-                  }`
+                  }`}</ScreenLink>
                 : t("recordedHoursNone")}
             </p>
           )}
@@ -1494,10 +1881,12 @@ export default async function VerifiedCvPage({
               data-entries={cv.confirmedWorkTotals.entries}
               data-days={cv.confirmedWorkTotals.days}
             >
-              {t("confirmedWorkFact", {
-                entries: cv.confirmedWorkTotals.entries,
-                days: cv.confirmedWorkTotals.days,
-              })}
+              <ScreenLink href={allTimeRecordsHref("confirmed")} className={`inline-flex min-h-11 items-center ${ownLink}`}>
+                {t("confirmedWorkFact", {
+                  entries: cv.confirmedWorkTotals.entries,
+                  days: cv.confirmedWorkTotals.days,
+                })}
+              </ScreenLink>
             </p>
           )}
           {/* Work the CLIENT accepted - its own fact, beside (never inside) the
@@ -1537,29 +1926,54 @@ export default async function VerifiedCvPage({
                   : ""}
               </p>
             )}
+          {openPeriodNote && (
+            <p className="text-sm text-text-secondary print:hidden" data-testid="cv-period-in-progress">
+              {openPeriodNote}
+            </p>
+          )}
           {/* SEP-7: work an organization recorded with NO stated duration —
               the work is shown, its length "to be confirmed"; never 0 h and
               never in the total above. */}
-          {(cv.professionalExperience?.durationPending ?? []).map((p) => (
-            <p
+          {(cv.professionalExperience?.durationPending ?? []).map((p, group) => {
+            const listed = durationPendingPage(p.items ?? [], group, sp.pending);
+            return (
+            <details
               key={p.key}
+              id={`cv-duration-pending-${group}`}
+              open={listed.asked}
               className="text-meta text-text-muted"
               data-testid="cv-duration-pending"
               data-records={p.records}
             >
-              {t("durationPending", {
-                organization: p.organizationName ?? t("durationPendingUnnamed"),
-                records: p.records,
-                span:
-                  p.from && p.to && p.from !== p.to
-                    ? `${formatUtcDate(p.from, locale)} – ${formatUtcDate(p.to, locale)}`
-                    : p.from
-                      ? (formatUtcDate(p.from, locale) ?? "")
-                      : t("durationPendingUndated"),
-              })}
-              {p.periodLabel ? ` · ${p.periodLabel}` : ""}
-            </p>
-          ))}
+              <summary className="min-h-11 cursor-pointer content-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue print:min-h-0 print:list-none">
+                {t("durationPending", {
+                  organization: p.organizationName ?? t("durationPendingUnnamed"),
+                  records: p.records,
+                  span: pendingSpan(p),
+                })}
+                {p.periodLabel ? ` · ${p.periodLabel}` : ""}
+              </summary>
+              <ul className="flex flex-col gap-1 pb-2 pl-4 print:hidden">
+                {listed.rows.map((r) => (
+                  <li key={r.id} data-testid="cv-duration-pending-record">
+                    {[pendingSpan(r), r.project, r.place].filter(Boolean).join(" · ")}
+                  </li>
+                ))}
+                {listed.rest > 0 ? (
+                  <li>
+                    <a
+                      href={`${blockHref("experience")}&pending=${listed.nextParam}#cv-duration-pending-${group}`}
+                      className={`inline-flex min-h-11 items-center ${ownLink}`}
+                      data-testid="cv-duration-pending-more"
+                    >
+                      {tMilestones("more", { count: listed.rest })}
+                    </a>
+                  </li>
+                ) : null}
+              </ul>
+            </details>
+            );
+          })}
           {/* The organization's own hour records (owner §19) — the second
               ledger, named beside the journal figure and added to nothing:
               an hour record proves attendance, not a skill. Shown only when
@@ -1639,7 +2053,7 @@ export default async function VerifiedCvPage({
                     return (
                       <span
                         key={item.key}
-                        className={`inline-flex flex-col rounded-md border ${
+                        className={`relative inline-flex min-h-11 flex-col justify-center rounded-md border hover:border-brand-blue print:min-h-0 ${
                           tier === "self_stated"
                             ? "border-dashed border-ink-500 bg-transparent text-text-muted"
                             : TIER_STYLES[tier]
@@ -1647,12 +2061,27 @@ export default async function VerifiedCvPage({
                           matched ? "ring-2 ring-brand-blue" : ""
                         }`}
                         data-testid={matched ? "cv-skill-matched" : undefined}
+                        data-skill-slug={slug ?? undefined}
+                        data-entries={facts?.entries ?? 0}
+                        data-hours={hours}
+                        data-shared-hours={involvedHours}
                         data-magnitude={item.magnitude}
                         data-variants={item.variants.length}
                         title={matched ? t("tailored.matchedTag") : undefined}
                       >
                         <span className="flex items-baseline gap-1">
-                          {item.name}
+                          {/* A skill with records opens those records; one
+                              without opens where it is added or removed. */}
+                          <ScreenLink
+                            href={
+                              slug !== null && facts && facts.entries > 0
+                                ? `/dashboard/journal?skill=${encodeURIComponent(slug)}#journal-entries`
+                                : CV_EDITORS.skills
+                            }
+                            className={ownRowLink}
+                          >
+                            {item.name}
+                          </ScreenLink>
                           {item.variants.length > 1 ? (
                             <span
                               className="text-meta text-text-muted"
@@ -1689,8 +2118,8 @@ export default async function VerifiedCvPage({
                               : t("skillHoursOwn", {
                                   hours: fmtHours(hours),
                                 })}
-                            {facts && facts.share > 0
-                              ? ` · ${t("skillShare", { share: Math.round(facts.share * 100) })}`
+                            {facts?.recordedShare !== undefined && facts.recordedShare > 0
+                              ? ` · ${t("skillShare", { share: Math.round(facts.recordedShare * 100) })}`
                               : ""}
                             {facts && facts.entries > 0
                               ? ` · ${t("skillEntries", { count: facts.entries })}`
@@ -1731,7 +2160,18 @@ export default async function VerifiedCvPage({
             );
           })}
           {presentation.visible === 0 ? (
-            <p className={`text-text-muted ${bodyText}`}>{t("skillsEmpty")}</p>
+            <p className={`text-text-muted ${bodyText}`}>
+              {t("skillsEmpty")}{" "}
+              {/* The next step, on screen only: an empty skills block is a
+                  newcomer's first CV state and must not be a dead end. */}
+              <Link
+                href="/dashboard/profile?tab=skills"
+                className="font-medium text-brand-blue hover:underline print:hidden"
+                data-testid="cv-skills-empty-cta"
+              >
+                {t("skillsEmptyCta")}
+              </Link>
+            </p>
           ) : null}
           {/* Possible capabilities (decision 0023) — the person's own view
               only: a hypothesis is labelled as one and never printed onto
@@ -1748,10 +2188,12 @@ export default async function VerifiedCvPage({
                 {potentialCapabilities.map((p) => (
                   <li
                     key={p.slug}
-                    className="flex flex-col gap-0.5 rounded-md border border-dashed border-border-subtle px-3 py-2"
+                    className="relative flex min-h-11 flex-col gap-0.5 rounded-md border border-dashed border-border-subtle px-3 py-2"
                     data-testid={`cv-potential-${p.slug}`}
                   >
-                    <span className="text-support font-medium text-text-primary">{skillLabel(p.slug)}</span>
+                    <span className="text-support font-medium text-text-primary">
+                      <ScreenLink href={CV_EDITORS.skills} className={ownRowLink}>{skillLabel(p.slug)}</ScreenLink>
+                    </span>
                     <span className="text-meta text-text-muted">
                       {tIntel("potentialFrom", { skills: p.fromSlugs.map(skillLabel).join(", ") })}
                     </span>
@@ -1762,18 +2204,40 @@ export default async function VerifiedCvPage({
           ) : null}
         </section>
 
-        {/* Projects — DERIVED from confirmed proof (single truth source). */}
+        </CvTabPanel>
+        <CvTabPanel block="projects" active={activeBlock}>
+        {/* EVERY project the one experience reading knows, as many as the header
+            counts, with its organization, dates and hours; a confirmed one says
+            when. Confirmed titles with no project behind them keep their row. */}
         {visibility.projects ? (
           <section id="cv-projects" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-projects">
             <h2 className={sectionTitle}>{t("projectsTitle")}</h2>
             <p className="text-meta text-text-muted">{t("projectsHint")}</p>
             <ul className="flex flex-col gap-1">
-              {cv.projects.map((p) => (
-                <li key={p.title} className={`flex items-baseline gap-2 ${bodyText}`}>
-                  <span className="font-medium">{p.title}</span>
-                  <span className="text-xs text-text-muted">
-                    {formatUtcDate(p.lastConfirmedAt, locale)}
+              {workedProjects.map((p) => (
+                <li key={p.key} className={`relative flex min-h-11 flex-wrap items-baseline justify-between gap-x-3 border-b border-ink-600 py-2 print:min-h-0 ${bodyText}`} data-testid="cv-project-row">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <span className="font-medium">
+                      {p.href ? (
+                        <ScreenLink raw href={p.href} className={ownRowLink}>
+                          {p.title}
+                        </ScreenLink>
+                      ) : (
+                        p.title
+                      )}
+                    </span>
+                    {p.detail ? <span className="block text-xs text-text-muted">{p.detail}</span> : null}
+                    {p.confirmation ? <span className="block text-xs text-text-secondary">{p.confirmation}</span> : null}
                   </span>
+                  {p.hours ? <span className="text-xs tabular-nums text-text-secondary">{p.hours}</span> : null}
+                </li>
+              ))}
+              {confirmedOnlyProjects.map((p) => (
+                <li key={p.key} className={`relative min-h-11 print:min-h-0 ${bodyText}`}>
+                  <span className="font-medium">
+                    {p.href ? <ScreenLink raw href={p.href} className={ownRowLink}>{p.title}</ScreenLink> : p.title}
+                  </span>
+                  <span className="block text-xs text-text-secondary">{p.confirmation}</span>
                 </li>
               ))}
             </ul>
@@ -1782,46 +2246,75 @@ export default async function VerifiedCvPage({
 
         {/* Achievements — self-declared unless a REAL confirmation set the
             manager flag (which the app itself can never write). */}
-        {visibility.achievements ? (
+        {visibility.achievements || hasWorkMilestones ? (
           <section id="cv-achievements" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-achievements">
             <h2 className={sectionTitle}>{t("achievementsTitle")}</h2>
-            <ul className="flex flex-col gap-1.5">
-              {cv.achievements.map((a, i) => (
-                <li
-                  key={i}
-                  className="flex flex-col"
-                  data-testid="cv-achievement-row"
-                  data-standing={a.confirmedByManager ? "confirmed" : "declared"}
-                >
-                  <span className={`font-medium ${bodyText}`}>
-                    {a.title}
-                    {a.confirmedByManager ? (
+            {/* Inside an open section a note about an unread part shows on
+                screen; the block keeps it off paper. */}
+            {workMilestonesView ? <WorkMilestones view={workMilestonesView} testId="cv-work-milestones" printAll /> : null}
+            {visibility.achievements ? (
+              <ul className="flex flex-col gap-1.5">
+                {cv.achievements.map((a, i) => (
+                  <li
+                    key={i}
+                    className="relative flex min-h-11 flex-col print:min-h-0"
+                    data-testid="cv-achievement-row"
+                    data-standing={a.confirmedByManager ? "confirmed" : "declared"}
+                  >
+                    <span className={`font-medium ${bodyText}`}>
+                      <ScreenLink href={CV_EDITORS.achievements} className={ownRowLink}>
+                        {a.title}
+                      </ScreenLink>
                       <span className="ml-2 text-meta uppercase tracking-wide text-text-secondary">
-                        {t("confirmedByManager")}
+                        {a.confirmedByManager ? t("confirmedByManager") : tAchievements("declaredBadge")}
+                      </span>
+                    </span>
+                    {a.achievedAt || a.description ? (
+                      <span className="text-xs text-text-secondary">
+                        {[
+                          formatUtcDate(a.achievedAt, locale),
+                          a.description,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     ) : null}
-                  </span>
-                  {a.achievedAt || a.description ? (
-                    <span className="text-xs text-text-secondary">
-                      {[
-                        formatUtcDate(a.achievedAt, locale),
-                        a.description,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </section>
         ) : null}
 
+        </CvTabPanel>
+        <CvTabPanel block="reviews" active={activeBlock}>
         {/* Confirmed Work Proof — real confirmations only; role, never name. */}
         <section id="cv-proof" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-proof">
           <h2 className={sectionTitle}>{t("proofTitle")}</h2>
+          {confirmedHours.length > 0 ? (
+            <ul className="flex flex-col" data-testid="cv-confirmed-hours">
+              {confirmedHours.map((r) => (
+                <li
+                  key={r.key}
+                  className={`relative flex min-h-11 items-baseline justify-between gap-3 border-b border-ink-600 py-2 print:min-h-0 ${bodyText}`}
+                  data-testid="cv-confirmed-hours-row"
+                  data-source={r.source}
+                  data-hours={r.hours}
+                >
+                  <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
+                    <span className="font-medium">
+                      {r.href ? <ScreenLink href={r.href} className={ownRowLink}>{r.title}</ScreenLink> : r.title}
+                    </span>
+                    {r.detail ? <span className="text-xs text-text-secondary">{r.detail}</span> : null}
+                    <span className="text-xs text-text-muted">{r.provenance}</span>
+                  </span>
+                  <span className="shrink-0 font-medium tabular-nums">{r.shown}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {cv.proof.length === 0 ? (
-            <p className={`text-text-muted ${bodyText}`}>{t("proofEmpty")}</p>
+            confirmedHours.length > 0 ? null : <p className={`text-text-muted ${bodyText}`}>{t("proofEmpty")}</p>
           ) : (
             <table className={`w-full border-collapse ${bodyText}`}>
               <thead>
@@ -1835,7 +2328,9 @@ export default async function VerifiedCvPage({
                 {cv.proof.map((row, i) => (
                   <tr key={`${row.confirmedAt}-${i}`} className="border-b border-ink-600">
                     <td className="py-1.5 pr-3">
-                      {formatUtcDate(row.entryDate, locale)}
+                      <ScreenLink raw href={confirmedRecordHref(row)} className={`inline-flex min-h-11 items-center ${ownLink}`}>
+                        {formatUtcDate(row.entryDate, locale) ?? confirmationDateLabel(row)}
+                      </ScreenLink>
                     </td>
                     <td className="py-1.5 pr-3">{row.projectTitle ?? "—"}</td>
                     <td className="py-1.5">
@@ -1871,6 +2366,8 @@ export default async function VerifiedCvPage({
           )}
         </section>
 
+        </CvTabPanel>
+        <CvTabPanel block="documents" active={activeBlock}>
         {/* Salary + availability — per-export opt-in (default OFF, never
             persisted). The checkbox never prints; the section prints only
             when the worker ticked it for THIS export. */}
@@ -1880,7 +2377,7 @@ export default async function VerifiedCvPage({
             eyebrow={t("checks.eyebrow")}
             keepLabel={t("checks.keep")}
             correctLabel={t("checks.correct")}
-            correctHref="/dashboard"
+            correctHref={WORK_CARD_EDITOR_HREF}
           />
         ) : null}
 
@@ -1888,8 +2385,22 @@ export default async function VerifiedCvPage({
           toggleLabel={t("privateDetails.toggle")}
           title={t("privateDetails.title")}
           rows={privateRows}
+          editHref={CV_EDITORS.workFacts}
         />
 
+        </CvTabPanel>
+        <CvTabPanel block="divisions" active={activeBlock}>
+          {divisions !== null ? (
+            <PersonDivisionsBlock
+              reading={divisions}
+              locale={locale}
+              t={tDivisions}
+              estimatedLabel={tPremium("analytics.states.estimated")}
+              activityName={(key) => (tProf.has(key) ? tProf(key) : key)}
+              historyHref={`${blockHref("experience")}#cv-work-history`}
+            />
+          ) : null}
+        </CvTabPanel>
         {/* Footer — generation date only (quiet UI: no verification process note). */}
         <footer className="mt-2 border-t border-ink-600 pt-3 text-xs text-text-muted">
           <p>

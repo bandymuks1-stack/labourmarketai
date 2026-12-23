@@ -22,7 +22,9 @@ export async function readDemandReadbackLabels() {
   const tReqStatus = await getTranslations(
     "roleDashboards.buyer.requests.understanding.requestStatus",
   );
+  const tDisclosure = await getTranslations("common.disclosure");
   return {
+    showAll: (count: number) => tDisclosure("showAll", { count }),
     syntheticTitle: {
       hiringWorkers: tReadback("syntheticTitle.hiringWorkers"),
       agencyPartnership: tReadback("syntheticTitle.agencyPartnership"),
@@ -33,6 +35,7 @@ export async function readDemandReadbackLabels() {
     // OFFERED, which is the opposite direction to what it asked for.
     supplyHeading: tReadback("supplyHeading"),
     supplyNote: tReadback("supplyNote"),
+    supplyBoardDoor: tReadback("supplyBoardDoor"),
     workerVisibilityNote: tReadback("workerVisibilityNote"),
     empty: tReadback("empty"),
     created: tReadback("created"),
@@ -50,6 +53,14 @@ export async function readDemandReadbackLabels() {
     statusOther: tReadback("statusOther"),
     capacityNeeded: (count: number) => tReadback("capacityNeeded", { count }),
     capacityInterested: (count: number) => tReadback("capacityInterested", { count }),
+    progress: {
+      label: tReadback("progress.label"),
+      reviewing: (count: number) => tReadback("progress.reviewing", { count }),
+      awaiting: (count: number) => tReadback("progress.awaiting", { count }),
+      agreed: (count: number) => tReadback("progress.agreed", { count }),
+      declined: (count: number) => tReadback("progress.declined", { count }),
+      unreadable: tReadback("progress.unreadable"),
+    },
     detailsLabel: tReadback("detailsLabel"),
     fields: {
       description: tReadback("fields.description"),
@@ -120,8 +131,11 @@ export async function readCompanyGalleryLabels() {
 
 export async function readAgencyClientsLabels() {
   const tAgencyClients = await getTranslations("agencyClients");
+  const tFold = await getTranslations("common.disclosure");
   return {
     title: tAgencyClients("title"),
+    // The list fills in its own count (client component: labels are strings).
+    showAll: tFold("showAll", { count: "{count}" }),
     subtitle: tAgencyClients("subtitle"),
     gatedHeading: tAgencyClients("gatedHeading"),
     gatedBody: tAgencyClients("gatedBody"),
@@ -140,6 +154,10 @@ export async function readAgencyClientsLabels() {
     noteLabel: tAgencyClients("noteLabel"),
     addButton: tAgencyClients("addButton"),
     removeButton: tAgencyClients("removeButton"),
+    // `{name}` left for the row to fill (client component: labels are strings).
+    removeQuestion: tAgencyClients("removeQuestion", { name: "{name}" }),
+    removeConfirm: tAgencyClients("removeConfirm"),
+    removeCancel: tAgencyClients("removeCancel"),
     assignLabel: tAgencyClients("assignLabel"),
     assignNone: tAgencyClients("assignNone"),
     assignButton: tAgencyClients("assignButton"),
@@ -204,6 +222,7 @@ export async function readAgencyBridgeLabels() {
     gatedHeading: tAB("gatedHeading"),
     gatedBody: tAB("gatedBody"),
     connectionsHeading: tAB("connectionsHeading"),
+    openNeedClient: tAB("openNeedClient"),
     inviteEmailLabel: tAB("inviteEmailLabel"),
     inviteButton: tAB("inviteButton"),
     revokeButton: tAB("revokeButton"),
@@ -218,6 +237,7 @@ export async function readAgencyBridgeLabels() {
     noRoster: tAB("noRoster"),
     goToRoster: tAB("goToRoster"),
     invalidLabel: tAB("invalidLabel"),
+    offerLimitLabel: tAB("offerLimitLabel"),
     progressHeading: tAB("progressHeading"),
     noOffers: tAB("noOffers"),
     withdrawButton: tAB("withdrawButton"),
@@ -314,6 +334,7 @@ export async function readOrgMembersLabels() {
 
 export async function readWorkersLabels() {
   const tWorkers = await getTranslations("roleDashboards.company.workers");
+  const tChat = await getTranslations("conversation.chat");
   return {
     title: tWorkers("title"),
     subtitle: tWorkers("subtitle"),
@@ -322,18 +343,15 @@ export async function readWorkersLabels() {
     noWorkersHeading: tWorkers("noWorkersHeading"),
     noWorkersBody: tWorkers("noWorkersBody"),
     inviteHeading: tWorkers("inviteHeading"),
-    inviteDescription: tWorkers("inviteDescription"),
     inviteEmailLabel: tWorkers("inviteEmailLabel"),
     inviteEmailPlaceholder: tWorkers("inviteEmailPlaceholder"),
     inviteNoteLabel: tWorkers("inviteNoteLabel"),
-    inviteNoteHint: tWorkers("inviteNoteHint"),
     inviteSubmit: tWorkers("inviteSubmit"),
     invitationsHeading: tWorkers("invitationsHeading"),
     invitationsEmpty: tWorkers("invitationsEmpty"),
     invitationsManagedElsewhere: tWorkers("invitationsManagedElsewhere"),
     statusInvited: tWorkers("statusInvited"),
     inviteShareLinkLabel: tWorkers("inviteShareLinkLabel"),
-    inviteShareLinkHint: tWorkers("inviteShareLinkHint"),
     inviteShareCopy: tWorkers("inviteShareCopy"),
     inviteShareCopied: tWorkers("inviteShareCopied"),
     statusAlreadyPending: tWorkers("statusAlreadyPending"),
@@ -357,6 +375,9 @@ export async function readWorkersLabels() {
     coordinationBody: tWorkers("coordinationBody"),
     coordinationNextAction: tWorkers("coordinationNextAction"),
     identity: {
+      // The same words the company page and the chat use for a person with no
+      // name on record, never a dash.
+      unnamed: tChat("unnamedPerson"),
       availability: {
         available: tWorkers("identity.availability.available"),
         busy: tWorkers("identity.availability.busy"),

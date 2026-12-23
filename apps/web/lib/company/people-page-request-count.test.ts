@@ -72,6 +72,8 @@ const NIL = "00000000-0000-0000-0000-000000000000";
 const capabilityFailsFor = new Set<string>();
 /** The team model's migration is not applied: the nil-uuid probe answers 42883. */
 let teamModelMissing = false;
+let failedTeamRead: "teams" | "members" | null = null;
+const renderedIds = new Set<string>();
 function seed(teams: number, workers = 2): void {
   for (const k of Object.keys(TABLE_ROWS)) delete TABLE_ROWS[k];
   const ws = Array.from({ length: workers }, (_, k) => k + 1);
@@ -105,6 +107,14 @@ function seed(teams: number, workers = 2): void {
 }
 
 function fixture(c: Call): { data: unknown; error: unknown; count: number } {
+  if (c.kind === "from" && (
+    (failedTeamRead === "teams" && c.name === "organizations" &&
+      c.ops.includes('eq(["organization_type","team"])') && c.ops.includes('is(["archived_at",null])')) ||
+    (failedTeamRead === "members" && c.name === "engagement_contexts" &&
+      c.ops.includes('eq(["relationship_slug","employee"])') && c.ops.some((op) => op.startsWith('in(["organization_id",')))
+  )) {
+    return { data: null, error: { code: "57014", message: "private database detail" }, count: 0 };
+  }
   if (c.kind === "rpc" && c.name === "get_team_capability_summary_v1") {
     const orgId = (JSON.parse(c.ops[0] ?? "null") as { p_org_id?: string } | null)?.p_org_id;
     if (orgId === NIL && teamModelMissing) {
@@ -283,10 +293,14 @@ vi.mock("@/lib/company/employer-company-context", async (orig) => ({
   resolveEmployerCompanyContext: async () => ({ kind: "ok", ...EMPLOYER }),
   requireEmployerCompany: async () => ({ ok: true, ...EMPLOYER }),
 }));
+// The organizations the viewer owns; a test may add a second company.
+let ownedOrganizations: { id: string; legacyCompanyId: string | null; organizationType?: string }[] = [];
 vi.mock("@/lib/company/active-organization", async (orig) => ({
   ...(await orig<typeof import("@/lib/company/active-organization")>()),
   getActiveOrganizationContext: async () => ({
-    organizations: [{ id: ORG, legacyCompanyId: CO, displayName: "Org", legalName: "Org UAB" }],
+    organizations: ownedOrganizations.length > 0
+      ? ownedOrganizations
+      : [{ id: ORG, legacyCompanyId: CO, displayName: "Org", legalName: "Org UAB" }],
     activeOrganizationId: ORG,
     activeOrganization: { id: ORG, name: "Org", organizationType: "company", relationship: "owner" },
     canSwitch: false,
@@ -296,6 +310,7 @@ vi.mock("@/lib/company/active-organization", async (orig) => ({
 
 async function beginRequest(teams: number, workers = 2): Promise<void> {
   seed(teams, workers);
+  renderedIds.clear();
   log.length = 0;
   for (const s of requestStores) s.clear();
   const { clearBadgeCache } = await import("@/lib/perf/badge-ttl-cache");
@@ -314,6 +329,8 @@ async function renderServerTree(node: unknown, depth = 0): Promise<void> {
   }
   if (!isValidElement(node)) return;
   const el = node as { type: unknown; props: Record<string, unknown> };
+  const testId = el.props?.testid ?? el.props?.testId ?? el.props?.["data-testid"];
+  if (typeof testId === "string") renderedIds.add(testId);
   if (typeof el.type === "function" && el.type.constructor.name === "AsyncFunction") {
     const out = await (el.type as (p: unknown) => Promise<ReactNode>)(el.props);
     await renderServerTree(out, depth + 1);
@@ -327,12 +344,12 @@ async function renderServerTree(node: unknown, depth = 0): Promise<void> {
 /** Every read of one `/lt/dashboard/company/people` render: the dashboard
  *  layout's bell, the company layout's doors and the page with its async
  *  server components. */
-async function renderPeoplePage(): Promise<void> {
+async function renderPeoplePage(view?: string): Promise<void> {
   const { default: Page } = await import("@/app/[locale]/dashboard/company/people/page");
   const { loadOrganizationDoors } = await import("@/lib/company/organization-doors");
   const { getSpineCounts } = await import("@/lib/notifications/spine");
   const layouts = Promise.all([loadOrganizationDoors(), getSpineCounts()]);
-  const tree = await Page({ params: Promise.resolve({ locale: "lt" }), searchParams: Promise.resolve({}) });
+  const tree = await Page({ params: Promise.resolve({ locale: "lt" }), searchParams: Promise.resolve({ view }) });
   await renderServerTree(tree);
   await layouts;
 }
@@ -361,6 +378,7 @@ beforeAll(async () => {
 }, 120_000);
 beforeEach(async () => {
   capabilityFailsFor.clear();
+  failedTeamRead = null;
   teamModelMissing = false;
   await resetProbe();
   await beginRequest(1);
@@ -407,6 +425,15 @@ describe("one /dashboard/company/people render, 1 vs 15 brigades", () => {
     expect(rpcCount("get_team_capability_summary_v1")).toBe(15);
   });
 
+  it.each(["menu", "import", "members", "employment", "more"])(
+    "%s loads without reading any brigade capabilities",
+    async (view) => {
+      await beginRequest(15);
+      await renderPeoplePage(view);
+      expect(rpcCount("get_team_capability_summary_v1")).toBe(0);
+    },
+  );
+
   it("the shared session facts are read ONCE per render, and again on the next", async () => {
     for (let round = 0; round < 2; round++) {
       await beginRequest(15);
@@ -432,6 +459,88 @@ describe("one /dashboard/company/people render, 1 vs 15 brigades", () => {
 });
 
 describe("the brigade panel stays honest", () => {
+  it.each(["structure", "team"])("keeps the pre-migration roster card on the %s view without a read-error retry", async (view) => {
+    teamModelMissing = true;
+    await renderPeoplePage(view);
+    expect(renderedIds.has("team-roster-empty-company")).toBe(true);
+    expect(renderedIds.has("company-teams-unavailable")).toBe(false);
+    expect(renderedIds.has("company-team-tree")).toBe(false);
+  });
+
+  it.each(["teams", "members"] as const)("shows a retry instead of an empty structure after a failed %s read", async (read) => {
+    const { getTeamBrigadesData } = await import("@/lib/company/team-brigades");
+    failedTeamRead = read;
+    for (const view of ["structure", "team"]) {
+      await beginRequest(1);
+      await renderPeoplePage(view);
+      expect(await getTeamBrigadesData()).toMatchObject({ applied: true, error: "team_read_unavailable" });
+      expect(renderedIds.has("company-teams-unavailable")).toBe(true);
+      expect(renderedIds.has("company-team-tree")).toBe(false);
+      expect(renderedIds.has("team-roster-empty-company")).toBe(false);
+    }
+    failedTeamRead = null;
+    await beginRequest(1);
+    await renderPeoplePage("structure");
+    expect(renderedIds.has("company-team-tree")).toBe(true);
+    expect(renderedIds.has("company-teams-unavailable")).toBe(false);
+  });
+
+  it("roots a multi-company owner's teams under the owner, never under the selected company", async () => {
+    await beginRequest(2);
+    await renderPeoplePage("structure");
+    expect(renderedIds.has("company-team-tree")).toBe(true);
+    expect(renderedIds.has("company-team-owner-scope")).toBe(false);
+
+    ownedOrganizations = [
+      { id: ORG, legacyCompanyId: CO, organizationType: "company" },
+      { id: "00000000-0000-4000-8000-0000000000a2", legacyCompanyId: "00000000-0000-4000-8000-0000000000c2", organizationType: "company" },
+    ];
+    try {
+      await beginRequest(2);
+      await renderPeoplePage("structure");
+      expect(renderedIds.has("company-team-tree")).toBe(true);
+      expect(renderedIds.has("company-team-owner-scope")).toBe(true);
+    } finally {
+      ownedOrganizations = [];
+    }
+  });
+
+  it.each([0, 1])("keeps a successful empty membership read distinct with %i teams", async (teams) => {
+    await beginRequest(teams, 0);
+    await renderPeoplePage("structure");
+    const { getTeamBrigadesData } = await import("@/lib/company/team-brigades");
+    const data = await getTeamBrigadesData();
+    if (!data.applied) throw new Error("team model should be available");
+    expect(data.error).toBeNull();
+    expect(data.teams.map((team) => team.members.length)).toEqual(teams ? [0] : []);
+    expect(renderedIds.has("company-team-tree")).toBe(true);
+    expect(renderedIds.has("company-teams-unavailable")).toBe(false);
+  });
+
+  it("keeps disbanded history when the owner has no active brigades", async () => {
+    await beginRequest(0);
+    const archivedAt = "2026-10-24T12:00:00Z";
+    TABLE_ROWS.organizations = [{
+      id: tid(1),
+      owner_profile_id: USER,
+      organization_type: "team",
+      display_name: "Archived brigade",
+      legal_name: null,
+      created_at: "2026-10-01T00:00:00Z",
+      archived_at: archivedAt,
+    }];
+    const { getTeamBrigadesData } = await import("@/lib/company/team-brigades");
+    const data = await getTeamBrigadesData();
+    if (!data.applied) throw new Error("team model should read as applied");
+    expect(data.teams).toEqual([]);
+    expect(data.disbanded).toEqual([{
+      id: tid(1),
+      name: "Archived brigade",
+      createdAt: "2026-10-01T00:00:00Z",
+      disbandedAt: archivedAt,
+    }]);
+  });
+
   it("a failed capability read is UNKNOWN for that brigade only, never empty or zero", async () => {
     await beginRequest(6);
     capabilityFailsFor.add(tid(2)).add(tid(5));

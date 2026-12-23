@@ -33,7 +33,6 @@ const cvBuilder = read("lib/cv-export/verified-cv.ts");
 const cvPage = read("app/[locale]/cv/page.tsx");
 const profilePage = read("app/[locale]/dashboard/profile/page.tsx");
 const identityFacts = read("lib/player-card/identity-facts.ts");
-const model = read("lib/journal/work-intelligence.ts");
 const capabilities = read("lib/capabilities/domain-action-capabilities.ts");
 
 describe("1 · one reading, every surface", () => {
@@ -56,8 +55,15 @@ describe("1 · one reading, every surface", () => {
     expect(cvBuilder).toContain("readOwnExperienceRelationships(supabase, user.id)");
     expect(capabilities).toMatch(/read\("cv\.verified\.get"[\s\S]*?buildVerifiedCv\(\)/);
     expect(cvPage).toContain('data-testid="cv-professional-experience-total"');
+    // The fact strip states the total from the same reading (owner reference 2026-11-24).
+    expect(cvPage).toMatch(/experience\.hours !== null && experience\.hours\.total > 0/);
     expect(cvPage).toContain('tPremium("facts.experienceTotal")');
     expect(cvPage).toMatch(/const experienceTotal = cv\.professionalExperience\?\.hours \?\? null;/);
+  });
+  it("keeps source-text skill samples opt-in on the shared verified-CV reader", () => {
+    expect(cvBuilder).toMatch(/export async function buildVerifiedCv\(\s*options: \{ readonly includeSkillSamples\?: boolean \} = \{\}/);
+    expect(cvBuilder).toMatch(/loadWorkIntelligence\(\{ supabase, userId: user\.id \}, workerId, \{ includeSkillSamples: options\.includeSkillSamples === true \}\)/);
+    expect(cvBuilder).not.toContain("includeSkillSamples: true");
   });
   it("the profile fact strip states the same total, derived by the same function", () => {
     expect(profilePage).toContain("readOwnExperienceRelationships(supabase, user.id)");
@@ -81,6 +87,41 @@ describe("1 · one reading, every surface", () => {
     ] as const) {
       expect(src, name).not.toMatch(/recordedHoursTotal\s*\+\s*|organizationHistoryHours\s*\+\s*|\+\s*organizationHistoryHours|totalHours\s*\+\s*organization/);
     }
+  });
+  it("an organization viewing a person sees the ONE reading, not workers.experience_years (CV-1)", () => {
+    // `workers.experience_years` is written by nothing; the person page printed
+    // it as their experience. The page now states the decision-0025 figure over
+    // the RLS-scoped work model it already renders, with the person's
+    // engagements as far as the VIEWER's RLS returns them.
+    const personPage = read("app/[locale]/dashboard/people/[workerId]/page.tsx");
+    const pageCode = code("app/[locale]/dashboard/people/[workerId]/page.tsx");
+    expect(pageCode).not.toMatch(/worker\.experience_years\s*>|t\("experienceYears"/);
+    expect(personPage).toMatch(/experienceFiguresOf\(orgWorkIntelligence, visibleRelationships\)\.professionalExperienceHours/);
+    expect(personPage).toContain("readVisibleExperienceRelationships(supabase,");
+    expect(personPage).toContain('data-testid="person-experience-total"');
+    expect(personPage).toContain('t("recordedExperienceHours",');
+    expect(personPage).not.toContain('tIdentity("experienceTotal")');
+    // the scale below gets the same relationships, so its total is the same figure —
+    // and, like the headline, none on a truncated read (Codex P2 on #3732)
+    expect(personPage).toMatch(/relationships=\{orgWorkIntelligence\.coverage\.truncated \? null : visibleRelationships\}/);
+    // a truncated read never prints a partial "total"
+    expect(personPage).toMatch(/orgWorkIntelligence && !orgWorkIntelligence\.coverage\.truncated/);
+    // the viewer-scoped relationships: engagement rows ONLY, under the viewer's RLS
+    const start = reader.indexOf("export async function readVisibleExperienceRelationships(");
+    const visible = reader.slice(start, reader.indexOf("\n}\n", start));
+    expect(start).toBeGreaterThan(-1);
+    expect(visible).toMatch(/\.from\("engagement_contexts"\)[\s\S]*?\.eq\("profile_id", profileId\)/);
+    expect(visible).toContain(".limit(READ_LIMIT + 1)");
+    expect(visible).toContain("if ((contexts.data?.length ?? 0) > READ_LIMIT) return null");
+    expect(visible).not.toMatch(/readMyLedOrganizations|organization_people|readWorkedOrganizationPeriods|service_role|createAdminClient/);
+  });
+  it("the company-side person card never adds a period total into its headline hours (CV-4)", () => {
+    const summary = code("lib/organization-evidence/person-history-summary.ts");
+    const card = code("components/app/organization/person-history-summary.tsx");
+    expect(summary).toMatch(/const hours = personHoursOf\(live\);/);
+    expect(summary).not.toMatch(/statedHours|reduce\(\(s, r\) => s \+ \(r\.hours \?\? 0\), 0\)/);
+    expect(card).toMatch(/value=\{`\$\{nf\(summary\.dayHours\)\} h`\}/);
+    expect(card).not.toMatch(/summary\.statedHours/);
   });
 });
 
@@ -126,12 +167,18 @@ describe("2 · the reading is pure, finance-free and person-scoped", () => {
     expect(reading).toContain('notCountedReason: counted ? null : "journal_within_organization_period"');
   });
   it("the model's all-time journal lines are NOT focus-scoped and are keyed on the model's own entries", () => {
-    const at = model.indexOf("const allTimeAcc = new Map<");
+    const source = code("lib/journal/work-intelligence.ts");
+    const at = source.indexOf("const allTimeAcc = new Map<");
+    const end = source.indexOf("const entryIds =", at);
     expect(at).toBeGreaterThan(0);
-    const block = model.slice(at, model.indexOf("const entryIds ="));
-    expect(block).toMatch(/for \(const d of derived\)/);
-    expect(block).not.toMatch(/scoped/);
-    expect(model).toContain("const entryIds = derived.map((d) => d.entry.entryId).sort();");
+    expect(end).toBeGreaterThan(at);
+    const block = source.slice(at, end);
+    expect(block).toContain('const historyEnd = workPeriodBounds("all", input.todayIso, null, input.horizonIso).endIso;');
+    expect(block).toContain("const history = derived.filter((d) => !isValidIsoDate(d.time.day) || d.time.day <= historyEnd);");
+    expect(block).toMatch(/for \(const d of history\)/);
+    expect(block).not.toMatch(/scoped|focus/i);
+    expect(source.slice(end)).toMatch(/^const entryIds = history\.map\(\(d\) => d\.entry\.entryId\)\.sort\(\);/);
+    expect(source).toContain("derived.filter((d) => !isValidIsoDate(d.time.day) || d.time.day <= bounds.endIso)");
   });
 });
 

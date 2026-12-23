@@ -67,7 +67,8 @@ describe("staffing-agency mode is a typed view on the company room", () => {
     // detour is unnecessary here.
     // The three actions are the organization's doors (IA 2026-09-16).
     expect(companyPage).toMatch(/\/dashboard\/company\/people#company-team/);
-    expect(companyPage).toMatch(/\/dashboard\/company\/needs#demand-intake/);
+    // "Offer workers" opens the needs page in OFFER mode (button = action).
+    expect(companyPage).toMatch(/\/dashboard\/company\/needs\?audience=offer#demand-intake/);
     expect(companyPage).toMatch(/\/dashboard\/company\/scouting/);
   });
 
@@ -81,6 +82,12 @@ describe("staffing-agency mode is a typed view on the company room", () => {
     );
     const agencyImports =
       companyPage.match(/@\/lib\/agency\/[a-z-]+/g) ?? [];
+    // This is the canonical bridge's placement-aware predicate, shared with
+    // the attention count. Only its named pure import serves this pane.
+    const bridgeModel = companyPage.match(/import\s+([^;]+?)\s+from "@\/lib\/agency\/bridge-model"/g);
+    expect(bridgeModel).toEqual(['import { sharedNeedsAwaitingWorker } from "@/lib/agency/bridge-model"']);
+    expect(companyPage).toMatch(/const awaitingOfferIds = awaitingOfferOnly\s*\? new Set\(sharedNeedsAwaitingWorker\(bridgeShared, bridgeProgress, delegatedPlacements\)/);
+    expect(companyPage).toMatch(/visibleShared[\s\S]*?row\.status !== "closed" && row\.status !== "draft" && awaitingOfferIds\.delete\(row\.requestId\)/);
     for (const imp of agencyImports) {
       expect([
         "@/lib/agency/clients",
@@ -88,6 +95,7 @@ describe("staffing-agency mode is a typed view on the company room", () => {
         "@/lib/agency/clients-actions",
         // real two-subject bridge (issue #859) — read service imported by the page
         "@/lib/agency/bridge-read",
+        "@/lib/agency/bridge-model",
         // the agency's delegated demand + placement lifecycle (owner 2026-09-28)
         "@/lib/agency/delegation-read",
       ]).toContain(imp);
@@ -153,11 +161,12 @@ describe("agency-mode copy: present (en/lt/ru), honest, no old terminology", () 
         actions?: Record<string, { label?: string; note?: string }>;
       };
       expect(m.title).toBeTruthy();
-      expect(m.intro).toBeTruthy();
-      expect(m.legacyNote).toBeTruthy();
+      // Owner 2026-12-20: the action names are enough — no intro, legacy note or per-action notes.
+      expect(m.intro).toBeUndefined();
+      expect(m.legacyNote).toBeUndefined();
       for (const k of ["roster", "offer", "scouting"] as const) {
         expect(m.actions?.[k]?.label, `${locale} actions.${k}.label`).toBeTruthy();
-        expect(m.actions?.[k]?.note, `${locale} actions.${k}.note`).toBeTruthy();
+        expect(m.actions?.[k]?.note, `${locale} actions.${k}.note`).toBeUndefined();
       }
     });
 

@@ -7,10 +7,12 @@ import { createClient } from "@/lib/supabase/server";
 import { markConversationNotificationsRead } from "@/lib/notifications/events";
 import {
   createConversationCore,
+  removeConversationParticipantCore,
   sendMessageCore,
   type CommunicationErrorCode,
   type CommunicationResult,
 } from "@/lib/communication/communication-core";
+import { addConversationParticipantsWithContactGate } from "@/lib/communication/direct-conversation-core";
 import type { ConversationSourceHint } from "@/lib/communication/conversation-source-model";
 import type { ConversationAttachmentInput } from "@/lib/communication/attachment-model";
 
@@ -169,6 +171,56 @@ export async function joinConversationAsAdmin(input: {
   revalidatePath(`/${input.locale}/dashboard/admin/support`);
   revalidatePath(`/${input.locale}/dashboard/communication/${input.conversationId}`);
   return { ok: true };
+}
+
+/**
+ * Web door: add people to an existing thread. Browser-callable with any ids,
+ * so it decides nothing itself: the §8.1 contact gate runs server-side for
+ * each person, and the creator-or-admin rule and the cap are checked again in
+ * SQL (see addConversationParticipantsCore).
+ */
+export async function addConversationParticipants(input: {
+  conversationId: string;
+  participantProfileIds: string[];
+  locale: string;
+}): Promise<CommunicationResult<{ added: string[]; readded: string[]; already: string[] }>> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { ok: false, code: "not_authenticated", message: "Sesija nutrūko. Prisijunkite iš naujo." };
+  }
+  const result = await addConversationParticipantsWithContactGate(
+    { supabase, userId: user.id },
+    { conversationId: input.conversationId, participantProfileIds: input.participantProfileIds ?? [] },
+  );
+  if (result.ok) revalidatePath(`/${input.locale}/dashboard/communication/${input.conversationId}`);
+  return result;
+}
+
+/** Web door: remove a person from a thread (the existing revoke RPC, the caller's session). */
+export async function removeConversationParticipant(input: {
+  conversationId: string;
+  profileId: string;
+  locale: string;
+}): Promise<CommunicationResult<{ status: "ok" | "already_revoked" }>> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { ok: false, code: "not_authenticated", message: "Sesija nutrūko. Prisijunkite iš naujo." };
+  }
+  const result = await removeConversationParticipantCore(
+    { supabase, userId: user.id },
+    { conversationId: input.conversationId, profileId: input.profileId },
+  );
+  if (result.ok) {
+    revalidatePath(`/${input.locale}/dashboard/communication/${input.conversationId}`);
+    revalidatePath(`/${input.locale}/dashboard/communication`);
+  }
+  return result;
 }
 
 export async function markConversationRead(input: {

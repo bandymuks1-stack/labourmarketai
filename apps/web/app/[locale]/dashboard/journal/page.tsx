@@ -1,9 +1,14 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { CalendarDays, Images, NotebookPen } from "lucide-react";
 import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
+import { WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
 import { orgDisplayName } from "@/lib/company/org-display";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
+import { JOURNAL_REVIEW_DECISIONS } from "@/lib/notifications/events";
+import { findHistoricalJournalReviewEntry } from "@/lib/notifications/message-coalescing";
 import {
   JournalEntryComposer,
   type JournalEngagement,
@@ -54,6 +59,7 @@ import {
 } from "@/lib/journal/work-verification-state";
 import {
   listJournalEntries,
+  listOwnJournalEntriesByIds,
   type JournalEntryListRow,
 } from "@/lib/journal/journal-list-core";
 import { buildEntryDetectedSignals } from "@/lib/journal/entry-detected-signals";
@@ -76,15 +82,19 @@ import {
 } from "@/components/app/evidence-decision-timeline";
 import { EntryReviewPanel } from "@/components/app/entry-review-panel";
 import { readEntryReviewStates } from "@/lib/journal/counterparty-review";
+import { readOwnUnconfirmedEntryIds } from "@/lib/journal/organization-approvals";
+import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import {
   entryReviewPhase,
   isResubmission,
+  isUuid,
 } from "@/lib/journal/counterparty-review-model";
 import { EmptyState } from "@/components/app/empty-state";
+import { Notice } from "@/components/ui/Notice";
 import { JournalJobContext } from "@/components/app/journal-job-context";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth/session-profile";
-import { getWorkerCoreRow } from "@/lib/data/worker-core";
+import { getWorkerCoreRow, readWorkerCoreRow } from "@/lib/data/worker-core";
 import { processJournalEntrySkills } from "@/lib/journal/skill-pipeline";
 import { JOURNAL_PIPELINE_VERSION } from "@/lib/journal/journal-recognition";
 import { listMyPendingWorkerInvitations } from "@/lib/worker/invitations";
@@ -97,6 +107,8 @@ import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { WorkerPlayerCard } from "@/components/app/worker-player-card";
 import { isPlayerCardMode } from "@/lib/player-card/card-modes";
 import { WorkerReadinessPanel } from "@/components/app/worker-readiness-panel";
+import { CardDivisions } from "@/components/app/leagues/card-divisions";
+import { derivePersonDivisions } from "@/lib/leagues/divisions";
 import { getWorkerPlayerCard } from "@/lib/player-card/player-card";
 import { buildPlayerCardLabels } from "@/lib/player-card/labels";
 import {
@@ -110,9 +122,10 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 // rule's own (`resolveWorkDayDetail`), the same one the work-in-numbers
 // model groups by, so a record cannot sit on one day in the diary and
 // another day in the period tile above it.
-import { deriveEntryWorkTime, resolveWorkDayDetail } from "@/lib/journal/work-time";
+import { deriveEntryWorkTime, resolveWorkDayDetail, statesDuration } from "@/lib/journal/work-time";
 import {
   WORK_PERIOD_KEYS,
+  hasUnlabelledWorkHours,
   workPeriodBounds,
   type WorkPeriodKey,
 } from "@/lib/journal/work-intelligence";
@@ -130,6 +143,7 @@ import {
 import { Card } from "@/components/ui/Card";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import { chipLinkClassName } from "@/components/ui/Chip";
+import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { DominantLead } from "@/components/app/work-in-numbers/dominant-lead";
 import { scopeText } from "@/components/app/work-in-numbers/period-nav";
 import {
@@ -141,9 +155,24 @@ import {
 } from "@/lib/journal/work-in-numbers-view";
 import { resolveWorkLogLabels } from "@/components/app/conversation/chat/labels";
 import { JournalQuickRecord } from "./quick-record";
+import { JournalDayChoice } from "./day-choice";
+import { quickRecordDraftOwner } from "@/lib/journal/quick-record-draft";
 import { JournalCalendar } from "@/components/app/journal/journal-calendar";
 import { JournalDayObject } from "@/components/app/journal/journal-day-object";
 import { buildDayObject } from "@/lib/journal/day-object";
+import {
+  JOURNAL_FOCUSED_RECORDS_ID,
+  historicalJournalReviewHref,
+  isAwaitingEvidenceReview,
+  journalAwaitingRecordsHref,
+  isReviewedRecord,
+  isJournalPeriodReview,
+  JOURNAL_PERIOD_DAY_LIMIT,
+  journalRecordReviewHref,
+  requestedJournalRecordIds,
+  requestedJournalRecordReview,
+  selectJournalRecordGroup,
+} from "@/lib/journal/journal-record-selection";
 import {
   readDayPhotoPreviews,
   type DayPhotoPreviews,
@@ -154,12 +183,15 @@ import {
   resolveAnchor,
   resolveScale,
 } from "@/lib/journal/journal-calendar";
+import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { experienceFiguresOf } from "@/lib/journal/experience-figures";
 import { readOwnExperienceRelationships } from "@/lib/journal/professional-experience-read";
 import { anyRecordedConfirmation, withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
 import { readOwnStandingConfirmedSkillIds } from "@/lib/evidence/skill-confirmation-standing-read";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { VoiceDoor } from "@/components/app/voice/voice-door";
+import { isVoiceTranscriptionConfigured } from "@/lib/voice/transcribe-action";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/journal", "journal.navTitle");
@@ -214,7 +246,17 @@ export default async function JournalPage({
   searchParams?: Promise<{
     editing?: string | string[];
     date?: string | string[];
+    entry?: string | string[];
+    evidence?: string | string[];
+    ownUnconfirmed?: string | string[];
+    reviewNotice?: string | string[];
+    decision?: string | string[];
+    review?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
     skill?: string | string[];
+    job?: string | string[];
+    project?: string | string[];
     period?: string | string[];
     compose?: string | string[];
     card?: string | string[];
@@ -239,6 +281,19 @@ export default async function JournalPage({
   // narrows the records to ONE day — the day the person tapped on the
   // calendar. Anything that is not a real ISO day is ignored.
   const selectedDate = isIsoDay(sp.date) ? sp.date : null;
+  const explicitRecordIds = requestedJournalRecordIds(sp.entry);
+  const recordReview = requestedJournalRecordReview(sp.review, sp.from, sp.to, sp.job, sp.project);
+  const wantsOwnUnconfirmed = sp.ownUnconfirmed !== undefined;
+  const wantsHistoricalReview = sp.reviewNotice !== undefined;
+  const historicalReviewId = isUuid(sp.reviewNotice) ? sp.reviewNotice.toLowerCase() : null;
+  const historicalDecision = JOURNAL_REVIEW_DECISIONS.find((decision) => decision === sp.decision);
+  const hasBaseRecordFocus = explicitRecordIds !== null || sp.review !== undefined || wantsOwnUnconfirmed || wantsHistoricalReview;
+  const awaitingEvidence = sp.evidence === "awaiting";
+  const hasRecordFocus = hasBaseRecordFocus || awaitingEvidence;
+  const selectedDateLabel = selectedDate ? formatUtcDate(selectedDate, locale) ?? selectedDate : "";
+  const selectedDayGalleryHref = selectedDate
+    ? `/dashboard/gallery?fromJournalDay=${selectedDate}`
+    : "/dashboard/gallery";
   // The calendar's own two params: the scale (`month` default, `week`) and
   // the anchored period. Both are URL state — no client store, no second
   // source of "which day am I looking at".
@@ -253,6 +308,19 @@ export default async function JournalPage({
     typeof sp.skill === "string" && /^[a-z0-9_-]{1,80}$/.test(sp.skill)
       ? sp.skill
       : null;
+  const evidenceScope = new URLSearchParams();
+  if (selectedDate) evidenceScope.set("date", selectedDate);
+  if (isIsoDay(sp.month)) evidenceScope.set("month", sp.month);
+  if (calendarScale === "week") evidenceScope.set("cal", "week");
+  if (skillFilterSlug) evidenceScope.set("skill", skillFilterSlug);
+  for (const id of explicitRecordIds ?? []) evidenceScope.append("entry", id);
+  if (isUuid(sp.ownUnconfirmed)) evidenceScope.set("ownUnconfirmed", sp.ownUnconfirmed);
+  if (historicalReviewId) evidenceScope.set("reviewNotice", historicalReviewId);
+  if (historicalDecision) evidenceScope.set("decision", historicalDecision);
+  if (recordReview) {
+    const reviewHref = journalRecordReviewHref(recordReview.review, recordReview);
+    for (const [key, value] of new URL(reviewHref, "https://journal.invalid").searchParams) evidenceScope.set(key, value);
+  }
   // "Work in numbers" period (issue #1689): ?period=week|month|all scopes the
   // intelligence section. Anything else → all time. Same shape as ?date=.
   const periodKey: WorkPeriodKey =
@@ -261,12 +329,17 @@ export default async function JournalPage({
       ? (sp.period as WorkPeriodKey)
       : "all";
   setRequestLocale(locale);
-  const t = await getTranslations("journal");
+  const [t, tGallery] = await Promise.all([
+    getTranslations("journal"),
+    getTranslations("personalGallery"),
+  ]);
   const tSpaces = await getTranslations("spaces");
   const tRel = await getTranslations("relationshipTypes");
   const tUnit = await getTranslations("productivityUnits");
   const tProf = await getTranslations("professions");
+  const tDivisions = await getTranslations("leagues.person");
   const tIntel = await getTranslations("journal.intelligence");
+  const tOpen = await getTranslations("todayScreen.home.open");
   // The compact recorder rides the conversation's own readback + confirm
   // surface, so it speaks that surface's vocabulary — resolved here, on the
   // server, exactly as the dashboard resolves it for the chat.
@@ -288,7 +361,45 @@ export default async function JournalPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/auth/login`);
+  if (!user) {
+    const query = new URLSearchParams();
+    if (selectedDate && explicitRecordIds?.size) query.set("date", selectedDate);
+    for (const id of explicitRecordIds ?? []) query.append("entry", id);
+    if (isUuid(sp.ownUnconfirmed)) query.set("ownUnconfirmed", sp.ownUnconfirmed);
+    const href = awaitingEvidence
+      ? journalAwaitingRecordsHref(evidenceScope)
+      : wantsHistoricalReview
+      ? historicalJournalReviewHref(historicalReviewId ?? undefined, historicalDecision)
+      : query.size > 0
+        ? `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`
+        : recordReview ? journalRecordReviewHref(recordReview.review, recordReview, skillFilterSlug) : null;
+    redirect(href
+      ? `/${locale}/auth/login?next=${encodeURIComponent(`/${locale}${href}`)}`
+      : `/${locale}/auth/login`);
+  }
+
+  // ENDED relationships (named further down) depend only on the user, so
+  // their two reads travel beside the first batch instead of after it
+  // (phone LCP 2026-12-02: they were two sequential waves of their own).
+  // Same reads, same rows; a failure still surfaces where it is awaited.
+  const endedEngagementsRead = (async () => {
+    const { data: endedRows } = await supabase
+      .from("engagement_contexts")
+      .select("id, relationship_slug, organization_id, organizations(display_name, legal_name)")
+      .eq("profile_id", user.id)
+      .eq("status", "ended")
+      .in("relationship_slug", HISTORY_RELATIONSHIPS);
+    return withHistoricalOrgNames(
+      supabase,
+      (endedRows ?? []) as {
+        id: string;
+        relationship_slug: string;
+        organization_id: string | null;
+        organizations: { display_name: string | null; legal_name: string | null } | null;
+      }[],
+    );
+  })();
+  endedEngagementsRead.catch(() => {}); // awaited (and so thrown) below
 
   // Worker row, the submitter's own display name (owner UX recovery v1: every
   // journal entry names who submitted it), the active worker-side engagements
@@ -324,6 +435,11 @@ export default async function JournalPage({
     getWorkspaceContext(),
   ]);
   const worker = workerRow ? { id: workerRow.id } : null;
+  // The voice door opens only onto a recorder that works (design audit
+  // 2026-12-21): the speech server, or the browser's own dictation while no
+  // server is configured. A direct link still answers with the page's own
+  // message.
+  const voiceServiceConfigured = await isVoiceTranscriptionConfigured();
   const submitterName =
     ownProfile?.full_name ??
     (ownProfile?.email ? ownProfile.email.split("@")[0] : null);
@@ -334,6 +450,13 @@ export default async function JournalPage({
     (r) =>
       (r as { journal_review_enabled?: boolean }).journal_review_enabled ===
       true,
+  );
+  // The "review is not switched on yet, the organization's owner switches it
+  // on" note only means something to a worker who HAS an organization context.
+  // A worker with only their own personal space has no owner to ask; showing
+  // it to them was noise (worker path walk 2026-11-24, decision 0032).
+  const anyOrganizationContext = (ecRows ?? []).some(
+    (r) => ((r as { organization_id?: string | null }).organization_id ?? null) !== null,
   );
 
   // WHICH CONTEXT DOES THIS WORK BELONG TO? (audit v1 FIRST_BROKEN_LINK)
@@ -356,6 +479,10 @@ export default async function JournalPage({
   // context at the organization the person acts for is preselected.
   const activeWorkspaceOrgId = workspaceForDefault.activeWorkspaceId;
   const activeOrganizationId = activeOrganizationOf(workspaceForDefault);
+  const ownUnconfirmedOrganizationId =
+    isUuid(sp.ownUnconfirmed) && sp.ownUnconfirmed === activeOrganizationId
+      ? sp.ownUnconfirmed
+      : null;
   const actingWorkspace =
     workspaceForDefault.workspaces.find(
       (w) => w.id === activeWorkspaceOrgId && w.kind === "organization",
@@ -521,31 +648,25 @@ export default async function JournalPage({
       ];
     }),
   );
+  // A record of an ended relationship is corrected in its own context, and
+  // only there (the server holds the same rule), so that is what the editor
+  // offers; a new entry is never offered one.
+  const correctionEngagements = new Map<string, JournalEngagement[]>();
+  const engagementsForEdit = (contextId: string | null | undefined) =>
+    (contextId ? correctionEngagements.get(contextId) : undefined) ?? engagements;
   // ENDED relationships still name their entries (owner 2026-09-29): an entry
   // recorded for an organization the person no longer works with keeps
   // "Org · Relationship", marked as ended — never presented as current, never
   // anonymized. The org name comes through the historical read (names only).
   {
-    const { data: endedRows } = await supabase
-      .from("engagement_contexts")
-      .select("id, relationship_slug, organization_id, organizations(display_name, legal_name)")
-      .eq("profile_id", user.id)
-      .eq("status", "ended")
-      .in("relationship_slug", HISTORY_RELATIONSHIPS);
-    const named = await withHistoricalOrgNames(
-      supabase,
-      (endedRows ?? []) as {
-        id: string;
-        relationship_slug: string;
-        organization_id: string | null;
-        organizations: { display_name: string | null; legal_name: string | null } | null;
-      }[],
-    );
+    const named = await endedEngagementsRead;
     for (const r of named) {
       if (engagementChips.has(r.id)) continue;
       const org = r.organizations?.display_name ?? r.organizations?.legal_name ?? null;
+      const label = [org ?? t("personalEntry"), tRel(r.relationship_slug), t("contextEnded")].join(" · ");
+      correctionEngagements.set(r.id, [{ id: r.id, label, isPrimary: false, relationshipSlug: r.relationship_slug }]);
       engagementChips.set(r.id, {
-        label: [org ?? t("personalEntry"), tRel(r.relationship_slug), t("contextEnded")].join(" · "),
+        label,
         dot: r.organization_id
           ? WORKSPACE_ACCENT_DOT[workspaceAccentIndex(r.organization_id) % WORKSPACE_ACCENT_DOT.length]
           : WORKSPACE_PERSONAL_DOT,
@@ -553,7 +674,9 @@ export default async function JournalPage({
     }
   }
 
-  if (!worker || engagements.length === 0) {
+  // Nothing can be RECORDED without an active context; what is already
+  // recorded stays open (decision 0025: ended work is still this person's).
+  const noContextCard = async (hasHistory: boolean) => {
     // Fix C — distinguish the REAL reason there is no writable context, so
     // the worker knows the exact next step instead of a flat "no context".
     const pending = await listMyPendingWorkerInvitations();
@@ -592,45 +715,74 @@ export default async function JournalPage({
           ? rosterOrgName
           : null;
     return (
-      <div className="flex flex-col gap-6">
-        <TelemetryView
-          event={FUNNEL_EVENTS.journalViewed}
-          metadata={{ surface: "journal", step: "no_context" }}
-        />
-        <header className="flex flex-col gap-1">
-          <PageTitle>{t("navTitle")}</PageTitle>
-          <p className="text-sm leading-relaxed text-text-secondary">
-            {t("navSubtitle")}
-          </p>
-        </header>
-        <Card className="max-w-2xl">
-          <p className="text-sm leading-relaxed text-text-secondary">
-            {noContextOrg
+      <Card className="max-w-2xl" data-testid="journal-no-context">
+        <p className="text-sm leading-relaxed text-text-secondary">
+          {hasHistory && contextState === "none"
+            ? workLogLabels.noContext
+            : noContextOrg
               ? t(`noContext.${contextState}Named`, { org: noContextOrg })
               : t(`noContext.${contextState}`)}
-          </p>
-          {/* Every no-context state gets a real next step — a primary-tab
-              page must never dead-end (audit finding F-W2). */}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {contextState === "none" && (
-              <Link
-                href="/dashboard/profile"
-                className={buttonLinkClassName("primary", "sm")}
-              >
-                {t("noContextProfileCta")}
-              </Link>
-            )}
+        </p>
+        {/* Every no-context state gets a real next step — a primary-tab
+            page must never dead-end (audit finding F-W2). */}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {contextState === "none" && (hasHistory ? (
+            // With recorded work the door is the one that gives the person a
+            // context of their own: a current job in their work history.
             <Link
-              href="/dashboard"
-              className={buttonLinkClassName(contextState === "none" ? "secondary" : "primary", "sm")}
+              href={WORK_EXPERIENCE_HREF as "/dashboard/profile"}
+              className={buttonLinkClassName("primary", "sm")}
+              data-testid="journal-no-context-set-up"
             >
-              {t("noContextCta")}
+              {workLogLabels.noContextCta}
             </Link>
-          </div>
-        </Card>
+          ) : (
+            <Link
+              href="/dashboard/profile"
+              className={buttonLinkClassName("primary", "sm")}
+            >
+              {t("noContextProfileCta")}
+            </Link>
+          ))}
+          <Link
+            href="/dashboard"
+            className={buttonLinkClassName(contextState === "none" ? "secondary" : "primary", "sm")}
+          >
+            {t("noContextCta")}
+          </Link>
+        </div>
+      </Card>
+    );
+  };
+  const firstScreen = async () => (
+    <div className="flex flex-col gap-6">
+      <TelemetryView
+        event={FUNNEL_EVENTS.journalViewed}
+        metadata={{ surface: "journal", step: "no_context" }}
+      />
+      <header className="flex flex-col gap-1">
+        <PageTitle>{t("navTitle")}</PageTitle>
+        <p className="text-sm leading-relaxed text-text-secondary">
+          {t("navSubtitle")}
+        </p>
+      </header>
+      {await noContextCard(false)}
+    </div>
+  );
+  if (!worker) {
+    // The same request-cached read: a failed one is not "no context yet".
+    if ((await readWorkerCoreRow({ supabase, userId: user.id })).ok) return firstScreen();
+    return (
+      <div className="flex flex-col gap-6">
+        <PageTitle>{t("navTitle")}</PageTitle>
+        <Notice tone="warning" title={t("listUnavailableTitle")} testId="journal-unavailable">
+          {t("listUnavailable")}
+        </Notice>
       </div>
     );
   }
+  // A failed read is no answer: the recorder then says so itself.
+  const noWritableContext = ecRows !== null && engagements.length === 0;
 
   // The worker's work directions (primary + additional) for the entry form —
   // so the journal is no longer locked to one tiler template — and the
@@ -656,6 +808,56 @@ export default async function JournalPage({
   // `esco_occupations.isco_group`), so the editors compose exactly the module
   // fields that family logs. Two bounded reads inside one batch slot; an
   // unmapped profession carries null and composes nothing.
+  //
+  // THE FOLLOW-UP READS CHAIN ON THEIR OWN INPUT (phone LCP 2026-12-02).
+  // Three reads that need one result of this batch used to wait for the
+  // WHOLE batch and then for each other — four more sequential waves before
+  // the page could render: the templates need only the directions, the
+  // standing confirmations only the skill rows, the photo counts only the
+  // entries. Each now starts the moment its own input lands, inside the
+  // batch's window. Same reads, same inputs, same results; each is awaited
+  // (and a failure thrown) exactly where it was awaited before.
+  const ownPathRead = readOwnOccupationPath(supabase, worker.id);
+  const journalTemplatesRead = ownPathRead.then((path) =>
+    listActiveJournalTemplates(
+      path.directions.map((d) => d.slug),
+      locale,
+    ),
+  );
+  journalTemplatesRead.catch(() => {}); // awaited (and so thrown) below
+  // `Promise.resolve` runs the query builder ONCE; both consumers share it.
+  const workerSkillsRead = Promise.resolve(
+    supabase
+      .from("worker_skills")
+      .select("skill_id, verified, verified_by, verified_at, source, skills(slug)")
+      .eq("worker_id", worker.id),
+  );
+  const standingConfirmedRead = workerSkillsRead.then(({ data }) =>
+    anyRecordedConfirmation(data ?? []) ? readOwnStandingConfirmedSkillIds(worker.id) : null,
+  );
+  standingConfirmedRead.catch(() => {}); // awaited (and so thrown) below
+  // G4 bridge: THE canonical journal-list core (v3 select + legacy fallback
+  // + live filter) — the same read the `journal.list` capability serves
+  // external clients.
+  const entriesListRead = listJournalEntries(
+    { supabase, userId: user.id },
+    { workerId: worker.id },
+  );
+  // ONE bounded photo-count read over the live entries (used further down).
+  // Only on the screens that reach it: the focused recorder and the
+  // historical-review notice return before it and never read it.
+  const entryPhotoCountsRead =
+    !composeFull && !editingId && !wantsHistoricalReview
+      ? entriesListRead.then((read) =>
+          read.ok
+            ? readPhotoCountsByEntry(
+                supabase,
+                read.entries.map((e) => e.id),
+              )
+            : null,
+        )
+      : null;
+  entryPhotoCountsRead?.catch(() => {}); // awaited (and so thrown) below
   const [
     ownPath,
     { data: skillIdRows },
@@ -664,19 +866,10 @@ export default async function JournalPage({
     organizationLedger,
     projectsByOrg,
   ] = await Promise.all([
-      readOwnOccupationPath(supabase, worker.id),
-      supabase
-        .from("worker_skills")
-        .select("skill_id, verified, verified_by, verified_at, source, skills(slug)")
-        .eq("worker_id", worker.id),
+      ownPathRead,
+      workerSkillsRead,
       readWorkerEntrySkillLinks(supabase, worker.id),
-      // G4 bridge: THE canonical journal-list core (v3 select + legacy
-      // fallback + live filter) — the same read the `journal.list`
-      // capability serves external clients.
-      listJournalEntries(
-        { supabase, userId: user.id },
-        { workerId: worker.id },
-      ),
+      entriesListRead,
       // The organization's own hour records about this person (owner §19:
       // timesheet lines, imported documents) — read beside the diary so
       // "work in numbers" can name the second ledger instead of hiding it.
@@ -687,9 +880,20 @@ export default async function JournalPage({
       // are two or more — the DB never guesses between them.
       readActiveProjectsByOrg(supabase, worker.id),
     ]);
+  // No context and nothing recorded, by the person or about them.
+  if (
+    noWritableContext &&
+    entriesRead.ok &&
+    entriesRead.entries.length === 0 &&
+    organizationLedger !== null &&
+    organizationLedger.records.length === 0 &&
+    organizationLedger.periodRecords.length === 0
+  ) {
+    return firstScreen();
+  }
   const composerEngagements: JournalEngagement[] = engagements.map((e, i) => {
     const orgId = ecOrdered[i]?.organization_id ?? null;
-    return { ...e, projects: projectsForContext(projectsByOrg, orgId) };
+    return { ...e, projects: projectsByOrg === null ? [] : projectsForContext(projectsByOrg, orgId) };
   });
   // The DAY records (what the calendar places and the day checks add) and
   // the PERIOD records (beside, never on a day) — one reading, split here.
@@ -706,10 +910,7 @@ export default async function JournalPage({
   // journal_profession_templates registry (owner-gated draft migration
   // 20260714180000). Registry missing / no active rows → [] and the composer
   // shows no picker (honest absence).
-  const journalTemplates = await listActiveJournalTemplates(
-    directions.map((d) => d.slug),
-    locale,
-  );
+  const journalTemplates = await journalTemplatesRead;
 
   // Worker's saved skills — used by the composer to surface
   // "this entry could strengthen X" suggestions for the rule-based parser.
@@ -761,7 +962,7 @@ export default async function JournalPage({
   // (lib/evidence/skill-confirmation-standing.ts).
   const standingSkillRows = withStandingConfirmation(
     skillIdRows ?? [],
-    anyRecordedConfirmation(skillIdRows ?? []) ? await readOwnStandingConfirmedSkillIds(worker.id) : null,
+    await standingConfirmedRead,
   );
   for (const r of standingSkillRows) {
     const slug = (r.skills as { slug: string | null } | null)?.slug ?? null;
@@ -793,6 +994,90 @@ export default async function JournalPage({
   const entries: JournalEntryRow[] | null = entriesRead.ok
     ? entriesRead.entries
     : null;
+  const historicalRecordId = historicalReviewId && entries
+    ? findHistoricalJournalReviewEntry(
+        historicalReviewId,
+        entries,
+        historicalDecision ? [historicalDecision] : JOURNAL_REVIEW_DECISIONS,
+      )
+    : null;
+  if (wantsHistoricalReview && !historicalRecordId) {
+    const [tNotice, tReview] = await Promise.all([
+      getTranslations("auth.notifications.types"),
+      getTranslations("companyModel.today"),
+    ]);
+    return (
+      <section id={JOURNAL_FOCUSED_RECORDS_ID} className="flex scroll-mt-20 flex-col gap-2" data-testid="journal-historical-review">
+        <PageTitle>{tNotice("event_journal_review_decided")}</PageTitle>
+        <p role="status" className="text-sm text-text-secondary">
+          {entries === null || (entriesRead.ok && entriesRead.coverage.truncated)
+            ? t("listUnavailableTitle")
+            : t("errors.entryNotFound")}
+        </p>
+        <Link href={REVIEW_ACCESS_HELP as "/dashboard"} className="inline-flex min-h-11 items-center self-start text-sm text-brand-blue hover:underline" data-testid="journal-historical-review-help">
+          {tReview("reviewHelp")} →
+        </Link>
+      </section>
+    );
+  }
+  // Up to 5 own live entries whose latest `pipeline_version` metric is below
+  // the current pipeline version (or absent) — healed further down.
+  const healStale = (entries ?? [])
+    .filter((e) => {
+      const latest = Math.max(
+        0,
+        ...(e.journal_entry_metrics ?? [])
+          .filter((m) => m.metric_slug === "pipeline_version")
+          .map((m) => m.value_numeric ?? 0),
+      );
+      return latest < JOURNAL_PIPELINE_VERSION;
+    })
+    .slice(0, 5);
+  // THE MANO CV CARD READS START HERE when nothing will be healed (phone LCP
+  // 2026-12-02). They depend on nothing this page computes — only the
+  // session — but sat at the very end of the render: a chain of about six
+  // waves (~0.7 s on production) that began only after the review states,
+  // the heal and the photo counts. When the heal WILL write (it writes
+  // `worker_skills` / `journal_entry_skills`, which the card reads), they
+  // keep their old place after it, so the card never reads a pre-heal state.
+  // The thermometer stays gated on a card exactly as before.
+  const startManoReads = () => {
+    const batch = Promise.all([
+      getWorkerPlayerCard(),
+      getOwnAvatar(),
+      // For the decision-0025 total on the card's fact strip (same rule as the profile).
+      readOwnExperienceRelationships(supabase, user.id).catch(() => null),
+    ]);
+    const thermometer = batch.then(([card]) =>
+      card ? getOwnThermometer().then(toThermometerView) : null,
+    );
+    batch.catch(() => {}); // awaited (and so thrown) below
+    thermometer.catch(() => {}); // awaited (and so thrown) below
+    return { batch, thermometer };
+  };
+  // Not on the focused recorder (`?compose=full`, `?editing=`): that screen
+  // returns before the card and never read it.
+  const earlyManoReads =
+    healStale.length === 0 && !composeFull && !editingId ? startManoReads() : null;
+  const noticeRecordIds = historicalRecordId ? new Set([historicalRecordId]) : explicitRecordIds;
+  const ownUnconfirmedIds = ownUnconfirmedOrganizationId
+    ? await readOwnUnconfirmedEntryIds(ownUnconfirmedOrganizationId)
+    : [];
+  const requestedRecords = wantsOwnUnconfirmed
+    ? new Set((ownUnconfirmedIds ?? []).filter((id) => !noticeRecordIds || noticeRecordIds.has(id)))
+    : noticeRecordIds;
+  const displayedRecords = requestedRecords && entries
+    ? entries.filter((row) => requestedRecords.has(row.id))
+    : entries;
+  // Supplement just the selected cards when their entries predate the bounded diary.
+  const fallbackEntries = await (async () => {
+    if (!requestedRecords || !entriesRead.ok || !entriesRead.coverage.truncated) return [];
+    const inDiary = new Set((displayedRecords ?? []).map((row) => row.id));
+    const missing = [...requestedRecords].filter((id) => !inDiary.has(id));
+    return listOwnJournalEntriesByIds({ supabase, userId: user.id }, worker.id, missing);
+  })();
+  const selectedRecordsUnavailable = ownUnconfirmedIds === null || fallbackEntries === null;
+  const recordEntries = displayedRecords && [...displayedRecords, ...(fallbackEntries ?? [])];
   // What each listed correction ANSWERED (walk work-verification 2026-10-25):
   // the decided original is not a card (counted once), so its decision and
   // note reach the worker only through its correction's card. Provenance
@@ -809,13 +1094,13 @@ export default async function JournalPage({
   // read (null) shows no review panel - unknown is never rendered as "none".
   const reviewStateIds = [
     ...new Set(
-      (entries ?? []).flatMap((e) =>
+      (recordEntries ?? []).flatMap((e) =>
         e.correction_of ? [e.id, e.correction_of] : [e.id],
       ),
     ),
   ];
   const reviewStates =
-    entries && entries.length > 0
+    recordEntries && recordEntries.length > 0
       ? await readEntryReviewStates(supabase, reviewStateIds)
       : null;
   // Originals that already have a live correction among the read entries:
@@ -831,17 +1116,7 @@ export default async function JournalPage({
   // This heals ALL live historical entries progressively with zero admin
   // machinery. Counts-only logging happens inside the pipeline itself.
   {
-    const stale = (entries ?? [])
-      .filter((e) => {
-        const latest = Math.max(
-          0,
-          ...(e.journal_entry_metrics ?? [])
-            .filter((m) => m.metric_slug === "pipeline_version")
-            .map((m) => m.value_numeric ?? 0),
-        );
-        return latest < JOURNAL_PIPELINE_VERSION;
-      })
-      .slice(0, 5);
+    const stale = healStale;
     // In PARALLEL, not one after another (2026-10-18 perf: a person with five
     // unhealable entries paid five sequential pipeline runs on every visit).
     // Entries are independent and the pipeline is idempotent per entry.
@@ -869,7 +1144,7 @@ export default async function JournalPage({
     if (r.skill_id && slug) skillIdToSlug.set(r.skill_id as string, slug);
   }
   const editingRow = editingId
-    ? ((entries ?? []).find(
+    ? ((recordEntries ?? []).find(
         (e) =>
           e.id === editingId &&
           (e.journal_entry_confirmations ?? []).length === 0,
@@ -888,6 +1163,165 @@ export default async function JournalPage({
       })
     : null;
 
+
+  const focusedRecorder = (composeFull && !noWritableContext) || Boolean(editingEntry);
+  const journalView = (
+    <TelemetryView
+      event={FUNNEL_EVENTS.journalViewed}
+      metadata={{ surface: "journal" }}
+    />
+  );
+  const privacyNotice = (
+    <p className="order-6 text-meta leading-relaxed text-text-muted">
+      {t("pilotBackboneNote")}
+    </p>
+  );
+  const reviewNotice = anyOrganizationContext && !anyReviewEnabled && (
+    <p className="order-5 text-meta leading-relaxed text-text-muted" data-testid="journal-review-not-enabled-note">
+      {t("reviewNotEnabledNote")}
+    </p>
+  );
+  const organizationNotice = actingOrgName ? (
+    <p
+      className="mt-1 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2 text-xs leading-relaxed text-text-secondary"
+      data-testid="journal-org-context-notice"
+    >
+      {t("orgContextNotice", { org: actingOrgName })}{" "}
+      <Link href="/dashboard/projects" className="font-medium text-brand-blue underline-offset-2 hover:underline">
+        {t("orgContextCta")}
+      </Link>
+    </p>
+  ) : null;
+  const noContextNotice = noWritableContext && !editingEntry ? await noContextCard(true) : null;
+  const recorder = noContextNotice ? (
+    <div id="journal-composer" className="order-1">
+      {noContextNotice}
+    </div>
+  ) : (
+    <div id="journal-composer" className="order-1">
+      <div className="flex flex-col gap-3">
+      {focusedRecorder && (
+        <header className="flex flex-col items-start gap-2">
+          <Link
+            href={journalComposerHref(selectedDate ?? editingEntry?.workDate ?? null, false) as "/dashboard"}
+            className="inline-flex min-h-11 items-center self-start text-support font-medium text-brand-blue underline-offset-4 hover:underline"
+            data-testid="journal-compose-full-back"
+          >
+            ← {t("record.detailedBack")}
+          </Link>
+          <PageTitle>{t("navTitle")}</PageTitle>
+          {organizationNotice}
+        </header>
+      )}
+      {/* THE WORK DAY FIRST (owner P1 2026-11-21): today, yesterday, a week
+          ago, the calendar, or the earlier entries — the same `?date=` the
+          calendar sets. An edit keeps its own saved date, so no choice. */}
+      {!editingEntry && (
+        <JournalDayChoice
+          today={todayIsoKey}
+          selected={selectedDate}
+          full={composeFull}
+        />
+      )}
+      {editingEntry ? (
+        <div className="flex flex-col gap-2">
+          <JournalEntryComposer
+            // Remount the composer whenever the edit target changes (see
+            // git history: stale create-mode text on client-side ?editing
+            // navigation).
+            key={editingId ?? "new"}
+            engagements={correctionEngagements.get(editingEntry.engagementContextId ?? "") ?? composerEngagements}
+            contextResolution={contextResolution}
+            activeWorkspaceNotice={activeWorkspaceNotice}
+            contextCandidates={contextCandidates}
+            activeOrganizationId={activeOrganizationId}
+            directions={directions}
+            workerSkills={workerSkills}
+            editingEntry={editingEntry}
+            templates={journalTemplates}
+          />
+        </div>
+      ) : composeFull ? (
+        <div className="flex flex-col gap-2" data-testid="journal-compose-full">
+          <JournalEntryComposer
+            key={selectedDate ?? "new"}
+            defaultWorkDate={selectedDate}
+            draftOwner={quickRecordDraftOwner(user.id, activeOrganizationId)}
+            engagements={composerEngagements}
+            contextResolution={contextResolution}
+            activeWorkspaceNotice={activeWorkspaceNotice}
+            contextCandidates={contextCandidates}
+            activeOrganizationId={activeOrganizationId}
+            directions={directions}
+            workerSkills={workerSkills}
+            templates={journalTemplates}
+          />
+        </div>
+      ) : (
+        <JournalQuickRecord
+          key={selectedDate ?? "today"}
+          locale={locale}
+          labels={workLogLabels}
+          selectedDay={selectedDate}
+          draftOwner={quickRecordDraftOwner(user.id, activeOrganizationId)}
+          selectedDayLabel={
+            selectedDate && selectedDate !== todayIsoKey
+              ? formatUtcDate(selectedDate, locale)
+              : null
+          }
+          otherDoors={
+            <p
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-text-muted"
+              data-testid="journal-log-via-chat"
+            >
+              <span>{t("logViaChatBody")}</span>
+              <Link
+                // `?intent=log-work` — the chat opens the work-log flow on
+                // arrival, never the generic greeting.
+                href={"/dashboard?intent=log-work" as "/dashboard"}
+                className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
+                data-testid="journal-log-via-chat-cta"
+              >
+                {t("logViaChatCta")} →
+              </Link>
+              {/* W5 slice 2: the voice surface keeps its door. */}
+              <VoiceDoor serviceConfigured={voiceServiceConfigured}>
+                <Link
+                  href="/dashboard/journal/voice"
+                  className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
+                  data-testid="journal-log-via-voice-cta"
+                >
+                  {t("logViaVoiceCta")} →
+                </Link>
+              </VoiceDoor>
+              <Link
+                href={journalComposerHref(selectedDate, true) as "/dashboard"}
+                className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
+                data-testid="journal-compose-full-link"
+              >
+                {t("record.detailed")} →
+              </Link>
+            </p>
+          }
+        />
+      )}
+      </div>
+    </div>
+  );
+
+  // The existing detailed-entry and edit URLs open the recorder on its own.
+  // Date selection, evidence, disclosure and save rules belong to that form.
+  if (focusedRecorder) {
+    return (
+      <div className="flex flex-col gap-4" data-testid="journal-focused-recorder">
+        {journalView}
+        {recorder}
+        {privacyNotice}
+        {reviewNotice}
+      </div>
+    );
+  }
+
   // Evidence Status Strip (v1) for the list status zone — a compact legend
   // showing which honest states the worker's entries are actually in. Derived
   // purely from the existing review result; "confirmed" lights up ONLY when a
@@ -895,9 +1329,9 @@ export default async function JournalPage({
   // person IS the subject, so their own approval of their own entry never
   // counts here (decision 0028 J-2.2): the strip's "confirmed" chip and the
   // CV bridge's "confirmed" count mean another person confirmed it.
-  const evidenceStatuses = (entries ?? []).map((e) =>
-    deriveIndependentReviewResult(e.journal_entry_confirmations, user.id),
-  );
+  const evidenceResultOf = (e: JournalEntryRow) =>
+    deriveIndependentReviewResult(e.journal_entry_confirmations, user.id);
+  const evidenceStatuses = (entries ?? []).map(evidenceResultOf);
 
   // Diary day-grouping (CV/records feed cleanup): the feed reads as a dated
   // diary — entries collapse under ONE day header instead of repeating the
@@ -907,14 +1341,14 @@ export default async function JournalPage({
   // group header and the agenda on different days for anyone off UTC.
   // Entries arrive created_at-desc, so consecutive same-day rows group in
   // order; no sort, no new data.
-  const entryDayGroups: {
+  type EntryDayGroup = {
     key: string;
     label: string;
     /** ISO day (YYYY-MM-DD) — the ?date= navigation key for this group. */
     isoKey: string;
     totalMinutes: number;
     entries: JournalEntryRow[];
-  }[] = [];
+  };
   /**
    * THE DAY AN ENTRY BELONGS TO — the day WORKED, resolved by THE canonical
    * work-time rule (`resolveWorkDayDetail`, work-time.ts).
@@ -951,48 +1385,41 @@ export default async function JournalPage({
         (linksByEntry.get(e.id) ?? []).includes(skillFilter.id),
       )
     : (entries ?? []);
-  // Entries arrive `created_at`-desc, which is no longer the same order as the
-  // day worked — so they are re-sorted by the resolved day before grouping.
-  // Without this an entry logged today for last week would open its own group
-  // between two of today's rows instead of joining last week's day.
-  const diaryEntriesByDay = [...diaryEntries].sort((a, b) => {
-    const cmp = isoDayOf(b).localeCompare(isoDayOf(a));
-    return cmp !== 0 ? cmp : b.created_at.localeCompare(a.created_at);
+  // Calendar totals and focused records use the same work-time reading.
+  const readEntryTime = (e: JournalEntryRow) => deriveEntryWorkTime({
+    entryId: e.id,
+    createdAt: e.created_at,
+    originalText: e.original_text,
+    metrics: e.journal_entry_metrics ?? [],
   });
-  for (const e of diaryEntriesByDay) {
-    const isoKey = isoDayOf(e);
-    const label = formatUtcDate(isoKey, locale) ?? "";
-    // Day total through THE canonical work-time rule (owner ruling
-    // 2026-08-18). This used to read only the entry-level `quantity` metric,
-    // so an entry recorded as per-activity fragments ("3 val. plyteles, 2 val.
-    // glaistas") showed NO hours here while the calendar and the timesheet
-    // showed 5 — the exact three-answers defect `work-time.ts` was written to
-    // end. `days`-unit and non-time quantities still never become hours.
-    const mins = Math.round(
-      deriveEntryWorkTime({
-        entryId: e.id,
-        createdAt: e.created_at,
-        originalText: e.original_text,
-        metrics: e.journal_entry_metrics ?? [],
-      }).totalHours * 60,
-    );
-    const last = entryDayGroups[entryDayGroups.length - 1];
-    // Keyed by the ISO day, not by the formatted label: two different days can
-    // format identically in some locales, and the key is what `?date=` filters
-    // on — so the label must never be the identity.
-    if (last && last.isoKey === isoKey) {
-      last.entries.push(e);
-      last.totalMinutes += mins;
-    } else {
-      entryDayGroups.push({
-        key: isoKey,
-        label,
-        isoKey,
-        totalMinutes: mins,
-        entries: [e],
-      });
+  const entryMinutes = (e: JournalEntryRow) => Math.round(readEntryTime(e).totalHours * 60);
+  const groupByWorkDay = (rows: readonly JournalEntryRow[]): EntryDayGroup[] => {
+    // A record logged today for last week belongs with last week's records.
+    const sorted = [...rows].sort((a, b) => {
+      const cmp = isoDayOf(b).localeCompare(isoDayOf(a));
+      return cmp !== 0 ? cmp : b.created_at.localeCompare(a.created_at);
+    });
+    const groups: EntryDayGroup[] = [];
+    for (const e of sorted) {
+      const isoKey = isoDayOf(e);
+      const mins = entryMinutes(e);
+      const last = groups[groups.length - 1];
+      if (last && last.isoKey === isoKey) {
+        last.entries.push(e);
+        last.totalMinutes += mins;
+      } else {
+        groups.push({
+          key: isoKey,
+          label: formatUtcDate(isoKey, locale) ?? "",
+          isoKey,
+          totalMinutes: mins,
+          entries: [e],
+        });
+      }
     }
-  }
+    return groups;
+  };
+  const entryDayGroups = groupByWorkDay(diaryEntries);
   // The calendar reads the SAME day groups the diary renders — one grouping,
   // one set of figures, so a cell can never disagree with the day card.
   // THE ORGANIZATION'S LAYER on the same calendar (owner §11, PAST = ACTUAL):
@@ -1010,7 +1437,7 @@ export default async function JournalPage({
     scale: calendarScale,
     anchor: resolveAnchor({
       requested: sp.month,
-      selected: selectedDate,
+      selected: selectedDate ?? recordReview?.endIso ?? null,
       today: todayIsoKey,
       scale: calendarScale,
     }),
@@ -1077,9 +1504,72 @@ export default async function JournalPage({
               g.isoKey >= calendarGrid.rangeStart && g.isoKey <= calendarGrid.rangeEnd,
           )
         : entryDayGroups;
-  const visibleDayGroups =
-    diaryScope === "day" ? scopedDayGroups : scopedDayGroups.slice(0, DIARY_DAY_LIMIT);
-  const hiddenDayCount = Math.max(0, scopedDayGroups.length - visibleDayGroups.length);
+  const periodReview = recordReview && isJournalPeriodReview(recordReview.review) ? recordReview : null;
+  const displayedDayGroups = requestedRecords
+    ? groupByWorkDay(recordEntries ?? []).filter((group) => !selectedDate || group.isoKey === selectedDate)
+    : hasBaseRecordFocus ? scopedDayGroups.flatMap((group) => {
+        const matches = (e: JournalEntryRow) => {
+          if (!recordReview) return false;
+          const time = readEntryTime(e);
+          return isReviewedRecord(recordReview, {
+            day: group.isoKey,
+            createdAt: e.created_at,
+            engagementContextId: e.engagement_context_id ?? null,
+            projectId: e.project_id ?? null,
+            confirmed: evidenceResultOf(e) === "approved",
+            hours: time.totalHours,
+            hasDuration: statesDuration(time),
+            hasUnlabelledHours: hasUnlabelledWorkHours(time, e.journal_entry_metrics ?? []),
+          });
+        };
+        const selected = selectJournalRecordGroup(group, matches, entryMinutes);
+        return selected ? [selected] : [];
+      })
+    : scopedDayGroups;
+  const baseVisibleDayGroups =
+    periodReview ? displayedDayGroups.slice(0, JOURNAL_PERIOD_DAY_LIMIT)
+      : diaryScope === "day" || hasBaseRecordFocus ? displayedDayGroups : displayedDayGroups.slice(0, DIARY_DAY_LIMIT);
+  const isAwaitingEntry = (entry: JournalEntryRow) => isAwaitingEvidenceReview(evidenceResultOf(entry));
+  const hasVisibleAwaitingEvidence = baseVisibleDayGroups.some((group) => group.entries.some(isAwaitingEntry));
+  const visibleDayGroups = awaitingEvidence
+    ? baseVisibleDayGroups.flatMap((group) => {
+        const selected = selectJournalRecordGroup(group, isAwaitingEntry, entryMinutes);
+        return selected ? [selected] : [];
+      })
+    : baseVisibleDayGroups;
+  const focusedRecordCount = hasRecordFocus
+    ? visibleDayGroups.reduce((total, group) => total + group.entries.length, 0)
+    : 0;
+  const baseVisibleRecordCount = requestedRecords
+    ? baseVisibleDayGroups.reduce((total, group) => total + group.entries.length, 0)
+    : 0;
+  // Every record the review found, the days one link further included.
+  const reviewedRecordCount = displayedDayGroups.reduce((n, g) => n + g.entries.length, 0);
+  const focusTruncated = Boolean(recordReview) && entriesRead.ok && entriesRead.coverage.truncated;
+  const filedReview = recordReview?.review === "filed" ? recordReview : null;
+  const tFiled = filedReview ? await getTranslations("historyContext") : null;
+  const repairReview = recordReview?.review === "untimed" || recordReview?.review === "unlabelled" ? recordReview.review : null;
+  const tEvidenceStatus = awaitingEvidence ? await getTranslations("evidenceStatus") : null;
+  const hiddenDayCount = Math.max(0, displayedDayGroups.length - baseVisibleDayGroups.length);
+  // The records behind the note: the same window (or the drawn period, or the
+  // whole diary), continued from the first day this screen does not open.
+  const hiddenDaysHref = hiddenDayCount > 0
+    ? journalRecordReviewHref(
+        periodReview?.review ?? "recorded",
+        {
+          startIso: periodReview ? periodReview.startIso : diaryScope === "period" ? calendarGrid.rangeStart : null,
+          endIso: displayedDayGroups[baseVisibleDayGroups.length].isoKey,
+          work: periodReview?.work,
+        },
+        skillFilterSlug,
+      )
+    : null;
+  const periodStatus = periodReview?.review === "confirmed"
+    ? (await getTranslations("evidenceStatus"))("confirmed.label")
+    : periodReview?.review === "actual"
+      ? (await getTranslations("cvExport.premium"))("analytics.states.actual")
+      : null;
+  const reviewedJob = recordReview?.work?.engagementContextId;
   // Query params the calendar must keep when it changes the day — a skill
   // drill-down or a chosen period is not undone by tapping a date.
   const calendarCarry: Record<string, string> = {};
@@ -1091,7 +1581,7 @@ export default async function JournalPage({
   // the cards below render — plus the day's own photo previews under the
   // viewer's session. A day with no entries draws no object.
   const selectedDayGroup =
-    dayFilterActive && selectedDate
+    dayFilterActive && selectedDate && !hasRecordFocus
       ? (entryDayGroups.find((g) => g.isoKey === selectedDate) ?? null)
       : null;
   let dayObject: ReturnType<typeof buildDayObject> | null = null;
@@ -1118,20 +1608,16 @@ export default async function JournalPage({
         const org = e.engagement_context_id
           ? engagementChips.get(e.engagement_context_id)?.label
           : null;
+        const time = readEntryTime(e);
         return {
           id: e.id,
           places: [org, site?.value_text?.trim() || null].filter(
             (v): v is string => Boolean(v) && v !== "—",
           ),
           activity: dir?.value_text ? tProf(dir.value_text) : null,
-          minutes: Math.round(
-            deriveEntryWorkTime({
-              entryId: e.id,
-              createdAt: e.created_at,
-              originalText: e.original_text,
-              metrics,
-            }).totalHours * 60,
-          ),
+          minutes: Math.round(time.totalHours * 60),
+          dayUnits: time.totalDayUnits,
+          hasDuration: statesDuration(time),
           verification: verification.state,
           decisions: deriveReviewTimeline(e.journal_entry_confirmations),
           photoCount: photoCounts.get(e.id) ?? 0,
@@ -1148,11 +1634,9 @@ export default async function JournalPage({
     dayPhotos = await readDayPhotoPreviews(selectedDayGroup.entries.map((e) => e.id));
   }
   const journalEvidenceActive: EvidenceStatus[] = ["self_declared"];
-  if (
-    evidenceStatuses.some((s) => s === "submitted" || s === "changes_requested")
-  )
+  if (hasVisibleAwaitingEvidence)
     journalEvidenceActive.push("awaiting_confirmation");
-  if (evidenceStatuses.some((s) => s === "approved"))
+  if (visibleDayGroups.some((group) => group.entries.some((entry) => evidenceResultOf(entry) === "approved")))
     journalEvidenceActive.push("confirmed");
 
   // Journal → CV bridge (IA: one path between the work log and the CV it
@@ -1182,13 +1666,15 @@ export default async function JournalPage({
   const todayIso = viewerToday.todayIso;
   // ONE bounded photo-count read over the live entries — shared by the work
   // intelligence (evidence strength) and each row's EvidenceChain below.
-  const entryPhotoCounts = entries
-    ? await readPhotoCountsByEntry(
-        supabase,
-        entries.map((e) => e.id),
-      )
-    : null;
-  const workIntelligence =
+  const entryPhotoCounts = entryPhotoCountsRead
+    ? await entryPhotoCountsRead
+    : entries
+      ? await readPhotoCountsByEntry(
+          supabase,
+          entries.map((e) => e.id),
+        )
+      : null;
+  const assembleWork = (focus: WorkPeriodKey) =>
     entries && skillLinksReady
       ? assembleWorkIntelligence({
           entries,
@@ -1197,7 +1683,7 @@ export default async function JournalPage({
           skillRows: (skillIdRows ?? []) as unknown as WorkerSkillSourceRow[],
           todayIso,
           horizonIso: viewerToday.horizonIso,
-          focus: periodKey,
+          focus,
           coverage: entriesRead.ok
             ? {
                 entriesRead: entriesRead.coverage.entriesRead,
@@ -1215,6 +1701,10 @@ export default async function JournalPage({
           organizationPeriodRecords,
         })
       : null;
+  const workIntelligence = assembleWork(periodKey);
+  // The person has no journal entry at all (the model's own signal, the one
+  // the numbers lead reads) — the screen then carries ONE empty state.
+  const journalHasNoEntries = dominantAnswer(workIntelligence, []).kind === "no_entries";
   // THE STRIP'S MONTH IS THE MODEL'S (issue #1689, lane B). This counted
   // entries by the `created_at` CALENDAR month while the section's "30
   // days" tile counted by the work day over a rolling window — two numbers
@@ -1243,12 +1733,8 @@ export default async function JournalPage({
   // reads as before: the avatar never depended on the card, and the labels and
   // the thermometer are both gated on the SAME `manoCard` non-null check — so
   // they resolve together, and neither is fetched when there is no card.
-  const [manoCard, manoAvatar, manoRelationships] = await Promise.all([
-    getWorkerPlayerCard(),
-    getOwnAvatar(),
-    // For the decision-0025 total on the card's fact strip (same rule as the profile).
-    readOwnExperienceRelationships(supabase, user.id).catch(() => null),
-  ]);
+  const manoReads = earlyManoReads ?? startManoReads();
+  const [manoCard, manoAvatar, manoRelationships] = await manoReads.batch;
   const [manoCardLabels, manoThermometer] = manoCard
     ? await Promise.all([
         // Hours per engagement on the card — the SAME journal model this
@@ -1261,7 +1747,7 @@ export default async function JournalPage({
           allTimeTruncated: workIntelligence?.coverage.truncated ?? false,
           ...experienceFiguresOf(workIntelligence, manoRelationships),
         }),
-        getOwnThermometer().then(toThermometerView),
+        manoReads.thermometer,
       ])
     : [null, null];
 
@@ -1292,7 +1778,7 @@ export default async function JournalPage({
             : t("cvBridgeEmpty")}
       </span>
       <Link
-        href="/cv"
+        href="/cv?tab=experience"
         className={chipLinkClassName(false)}
         data-testid="journal-cv-bridge-link"
       >
@@ -1303,10 +1789,7 @@ export default async function JournalPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <TelemetryView
-        event={FUNNEL_EVENTS.journalViewed}
-        metadata={{ surface: "journal" }}
-      />
+      {journalView}
       <header id="mano-cv-top" className="flex flex-col gap-1 scroll-mt-20">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <PageTitle>{t("navTitle")}</PageTitle>
@@ -1324,25 +1807,7 @@ export default async function JournalPage({
         >
           {t("navSubtitle")}
         </p>
-        {actingOrgName ? (
-          // WHOSE journal this is, said plainly (owner order 2026-10-01:
-          // company context is company management, not the owner's personal
-          // CV). The core nav is deliberately the same in every context, so
-          // the page itself says it is the PERSON's diary and points at the
-          // organization's own work — never a silent mix of the two.
-          <p
-            className="mt-1 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2 text-xs leading-relaxed text-text-secondary"
-            data-testid="journal-org-context-notice"
-          >
-            {t("orgContextNotice", { org: actingOrgName })}{" "}
-            <Link
-              href="/dashboard/projects"
-              className="font-medium text-brand-blue underline-offset-2 hover:underline"
-            >
-              {t("orgContextCta")}
-            </Link>
-          </p>
-        ) : null}
+        {organizationNotice}
       </header>
 
 {/* The page-local quick-nav strip is gone (target worker IA 2026-09-13
@@ -1403,6 +1868,22 @@ export default async function JournalPage({
               thermometer={manoThermometer}
               avatarUrl={manoAvatar.signedUrl}
               initialMode={cardMode ?? "identity"}
+              // This page is read for the person's worker row: their profile
+              // has the direction block.
+              directionDoor
+              divisions={
+                <CardDivisions
+                  // A division is read from the whole history, never from the
+                  // period chosen above: the same rows, assembled for all time.
+                  reading={derivePersonDivisions({
+                    wi: periodKey === "all" ? workIntelligence : assembleWork("all"),
+                    organizationHours: null,
+                  })}
+                  locale={locale}
+                  t={tDivisions}
+                  activityName={(key) => (tProf.has(key) ? tProf(key) : key)}
+                />
+              }
             />
             <WorkerReadinessPanel card={manoCard} />
           </div>
@@ -1414,9 +1895,7 @@ export default async function JournalPage({
           kept but demoted to ONE compact footnote — it is guard-required
           (journal-evidence-clarity + product-readiness) and stays honest
           (private + not yet externally confirmed). */}
-      <p className="order-6 text-meta leading-relaxed text-text-muted">
-        {t("pilotBackboneNote")}
-      </p>
+      {privacyNotice}
 
       {/* v4 — when the worker arrived via ?editing=<id> from the entries
           list, prefill the composer with that entry's original_text and
@@ -1425,14 +1904,7 @@ export default async function JournalPage({
           a confirmed-id is silently ignored so the worker can't be tricked
           into "editing" a confirmed entry — they would need the explicit
           correction-request UI for that. */}
-      {!anyReviewEnabled && (
-        <p
-          className="order-5 text-meta leading-relaxed text-text-muted"
-          data-testid="journal-review-not-enabled-note"
-        >
-          {t("reviewNotEnabledNote")}
-        </p>
-      )}
+      {reviewNotice}
       {/* RECORDING FIRST (target worker IA 2026-09-13 §2, "Mano darbas"):
           the compact text-first flow is the default — one sentence (what ·
           where · how long · optional photo) → the readback of what was
@@ -1443,93 +1915,7 @@ export default async function JournalPage({
           (?compose=full); it is never the first thing a worker sees. The
           conversation and the voice door stay reachable as text links inside
           the recorder (§1.5: nothing removed). */}
-      <div id="journal-composer" className="order-1">
-        {editingEntry ? (
-          <div className="flex flex-col gap-2">
-            <JournalEntryComposer
-              // Remount the composer whenever the edit target changes (see
-              // git history: stale create-mode text on client-side ?editing
-              // navigation).
-              key={editingId ?? "new"}
-              engagements={composerEngagements}
-              contextResolution={contextResolution}
-              activeWorkspaceNotice={activeWorkspaceNotice}
-              contextCandidates={contextCandidates}
-              activeOrganizationId={activeOrganizationId}
-              directions={directions}
-              workerSkills={workerSkills}
-              editingEntry={editingEntry}
-              templates={journalTemplates}
-            />
-          </div>
-        ) : composeFull ? (
-          <div className="flex flex-col gap-2" data-testid="journal-compose-full">
-            <JournalEntryComposer
-              key={selectedDate ?? "new"}
-              defaultWorkDate={selectedDate}
-              engagements={composerEngagements}
-              contextResolution={contextResolution}
-              activeWorkspaceNotice={activeWorkspaceNotice}
-              contextCandidates={contextCandidates}
-              activeOrganizationId={activeOrganizationId}
-              directions={directions}
-              workerSkills={workerSkills}
-              templates={journalTemplates}
-            />
-            <Link
-              href={journalComposerHref(selectedDate, false) as "/dashboard"}
-              className="inline-flex min-h-11 items-center self-start text-support font-medium text-brand-blue underline-offset-4 hover:underline"
-              data-testid="journal-compose-full-back"
-            >
-              ← {t("record.detailedBack")}
-            </Link>
-          </div>
-        ) : (
-          <JournalQuickRecord
-            key={selectedDate ?? "today"}
-            locale={locale}
-            labels={workLogLabels}
-            selectedDay={selectedDate}
-            selectedDayLabel={
-              selectedDate && selectedDate !== todayIsoKey
-                ? formatUtcDate(selectedDate, locale)
-                : null
-            }
-            otherDoors={
-              <p
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-text-muted"
-                data-testid="journal-log-via-chat"
-              >
-                <span>{t("logViaChatBody")}</span>
-                <Link
-                  // `?intent=log-work` — the chat opens the work-log flow on
-                  // arrival, never the generic greeting.
-                  href={"/dashboard?intent=log-work" as "/dashboard"}
-                  className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
-                  data-testid="journal-log-via-chat-cta"
-                >
-                  {t("logViaChatCta")} →
-                </Link>
-                {/* W5 slice 2: the voice surface keeps its door. */}
-                <Link
-                  href="/dashboard/journal/voice"
-                  className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
-                  data-testid="journal-log-via-voice-cta"
-                >
-                  {t("logViaVoiceCta")} →
-                </Link>
-                <Link
-                  href={journalComposerHref(selectedDate, true) as "/dashboard"}
-                  className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
-                  data-testid="journal-compose-full-link"
-                >
-                  {t("record.detailed")} →
-                </Link>
-              </p>
-            }
-          />
-        )}
-      </div>
+      {recorder}
 
       {/* MANO VEIKLA SKAIČIAIS — one compact card (target IA §2): the
           dominant-skill sentence and this period's hours, from the SAME
@@ -1543,6 +1929,12 @@ export default async function JournalPage({
         const period = wi ? focusPeriod(wi) : null;
         const scope = wi ? scopeText(wi, locale, tIntel) : tIntel("numbers.scope.all");
         const openChecks = wi ? splitChecks(wi.checks).open.length : 0;
+        // ONE EMPTY STATE (owner P0 2026-11-23). A journal with no entries
+        // at all said so three times in a row: under the calendar, in the
+        // list's empty state and here. The list's empty state is the one
+        // that carries the action, so it speaks alone; this card returns
+        // with the first entry.
+        if (answer.kind === "no_entries") return null;
         return (
           <section
             id="work-intelligence"
@@ -1561,16 +1953,18 @@ export default async function JournalPage({
                 scope={scope}
                 locale={locale}
                 t={tIntel}
+                untimedWords={(n) => tOpen("untimed", { n })}
                 compact
               />
               {openChecks > 0 ? (
-                <p
-                  className="text-meta leading-relaxed text-state-warning"
+                <Link
+                  href={`${WORK_IN_NUMBERS_HREF}?period=${wi?.focus ?? periodKey}#wi-checks` as "/dashboard"}
+                  className="inline-flex min-h-11 items-center self-start text-meta leading-relaxed text-state-warning underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                   data-testid="journal-numbers-open-checks"
                   data-open-checks={openChecks}
                 >
                   {tIntel("numbers.checksOpen", { count: openChecks })}
-                </p>
+                </Link>
               ) : null}
               <Link
                 href={
@@ -1646,36 +2040,53 @@ export default async function JournalPage({
           locale={locale as ActiveLocale}
           selected={selectedDate}
           carry={calendarCarry}
+          quietWhenEmpty={journalHasNoEntries}
+          recordsUnknown={entries === null}
         />
-        {/* THE SELECTED DAY'S ACTIONS. What a person wants on a day they
-            tapped: record work on that day, and see that same day on the one
-            canonical calendar beside bookings, projects and tasks. Both are
-            existing destinations — nothing new is introduced here. */}
+        {/* The selected day links to its recorder, the calendar and the
+            personal gallery, with the date carried through each link. */}
         {dayFilterActive && selectedDate && (
           <div
-            className="flex flex-wrap items-center gap-2"
+            id="journal-day-actions"
+            className="flex scroll-mt-20 flex-col gap-2"
             data-testid="journal-day-actions"
             data-day={selectedDate}
           >
-            <span className="mr-auto font-display text-sm font-semibold text-text-primary">
-              {formatUtcDate(selectedDate, locale)}
-            </span>
-            <Link
-              href={journalComposerHref(selectedDate, false) as "/dashboard"}
-              data-testid="journal-day-record"
-              className={buttonLinkClassName("secondary", "sm")}
-            >
-              {t("dayNav.recordOnDay")}
-            </Link>
-            <Link
-              href={
-                `/dashboard/planning?view=day&date=${selectedDate}` as "/dashboard"
-              }
-              data-testid="journal-day-open-calendar"
-              className={buttonLinkClassName("secondary", "sm")}
-            >
-              {t("dayNav.openInCalendar")} →
-            </Link>
+            <time dateTime={selectedDate} className="font-display text-sm font-semibold text-text-primary">
+              {selectedDateLabel}
+            </time>
+            <PremiumActionDeck
+              ariaLabel={selectedDateLabel}
+              size="compact"
+              items={[
+                // Without a current job there is no recorder to open.
+                ...(noWritableContext
+                  ? []
+                  : [
+                      {
+                        key: "record",
+                        href: journalComposerHref(selectedDate, false),
+                        icon: NotebookPen,
+                        label: t("dayNav.recordOnDay"),
+                        testId: "journal-day-record",
+                      },
+                    ]),
+                {
+                  key: "calendar",
+                  href: `/dashboard/planning?view=day&date=${selectedDate}`,
+                  icon: CalendarDays,
+                  label: t("dayNav.openInCalendar"),
+                  testId: "journal-day-open-calendar",
+                },
+                {
+                  key: "gallery",
+                  href: selectedDayGalleryHref,
+                  icon: Images,
+                  label: tGallery("title"),
+                  testId: "journal-day-open-gallery",
+                },
+              ]}
+            />
           </div>
         )}
         {dayObject && selectedDate ? (
@@ -1684,6 +2095,8 @@ export default async function JournalPage({
             iso={selectedDate}
             locale={locale}
             photos={dayPhotos}
+            galleryHref={selectedDayGalleryHref}
+            skillSlugById={new Map(availableSkillsForLinks.map((s) => [s.id, s.slug]))}
           />
         ) : null}
         {/* Wagon 5 first view: the status/legend/count lines are REAL and
@@ -1712,9 +2125,10 @@ export default async function JournalPage({
         {/* Evidence Status Strip — one compact legend in the status zone (not
             per row, to avoid overloading the list) that visually separates a
             worker's own self-declared record from a real confirmation. */}
-        {(entries ?? []).length > 0 && (
+        {entries !== null && !selectedRecordsUnavailable && visibleDayGroups.length > 0 && (
           <EvidenceStatusStrip
             active={journalEvidenceActive}
+            awaitingHref={hasVisibleAwaitingEvidence ? journalAwaitingRecordsHref(evidenceScope) : undefined}
             data-testid="journal-evidence-status-strip"
           />
         )}
@@ -1730,12 +2144,25 @@ export default async function JournalPage({
             className="text-meta leading-relaxed text-text-muted"
             data-testid="journal-proof-loop"
           >
-            {t("proofLoop.stripPeriod", {
-              entries: entriesThisMonth,
-              period: t("intelligence.period.month"),
-              evidenced: evidencedSkillIds.size,
-              confirmed: verifiedSkillIds.size,
-            })}{" "}
+            {((strip) =>
+              entriesThisMonth > 0 ? (
+                <Link
+                  href={journalRecordReviewHref("recorded", monthBounds) as "/dashboard"}
+                  className="inline-flex min-h-11 items-center underline-offset-4 hover:text-text-primary hover:underline"
+                  data-testid="journal-proof-loop-records"
+                >
+                  {strip}
+                </Link>
+              ) : (
+                strip
+              ))(
+              t("proofLoop.stripPeriod", {
+                entries: entriesThisMonth,
+                period: t("intelligence.period.month"),
+                evidenced: evidencedSkillIds.size,
+                confirmed: verifiedSkillIds.size,
+              }),
+            )}{" "}
             <Link
               href="/cv"
               className="font-medium text-brand-blue hover:underline"
@@ -1747,17 +2174,36 @@ export default async function JournalPage({
         )}
           </div>
         </details>
-        {entries === null ? (
+        {hasRecordFocus ? (
+          // The loading state takes the link's own scroll, so the page brings
+          // the records it was opened for into view itself.
+          <RevealOnMount key={JSON.stringify(sp)} targetId={JOURNAL_FOCUSED_RECORDS_ID} block="start" />
+        ) : null}
+        {entries === null || selectedRecordsUnavailable ? (
           /* The list read FAILED. Not an empty journal and not an empty day:
              no first-entry door, no "nothing on this day" (SEP-7). */
           <div
+            id={hasRecordFocus ? JOURNAL_FOCUSED_RECORDS_ID : undefined}
             role="status"
-            className="flex flex-col gap-1 rounded-md border border-border-subtle bg-surface-1/40 px-4 py-4"
+            className="flex scroll-mt-20 flex-col gap-1 rounded-md border border-border-subtle bg-surface-1/40 px-4 py-4"
             data-testid="journal-list-unavailable"
           >
             <p className="text-sm font-medium text-text-primary">{t("listUnavailableTitle")}</p>
             <p className="text-sm leading-relaxed text-text-secondary">{t("listUnavailable")}</p>
           </div>
+        ) : hasRecordFocus && focusedRecordCount === 0 ? (
+          <p
+            id={JOURNAL_FOCUSED_RECORDS_ID}
+            className="scroll-mt-20 text-sm text-text-secondary"
+            role="status"
+            data-testid={awaitingEvidence ? "journal-awaiting-evidence-empty" : undefined}
+          >
+            {focusTruncated
+              ? t("intelligence.coverageTruncated", { count: entries?.length ?? 0 })
+              : tEvidenceStatus && (!hasBaseRecordFocus || baseVisibleDayGroups.length > 0)
+                ? <>{tEvidenceStatus("awaiting_confirmation.label")} · 0</>
+                : periodReview && !repairReview ? t("dayNav.periodEmpty") : t("errors.entryNotFound")}
+          </p>
         ) : diaryScope !== "recent" && visibleDayGroups.length === 0 ? (
           /* A day — or a period — the person navigated to that holds no
              records. A real answer over a known window (SEP-7: a recorded
@@ -1774,15 +2220,17 @@ export default async function JournalPage({
             <p className="text-sm leading-relaxed text-text-secondary">
               {diaryScope === "day" ? t("dayNav.dayEmpty") : t("dayNav.periodEmpty")}
             </p>
-            <Link
-              href={journalComposerHref(selectedDate, false) as "/dashboard"}
-              className="inline-flex min-h-11 items-center self-start text-support font-medium text-brand-blue underline-offset-4 hover:underline"
-              data-testid="journal-day-empty-record"
-            >
-              {t("dayNav.recordOnDay")} →
-            </Link>
+            {noWritableContext ? null : (
+              <Link
+                href={journalComposerHref(selectedDate, false) as "/dashboard"}
+                className="inline-flex min-h-11 items-center self-start text-support font-medium text-brand-blue underline-offset-4 hover:underline"
+                data-testid="journal-day-empty-record"
+              >
+                {t("dayNav.recordOnDay")} →
+              </Link>
+            )}
           </Card>
-        ) : (entries ?? []).length === 0 ? (
+        ) : !hasRecordFocus && (entries ?? []).length === 0 ? (
           <EmptyState
             testId="journal-empty-state"
             title={t("listEmptyTitle")}
@@ -1798,7 +2246,46 @@ export default async function JournalPage({
             cta={{ label: t("listEmptyCta"), href: "/dashboard?intent=log-work", variant: "secondary" }}
           />
         ) : (
-          <div className="flex flex-col gap-4">
+          <div
+            id={hasRecordFocus ? JOURNAL_FOCUSED_RECORDS_ID : undefined}
+            className="flex scroll-mt-20 flex-col gap-4"
+          >
+            {tEvidenceStatus && <p className="text-sm font-medium text-text-primary" data-testid="journal-awaiting-evidence">
+              {tEvidenceStatus("awaiting_confirmation.label")} · {focusedRecordCount}
+            </p>}
+            {repairReview && (
+              <p className="text-sm font-medium text-text-primary" data-testid="journal-repair-records" data-review={repairReview}>
+                {tOpen(repairReview, { n: reviewedRecordCount })}
+              </p>
+            )}
+            {filedReview && tFiled && (
+              <p className="text-sm font-medium text-text-primary" data-testid="journal-filed-records">
+                {[
+                  tFiled("recordedAt"),
+                  formatUtcDate(filedReview.endIso, locale),
+                  t("dayObject.records", { count: focusedRecordCount }),
+                ].join(" · ")}
+              </p>
+            )}
+            {periodReview && !repairReview && (
+              <p className="text-sm font-medium text-text-primary" data-testid="journal-period-records" data-review={periodReview.review}>
+                {[
+                  periodStatus,
+                  reviewedJob ? engagementChips.get(reviewedJob)?.label : null,
+                  periodReview.startIso === periodReview.endIso
+                    ? formatUtcDate(periodReview.endIso, locale)
+                    : `${formatUtcDate(periodReview.startIso ?? displayedDayGroups[displayedDayGroups.length - 1].isoKey, locale)} – ${formatUtcDate(periodReview.endIso, locale)}`,
+                  t("dayObject.records", { count: reviewedRecordCount }),
+                ].filter(Boolean).join(" · ")}
+              </p>
+            )}
+            {focusTruncated ? (
+              <p className="text-sm text-text-secondary" role="status">
+                {t("intelligence.coverageTruncated", { count: entries?.length ?? 0 })}
+              </p>
+            ) : requestedRecords && baseVisibleRecordCount < requestedRecords.size ? (
+              <p className="text-sm text-text-secondary" role="status">{t("errors.entryNotFound")}</p>
+            ) : null}
             {(() => {
               // THE STREAM'S SCALE (premium journal, 2026-09-29): each day's
               // bar is drawn against the longest day on screen — the same
@@ -1828,7 +2315,7 @@ export default async function JournalPage({
               return (
                 <details
                   key={group.key}
-                  open={idx === 0}
+                  open={hasRecordFocus || idx === 0}
                   className="group card-border"
                   data-testid="journal-day-group"
                   data-day={group.key}
@@ -2101,7 +2588,7 @@ export default async function JournalPage({
                                     .map((sid) => skillIdToSlug.get(sid))
                                     .filter((s): s is string => !!s),
                                 })}
-                                engagements={engagements}
+                                engagements={engagementsForEdit(e.engagement_context_id)}
                                 directions={directions}
                                 workerSkills={workerSkills}
                               />
@@ -2116,7 +2603,7 @@ export default async function JournalPage({
                                 // elements can't be marked as static children.
                                 key="edit-launcher"
                                 entry={rowEditingEntry}
-                                engagements={engagements}
+                                engagements={engagementsForEdit(e.engagement_context_id)}
                                 directions={directions}
                                 workerSkills={workerSkills}
                               />
@@ -2174,7 +2661,7 @@ export default async function JournalPage({
                                             .map((sid) => skillIdToSlug.get(sid))
                                             .filter((s): s is string => !!s),
                                         })}
-                                        engagements={engagements}
+                                        engagements={engagementsForEdit(e.engagement_context_id)}
                                         directions={directions}
                                         workerSkills={workerSkills}
                                       />
@@ -2434,13 +2921,14 @@ export default async function JournalPage({
               /* The diary is bounded, and says so. Every other day is one tap
                  away on the calendar above — nothing is hidden, only not
                  stacked onto one screen. */
-              <p
-                className="text-meta leading-relaxed text-text-muted"
+              <Link
+                href={hiddenDaysHref as "/dashboard"}
+                className="inline-flex min-h-11 items-center self-start text-meta leading-relaxed text-text-muted underline-offset-4 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                 data-testid="journal-days-bounded"
                 data-hidden-days={hiddenDayCount}
               >
-                {t("dayNav.moreDays", { count: hiddenDayCount })}
-              </p>
+                {periodReview ? `← ${t("calendar.prev")}` : t("dayNav.moreDays", { count: hiddenDayCount })}
+              </Link>
             )}
           </div>
         )}
@@ -2450,8 +2938,18 @@ export default async function JournalPage({
           Engine surfacing). Self-contained component, ONE insertion point;
           deterministic journal_entry_skills ∩ recommendation skill sets;
           honest empty → renders nothing. order-6 keeps it after the diary
-          and composer in the visual order. */}
-      <JournalJobContext workerId={worker.id} locale={locale} />
+          and composer in the visual order.
+
+          STREAMED, NOT AWAITED (phone LCP 2026-12-02). Its opportunity read
+          is the page's last and slowest chain (~1 s on production: the
+          worker's matches, interest signals, vacancies, handoffs, seen
+          marks), and without a boundary of its own the whole journal waited
+          behind it — LCP landed with the end of the HTML stream. It is the
+          last block on the page and renders nothing when it has nothing to
+          say, so its empty fallback moves nothing above it. */}
+      <Suspense fallback={null}>
+        <JournalJobContext workerId={worker.id} locale={locale} />
+      </Suspense>
     </div>
   );
 }

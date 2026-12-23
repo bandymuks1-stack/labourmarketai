@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { SessionTelemetry } from "@/components/app/session-telemetry";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -57,5 +58,13 @@ export default async function CvLayout({
   // about where a person without a session belongs.
   if (!user) redirect(`/${locale}/auth/login`);
 
-  return <>{children}</>;
+  // The signed-in beacons and the signup_completed later-visit repair (Codex
+  // P2, round 23): every signed-in product tree mounts them, not only the
+  // dashboard. Renders nothing, so the printed CV gains no element.
+  return (
+    <>
+      <SessionTelemetry signupRepair />
+      {children}
+    </>
+  );
 }

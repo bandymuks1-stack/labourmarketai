@@ -61,12 +61,13 @@ export const INTENT_HINTS: Readonly<Record<RoutedIntent, string>> = {
   "offer-value": "offer a service or value on the marketplace",
   "profession-statement": "the person states their profession or a past job ('esu buhalteris', 'dirbau projektų vadovu 5 metus')",
   availability: "the person states from when they can work ('galiu dirbti nuo spalio 1 d.', 'available from October')",
-  "pay-statement": "the person states their monthly pay / salary expectation ('mano atlyginimo lūkestis nuo 2500 iki 3500 eurų', 'at least 3000 EUR')",
+  "pay-statement": "the person states their pay expectation per hour, day or month ('mano atlyginimo lūkestis nuo 2500 iki 3500 eurų', 'at least 3000 EUR')",
   "language-statement": "the person states which languages they speak ('kalbu angliškai ir rusiškai', 'I speak English B2')",
   "skill-statement": "the person states a skill they learned or have ('išmokau skaityti techninius brėžinius')",
   "saved-opportunities": "the jobs / opportunities the person saved (bookmarked) on the opportunities page",
   "open-tasks": "which tasks are still open — all, or in a named project ('kokios užduotys projekte X?')",
-  "correct-work": "the person corrects their newest work-journal entry in words ('ne 5, o 6 valandas', 'tai buvo vakar')",
+  "correct-work":
+    "the person corrects their newest work-journal entry in words ('ne 5, o 6 valandas', 'tai buvo vakar'); a day correction is prepared behind a confirmation",
   "current-work": "where the person works now: their active work relationships with organizations ('kur dabar dirbu?')",
   "company-overview": "overview of the company workspace",
   "create-organization": "create a company or organization",
@@ -98,25 +99,90 @@ export const INTENT_HINTS: Readonly<Record<RoutedIntent, string>> = {
   "agency-offers": "the candidates an agency offered to this company",
   "agency-invites": "an agency's invitation to connect with this company, or sharing one of this company's needs with a connected agency",
   "propose-booking": "the employer wants to offer work / a booking to a candidate for an open need",
+  "offer-team": "the speaker's organisation offers its own team / crew / brigade as one unit against an open need (\"I want to offer my team\")",
   "offer-capacity":
     "the speaker HAS people or capacity and is offering them to the market (agency supply: \"we have 20 welders and are looking for work for them\") — the opposite of needing workers",
   "invite-student": "an education institution invites a student / learner",
   programmes: "an institution's programmes, cohorts or learner assignment",
   lmc: "credits, balance or payments (LMC)",
+  commercial:
+    "the speaker's own commercial proposals, contracts, orders or service requests — to LOOK at them ('parodyk mano sutartis', 'my orders'). NOT uploading a contract as a document, and NOT a job offer.",
+  "billing-plan":
+    "which plan or subscription the account or organization is on, its status, or the payments for it ('kokia mano prenumerata?', 'what plan am I on?'). NOT the LMC credit balance.",
   "admin-approvals": "the approvals area (what awaits approval)",
   "admin-requests": "admin requests area",
   timesheets: "timesheets and planning area",
+  "hours-report-schedule": "send the person's own hours report automatically every day, week or month",
   "hours-import": "import hours from a file",
   "work-hours": "work hours and allocations",
   absences: "absences, leave or holidays",
-  "market-map": "the labour-market map",
+  "market-map": "the map: projects, needs, people or the person's own work shown by place or period",
   activity: "the activity centre / recent activity",
   "messages-view": "messages and conversations inbox",
   "my-team": "the people the speaker works with — their team, colleagues, crew or the organization's members",
   "employer-visibility":
     "whether employers can see or find the person's professional profile — current state, then the explicit revocable consent to turn it on or off ('kas mato mano profilį?')",
   invitations: "invitations addressed to me (join an organization, become a student or an employee)",
+  "capability-door":
+    "one named change, confirmed first: cancel own leave, pause/resume/complete a project, close or reopen a need, withdraw our offer ('atšauk mano atostogas', 'sustabdyk projektą Alfa')",
 };
+
+/**
+ * Actions that only an ORGANISATION's own workspace performs — an agency's
+ * client desk, an institution's learners, an employer's candidates, review
+ * queue and project operations. A person acting in their personal space
+ * cannot run any of them there: each handler first needs an organisation
+ * context. They are left out of the PERSON's catalogue only (quota, owner
+ * order 2026-11-22: send the model the lines relevant to the speaker), so the
+ * proposer cannot pick them for a person. Nothing becomes unreachable:
+ *
+ *   · the deterministic router still reads every one of these sentences, for
+ *     every identity, before the model is asked anything;
+ *   · `switch-context`, `create-organization`, `need-workers` and
+ *     `find-workers` stay in the person's catalogue — the doors a person uses
+ *     to start acting for an organisation;
+ *   · the COMPANY catalogue is complete: an organisation member is also a
+ *     person and may ask anything.
+ *
+ * A guard (`intent-catalogue-identity.test.ts`) pins this list against the
+ * registry, so an id that is renamed or removed fails CI instead of silently
+ * leaving a stale exclusion.
+ */
+export const ORGANIZATION_WORKSPACE_ONLY_INTENTS: readonly RoutedIntent[] = [
+  "agency-invites",
+  "agency-offers",
+  "client-demand",
+  "company-overview",
+  "invite-candidate",
+  "invite-client",
+  "invite-student",
+  "programmes",
+  "proposal-status",
+  "propose-booking",
+  "propose-candidate",
+  "who-available",
+  "candidates",
+  // NOT `confirm-work`: the counterparty who reviews a worker's entry may be
+  // a private client acting as a person (decision 0018).
+  "move-worker",
+  "stage-status",
+  "add-task",
+  "project-risk",
+  "project-readiness",
+];
+
+/**
+ * The catalogue for ONE speaker identity. `company` receives the whole
+ * vocabulary; `person` receives it without the organisation-workspace-only
+ * actions above.
+ */
+export function intentCatalogueFor(
+  identity: "person" | "company",
+): ReadonlyArray<{ readonly id: RoutedIntent; readonly hint: string }> {
+  if (identity === "company") return intentCatalogue();
+  const excluded = new Set<RoutedIntent>(ORGANIZATION_WORKSPACE_ONLY_INTENTS);
+  return intentCatalogue().filter((row) => !excluded.has(row.id));
+}
 
 /** The catalogue as the proposer receives it — ids + hints, nothing else. */
 export function intentCatalogue(): ReadonlyArray<{ readonly id: RoutedIntent; readonly hint: string }> {

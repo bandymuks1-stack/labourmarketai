@@ -12,6 +12,7 @@ import {
   listMyPendingWorkerInvitations,
   type PendingWorkerInvitation,
 } from "@/lib/worker/invitations";
+import { resolveWorkerInvitations } from "@/lib/worker/invitation-view";
 import type { WorkerInvitationsLabels } from "@/components/app/worker-invitations";
 import type { ContextFact, ContextRecommendation } from "./entity-context";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
@@ -46,8 +47,8 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
  */
 
 export interface WorkContextView {
-  /** One honest headline about the current window. */
-  readonly headline: string;
+  /** Said only when the window holds no fact; the facts speak for themselves. */
+  readonly headline: string | null;
   /** Only facts that are REAL. A quiet window yields an empty list. */
   readonly facts: readonly ContextFact[];
   /** At most two, from the deterministic engine. */
@@ -97,7 +98,7 @@ export async function resolveWorkContext(locale: string): Promise<WorkContextRes
     getPlanning({ rangeStart: range.start, rangeEnd: range.end }),
     listMyPendingWorkerInvitations(),
   ]);
-  const invitations = await resolveInvitations(locale, pendingInvitations);
+  const invitations = await resolveWorkerInvitations(locale, pendingInvitations);
 
   if (planning.status !== "ok") {
     // The time read failed. An invitation does not depend on it, and somebody
@@ -167,7 +168,7 @@ export async function resolveWorkContext(locale: string): Promise<WorkContextRes
             : tPanel("suggestReserve");
     return {
       text,
-      basis: tPanel("suggestBasis"),
+      basis: null,
       chipId: CHIP_FOR_SUGGESTION[s.kind] ?? null,
     };
   });
@@ -175,40 +176,10 @@ export async function resolveWorkContext(locale: string): Promise<WorkContextRes
   return {
     kind: "context",
     view: {
-      headline: facts.length > 0 ? tPanel("workHeadline") : tPanel("workHeadlineQuiet"),
+      headline: facts.length > 0 ? null : tPanel("workHeadlineQuiet"),
       facts,
       recommendations,
       invitations,
-    },
-  };
-}
-
-/** The copy the canonical accept control needs, resolved ONLY when there is
- *  something to accept — an empty list costs no translation lookup and sends
- *  no labels over the wire. */
-async function resolveInvitations(
-  locale: string,
-  rows: readonly PendingWorkerInvitation[],
-): Promise<WorkContextView["invitations"]> {
-  if (rows.length === 0) return null;
-  const t = await getTranslations({ locale, namespace: "workerInvitations" });
-  return {
-    rows,
-    labels: {
-      title: t("title"),
-      body: t("body"),
-      companyLabel: t("companyLabel"),
-      agencyLabel: t("agencyLabel"),
-      accept: t("accept"),
-      accepting: t("accepting"),
-      noteLabel: t("noteLabel"),
-      outcomeLinked: t("outcomeLinked"),
-      outcomeAlreadyLinked: t("outcomeAlreadyLinked"),
-      outcomeNoInvitation: t("outcomeNoInvitation"),
-      outcomeEmailUnverified: t("outcomeEmailUnverified"),
-      outcomeNoWorker: t("outcomeNoWorker"),
-      outcomeError: t("outcomeError"),
-      outcomeNeedsMigration: t("outcomeNeedsMigration"),
     },
   };
 }

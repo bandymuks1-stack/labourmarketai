@@ -3,6 +3,8 @@
 Status: ACTIVE (canonical-user-journey-living-cv-crm v1)
 Date: 2026-07-13
 
+> **SUPPORTING; vocabulary SUPERSEDED IN PART — owner decision 2026-12-05.** The original text below is kept unchanged. Its word "identity" for a workspace mode is superseded by SEP-5; see the status annotation at the end of this file.
+
 ## The rule
 
 Each identity has exactly ONE canonical work centre. Every other surface
@@ -67,3 +69,16 @@ Removed as duplicates (2026-07-13): `lib/worker/next-action-engine.ts`
 | Candidate pipeline | derived stage over `demand_shortlist` + `demand_interest_signals` + `booking_requests` + conversations (`lib/pipeline/candidate-pipeline.ts`) |
 | Communication | `conversations` model; `/dashboard/communication` |
 | Next action | `lib/dashboard/next-action.ts` (+ stage actions in the pipeline module) |
+
+---
+
+## Status annotation (appended 2026-12-05, owner decision 2026-12-05; text above unchanged)
+
+Registered in `docs/OWNER_TARGET_ARCHITECTURE_V1.md` §9 "SUPERSEDED IN PART". This contract is
+SUPPORTING under the canonical architecture (§9: `docs/product/*-contract-v1.md`).
+
+| Provision | Status | Replaced by | When |
+|---|---|---|---|
+| "Each identity has exactly ONE canonical work centre"; the "Identity" column (Worker, Company, Staffing agency, Customer/buyer, Admin) | SUPERSEDED (vocabulary) | SEP-5 (IDENTITY ≠ ROLE) and `OWNER_TARGET_ARCHITECTURE_V1.md` §1.4, §1.14 P1–P2: a person has one identity; these rows are **workspace modes** (contexts). Read "identity" here as "workspace mode" | 2026-09-14; restated 2026-12-05 |
+| "Worker identity/profile" in "Where a fact lives" | SUPERSEDED (vocabulary) | the person's profile (one `profiles` row, Doctrine §5.1); the `workers` row is not a precondition of the person's history (open item OI-164) | 2026-12-05 |
+| One work centre per workspace mode, one next-action resolver, the forbidden list, the fact homes | STILL VALID | — | — |

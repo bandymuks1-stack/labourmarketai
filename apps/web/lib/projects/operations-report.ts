@@ -41,6 +41,15 @@ export function csvSafeCell(value: string): string {
   return csvCell(guarded);
 }
 
+/**
+ * A cell of an export that mixes free text with amounts: text a person typed
+ * is guarded like csvSafeCell, a plain signed number ("-12.50") stays a
+ * number (a spreadsheet reads it as a value, never as a formula).
+ */
+export function csvExportCell(value: string): string {
+  return /^-\d+(?:\.\d+)?$/.test(value) ? csvCell(value) : csvSafeCell(value);
+}
+
 function csvRow(cells: string[]): string {
   return cells.map(csvCell).join(",");
 }
@@ -49,19 +58,19 @@ function workerRow(w: WorkerOps): string[] {
   return [
     w.name,
     w.operationalStatus ?? "not_set",
-    w.ready ? "ready_checked_fields" : "not_ready",
-    String(w.declaredSkills),
+    w.ready ? "ready_checked_fields" : w.readinessUnknown ? "unknown" : "not_ready",
+    w.declaredSkills === null ? "unknown" : String(w.declaredSkills),
     w.confirmedSkills === null ? "unknown" : String(w.confirmedSkills),
-    String(w.journalEntries),
-    String(w.openReviewItems),
+    w.journalEntries === null ? "unknown" : String(w.journalEntries),
+    w.openReviewItems === null ? "unknown" : String(w.openReviewItems),
     String(w.docsMissing),
     String(w.docsReceived),
     String(w.docsChecked),
     String(w.docsBlocked),
-    w.declaredSkills <= 0 ? "yes" : "no", // needs_skill_info (manager-visible proxy)
+    w.declaredSkills === null ? "unknown" : w.declaredSkills <= 0 ? "yes" : "no", // needs_skill_info (manager-visible proxy)
     w.lastActivity ?? "",
     w.missing.join("|"),
-    w.needsFollowUp ? "yes" : "no",
+    w.journalEntries === null ? "unknown" : w.needsFollowUp ? "yes" : "no",
     w.assignedAt,
   ];
 }
@@ -99,16 +108,33 @@ export function buildOperationsCsv(ops: ProjectOperations): string {
   return lines.join("\r\n") + "\r\n";
 }
 
+/**
+ * A person-typed name as one part of a download's filename: Latin diacritics
+ * folded first ("Šiauliai" → "siauliai"), so a Lithuanian or Polish name keeps
+ * its letters; other scripts keep theirs ("Сергей" stays "сергей"). Empty when
+ * nothing usable is left.
+ */
+export function exportFileSlug(name: string): string {
+  const slug = name
+    .normalize("NFD")
+    .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-");
+  // By whole characters: half of one cannot be encoded into the header.
+  return [...slug].slice(0, 48).join("").replace(/^-+|-+$/g, "");
+}
+
+/** `Content-Disposition` for a download whose filename carries a name: the
+ *  exact name in RFC 5987 form, an ASCII one for clients that lack it. */
+export function exportDisposition(filename: string): string {
+  const ascii = filename.replace(/[^a-zA-Z0-9._-]+/g, "").replace(/-{2,}/g, "-");
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+}
+
 /** A filesystem-safe filename for the export, scoped to the project. */
 export function operationsCsvFilename(ops: ProjectOperations): string {
-  const base = (ops.project.title ?? ops.project.id)
-    // Fold diacritics first ("Šiauliai" → "siauliai"), so a Lithuanian or
-    // Polish name keeps its letters instead of losing them to the ASCII filter.
-    .normalize("NFD")
-    .replace(/\p{M}+/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
+  // This one goes out in a plain ASCII header, so other scripts drop out here.
+  const base = exportFileSlug(ops.project.title ?? "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return `operations-${base || ops.project.id.slice(0, 8)}.csv`;
 }

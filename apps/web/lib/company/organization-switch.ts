@@ -89,6 +89,14 @@ export interface WorkspaceInfo {
    * engagement-only rows.
    */
   readonly governanceRole?: string | null;
+  /**
+   * The person ALSO holds an active managing engagement (owner, manager,
+   * external_manager) in this organization — the engagement arm of
+   * `profile_manages_organization_v1`, kept when the listed row came from
+   * another source (PR #4014 round 15). Read only by the review authority
+   * (`reviewAuthorityForWorkspace`); absent = none or not read.
+   */
+  readonly engagementManages?: boolean;
 }
 
 /**
@@ -466,4 +474,21 @@ export function workspaceDisplayLabels(
     out.set(w.id, `${text} · ${w.id.slice(0, 8)}`);
   }
   return out;
+}
+
+/**
+ * Where the open-workspace button sends the page after a switch, when the
+ * page asked to keep its place. The switch revalidates the tree in place, so
+ * the URL stays but the browser never scrolls to a `#fragment` whose element
+ * only appears in the new tree (the brief's door to one group's requests).
+ * Navigating to the same address with its fragment is a hash-only change for
+ * the router: no second fetch, just the scroll. No fragment: nothing to do.
+ */
+export function switchReturnTarget(location: {
+  readonly pathname: string;
+  readonly search: string;
+  readonly hash: string;
+}): string | null {
+  if (!location.hash || location.hash === "#") return null;
+  return `${location.pathname}${location.search}${location.hash}`;
 }

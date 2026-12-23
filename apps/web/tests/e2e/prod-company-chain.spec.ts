@@ -1,7 +1,8 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
+import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
@@ -351,6 +352,31 @@ for (const { slot, org, label } of [
     await recordHours(page, org, `${NOTE} ${slot}`);
     await ctx.close();
   });
+
+  test(`H-3. ${label} downloads its workers' hours as CSV and Excel, today's entry in both`, async ({ browser }) => {
+    const { ctx, page } = await as(browser, slot);
+    await useWorkspace(page, org);
+    await page.goto("/lt/dashboard/hours");
+    await page.getByRole("main").getByTestId("hours-export-link").click();
+    const form = page.getByRole("main").getByTestId("crew-hours-form");
+    await expect(form).toBeVisible({ timeout: 30_000 });
+    for (const format of ["csv", "xlsx"] as const) {
+      const [download] = await Promise.all([
+        page.waitForEvent("download", { timeout: 60_000 }),
+        form.getByTestId(`crew-hours-${format}`).click(),
+      ]);
+      expect(download.suggestedFilename()).toMatch(new RegExp(`^worker-hours-.+\\.${format}$`));
+      const bytes = readFileSync((await download.path())!);
+      if (format === "csv") {
+        const lines = bytes.toString("utf8").trim().split("\r\n");
+        expect(lines[0]).toContain("Darbuotojas,Data,");
+        expect(lines.some((l) => l.includes(workerId) && l.includes(",1.5,"))).toBe(true);
+      } else {
+        expect(bytes.subarray(0, 2).toString("latin1")).toBe("PK");
+      }
+    }
+    await ctx.close();
+  });
 }
 
 // ── N (P0-2, owner direction A 2026-11-03; #2995): navigation by role. The
@@ -386,23 +412,23 @@ for (const { slot, org, label, kinds } of [
     await expect(core).toBeVisible({ timeout: 30_000 });
     expect(await idsAfter(core.locator('[data-testid^="header-core-nav-"]'), "header-core-nav-")).toEqual(CORE_IDS);
     await page.getByTestId("header-nav-more").click();
-    const more = page.getByTestId("header-nav-more-menu");
+    const more = page.getByTestId("header-nav-directory");
     await expect(more).toBeVisible();
-    const leads = (await idsAfter(more.locator('[data-testid^="header-nav-more-"]'), "header-nav-more-")).slice(0, 3);
+    const leads = (await idsAfter(more.locator('[data-area-priority="more"]'), "header-area-")).slice(0, 3);
     const kind = kinds.find((k) => JSON.stringify(MORE_LEADS[k]) === JSON.stringify(leads));
     console.log(`[nav] ${slot}: More opens with ${leads.join(", ")} (${kind ?? "no match"})`);
     expect(kind, `More leads ${leads.join(", ")}`).toBeTruthy();
     // #3002: one door, one route — the calendar is the ONE calendar, "Rinka" is
     // the service/request loop, and no destination appears twice.
     await expect(core.getByTestId("header-core-nav-planning")).toHaveAttribute("href", "/lt/dashboard/planning");
-    await expect(more.getByTestId("header-nav-more-area:market")).toHaveAttribute("href", "/lt/dashboard/service-requests");
+    await expect(more.getByTestId("header-area-area:market")).toHaveAttribute("href", "/lt/dashboard/service-requests");
     const hrefs = [
       ...(await core.locator('[data-testid^="header-core-nav-"]').evaluateAll((els) => els.map((e) => e.getAttribute("href")))),
-      ...(await more.locator('[data-testid^="header-nav-more-"]').evaluateAll((els) => els.map((e) => e.getAttribute("href")))),
+      ...(await more.locator('[data-area-priority="more"]').evaluateAll((els) => els.map((e) => e.getAttribute("href")))),
     ];
     expect(new Set(hrefs).size, `duplicate destinations: ${hrefs.join(" ")}`).toBe(hrefs.length);
     // #3003: an organization workspace carries no customer door.
-    await expect(more.getByTestId("header-nav-more-area:buyer")).toHaveCount(0);
+    await expect(more.getByTestId("header-area-area:buyer")).toHaveCount(0);
     await ctx.close();
   });
 }
@@ -411,25 +437,47 @@ test("N-3 (#3002). Alfa's door strip: Kalendorius opens the one calendar, Rinka 
   const { ctx, page } = await as(browser, "owner");
   await useWorkspace(page, ALFA);
   await page.goto("/lt/dashboard/company");
-  await expect(page.getByTestId("organization-door-calendar").first()).toHaveAttribute("href", "/lt/dashboard/planning", { timeout: 30_000 });
-  await expect(page.getByTestId("organization-door-market").first()).toHaveAttribute("href", "/lt/dashboard/service-requests");
+  const mobileEntry = page.getByTestId("organization-areas-link");
+  await expect(page.getByTestId("company-dashboard")).toBeVisible({ timeout: 30_000 });
+  if (await mobileEntry.isVisible()) {
+    await mobileEntry.click();
+    const directory = page.getByTestId("organization-door-directory");
+    await expect(directory.locator('[data-card-id="calendar"]')).toHaveAttribute("href", "/lt/dashboard/planning");
+    await expect(directory.locator('[data-card-id="market"]')).toHaveAttribute("href", "/lt/dashboard/service-requests");
+  } else {
+    await expect(page.getByTestId("organization-door-calendar")).toHaveAttribute("href", "/lt/dashboard/planning");
+    await expect(page.getByTestId("organization-door-market")).toHaveAttribute("href", "/lt/dashboard/service-requests");
+  }
   await ctx.close();
 });
 
-test("N-2 (P0-2). on the phone, Alfa's area sheet lists the core loop, then its doors", async ({ browser }) => {
+test("N-2 (P0-2). the phone Menu keeps the core loop and opens Alfa's own destinations", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner", true);
   await useWorkspace(page, ALFA);
   await page.goto("/lt/dashboard/projects");
   await page.getByTestId("header-nav-sheet-trigger").click();
-  const sheet = page.getByTestId("header-nav-sheet");
-  await expect(sheet).toBeVisible({ timeout: 30_000 });
-  const ids = await idsAfter(sheet.locator('[data-testid^="header-nav-sheet-"]'), "header-nav-sheet-");
-  expect(ids.slice(0, 4)).toEqual(CORE_IDS);
-  expect(ids.slice(4, 7)).toEqual([...MORE_LEADS.company]);
-  const hrefs = await sheet
-    .locator('[data-testid^="header-nav-sheet-"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-  expect(new Set(hrefs).size, `duplicate destinations: ${hrefs.join(" ")}`).toBe(hrefs.length);
+  const sheet = page.getByTestId("header-nav-directory");
+  const coreLinks = sheet.locator('[data-testid^="header-area-"][data-area-priority="core"]:visible');
+  await expect(coreLinks).toHaveCount(CORE_IDS.length - 1);
+  expect(await idsAfter(coreLinks, "header-area-")).toEqual(CORE_IDS.slice(1));
+  await expect(page.getByTestId("shell-logo-home")).toHaveAttribute("href", "/lt/dashboard");
+  for (const link of await sheet.locator("a:visible").all()) await expect(link).toBeInViewport({ ratio: 1 });
+  const hub = page.getByTestId("organization-areas-link");
+  await hub.click();
+  const organization = page.getByTestId("organization-door-directory");
+  await expect(organization.locator('[data-card-id="work"]')).toHaveAttribute("href", "/lt/dashboard/projects");
+  await expect(organization.locator('[data-card-id="people"]')).toHaveAttribute("href", "/lt/dashboard/company/people");
+
+  await page.goBack({ waitUntil: "commit" });
+  const people = sheet.getByTestId("header-area-area:people");
+  await expect(people).toBeInViewport({ ratio: 1 });
+  await expect(people).toHaveAttribute("href", "/lt/dashboard/company/people?view=menu");
+  await page.locator('a[data-menu-group="places"]').click();
+  await expect(sheet.getByTestId("header-area-area:people")).toHaveCount(0);
+  await expect(sheet.getByTestId("header-area-area:work")).toHaveAttribute("href", "/lt/dashboard/hours");
+  await expect(sheet.getByTestId("header-area-area:buyer")).toHaveCount(0);
+  const hrefs = await page.locator('[data-menu-pane="places"] a[href]:visible').evaluateAll(els => els.map(e => e.getAttribute("href")));
+  expect(new Set(hrefs).size).toBe(hrefs.length);
   await ctx.close();
 });
 
@@ -507,4 +555,12 @@ test.afterAll(async ({ browser }) => {
   } finally {
     await ctx.close();
   }
+});
+
+// Owner order 2026-11-22: no synthetic need this walk posted — or an earlier
+// run left — stays open on the market, even when a step above failed
+// (tests/e2e/prod-synthetic-needs.ts; the workflow sweeps again in always()).
+test.afterAll(async () => {
+  test.setTimeout(120_000);
+  await closeOpenSyntheticNeedsOrFail("company-chain");
 });

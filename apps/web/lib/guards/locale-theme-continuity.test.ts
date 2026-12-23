@@ -26,8 +26,10 @@ describe("locale switcher preserves route context", () => {
     // (not usePathname alone, which strips both)…
     expect(src).toMatch(/window\.location\.search\s*\+\s*window\.location\.hash/);
     // …and append it to the path it links to: the page's own hreflang alternate
-    // for that locale (an answer's slug is translated), else the same pathname.
-    expect(src).toMatch(/href=\{`\$\{alternatePathFor\(l, alternates\) \?\? pathname\}\$\{suffix\}`\}/);
+    // for that locale (an answer's slug is translated), else — for a worker
+    // guide that exists in only some locales — its /work-abroad hub, else the
+    // same pathname. One helper owns that choice (lib/i18n/alternate-path.ts).
+    expect(src).toMatch(/href=\{`\$\{localeSwitchPath\(l, alternates, pathname\)\}\$\{suffix\}`\}/);
   });
 
   it("switches locale via next-intl Link (soft navigation, no reload)", () => {

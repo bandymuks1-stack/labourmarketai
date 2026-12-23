@@ -31,6 +31,7 @@
  * days, the same semantics as every other planning source.
  */
 import type { ReservationVerdict } from "@/lib/workforce/commitment-reservation";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 export const ISO_WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 export type IsoWeekday = (typeof ISO_WEEKDAYS)[number];
@@ -147,10 +148,8 @@ export function shiftPatternFromForm(raw: {
   | { readonly ok: false } {
   const mode = typeof raw.repeat === "string" ? raw.repeat.trim() : "";
   if (mode === "" || mode === "none") return { ok: true, pattern: null };
-  const int = (v: unknown): number | null => {
-    const s = typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
-    return /^\d{1,2}$/.test(s) ? Number(s) : null;
-  };
+  const int = (v: unknown): number | null =>
+    typeof v === "string" || typeof v === "number" ? parseTypedInteger(v) : null;
   if (mode === "weekly") {
     const days = (raw.weekdays ?? []).map(int);
     if (days.some((d) => d === null)) return { ok: false };
@@ -220,10 +219,18 @@ export function expandShiftRuns(
   return runs;
 }
 
-/** How many shift days a window holds (a SET of days — never hours). */
-export function countShiftDays(pattern: ShiftPattern | null, planStart: string, planEnd: string): number {
+/** How many shift days a window holds (a SET of days — never hours),
+ *  optionally only those inside [clip.startDate, clip.endDate]: the same clip
+ *  `expandShiftRuns` takes, so a period view counts the days of ITS window
+ *  by the one rule. */
+export function countShiftDays(
+  pattern: ShiftPattern | null,
+  planStart: string,
+  planEnd: string,
+  clip?: { readonly startDate: string; readonly endDate: string },
+): number {
   let n = 0;
-  for (const r of expandShiftRuns(pattern, planStart, planEnd)) {
+  for (const r of expandShiftRuns(pattern, planStart, planEnd, clip)) {
     const a = epochDay(r.startDate);
     const b = epochDay(r.endDate);
     if (a !== null && b !== null) n += b - a + 1;

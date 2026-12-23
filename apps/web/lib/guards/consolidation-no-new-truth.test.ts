@@ -372,6 +372,16 @@ describe("no new employment-record model", () => {
       // path: the engagement is minted on an accept and nowhere else, and v3
       // is untouched beside it. RED #4+#5, PREPARED not applied.
       "20260915180000_subject_contest_and_clash_receipt.sql",
+      // The SAME v4, re-stated to set the clash_acknowledged marker in its
+      // accept UPDATE (completes RED #5). The engagement insert is byte-
+      // identical. RED, PREPARED not applied.
+      "20261025190000_booking_clash_acknowledged_marker_v1.sql",
+      // The SAME v3 and v4 booking accepts, re-stated only to refuse an accept
+      // while the worker's raised hand on the need is withdrawn. The
+      // engagement insert is byte-identical (the guard test
+      // booking-propose-refuses-withdrawn pins that every earlier line is
+      // kept). RED, PREPARED not applied.
+      "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
     ]);
     const offenders = MIGRATIONS.filter(
       (m) =>

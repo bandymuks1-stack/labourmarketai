@@ -18,6 +18,10 @@ import {
   DASHBOARD_SEARCH_MIN_QUERY_CHARS,
   type DashboardSearchGroup,
 } from "@/lib/search/dashboard-search-model";
+import {
+  readDictationConsent,
+  useBrowserDictation,
+} from "@/lib/voice/browser-dictation";
 
 /**
  * Universal finder (WAGON 3 → control room PR K) — type a normal term
@@ -69,71 +73,15 @@ const RECENT_COMMANDS_MAX = 5;
 const OBJECT_SEARCH_DEBOUNCE_MS = 300;
 const OBJECT_SEARCH_TIMEOUT_MS = 8000;
 
-type ObjectSearchState = "idle" | "loading" | "ok" | "error";
+type ObjectSearchState = "idle" | "loading" | "ok" | "error" | "rate-limited";
 
 /* ── Voice adapter (unified-text-navigation v1, Phase 3 rules) ──────────
- * Browser-native Web Speech API only — no LabourMarket AI service, no separate
- * command model. HONESTY: depending on the browser (Chrome, Safari) the
- * browser VENDOR's speech service receives the audio, so the first use shows
- * a disclosure the person must accept (remembered per browser) - owner
- * decision U-26, option A. The audio that LabourMarket.ai itself processes
- * goes through the voice journal, not through here. The transcript feeds the SAME setQuery state as typing,
- * so voice → text → the one search → the user clicks a result. Nothing is
- * auto-executed and no transcript is persisted (local component state only).
- * When the API is unsupported the mic button is NOT rendered at all —
- * honest absence, no dead button, no "coming soon". */
-
-/** Minimal structural typing for the browser SpeechRecognition object —
- *  lib.dom carries no types for the prefixed webkit implementation. */
-type SpeechRecognitionLike = {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-  onresult:
-    | ((event: {
-        results: ArrayLike<ArrayLike<{ transcript: string }>>;
-      }) => void)
-    | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-};
-type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
-
-/** Capability check — returns the constructor when the browser really has
- *  one (Chrome/Edge/Safari expose webkitSpeechRecognition), else null. */
-function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as {
-    SpeechRecognition?: SpeechRecognitionCtor;
-    webkitSpeechRecognition?: SpeechRecognitionCtor;
-  };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
-/** One-time acceptance of the browser-dictation disclosure (per browser). */
-const SPEECH_CONSENT_KEY = "lmai:command-finder-speech-consent:v1";
-
-function readSpeechConsent(): boolean {
-  try {
-    return window.localStorage.getItem(SPEECH_CONSENT_KEY) === "accepted";
-  } catch {
-    return false;
-  }
-}
-
-/** BCP-47 recognition language per ACTIVE locale. */
-const SPEECH_LANG: Record<ActiveLocale, string> = {
-  lt: "lt-LT",
-  en: "en-US",
-  ru: "ru-RU",
-  nl: "nl-NL",
-  de: "de-DE",
-  pl: "pl-PL",
-  sv: "sv-SE",
-};
+ * The ONE browser-dictation adapter (lib/voice/browser-dictation.ts): the
+ * disclosure first, then listening. The transcript feeds the SAME setQuery
+ * state as typing, so voice → text → the one search → the user clicks a
+ * result. Nothing is auto-executed and no transcript is persisted (local
+ * component state only). When the browser cannot dictate the mic button is
+ * NOT rendered at all — honest absence, no dead button, no "coming soon". */
 
 /** Parse the stored recent-command ids — ids only, anything else discarded. */
 function parseRecentIds(rawJson: string | null): string[] {
@@ -151,6 +99,8 @@ function parseRecentIds(rawJson: string | null): string[] {
 
 export function CommandFinder() {
   const t = useTranslations("commandFinder");
+  const tAuthErrors = useTranslations("auth.errors");
+  const tErrorBoundary = useTranslations("errorBoundary");
   const router = useRouter();
   const rawLocale = useLocale();
   const locale: ActiveLocale = (activeLocales as readonly string[]).includes(
@@ -165,32 +115,31 @@ export function CommandFinder() {
     readonly DashboardSearchGroup[]
   >([]);
   const [objectState, setObjectState] = useState<ObjectSearchState>("idle");
+  const [objectRetry, setObjectRetry] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  // Voice adapter state — capability-gated; the button renders ONLY when the
-  // browser really supports the Web Speech API (client effect, SSR-safe).
-  const [voiceSupported, setVoiceSupported] = useState(false);
-  const [listening, setListening] = useState(false);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  // Voice adapter — the button renders ONLY when the browser really supports
+  // speech recognition (client effect, SSR-safe). The ONE pipeline: the
+  // transcript feeds the same setQuery state as typing — registry match +
+  // object search run exactly as if typed.
+  const {
+    supported: voiceSupported,
+    listening,
+    failed: voiceFailed,
+    clearFailure,
+    setConsent,
+    start,
+    stop: stopListening,
+  } = useBrowserDictation({
+    onTranscript: (transcript) => setQuery(transcript),
+  });
   const [consentOpen, setConsentOpen] = useState(false);
-  const [voiceFailed, setVoiceFailed] = useState(false);
 
-  useEffect(() => {
-    setVoiceSupported(getSpeechRecognitionCtor() !== null);
-    return () => {
-      // Unmount safety: never leave the microphone open.
-      recognitionRef.current?.abort();
-      recognitionRef.current = null;
-    };
-  }, []);
-
-  const stopListening = () => {
-    recognitionRef.current?.stop();
-  };
+  const startListening = () => start({ language: locale });
 
   /** The mic button: disclosure first (until accepted), then listen. */
   const requestListening = () => {
-    setVoiceFailed(false);
-    if (readSpeechConsent()) {
+    clearFailure();
+    if (readDictationConsent()) {
       startListening();
       return;
     }
@@ -198,45 +147,9 @@ export function CommandFinder() {
   };
 
   const acceptSpeechConsent = () => {
-    try {
-      window.localStorage.setItem(SPEECH_CONSENT_KEY, "accepted");
-    } catch {
-      /* acceptance still applies to this start */
-    }
+    setConsent(true);
     setConsentOpen(false);
     startListening();
-  };
-
-  const startListening = () => {
-    const Ctor = getSpeechRecognitionCtor();
-    if (!Ctor) return; // capability vanished — button was never rendered
-    const recognition = new Ctor();
-    recognition.lang = SPEECH_LANG[locale];
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onresult = (event) => {
-      const transcript = Array.from(
-        { length: event.results.length },
-        (_, i) => event.results[i][0]?.transcript ?? "",
-      )
-        .join(" ")
-        .trim();
-      // The ONE pipeline: the transcript feeds the same setQuery state as
-      // typing — registry match + object search run exactly as if typed.
-      if (transcript.length > 0) setQuery(transcript);
-    };
-    recognition.onend = () => {
-      recognitionRef.current = null;
-      setListening(false);
-    };
-    recognition.onerror = () => {
-      // onend fires after onerror — state clears there; nothing to persist.
-      // The failure is NAMED (denied / no speech service / offline), never silent.
-      setVoiceFailed(true);
-    };
-    recognitionRef.current = recognition;
-    setListening(true);
-    recognition.start();
   };
 
   // Ctrl/Cmd+K focuses the finder input (progressive enhancement — the
@@ -327,6 +240,10 @@ export function CommandFinder() {
         { signal: controller.signal },
       )
         .then(async (res) => {
+          if (res.status === 429) {
+            if (!cancelled) setObjectState("rate-limited");
+            return;
+          }
           if (!res.ok) throw new Error("search-failed");
           const data = (await res.json()) as {
             ok: boolean;
@@ -349,7 +266,7 @@ export function CommandFinder() {
       clearTimeout(debounce);
       controller.abort();
     };
-  }, [query]);
+  }, [query, objectRetry]);
 
   const recentEntries = useMemo(() => {
     if (query.trim().length > 0) return [];
@@ -660,14 +577,30 @@ export function CommandFinder() {
           {t("objectsLoading")}
         </p>
       )}
-      {objectState === "error" && (
-        <p
-          data-testid="command-finder-objects-error"
-          className="text-xs leading-relaxed text-text-muted"
-          aria-live="polite"
-        >
-          {t("objectsError")}
-        </p>
+      {(objectState === "error" || objectState === "rate-limited") && (
+        <div className="flex flex-col items-start gap-1">
+          <p
+            data-testid="command-finder-objects-error"
+            data-rate-limited={objectState === "rate-limited" || undefined}
+            className="text-xs leading-relaxed text-text-muted"
+            aria-live="polite"
+          >
+            {objectState === "rate-limited"
+              ? tAuthErrors("rateLimited")
+              : t("objectsError")}
+          </p>
+          <button
+            type="button"
+            data-testid="command-finder-objects-retry"
+            onClick={() => {
+              setObjectRetry((attempt) => attempt + 1);
+              inputRef.current?.focus();
+            }}
+            className="inline-flex min-h-11 items-center text-support font-medium text-text-primary underline underline-offset-4 hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+          >
+            {tErrorBoundary("retry")}
+          </button>
+        </div>
       )}
       {objectState === "ok" && objectResultCount > 0 && (
         <nav

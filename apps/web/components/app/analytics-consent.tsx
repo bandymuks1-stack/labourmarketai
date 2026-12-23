@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { Fragment, Suspense, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/lib/i18n/navigation";
 import {
@@ -75,6 +76,30 @@ export function isAuthPath(pathname: string | null): boolean {
   return AUTH_PATH.test(pathname ?? "");
 }
 
+type ConsentContent = { banner: ReactNode; children: ReactNode };
+
+function DashboardConsentSlot({ banner, after }: { banner: ReactNode; after: boolean }) {
+  const search = useSearchParams();
+  const category = !!selectedDashboardGoalFromSearch(search);
+  return category === after ? banner : null;
+}
+
+/** Reading and keyboard order follow the visible content, including on first paint. */
+export function ConsentPageOrder({ banner, children }: ConsentContent) {
+  const path = usePathname();
+  const dashboard = /^\/(?:[a-z]{2}\/)?dashboard\/?$/.test(path ?? "");
+  const directory = /^\/(?:[a-z]{2}\/)?navigation\//.test(path ?? "");
+  return <>
+    {dashboard ? (
+      <Suspense fallback={banner}><DashboardConsentSlot banner={banner} after={false} /></Suspense>
+    ) : !directory && banner}
+    <Fragment key="content">{children}</Fragment>
+    {dashboard ? (
+      <Suspense fallback={null}><DashboardConsentSlot banner={banner} after /></Suspense>
+    ) : directory && banner}
+  </>;
+}
+
 export function AnalyticsConsentBanner({
   strings,
   placement = "top",
@@ -101,7 +126,15 @@ export function AnalyticsConsentBanner({
           : "mt-6 rounded-md border border-border-subtle bg-surface-1 px-4 py-2.5 print:hidden"
       }
     >
-      <div className="mx-auto flex max-w-4xl flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      {/* Beside each other only across the page: under a form the box is as narrow as
+          the form, and a row there squeezed the text to a few words a line. */}
+      <div
+        className={
+          placement === "top"
+            ? "mx-auto flex max-w-4xl flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            : "flex flex-col gap-2"
+        }
+      >
         <p className="text-xs leading-snug text-text-secondary sm:text-sm">
           {strings.text}{" "}
           <Link href="/legal/cookies" className="underline hover:text-text-primary">
@@ -151,6 +184,7 @@ export function AnalyticsConsentControl({ strings }: { strings: AnalyticsConsent
         <Button
           variant="secondary"
           size="sm"
+          className="min-h-11"
           data-testid="analytics-consent-control-refuse"
           aria-pressed={choice === "refused"}
           onClick={refuseAnalytics}
@@ -160,6 +194,7 @@ export function AnalyticsConsentControl({ strings }: { strings: AnalyticsConsent
         <Button
           variant="secondary"
           size="sm"
+          className="min-h-11"
           data-testid="analytics-consent-control-allow"
           aria-pressed={choice === "granted"}
           onClick={() => setAnalyticsConsent("granted")}

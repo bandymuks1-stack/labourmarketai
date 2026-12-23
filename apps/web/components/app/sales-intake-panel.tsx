@@ -1,5 +1,6 @@
 "use client";
 
+import { PageTitle } from "@/components/app/premium/page-title";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -223,7 +224,8 @@ export function SalesIntakePanel({ data }: { data: LeadIntakeOverview }) {
           </span>
           {isAdmin && (
             <Link
-              href={`/dashboard/admin/users/${r.profileId}`}
+              href={`/dashboard/admin/users/${r.profileId}?from=sales-intake`}
+              prefetch={false}
               className="font-mono text-meta text-brand-blue hover:underline"
             >
               {r.profileId.slice(0, 8)}… → {t("openSubject")}
@@ -263,7 +265,8 @@ export function SalesIntakePanel({ data }: { data: LeadIntakeOverview }) {
           ) : null}
           {isAdmin && (
             <Link
-              href={`/dashboard/admin/users/${r.profileId}`}
+              href={`/dashboard/admin/users/${r.profileId}?from=sales-intake`}
+              prefetch={false}
               className="font-mono text-meta text-brand-blue hover:underline"
             >
               {r.profileId.slice(0, 8)}… → {t("openSubject")}
@@ -280,15 +283,14 @@ export function SalesIntakePanel({ data }: { data: LeadIntakeOverview }) {
   return (
     <section className="flex flex-col gap-3" data-testid="admin-sales-intake">
       <div className="flex flex-col gap-0.5">
-        <h2 className="font-display text-lg font-semibold text-text-primary">
-          {t("title")}
-        </h2>
+        <PageTitle>{t("title")}</PageTitle>
         <p className="text-xs text-text-secondary">{t("intro")}</p>
         <p className="text-meta text-text-muted">{t("honestNote")}</p>
         {/* Control room PR F — the same rows also appear in the consolidated
             demand pipeline read view (read-only; statuses stay here). */}
         <Link
           href={"/dashboard/admin/pipeline" as "/dashboard"}
+          prefetch={false}
           className="self-start text-xs text-brand-blue hover:underline"
           data-testid="intake-view-pipeline"
         >

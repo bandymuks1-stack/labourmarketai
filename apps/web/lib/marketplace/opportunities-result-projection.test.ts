@@ -321,6 +321,9 @@ describe("external public-source ads cross the boundary with their provenance", 
     expect(res.external).toEqual([
       {
         key: "arbetsformedlingen:1",
+        // This double carries no store row id, so the row cannot be opened
+        // and says so with null — never an id made up from the key.
+        vacancyId: null,
         title: "Snickare till byggprojekt",
         employerName: "Bygg AB",
         city: "Stockholm",
@@ -331,6 +334,7 @@ describe("external public-source ads cross the boundary with their provenance", 
         // here rendered verbatim in production on 2026-08-10 — the client
         // bundle has no vacancySources namespace.
         attributionText: "vacancySources.attribution.arbetsformedlingen",
+        sourceName: "Arbetsförmedlingen",
         // A card with NO engine verdict (this double carries `match: {}`) is
         // NOT ASSESSED — never guessed into a band (#1689, defect H).
         fitStatus: "insufficient_data",
@@ -428,6 +432,23 @@ describe("external public-source ads cross the boundary with their provenance", 
       if (res.kind !== "ready") throw new Error("expected ready");
       expect(res.external[0].band).toBe("possible");
     });
+  });
+
+  it("carries the ad's store row id, so the workspace can open the ad instead of sending the person to its public page", async () => {
+    const STORE_ID = "7b1d2c3e-4f50-4a61-8b72-9c8d0e1f2a3b";
+    loadMatchesMock.mockResolvedValue(
+      ready([], {
+        externalCards: [
+          { ...extCard("arbetsformedlingen:1"), vacancyId: STORE_ID },
+          { ...extCard("arbetsformedlingen:2"), vacancyId: null },
+        ],
+        totalExternal: 2,
+      }),
+    );
+    const res = await loadOpportunitiesResultAction();
+    if (res.kind !== "ready") throw new Error("expected ready");
+    // The id is the use case's own — passed through, never derived here.
+    expect(res.external.map((r) => r.vacancyId)).toEqual([STORE_ID, null]);
   });
 
   it("slices to the contract's external display cap and reports the true total", async () => {

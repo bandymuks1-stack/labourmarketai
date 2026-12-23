@@ -35,8 +35,9 @@ describe("1. contacted → conversation, in that order", () => {
     // role in the need's organization while acting in it — review of #2606)
     expect(action).toMatch(/actingDemandForInterest\(supabase, user\.id, requestId\)/);
     expect(action).toMatch(/acting\.kind !== "ok"\) return \{ ok: false, reason: "not_owner" \}/);
-    expect(action).toMatch(/demand_interest_signals/);
-    expect(action).toMatch(/interestStatus === "withdrawn"/);
+    // the ONE pair reader + the ONE withdrawal rule (candidate-actionability)
+    expect(action).toMatch(/readWorkerInterestOnNeed\(supabase, requestId, workerId\)/);
+    expect(action).toMatch(/isInterestWithdrawn\(signal\.status\)/);
   });
   it("the thread opens BEFORE the status is written (never a false flag)", () => {
     const openIdx = action.indexOf("getOrCreateDirectConversation");
@@ -73,8 +74,11 @@ describe("3. real unread semantics — one shared source", () => {
   const unread = read("lib/communication/unread.ts");
   it("unread compares counterpart messages to last_read_at (not just never-opened)", () => {
     expect(unread).toMatch(/getUnreadConversationIds/);
+    expect(unread).toMatch(/readActiveConversationParticipants\(supabase, user\.id\)/);
+    expect(unread).toMatch(/\.eq\("profile_id", profileId\)\s*\.is\("revoked_at", null\)/);
     expect(unread).toMatch(/neq\("author_id", user\.id\)/);
-    expect(unread).toMatch(/Date\.parse\(m\.created_at\) > Date\.parse\(lastRead\)/);
+    expect(unread).toMatch(/\.order\("created_at", \{ ascending: false \}\)/);
+    expect(unread).toMatch(/lastRead === null \|\| \(lastRead && Date\.parse\(message\.created_at\) > Date\.parse\(lastRead\)\)/);
   });
   it("badge count and list rows read the SAME helper", () => {
     expect(unread).toMatch(/getUnreadConversationCount[\s\S]{0,120}getUnreadConversationIds/);

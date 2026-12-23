@@ -67,9 +67,12 @@ vi.mock("@/lib/supabase/server", () => ({
       getUser: async () => ({ data: { user: { id: "user-1" } } }),
     },
     from: (table: string) => builderFor(table),
-    rpc: async (fn: string) => {
+    rpc: (fn: string) => {
       rpcCalls.push(fn);
-      return rpcResults.get(fn) ?? ok([]);
+      const answer = Promise.resolve(rpcResults.get(fn) ?? ok([]));
+      return Object.assign(answer, {
+        range: async (from: number) => rpcResults.get(`${fn}@${from}`) ?? ok([]),
+      });
     },
     storage: {
       from: () => ({
@@ -101,6 +104,28 @@ beforeEach(() => {
   tables.set("journal_entries", ok([{ id: "j1" }]));
   tables.set("worker_skills", ok([{ id: "s1" }]));
   tables.set("worker_documents", ok([{ id: "d1" }]));
+});
+
+describe("a person's own function is read to its last page", () => {
+  const FN = "list_my_agency_proposal_choices_v1";
+  const KEY = EXPORTED_RELATIONS.find((r) => r.rpc === FN)!.table;
+  const rows = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ agency_name: `A${from + i}` }));
+
+  it("more rows than one page all reach the bundle", async () => {
+    rpcResults.set(FN, ok(rows(0, 1000)));
+    rpcResults.set(`${FN}@1000`, ok(rows(1000, 3)));
+    const b = await bundle();
+    expect(b.data[KEY]).toHaveLength(1003);
+    expect(b.unavailable).not.toContain(KEY);
+  });
+
+  it("a later page that fails is unavailable, never a shorter list", async () => {
+    rpcResults.set(FN, ok(rows(0, 1000)));
+    rpcResults.set(`${FN}@1000`, fails());
+    const b = await bundle();
+    expect(b.data[KEY] ?? []).not.toHaveLength(1000);
+    expect(JSON.stringify(b.unavailable)).toContain(KEY);
+  });
 });
 
 async function bundle() {
@@ -424,5 +449,19 @@ describe("PER-12 storage manifest", () => {
     expect(b.unavailable).toContain("storage_manifest");
     const m = b.data.storage_manifest as { signedUrl: string | null }[];
     expect(m[0].signedUrl).toBeNull();
+  });
+});
+
+describe("report schedule preferences", () => {
+  it("exports the person's settings under their own profile key", async () => {
+    const row = { id: "own-schedule", profile_id: "user-1", frequency: "weekly", local_time: "09:00", time_zone: "Europe/Vilnius", enabled: true };
+    tables.set("timesheet_schedules", ok([row]));
+    const b = await bundle();
+    expect(b.data.timesheet_schedules).toEqual([row]);
+    expect(calls).toContainEqual({ table: "timesheet_schedules", column: "profile_id", ids: ["user-1"] });
+  });
+  it("names a failed schedule read instead of claiming there are no preferences", async () => {
+    tables.set("timesheet_schedules", fails());
+    expect((await bundle()).unavailable).toContain("timesheet_schedules");
   });
 });

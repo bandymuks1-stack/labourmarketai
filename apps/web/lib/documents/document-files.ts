@@ -10,6 +10,7 @@ import {
   deriveAckProgress,
   isDocumentFileAbsentCode,
   type AckProgress,
+  type DocumentAcknowledgementRow,
   type DocumentFileRow,
   type OrgDocumentApprovalState,
   type OrgDocumentClassification,
@@ -83,6 +84,7 @@ export type WorkerDocumentFilesResult =
  *  client could influence). */
 export async function getWorkerDocumentFiles(
   workerDocumentIds: readonly string[],
+  options?: { readonly focused: true },
 ): Promise<WorkerDocumentFilesResult> {
   try {
     const supabase = await createClient();
@@ -127,7 +129,7 @@ export async function getWorkerDocumentFiles(
     // fact self-heals: it is re-derived on every visit and deduped by the
     // store's UNIQUE key, so an insert killed by the serverless freeze is
     // retried next visit. See the emitter's READ-TIME DETACHED note.
-    emitWorkerDocumentExpiringNotifications(workerId);
+    if (!options?.focused) emitWorkerDocumentExpiringNotifications(workerId);
 
     return { available: true, byDocument };
   } catch {
@@ -139,9 +141,18 @@ export type OrgRegisterEntry = {
   readonly document: OrgDocumentRow;
   readonly currentFile: DocumentFileRow | null;
   readonly versionCount: number;
+  /** The files behind that count, newest first. */
+  readonly versions: readonly DocumentFileRow[];
   /** Ack progress of the CURRENT version only — acks are version-bound. */
   readonly ackProgress: AckProgress | null;
+  /** The confirmations behind that progress: who was asked, by when, confirmed when. */
+  readonly acks: readonly OrgRegisterAck[];
 };
+
+export type OrgRegisterAck = Pick<
+  DocumentAcknowledgementRow,
+  "assigneeProfileId" | "requiredBy" | "acknowledgedAt"
+>;
 
 export type OrgDocumentRegisterResult =
   | {
@@ -182,6 +193,7 @@ const UNDEFINED_COLUMN_CODE = "42703";
 export async function getOrgDocumentRegister(
   organizationId: string,
   filters: OrgRegisterFilters = EMPTY_ORG_REGISTER_FILTERS,
+  documentId?: string,
 ): Promise<OrgDocumentRegisterResult> {
   try {
     const supabase = await createClient();
@@ -194,6 +206,7 @@ export async function getOrgDocumentRegister(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const applyFilters = (q: any, delta: boolean) => {
       let out = q.eq("organization_id", organizationId);
+      if (documentId) return out.eq("id", documentId).limit(1);
       if (filters.status) out = out.eq("status", filters.status);
       if (filters.projectId) out = out.eq("project_id", filters.projectId);
       if (filters.workerId) out = out.eq("worker_id", filters.workerId);
@@ -289,7 +302,7 @@ export async function getOrgDocumentRegister(
     // READ-REPAIR of the approval mirror: converge every 'submitted' row
     // onto the workflow engine's terminal truth. Idempotent gated RPC; a
     // still-pending instance answers 'unchanged'. Never decides anything.
-    if (deltaAvailable) {
+    if (deltaAvailable && !documentId) {
       const submitted = docs.filter((d) => d.approvalState === "submitted");
       for (const row of submitted) {
         const sync = await asAny(supabase).rpc(
@@ -331,18 +344,22 @@ export async function getOrgDocumentRegister(
       .map((d) => currentDocumentFile(files.filter((f) => f.orgDocumentId === d.id)))
       .filter((f): f is DocumentFileRow => f !== null)
       .map((f) => f.id);
-    const ackByFile = new Map<string, { acknowledgedAt: string | null }[]>();
+    const ackByFile = new Map<string, OrgRegisterAck[]>();
     if (currentIds.length > 0) {
       const ackRes = await asAny(supabase)
         .from("document_acknowledgements")
-        .select("document_file_id, acknowledged_at")
+        .select("document_file_id, assignee_profile_id, required_by, acknowledged_at")
         .in("document_file_id", currentIds)
         .limit(ACK_READ_LIMIT * 2);
       if (!ackRes.error) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         for (const r of (ackRes.data ?? []) as any[]) {
           const list = ackByFile.get(r.document_file_id as string) ?? [];
-          list.push({ acknowledgedAt: (r.acknowledged_at as string | null) ?? null });
+          list.push({
+            assigneeProfileId: r.assignee_profile_id as string,
+            requiredBy: (r.required_by as string | null) ?? null,
+            acknowledgedAt: (r.acknowledged_at as string | null) ?? null,
+          });
           ackByFile.set(r.document_file_id as string, list);
         }
       }
@@ -356,6 +373,8 @@ export async function getOrgDocumentRegister(
         document,
         currentFile: current,
         versionCount: mine.length,
+        versions: [...mine].sort((a, b) => b.version - a.version),
+        acks: acks ?? [],
         ackProgress: current && acks ? deriveAckProgress(acks) : current ? { assigned: 0, acknowledged: 0 } : null,
       };
     });
@@ -363,7 +382,7 @@ export async function getOrgDocumentRegister(
     // Durable expiry facts for the register's responsible people.
     // DELIBERATELY DETACHED — same read-path/self-healing reasoning as
     // emitWorkerDocumentExpiringNotifications above (TRAIN 10 decision).
-    emitOrgDocumentExpiringNotifications(organizationId);
+    if (!documentId) emitOrgDocumentExpiringNotifications(organizationId);
 
     return { kind: "ok", entries, deltaAvailable, filters: appliedFilters };
   } catch {
@@ -444,7 +463,7 @@ export type AckInboxResult =
   | { readonly kind: "error" };
 
 /** The CALLER's own acknowledgement inbox (assignee-scoped by RLS). */
-export async function getMyAcknowledgementInbox(): Promise<AckInboxResult> {
+export async function getMyAcknowledgementInbox(ackId?: string): Promise<AckInboxResult> {
   try {
     const supabase = await createClient();
     const {
@@ -452,14 +471,16 @@ export async function getMyAcknowledgementInbox(): Promise<AckInboxResult> {
     } = await supabase.auth.getUser();
     if (!user) return { kind: "ok", pending: [], completed: [] };
 
-    const { data, error } = await asAny(supabase)
+    const query = asAny(supabase)
       .from("document_acknowledgements")
       .select(
-        "id, document_file_id, required_by, acknowledged_at, created_at, document_files(version, original_filename, org_documents(title))",
-      )
-      .eq("assignee_profile_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(ACK_READ_LIMIT);
+        "id, document_file_id, assignee_profile_id, required_by, acknowledged_at, created_at, document_files(version, original_filename, org_documents(title))",
+      );
+    const { data, error } = ackId
+      ? await query.eq("id", ackId)
+          .or(`assignee_profile_id.eq.${user.id},and(assigned_by.eq.${user.id},acknowledged_at.not.is.null)`)
+          .limit(1)
+      : await query.eq("assignee_profile_id", user.id).order("created_at", { ascending: false }).limit(ACK_READ_LIMIT);
     if (error) {
       return isDocumentFileAbsentCode(error.code)
         ? { kind: "needs-migration" }
@@ -467,13 +488,16 @@ export async function getMyAcknowledgementInbox(): Promise<AckInboxResult> {
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const items: AckInboxItem[] = ((data ?? []) as any[]).map((r) => {
+    const items: AckInboxItem[] = ((data ?? []) as any[]).flatMap((r) => {
       const file = r.document_files as {
         version?: number;
         original_filename?: string;
         org_documents?: { title?: string } | null;
       } | null;
-      return {
+      // The acknowledgement row alone does not grant a completed assigner
+      // access to the file or its document after their authority changes.
+      if (ackId && (!file?.version || (r.assignee_profile_id !== user.id && r.acknowledged_at === null))) return [];
+      return [{
         ackId: r.id as string,
         documentFileId: r.document_file_id as string,
         documentTitle: file?.org_documents?.title ?? "",
@@ -482,7 +506,7 @@ export async function getMyAcknowledgementInbox(): Promise<AckInboxResult> {
         requiredBy: (r.required_by as string | null) ?? null,
         acknowledgedAt: (r.acknowledged_at as string | null) ?? null,
         createdAt: r.created_at as string,
-      };
+      }];
     });
     return {
       kind: "ok",

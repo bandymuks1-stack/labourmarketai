@@ -23,9 +23,9 @@ for (const locale of ["lt", "en"] as const) {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/${locale}/work-opportunities`);
       await page.getByTestId("intent-toggle-work").click();
-      const panel = page.getByTestId("intent-column-work");
+      const panel = page.getByTestId("goal-panel");
       await expect(panel).toBeVisible();
-      const entry = page.getByTestId("intent-link-work-createCv");
+      const entry = panel.locator('[data-card-id="createCv"]');
       await expect(entry).toHaveAttribute("href", `/${locale}/auth/signup?next=${encodeURIComponent(BUILDER)}`);
       await expect(entry.locator("svg"), "carries the account mark").toHaveCount(1);
       await expect(panel.locator(`a[href="/${locale}/create-cv"]`)).toHaveCount(0);

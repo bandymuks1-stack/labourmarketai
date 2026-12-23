@@ -120,6 +120,7 @@ export default function ShellLayout() {
         name="projects"
         options={{ href: null, title: t("projects.title") }}
       />
+      <Tabs.Screen name="calendar" options={{ href: null, title: t("calendar.title") }} />
       <Tabs.Screen
         name="project"
         options={{ href: null, title: t("projects.detailTitle") }}

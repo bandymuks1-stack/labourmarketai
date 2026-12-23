@@ -84,6 +84,7 @@ export const NATIVE_APP_PATHS: readonly string[] = [
   "/need",
   "/project",
   "/projects",
+  "/calendar",
   "/notifications",
   "/conversation",
   "/messages",

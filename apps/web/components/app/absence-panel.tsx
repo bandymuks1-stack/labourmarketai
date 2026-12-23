@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
+import { PersonName } from "@/components/app/identity/person-name";
+import { HomeRetry } from "@/components/app/home/home-retry";
 import {
   cancelAbsenceAction,
   requestAbsenceAction,
@@ -18,6 +20,7 @@ import {
   type MyAbsencesData,
 } from "@/lib/leave/absences-model";
 import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /** Absence status -> the one StatusChip pattern (word + shape, semantic tokens). */
 const STATUS_VARIANT: Record<AbsenceStatus, StatusChipVariant> = {
@@ -32,7 +35,7 @@ function AbsenceStatusChip({ status, label }: { status: AbsenceStatus; label: st
 }
 
 /** Worker: request an absence + see own requests. */
-export function MyAbsencesPanel({ data }: { data: MyAbsencesData }) {
+export function MyAbsencesPanel({ data, showRequestForm = true }: { data: MyAbsencesData; showRequestForm?: boolean }) {
   const router = useRouter();
   const t = useTranslations("absences");
   const [pending, startTransition] = useTransition();
@@ -82,7 +85,6 @@ export function MyAbsencesPanel({ data }: { data: MyAbsencesData }) {
     <section className="card-border flex flex-col gap-4 p-5" data-testid="my-absences-panel">
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-lg font-semibold text-text-primary">{t("myTitle")}</h2>
-        <p className="text-meta leading-relaxed text-text-muted">{t("honestNote")}</p>
       </header>
 
       {!data.applied ? (
@@ -112,7 +114,7 @@ export function MyAbsencesPanel({ data }: { data: MyAbsencesData }) {
             </ul>
           )}
 
-          <div className="flex flex-col gap-2 border-t border-ink-600 pt-3">
+          {showRequestForm && <div className="flex flex-col gap-2 border-t border-ink-600 pt-3">
             <span className="font-mono text-meta uppercase tracking-label text-text-muted">{t("requestHeading")}</span>
             <div className="flex flex-wrap items-center gap-2">
               <select aria-label={t("typeLabel")} value={absenceType} disabled={pending}
@@ -121,8 +123,10 @@ export function MyAbsencesPanel({ data }: { data: MyAbsencesData }) {
                 {ABSENCE_TYPES.map((tp) => (<option key={tp} value={tp}>{t(`types.${tp}`)}</option>))}
               </select>
               <input type="date" aria-label={t("startLabel")} value={startDate} onChange={(e) => setStartDate(e.target.value)}
+                max={LAST_DATE}
                 className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="absence-start" />
               <input type="date" aria-label={t("endLabel")} value={endDate} onChange={(e) => setEndDate(e.target.value)}
+                max={LAST_DATE}
                 className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="absence-end" />
               <label className="flex items-center gap-1 text-xs text-text-secondary">
                 <input type="checkbox" checked={halfDay} onChange={(e) => setHalfDay(e.target.checked)} data-testid="absence-halfday" />
@@ -137,7 +141,7 @@ export function MyAbsencesPanel({ data }: { data: MyAbsencesData }) {
                 {pending ? t("saving") : t("requestButton")}
               </Button>
             </div>
-          </div>
+          </div>}
         </>
       )}
       {msg && <p className="text-xs text-text-secondary" data-testid="absences-msg">{msg}</p>}
@@ -158,39 +162,53 @@ export type AbsenceAdvisory = {
 export function ManagerAbsencesPanel({
   data,
   advisories = {},
+  retryLabels,
+  focused = false,
 }: {
   data: ManagerAbsencesData;
   advisories?: Record<string, AbsenceAdvisory>;
+  retryLabels: { label: string; pendingLabel: string };
+  focused?: boolean;
 }) {
   const router = useRouter();
   const t = useTranslations("absences");
+  const tNotice = useTranslations("auth.notifications");
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
+  const [resolvedId, setResolvedId] = useState<string | null>(null);
 
   function review(id: string, decision: "approved" | "rejected") {
     setMsg(null);
     startTransition(async () => {
       const res = await reviewAbsenceAction({ absenceId: id, decision });
       setMsg(res.ok ? t(`outcome.${decision}`) : t(`outcome.${res.code}`));
-      router.refresh();
+      if (res.ok && focused) setResolvedId(id);
+      else router.refresh();
     });
   }
 
   return (
-    <section className="card-border flex flex-col gap-4 p-5" data-testid="manager-absences-panel">
+    <section id="pending-absence-reviews" className="card-border flex scroll-mt-20 flex-col gap-4 p-5" data-testid="manager-absences-panel">
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-lg font-semibold text-text-primary">{t("managerTitle")}</h2>
         <p className="text-meta leading-relaxed text-text-muted">{t("managerNote")}</p>
       </header>
       {!data.applied ? (
-        <p className="text-sm text-text-muted" data-testid="manager-absences-preapply">{t("preApply")}</p>
+        data.readFailed ? (
+          <div className="flex flex-wrap items-center gap-2" role="status" data-testid="manager-absences-read-failed">
+            <p className="text-sm text-text-secondary">{tNotice("recordReadFailed")}</p>
+            <HomeRetry {...retryLabels} testid="manager-absences-retry" />
+          </div>
+        ) : (
+          <p className="text-sm text-text-muted" data-testid="manager-absences-preapply">{t("preApply")}</p>
+        )
       ) : data.pending.length === 0 ? (
         <p className="text-sm text-text-secondary" data-testid="manager-absences-empty">{t("managerEmpty")}</p>
       ) : (
         <ul className="flex flex-col gap-2" data-testid="manager-absences-list">
-          {data.pending.map((a) => (
+          {data.pending.filter((a) => a.id !== resolvedId).map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3" data-testid="manager-absence-row">
-              <span className="text-sm font-semibold text-text-primary">{a.workerName ?? t("unknownWorker")}</span>
+              <PersonName name={a.workerName ?? t("unknownWorker")} workerId={a.workerId} className="text-sm font-semibold text-text-primary" />
               <span className="text-sm text-text-secondary">{t(`types.${a.absenceType}`)}</span>
               <span className="font-mono text-meta text-text-muted">{a.startDate} → {a.endDate}{a.halfDay ? ` · ${t("halfDay")}` : ""}</span>
               {advisories[a.id] ? (
@@ -219,7 +237,7 @@ export function ManagerAbsencesPanel({
           ))}
         </ul>
       )}
-      {msg && <p className="text-xs text-text-secondary" data-testid="manager-absences-msg">{msg}</p>}
+      {msg && <p role="status" className="text-xs text-text-secondary" data-testid="manager-absences-msg">{msg}</p>}
     </section>
   );
 }

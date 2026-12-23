@@ -17,12 +17,21 @@ import {
   type MarketMapView,
   type MarketRegion,
 } from "./market-map-model";
+import type { CrewAtPlace } from "@/lib/projects/project-crew-model";
+import { crewPinHtml } from "./crew-pin";
 import { mountLeafletMap } from "./leaflet-engine";
 import {
   drawOwnLocation,
   drawPreviewPoint,
   type OwnLocationOverlay,
 } from "./own-location-layer";
+
+/** How far (px) the asked place may sit from the centre and still be the view. */
+const FOCUS_HELD_WITHIN_PX = 12;
+
+/** A circle's radius: area encodes the aggregate; a place with no quantity is fixed. */
+const anchorRadius = (weight: number | undefined): number =>
+  typeof weight === "number" ? 4 + Math.sqrt(Math.max(weight, 1)) * 1.7 : 7;
 
 /**
  * THE CANONICAL MARKET MAP.
@@ -45,8 +54,9 @@ import {
  * their true colours. That keeps one tile source and one component.
  *
  * PRIVACY. `people` anchors are area aggregates (city/region centroids with a
- * count). Individuals are never plotted — `spatial-entities.ts` keeps the person
- * type structurally coordinate-free and a guard asserts it stays that way.
+ * count). A person's own location is never plotted — `spatial-entities.ts` keeps the
+ * person type structurally coordinate-free and a guard asserts it stays that way.
+ * `crews` puts the people of a project at the PROJECT'S place, nowhere else.
  */
 export function MarketMap({
   view,
@@ -60,6 +70,9 @@ export function MarketMap({
   onViewportChange,
   autoFly = true,
   own,
+  focus = null,
+  onFocusLeft,
+  crews,
 }: {
   view: MarketMapView;
   mode?: MarketMapMode;
@@ -112,6 +125,25 @@ export function MarketMap({
    * caller decides whether a tap may stage a preview (F12 safe editing).
    */
   own?: OwnLocationOverlay;
+  /**
+   * A place ASKED FOR BY NAME (the address, the conversation): the map looks
+   * there once when it is given or changes. It wins over the first framing of
+   * the saved own location, which is only where the person usually is; a
+   * location the person sets afterwards is framed as before.
+   */
+  focus?: { readonly lat: number; readonly lng: number; readonly zoom: number } | null;
+  /**
+   * The map no longer looks at `focus`: the person panned or zoomed away, or
+   * a location they set was framed. Called once per focus, so the caller can
+   * stop saying (in the address, in a link back) that the map is on it.
+   */
+  onFocusLeft?: () => void;
+  /**
+   * The people at an anchor's place, by anchor id: the crew of the viewer's own
+   * projects there, never a person's own location. Drawn over the circle, which
+   * stays the control.
+   */
+  crews?: ReadonlyMap<string, CrewAtPlace>;
 }) {
   // Origin labels live in the small `map` namespace — the one root every
   // surface that mounts this component (marketing landing, dashboard,
@@ -124,10 +156,21 @@ export function MarketMap({
   const [ready, setReady] = useState(false);
   const viewportRef = useRef(onViewportChange);
   viewportRef.current = onViewportChange;
+  const crewGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const ownGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const previewGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const onPickRef = useRef(own?.onPick);
   onPickRef.current = own?.onPick;
+  const focusLat = focus?.lat ?? null;
+  const focusLng = focus?.lng ?? null;
+  const focusZoom = focus?.zoom ?? null;
+  const focusAskedRef = useRef(false);
+  focusAskedRef.current = focusLat !== null && focusLng !== null && focusZoom !== null;
+  // The focus the map was last pointed at, until the view leaves it.
+  const focusHeldRef = useRef<{ lat: number; lng: number; zoom: number } | null>(null);
+  const focusLeftRef = useRef(onFocusLeft);
+  focusLeftRef.current = onFocusLeft;
+  const ownFramedRef = useRef(false);
 
   // ── mount the map once (via the ONE Leaflet engine, W3 row 28) ────────────
   useEffect(() => {
@@ -155,6 +198,7 @@ export function MarketMap({
       }
       LRef.current = L;
       layerGroupRef.current = L.layerGroup().addTo(map);
+      crewGroupRef.current = L.layerGroup().addTo(map);
       ownGroupRef.current = L.layerGroup().addTo(map);
       previewGroupRef.current = L.layerGroup().addTo(map);
       map.on("click", (e: LeafletTypes.LeafletMouseEvent) => {
@@ -178,6 +222,18 @@ export function MarketMap({
         });
       };
       map.on("moveend", emitViewport);
+      // The view settled somewhere else than the place asked for by name.
+      map.on("moveend", () => {
+        const held = focusHeldRef.current;
+        if (!held) return;
+        const size = map.getSize();
+        if (size.x === 0 || size.y === 0) return;
+        const at = map.latLngToContainerPoint([held.lat, held.lng]);
+        const offCentre = Math.hypot(at.x - size.x / 2, at.y - size.y / 2) > FOCUS_HELD_WITHIN_PX;
+        if (!offCentre && map.getZoom() === held.zoom) return;
+        focusHeldRef.current = null;
+        focusLeftRef.current?.();
+      });
       emitViewport();
       setReady(true);
     })();
@@ -205,6 +261,7 @@ export function MarketMap({
       mapRef.current?.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
+      crewGroupRef.current = null;
       ownGroupRef.current = null;
       previewGroupRef.current = null;
     };
@@ -236,8 +293,11 @@ export function MarketMap({
       suppress: ownSuppress,
     });
     // Frame the saved location only when it (or its radius) changes — never
-    // on a data refresh, which would fight the person's own panning.
-    if (drawn) map.setView(drawn.point, drawn.zoom);
+    // on a data refresh, which would fight the person's own panning. The one
+    // restored when the map opens yields to a place asked for by name (`focus`).
+    const opening = !ownFramedRef.current;
+    ownFramedRef.current = true;
+    if (drawn && !(opening && focusAskedRef.current)) map.setView(drawn.point, drawn.zoom);
     // The identity object is rebuilt on every server render; depend on its
     // primitives so a refresh does not re-frame the map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -249,6 +309,17 @@ export function MarketMap({
     if (!ready || !L || !group) return;
     drawPreviewPoint(L, group, ownPreview, ownRadius);
   }, [ready, ownPreview, ownRadius]);
+
+  // ── look at the place asked for by name ───────────────────────────────────
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || focusLat === null || focusLng === null || focusZoom === null) {
+      focusHeldRef.current = null;
+      return;
+    }
+    focusHeldRef.current = { lat: focusLat, lng: focusLng, zoom: focusZoom };
+    map.setView([focusLat, focusLng], focusZoom);
+  }, [ready, focusLat, focusLng, focusZoom]);
 
   // ── draw anchors whenever the data, layer or selection changes ────────────
   useEffect(() => {
@@ -280,9 +351,7 @@ export function MarketMap({
         // public coverage map). It draws at a fixed radius and its label
         // carries no number — see the note on `MarketAnchor.weight`.
         const hasWeight = typeof a.weight === "number";
-        const radius = hasWeight
-          ? 4 + Math.sqrt(Math.max(a.weight as number, 1)) * 1.7
-          : 7;
+        const radius = anchorRadius(a.weight);
         // An APPROXIMATE country aggregate must not look like a city pin.
         // Dashed and hollow, so precision is legible without reading the
         // tooltip — and it is never colour alone that carries the difference.
@@ -340,6 +409,33 @@ export function MarketMap({
     }
   }, [ready, view, layer, selectedCode, onSelectRegion, onSelectAnchor, revealCount]);
 
+  // ── the people at those places: their own layer, so an answer that arrives
+  //    later never redraws a circle someone is standing on with the keyboard ──
+  useEffect(() => {
+    const L = LRef.current;
+    const group = crewGroupRef.current;
+    if (!ready || !L || !group) return;
+    group.clearLayers();
+    if (!crews) return;
+    const drawn = view.regions
+      .flatMap((region) => anchorsForLayer(region, layer))
+      .slice(0, revealCount ?? undefined);
+    for (const a of drawn) {
+      const crew = crews.get(a.id);
+      if (!crew || crew.faces.length === 0) continue;
+      L.marker([a.lat, a.lng], {
+        icon: L.divIcon({
+          html: crewPinHtml(crew),
+          className: "lm-map-crew-pin",
+          iconSize: [130, 32],
+          iconAnchor: [65, 32 + anchorRadius(a.weight) + 6],
+        }),
+        interactive: false,
+        keyboard: false,
+      }).addTo(group);
+    }
+  }, [ready, view, layer, revealCount, crews]);
+
   // ── frame the market: the anchors drawn, or Europe when there are none ────
   //
   // A FIXED FRAME MADE REAL DEMAND UNREACHABLE. This used to fly to a constant
@@ -358,6 +454,9 @@ export function MarketMap({
     if (!ready || !map || !L || !autoFly) return;
 
     if (!selectedCode) {
+      // A place asked for by name stays the view until the person leaves it;
+      // framing the drawn anchors would take the map off it again.
+      if (focusHeldRef.current) return;
       // The landing is a FROZEN composition (owner-gated design contract); its
       // framing is deliberate and staged, so it keeps the constant view.
       const fit = mode === "landing" ? null : anchorFit(view, layer, revealCount);

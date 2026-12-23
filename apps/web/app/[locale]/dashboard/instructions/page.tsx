@@ -1,14 +1,21 @@
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Link } from "@/lib/i18n/navigation";
 
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
+import type { ViewerText } from "@/lib/communication/translation";
 import { resolveViewerTexts } from "@/lib/communication/translation-read";
 import { readCommunicationLocale, viewerLocaleFor } from "@/lib/i18n/communication-locale";
 import {
   listWorkerInstructions,
+  listAttentionInstructions,
   listManagedWorkers,
+  listProjectAssignedWorkers,
+  mergeInstructionRecipients,
 } from "@/lib/instructions/instructions";
+import { INSTRUCTION_ATTENTION_ANCHOR, INSTRUCTION_ATTENTION_HREF, instructionRecordHref } from "@/lib/instructions/instruction-destinations";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { listManagedProjects } from "@/lib/projects/projects";
 import { loadOwnProjectAsks } from "@/lib/projects/worker-project-access";
 import { loadOwnProjectLedgers } from "@/lib/player-card/requirement-ledger-server";
@@ -16,7 +23,6 @@ import { buildRequirementLedgerLabels } from "@/lib/player-card/requirement-ledg
 import type { RequirementLedger } from "@/lib/player-card/requirement-ledger";
 import {
   InstructionProjectAsks,
-  type InstructionLedgerLabels,
   type InstructionProjectAsksLabels,
 } from "@/components/app/instruction-project-asks";
 import {
@@ -29,6 +35,7 @@ import {
 } from "@/components/app/manager-instruction-composer";
 import { type Role } from "@/lib/auth/actions";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { HomeRetry } from "@/components/app/home/home-retry";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -56,10 +63,17 @@ const LEDGER_PROJECT_LIMIT = 5;
  */
 export default async function InstructionsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ view?: string | string[]; instruction?: string | string[] }>;
 }) {
   const { locale } = await params;
+  const { view, instruction } = (await searchParams) ?? {};
+  const exact = instruction !== undefined;
+  const instructionId = isUuid(instruction) ? instruction.toLowerCase() : null;
+  const attention = !exact && view === "attention";
+  const focused = exact || attention;
   setRequestLocale(locale);
   const t = await getTranslations("instructions");
 
@@ -67,7 +81,10 @@ export default async function InstructionsPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/auth/login`);
+  if (!user) {
+    const target = instructionId ? instructionRecordHref(instructionId) : attention ? INSTRUCTION_ATTENTION_HREF : null;
+    redirect(target ? `/${locale}/auth/login?next=${encodeURIComponent(`/${locale}${target}`)}` : `/${locale}/auth/login`);
+  }
 
   // The layout already read this row through the ONE request-cached reader;
   // re-reading it here was one more serial round trip per page view.
@@ -75,32 +92,29 @@ export default async function InstructionsPage({
   const role = (profile?.active_role as Role) ?? "worker";
   const isManager = MANAGER_ROLES.has(role);
 
-  const Header = (
+  const Header = focused ? (
+    <PageTitle>{attention ? t("attention.title") : t("workerTitle")}</PageTitle>
+  ) : (
     <header className="flex flex-col gap-1">
       <PageTitle>{isManager ? t("managerTitle") : t("workerTitle")}</PageTitle>
-      <p className="text-sm leading-relaxed text-text-secondary">
-        {isManager ? t("managerIntro") : t("workerIntro")}
-      </p>
-      <p
-        className="mt-1 text-meta leading-relaxed text-text-muted"
-        data-testid="instructions-foundation-note"
-      >
-        {t("foundationNote")}
-      </p>
     </header>
   );
 
-  if (isManager) {
-    const [workers, projects] = await Promise.all([
+  if (isManager && !focused) {
+    const [roster, projects] = await Promise.all([
       listManagedWorkers(),
       listManagedProjects(),
     ]);
+    // A direct hire is on a project, not on the roster: reachable there only.
+    const workers = mergeInstructionRecipients(
+      roster,
+      await listProjectAssignedWorkers(projects.map((p) => p.id)),
+    );
     const labels: ComposerLabels = {
       workerLabel: t("manager.workerLabel"),
       workerPlaceholder: t("manager.workerPlaceholder"),
       bodyLabel: t("manager.bodyLabel"),
       bodyPlaceholder: t("manager.bodyPlaceholder"),
-      languageNote: t("manager.languageNote"),
       send: t("manager.send"),
       sending: t("manager.sending"),
       sent: t("manager.sent"),
@@ -109,7 +123,6 @@ export default async function InstructionsPage({
       errorMsg: t("manager.error"),
       selectWorkerError: t("manager.selectWorkerError"),
       noWorkers: t("manager.noWorkers"),
-      scopeNote: t("manager.scopeNote"),
       projectScopeLabel: t("manager.projectScopeLabel"),
       teamLevelOption: t("manager.teamLevelOption"),
     };
@@ -127,34 +140,50 @@ export default async function InstructionsPage({
   }
 
   // Worker view.
-  const listed = await listWorkerInstructions();
+  const listed = await (attention
+    ? listAttentionInstructions().then((instructions) => ({ kind: "ok" as const, instructions }))
+    : exact
+      ? instructionId
+        ? listWorkerInstructions({ instructionId, strict: true })
+        : Promise.resolve({ kind: "ok" as const, instructions: [] })
+      : listWorkerInstructions()
+  ).catch(() => ({ kind: "read-failed" as const }));
+  if (listed.kind === "read-failed") {
+    const retry = await getTranslations("homeRegions");
+    return (
+      <div className="mx-auto flex w-full max-w-content flex-col gap-4" id={attention ? INSTRUCTION_ATTENTION_ANCHOR : undefined}>
+        {Header}
+        <div className="flex flex-wrap items-center gap-2" role="status" data-testid="instructions-read-failed">
+          <p className="text-sm text-text-secondary">{t("attention.readFailed")}</p>
+          <HomeRetry label={retry("retry")} pendingLabel={retry("retrying")} testid="instructions-retry" />
+        </div>
+      </div>
+    );
+  }
   // MULTILINGUAL WORK COMMUNICATION: an instruction written in the manager's
   // language is rendered in THIS worker's language through the egress-gated
   // AI runtime; the original stays on the card. Without an owner grant the
   // status stays 'unavailable' and the original shows — honestly.
   // COMM-1: "this worker's language" is the one they chose to READ messages
   // in (profiles.communication_locale), else the page's UI locale as before.
-  const communicationLocale = await readCommunicationLocale(supabase, user.id);
-  const viewerLocale = viewerLocaleFor(communicationLocale, locale);
-  const read: typeof listed =
-    listed.kind === "ok"
-      ? await (async () => {
-          const texts = await resolveViewerTexts(
-            listed.instructions.map((i) => ({ id: i.id, body: i.originalText, original_language: i.originalLanguage })),
-            viewerLocale,
-            user.id,
-          );
-          return {
-            kind: "ok" as const,
-            instructions: listed.instructions.map((i) => {
-              const vt = texts.get(i.id);
-              return vt && vt.kind === "translated"
-                ? { ...i, translatedText: vt.text, translationStatus: "available" as const }
-                : i;
-            }),
-          };
-        })()
-      : listed;
+  // NOT awaited, like the thread page: every card is readable in its original
+  // at once and its translation follows, so a slow engine never holds the page.
+  const read = listed;
+  let viewerTexts: Promise<ReadonlyMap<string, ViewerText>> | null = null;
+  if (!focused && listed.kind === "ok") {
+    const communicationLocale = await readCommunicationLocale(supabase, user.id);
+    const viewerLocale = viewerLocaleFor(communicationLocale, locale);
+    viewerTexts = resolveViewerTexts(
+      listed.instructions.map((i) => ({ id: i.id, body: i.originalText, original_language: i.originalLanguage })),
+      viewerLocale,
+      user.id,
+    ).catch(() => new Map<string, ViewerText>());
+  }
+  const translationOf = (id: string): Promise<string | null> | undefined =>
+    viewerTexts?.then((texts) => {
+      const vt = texts.get(id);
+      return vt?.kind === "translated" ? vt.text : null;
+    });
   // §11/§12 — what each instruction's project still needs from THIS person,
   // the SAME domain read the chat's "mano projektai" renders (visual parity).
   const asks =
@@ -205,25 +234,30 @@ export default async function InstructionsPage({
     clarifyError: t("card.clarifyError"),
     clarifyViewThread: t("card.clarifyViewThread"),
     safetyNote: t("card.safetyNote"),
-    helpLine: t("card.helpLine"),
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-content scroll-mt-20 flex-col gap-6" id={attention ? INSTRUCTION_ATTENTION_ANCHOR : undefined}>
       {Header}
       {read.kind === "needs-migration" ? (
         <p className="card-border p-4 text-sm text-text-secondary">
           {t("needsMigration")}
         </p>
       ) : read.instructions.length === 0 ? (
-        <p className="card-border p-4 text-sm text-text-secondary" data-testid="instructions-empty">
-          {t("worker.empty")}
-        </p>
+        <div className="card-border flex flex-col gap-2 p-4 text-sm text-text-secondary" data-testid="instructions-empty">
+          <p>{t(exact ? "attention.recordUnavailable" : attention ? "attention.empty" : "worker.empty")}</p>
+          {exact && <Link href={INSTRUCTION_ATTENTION_HREF} className="inline-flex min-h-11 w-fit items-center text-brand-blue hover:underline">
+            {t("attention.title")}
+          </Link>}
+        </div>
       ) : (
         <ul className="flex flex-col gap-3">
           {read.instructions.map((ins) => (
-            <li key={ins.id} className="flex flex-col gap-2">
-              <WorkerInstructionCard instruction={ins} labels={cardLabels} />
+            <li key={ins.id} id={`instruction-${ins.id}`} className="flex scroll-mt-20 flex-col gap-2">
+              <WorkerInstructionCard instruction={ins} translation={translationOf(ins.id)} labels={cardLabels} />
+              {focused && <Link href={`/dashboard/communication/${ins.conversationId}`} className="inline-flex min-h-11 w-fit items-center text-sm text-brand-blue hover:underline">
+                {t("card.clarifyViewThread")}
+              </Link>}
               {ins.projectId ? (
                 <InstructionProjectAsks
                   asks={asks.get(ins.projectId)?.asks ?? []}

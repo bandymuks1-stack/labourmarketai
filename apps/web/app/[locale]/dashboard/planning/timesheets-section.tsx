@@ -1,3 +1,8 @@
+import { AutomationsList } from "@/components/app/automations-list";
+import { weekdayName } from "@/lib/time/display";
+import { getMySavedSearches } from "@/lib/opportunities/saved-searches";
+import { getTimesheetSchedules } from "@/lib/timesheets/timesheet-schedules";
+import { saveTimesheetScheduleAction } from "@/lib/timesheets/timesheet-schedule-actions";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/Button";
@@ -5,7 +10,9 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Link } from "@/lib/i18n/navigation";
+import { PageTitle } from "@/components/app/premium/page-title";
 import { WorkflowTimeline } from "@/components/app/workflow-timeline";
+import { TimesheetPeriodLimits } from "@/components/app/timesheet-period-limits";
 import {
   createTimesheetAction,
   installTimesheetApprovalPackAction,
@@ -18,6 +25,7 @@ import {
   TIMESHEET_REOPEN_NOTE_MAX,
   currentMonthPeriod,
   isEditableTimesheetStatus,
+  timesheetLatestPeriodEnd,
   isReopenableTimesheetStatus,
   type TimesheetNotice,
   type TimesheetRow,
@@ -29,6 +37,7 @@ import {
 } from "@/lib/timesheets/timesheets";
 import { createUtcFormatter } from "@/lib/time/display";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 
 /**
  * Timesheets area of the planning (calendar) page — the audit's MISSING
@@ -39,7 +48,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
  * surface (the network #approvals precedent); the calendar is the
  * time-and-periods surface, a timesheet is a period document over the same
  * journal-derived time facts the calendar already renders, so the area
- * lives here under the #timesheets anchor.
+ * lives here in its own addressed view.
  *
  * DERIVED, NEVER A SECOND HOURS STORE: every number shown is a frozen or
  * recomputed COPY of journal work-item hours. Editing hours happens in the
@@ -69,14 +78,17 @@ const SUCCESS_NOTICES: readonly TimesheetNotice[] = [
   "reopened",
   "approved",
   "template_created",
+  "schedule_saved",
 ];
 
 export async function TimesheetsSection({
   locale,
   notice,
+  calendarOrigin = "",
 }: {
   locale: string;
   notice: TimesheetNotice | null;
+  calendarOrigin?: string;
 }) {
   const t = await getTranslations("timesheets");
   const dateFmt = createUtcFormatter(locale, { dateStyle: "medium" });
@@ -86,12 +98,13 @@ export async function TimesheetsSection({
 
   const header = (
     <div className="flex flex-col gap-1">
-      <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
-        {t("title")}
-      </h2>
-      <p className="text-xs text-text-muted">{t("intro")}</p>
+      <PageTitle>{t("title")}</PageTitle>
     </div>
   );
+
+  const calendarOriginField = calendarOrigin
+    ? <input type="hidden" name="calendarOrigin" value={calendarOrigin} />
+    : null;
 
   const noticeBanner = notice ? (
     <p
@@ -110,7 +123,6 @@ export async function TimesheetsSection({
   if (overview.status === "needs-migration") {
     return (
       <section
-        id="timesheets"
         className="flex flex-col gap-3"
         data-testid="timesheets-section"
       >
@@ -126,8 +138,18 @@ export async function TimesheetsSection({
     );
   }
 
-  const today = (await viewerWorkToday()).todayIso;
-  const defaultPeriod = currentMonthPeriod(today);
+  const [workDay, workspace, scheduling, savedSearches] = await Promise.all([
+    viewerWorkToday(),
+    getWorkspaceContext(),
+    getTimesheetSchedules(overview.orgOptions.map((o) => o.organizationId)),
+    getMySavedSearches(),
+  ]);
+  const defaultPeriod = currentMonthPeriod(workDay.todayIso);
+  // Prefer the displayed organization only if the existing reader allows it.
+  const defaultOrganizationId =
+    overview.orgOptions.find(
+      (o) => o.organizationId === workspace.activeWorkspaceId,
+    )?.organizationId ?? overview.orgOptions[0]?.organizationId;
   const fmt = (d: string) => dateFmt(d) ?? d;
 
   function totalsLine(sheet: TimesheetRow): string {
@@ -135,24 +157,42 @@ export async function TimesheetsSection({
       t("totals.hours", { hours: sheet.snapshot.totals.totalHours }),
     ];
     if (sheet.snapshot.totals.totalDayUnits > 0) {
-      parts.push(t("totals.dayUnits", { days: sheet.snapshot.totals.totalDayUnits }));
+      parts.push(
+        t("totals.dayUnits", { days: sheet.snapshot.totals.totalDayUnits }),
+      );
     }
     parts.push(t("totals.lines", { count: sheet.snapshot.totals.lineCount }));
     return parts.join(" · ");
   }
 
-  function SheetLines({ sheet }: { sheet: TimesheetRow }) {
+  /** `own`: the person's own hours, so each day opens its journal records. */
+  function SheetLines({ sheet, own = false }: { sheet: TimesheetRow; own?: boolean }) {
     if (sheet.snapshot.lines.length === 0) {
       return <p className="text-xs text-text-muted">{t("noLines")}</p>;
     }
     return (
-      <ul className="flex flex-col gap-1" data-testid={`timesheet-lines-${sheet.id}`}>
+      <ul
+        className="flex flex-col gap-1"
+        data-testid={`timesheet-lines-${sheet.id}`}
+      >
         {sheet.snapshot.lines.map((line) => (
           <li
             key={line.lineKey}
             className="flex flex-wrap items-center gap-2 text-xs text-text-secondary"
           >
-            <span className="font-mono text-meta text-text-muted">{line.day}</span>
+            {own ? (
+              <Link
+                href={`/dashboard/journal?date=${line.day}#journal-entries` as "/dashboard"}
+                className="inline-flex min-h-11 items-center rounded-control font-mono text-meta text-text-muted underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                data-testid={`timesheet-line-day-${line.day}`}
+              >
+                {line.day}
+              </Link>
+            ) : (
+              <span className="font-mono text-meta text-text-muted">
+                {line.day}
+              </span>
+            )}
             <span className="min-w-0 break-words">{line.title}</span>
             <span className="font-mono tabular-nums">
               {line.value} {t(`unit.${line.unit}`)}
@@ -212,7 +252,6 @@ export async function TimesheetsSection({
 
   return (
     <section
-      id="timesheets"
       className="flex flex-col gap-4"
       data-testid="timesheets-section"
     >
@@ -226,10 +265,9 @@ export async function TimesheetsSection({
 
       {/* ── My documents (worker side) ─────────────────────────────────── */}
       <div className="flex flex-col gap-3">
-        <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
+        <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("mine.title")}
-        </h3>
-        <p className="text-xs text-text-muted">{t("mine.derivedNote")}</p>
+        </h2>
 
         {overview.orgOptions.length > 0 ? (
           <form
@@ -238,9 +276,16 @@ export async function TimesheetsSection({
             data-testid="timesheet-create-form"
           >
             <input type="hidden" name="locale" value={locale} />
+            {calendarOriginField}
             <div className="flex flex-col gap-1">
               <Label htmlFor="timesheet-org">{t("create.organization")}</Label>
-              <Select id="timesheet-org" name="organizationId" required>
+              <Select
+                key={workspace.activeWorkspaceId}
+                id="timesheet-org"
+                name="organizationId"
+                defaultValue={defaultOrganizationId}
+                required
+              >
                 {overview.orgOptions.map((o) => (
                   <option key={o.organizationId} value={o.organizationId}>
                     {o.name ?? t("create.unnamedOrganization")}
@@ -265,17 +310,193 @@ export async function TimesheetsSection({
                 type="date"
                 name="periodEnd"
                 defaultValue={defaultPeriod.end}
+                min={defaultPeriod.start}
+                max={timesheetLatestPeriodEnd(defaultPeriod.start) ?? undefined}
                 required
               />
             </div>
             <Button type="submit" data-testid="timesheet-create-submit">
               {t("create.action")}
             </Button>
-            <p className="w-full text-xs text-text-muted">{t("create.hint")}</p>
+            <TimesheetPeriodLimits
+              orgFieldId="timesheet-org"
+              startFieldId="timesheet-start"
+              endFieldId="timesheet-end"
+              existing={overview.mine.map((m) => ({
+                organizationId: m.organizationId,
+                periodStart: m.periodStart,
+                periodEnd: m.periodEnd,
+              }))}
+              messages={{ overlap: t("notice.overlap"), invalidPeriod: t("notice.invalid_period") }}
+            />
           </form>
         ) : (
           <p className="text-xs text-text-muted">{t("mine.noOrganizations")}</p>
         )}
+
+        <AutomationsList
+          t={t}
+          locale={locale}
+          schedules={scheduling.schedules}
+          schedulesAvailable={scheduling.available}
+          organizationNames={
+            new Map(overview.orgOptions.map((o) => [o.organizationId, o.name]))
+          }
+          organizationsComplete={overview.orgOptionsComplete}
+          calendarOriginField={calendarOriginField}
+          searches={savedSearches.searches}
+        />
+
+        <details
+          className="rounded-md border border-ink-600 p-3"
+          data-testid="timesheet-schedule-settings"
+        >
+          <summary className="cursor-pointer text-sm text-text-primary">
+            {t("schedule.title")}
+          </summary>
+          <div className="mt-3 flex flex-col gap-3">
+            {!scheduling.available ? (
+              <p role="status" className="text-sm text-text-muted">
+                {t("readError")}
+              </p>
+            ) : (
+              <>
+                <p className="text-xs text-text-muted">
+                  {t("schedule.consent")}
+                </p>
+                {overview.orgOptions.map((org) => {
+                  const saved = scheduling.schedules.find(
+                    (s) => s.organization_id === org.organizationId,
+                  );
+                  const templates = scheduling.templates.filter(
+                    (d) => d.organization_id === org.organizationId,
+                  );
+                  const prefix = "ts-schedule-" + org.organizationId;
+                  return (
+                    <form
+                      key={org.organizationId}
+                      action={saveTimesheetScheduleAction}
+                      className="flex flex-wrap items-end gap-3 rounded-md border border-ink-600 p-3"
+                    >
+                      <h3 className="w-full text-sm font-semibold">
+                        {org.name ?? t("create.unnamedOrganization")}
+                      </h3>
+                      <input type="hidden" name="locale" value={locale} />
+                      {calendarOriginField}
+                      <input
+                        type="hidden"
+                        name="organizationId"
+                        value={org.organizationId}
+                      />
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          name="enabled"
+                          value="true"
+                          defaultChecked={saved?.enabled ?? false}
+                        />
+                        {t("schedule.enabled")}
+                      </label>
+                      <div className="flex flex-col gap-1">
+                        <Label htmlFor={prefix + "frequency"}>
+                          {t("schedule.frequency")}
+                        </Label>
+                        <Select
+                          id={prefix + "frequency"}
+                          name="frequency"
+                          defaultValue={saved?.frequency ?? "weekly"}
+                        >
+                          {(["daily", "weekly", "monthly"] as const).map(
+                            (f) => (
+                              <option key={f} value={f}>
+                                {t("schedule." + f)}
+                              </option>
+                            ),
+                          )}
+                        </Select>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <Label htmlFor={prefix + "weekday"}>
+                          {t("schedule.weekday")}
+                        </Label>
+                        <Select
+                          id={prefix + "weekday"}
+                          name="weekday"
+                          defaultValue={saved?.weekday ?? 1}
+                        >
+                          {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+                            <option key={day} value={day}>
+                              {weekdayName(day, locale)}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <Label htmlFor={prefix + "time"}>
+                          {t("schedule.time")}
+                        </Label>
+                        <Input
+                          id={prefix + "time"}
+                          type="time"
+                          name="localTime"
+                          defaultValue={
+                            saved?.local_time.slice(0, 5) ?? "09:00"
+                          }
+                        />
+                      </div>
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <Label htmlFor={prefix + "zone"}>
+                          {t("schedule.zone")}
+                        </Label>
+                        <Input
+                          id={prefix + "zone"}
+                          name="timeZone"
+                          maxLength={64}
+                          defaultValue={
+                            saved?.time_zone ?? workDay.timeZone ?? "UTC"
+                          }
+                        />
+                      </div>
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <Label htmlFor={prefix + "template"}>
+                          {t("schedule.recipients")}
+                        </Label>
+                        <Select
+                          id={prefix + "template"}
+                          name="definitionId"
+                          defaultValue={
+                            saved?.definition_id ?? templates[0]?.id ?? ""
+                          }
+                        >
+                          <option value="">
+                            {t("schedule.selectTemplate")}
+                          </option>
+                          {templates.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                      <Button type="submit">{t("schedule.save")}</Button>
+                      {templates.length === 0 ? (
+                        <p className="w-full text-xs text-text-muted">
+                          {t("noTemplateNote")}
+                        </p>
+                      ) : null}
+                    </form>
+                  );
+                })}
+                <Link
+                  href={"/dashboard/network#approvals" as "/dashboard"}
+                  className="text-xs text-brand-blue"
+                >
+                  {t("schedule.manageRecipients")}
+                </Link>
+              </>
+            )}
+          </div>
+        </details>
 
         {overview.mine.length === 0 ? (
           <p
@@ -285,7 +506,10 @@ export async function TimesheetsSection({
             {t("mine.empty")}
           </p>
         ) : (
-          <ul className="flex flex-col gap-2" data-testid="timesheets-mine-list">
+          <ul
+            className="flex flex-col gap-2"
+            data-testid="timesheets-mine-list"
+          >
             {overview.mine.map((sheet) => {
               const wf = overview.workflows.get(sheet.id);
               const template = templateFor(sheet.organizationId);
@@ -312,10 +536,12 @@ export async function TimesheetsSection({
                   </div>
                   <details className="rounded-md border border-ink-600 bg-ink-800/20 p-2">
                     <summary className="cursor-pointer text-xs text-text-secondary">
-                      {t("linesTitle", { count: sheet.snapshot.totals.lineCount })}
+                      {t("linesTitle", {
+                        count: sheet.snapshot.totals.lineCount,
+                      })}
                     </summary>
                     <div className="mt-2">
-                      <SheetLines sheet={sheet} />
+                      <SheetLines sheet={sheet} own />
                     </div>
                   </details>
                   <WorkflowBlock sheet={sheet} wf={wf} />
@@ -324,7 +550,12 @@ export async function TimesheetsSection({
                       <>
                         <form action={refreshTimesheetAction}>
                           <input type="hidden" name="locale" value={locale} />
-                          <input type="hidden" name="timesheetId" value={sheet.id} />
+                          {calendarOriginField}
+                          <input
+                            type="hidden"
+                            name="timesheetId"
+                            value={sheet.id}
+                          />
                           <Button
                             type="submit"
                             variant="secondary"
@@ -336,7 +567,12 @@ export async function TimesheetsSection({
                         {template?.published ? (
                           <form action={submitTimesheetAction}>
                             <input type="hidden" name="locale" value={locale} />
-                            <input type="hidden" name="timesheetId" value={sheet.id} />
+                            {calendarOriginField}
+                            <input
+                              type="hidden"
+                              name="timesheetId"
+                              value={sheet.id}
+                            />
                             <Button
                               type="submit"
                               data-testid={`timesheet-submit-${sheet.id}`}
@@ -357,7 +593,12 @@ export async function TimesheetsSection({
                     {sheet.status === "submitted" ? (
                       <form action={syncTimesheetDecisionAction}>
                         <input type="hidden" name="locale" value={locale} />
-                        <input type="hidden" name="timesheetId" value={sheet.id} />
+                        {calendarOriginField}
+                        <input
+                          type="hidden"
+                          name="timesheetId"
+                          value={sheet.id}
+                        />
                         <Button
                           type="submit"
                           variant="secondary"
@@ -374,6 +615,13 @@ export async function TimesheetsSection({
                     >
                       {t("actions.exportCsv")}
                     </a>
+                    <a
+                      href={`/${locale}/dashboard/planning/timesheets/${sheet.id}/export?format=xlsx`}
+                      className="text-xs text-brand-blue underline-offset-2 hover:underline"
+                      data-testid={`timesheet-export-xlsx-${sheet.id}`}
+                    >
+                      {t("actions.exportXlsx")}
+                    </a>
                   </div>
                 </li>
               );
@@ -383,11 +631,14 @@ export async function TimesheetsSection({
       </div>
 
       {/* ── Documents of workers I manage (org side) ───────────────────── */}
-      {overview.org.length > 0 || overview.orgOptions.some((o) => !templateFor(o.organizationId)?.published) ? (
+      {overview.org.length > 0 ||
+      overview.orgOptions.some(
+        (o) => !templateFor(o.organizationId)?.published,
+      ) ? (
         <div className="flex flex-col gap-3">
-          <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
+          <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
             {t("org.title")}
-          </h3>
+          </h2>
           <p className="text-xs text-text-muted">{t("org.decideNote")}</p>
 
           {/* Honest template state. The install offer is rendered ONLY for
@@ -417,7 +668,12 @@ export async function TimesheetsSection({
                   data-testid={`timesheet-template-offer-${o.organizationId}`}
                 >
                   <input type="hidden" name="locale" value={locale} />
-                  <input type="hidden" name="organizationId" value={o.organizationId} />
+                  {calendarOriginField}
+                  <input
+                    type="hidden"
+                    name="organizationId"
+                    value={o.organizationId}
+                  />
                   <span className="text-xs text-text-secondary">
                     {t("org.noTemplateFor", { name: orgName })}
                   </span>
@@ -446,7 +702,10 @@ export async function TimesheetsSection({
             })}
 
           {overview.org.length > 0 ? (
-            <ul className="flex flex-col gap-2" data-testid="timesheets-org-list">
+            <ul
+              className="flex flex-col gap-2"
+              data-testid="timesheets-org-list"
+            >
               {overview.org.map((sheet) => {
                 const wf = overview.workflows.get(sheet.id);
                 return (
@@ -474,7 +733,9 @@ export async function TimesheetsSection({
                     </div>
                     <details className="rounded-md border border-ink-600 bg-ink-800/20 p-2">
                       <summary className="cursor-pointer text-xs text-text-secondary">
-                        {t("linesTitle", { count: sheet.snapshot.totals.lineCount })}
+                        {t("linesTitle", {
+                          count: sheet.snapshot.totals.lineCount,
+                        })}
                       </summary>
                       <div className="mt-2">
                         <SheetLines sheet={sheet} />
@@ -497,7 +758,12 @@ export async function TimesheetsSection({
                           data-testid={`timesheet-reopen-form-${sheet.id}`}
                         >
                           <input type="hidden" name="locale" value={locale} />
-                          <input type="hidden" name="timesheetId" value={sheet.id} />
+                          {calendarOriginField}
+                          <input
+                            type="hidden"
+                            name="timesheetId"
+                            value={sheet.id}
+                          />
                           <div className="flex flex-col gap-1">
                             <Label htmlFor={`reopen-note-${sheet.id}`}>
                               {t("org.reopenNote")}
@@ -520,6 +786,12 @@ export async function TimesheetsSection({
                         className="text-xs text-brand-blue underline-offset-2 hover:underline"
                       >
                         {t("actions.exportCsv")}
+                      </a>
+                      <a
+                        href={`/${locale}/dashboard/planning/timesheets/${sheet.id}/export?format=xlsx`}
+                        className="text-xs text-brand-blue underline-offset-2 hover:underline"
+                      >
+                        {t("actions.exportXlsx")}
                       </a>
                     </div>
                   </li>

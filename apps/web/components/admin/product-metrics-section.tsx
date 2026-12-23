@@ -69,7 +69,9 @@ export async function ProductMetricsSection() {
                         </td>
                       ))}
                       <td className="py-1 pr-3 text-meta text-text-secondary">{m.source}</td>
-                      <td className="py-1 pr-3 text-meta text-text-secondary">{m.rule}</td>
+                      <td className="py-1 pr-3 text-meta text-text-secondary">
+                        {m.ruleKey ? t(`rules.${m.ruleKey}`) : m.rule}
+                      </td>
                       <td className="py-1 text-meta text-text-muted">{m.window}</td>
                     </tr>
                   ))}

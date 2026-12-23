@@ -3,12 +3,14 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { FoldedRows, FOLDED_ROWS_VISIBLE } from "@/components/app/folded-rows";
 import {
   Plus,
   MessageSquare,
   ArrowRight,
 } from "lucide-react";
 
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { StatusChip } from "@/components/app/status-chip";
 import {
   MarketEntryActions,
@@ -16,8 +18,9 @@ import {
   MarketEntryVisibility,
 } from "@/components/app/market-entry-lifecycle";
 import { listingAdapter } from "@/lib/market-lifecycle/adapters";
-import type { EntryAction } from "@/lib/market-lifecycle/contract";
+import { allowedActions, type EntryAction } from "@/lib/market-lifecycle/contract";
 import { Link } from "@/lib/i18n/navigation";
+import { CountrySelect } from "@/components/app/country-select";
 import { getCountryMeta } from "@/lib/location/country-model";
 import {
   createMarketplaceListingAction,
@@ -46,6 +49,8 @@ import {
 } from "@/lib/marketplace/market-model";
 import { assessPublish } from "@/lib/marketplace/publish-policy";
 import { ListingPurchaseForm } from "@/components/app/listing-purchase-form";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Universal marketplace listings — work resources, goods, service needs,
@@ -113,11 +118,9 @@ const EMPTY_DRAFT: Draft = {
   asOrganization: true,
 };
 
-function toNumber(v: string): number | null {
-  const t = v.trim().replace(",", ".");
-  if (!t) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : Number.NaN;
+/** `null` when nothing is typed, NaN when the text is not a readable number. */
+function toNumber(v: string, decimals: 2 | 3): number | null {
+  return v.trim() === "" ? null : (parseTypedNumber(v, decimals) ?? Number.NaN);
 }
 
 function formatAmount(amount: number, currency: string | null, locale: string): string {
@@ -128,6 +131,15 @@ function formatAmount(amount: number, currency: string | null, locale: string): 
   } catch {
     return `${amount} ${currency ?? ""}`.trim();
   }
+}
+
+/**
+ * The entered amount as the text price. `price_text` is the only price the
+ * company's public page reads, so the amount is asked for once and stored in
+ * both places, never typed twice.
+ */
+function amountAsText(amount: number, currency: string | null): string {
+  return `${amount} ${currency ?? ""}`.trim();
 }
 
 function formatDate(iso: string): string {
@@ -145,6 +157,7 @@ export function MarketplaceListingsSection({
   publisher = null,
   purchasesAvailable = false,
   locale,
+  view = "all",
 }: {
   myRows: MarketplaceListingRow[];
   discoveryRows: MarketplaceDiscoveryRow[];
@@ -162,8 +175,11 @@ export function MarketplaceListingsSection({
    *  only then is "Request to buy" offered on a purchasable row. */
   purchasesAvailable?: boolean;
   locale: string;
+  /** Which block the page shows (decision 0034: one block per screen). */
+  view?: "all" | "browse" | "mine";
 }) {
   const t = useTranslations("marketplaceListings");
+  const tDisclosure = useTranslations("common.disclosure");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   // The ONE lifecycle contract's view of a listing (lib/market-lifecycle).
@@ -174,6 +190,8 @@ export function MarketplaceListingsSection({
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [error, setError] = useState<string | null>(null);
   const [legalAck, setLegalAck] = useState(false);
+  // The market row whose whole description is shown.
+  const [readId, setReadId] = useState<string | null>(null);
   const [ackFor, setAckFor] = useState<string | null>(null);
   const [domainTab, setDomainTab] = useState<string>("all");
   const [actorTab, setActorTab] = useState<string>("all");
@@ -197,6 +215,10 @@ export function MarketplaceListingsSection({
   const subjects: readonly string[] =
     extended ? SUBJECTS_BY_DOMAIN[draft.domain] : LISTING_CATEGORIES;
   const allowedKinds = allowedKindsForDomain(draft.domain);
+  // One price (design audit 2026-12-21): the amount, or a note in words when
+  // there is no amount. A note already recorded beside an amount stays
+  // editable, so nothing is dropped out of sight.
+  const asksPriceNote = !extended || draft.priceAmount.trim() === "" || draft.priceText !== "";
   const verdict = assessPublish({
     subject: draft.category,
     listingKind: draft.listingKind,
@@ -221,7 +243,10 @@ export function MarketplaceListingsSection({
       description: row.description ?? "",
       locationCountry: row.locationCountry ?? "",
       locationLabel: row.locationLabel ?? "",
-      priceText: row.priceText ?? "",
+      priceText:
+        row.priceAmount != null && row.priceText === amountAsText(row.priceAmount, row.currency)
+          ? ""
+          : (row.priceText ?? ""),
       priceAmount: row.priceAmount != null ? String(row.priceAmount) : "",
       currency: row.currency ?? "EUR",
       quantity: row.quantity != null ? String(row.quantity) : "",
@@ -268,8 +293,8 @@ export function MarketplaceListingsSection({
 
   function submit() {
     setError(null);
-    const priceAmount = toNumber(draft.priceAmount);
-    const quantity = toNumber(draft.quantity);
+    const priceAmount = toNumber(draft.priceAmount, 2);
+    const quantity = toNumber(draft.quantity, 3);
     const chosenKind = draft.listingKind;
     if (chosenKind === "") return setError(t("errorKindRequired"));
     if (draft.category === "") return setError(t("errorCategoryRequired"));
@@ -283,7 +308,9 @@ export function MarketplaceListingsSection({
         description: draft.description || null,
         locationCountry: draft.locationCountry || null,
         locationLabel: draft.locationLabel || null,
-        priceText: draft.priceText || null,
+        priceText:
+          draft.priceText ||
+          (extended && priceAmount !== null ? amountAsText(priceAmount, draft.currency || null) : null),
         priceAmount: extended ? priceAmount : null,
         currency: extended && priceAmount !== null ? draft.currency || null : null,
         quantity: extended ? quantity : null,
@@ -420,11 +447,14 @@ export function MarketplaceListingsSection({
           for finding work, services, goods and opportunities; managing one's
           own listings follows. */}
       {/* ── Browse active listings + enquire ───────────────────────────── */}
+      {view !== "mine" && (
       <section className="flex flex-col gap-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-text-primary">{t("browseTitle")}</h2>
-          <p className="text-sm text-text-secondary">{t("browseIntro")}</p>
-        </div>
+        {view === "all" && (
+          <div>
+            <h2 className="font-display text-lg font-semibold text-text-primary">{t("browseTitle")}</h2>
+            <p className="text-sm text-text-secondary">{t("browseIntro")}</p>
+          </div>
+        )}
 
         {extended && (
           <div className="flex flex-col gap-2">
@@ -432,7 +462,7 @@ export function MarketplaceListingsSection({
               role="tablist"
               aria-label={t("domainFilterLabel")}
               data-testid="market-group-tabs"
-              className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+              className="flex flex-wrap gap-1"
             >
               {(["all", ...groupKeys] as const).map((g) => {
                 const selected = g === "all" ? domainTab === "all" : activeGroup === g;
@@ -444,7 +474,7 @@ export function MarketplaceListingsSection({
                     aria-selected={selected}
                     data-testid={`market-group-${g}`}
                     onClick={() => setDomainTab(g)}
-                    className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 py-2 text-sm transition-colors ${
+                    className={`inline-flex min-h-11 max-w-full items-center rounded-full border px-3 py-2 text-sm transition-colors ${
                       selected
                         ? "border-text-primary bg-ink-700 text-text-primary"
                         : "border-ink-500 text-text-secondary hover:border-text-secondary"
@@ -460,7 +490,7 @@ export function MarketplaceListingsSection({
                 role="group"
                 aria-label={groupLabel(activeGroup)}
                 data-testid="market-domain-chips"
-                className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+                className="flex flex-wrap gap-1"
               >
                 {[activeGroup, ...GROUPS[activeGroup]].map((d) => (
                   <button
@@ -469,7 +499,7 @@ export function MarketplaceListingsSection({
                     aria-pressed={domainTab === d}
                     data-testid={`market-domain-${d}`}
                     onClick={() => setDomainTab(d)}
-                    className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 py-1.5 text-meta transition-colors sm:min-h-9 ${
+                    className={`inline-flex min-h-11 max-w-full items-center rounded-full border px-3 py-1.5 text-meta transition-colors sm:min-h-9 ${
                       domainTab === d
                         ? "border-text-secondary text-text-primary"
                         : "border-ink-600 text-text-secondary hover:border-text-secondary"
@@ -488,7 +518,7 @@ export function MarketplaceListingsSection({
             role="group"
             aria-label={t("actorFilterLabel")}
             data-testid="market-actor-filter"
-            className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+            className="flex flex-wrap gap-1"
           >
             {(["all", ...actorKindsPresent] as const).map((k) => (
               <button
@@ -496,7 +526,7 @@ export function MarketplaceListingsSection({
                 type="button"
                 aria-pressed={actorTab === k}
                 onClick={() => setActorTab(k)}
-                className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 py-2 text-sm transition-colors ${
+                className={`inline-flex min-h-11 max-w-full items-center rounded-full border px-3 py-2 text-sm transition-colors ${
                   actorTab === k
                     ? "border-text-primary bg-ink-700 text-text-primary"
                     : "border-ink-500 text-text-secondary hover:border-text-secondary"
@@ -534,21 +564,49 @@ export function MarketplaceListingsSection({
             {t("browseEmpty")}
           </p>
         ) : (
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {shownRows.map((row) => (
+          // ONE SCREEN, THEN A FOLD (decision 0034, owner P0 2026-11-24): the
+          // first rows show and the rest open in place, so the page is never a
+          // long scroll. A row a link focuses (`?focus=`) is never folded away.
+          <FoldedRows
+            rows={shownRows}
+            testId="market-browse-more"
+            listClassName="grid grid-cols-1 gap-2 sm:grid-cols-2"
+            showAll={
+              focusId && shownRows.findIndex((r) => r.id === focusId) >= FOLDED_ROWS_VISIBLE
+                ? undefined
+                : (count) => tDisclosure("showAll", { count })
+            }
+            render={(row) => (
               <li
                 key={`${row.sourceTable}:${row.id}`}
                 id={row.sourceTable === "marketplace_listings" ? `listing-${row.id}` : undefined}
                 data-testid="market-browse-row"
                 data-source={row.sourceTable}
-                className={`flex flex-col gap-2 rounded-lg border border-ink-500 bg-surface-1 p-3${
+                className={`relative flex flex-col gap-2 rounded-lg border border-ink-500 bg-surface-1 p-3 hover:border-brand-blue${
                   row.sourceTable === "marketplace_listings" ? focusCls(row.id) : ""
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-text-primary">
-                    {row.title || t("titleNotStated")}
-                  </span>
+                  {/* No stated title: the row's own kind is its headline
+                      ("Available workforce"), not "Title not stated" (design
+                      audit 2026-11-22); the kind is then not repeated below. */}
+                  {row.contactAction === "enquire" && row.description ? (
+                    // A listing has no page of its own: its title opens the
+                    // whole description in place.
+                    <button
+                      type="button"
+                      aria-expanded={readId === row.id}
+                      onClick={() => setReadId((id) => (id === row.id ? null : row.id))}
+                      data-testid="market-row-read"
+                      className={`min-h-11 min-w-0 text-left font-medium text-text-primary ${CARD_LINK_CLASS}`}
+                    >
+                      {row.title || subjectLabel(row.subject, row.domain) || t("titleNotStated")}
+                    </button>
+                  ) : (
+                    <span className="font-medium text-text-primary">
+                      {row.title || subjectLabel(row.subject, row.domain) || t("titleNotStated")}
+                    </span>
+                  )}
                   <span className="rounded-full border border-ink-500 bg-ink-800/40 px-2 py-0.5 text-meta text-text-muted">
                     {t(`directions.${row.direction}`)}
                   </span>
@@ -580,22 +638,31 @@ export function MarketplaceListingsSection({
                   <p className="text-xs text-text-secondary">{row.publisherName}</p>
                 )}
                 <p className="text-xs text-text-muted">
-                  {subjectLabel(row.subject, row.domain)}
-                  {row.locationLabel ? ` · ${row.locationLabel}` : ""}
-                  {row.locationCountry ? ` (${row.locationCountry})` : ""}
-                  {row.priceAmount != null
-                    ? ` · ${formatAmount(row.priceAmount, row.currency, locale)}`
-                    : row.priceText
-                      ? ` · ${row.priceText}`
-                      : ""}
-                  {row.quantity != null ? ` · ${row.quantity}${row.unit ? ` ${row.unit}` : ""}` : ""}
-                  {row.expiresAt ? ` · ${t("expiresOn", { date: formatDate(row.expiresAt) })}` : ""}
+                  {[
+                    row.title ? subjectLabel(row.subject, row.domain) : null,
+                    row.locationLabel || row.locationCountry
+                      ? `${row.locationLabel ?? ""}${row.locationCountry ? `${row.locationLabel ? " " : ""}(${row.locationCountry})` : ""}`
+                      : null,
+                    row.priceAmount != null
+                      ? formatAmount(row.priceAmount, row.currency, locale)
+                      : row.priceText || null,
+                    row.quantity != null ? `${row.quantity}${row.unit ? ` ${row.unit}` : ""}` : null,
+                    row.expiresAt ? t("expiresOn", { date: formatDate(row.expiresAt) }) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
                 {row.description && (
-                  <p className="line-clamp-3 text-sm text-text-secondary">{row.description}</p>
+                  <p
+                    className={`text-sm text-text-secondary ${
+                      readId === row.id ? "whitespace-pre-line [overflow-wrap:anywhere]" : "line-clamp-3"
+                    }`}
+                  >
+                    {row.description}
+                  </p>
                 )}
                 {row.contactAction === "enquire" ? (
-                  <form action={enquireAboutListingAction} className="mt-1">
+                  <form action={enquireAboutListingAction} className="relative z-20 mt-1 w-fit">
                     <input type="hidden" name="listingId" value={row.id} />
                     <input type="hidden" name="locale" value={locale} />
                     <button
@@ -610,7 +677,7 @@ export function MarketplaceListingsSection({
                 ) : (
                   <Link
                     href={row.destinationPath as "/dashboard"}
-                    className="mt-1 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-ink-500 px-3 py-2 text-sm text-text-secondary transition-colors hover:border-text-secondary hover:text-text-primary"
+                    className={`mt-1 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-ink-500 px-3 py-2 text-sm text-text-secondary transition-colors hover:border-text-secondary hover:text-text-primary ${CARD_LINK_CLASS}`}
                   >
                     {row.contactAction === "open_source" ? t("openInSource") : t("openInServices")}
                     <ArrowRight aria-hidden className="h-4 w-4" />
@@ -626,16 +693,20 @@ export function MarketplaceListingsSection({
                   />
                 )}
               </li>
-            ))}
-          </ul>
+            )}
+          />
         )}
       </section>
+      )}
 
       {/* ── Manage my listings ─────────────────────────────────────────── */}
+      {view !== "browse" && (
       <section className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
           <div>
-            <h2 className="font-display text-lg font-semibold text-text-primary">{t("myTitle")}</h2>
+            {view === "all" && (
+              <h2 className="font-display text-lg font-semibold text-text-primary">{t("myTitle")}</h2>
+            )}
             <p className="text-sm text-text-secondary">{t("intro")}</p>
           </div>
           {mode.kind === "idle" && (
@@ -766,14 +837,12 @@ export function MarketplaceListingsSection({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="text-text-secondary">{t("formCountryLabel")}</span>
-                <input
+                <CountrySelect
                   className={inputCls}
                   value={draft.locationCountry}
-                  data-testid="listing-form-country"
-                  maxLength={2}
-                  placeholder={t("formCountryPlaceholder")}
-                  onChange={(e) => {
-                    const code = e.target.value.toUpperCase();
+                  testId="listing-form-country"
+                  locale={locale}
+                  onChange={(code) => {
                     // The price currency follows the country while the person
                     // has not chosen one themselves (audit 2026-10-16, M-4):
                     // a Norwegian seller no longer publishes an EUR price by
@@ -794,16 +863,21 @@ export function MarketplaceListingsSection({
                   onChange={(e) => setDraft({ ...draft, locationLabel: e.target.value })}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="text-text-secondary">{t("formPriceLabel")}</span>
-                <input
-                  className={inputCls}
-                  value={draft.priceText}
-                  maxLength={80}
-                  placeholder={t("formPricePlaceholder")}
-                  onChange={(e) => setDraft({ ...draft, priceText: e.target.value })}
-                />
-              </label>
+              {asksPriceNote && (
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-text-secondary">
+                    {extended ? t("formPriceNoteLabel") : t("formPriceLabel")}
+                  </span>
+                  <input
+                    className={inputCls}
+                    value={draft.priceText}
+                    maxLength={80}
+                    data-testid="listing-form-price-note"
+                    placeholder={extended ? t("formPriceNotePlaceholder") : undefined}
+                    onChange={(e) => setDraft({ ...draft, priceText: e.target.value })}
+                  />
+                </label>
+              )}
             </div>
             {extended && (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -813,6 +887,7 @@ export function MarketplaceListingsSection({
                     className={inputCls}
                     inputMode="decimal"
                     value={draft.priceAmount}
+                    data-testid="listing-form-amount"
                     onChange={(e) => setDraft({ ...draft, priceAmount: e.target.value })}
                   />
                 </label>
@@ -850,6 +925,7 @@ export function MarketplaceListingsSection({
                   <span className="text-text-secondary">{t("formExpiryLabel")}</span>
                   <input
                     type="date"
+                    max={LAST_DATE}
                     className={inputCls}
                     value={draft.expiresOn}
                     onChange={(e) => setDraft({ ...draft, expiresOn: e.target.value })}
@@ -916,7 +992,18 @@ export function MarketplaceListingsSection({
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-text-primary">{row.title}</span>
+                      {allowedActions(adapter.support, adapter.facts(row)).includes("edit") ? (
+                        <button
+                          type="button"
+                          onClick={() => openEdit(row)}
+                          data-testid="my-listing-open"
+                          className="min-h-11 min-w-0 text-left font-medium text-text-primary hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                        >
+                          {row.title}
+                        </button>
+                      ) : (
+                        <span className="font-medium text-text-primary">{row.title}</span>
+                      )}
                       <MarketEntryChip
                         facts={adapter.facts(row)}
                         visibility={{ expired: isExpired(row.expiresAt) }}
@@ -1003,6 +1090,7 @@ export function MarketplaceListingsSection({
           </ul>
         )}
       </section>
+      )}
     </div>
   );
 }

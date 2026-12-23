@@ -52,6 +52,8 @@ import { interestStateFingerprint } from "@/lib/opportunities/interest";
 import { journalChainFingerprint } from "@/lib/journal/journal-chain-fingerprint";
 import { demandStateFingerprint } from "@/lib/demand/demand-request";
 import { invitationStateFingerprint } from "@/lib/invitations/attention";
+import { readMoveSourceStanding } from "@/lib/projects/move-source-standing";
+import { moveSourceRefusalCode } from "@/lib/projects/move-source-standing-model";
 import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
 import type { ExecWorkspace } from "@/lib/conversation/executor-contract";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
@@ -148,13 +150,14 @@ function tokenSecret(): string {
  * own `workers` row exists holds `worker` for this dispatch, read through THE
  * canonical workers-row core the web reads (`readWorkerCoreRow`, RLS
  * `owns_worker`). Read only when the catalogue lacks `worker`; a failed read
- * adds nothing (it never grants).
+ * adds nothing (it never grants) and is reported, so the refusal it causes is
+ * answered as a failure, never as a missing permission.
  */
 async function heldRolesOf(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
   workspace: WorkspaceContext,
-): Promise<Set<Role>> {
+): Promise<{ heldRoles: Set<Role>; workerReadFailed: boolean }> {
   const rows = await readActiveProfileRoles(() =>
     supabase
       .from("profile_roles")
@@ -164,15 +167,18 @@ async function heldRolesOf(
   );
   const profileRoles = rows.map((r) => r.role as string);
   let ownsWorkerProfile = false;
+  let workerReadFailed = false;
   if (profileRoles.length > 0 && !profileRoles.includes("worker")) {
     const worker = await readWorkerCoreRow({ supabase, userId });
     ownsWorkerProfile = worker.ok && worker.value !== null;
+    workerReadFailed = !worker.ok;
   }
-  return heldDispatchRoles({
+  const heldRoles = heldDispatchRoles({
     profileRoles,
     opensCompanySpace: workspaceOpensCompanySpace(workspace),
     ownsWorkerProfile,
   });
+  return { heldRoles, workerReadFailed };
 }
 
 /** The education tables are not in the generated types yet (lib/education/programs.ts uses the same cast). */
@@ -492,7 +498,7 @@ export async function prepareConfirmationAction(
   // also the membership arm of the role gate below.
   const ws = await getWorkspaceContext();
   const held = await heldRolesOf(supabase, user.id, ws);
-  const authz = authorizeDispatch({ descriptor, heldRoles: held, executable: isExecutable(actionId) });
+  const authz = authorizeDispatch({ descriptor, ...held, executable: isExecutable(actionId) });
   if (!authz.ok) return { ok: false, code: authz.code };
   if (!descriptor || !requiresConfirmation(descriptor.confirmation)) {
     return { ok: false, code: "no_confirmation_needed" };
@@ -502,6 +508,15 @@ export async function prepareConfirmationAction(
   if (!schema) return { ok: false, code: "not_executable" };
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, code: "invalid" };
+
+  // §11 move: a person on the source only through a team (or not on it) is
+  // refused before a token exists — a one-person move would leave them on
+  // both projects. The executor re-checks at confirm.
+  if (actionId === "company.move-worker") {
+    const m = parsed.data as { fromProjectId: string; workerProfileId: string };
+    const refusal = moveSourceRefusalCode(await readMoveSourceStanding(m.fromProjectId, m.workerProfileId));
+    if (refusal) return { ok: false, code: refusal };
+  }
 
   const fp = workspaceBoundFingerprint(
     ws.activeWorkspaceId,
@@ -547,7 +562,7 @@ export async function dispatchWorkerAction(
   // and, below, the stale-context check.
   const ws = await getWorkspaceContext();
   const held = await heldRolesOf(supabase, user.id, ws);
-  const authz = authorizeDispatch({ descriptor, heldRoles: held, executable: isExecutable(actionId) });
+  const authz = authorizeDispatch({ descriptor, ...held, executable: isExecutable(actionId) });
   if (!authz.ok) return { ok: false, code: authz.code };
   // descriptor is defined here (authz.ok implies it).
   const desc = descriptor!;

@@ -32,6 +32,12 @@ function fakeAdmin() {
           state.inserts.push(payload);
           return { error: null };
         },
+        upsert: (payload: Record<string, unknown>) => ({
+          select: async () => {
+            state.inserts.push(payload);
+            return { data: [{ id: "x" }], error: null };
+          },
+        }),
       };
     },
   };

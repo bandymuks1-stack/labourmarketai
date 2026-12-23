@@ -25,6 +25,21 @@ const TREND_GLYPH: Record<WorkTrend, string> = {
   none: "",
 };
 
+/** The skill's name, figure and bar are one door to its records. */
+function SkillRowLink({ href, testId, children }: { href: string | null; testId: string; children: ReactNode }) {
+  return href ? (
+    <Link
+      href={href as "/dashboard"}
+      className="flex min-h-11 flex-col justify-center gap-1 rounded-control hover:bg-ink-700/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+      data-testid={testId}
+    >
+      {children}
+    </Link>
+  ) : (
+    <div className="flex flex-col gap-1">{children}</div>
+  );
+}
+
 /**
  * SHARE BARS PER SKILL — the one rendering of "kam skirtas laikas" the
  * journal page's block and the Work-in-Numbers station both use.
@@ -139,61 +154,53 @@ export function SkillShareList({
                 data-share={s.share}
                 data-measured={s.measured}
               >
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                  {linkHref === null ? (
+                <SkillRowLink href={linkHref ? linkHref(s.slug) : null} testId={`wi-skill-link-${s.slug}`}>
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                     <span
                       className="text-support font-medium text-text-primary"
                       data-testid={`wi-skill-name-${s.slug}`}
                     >
                       {name}
                     </span>
-                  ) : (
-                    <Link
-                      href={linkHref(s.slug) as "/dashboard"}
-                      className="inline-flex min-h-11 items-center text-support font-medium text-text-primary underline-offset-2 hover:underline"
-                      data-testid={`wi-skill-link-${s.slug}`}
-                    >
-                      {name}
-                    </Link>
-                  )}
-                  <span className="flex flex-wrap items-baseline gap-x-2 text-meta tabular-nums text-text-muted">
-                    {s.measured ? (
-                      <span
-                        className="font-medium text-text-primary"
-                        data-testid={`wi-skill-share-${s.slug}`}
-                      >
-                        {t("hours", { hours: fmtHours(s.attributedHours, locale) })}
-                        {attributedHours > 0 && s.share > 0
-                          ? ` · ${t("shareOf", {
-                              percent: fmtPct(s.share, locale),
-                              base: fmtHours(attributedHours, locale),
-                            })}`
-                          : ""}
-                      </span>
-                    ) : s.untimed ? (
-                      <span data-testid={`wi-skill-untimed-${s.slug}`}>{t("numbers.notMeasured")}</span>
-                    ) : (
-                      <span>{t("noAttributedHours")}</span>
-                    )}
-                    {s.sharedHours > 0 && (
-                      <span data-testid={`wi-skill-shared-${s.slug}`}>
-                        {t("sharedWithOthers", { hours: fmtHours(s.sharedHours, locale) })}
-                      </span>
-                    )}
+                    <span className="flex flex-wrap items-baseline gap-x-2 text-meta tabular-nums text-text-muted">
+                      {s.measured ? (
+                        <span
+                          className="font-medium text-text-primary"
+                          data-testid={`wi-skill-share-${s.slug}`}
+                        >
+                          {t("hours", { hours: fmtHours(s.attributedHours, locale) })}
+                          {attributedHours > 0 && s.share > 0
+                            ? ` · ${t("shareOf", {
+                                percent: fmtPct(s.share, locale),
+                                base: fmtHours(attributedHours, locale),
+                              })}`
+                            : ""}
+                        </span>
+                      ) : s.untimed ? (
+                        <span data-testid={`wi-skill-untimed-${s.slug}`}>{t("numbers.notMeasured")}</span>
+                      ) : (
+                        <span>{t("noAttributedHours")}</span>
+                      )}
+                      {s.sharedHours > 0 && (
+                        <span data-testid={`wi-skill-shared-${s.slug}`}>
+                          {t("sharedWithOthers", { hours: fmtHours(s.sharedHours, locale) })}
+                        </span>
+                      )}
+                    </span>
                   </span>
-                </div>
-                <div
-                  className="h-2 w-full overflow-hidden rounded-full bg-ink-700/60"
-                  role="img"
-                  aria-label={t("shareAria", { name, percent: fmtPct(s.share, locale) })}
-                  data-testid={`wi-skill-bar-${s.slug}`}
-                  data-width={s.barWidth}
-                >
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-brand-blue to-brand-cyan"
-                    style={{ width: `${s.barWidth}%` }}
-                  />
-                </div>
+                  <span
+                    className="block h-2 w-full overflow-hidden rounded-full bg-ink-700/60"
+                    role="img"
+                    aria-label={t("shareAria", { name, percent: fmtPct(s.share, locale) })}
+                    data-testid={`wi-skill-bar-${s.slug}`}
+                    data-width={s.barWidth}
+                  >
+                    <span
+                      className="block h-full rounded-full bg-gradient-to-r from-brand-blue to-brand-cyan"
+                      style={{ width: `${s.barWidth}%` }}
+                    />
+                  </span>
+                </SkillRowLink>
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-meta text-text-muted">
                   <span
                     className={`rounded-full border px-1.5 py-px text-meta ${TIER_CHIP[s.tier]}`}

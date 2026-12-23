@@ -1,16 +1,15 @@
 {
   "communicationLocale": {
     "title": "[EN] Message language",
-    "intro": "[EN] Work messages and instructions written in another language are shown to you translated into this language. Leave it on the interface language unless you read another language better.",
-    "label": "[EN] I read messages in",
+    "label": "Oversett arbeidsmeldinger til",
     "sameAsInterface": "[EN] Same as the interface",
     "saved": "[EN] Saved.",
     "error": "[EN] The change could not be saved and was reverted. Please try again.",
-    "unavailable": "[EN] This setting is not available yet — messages follow the interface language until it is."
+    "unavailable": "[EN] This setting is not available yet — messages follow the interface language until it is.",
+    "readError": "Det lagrede valget ditt kunne ikke leses. Last inn siden på nytt for å endre det."
   },
   "demandReadback": {
-    "notVerifiedYet": "Bedriften din er ennå ikke verifisert, så behovene du sender inn her vises ikke for arbeidere før verifiseringen er fullført.",
-    "notVerifiedHowTo": "Legg til organisasjonsnummer og be om en gjennomgang",
+    "notVerifiedHowTo": "Bekreft bedriften",
     "heading": "[EN] Your submitted requests",
     "note": "[EN] Saved to your private space and reviewed manually — we don't suggest candidates automatically. Status updates appear here.",
     "empty": "[EN] No requests submitted yet. Submit your need above and it will appear here with its status.",
@@ -24,9 +23,19 @@
     "interestWaiting": "{count, plural, one {# person venter på svar} other {# personer venter på svar}}",
     "untitledInquiry": "Forespørsel uten tittel",
     "supplyHeading": "Kapasitet du har tilbudt",
-    "supplyNote": "Dette er personer du har fortalt markedet at du HAR, ikke personer du søker etter. De er lagret og synlige for deg. Arbeidsgivere kan ennå ikke søke i tilbudt kapasitet, så ingen har tatt kontakt om disse.",
+    "supplyNote": "Dette er personer du har fortalt markedet at du HAR, ikke personer du søker etter. Når det er sendt, ser arbeidsgivere type arbeid, land, antall personer og tidspunkt, men ikke navnet ditt, så de kan ikke kontakte deg der. Åpne behovstavlen for å tilby organisasjonen din til et konkret behov.",
+    "supplyBoardDoor": "Åpne behov du kan gi tilbud på",
     "capacityNeeded": "{count} trengs",
-    "capacityInterested": "{count} interesserte"
+    "capacityInterested": "{count} interesserte",
+    "progress": {
+      "label": "Fremdrift for denne forespørselen",
+      "reviewing": "Til vurdering: {count}",
+      "awaiting": "Bookingforslag venter på svar: {count}",
+      "agreed": "Har godtatt datoene: {count} — tildel til et prosjekt",
+      "declined": "Avslått: {count} — se andre kandidater",
+      "unreadable": "Fremdriften i vurdering og bookinger på forespørslene dine kunne ikke leses akkurat nå."
+    },
+    "hiddenFromWorkers": "Vises ikke for arbeidstakere"
   },
   "journey": {
     "eyebrow": "Slik fungerer det",
@@ -59,11 +68,11 @@
           "q": "[EN] How much does it cost agencies?"
         },
         {
-          "a": "[EN] Yes — public, agencies-only or direct, per worker and per demand.",
+          "a": "[EN] Each person decides whether employers can find their profile. You decide which client to propose them to, and the person accepts or declines the job.",
           "q": "[EN] Can we control worker visibility?"
         },
         {
-          "a": "[EN] Yes, with assignment status tracking so nothing is double-booked.",
+          "a": "[EN] Yes, you can propose the same person for several clients' needs. The platform does not stop double-booking, so check availability before you propose.",
           "q": "[EN] Can one worker serve multiple clients?"
         }
       ]
@@ -81,21 +90,21 @@
           "title": "[EN] Connect to client demand"
         },
         {
-          "desc": "[EN] Track active, pending and available.",
-          "title": "[EN] Manage assignments"
+          "desc": "[EN] Propose a person for a shared need and see the client's decision.",
+          "title": "[EN] Propose candidates"
         },
         {
-          "desc": "[EN] Add capacity where demand is rising.",
-          "title": "[EN] Grow your pool"
+          "desc": "[EN] Invite more client companies.",
+          "title": "[EN] Add clients"
         }
       ]
     },
     "pool": {
       "bullets": [
-        "[EN] Pool size — every managed worker at a glance.",
-        "[EN] Trade breakdown — capacity by skill, live.",
-        "[EN] Assignment status — Active, Pending, Available.",
-        "[EN] Multi-client — place the right people across clients."
+        "[EN] Roster — every person you manage, with their link status.",
+        "[EN] Availability — as each person has stated it.",
+        "[EN] Client needs — the needs connected clients have shared with you.",
+        "[EN] Offers — the candidates you proposed and each client's decision."
       ],
       "eyebrow": "[EN] Your control room",
       "headline": {
@@ -202,11 +211,10 @@
           "sending": "[EN] Sending...",
           "done": "[EN] Saved. Your need is now visible in your space.",
           "error": "[EN] Couldn't send. Please try again.",
-          "progressHelper": "[EN] These steps show progress. Active actions are shown below.",
-          "errorOpenNeedLimitUpgrade": "Gratisplanen til denne organisasjonen tillater 1 aktiv stilling. Lukk én, eller aktiver Organisasjon-planen (99 €/måned) i organisasjonskontoen.",
+          "errorOpenNeedLimitUpgrade": "Gratisplanen til denne organisasjonen tillater 1 aktiv stilling. Lukk én, eller aktiver START-planen (95 €/måned) i organisasjonskontoen.",
           "errorOpenNeedLimitIndividual": "Denne organisasjonen har nådd grensen for aktive stillinger i planen sin. Ingenting ble belastet eller endret. Kontakt oss.",
           "openNeedUsage": "Aktive stillinger: {used} av {limit} brukt · {remaining} igjen",
-          "openNeedUsageUpgradeCta": "Aktiver Organisasjon-planen",
+          "openNeedUsageUpgradeCta": "Aktiver START-planen",
           "openNeedUsageIndividual": "Du har nådd grensen for planen din. Kontakt oss for å diskutere behovene dine.",
           "form": {
             "countryRequired": "Velg landet der arbeidet utføres."
@@ -236,7 +244,6 @@
         "offerHintCta": "[EN] Add Worker role"
       },
       "empty": {
-        "account_intro": "[EN] Manage your email and roles.",
         "agency": {
           "offer": "[EN] Empty. Candidate pool and service offerings ship in M2.",
           "proofs": "[EN] Empty. Track record and client testimonials ship in M2/M3.",
@@ -285,13 +292,30 @@
       "moreSection": {
         "title": "Detaljert oversikt",
         "hint": "Status, forespørsler og ekstra kort"
+      },
+      "myZone": {
+        "actions": {
+          "recordWork": {
+            "title": "Registrer arbeid",
+            "desc": "Entries build your profile and CV"
+          }
+        }
       }
     },
     "errors": {
       "generic": "[EN] Something went wrong. Please try again.",
       "invalidCredentials": "[EN] Incorrect email or password.",
       "invalidEmail": "[EN] Invalid email format.",
-      "passwordTooShort": "[EN] Password too short (at least {min} characters).",
+      "passwordTooShort": "Passordet er for kort (minst {min} tegn).",
+      "passwordRules": "Passordet må inneholde minst ett av hver: {classes}.",
+      "passwordRulesWithLength": "Passordet må ha minst {min} tegn og inneholde minst ett av hver: {classes}.",
+      "passwordPwned": "Dette passordet er kjent fra et datainnbrudd. Velg et annet.",
+      "passwordWeak": "Passordet er for svakt. Velg et lengre eller mindre forutsigbart passord.",
+      "passwordClassLower": "liten bokstav",
+      "passwordClassUpper": "stor bokstav",
+      "passwordClassLetter": "bokstav",
+      "passwordClassDigit": "tall",
+      "passwordClassSymbol": "spesialtegn (!@#$%)",
       "rateLimited": "[EN] Too many attempts. Please try again later.",
       "userAlreadyRegistered": "[EN] This email is already registered. Sign in instead.",
       "oauth": {
@@ -341,7 +365,6 @@
       "session_expired": "[EN] Your session has expired. Please sign in again."
     },
     "notifications": {
-      "emptyBody": "[EN] Notifications will appear here as the system grows.",
       "emptyTitle": "[EN] No notifications yet",
       "label": "[EN] Notifications",
       "markAllRead": "[EN] Mark all as read",
@@ -380,6 +403,7 @@
         "event_weekly_digest": "Din ukentlige oversikt over arbeid og muligheter er klar",
         "event_saved_search_match": "Et lagret søk har nye resultater",
         "event_job_alert": "Det er en ny jobb som passer til det du ser etter",
+        "event_invitation_accepted": "Noen har godtatt invitasjonen din",
         "event_message_received": "Du har en ny melding",
         "event_journal_review_decided": "Journalinnlegget ditt er gjennomgått",
         "event_journal_review_decided_approved": "Journalinnlegget ditt er bekreftet",
@@ -387,7 +411,22 @@
         "event_journal_review_decided_changes_requested": "Det er bedt om endringer i journalinnlegget ditt",
         "event_weekly_digest_profile_completion": "For å vise deg passende jobber, bekreft hvilket arbeid du gjør",
         "event_weekly_digest_journal": "Ukens oversikt over arbeidsjournalen din er klar",
-        "event_history_link_offered": "En organisasjon tilbyr å koble din registrerte arbeidshistorikk til kontoen din"
+        "event_history_link_offered": "En organisasjon tilbyr å koble din registrerte arbeidshistorikk til kontoen din",
+        "event_team_offer_received": "Et team har tilbudt seg til behovet ditt",
+        "event_team_offer_answered": "Teamets tilbud er besvart",
+        "event_team_offer_answered_accepted": "Teamets tilbud er akseptert",
+        "event_team_offer_answered_declined": "Teamets tilbud er avslått",
+        "event_team_offer_terms_proposed": "Det er foreslått nye vilkår for et tilbud",
+        "event_team_offer_terms_confirmed": "Den andre parten har bekreftet vilkårene for et tilbud",
+        "event_team_offer_terms_agreed": "Begge parter har bekreftet vilkårene for et tilbud",
+        "event_team_offer_crew_changed": "Laget i et tilbud er endret. Bekreft vilkårene på nytt",
+        "event_team_offer_withdrawn": "Et tilbud på ditt behov er trukket tilbake",
+        "event_candidate_offer_received": "Et byrå har foreslått en kandidat til behovet ditt",
+        "event_candidate_offer_answered": "Kandidaten du foreslo er besvart",
+        "event_candidate_offer_answered_accepted": "Kandidaten du foreslo er akseptert",
+        "event_candidate_offer_answered_declined": "Kandidaten du foreslo er avslått",
+        "event_history_link_ended": "En organisasjon trakk tilbake tilbudet om ditt registrerte arbeid",
+        "event_history_link_withdrawn": "En person fjernet organisasjonens opplysninger fra sin arbeidshistorikk"
       },
       "email": {
         "open": "Åpne i LabourMarket.ai:",
@@ -456,7 +495,7 @@
           },
           "education": {
             "title": "Jeg representerer et utdanningssted",
-            "desc": "Inviter elever, se deltakelsen deres og koble dem til praksis og jobber."
+            "desc": "Inviter elever, driv programmer og følg praksisen og resultatene deres."
           }
         },
         "agency": {
@@ -490,15 +529,18 @@
       "confirm_password_label": "[EN] Confirm password",
       "error_generic": "[EN] Something went wrong. Please try again shortly.",
       "error_password_mismatch": "[EN] Passwords don't match.",
-      "error_password_short": "[EN] Password must be at least {min} characters.",
       "headline": "[EN] New password",
-      "invalid_body": "[EN] This password reset link is invalid or has expired.",
+      "invalid_body": "Lenken er ugyldig eller utløpt, eller den ble åpnet i en annen nettleser enn den som ba om den. Åpne den i den nettleseren, eller be om en ny lenke her.",
       "invalid_title": "[EN] Link not valid",
       "password_label": "[EN] New password",
       "request_new": "[EN] Request a new link",
       "saving": "[EN] Saving...",
       "subcopy": "[EN] Choose a new password for your account.",
       "submit_label": "[EN] Save password"
+    },
+    "confirm": {
+      "headline": "Bekreft at det er deg",
+      "submit_label": "Fortsett"
     },
     "roleSwitcher": {
       "active_label": "[EN] Active",
@@ -513,23 +555,19 @@
     },
     "signup": {
       "confirm_password_label": "[EN] Confirm password",
-      "disclaimer": "[EN] The platform is early-stage — more features ship in the coming weeks. Your feedback shapes it.",
       "divider": "[EN] or",
       "email_label": "[EN] Work email",
       "email_placeholder": "[EN] name@company.com",
       "error_email": "[EN] Please enter a valid email address.",
       "error_generic": "[EN] Something went wrong. Please try again shortly.",
       "error_password_mismatch": "[EN] Passwords don't match.",
-      "error_password_number": "[EN] Password must include a number.",
       "error_password_short": "[EN] Password must be at least {min} characters.",
-      "error_password_special": "[EN] Password must include a special character.",
-      "error_password_uppercase": "[EN] Password must include an uppercase letter.",
       "google_label": "[EN] Continue with Google",
       "google_redirecting": "[EN] Redirecting...",
       "has_account": "[EN] Already have an account?",
       "headline": "[EN] Create your account",
       "login_link": "[EN] Sign in",
-      "password_help": "[EN] Min. 8 characters, 1 uppercase, 1 number, 1 special (!@#$%).",
+      "password_help": "Minst 8 tegn.",
       "password_label": "[EN] Password",
       "role": {
         "agency": "[EN] Agency",
@@ -540,10 +578,15 @@
       },
       "signing": "[EN] Creating...",
       "subcopy": "Én profil for din arbeidserfaring og dine muligheter — i neste steg sier du hva du kommer for.",
+      "inviteFrom": "{inviter} inviterer deg til å bli med i {organization}.",
+      "inviteTo": "Du er invitert til å bli med i {organization}.",
+      "inviteNext": "Når du registrerer deg, blir du med i {organization}.",
       "submit_label": "[EN] Sign up",
+      "check_email_body_unresolved": "Hvis en lenke ble sendt, ligger den i innboksen din. Du kan sende en ny.",
       "resend_label": "Send lenken på nytt",
       "resend_sent": "Sendt på nytt. Sjekk innboksen og søppelpostmappen.",
-      "resend_wait": "Du kan be om en ny lenke om {seconds} s."
+      "resend_wait": "Du kan be om en ny lenke om {seconds} s.",
+      "throttled_body": "Det ble nettopp allerede sendt en lenke til denne adressen, kanskje for et annet neste steg. Sjekk innboksen din."
     }
   },
   "common": {
@@ -682,7 +725,6 @@
   },
   "footer": {
     "about": "[EN] About",
-    "activity": "[EN] Live market activity",
     "company": "[EN] Company",
     "contact": "[EN] Contact",
     "legalGroup": "[EN] Legal",
@@ -748,7 +790,6 @@
     "cookies": {
       "title": "[EN] Cookie Policy"
     },
-    "draftNote": "[EN] This document is a draft. The final, binding text will be reviewed by legal counsel before public launch (M5).",
     "privacy": {
       "title": "[EN] Privacy Policy"
     },
@@ -856,18 +897,18 @@
           "title": "[EN] Manage your pool"
         },
         {
-          "body": "[EN] Share client needs and place the right people faster with explainable fit direction.",
+          "body": "[EN] Propose people for client needs, with the fit direction explained.",
           "title": "[EN] Broker with leverage"
         },
         {
-          "body": "[EN] Choose what is public, agencies-only, or direct — you control exposure.",
-          "title": "[EN] Visibility controls"
+          "body": "[EN] Invite a client company. The client shares a need with you, and you propose candidates for it.",
+          "title": "[EN] Client connections"
         }
       ],
       "cta": "[EN] Create an agency account",
       "eyebrow": "[EN] For agencies",
       "screenshot": "[EN] Agency mode flow",
-      "subcopy": "[EN] Manage your managed workers, post demand on behalf of clients, and broker introductions — all in one place.",
+      "subcopy": "[EN] Manage your workers, prepare needs for your clients, and propose candidates — all in one place.",
       "title": "[EN] Your pool,",
       "titleAccent": "[EN] in motion."
     },
@@ -917,7 +958,7 @@
       "cta": "[EN] Start now",
       "eyebrow": "[EN] For workers",
       "screenshot": "[EN] Worker avatar flow",
-      "subcopy": "[EN] Build one profile, set your availability, and let real demand find you across borders — no recruiters in the middle.",
+      "subcopy": "[EN] One profile — real demand finds you across borders.",
       "title": "[EN] Your skills,",
       "titleAccent": "[EN] discoverable."
     },
@@ -983,8 +1024,8 @@
     "eyebrow": "Priser",
     "faq": [
       {
-        "q": "Hvorfor bare én betalt plan?",
-        "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Det som endres er omfanget: 1 aktiv stilling gratis, og ingen fast grense for aktive stillinger for 99 €/måned."
+        "q": "Hvordan skiller planene seg?",
+        "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Planene skiller seg i omfang: Gratis er for å komme i gang; START (95 €/måned) har ingen fast grense for aktive stillinger; BUSINESS (495 €/måned) gir større omfang; PREMIUM (995 €/måned) gir størst omfang og prioritert støtte. Hva hver plan omfatter, står på kortet for planen. Byråverktøyene for å tilby arbeidstakere til kundene deres er med i alle planer, også Gratis, uten kundegrense."
       },
       {
         "q": "Forblir gratisnivået gratis?",
@@ -996,12 +1037,11 @@
       },
       {
         "q": "Finnes det en grense for aktive stillinger?",
-        "a": "Gratisplanen inkluderer 1 aktiv stilling. Organisasjonsplanen har ingen fast grense for aktive stillinger. Vanlig beskyttelse mot misbruk, for eksempel begrensninger på antall forespørsler, gjelder fortsatt."
+        "a": "Gratisplanen inkluderer 1 aktiv stilling. Planene START, BUSINESS og PREMIUM har ingen fast grense for aktive stillinger. Vanlig beskyttelse mot misbruk, for eksempel begrensninger på antall forespørsler, gjelder fortsatt."
       }
     ],
     "faqTitle": "Vanlige spørsmål om priser",
     "featuresLabel": "Inkluderer",
-    "planCta": "Meld deg på ventelisten for denne planen",
     "plans": {
       "agency": {
         "features": [
@@ -1014,13 +1054,15 @@
         "tagline": "For bemanningspartnere."
       },
       "business": {
-        "name": "Organisasjon",
+        "name": "START",
         "tagline": "For organisasjoner som aktivt ansetter og bygger team",
         "features": [
           "Ingen fast grense for aktive stillinger",
           "Alt i Gratis, i driftsskala",
-          "Én plan for alle typer organisasjoner",
-          "Prosjektdrift, rapporter og CSV-eksport"
+          "For alle typer organisasjoner",
+          "5 brukere, 10 åpne prosjekter, opptil 50 personer",
+          "5 GB til filer",
+          "Støtte på e-post, opptil 30 minutter i måneden"
         ]
       },
       "enterprise": {
@@ -1042,11 +1084,33 @@
           "Bookinger, prosjekter, instruksjoner",
           "Arbeidsbekreftelse fra arbeidsgiveren"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "For voksende bedrifter og byråer som jobber for kunder",
+        "features": [
+          "Ingen fast grense for aktive stillinger",
+          "Alt i START, i større skala",
+          "25 brukere, 100 åpne prosjekter, opptil 500 personer",
+          "50 GB til filer",
+          "Støtte: 2,5 timer i måneden, opplæring inkludert"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "For store bedrifter og byråer som bruker plattformen hver dag",
+        "features": [
+          "Ingen fast grense for aktive stillinger",
+          "Alt i BUSINESS, i største skala",
+          "100 brukere, 1 000 åpne prosjekter, opptil 2 000 personer",
+          "150 GB til filer",
+          "Prioritert støtte: 3 timer i måneden med en navngitt kontaktperson; henvendelsene deres behandles før vanlige"
+        ]
       }
     },
     "subcopyLive": "Prisene gjelder. Aktivering skjer i organisasjonskontoen via en sikker Stripe-betaling; ingenting belastes på denne siden.",
     "subcopy": "Prisene er ikke endelige, og fakturering startes aldri for deg på denne siden. Nivåene nedenfor beskriver omfang; aktiveringen er manuell – ta kontakt, så bekrefter vi pris og omfang med deg før noe starter.",
-    "subcopyConfirmed": "Prisene er bekreftet. Aktivering på nett er ikke åpnet ennå – meld deg på ventelisten, så kontakter vi deg for å starte organisasjonen din manuelt; ingenting belastes på denne siden.",
+    "subcopyConfirmed": "Registrering er gratis for personer og organisasjoner, og det er gratis å publisere behov for arbeidskraft. Fire planer tilbys: Gratis og de betalte planene START, BUSINESS og PREMIUM. Nettbetaling er ikke åpnet ennå: velg en plan og send en bestillingsforespørsel.",
     "trialNote": "En organisasjons første abonnement starter med en 14 dagers prøveperiode. Etter prøveperioden belastes kortet med månedsprisen, og du kan si opp før den utløper.",
     "title": "Enkle nivåer,",
     "titleAccent": "satt rettferdig.",
@@ -1060,6 +1124,9 @@
     "priceFree": "€0",
     "pricePerMonth": "€{price}/måned",
     "ctaStartFree": "Kom i gang gratis i organisasjonskontoen din",
+    "ctaCreateAccount": "Opprett konto",
+    "ctaOrder": "Bestill {plan}",
+    "ctaInvoice": "Betal med faktura",
     "ctaSubscribe": "Aktiver i organisasjonskontoen din",
     "priceState": {
       "owner_confirmed": "Prisene er bekreftet. Ingenting belastes på denne siden."
@@ -1148,7 +1215,6 @@
     "loading": "[EN] Loading...",
     "noProfession": "[EN] Pick a profession to see the skills linked to it.",
     "pageTitle": "[EN] Profession & skills",
-    "pickerHelp": "[EN] Select skills you have. They will be reviewed later by a site manager.",
     "pickerTitle": "[EN] Your skills",
     "professionLabel": "[EN] Your profession",
     "professionPlaceholder": "[EN] Select a profession",
@@ -1160,8 +1226,7 @@
     "selfDeclared": "[EN] Awaiting confirmation",
     "verified": "[EN] Confirmed",
     "viewProfile": "[EN] View profile",
-    "editDisclosure": "Yrke, ferdigheter og beskrivelse",
-    "aboutDisclosure": "Slik leses denne profilen"
+    "editDisclosure": "Yrke, ferdigheter og beskrivelse"
   },
   "stats": {
     "activeWorkers": "[EN] Active workers",
@@ -1287,7 +1352,7 @@
     }
   },
   "journal": {
-    "cvBridge": "{confirmed} av {total} oppføringer bekreftet — bekreftet arbeid vises på CV-en din.",
+    "cvBridge": "{confirmed} av {total} oppføringer bekreftet",
     "cvBridgeLink": "Åpne CV",
     "inbox": {
       "title": "Arbeidsgjennomgang",
@@ -1659,13 +1724,12 @@
   "documents": {
     "eyebrow": "[EN] MY DOCUMENTS",
     "title": "[EN] My documents",
-    "subtitle": "[EN] What you have, what is missing, and the next step — per country.",
     "preparing": "Ikke tilgjengelig akkurat nå.",
     "disclaimer": "[EN] Statuses are based on publicly listed requirements and your own input. Final conformity is checked by the authorities or a lawyer — this is not a legal guarantee.",
     "needsMigration": "Ikke tilgjengelig akkurat nå.",
     "noWorker": "[EN] Create your worker profile first — documents attach to it.",
     "error": "[EN] Could not load your documents.",
-    "empty": "[EN] No documents recorded yet. Start with your CV and ID document.",
+    "empty": "[EN] No documents recorded yet.",
     "list": {
       "title": "[EN] Your documents"
     },
@@ -1680,7 +1744,6 @@
     },
     "country": {
       "title": "[EN] What is missing for a country",
-      "help": "[EN] Pick a destination country to see which documents it asks for.",
       "mine": "[EN] Your preferred countries come first.",
       "unknown": "[EN] The requirement list for {country} has not been curated yet — we show nothing rather than guessing.",
       "next": "[EN] If you work in this country, agree this with the employer before the agreement: {doc}. Nothing needs to be uploaded.",
@@ -1712,13 +1775,14 @@
       "needsGate": "Ikke tilgjengelig akkurat nå.",
       "onLabel": "[EN] Sharing aggregates: ON",
       "offLabel": "[EN] Sharing aggregates: OFF",
-      "onHint": "[EN] Your agency sees counts only. Tap to switch off.",
-      "offHint": "[EN] Nothing is shared. Tap to share category-level counts.",
       "saving": "[EN] Saving…",
       "error": {
         "error": "[EN] Could not save. Try again.",
         "no_worker": "[EN] Create your worker profile first."
       }
+    },
+    "overall": {
+      "setAvailability": "Angi tilgjengelighet"
     }
   },
   "communication": {
@@ -1747,16 +1811,32 @@
       "sent": "[EN] Reply sent."
     },
     "translationUnavailable": "Original ({lang}) — ingen oversettelse tilgjengelig",
-    "loadError": "Meldingene kunne ikke lastes nå. Det du ser er ikke hele bildet — prøv igjen."
+    "loadError": "Meldingene kunne ikke lastes nå. Det du ser er ikke hele bildet — prøv igjen.",
+    "participants": {
+      "title": "Deltakere",
+      "you": "Deg",
+      "unnamed": "Deltaker",
+      "add": "Legg til",
+      "readd": "Legg til igjen",
+      "addLabel": "Legg til en person",
+      "choose": "Velg en person",
+      "remove": "Fjern",
+      "confirmRemove": "Bekreft fjerning",
+      "cancel": "Avbryt",
+      "historyNote": "Personer du legger til, ser meldinger fra det øyeblikket de blir lagt til.",
+      "errors": {
+        "notAuthorized": "Bare den som startet samtalen, eller en administrator kan endre deltakere.",
+        "noPermission": "Du har ingen forbindelse som tillater å legge til denne personen.",
+        "cap": "For mange deltakere (høyst 20).",
+        "failed": "Deltakerne kunne ikke endres. Prøv igjen."
+      }
+    }
   },
   "trust": {
-    "unreadHint": "Noe av dette kunne ikke telles akkurat nå og vises som «—». Det betyr ikke at du ikke har noen — tallene kunne bare ikke leses. Last inn på nytt om et øyeblikk.",
     "title": "[EN] Trust signals",
-    "caption": "[EN] These counts come straight from your work records.",
     "verifiedSkills": "[EN] Manager-confirmed skills",
     "managerConfirmations": "[EN] Manager confirmations",
-    "journalEntries": "[EN] Journal entries",
-    "zeroHint": "[EN] Trust grows from real work: log a journal entry, and ask the manager who was there to confirm it."
+    "journalEntries": "[EN] Journal entries"
   },
   "cvExport": {
     "nameNotProvided": "Navn er ikke lagt til ennå",
@@ -1789,16 +1869,73 @@
     "proofEmpty": "Ingen bekreftede oppføringer ennå.",
     "generatedAt": "Generert",
     "verifyNote": "Bekreftelser kan kontrolleres på plattformen.",
-    "notWorker": "CV-eksport er tilgjengelig for arbeiderprofiler — den bygges av arbeidsjournalen og bekreftede ferdigheter.",
-    "claimFromJournal": "[EN] from work journal"
+    "notWorker": "Dine personlige opplysninger kunne ikke åpnes, så CV-en kan ikke vises akkurat nå. Prøv igjen senere, eller skriv til support hvis ingenting endrer seg.",
+    "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
+    "claimFromJournal": "[EN] from work journal",
+    "blocks": {
+      "overview": "Oversikt",
+      "experience": "Erfaring",
+      "divisions": "Divisjoner",
+      "projects": "Prosjekter",
+      "photos": "Bilder",
+      "documents": "Dokumenter",
+      "reviews": "Anbefalinger"
+    },
+    "premium": {
+      "analytics": {
+        "evidenceTitle": "Fordeling av timer",
+        "states": {
+          "actual": "Registrert som faktiske",
+          "reported": "Oppgitt av organisasjonen",
+          "estimated": "Anslåtte",
+          "confirmed": "Underbygget av en annen parts registrering"
+        },
+        "skillBasis": "Tid fra arbeidsjournalen knyttet til de enkelte ferdighetene.",
+        "workTitle": "Arbeid og ferdigheter",
+        "attributedTime": "Tilordnet denne ferdigheten",
+        "confirmedTime": "Bekreftet av lederen: {hours}",
+        "activityLabel": "Utdrag fra registreringen",
+        "contextLabel": "Arbeidskontekst"
+      },
+      "eyebrowFallback": "Levende CV",
+      "facts": {
+        "recorded": "recorded in your work journal",
+        "confirmed": "med en leders registrering",
+        "organization": "in organisation records",
+        "experienceTotal": "yrkeserfaring totalt",
+        "languages": "språk",
+        "projects": "prosjekter",
+        "span": "første og siste registrering"
+      },
+      "capEyebrow": "Capabilities",
+      "capEyebrowHours": "{hours} h of recorded work",
+      "capTitle": "What you *can do*",
+      "expEyebrow": "Experience",
+      "expTitle": "Where you have *worked*",
+      "evidence": {
+        "both": "{confirmed} h with a manager's record · {recorded} h recorded",
+        "recorded": "{hours} h recorded",
+        "shown": "Shown by your records",
+        "declared": "You say so; nothing shows it yet",
+        "involved": "Involved in {hours} h, not attributed to it alone"
+      },
+      "source": {
+        "own": "Your record",
+        "organization": "Organisation records"
+      },
+      "orgDayHours": "{hours} h on {count, plural, one {# record} other {# records}}",
+      "orgPeriodHours": "{hours} h stated as a period total",
+      "present": "now",
+      "more": "+ {count} more in the full register below",
+      "untitled": "Work without a name in the source"
+    },
+    "skillsEmptyCta": "Legg til ferdigheter"
   },
   "todayScreen": {
     "eyebrow": "[EN] Today",
     "action": {
       "title": "[EN] Write down what you did today",
-      "body": "[EN] A few lines in your own words — and your day stays on record as lasting records of your work.",
       "doneTitle": "[EN] Today's work is recorded",
-      "doneBody": "[EN] Good — today is already in your record. Add more if you did more.",
       "pending": "[EN] {n, plural, one {# entry is waiting for your manager's confirmation} other {# entries are waiting for your manager's confirmation}}",
       "cta": "[EN] Fill in today's journal",
       "ctaAgain": "[EN] Add another entry"
@@ -1814,9 +1951,7 @@
     },
     "path": {
       "eyebrow": "[EN] Path to more",
-      "body": "[EN] This skill is often needed in your trade, and it is not on your card yet. Add it and your card grows.",
       "cta": "[EN] Add to my skills",
-      "empty": "[EN] Once your trade and skills are set, you will see here where to grow next.",
       "emptyCta": "[EN] Open my profile"
     },
     "queue": {
@@ -1827,7 +1962,6 @@
       "editButton": "[EN] Layout",
       "doneButton": "[EN] Done",
       "deviceNote": "[EN] The layout is saved on THIS device only.",
-      "hiddenNote": "[EN] \"{section}\" is hidden — tap the eye to bring it back.",
       "sections": {
         "action": "[EN] Today's action",
         "overview": "[EN] Week & growth",
@@ -1844,7 +1978,6 @@
     "latestEvidenceEmpty": "[EN] No records entries yet — your first journal entry will be the first.",
     "live": {
       "missingTitle": "[EN] Still missing",
-      "missingNone": "[EN] Nothing essential is missing.",
       "historyTitle": "[EN] Where you have worked",
       "historyEmpty": "[EN] No engagements are recorded yet.",
       "orgUnknown": "[EN] (organization not shown)",
@@ -1952,7 +2085,8 @@
       "title": "[EN] Draft — projects and teams"
     },
     "myProjectsTitle": "Mine prosjekter",
-    "myProjectsEmpty": "Du er ennå ikke tildelt noe prosjekt. Når et selskap tildeler deg, vises prosjektet her.",
+    "myProjectsEmpty": "Du er ennå ikke tildelt noe prosjekt.",
+    "myProjectsUnavailable": "Prosjektene dine kunne ikke leses akkurat nå.",
     "assignmentActive": "Aktiv",
     "assignmentEnded": "Avsluttet",
     "viaTeam": "via team {team}",
@@ -1961,14 +2095,16 @@
       "label": "Aktive eller fullførte prosjekter",
       "active": "Aktive",
       "archived": "Fullførte",
+      "responsible": "Mitt ansvar",
       "empty": "Ingen fullførte prosjekter ennå.",
       "partial": "Viser de nyeste {shown} av {total}.",
       "range": "Viser {from}–{to} av {total}.",
+      "activePagesLabel": "Sider med aktive prosjekter",
+      "emptyPage": "Det er ingen prosjekter på denne siden.",
       "pagesLabel": "Sider med avsluttede prosjekter",
       "prev": "Nyere",
       "next": "Eldre"
     },
-    "moreToolsHint": "Sites and locations, photo gallery",
     "consolidation": {
       "title": "Importerte rader som er ett objekt",
       "summary": "Importen opprettet {rows} prosjektrader; {fragments} av dem gjentar et objekt en annen rad allerede nevner. Etter sammenslåing av de foreslåtte gruppene gjenstår {after} prosjekter.",
@@ -1988,11 +2124,8 @@
     "deck": {
       "label": "Dette kan du gjøre",
       "new": "Nytt prosjekt",
-      "newHint": "Opprett det og kom i gang",
       "assign": "Tildel en arbeider",
-      "assignHint": "Til et prosjekt",
       "teams": "Tildel et lag",
-      "teamsHint": "Et lag til et prosjekt eller en oppgave",
       "chat": "Samtaler",
       "toolsLabel": "Andre verktøy"
     },
@@ -2004,6 +2137,14 @@
           "source_unreadable": "Part of the calendar could not be read just now, so free days can't be confirmed."
         }
       }
+    },
+    "create": {
+      "countryLabel": "Land",
+      "errorCountry": "Velg landet der prosjektets sted ligger."
+    },
+    "square": {
+      "title": "Prosjektplassen",
+      "moveTitle": "Flytt {name} til {project}"
     }
   },
   "projectOps": {
@@ -2022,7 +2163,7 @@
       "emptyTeam": "[EN] This project has no team yet — start the draft and bring the first people onto the field.",
       "emptyTeamCta": "[EN] Start the draft",
       "positionsTitle": "[EN] Missing positions",
-      "positionsEmpty": "[EN] Position needs are not available yet. When they are, you will see here which people are missing.",
+      "positionsEmpty": "[EN] Describe the people this project is missing as a need; agencies and subcontractors can send offers to it.",
       "openOps": "[EN] Open the management arena",
       "history": {
         "title": "Tidligere arbeid på dette prosjektet",
@@ -2044,15 +2185,18 @@
         "includes": "{count, plural, one {Omfatter # sammenslått prosjektrad — postene vises her.} other {Omfatter # sammenslåtte prosjektrader — postene vises her.}}"
       },
       "teams": {
-        "title": "Team på dette prosjektet",
+        "title": "Hvem jobber på prosjektet",
         "members": "{n, plural, one {# person} other {# personer}}",
         "personTeam": "Team: {team}",
         "unnamed": "Team uten navn",
         "unnamedMember": "Medlem",
         "noMembers": "Ingen medlemmer akkurat nå.",
         "unavailable": "Teamene kunne ikke lastes inn. Prøv igjen.",
-        "manage": "Endre team"
+        "manage": "Endre team",
+        "kindTeam": "arbeidslag",
+        "individual": "Tildelt én og én"
       },
+      "mapLink": "Kart",
       "organizationLink": "Organisasjonens historikk og prosjekter"
     },
     "workerView": {
@@ -2061,6 +2205,7 @@
       "assignmentActive": "Aktiv tildeling",
       "assignmentEnded": "Tildeling avsluttet",
       "viaTeam": "via team {team}",
+      "role": "Din rolle: {role}",
       "projectRestricted": "Prosjektdetaljer er ikke tilgjengelige for deg nå. Tildelingen din forblir synlig.",
       "journalCta": "Skriv journalinnlegg",
       "chatCta": "Send melding",
@@ -2181,6 +2326,7 @@
       "privateHint": "[EN] Saving is private to your account — the company never sees who saved its listing.",
       "sectionTitle": "[EN] Saved opportunities",
       "noLongerOpen": "[EN] Saved earlier but no longer open on the board: {count}",
+      "unreadable": "De lagrede stillingsannonsene dine kunne ikke lastes inn akkurat nå.",
       "error": "[EN] Could not update your saved list. Please try again."
     },
     "recent": {
@@ -2195,7 +2341,6 @@
       "title": "[EN] Compare opportunities",
       "close": "[EN] Close",
       "clear": "[EN] Clear selection",
-      "limitNote": "[EN] Choose 2–3 opportunities to compare.",
       "notStated": "[EN] Not stated",
       "fact": {
         "pay": "[EN] Pay",
@@ -2275,8 +2420,7 @@
         "overtime": "Overtid"
       },
       "how": {
-        "title": "[EN] How matching works",
-        "body": "[EN] Matching follows fixed, deterministic rules over the facts both sides have stated - required skills, language, location, availability, pay and contract type. A missing fact is shown as missing, never guessed. No artificial intelligence makes the decision and there is no global person score - only the fit within this one opportunity.",
+        "title": "[EN] Sources and calculation",
         "version": "[EN] Calculation version: {version} - deterministic rules"
       }
     },
@@ -2325,7 +2469,6 @@
     },
     "external": {
       "sectionTitle": "Offentlige stillingsannonser",
-      "sectionNote": "Annonser fra offisielle offentlige arbeidsformidlinger. De publiseres av arbeidsgiveren ved kilden — labourmarket.ai viser dem så du kan finne dem; søknad skjer via originalannonsen.",
       "shownOfTotal": "viser {shown} av {total}",
       "bandBest": "Passer best",
       "bandPossible": "Mulig passende",
@@ -2394,8 +2537,12 @@
     }
   },
   "scouting": {
+    "comms": {
+      "pausedUnread": "Du kan midlertidig ikke ta kontakt. Interessemeldingene kunne ikke lastes inn akkurat nå, og noen kan ha trukket seg."
+    },
     "pool": {
       "factsUnreadable": "Noe av det disse personene har registrert kunne ikke leses akkurat nå, så denne rekkefølgen er ikke pålitelig. Ingen vises her med mindre enn de har — det er fakta bak sammenligningen som mangler. Last inn på nytt om et øyeblikk.",
+      "statesUnreadable": "[EN] Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "historyUnavailable": "Historikk levert av organisasjoner kunne ikke leses akkurat nå, så den vises ikke. Det betyr ikke at det ikke finnes noen, og rekkefølgen over avhenger ikke av den.",
       "capped": "Ikke alle ble sammenlignet. Flere synlige arbeidere passer til dette behovet enn én liste rommer, så de {count} med de mest direkte samsvarende ferdighetene, yrket og landet ble hentet først — aldri de nyeste registreringene. Snevre inn behovet for å være sikker på at de rette personene sammenlignes.",
       "complete": "Alle {count} synlige arbeidere ble sammenlignet med dette behovet."
@@ -2412,7 +2559,7 @@
     "title": "[EN] Scouting",
     "intro": "[EN] Pick one of your structured needs to see matching workers, why they fit, and shortlist them.",
     "pickDemand": "[EN] Pick a need",
-    "noDemands": "[EN] You have no needs yet. Create a need first, then structure its required skills.",
+    "noDemands": "Du har ingen behov ennå. Beskriv arbeidet og se hvem som passer.",
     "unstructuredTag": "[EN] not structured",
     "notStructured": "[EN] This need has no structured skills yet, so no match can be computed. Structure the required skills first.",
     "needsSetup": "[EN] Scouting is not available yet on this environment.",
@@ -2490,7 +2637,7 @@
       "reopen": "[EN] Reopen this need",
       "closedNote": "[EN] Closed — hidden from workers.",
       "error": "[EN] Could not save. Try again.",
-      "limitUpgrade": "Gratisplanen til denne organisasjonen tillater 1 aktiv stilling. Lukk én, eller aktiver Organisasjon-planen (99 €/måned) i organisasjonskontoen.",
+      "limitUpgrade": "Gratisplanen til denne organisasjonen tillater 1 aktiv stilling. Lukk én, eller aktiver START-planen (95 €/måned) i organisasjonskontoen.",
       "limitIndividual": "Denne organisasjonen har nådd grensen for aktive stillinger i planen sin. Ingenting ble belastet eller endret. Kontakt oss.",
       "closedCandidatesHistory": "[EN] This need is closed. Below is who was compared and what was decided while it was open — history, not an action list. Reopen the need to assess candidates again."
     },
@@ -2521,10 +2668,93 @@
     },
     "filters": {
       "noMatchesCountry": "Ingen i det synlige tilbudet er i {country} ennå. Vis alle, eller utvid behovet."
-    }
+    },
+    "prepared": {
+      "title": "Klar for kortlisten deres",
+      "body": "{count, plural, one {# person passer best til dette behovet, og dere har ikke tatt stilling til personen ennå.} other {# personer passer best til dette behovet, og dere har ikke tatt stilling til dem ennå.}} Lagre dem på kortlisten i ett steg.",
+      "confirm": "{count, plural, one {Lagre # på kortlisten} other {Lagre alle # på kortlisten}}",
+      "editable": "Dere kan endre hver beslutning på kandidatens kort nedenfor.",
+      "done": "{count, plural, one {# person lagret på kortlisten deres.} other {# personer lagret på kortlisten deres.}}",
+      "partial": "Ikke alle ble lagret: Noen er det tatt stilling til i mellomtiden, eller de passer ikke lenger. Listen nedenfor er oppdatert.",
+      "closed": "Dette behovet er lukket, så ingen ble lagret."
+    },
+    "needNotAvailable": "Dette behovet er ikke tilgjengelig her."
   },
   "waze": {
     "open": "Åpne i Waze"
+  },
+  "accountBilling": {
+    "validUntil": "Gjelder til og med {date}",
+    "manage": {
+      "personalOpen": "Betalingsmåter og fakturaer for private kjøp",
+      "choosePlan": "Velg en plan"
+    },
+    "cancelOwn": {
+      "open": "Si opp abonnementet {plan}",
+      "confirm": "Bekreft oppsigelsen",
+      "keep": "Behold",
+      "working": "Sier opp…",
+      "done": "Oppsagt. Abonnementet avsluttes når den betalte perioden er over.",
+      "error": "Kunne ikke si opp. Prøv igjen om noen minutter.",
+      "hint": "Du startet dette abonnementet. Det gjelder til slutten av den betalte perioden."
+    },
+    "ordersClosed": "Nye betalte bestillinger og planbytter er ikke åpne ennå: vilkårene for betalte tjenester er ikke publisert. Ingenting belastes.",
+    "invoices": {
+      "title": "Fakturaer",
+      "billingOff": "Fakturaer vises ikke når betalinger er slått av for denne organisasjonen.",
+      "noCustomer": "Ingen betalingskonto er knyttet til denne organisasjonen.",
+      "unknown": "Fakturaene kunne ikke hentes fra betalingsleverandøren nå. Det betyr ikke at det ikke finnes noen. Prøv igjen senere.",
+      "empty": "Ingen fakturaer for denne organisasjonen ble funnet på de tilknyttede betalingskontoene.",
+      "incomplete": "Listen kan være ufullstendig. Vi kunne ikke hente alle fakturaene.",
+      "number": "Fakturanummer",
+      "noNumber": "Faktura uten nummer",
+      "date": "Dato",
+      "period": "Periode",
+      "oneTime": "Engangsbetaling",
+      "excludingVat": "Beløp ekskl. mva.",
+      "vat": "Mva.",
+      "total": "Totalt",
+      "notReported": "ikke oppgitt",
+      "view": "Vis faktura",
+      "pdf": "Last ned PDF",
+      "opensStripe": "åpner Stripe i en ny fane",
+      "status": {
+        "paid": "Betalt",
+        "open": "Venter på betaling",
+        "void": "Annullert",
+        "uncollectible": "Ikke mulig å kreve inn"
+      },
+      "coverage": "Bare fakturaer fra tilknyttede betalingskontoer vises. Hvis betaleren er endret, kan noen tidligere fakturaer mangle."
+    },
+    "tax": {
+      "lastPayment": "[EN] VAT on the last payment",
+      "total": "[EN] total",
+      "reverseCharge": "[EN] No VAT charged: reverse charge applied by Stripe Tax for your VAT number.",
+      "vatId": "[EN] VAT number",
+      "vatIdStatus": {
+        "pending": "[EN] check pending",
+        "verified": "[EN] valid according to the EU/UK registry check",
+        "unverified": "[EN] not valid according to the registry check",
+        "unavailable": "[EN] registry check unavailable",
+        "unknown": "[EN] check result not received"
+      },
+      "invoice": "[EN] Open invoice"
+    },
+    "change": {
+      "title": "Bytt plan",
+      "upgrade": "Oppgrader til {plan}",
+      "downgrade": "Bytt til {plan} ved periodens slutt",
+      "working": "Bytter…",
+      "error": "Kunne ikke bytte plan",
+      "note": "En oppgradering gjelder med en gang; Stripe legger den forholdsmessige differansen for resten av perioden på neste faktura. En mindre plan gjelder fra slutten av den betalte perioden. Ingenting du har registrert, slettes.",
+      "doneNow": "Planen er byttet. Den vises her når betalingsleverandøren har bekreftet den.",
+      "donePeriodEnd": "Byttet er planlagt til slutten av gjeldende periode.",
+      "keep": "Behold {plan} (avbryter et planlagt bytte til en mindre plan)",
+      "kept": "Det planlagte byttet er avbrutt. Den nåværende planen fortsetter."
+    },
+    "subscribe": {
+      "priceExclVat": "{price} €/md. ekskl. mva."
+    }
   },
   "structuredDemand": {
     "requirementTier": {
@@ -2725,7 +2955,7 @@
   },
   "workerPrefs": {
     "title": "[EN] Work preferences",
-    "hint": "[EN] State only what actually applies to you — anything left as “Not stated” stays not stated. These preferences are shared only under your privacy consents.",
+    "hint": "[EN] These preferences are shared only under your privacy consents.",
     "willingToRelocate": "[EN] Willing to relocate for work",
     "needsAccommodation": "[EN] Needs accommodation provided",
     "hasTransport": "[EN] I can get to work on my own",
@@ -2753,12 +2983,6 @@
     "needsMigration": "Ikke tilgjengelig akkurat nå. Ingenting ble lagret.",
     "v2": {
       "title": "[EN] More work preferences",
-      "hint": "[EN] Same rule as above — anything left as “Not stated” stays not stated.",
-      "payBasis": "[EN] Pay expectation basis",
-      "payBasisOptions": {
-        "gross": "[EN] Gross (before taxes)",
-        "net": "[EN] Net (take-home)"
-      },
       "nightShifts": "[EN] Willing to work night shifts",
       "weekendShifts": "[EN] Willing to work weekends",
       "overtime": "[EN] Willing to work overtime",
@@ -2771,7 +2995,6 @@
   },
   "workerLanguages": {
     "title": "[EN] Languages",
-    "hint": "[EN] Add the languages you can work in and your level.",
     "selfStated": "[EN] You add these languages yourself — they are not checked by anyone.",
     "language": "[EN] Language",
     "level": "[EN] Level",
@@ -2844,12 +3067,15 @@
     "actions": {
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
-      "needClosed": "Arbeidsgiveren har lukket dette behovet, så forslaget kan ikke lenger godtas. Du kan fortsatt avslå det."
+      "needClosed": "Arbeidsgiveren har lukket dette behovet, så forslaget kan ikke lenger godtas. Du kan fortsatt avslå det.",
+      "interestWithdrawn": "Du har trukket tilbake interessen din for dette behovet, så forslaget kan ikke godtas nå. Vis interesse for behovet igjen for å godta det, eller avslå det."
     },
     "propose": {
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
       "againModeNote": "[EN] This re-opens the same proposal to the same worker with new dates — the worker decides again. Nothing is booked until the worker accepts.",
       "afterSent": "[EN] The worker received your proposal and will accept or decline it. You'll see the answer under Bookings, and you can withdraw the proposal until then.",
+      "seePlan": "Din plan",
+      "opensInNewTab": "(åpnes i en ny fane)",
       "alreadyAccepted": "Arbeidstakeren har allerede akseptert dette forslaget — avtalte vilkår overskrives ikke her. Avtal endringer i samtalen.",
       "refusedNotReachable": "Denne personen kan ikke få et bookingforslag herfra — profilen er ikke synlig for arbeidsgivere, og det finnes ingen arbeidsrelasjon med deg.",
       "refusedNeedClosed": "Dette behovet er lukket — åpne det igjen før du foreslår en booking.",
@@ -2902,6 +3128,7 @@
     },
     "clash": {
       "acceptAnyway": "Jeg vet at det overlapper — godta likevel",
+      "opensInNewTab": "(åpnes i en ny fane)",
       "stillStands": "Å godta fjerner ikke overlappet. Begge bookingene beholder datoene sine, konflikten forblir synlig i kalenderen, og valget ditt registreres.",
       "acknowledged": "Godtatt med kjent overlapp. {count} eksisterende booking(er) overlapper fortsatt — ingenting ble avlyst eller skjult, og valget ditt er registrert.",
       "notRecordable": "Disse datoene overlapper en booking du allerede har godtatt, og overlappet kan ikke registreres ennå, så du kan avslå dette tilbudet eller la det stå åpent slik at bedriften kan endre datoene."
@@ -2909,12 +3136,65 @@
     "proposedBy": "Foreslått av {name}",
     "termsChanged": "Bedriften endret vilkårene. Du hadde godtatt: {previous}. Bestem deg på nytt for de nye datoene."
   },
+  "adminBilling": {
+    "invoicePlan": {
+      "title": "Abonnement på faktura",
+      "organization": "Organisasjon",
+      "until": "Gjelder til og med",
+      "invoice": "Fakturanummer",
+      "end": "Avslutt nå",
+      "invalid": "Kontroller datoen og fakturanummeret.",
+      "noOwner": "Organisasjonen har ingen eier.",
+      "hasSubscription": "Organisasjonen har et abonnement med kortbetaling. Si det først opp i Stripe.",
+      "openCheckout": "Organisasjonen har en uavsluttet kortbetaling. Prøv igjen om 45 minutter."
+    },
+    "tax": {
+      "title": "[EN] Stripe Tax review",
+      "switchOn": "[EN] Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",
+      "switchOff": "[EN] Stripe Tax is OFF (BILLING_STRIPE_TAX_ENABLED): no tax evidence is recorded. Rows from an earlier test run stay listed.",
+      "unavailable": "[EN] Tax evidence cannot be shown yet: its storage is not set up.",
+      "error": "[EN] The review list could not be read right now.",
+      "empty": "[EN] Nothing awaits tax review.",
+      "org": "[EN] Organization",
+      "country": "[EN] Country",
+      "vatId": "[EN] VAT number",
+      "vatIdCheck": "[EN] VAT number check",
+      "automaticTax": "[EN] Automatic tax",
+      "reverseCharge": "[EN] reverse charge",
+      "subtotal": "[EN] Subtotal",
+      "vat": "[EN] VAT",
+      "total": "[EN] Total",
+      "invoice": "[EN] Invoice",
+      "markReviewed": "[EN] Mark reviewed",
+      "saving": "[EN] Saving…",
+      "markError": "[EN] Not saved",
+      "reason": {
+        "automaticTax": "[EN] Stripe automatic tax not complete ({status})",
+        "notRequested": "[EN] Automatic tax was not requested for this payment",
+        "amountMissing": "[EN] No amount reported",
+        "countryMissing": "[EN] No billing country",
+        "taxMissing": "[EN] No tax amount reported",
+        "noBreakdown": "[EN] No tax breakdown from Stripe",
+        "ltZero": "[EN] Lithuanian customer charged 0 VAT (21% expected)",
+        "foreignVatId": "[EN] Foreign B2B at 0 VAT, VAT number check: {status}",
+        "foreignNoVatId": "[EN] Foreign customer at 0 VAT without a VAT number",
+        "ltRate": "[EN] Lithuanian customer charged a VAT rate other than 21%",
+        "foreignTaxed": "[EN] Foreign customer charged VAT without a verified VAT number (check: {status})",
+        "euVerifiedTaxed": "[EN] EU B2B with a verified VAT number charged VAT (reverse charge expected)",
+        "nonEu": "[EN] Customer outside the EU: VAT treatment needs review",
+        "other": "[EN] Other: {code}"
+      }
+    }
+  },
   "marketplace": {
+    "experienceCta": "Beskriv erfaringen",
+    "acceptedNextNotYet": "For tjenesteforespørsler er det ennå ikke mulig å sende et tilbud til kjøperen, følge fremdriften i arbeidet eller lage en arbeidsrapport.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
     "offeringInactive": "[EN] This service is no longer active, so a new request can't be sent.",
-    "loopReadFailed": "Forespørslene dine kunne ikke lastes — listen kan være ufullstendig. Last inn siden på nytt."
+    "loopReadFailed": "Forespørslene dine kunne ikke lastes — listen kan være ufullstendig. Last inn siden på nytt.",
+    "requestProfileNote": "Leverandøren ser navnet ditt og den faglige profilen din (yrke, ferdigheter, språk, kvalifikasjoner, sertifikater, dokumenter, arbeidserfaring og tilgjengelighet), aldri telefon, e-post eller adresse."
   },
   "people": {
     "anonymousName": "Kandidat {token}",
@@ -2924,6 +3204,7 @@
     "available": "Tilgjengelig",
     "availableFrom": "Fra {date}",
     "experienceYears": "{n} års erfaring",
+    "recordedExperienceHours": "Tilgjengelige arbeidsregistreringer: {hours} t",
     "skillsTitle": "Ferdigheter",
     "skillsEmpty": "Ingen ferdigheter du har lov til å se.",
     "skillVerified": "[EN] Confirmed by a manager's record",
@@ -2949,7 +3230,24 @@
     "serviceRemote": "Eksternt",
     "photoAlt": "Bilde av utført arbeid",
     "historyTitle": "Importert historikk",
-    "historyUnavailable": "Importert historikk kunne ikke leses"
+    "historyUnavailable": "Importert historikk kunne ikke leses",
+    "card": {
+      "showRecord": "Vis arbeidsoversikt",
+      "showIdentity": "Vis kort",
+      "title": "Arbeidsoversikt",
+      "recorded": "{hours} t registrert",
+      "confirmed": "{hours} t bekreftet av andre",
+      "noConfirmed": "Ingen timer bekreftet av andre ennå",
+      "byYear": "Etter år",
+      "byKind": "Etter type arbeid",
+      "undated": "Dato ikke oppgitt",
+      "unnamedKind": "Type arbeid ikke oppgitt",
+      "topSkills": "Best dokumenterte ferdigheter",
+      "latestConfirmed": "Sist bekreftede arbeid",
+      "lastWorked": "sist {date}",
+      "openRecords": "Registreringer",
+      "unknown": "Arbeidsoversikten kunne ikke leses helt akkurat nå."
+    }
   },
   "marketMapBase": {
     "previewTitle": "Nytt sted valgt — ikke lagret ennå",
@@ -2963,13 +3261,12 @@
   "workforcePlanning": {
     "eyebrow": "[EN] Company workspace",
     "title": "[EN] Workforce planning",
-    "intro": "[EN] Upcoming work, team capacity and gaps in one view — built from your work needs and projects.",
     "module": {
       "title": "[EN] Workforce planning",
       "desc": "[EN] Upcoming work vs. capacity — gaps, risk date and a suggested step."
     },
     "notAuthed": "[EN] Sign in to see your workforce plan.",
-    "empty": "[EN] No upcoming work here yet. This view fills in from your work needs and projects — you can start from any point and add details later.",
+    "empty": "[EN] No upcoming work",
     "entries": {
       "chooseTitle": "[EN] Start from whichever point suits you",
       "title": "[EN] Other starting points",
@@ -2999,12 +3296,11 @@
       }
     },
     "skills": {
-      "title": "[EN] Missing skills"
+      "title": "[EN] Missing skills",
+      "unknownTitle": "Dekning av ferdigheter ukjent"
     },
     "action": {
       "title": "[EN] Recommended next step",
-      "optionalHint": "[EN] A suggestion based on your current data — any other starting point works too.",
-      "statusHint": "[EN] there is no separate page for this step yet, so plan it with your team.",
       "none": "[EN] Nothing needs action right now.",
       "secondaryTitle": "[EN] Also suggested",
       "kind": {
@@ -3020,7 +3316,6 @@
     "timeline": {
       "title": "[EN] Upcoming work",
       "undated": "[EN] No date yet",
-      "undatedHint": "[EN] These entries join the month view once a start date is set — you can add it later.",
       "source": {
         "demand": "[EN] Work need",
         "project": "[EN] Project"
@@ -3042,6 +3337,64 @@
       "intro": "Godkjent fravær for ansatte du administrerer. Kun datoer — årsaken forblir privat.",
       "unavailable": "Utilgjengelig",
       "unnamedWorker": "Ansatt"
+    },
+    "moveSim": {
+      "title": "Simuler flytting",
+      "open": "Prøv en flytting",
+      "close": "Lukk",
+      "retry": "Prøv igjen",
+      "loading": "Leser…",
+      "from": "Fra prosjekt",
+      "to": "Til prosjekt",
+      "pick": "Velg et prosjekt",
+      "people": "Personer som flyttes",
+      "all": "Alle ({count})",
+      "teamUnnamed": "Lag",
+      "run": "Sammenlign før og etter ({count})",
+      "badge": "Simulering: ingenting er endret",
+      "headcount": "Personer før: {before}, etter: {after}",
+      "headcountUnknown": "Personer før: {before}, etter: ukjent",
+      "teamUnknown": "Det er ukjent om de blir her gjennom et lag",
+      "peopleUnit": "{count, plural, one {person} other {personer}}",
+      "tasksLeft": "Åpne oppgaver de etterlater her: {count}",
+      "tasksUnread": "Oppgavene kunne ikke leses fullt ut",
+      "readinessFrom": "Beredskapspunktene deres kontrollert her: {checked} av {total}",
+      "readinessTo": "Beredskapspunkter å avtale med hver person: opptil {count}",
+      "skillsLost": "Oppgitte ferdigheter som forsvinner her: {skills}",
+      "skillsGained": "Nye oppgitte ferdigheter: {skills}",
+      "skillsMoving": "Følger med dem: {skills}",
+      "skillsUnknown": "Oppgitte ferdigheter er ukjente",
+      "unassigned": "Åpne oppgaver uten tildelt person: {count}",
+      "noDates": "Prosjektet har ingen datoer",
+      "country": "Landet endres: {from} → {to}",
+      "countryUnknown": "Det er ukjent om landet endres",
+      "alreadyThere": "Allerede på prosjektet",
+      "staysViaTeam": "Blir på «{project}» gjennom et lag",
+      "dates": {
+        "clear": "Datoene er ledige",
+        "clash": "Datoene overlapper",
+        "unknown": "Datoene er ukjente"
+      },
+      "personTasks": "Oppgaver som blir igjen: {tasks}",
+      "realMove": "Reell flytting",
+      "move": "Flytt",
+      "moveNamed": "Flytt {name}",
+      "moveConfirm": "Bekreft flyttingen: {name}",
+      "cancel": "Avbryt",
+      "moved": "Flyttet: {name}.",
+      "movedPartial": "{name}: tildelt «{to}», men tildelingen på «{from}» er ikke avsluttet ennå.",
+      "movedClash": "Datoene overlapper med en annen forpliktelse.",
+      "moveFailed": "Kunne ikke flytte: {name}.",
+      "viaTeam": "Her gjennom et lag: endre i prosjekter",
+      "settleClash": "Løs det i prosjekter",
+      "noProjects": "Det trengs minst to uferdige prosjekter.",
+      "noPeople": "Ingen er tildelt dette prosjektet.",
+      "tooMany": "Opptil {max} personer om gangen.",
+      "notice": {
+        "unavailable": "Dette kunne ikke leses nå. Prøv igjen.",
+        "changed": "Prosjektet eller personene er endret. Velg på nytt.",
+        "noCompany": "Velg et bedriftsarbeidsområde."
+      }
     }
   },
   "intelligence": {
@@ -3164,6 +3517,7 @@
     },
     "missing": {
       "workerProfile": "Arbeiderprofil",
+      "monthlyPay": "Lønnsforventning per måned",
       "salaryExpectation": "Lønnsforventning i profilen din",
       "country": "Land i profilen din",
       "primaryProfession": "Hovedyrke i profilen din",
@@ -3303,6 +3657,7 @@
       "empty": "Observasjonslageret er aktivert, men inneholder ingen rader ennå.",
       "readError": "Observasjonslageret kunne ikke leses. Sjekk serverloggene.",
       "unknownValue": "ukjent",
+      "superseded": "Erstattet {at}",
       "field": {
         "id": "Observasjons-ID",
         "hash": "Innholdshash",
@@ -3502,8 +3857,6 @@
   "setupJourney": {
     "title": "La oss sette opp profilen din",
     "readyTitle": "Profil klar",
-    "subtitle": "Noen få steg — og arbeidsgivere ser hva du kan. Hvert steg åpner akkurat der du fullfører det.",
-    "readyBody": "Alle steg fullført. Profilen din er klar — arbeidsgivere ser hva du kan.",
     "progress": "{done} av {total}",
     "steps": {
       "goal": {
@@ -3511,20 +3864,16 @@
         "hint": "Du kan oppgi ett eller flere yrker eller arbeidsområder. Du kan legge til flere senere."
       },
       "experience": {
-        "title": "Last opp CV eller svar på noen spørsmål",
-        "hint": "Fortell om erfaringen din — last opp en CV eller skriv den inn selv."
+        "title": "Last opp CV eller svar på noen spørsmål"
       },
       "review": {
-        "title": "Sjekk hva vi fant",
-        "hint": "Bekreft, rediger eller fjern de foreslåtte oppføringene."
+        "title": "Sjekk hva vi fant"
       },
       "location": {
-        "title": "Hvor vil du jobbe?",
-        "hint": "Angi land og foretrukne land på arbeidskortet."
+        "title": "Hvor vil du jobbe?"
       },
       "availability": {
-        "title": "Når kan du begynne?",
-        "hint": "Merk tilgjengeligheten din."
+        "title": "Når kan du begynne?"
       }
     }
   },
@@ -3540,7 +3889,8 @@
       "today": "Siste registrering — i dag",
       "yesterday": "Siste registrering — i går",
       "onDate": "Siste registrering — {date}",
-      "none": "Ingen registreringer ennå"
+      "none": "Ingen registreringer ennå",
+      "unread": "[EN] Last entry — could not be read right now"
     },
     "activity": {
       "label": "Aktivitet i dag",
@@ -3818,20 +4168,18 @@
         "description": "[EN] Description (optional)",
         "availability": "[EN] Availability",
         "notStated": "[EN] Not stated",
-        "locationCountry": "[EN] Your country",
+        "locationCountry": "Landet ditt",
         "countryCodePlaceholder": "[EN] e.g. LT",
         "preferredCountries": "[EN] Preferred countries",
-        "preferredCountriesPlaceholder": "[EN] e.g. NL, DE",
+        "preferredCountriesPlaceholder": "f.eks. Nederland, Tyskland",
         "salaryMin": "[EN] Salary from (€)",
-        "salaryMinPlaceholder": "[EN] 1500",
         "salaryMax": "[EN] Salary to (€)",
-        "salaryMaxPlaceholder": "[EN] 2500",
         "willingToRelocate": "[EN] Willing to relocate?",
         "hasTransport": "[EN] Can you get to work on your own?",
         "needsAccommodation": "[EN] Need accommodation?",
         "availabilityNote": "[EN] Note (optional)",
         "availabilityNotePlaceholder": "[EN] e.g. available from August, prefer 2-week rotations",
-        "availableFrom": "Tilgjengelig fra (ÅÅÅÅ-MM-DD)",
+        "availableFrom": "Tilgjengelig fra",
         "demandDescription": "Beskriv behovet",
         "demandDescriptionPlaceholder": "F.eks.: trenger 4 murere i Kaunas fra august, 3 måneders arbeid, erfaring kreves",
         "demandRole": "Rolle",
@@ -3885,7 +4233,9 @@
         "supplyTeamSize": "Hvor mange folk dere har",
         "supplyLocation": "Hvor de kan arbeide",
         "demandCountry": "Land der arbeidet utføres",
-        "demandCountryPlaceholder": "f.eks. Sverige eller SE"
+        "demandCountryPlaceholder": "f.eks. Sverige eller SE",
+        "projectCountry": "Land",
+        "projectCountryPlaceholder": "f.eks. Sverige eller SE"
       },
       "availability": {
         "available": "[EN] Available",
@@ -3914,8 +4264,10 @@
         "errorInvalid": "[EN] Please check the fields and try again.",
         "errorNeedsMigration": "[EN] This isn't enabled yet. Please try later.",
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
-        "errorOpenNeedLimitUpgrade": "Gratisplanen til denne organisasjonen tillater 1 aktiv stilling. Lukk én, eller aktiver Organisasjon-planen (99 €/måned) i organisasjonskontoen.",
-        "errorOpenNeedLimitIndividual": "Denne organisasjonen har nådd grensen for aktive stillinger i planen sin. Ingenting ble belastet eller endret. Kontakt oss."
+        "errorOpenNeedLimitUpgrade": "Gratisplanen til denne organisasjonen tillater 1 aktiv stilling. Lukk én, eller aktiver START-planen (95 €/måned) i organisasjonskontoen.",
+        "errorOpenNeedLimitIndividual": "Denne organisasjonen har nådd grensen for aktive stillinger i planen sin. Ingenting ble belastet eller endret. Kontakt oss.",
+        "errorCountryRequired": "Oppgi stedets land (navn eller kode, f.eks. Sverige eller SE).",
+        "errorIntentDirectionConflict": "Dette beskriver et behov: opprett det som et behov (søke arbeidere), ikke som et tilbud. Et tilbud er bare for en organisasjon som tilbyr egne folk eller team. Ingenting ble opprettet."
       },
       "urgency": {
         "flexible": "Fleksibel",
@@ -3978,10 +4330,9 @@
       "navCalendar": "[EN] Calendar",
       "navProfile": "[EN] Profile",
       "clarifyWorkLog": "[EN] Which day and how long did you work? For example: “Today from 8 to 17, 30 min break, installed windows”.",
-      "calendarHint": "[EN] You'll find your plan in the “Calendar” tab. Here I can help log work time or review offers.",
+      "calendarHint": "[EN] You'll find your plan in the “Calendar” tab.",
       "reminderBlocked": "[EN] I can't send reminders yet — there's no reminder mechanism in place, so I won't create a fake one. I'll add it when it's enabled.",
       "translateBlocked": "[EN] I don't have a real translation engine yet, so I won't fake a translation. You'll see the message in its original language; when translation is enabled I'll add both texts.",
-      "writeEmployerHint": "[EN] You write to an employer from a specific need: show interest first, then the conversation opens.",
       "experiencesEligible": "[EN] I found finished interactions you can describe. Pick which one.",
       "experiencesAllSubmitted": "[EN] You have already described every finished interaction. One interaction, one experience.",
       "experiencesNothingYet": "[EN] There is no finished interaction to describe yet. An experience is grounded in real work that has ended.",
@@ -4084,6 +4435,34 @@
       "findWorkInCompanyContext": "Å søke jobb er din egen handling — i bedriftsområdet kjører jeg det ikke. Bytt til ditt personlige område og spør igjen.",
       "findWorkInCompanyWhy": "En person søker jobb, ikke en bedrift — jeg svarer fra ditt personlige område.",
       "personalOnlyInCompany": "Det er en personlig handling — i en virksomhetsplass utfører jeg den ikke. Bytt til ditt personlige rom og fortsett der.",
+      "needsOrganization": "Det gjøres for en organisasjon, og ingen av dine områder kan gjøre det ennå.",
+      "readFailed": "Jeg kunne ikke lese det akkurat nå — feilen ligger hos oss. Ingenting er endret. Prøv igjen om litt.",
+      "taskStatusAsk": "Hvilken status skal oppgaven få: startet, ferdig eller blokkert?",
+      "stageStatusAsk": "Hvilken status skal etappen få: startet, ferdig eller blokkert?",
+      "chipStatusStarted": "Startet",
+      "chipStatusDone": "Ferdig",
+      "chipStatusBlocked": "Blokkert",
+      "professionAsk": "Hvilket yrke eller fag mener du?",
+      "crossSpace": {
+        "personal": {
+          "cv": "CV-en din ligger i ditt personlige område, ikke i organisasjonen.",
+          "journal": "Din egen arbeidsdagbok ligger i ditt personlige område.",
+          "profile": "Profilen din ligger i ditt personlige område.",
+          "calendar": "Din egen kalender ligger i ditt personlige område."
+        },
+        "open": {
+          "cv": "Bytt og åpne CV-en min",
+          "journal": "Bytt og åpne dagboken min",
+          "profile": "Bytt og åpne profilen min",
+          "calendar": "Bytt og åpne kalenderen min"
+        },
+        "askWhoseCv": "Din egen CV eller en kandidats?",
+        "organizationHistory": "Organisasjonens oppføring er dens arbeidshistorikk.",
+        "openOrganizationHistory": "Åpne organisasjonens historikk",
+        "organization": "Dette gjøres i organisasjonens område: {name}.",
+        "switchTo": "Bytt til {name} og fortsett",
+        "whichOrganization": "Dette gjøres i en organisasjons område. Hvilket?"
+      },
       "newJobsIntro": "Nye utlysninger som passer dine ønsker: {count}.",
       "newJobsAll": "Alle muligheter",
       "newJobsNone": "Det har ikke kommet nye utlysninger som passer dine ønsker de siste dagene. Alle muligheter finner du på siden for muligheter.",
@@ -4092,6 +4471,10 @@
       "newJobsNoProfile": "For å vise nye jobber trenger jeg først profilen din.",
       "newJobsUnavailable": "Nye jobber kunne ikke sjekkes akkurat nå. Prøv igjen senere.",
       "openConversationOpening": "Åpner samtalen med {name}.",
+      "mapOpening": "Jeg åpner kartet: {what}.",
+      "mapOpeningPlain": "Jeg åpner kartet.",
+      "mapUnreadPlace": "Jeg forsto ikke stedet «{words}».",
+      "mapUnreadTime": "Jeg kan ikke stille inn tiden «{words}» på kartet.",
       "openConversationNone": "Jeg fant ikke den personen blant samtalene dine eller teamet ditt. Meldingene dine ligger under meldinger.",
       "openConversationWhich": "Hvilken person mener du?",
       "openConversationNoPermission": "Jeg kan ikke åpne en samtale med {name} — du har ikke tillatelse til det.",
@@ -4173,7 +4556,6 @@
       "chipProposeFor": "[EN] Propose a candidate",
       "userClientDemand": "[EN] Show client requests",
       "userProposalStatus": "[EN] How are my proposals doing?",
-      "learningCompassHint": "[EN] Your Learning Compass — direction, missing skills and fitting opportunities:",
       "chipLearningCompass": "[EN] Learning Compass",
       "inviteStudentHint": "[EN] A learner is invited with a personal link from the network area (relationship “Student”):",
       "chipInviteStudent": "[EN] Invite a learner",
@@ -4217,6 +4599,7 @@
       "projectCreateIntro": "Et nytt prosjekt. Navn og by — så kan du tildele folk her.",
       "projectCreatedNext": "Prosjekt opprettet. Tildel folk her — eller kom tilbake til det senere fra «Mine prosjekter».",
       "clientOffersIntro": "Kandidater byråer har tilbudt til deres behov:",
+      "clientOffersUnavailable": "[EN] Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Ingen har ennå tilbudt kandidater, et lag eller en bedrift til dine åpne behov.",
       "chipOfferAccept": "Godta",
       "chipOfferDecline": "Avslå",
@@ -4226,7 +4609,6 @@
       "documentAddIntro": "La oss registrere dokumentet: type, land og gyldighet. Filen kan du legge ved rett etter lagring.",
       "documentAddDone": "Dokument registrert. Slik er beredskapen din nå:",
       "documentAddUnavailable": "Dokumentkatalogen kunne ikke lastes nå — registrer dokumentet i dokumentsenteret.",
-      "cvExportHint": "Din verifiserte CV — ett ark med det systemet virkelig vet. Åpne den og skriv ut til PDF.",
       "chipCvSheet": "Åpne CV-arket",
       "taskCreateIntro": "En ny oppgave: hva som må gjøres, i hvilket prosjekt og innen når.",
       "taskCreatedNext": "Oppgave registrert. Prosjektpulsen viser den som åpen; tildel en person på oppgaveskjermen.",
@@ -4341,8 +4723,16 @@
       "moveDone": "Flyttet: tildelt det nye prosjektet, den forrige tildelingen avsluttet.",
       "moveDonePartial": "Tildelt det nye prosjektet, men den forrige tildelingen kunne ikke avsluttes — han er på begge; fullfør i prosjektpanelet.",
       "moveFailed": "Flyttingen mislyktes — ingenting endret.",
+      "moveViaTeamOnly": "{name} er på «{from}» via teamet {team}. En teamtildeling endres på prosjektsiden.",
+      "moveViaTeamOnlyNow": "Personen er nå bare på prosjektet via et team. En teamtildeling endres på prosjektsiden. Ingenting ble endret.",
+      "moveStaysViaTeamLine": "Blir værende på «{from}» via teamet {team}.",
+      "moveStillViaTeam": "Blir værende på det forrige prosjektet via teamet {team}.",
+      "moveTeamUnnamed": "(uten navn)",
+      "moveTeamUnknownLine": "Det er ukjent om personen blir værende på «{from}» via et team.",
+      "moveStillViaTeamUnknown": "Det er ukjent om personen blir værende på det forrige prosjektet via et team.",
       "chipMovePrefix": "Flytt til",
       "briefInvitations": "{who} {count, plural, one {har invitert deg (# invitasjon)} other {har invitert deg (# invitasjoner)}}.",
+      "briefEduJoinRequests": "{count, plural, one {# forespørsel om å bli med i en gruppe venter} other {# forespørsler om å bli med i en gruppe venter}} på svaret ditt.",
       "chipInvitations": "Invitasjoner",
       "invitationSomeone": "Noen",
       "invitationsIntro": "Invitasjoner til deg: {count}.",
@@ -4373,6 +4763,7 @@
       "visibilityUnavailable": "Synligheten for arbeidsgivere kunne ikke kontrolleres. Det betyr ikke at den er slått av — åpne innstillingene.",
       "chipVisibility": "Synlighet for arbeidsgivere",
       "teamOffersIntro": "Lag og bedrifter som har tilbudt seg til dine behov:",
+      "teamOffersUnavailable": "[EN] Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "avtalt i prinsippet",
       "chipTeamOfferAgree": "Avtal i prinsippet",
       "chipTeamOfferThread": "Skriv",
@@ -4382,14 +4773,15 @@
       "teamOfferThreadFailed": "Denne samtalen kan ikke åpnes.",
       "whatChangedIntro": "{count, plural, one {Her er kjeden fra ditt siste arbeid: hva du gjorde, hva som endret seg, hva det åpnet.} other {Her er # kjeder fra ditt siste arbeid: hva du gjorde, hva som endret seg, hva det åpnet.}}",
       "whatChangedNone": "Ingenting nytt kom ut av arbeidet ditt de siste 14 dagene. Når du registrerer arbeid og det blir bekreftet, viser jeg hva det endret.",
-      "whatChangedUnavailable": "Jeg kunne ikke sjekke hva som endret seg akkurat nå. Registreringene dine er trygge – prøv igjen om litt eller åpne journalen."
+      "whatChangedUnavailable": "Jeg kunne ikke sjekke hva som endret seg akkurat nå. Registreringene dine er trygge – prøv igjen om litt eller åpne journalen.",
+      "agencyClientOpenNeed": "en oppdragsgiver som valgte kandidaten deres på et åpent behov"
     },
     "worklog": {
       "understood": "[EN] Here's what I understood — save it?",
       "loading": "[EN] Loading…",
       "noContext": "[EN] To log work time you first need a work context (an organization or project). Set one up and come back.",
       "noContextCta": "[EN] Set up a work context",
-      "noWorker": "[EN] No worker profile found. Enable the worker role in account settings.",
+      "noWorker": "Dine personlige opplysninger kunne ikke åpnes, så arbeid kan ikke registreres akkurat nå. Prøv igjen senere, eller skriv til support hvis ingenting endrer seg.",
       "notAuthed": "[EN] Session ended. Please sign in again.",
       "labelDate": "[EN] Date",
       "labelTime": "[EN] Time",
@@ -4421,10 +4813,9 @@
       "addedSkillPrefix": "Ferdighet lagt til",
       "strengthenedSkillPrefix": "Ferdighet styrket",
       "pendingConfirmPrefix": "Venter på din bekreftelse",
-      "cvUpdatedNote": "CV-en din inneholder nå ferdighetene fra denne oppføringen.",
-      "matchingNote": "Jobbanbefalinger beregnes på nytt ut fra oppdaterte ferdigheter neste gang du ser dem.",
       "viewOpportunities": "Se oppdaterte muligheter",
-      "pipelineFailedNote": "Gjenkjenning av ferdigheter mislyktes denne gangen — oppføringen er lagret; du kan gjenta gjenkjenningen i journalen."
+      "pipelineFailedNote": "Gjenkjenning av ferdigheter mislyktes denne gangen — oppføringen er lagret; du kan gjenta gjenkjenningen i journalen.",
+      "livingCvNote": "Registrert, ennå ikke bekreftet"
     },
     "findWork": {
       "intro": "[EN] I found {count} suitable options. Best matches:",
@@ -4508,6 +4899,9 @@
       "sent": "[EN] Reply sent."
     },
     "results": {
+      "actionPlanLimit": "Booking er ikke inkludert i planen din. Se planen din i kontoinnstillingene.",
+      "candidatesStatesUnreadable": "Noe av informasjonen om kandidatene (interessemeldinger, kortlisten, bookinger og samtaler) kunne ikke lastes inn akkurat nå. Selv om en markering mangler nedenfor, kan den aktuelle handlingen ha funnet sted.",
+      "candidateContactPaused": "Du kan midlertidig ikke ta kontakt. Interessemeldingene kunne ikke lastes inn akkurat nå, og noen kan ha trukket seg.",
       "openFull": "Åpne fullskjerm",
       "station": {
         "profile": "Åpne profil",
@@ -4550,6 +4944,24 @@
       "engagementsEndedStillVisible": "Merk: dette selskapet kan fortsatt se profilen din så lenge du er tildelt prosjektet deres. Tilgangen opphører når tildelingen avsluttes.",
       "engagementsAlreadyEnded": "Dette arbeidsforholdet var allerede avsluttet. Ingenting ble endret.",
       "engagementsAlreadyEndedAt": "Dette arbeidsforholdet var allerede avsluttet {date}. Ingenting ble endret."
+    },
+    "leave": {
+      "intro": "Ut fra meldingen din har jeg forberedt en permisjonssøknad. Sjekk den nedenfor, endre ved behov og send den.",
+      "title": "Permisjonssøknad, forberedt ut fra meldingen din",
+      "understood": "Fylt ut ut fra det du skrev. Ingenting sendes før du bekrefter.",
+      "datesMissing": "Jeg kunne ikke lese dagene ut av meldingen din. Velg dem nedenfor.",
+      "days": "{count, plural, one {# kalenderdag} other {# kalenderdager}}",
+      "overlap": "Du har allerede søkt om eller fått godkjent fravær på noen av disse dagene: {dates}.",
+      "check": "Sjekk søknaden",
+      "later": "Ikke nå",
+      "confirmTitle": "Sende denne søknaden?",
+      "confirmLine": "{type} fra {start} til {end}",
+      "confirmNote": "Lederen din får beskjed og bestemmer. Til da forblir søknaden innsendt.",
+      "send": "Send søknad",
+      "change": "Endre",
+      "sent": "Sendt: {type}, {start} – {end}. Søknaden venter på lederens avgjørelse.",
+      "sentUnverified": "Søknaden ble sendt, men jeg kunne ikke lese den tilbake ennå. Sjekk den på fraværssiden.",
+      "open": "Åpne permisjon og fravær"
     }
   },
   "landing": {
@@ -4812,8 +5224,7 @@
       "lasting": "Erfaringen og mulighetene dine forblir tilgjengelige — når du bytter jobb, prosjekt eller land."
     },
     "v3": {
-      "lead": "For arbeidstakere, arbeidsgivere og tjenesteleverandører i alle yrker og bransjer. Registrering og grunnleggende publisering av et behov er gratis.",
-      "moreChoices": "Flere valg",
+      "lead": "Registrering og grunnleggende publisering av et behov er gratis.",
       "or": "eller beskriv det med egne ord",
       "needFree": "Du kan sende en forespørsel uten å registrere deg. Det er gratis å sende den; vilkår og pris for tjenestene avtales separat.",
       "market": {
@@ -4857,7 +5268,6 @@
     "panel": {
       "regionLabel": "[EN] Context",
       "workTitle": "[EN] Your work right now",
-      "workHeadline": "[EN] This is what your own records say about right now.",
       "workHeadlineQuiet": "[EN] Nothing is planned in your window, and nothing is overdue.",
       "loading": "[EN] Reading…",
       "close": "[EN] Close",
@@ -4874,6 +5284,7 @@
       "sectionHistory": "[EN] History",
       "sectionRelated": "[EN] Related",
       "sectionActions": "[EN] Actions",
+      "sectionDescription": "Beskrivelse",
       "requirementMissing": "[EN] Missing:",
       "contactNote": "[EN] Contact happens through LabourMarket.ai. No direct contact details are shown here.",
       "unavailableNoWorker": "[EN] This opens once you have a worker profile.",
@@ -4882,6 +5293,7 @@
       "unavailableUnknownType": "[EN] This kind of object cannot be opened here yet.",
       "unavailableWorkContext": "[EN] Your plan could not be read just now.",
       "unavailableGeneric": "[EN] This could not be read just now.",
+      "unavailablePersonOffRoster": "Denne personens opplysninger åpnes fra organisasjonens teamliste.",
       "historyInterest": {
         "interested": "[EN] You expressed interest.",
         "reviewed": "[EN] The company reviewed your interest.",
@@ -4910,8 +5322,7 @@
       "suggestOverdue": "[EN] {count} tasks are past their due day.",
       "suggestLogToday": "[EN] You are working today and nothing is logged yet.",
       "suggestReserve": "[EN] A deadline lands tomorrow, and tomorrow is nearly free.",
-      "suggestReserveNamed": "[EN] „{label}“ is due tomorrow, and tomorrow is nearly free.",
-      "suggestBasis": "[EN] From your own calendar and tasks."
+      "suggestReserveNamed": "[EN] „{label}“ is due tomorrow, and tomorrow is nearly free."
     },
     "ai": {
       "dimension": {
@@ -5132,6 +5543,17 @@
       "queueEmpty": "[EN] Nothing is waiting for moderation.",
       "disputeQueueTitle": "[EN] Disputes",
       "disputeQueueEmpty": "[EN] No open disputes.",
+      "takeDispute": "[EN] Take the dispute into review",
+      "disputeReasonLabel": "[EN] Reason for the dispute",
+      "responseQueueTitle": "[EN] Replies awaiting moderation",
+      "responseQueueEmpty": "[EN] No reply is waiting for moderation.",
+      "itemNotListed": "Denne oppføringen finnes ikke i køen som vises.",
+      "replyToLabel": "[EN] Reply to this experience",
+      "disputeOpenedLabel": "[EN] Dispute opened",
+      "disputeReviewStartedLabel": "[EN] Review started",
+      "conflictNotice": "[EN] You are a party to this experience, so you cannot decide here. Another moderator must take it.",
+      "conflictUnknown": "[EN] Could not check whether you are a party to this experience. No decision is possible right now.",
+      "disputeReasonShared": "[EN] The reason is shown to both sides and recorded in the audit trail.",
       "take": "[EN] Take into moderation",
       "publish": "[EN] Publish",
       "reject": "[EN] Reject",
@@ -5157,6 +5579,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       }
@@ -5173,6 +5596,7 @@
       "cta": "[EN] Open a dispute",
       "sending": "[EN] Opening…",
       "openedNote": "[EN] Dispute opened. The experience stays published until a moderator decides.",
+      "decisionReasonLabel": "[EN] Reason for the decision",
       "errors": {
         "needs_migration": "Ikke tilgjengelig akkurat nå. Ingenting ble lagret.",
         "not_authenticated": "[EN] Please sign in first.",
@@ -5187,6 +5611,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       }
@@ -5211,6 +5636,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       },
@@ -5245,6 +5671,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       }
@@ -5272,9 +5699,8 @@
   },
   "personalWorkspace": {
     "title": "Mitt rom",
-    "intro": "Her setter du sammen arbeidsprofilen din, ser hva som allerede er kjent om deg, og hva som er neste fornuftige steg. Selve arbeidet begynner i samtalen nedenfor.",
     "workProfile": "Min arbeidsprofil",
-    "unverifiedNote": "Dette er det du selv forteller om deg. Ennå ikke sett gjennom av et menneske — og det er helt greit.",
+    "unverifiedNote": "Oppgitt av deg, ikke gjennomgått",
     "dimension": {
       "whatICanDo": "Hva jeg kan",
       "whatIAmLookingFor": "Hva jeg ser etter",
@@ -5287,7 +5713,7 @@
       "label": "Arbeidsberedskap",
       "known": "Allerede oppgitt:",
       "next": "Viktigst nå:",
-      "complete": "Alt det viktige er allerede oppgitt.",
+      "complete": "Alle {count} områdene oppgitt",
       "unavailable": "Arbeidsberedskapen kunne ikke vises nå. Samtalen fungerer som alltid."
     },
     "action": {
@@ -5362,15 +5788,13 @@
   },
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
-    "bodySectionsEmpty": "[EN] Your account currently has an organisation identity only — the person identity has not been added. The person sections below (CV, availability and work preferences, languages, education, achievements, trust signals) belong to this page but are empty, because there is no person data yet. Nothing is filled in automatically.",
-    "bodySectionsHidden": "[EN] Your account currently has an organisation identity only — a person identity does not exist yet. Person sections (CV, availability and work preferences, languages, education, achievements, trust signals) are not shown because there is no person data to show. Nothing is hidden by mistake and nothing was lost.",
-    "companyProfileHint": "[EN] Your organisation's details live in the company profile.",
+    "bodySectionsHidden": "Denne siden er din, uansett hvilken rolle kontoen har, men dine personlige opplysninger kunne ikke åpnes. Derfor vises ikke arbeidsjournalen og CV-en akkurat nå. Prøv igjen senere, eller skriv til support hvis ingenting endrer seg.",
     "companyProfileLink": "[EN] Open company profile",
-    "addIdentityHint": "[EN] To also work as a person, add the person identity in the role switcher at the top of the page. Nothing is created or filled in for you automatically."
+    "turnOnPersonProfile": "Slå på personprofil",
+    "turnOnPersonProfileFailed": "Kunne ikke slå på. Prøv igjen."
   },
   "approvals": {
     "title": "Godkjenninger",
-    "intro": "Godkjenningsforespørsler i organisasjonene dine: send inn en forespørsel, avgjør det som venter på deg, og følg hver runde.",
     "unavailable": "Ikke tilgjengelig akkurat nå.",
     "honestNote": "Beslutninger blir inne i produktet. Ingenting sendes med e-post eller andre kanaler — oppdateringer vises på denne siden og i varselklokken.",
     "loadError": "Deler av godkjenningsdataene kunne ikke lastes akkurat nå. Det du ser er ekte, men kan være ufullstendig.",
@@ -5601,6 +6025,7 @@
       "empty": "Fant ingen lesbar tekst i dette dokumentet.",
       "failed": "Dokumentet kunne ikke leses.",
       "noEngagement": "Du trenger først en arbeidskontekst — åpne dashbordet og opprett en.",
+      "engagementsUnavailable": "[EN] Your work relationships could not be read right now. Try again.",
       "workDateHint": "Dokumentet oppgir ikke hvilken dag arbeidet ble utført. Velg datoen selv — ingenting fylles ut for deg."
     },
     "currentVersion": "[EN] Version {n}",
@@ -5640,7 +6065,7 @@
       "not_found": "[EN] That document was not found.",
       "limit_reached": "[EN] The document list limit was reached.",
       "version_limit_reached": "[EN] This document reached its version limit.",
-      "storage_quota_exceeded": "Organisasjonens lagringsgrense (2 GB) er nådd. Fjern gamle filer eller kontakt support før du laster opp flere.",
+      "storage_quota_exceeded": "Organisasjonens fillagring er brukt opp, så denne filen ble ikke lastet opp. Ingenting som allerede er lagret, er fjernet. Fjern gamle filer eller velg en større plan.",
       "path_mismatch": "[EN] The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "[EN] The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "[EN] This file type is not supported — use PDF, Word or a photo.",
@@ -5690,6 +6115,7 @@
     "uploadFirst": "[EN] Upload file",
     "expiresOn": "[EN] valid until {date}",
     "ackProgress": "[EN] {done}/{total} confirmed",
+    "ackFormerMember": "[EN] Former member",
     "assign": {
       "assigneeLabel": "[EN] Ask to confirm:",
       "requiredByLabel": "[EN] by",
@@ -5762,7 +6188,6 @@
   },
   "timesheets": {
     "title": "Timelister",
-    "intro": "Timedokumenter per periode, avledet fra arbeidsjournalen din. Timer rettes alltid i journalen; en timeliste er en fastfrosset kopi som sendes til godkjenning.",
     "needsMigration": "Ikke tilgjengelig akkurat nå.",
     "readError": "Deler av timelistedataene kunne ikke lastes akkurat nå.",
     "noLines": "Ingen registrerte timer i denne perioden ennå. Noter arbeidet ditt i journalen og oppdater.",
@@ -5789,8 +6214,7 @@
     },
     "mine": {
       "title": "Mine timelister",
-      "derivedNote": "Hver linje kommer fra journalpostene dine. For å rette timer, rett journalposten og trykk Oppdater.",
-      "empty": "Ingen timelister ennå. Velg en organisasjon og en periode for å opprette den første.",
+      "empty": "Ingen timelister ennå.",
       "noOrganizations": "Du er ennå ikke knyttet til noen organisasjon, så det finnes ingen steder å sende inn timer."
     },
     "create": {
@@ -5798,14 +6222,14 @@
       "unnamedOrganization": "Organisasjon uten navn",
       "periodStart": "Periodens start",
       "periodEnd": "Periodens slutt",
-      "action": "Opprett timeliste",
-      "hint": "En periode dekker høyst 31 dager og kan ikke overlappe en annen timeliste for samme organisasjon."
+      "action": "Opprett timeliste"
     },
     "actions": {
       "refresh": "Oppdater fra journalen",
       "submit": "Send til godkjenning",
       "sync": "Oppdater status",
-      "exportCsv": "Last ned CSV"
+      "exportCsv": "Last ned CSV",
+      "exportXlsx": "Last ned Excel"
     },
     "org": {
       "title": "Lagets timelister",
@@ -5845,9 +6269,45 @@
       "not_authorized": "Du har ikke lov til dette.",
       "not_found": "Timeliste ikke funnet.",
       "limit_reached": "For mange åpne timelister — send inn eller rydd opp i de eksisterende først.",
-      "error": "Noe gikk galt. Ingenting ble lagret."
+      "error": "Noe gikk galt. Ingenting ble lagret.",
+      "schedule_saved": "Tidsplanen er lagret.",
+      "unconfirmed": "Det er ukjent om tidsplanen ble lagret. Sjekk den under timelistene."
     },
-    "taskAmbiguous": "{count} oppgaver koblet — timer ikke tilordnet én"
+    "taskAmbiguous": "{count} oppgaver koblet — timer ikke tilordnet én",
+    "rules": {
+      "title": "Automatiseringer",
+      "lastRun": "Siste kjøring: {date} ({zone})",
+      "disabled": "Deaktivert",
+      "savedSearch": "Lagret søk",
+      "accessEnded": "Du har ikke lenger tilgang til denne organisasjonen.",
+      "turnOff": "Deaktiver"
+    },
+    "schedule": {
+      "title": "Automatiske timelister",
+      "consent": "Send mitt registrerte arbeid fra forrige dag, sju dager eller kalendermåned til valgt godkjenningsflyt. Arbeid godkjennes ikke automatisk.",
+      "enabled": "Aktivert",
+      "frequency": "Hyppighet",
+      "daily": "Daglig",
+      "weekly": "Ukentlig",
+      "monthly": "Månedlig · den 1.",
+      "weekday": "Ukentlig innsendingsdag",
+      "time": "Innsendingstid",
+      "zone": "Tidssone",
+      "recipients": "Godkjenningsmottakere",
+      "selectTemplate": "Velg godkjenningsmal",
+      "save": "Lagre",
+      "next": "Neste innsending: {date} ({zone})",
+      "manageRecipients": "Administrer godkjenningsmottakere",
+      "outcome": {
+        "submitted": "Sendt til godkjenning.",
+        "already_submitted": "Denne perioden er allerede sendt inn.",
+        "empty": "Ingen registrert arbeid i denne perioden.",
+        "overlap": "Satt på pause: perioden overlapper en eksisterende timeliste.",
+        "not_allowed": "Satt på pause: tilgangen til organisasjonen er borte.",
+        "no_template": "Satt på pause: godkjenningsmalen er utilgjengelig.",
+        "error": "Innsendingen mislyktes; prøver igjen senere."
+      }
+    }
   },
   "requests": {
     "title": "Forespørsler",
@@ -5961,7 +6421,7 @@
   "absences": {
     "balance": {
       "title": "Min feriesaldo {year}",
-      "advisoryNote": "Saldoer er veiledende for planlegging. Lederen din bestemmer. Tallene kommer fra bedriftens egne innstillinger, ikke fra loven.",
+      "advisoryNote": "Lederen din bestemmer. Tallene kommer fra bedriftens egne innstillinger, ikke fra loven.",
       "noPolicy": "Bedriften din har ennå ikke fastsatt feriekvoter her.",
       "remaining": "{days} d igjen",
       "detail": "{entitlement} per år + {carryover} overført − {used} brukt",
@@ -6086,7 +6546,6 @@
   },
   "lifecycle": {
     "title": "Ansettelsens livssyklus",
-    "intro": "Onboarding, prøvetid, endringer, offboarding og avslutning for organisasjonens ansettelser — med sjekklister og full historikk.",
     "unavailable": "Ikke tilgjengelig akkurat nå.",
     "honestNote": "Alt her blir i produktet. Å merke et trinn som utført registrerer bare hvem som bekreftet hva og når — ingenting sendes noe sted.",
     "loadError": "Noen data kunne ikke lastes akkurat nå. Det du ser er ekte, men kan være ufullstendig.",
@@ -6237,8 +6696,7 @@
     "form": {
       "invoiceNoLabel": "Fakturanummer (valgfritt)",
       "invoiceNoPlaceholder": "f.eks. FA-2026-014",
-      "vatLabel": "MVA-beløp (valgfritt)",
-      "invoiceHint": "Fakturanummer og MVA er valgfrie. Hvis en mottatt faktura gjentar et allerede lagret nummer fra samme motpart, lagres posten likevel, og du ser en advarsel."
+      "vatLabel": "MVA-beløp (valgfritt)"
     },
     "actions": {
       "requestApproval": "Be om godkjenning",
@@ -6475,6 +6933,14 @@
       "not_found": "[EN] Not found.",
       "limit_reached": "[EN] There is too much here already.",
       "error": "[EN] Something went wrong. Nothing was saved."
+    },
+    "skills": {
+      "supports": "[EN] Skill this course supports: {skills}",
+      "note": "[EN] A suggestion from a finished course, not a confirmed skill. You decide whether to add it.",
+      "managerNote": "[EN] A suggestion from a finished course, not a confirmed skill.",
+      "openMine": "[EN] Open my skills",
+      "choose": "[EN] Skill this course supports",
+      "link": "[EN] Link skill"
     }
   },
   "developmentReviews": {
@@ -6748,7 +7214,12 @@
     },
     "correct": "Rett",
     "correctCancel": "Avbryt",
-    "correctHint": "Lagring oppretter en ny oppføring, og den opprinnelige beholdes ved siden av — ingenting slettes."
+    "correctHint": "Lagring oppretter en ny oppføring, og den opprinnelige beholdes ved siden av — ingenting slettes.",
+    "exportLink": "Last ned arbeidstakernes timer",
+    "noWorkers": "Ingen arbeidstaker er knyttet til bedriften ennå.",
+    "unconnected": "Importert, men ennå ikke tilknyttet: {count, plural, one {# person} other {# personer}}.",
+    "unconnectedError": "Antallet importerte personer kunne ikke leses.",
+    "inviteWorkers": "Inviter arbeidstakere"
   },
   "companyHome": {
     "eyebrow": "Organisasjonen din nå",
@@ -6789,6 +7260,7 @@
     "capacity": {
       "heading": "Hvem er ledig nå",
       "free": "ledig",
+      "freeNoLeaveData": "ledig (ingen fraværsdata)",
       "away": "borte",
       "awayUntil": "borte til {date}",
       "summary": "{free} ledige · {committed} i arbeid · {away} borte",
@@ -6796,10 +7268,8 @@
       "booked": "booket",
       "until": "til {date}",
       "undated": "uten datoer",
-      "outlookHeading": "Ledige folk, neste 4 uker",
+      "outlookHeading": "Ledige etter plan, neste 4 uker",
       "outlookWeek": "Fra {date}: {free} av {total} ledige",
-      "outlookNote": "Ut fra registrerte bookinger og fravær — et anslag, ikke et løfte.",
-      "absencesUnknown": "Fravær registreres ikke ennå — ledig betyr at ingen har sagt noe annet.",
       "more": "{count, plural, =1 {1 person til på planleggingssiden} other {# personer til på planleggingssiden}}",
       "assign": "Sett på et prosjekt",
       "plan": "Åpne planlegging",
@@ -6860,10 +7330,40 @@
       "invite": "Inviter en partner"
     }
   },
+  "companyMarketForYou": {
+    "title": "Markedet for Deres bedrift",
+    "lead": "Hva LabourMarket.ai bringer utenfra: åpne oppdrag fra andre organisasjoner som De kan påta Dem, og partnere som tilbyr tjenester. Hvert har ett neste steg.",
+    "orders": {
+      "heading": "Oppdrag De kan påta Dem",
+      "unreadable": "Åpne oppdrag kunne ikke leses akkurat nå.",
+      "empty": "Det er ingen åpne oppdrag fra verifiserte organisasjoner akkurat nå. Beskriv hva bedriften Deres tilbyr, slik at oppdragsgivere finner Dem.",
+      "summary": "{count, plural, =1 {1 åpent oppdrag De kan gi tilbud på.} other {# åpne oppdrag De kan gi tilbud på.}}",
+      "offered": "{count, plural, =1 {De har allerede gitt tilbud på 1.} other {De har allerede gitt tilbud på #.}}",
+      "people": "{count, plural, =1 {1 person} other {# personer}}",
+      "anyRole": "Arbeid i enhver rolle",
+      "offer": "Tilby vår bedrift",
+      "all": "Alle åpne oppdrag",
+      "publishOffer": "Beskriv hva vi tilbyr"
+    },
+    "partners": {
+      "heading": "Partnere som tilbyr tjenester",
+      "unreadable": "Tjenestetilbud kunne ikke leses akkurat nå.",
+      "empty": "Ingen partner har publisert en tjeneste ennå. Under forespørsler og tjenester ser De det når det skjer.",
+      "summary": "{count, plural, =1 {1 tjeneste tilbudt av en partner.} other {# tjenester tilbudt av partnere.}}",
+      "remote": "Fjernarbeid",
+      "anyPlace": "Sted ikke oppgitt",
+      "request": "Be om denne tjenesten",
+      "all": "Alle tjenester og forespørsler"
+    }
+  },
   "agencyBridge": {
     "deliveryAccepted": "[EN] Delivered — the client accepted the invitation and now confirms the connection on their Partners page."
   },
+  "evidenceReport": {
+    "unavailable": "Rapporten kunne ikke opprettes akkurat nå. Prøv igjen om litt."
+  },
   "scoutingAgencyOffers": {
+    "unavailable": "Kandidatene byråene har foreslått for dette behovet, kunne ikke lastes inn akkurat nå.",
     "decision": {
       "limitOpen": "[EN] You already have 10 booking proposals waiting for workers' answers — the most that can be open at once. Withdraw the ones you no longer need, then accept this candidate. The agency's offer stays open.",
       "limitDaily": "[EN] You have sent 30 booking proposals in the last 24 hours — the daily limit. Accept this candidate later; nothing was sent and the agency's offer stays open.",
@@ -6875,7 +7375,19 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero."
+        "groupUnavailable": "Denne gruppen er ikke lenger tilgjengelig.",
+        "noPendingRequests": "Ingen forespørsler om å bli med venter.",
+        "recognition": {
+          "key": "Krav",
+          "keySearch": "Søk i listen",
+          "keyChoose": "Velg et krav",
+          "keyNoMatch": "Ingenting i listen passer til dette søket. Prøv et annet ord.",
+          "keyCatalogueUnavailable": "Listen over krav kunne ikke lastes akkurat nå. Skriv inn kravnøkkelen i stedet; ingenting registreres før De sender inn.",
+          "keyManual": "Skriv inn nøkkelen manuelt",
+          "keyUseList": "Velg fra listen",
+          "keyManualHint": "Skriv nøkkelen nøyaktig slik den er registrert, for eksempel en som ikke står i listen: små bokstaver, sifre, - eller _.",
+          "keyListCapped": "Listen viser bare de første {count} oppføringene. Finner De ikke kravet, skriv inn nøkkelen manuelt."
+        }
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",
@@ -6896,8 +7408,7 @@
           "assign": "Tildel prosjekt",
           "openCalendar": "Åpne kalender"
         },
-        "inviteShareLinkLabel": "Lenke til den inviterte",
-        "inviteShareLinkHint": "Send denne lenken slik du vil (SMS, melding). Etter registrering med samme e-post finner personen invitasjonen i kontoen sin.",
+        "inviteShareLinkLabel": "Registreringslenke — registrer deg med den inviterte e-posten",
         "inviteShareCopy": "Kopier lenke",
         "inviteShareCopied": "Kopiert"
       }
@@ -6986,7 +7497,8 @@
       "heading": "Invitasjoner fra organisasjoner",
       "explainer": "Ledelsesinvitasjoner adressert til deg. Når du godtar, vises organisasjonen i arbeidsområdevelgeren din.",
       "accept": "Godta",
-      "decline": "Avslå"
+      "decline": "Avslå",
+      "invitedBy": "Invitert av {name}"
     },
     "members": {
       "heading": "Organisasjonens medlemmer",
@@ -7023,8 +7535,7 @@
   "organizationDoors": {
     "pages": {
       "people": {
-        "summaryWithoutInvitations": "{active} aktive · {members} medlemmer · {review} gjennomgår journaler",
-        "moreToolsHint": "People import, organisation records, member review, employment"
+        "summaryWithoutInvitations": "{active} aktive · {members} medlemmer · {review} gjennomgår journaler"
       }
     }
   },
@@ -7081,7 +7592,8 @@
       "places": "Steder",
       "people": "Personer",
       "hours": "Registrerte timer",
-      "period": "Periode"
+      "period": "Periode",
+      "dayHours": "Timer på enkeltdager"
     },
     "place": "Sted",
     "noPlaceName": "Ingen sted oppgitt",
@@ -7118,10 +7630,12 @@
       "progress": "{attributed} av {total} tilskrevet {name}",
       "done": "{count} poster tilskrevet; {skipped} var allerede tilskrevet.",
       "refused": "Dette kunne ikke lagres. Ingenting er endret.",
-      "person": "{hours} t, {count, plural, one {# post} other {# poster}}"
+      "person": "{hours} t, {count, plural, one {# post} other {# poster}}",
+      "personPeriod": "{hours} t periodesum (legges ikke til enkeltdager)"
     },
     "truncated": "Det finnes flere poster enn én visning leser. De {count} leste vises; summer dekker bare dem.",
     "projects": {
+      "limited": "Denne visningen har nådd grensen for antall prosjekter. Det totale antallet prosjekter er ukjent.",
       "title": "Prosjekter på plattformen",
       "counts": "{running} pågående · {completed} fullført",
       "untitled": "Prosjekt uten navn",
@@ -7137,7 +7651,87 @@
       "period": "Registrert",
       "basis": "Fra {entries} journalinnføringer som personer registrerte under denne organisasjonen. Telt atskilt fra den importerte historikken ovenfor og aldri lagt til den.",
       "unavailable": "Arbeidet registrert i journalen under denne organisasjonen kunne ikke leses akkurat nå."
-    }
+    },
+    "forClient": {
+      "title": "Arbeid utført av underleverandørene deres",
+      "confirmed": "Bekreftede poster",
+      "unconfirmed": "Ikke bekreftede poster",
+      "periodHours": "{hours} t oppgitt som periodesum, ikke lagt til enkeltdager.",
+      "basis": "Fra {count, plural, one {# post} other {# poster}} i underleverandørenes egne registre. Telt separat fra deres eget arbeid.",
+      "unreadable": "Arbeid i partneres registre kunne ikke leses akkurat nå. Det betyr ikke at det ikke finnes."
+    },
+    "clients": {
+      "title": "Oppdragsgivere",
+      "unnamed": "Oppdragsgivers organisasjon",
+      "records": "{count, plural, one {# post} other {# poster}}"
+    },
+    "periodShort": "{hours} t periodesum",
+    "business": {
+      "unavailable": "Virksomhetshistorikken kunne ikke leses akkurat nå. Ingenting har gått tapt – prøv igjen senere.",
+      "eyebrow": "Virksomhetshistorikk",
+      "title": "{name}: én sammenhengende historikk",
+      "subtitle": "Hvert tall nedenfor teller organisasjonens eget registrerte arbeid én gang. Periodene viser hva som er oppgitt om tidligere juridiske enheter, og hva opplysningen bygger på.",
+      "titleHeld": "{name}: arbeidsposter organisasjonen har, per periode",
+      "subtitleHeld": "Arbeid utført under en tidligere juridisk enhet tilhører den enheten og personene som utførte det. {name} har disse postene som dokumentert kontinuitet; de vises ikke som {name}s eget arbeid.",
+      "headerOwn": "{name}s egen periode",
+      "headerEarlier": "Tidligere juridisk enhet: {name}",
+      "headerUnstated": "Perioden «{label}» – juridisk enhet ikke oppgitt",
+      "headerNotPlaced": "Poster som ingen oppgitt periode omfatter",
+      "continuityNotSuccession": "Kontinuitet dokumentert; rettslig suksesjon hevdes ikke.",
+      "totalsHeld": "Alle poster {name} har, på tvers av alle perioder, hver telt én gang – ikke alt er {name}s eget arbeid.",
+      "figures": "{records} poster · {hours} t · {people} personer · {places} steder",
+      "totals": {
+        "records": "Poster",
+        "hours": "Timer",
+        "people": "Personer",
+        "places": "Steder",
+        "projects": "Prosjekter",
+        "span": "Tidsrom"
+      },
+      "spanUnknown": "datoer ikke registrert",
+      "periodsTitle": "Virksomhetens perioder",
+      "noPeriods": "Ingen periode for denne virksomheten er oppgitt ennå. Hvis arbeidet startet under en tidligere juridisk enhet, kan det registreres som en oppgitt periode – selve postene forblir som de er.",
+      "bounds": "{from} – {to}",
+      "notDocumented": "ikke dokumentert",
+      "boundsNotDocumented": "Datoer ikke dokumentert",
+      "legalEntity": "Juridisk enhet på det tidspunktet: {name}",
+      "relation": {
+        "not_asserted": "Ikke oppgitt som samme juridiske enhet – én sammenhengende virksomhetshistorikk.",
+        "same_entity": "Oppgitt som samme juridiske enhet.",
+        "renamed": "Oppgitt som samme juridiske enhet under et tidligere navn.",
+        "successor": "Oppgitt som rettslig forgjenger.",
+        "sold_and_continued_by_new_entity": "Den tidligere enheten ble solgt; virksomheten fortsatte gjennom en ny enhet.",
+        "other": "En annen dokumentert relasjon mellom enhetene."
+      },
+      "basis": {
+        "owner_statement": "Eierens erklæring",
+        "registry_extract": "Registerutskrift",
+        "contract": "Avtale",
+        "other_document": "Dokument"
+      },
+      "periodNoRecords": "Ingen poster er plassert i denne perioden ennå.",
+      "placedBy": "Plassert etter kildeetiketten {labels}: {byLabel} poster; etter dokumenterte datoer: {byDate}.",
+      "notPlaced": "Ikke plassert i en oppgitt periode (kilden har ingen periodeetikett): {figures} · {span}.",
+      "yearsTitle": "Arbeid per år",
+      "undated": "{count, plural, one {# post mangler} other {# poster mangler}} dato og {count, plural, one {telles} other {telles}} bare med i totalene.",
+      "doorsLabel": "Åpne de samme postene",
+      "doors": {
+        "people": "Personer",
+        "projects": "Prosjekter",
+        "places": "Steder"
+      },
+      "workspace": {
+        "note": "Du åpnet historikken for {name} utenfor arbeidsområdet. Personer og prosjekter åpnes i det aktive arbeidsområdet.",
+        "open": "Åpne arbeidsområdet {name}",
+        "opening": "Åpner …",
+        "error": "Arbeidsområdet kunne ikke åpnes."
+      },
+      "structure": "Tidligere arbeid ble utført gjennom {names}.",
+      "structureLater": ", senere ",
+      "structureForClient": "Tidligere arbeid gjennom {names} for oppdragsgiveren {client}.",
+      "structureAsSubcontractor": "Underleverandør: {names} → oppdragsgiver {client}."
+    },
+    "descriptionNotInSource": "Ingen arbeidsbeskrivelse i kilden"
   },
   "workLifecycle": {
     "pending": "Ikke ennå",
@@ -7287,7 +7881,6 @@
     "skillsTitle": "Hva arbeidet ditt viser",
     "next": {
       "title": "Historien din følger deg",
-      "body": "Hver jobb du registrerer, bygger den videre. Ta den med til neste mulighet.",
       "cta": "Se hvor du kan gå videre"
     }
   },
@@ -7310,6 +7903,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisasjon",
+    "project": "Prosjekt",
+    "year": "År for første registrering",
+    "any": "Alle",
+    "clear": "Fjern filtre",
+    "expand": "Vis hele historikken",
+    "collapse": "Vis mindre",
+    "shown": "Viser",
+    "none": "Ingen treff",
+    "proof": "Dokumentasjon",
     "title": "Arbeidshistorikk levert av organisasjoner",
     "note": "Hentet fra egne registreringer hos organisasjonene som er nevnt her. Den er verken selvdeklarert eller uavhengig verifisert.",
     "untitled": "Arbeid registrert av en organisasjon",
@@ -7331,7 +7934,7 @@
       "openProfile": "Åpne personens side"
     },
     "unavailable": "Personens historikk kunne ikke leses akkurat nå. Det betyr ikke at det ikke finnes noen.",
-    "empty": "Det er ennå ingen historikkposter for denne personen. Lesingen gikk bra — det finnes ingen.",
+    "empty": "Ingen poster",
     "stats": {
       "records": "Poster",
       "hours": "Timer som oppgitt",
@@ -7339,7 +7942,7 @@
     },
     "noHours": "Poster uten oppgitte timer: {count}. Ukjente timer regnes ikke som null.",
     "undated": "Poster uten oppgitt dato: {count}. De blir i historikken nedenfor.",
-    "periodApart": "{hours} t av summen er periodesummer, holdt adskilt og aldri fordelt på dager eller måneder.",
+    "periodApart": "I tillegg: {hours} t oppgitt som periodesummer — ikke regnet med i timene ovenfor og aldri fordelt på dager eller måneder.",
     "noWorkObject": "Poster uten tilknytning til et prosjekt eller sted plattformen kjenner: {count}. De blir i denne historikken under kildebetegnelsen.",
     "places": {
       "title": "Etter prosjekt eller sted",
@@ -7349,12 +7952,10 @@
       "undated": "Dato ikke registrert"
     },
     "months": {
-      "title": "Oppgitte timer per måned",
-      "note": "Kun poster for enkeltdager. Periodesummer fordeles aldri på dager eller måneder."
+      "title": "Oppgitte timer per måned"
     },
     "skills": {
       "title": "Ferdigheter historikken peker på",
-      "note": "Utledet fra organisasjonens historikk, ikke verifisert. En ferdighet vises når organisasjonen selv har nevnt den; det er ikke en påstand om personen.",
       "records": "Poster: {count}",
       "empty": "Ingen ferdighet er nevnt i disse postene.",
       "unavailable": "Ferdighetssignaler kunne ikke leses akkurat nå. Det betyr ikke at det ikke finnes noen.",
@@ -7364,7 +7965,6 @@
     "truncated": "Det finnes flere poster enn én visning leser. De {count} leste vises; summer dekker bare dem.",
     "profile": {
       "title": "[EN] Living profile from this organization's history",
-      "subtitle": "[EN] Built from the records your organization supplied, before any account exists. Organization-reported, not independently verified. If the person later claims an account, it is linked without changing this history.",
       "unavailable": "[EN] The work picture could not be read right now. That does not mean there is no work.",
       "fit": {
         "title": "[EN] Fit to your open needs",
@@ -7385,8 +7985,7 @@
         "employer": "Arbeidsgiver",
         "years": "År",
         "skills": "Ferdigheter",
-        "skillsSelf": "det personen skriver om seg selv",
-        "note": "En klassisk CV stopper her: en tittel, en arbeidsgiver, et spenn av år."
+        "skillsSelf": "det personen skriver om seg selv"
       },
       "living": {
         "label": "LabourMarket.ai — fra registreringene",
@@ -7394,8 +7993,7 @@
         "days": "registrerte dager",
         "hours": "registrerte timer",
         "span": "Dokumentert arbeid: {span}",
-        "work": "Arbeidet slik registreringene beskriver det",
-        "note": "Fra organisasjonens egne timelister — registrert, ikke uavhengig bekreftet. Periodesummer holdes adskilt."
+        "work": "Arbeidet slik registreringene beskriver det"
       }
     }
   },
@@ -7443,7 +8041,7 @@
       },
       "none": {
         "record": "Ingen registreringer ennå. Importer registreringer først, eller legg ved til et sted, en person eller organisasjonen.",
-        "place": "Ingen steder registrert ennå.",
+        "place": "Det finnes ingen lagrede steder som dette bildet kan knyttes til.",
         "person": "Ingen personer på listen ennå."
       },
       "truncated": "Bare de første oppføringene vises.",
@@ -7672,7 +8270,24 @@
     },
     "outside": {
       "title": "Dine muligheter",
-      "barLabel": "Muligheter etter match"
+      "barLabel": "Muligheter etter match",
+      "namedTitle": "Åpent for deg nå",
+      "newMark": "Ny",
+      "matchBasis": "{matched} av {need} etterspurte ferdigheter er allerede i historikken din",
+      "strengthsTitle": "Ferdighetene dine som disse jobbene etterspør",
+      "cvLink": "Åpne Levende CV",
+      "unlockTitle": "Neste steg mot flere muligheter",
+      "unlock": "{skill} etterspørres i {opens, plural, one {# jobb som passer for deg} other {# jobber som passer for deg}}, men er ennå ikke i historikken din.",
+      "unlockLogWork": "Fortell assistenten om arbeidet",
+      "unlockProfile": "Legg til ferdigheten i profilen",
+      "learnTitle": "Læringsgrupper for yrker som bruker denne ferdigheten",
+      "learnPrepares": "Forbereder til: {profession}",
+      "learnStarts": "start {date}",
+      "learnAsk": "Be om å bli med",
+      "learnRequested": "Forespørselen din venter på en avgjørelse",
+      "learnAll": "{n, plural, one {Se # gruppe på profilen din} other {Se alle # grupper på profilen din}}",
+      "learnNone": "Det finnes ennå ingen åpen læringsgruppe på plattformen som forbereder til et yrke som bruker denne ferdigheten. Din egen registrering teller likevel: fortell assistenten om arbeid der du bruker den.",
+      "learnUnknown": "Læringsgruppene kunne ikke leses akkurat nå. Prøv igjen senere."
     },
     "chain": {
       "consequence": {
@@ -7704,6 +8319,28 @@
       "partial": "En del av dataene dine er midlertidig utilgjengelige ({count} av 4 områder).",
       "totalTitle": "Vi kunne ikke lese dataene dine akkurat nå",
       "totalBody": "Registreringene dine er trygge – dette er midlertidig. Prøv igjen om litt."
+    },
+    "start": {
+      "title": "Start her",
+      "pickQuestion": "Hvilket arbeid gjør du?",
+      "pickField": "Yrket ditt",
+      "pickPlaceholder": "Velg et yrke",
+      "pickSubmit": "Vis jobbene mine",
+      "pickError": "Yrket kunne ikke lagres. Prøv igjen.",
+      "openJobs": "{n, plural, one {# ledig jobb} other {# ledige jobber}} for {profession} akkurat nå",
+      "noneOpen": "Ingen jobber for {profession} er utlyst akkurat nå.",
+      "newThisWeek": "Nye de siste 7 dagene: {n}",
+      "seeJobs": "Se jobbene",
+      "changeTrade": "Endre eller legg til yrke",
+      "skillsTitle": "Ferdigheter disse jobbene krever",
+      "skillAdd": "Legg til {skill} i profilen",
+      "skillHeld": "i profilen din",
+      "skillError": "Ferdigheten kunne ikke legges til. Prøv igjen.",
+      "placesTitle": "Hvor arbeidet er",
+      "placeJobs": "{n, plural, one {# jobb} other {# jobber}}",
+      "cities": "Byer: {list}",
+      "source": "Telt fra offentlige stillingsannonser på LabourMarket.ai.",
+      "windowNote": "Ferdigheter og steder er telt over de {window} nyeste annonsene."
     }
   },
   "homeTrace": {
@@ -7752,7 +8389,6 @@
       "recorded": "registrert",
       "declared": "oppgitt"
     },
-    "focusHint": "Trykk på en linje for å følge én ferdighet gjennom hele veien.",
     "showAll": "Vis alle",
     "horizonDetail": "{shared} av {total} i arbeidet ditt · {confirmed} bekreftet"
   },
@@ -7837,6 +8473,66 @@
       "hours_read_truncated": "Ikke alle timer kunne leses; tallene kan være for lave.",
       "free_internal_people_unknown": "Det er ikke kjent hvem andre i organisasjonen som er ledige."
     }
+  },
+  "projectTeamView": {
+    "hours": "{n} t",
+    "atLeast": "minst {value}",
+    "unread": "Kunne ikke leses",
+    "teamLogPerson": "I lagets logg",
+    "noEntries": "Ingen oppføringer du kan se",
+    "entries": "{n, plural, one {# oppføring} other {# oppføringer}}",
+    "untimed": "{n, plural, one {# oppføring uten varighet} other {# oppføringer uten varighet}}",
+    "daysNoTimes": "{n, plural, one {# dag uten tider} other {# dager uten tider}}",
+    "daysWindow": "{n, plural, one {# dag} other {# dager}}, {from}–{to}",
+    "notPlanned": "Ingenting planlagt",
+    "teamUnnamed": "Arbeidslag",
+    "openTasks": "{n, plural, one {# åpen oppgave} other {# åpne oppgaver}}",
+    "docsMissing": "Manglende dokumenter: {n}",
+    "awayUntil": "Borte til og med {date}",
+    "awayFrom": "Borte {from} – {to}",
+    "due": "innen {date}",
+    "overdue": "forsinket",
+    "responsible": "Ansvarlig for etappen: {stage}",
+    "role": "Rolle på prosjektet",
+    "roleSave": "Lagre",
+    "roleSaved": "Lagret",
+    "roleFailed": "Kunne ikke lagre. Prøv igjen.",
+    "close": "Lukk",
+    "recordedHere": "Registrert på prosjektet",
+    "confirmed": "Bekreftet {value}",
+    "lastEntry": "Siste oppføring {date}",
+    "plannedHere": "Planlagt på prosjektet",
+    "absence": "Fravær",
+    "absenceNone": "Ingen godkjent fravær du kan se",
+    "readiness": "Beredskap",
+    "checklistNone": "Sjekklisten er ikke startet",
+    "skills": "Bekreftede ferdigheter: {n}",
+    "review": "Venter på bekreftelse: {n}",
+    "tasksNow": "Pågående oppgaver",
+    "noTasks": "Ingen åpne oppgaver",
+    "allTasks": "Alle prosjektoppgaver",
+    "openPerson": "Åpne siden til personen",
+    "people": "Personer",
+    "recorded": "Registrerte timer",
+    "planned": "Planlagt",
+    "plannedToDate": "Til i dag {value}",
+    "tasksDone": "Fullførte oppgaver",
+    "tasksNone": "Ingen oppgaver",
+    "doneOf": "{done} av {total}",
+    "unnamedHours": "Lagets logg og personer som har forlatt prosjektet",
+    "ledger": "Timeregister",
+    "personUnnamed": "Personen er ikke oppgitt",
+    "openPlan": "Åpne arbeidsplanen",
+    "figuresLabel": "Hele laget",
+    "assign": "Tildel en person",
+    "lanePeople": "{n, plural, one {# person} other {# personer}}",
+    "stageOpen": "Ingen i denne etappen",
+    "taskOpen": "Oppgave uten person",
+    "outside": "{n, plural, one {# person til utenfor prosjektlisten} other {# personer til utenfor prosjektlisten}}",
+    "openPlaces": "{n, plural, one {# ledig plass} other {# ledige plasser}}",
+    "placementUnknown": "Noen data kunne ikke leses, så etappene kan være ufullstendige.",
+    "unplaced": "Ikke i en etappe ennå",
+    "closedStages": "{n, plural, one {# avsluttet etappe} other {# avsluttede etapper}}"
   },
   "projectWeekGoal": {
     "titleProject": "Ukens mål",
@@ -7923,7 +8619,6 @@
   },
   "historyDuplicates": {
     "title": "Possible duplicate records",
-    "hint": "Review and decide",
     "intro": "These are records of the same person on the same day at the same site. They may be genuinely separate work (two shifts or tasks) or the same work recorded twice. Nothing is changed automatically: if a record is a duplicate, mark it — it stops counting but stays visible and can be reinstated.",
     "summary": "Awaiting your decision: {groups}",
     "none": "No possible duplicate records found.",
@@ -7984,9 +8679,9 @@
     },
     "control": {
       "title": "Bruksmåling og kampanjetilskriving",
-      "granted": "Du har gitt tillatelse. Du kan trekke den tilbake når som helst; elementene fjernes da fra denne enheten.",
-      "refused": "Du har avslått. Ingenting for måling lagres på denne enheten.",
-      "undecided": "Du har ikke valgt ennå, så ingenting for måling lagres.",
+      "granted": "Du har tillatt måling. Du kan trekke samtykket tilbake når som helst.",
+      "refused": "Du har avslått måling i denne nettleseren.",
+      "undecided": "Det finnes ikke noe gyldig valg. Måling i denne nettleseren er slått av.",
       "allow": "Tillat",
       "refuse": "Avslå"
     }
@@ -8047,7 +8742,8 @@
       "setUpAgency": "Registrer byrået ditt",
       "setUpInstitution": "For utdanningsinstitusjoner",
       "b2bEnquiry": "Forespørsel om bedriftstjenester (B2B)",
-      "projectEnquiry": "Forespørsel om individuelt prosjekt"
+      "projectEnquiry": "Forespørsel om individuelt prosjekt",
+      "findServices": "Finn personlige tjenester"
     },
     "assistant": "Spør assistenten",
     "start": {
@@ -8118,5 +8814,371 @@
       "not_authorized": "[EN] You can only manage your own records.",
       "error": "[EN] Something went wrong. Please try again."
     }
+  },
+  "teamBrigades": {
+    "structure": {
+      "title": "Teamstruktur",
+      "scopeNote": "Viser teamene du leder og bedriftens aktive personer.",
+      "kindTeam": "arbeidslag",
+      "lead": "Teamleder",
+      "teamEmpty": "Ingen medlemmer ennå.",
+      "company": "Bedrift",
+      "teamsCount": "{count, plural, one {arbeidslag} other {arbeidslag}}",
+      "noTeams": "Ingen team ennå.",
+      "outside": "Ikke i noe team",
+      "outsideCapped": "Ut fra de første {count} personene på listen – flere personer vises kanskje ikke her.",
+      "outsideIncomplete": "Personer som ble med via invitasjon, kunne ikke leses – listen er kanskje ikke fullstendig.",
+      "ownerRoot": "Dine team",
+      "ownerScopeNote": "Teamene er ikke knyttet til én bedrift og vises derfor som dine, ikke under {company}."
+    },
+    "addSearch": "Søk personer",
+    "addSearchNone": "Ingen treff.",
+    "removeMember": {
+      "label": "Fjern",
+      "question": "Fjerne {name} fra teamet? Arbeidshistorikken blir stående. Hvis teamet er på et prosjekt, er personen ikke lenger med via teamet.",
+      "confirm": "Ja, fjern",
+      "cancel": "Avbryt",
+      "done": "Fjernet fra teamet.",
+      "notAllowed": "Du kan ikke fjerne dette medlemmet.",
+      "failed": "Kunne ikke fjerne. Prøv igjen."
+    }
+  },
+  "publicServices": {
+    "title": "[EN] Find personal services",
+    "lead": "[EN] Services published by individuals.",
+    "search": "[EN] Search",
+    "query": "[EN] Service or keyword",
+    "country": "Land",
+    "category": "[EN] Category",
+    "clear": "[EN] Clear filters",
+    "unavailable": "[EN] Service search is unavailable",
+    "unavailableHint": "[EN] Please try again later.",
+    "retry": "[EN] Try again",
+    "emptyFiltered": "[EN] No services match these filters",
+    "empty": "[EN] No personal services have been published publicly yet",
+    "results": "[EN] Services",
+    "remote": "[EN] Remote",
+    "pagination": "[EN] Search pages",
+    "previous": "[EN] Previous",
+    "next": "[EN] Next",
+    "page": "[EN] Page {page}",
+    "refine": "[EN] Narrow your search to see more relevant services.",
+    "back": "[EN] All services",
+    "delivery": "[EN] Delivery",
+    "rate": "[EN] Rate",
+    "personalService": "[EN] Personal service",
+    "signInToRequest": "[EN] Sign in to request",
+    "manage": "[EN] Manage this service",
+    "contactUnavailable": "[EN] The request action is unavailable. Please try again later.",
+    "notFound": "[EN] Service not found",
+    "notFoundHint": "[EN] This service is no longer publicly available.",
+    "allCountries": "Alle land"
+  },
+  "serviceOfferings": {
+    "form": {
+      "publicLabel": "[EN] Show this personal service publicly",
+      "publicHint": "[EN] When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
+    },
+    "publicAudience": "[EN] Public search selected",
+    "memberAudience": "[EN] Signed-in members selected"
+  },
+  "businessProfile": {
+    "team": {
+      "living": {
+        "activityTitle": "Arbeidsregistreringer etter periode",
+        "currentTeamTitle": "Nåværende team"
+      }
+    }
+  },
+  "companyOps": {
+    "createProject": {
+      "countryLabel": "Land",
+      "errorCountry": "Velg landet der prosjektets sted ligger."
+    }
+  },
+  "network": {
+    "incoming": {
+      "notices": {
+        "same_partner_already_accepted": "Du har allerede godtatt en henvisning fra denne partneren."
+      }
+    },
+    "invitePage": {
+      "notices": {
+        "same_partner_already_accepted": "Du har allerede godtatt en henvisning fra denne partneren."
+      }
+    }
+  },
+  "candidatePipeline": {
+    "recheck": {
+      "notAvailable": "Denne personen er ikke tilgjengelig for dette behovet. Ingenting ble sendt eller endret.",
+      "interestUnread": "Rakte hender kunne ikke leses akkurat nå, så ingenting ble sendt. Prøv igjen om et øyeblikk."
+    }
+  },
+  "companyModel": {
+    "today": {
+      "workspaceChanged": "Det aktive arbeidsområdet ditt er endret. Velg organisasjonen der du åpnet dette varselet.",
+      "openWorkspace": "Åpne dette arbeidsområdet",
+      "workspaceUnavailable": "Dette arbeidsområdet er ikke tilgjengelig for kontoen din."
+    }
+  },
+  "planning": {
+    "day": {
+      "focusMissing": "Bookingen du åpnet, opptar ikke lenger denne dagen.",
+      "focusUnread": "Bookingene kunne ikke lastes inn akkurat nå, så bookingen du åpnet kan ikke vises."
+    },
+    "sourceNotes": {
+      "bookingError": "Bookingene kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
+      "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
+    }
+  },
+  "telemetry": {
+    "campaigns": {
+      "col": {
+        "registrationCompleted": "Fullførte registreringer"
+      }
+    }
+  },
+  "adminMetrics": {
+    "rules": {
+      "signupCompletedAccounts": "kontoer der den første fullførte registreringen (signup_completed) er i perioden, hver telt én gang",
+      "onboardingCompleted": "kontoer der oppstarten ble fullført i perioden (onboarded_at; registrert på serveren, ikke avhengig av samtykke; syntetiske testkontoer utelatt)",
+      "signupUnknownLegacy": "UKJENT til migrering 20261208190000 er tatt i bruk: den nåværende leseren teller rå hendelser, ikke fullførte registreringer",
+      "signupUnknownDefinition": "UKJENT: svaret oppgir en ukjent signup_completed-definisjon",
+      "signupArrivalsLegacy": "Eldre leser: rå signup_completed-hendelser (ankomster til oppstarten, gjentakelser inkludert), ikke fullførte registreringer"
+    }
+  },
+  "historyClaim": {
+    "title": "Arbeidshistorikk fra en organisasjon",
+    "organization": "{name} har opplysninger om arbeid du gjorde der.",
+    "explain": "Hvis du fortsetter og organisasjonen bekrefter at det er deg, vises opplysningene på profilen din. Du bestemmer om du godtar dem. Når de er godtatt, er de en del av arbeidshistorikken din, og bare du kan fjerne dem. Du får ikke tilgang til organisasjonens øvrige data.",
+    "disclosure": "{name} ser navnet ditt og e-postadressen din for å kunne bekrefte at det er deg.",
+    "redeem": "Det er meg",
+    "redeeming": "[EN] Sending…",
+    "redeemedTitle": "Sendt til organisasjonen",
+    "redeemedHint": "Organisasjonen bekrefter at det er deg. Deretter vises opplysningene på profilen din, der du godtar eller avslår dem.",
+    "waitingForOrganization": "Organisasjonen sjekker at det er deg.",
+    "rejectedByOrganization": "Organisasjonen bekreftet ikke at det er deg. Hvis det er feil, kontakt den direkte.",
+    "unavailable": "Lenken virker ikke lenger. Den kan være brukt, trukket tilbake eller utløpt.",
+    "unnamedOrganization": "En organisasjon",
+    "errors": {
+      "auth": "[EN] Please sign in again.",
+      "unavailable": "[EN] This link does not work any more.",
+      "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
+      "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
+      "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
+      "alreadyOnRoster": "Du står allerede på organisasjonens liste.",
+      "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
+      "needsMigration": "[EN] This function is not available yet.",
+      "error": "[EN] It did not work. Try again.",
+      "wrongAccount": "Lenken ble laget for en annen e-postadresse. Logg inn med adressen du ga organisasjonen."
+    },
+    "wrongAccount": "Lenken ble laget for en annen e-postadresse. Logg inn med adressen du ga organisasjonen."
+  },
+  "organizationRoster": {
+    "historyClaim": {
+      "title": "Historikklenker for tidligere ansatte",
+      "intro": "En person som ikke lenger jobber her, kan overta arbeidet som er registrert om vedkommende. Skriv inn e-postadressen personen bruker: lenken virker bare for den adressen. Du bekrefter hvem som åpnet den, og personen godtar opplysningene på sin egen profil.",
+      "none": "[EN] No history links are open.",
+      "unavailable": "[EN] The history links could not be loaded. Try again.",
+      "waiting": "[EN] Waiting for your answer",
+      "open": "[EN] Link handed out",
+      "openHint": "[EN] Nobody has opened this link yet.",
+      "came": "[EN] {name} ({email}) opened the link and says this record is theirs.",
+      "approve": "[EN] Yes, this is the same person",
+      "reject": "[EN] No, this is somebody else",
+      "revoke": "[EN] Take the link back",
+      "noteLabel": "[EN] Note (optional)",
+      "notePlaceholder": "[EN] How you recognised them",
+      "approved": "[EN] Offered to them. They now accept or refuse it on their own profile.",
+      "rejected": "[EN] Rejected. Nothing changed on the record.",
+      "revoked": "[EN] The link no longer works.",
+      "expires": "[EN] Valid until {date}.",
+      "offer": "Gi en historikklenke",
+      "offering": "[EN] Preparing…",
+      "created": "Lenken er klar. Send den til den adressen.",
+      "linkLabel": "[EN] One-time history link",
+      "onceOnly": "[EN] It is shown once and works once.",
+      "unlink": {
+        "open": "Trekk tilbake tilbudet",
+        "reasonLabel": "[EN] Reason",
+        "reasonPlaceholder": "[EN] Why this link is wrong",
+        "confirm": "Trekk tilbake",
+        "cancel": "[EN] Cancel",
+        "done": "Trukket tilbake. Personen får beskjed.",
+        "note": "Opplysninger personen har godtatt, blir i vedkommendes historikk. Bare et tilbud som ikke er godtatt, kan trekkes tilbake.",
+        "reasonRequired": "[EN] Please give a reason.",
+        "notLinked": "[EN] This person is not linked.",
+        "personConfirmed": "Personen har godtatt opplysningene. De er en del av vedkommendes arbeidshistorikk, og bare personen selv kan fjerne dem."
+      },
+      "errors": {
+        "auth": "[EN] Please sign in again.",
+        "invalid": "[EN] Something was wrong with the request.",
+        "notFound": "[EN] Not found.",
+        "notAwaitingDecision": "[EN] This link is not waiting for an answer.",
+        "cannotDecideOwn": "[EN] You cannot answer your own link.",
+        "noLongerPossible": "[EN] This is no longer possible. Check the record.",
+        "alreadyOnRoster": "[EN] That person is already on this list.",
+        "notLive": "[EN] This link is no longer open.",
+        "needsMigration": "[EN] This function is not available yet.",
+        "error": "[EN] It did not work. Try again.",
+        "alreadyLinked": "[EN] This record is already linked.",
+        "awaitingDecision": "[EN] Somebody has already opened the previous link. Answer them first.",
+        "rateLimited": "[EN] Too many links for today. Try again tomorrow.",
+        "invalidEmail": "Skriv inn en gyldig e-postadresse."
+      },
+      "recipientLabel": "Personens e-postadresse"
+    }
+  },
+  "cvMarketReach": {
+    "title": "Hvor arbeidet ditt etterspørres",
+    "summary": "{count, plural, one {# åpen stillingsannonse} other {# åpne stillingsannonser}} for {profession} i {countries, plural, one {# land} other {# land}}.",
+    "none": "Det er ingen annonser for {profession} akkurat nå.",
+    "derived": "fra oppføringer",
+    "countriesTitle": "Land",
+    "ads": "{count, plural, one {# annonse} other {# annonser}}",
+    "scopeWindow": "Land og ferdigheter telt over de {window} nyeste annonsene.",
+    "provenTitle": "Dokumenterte ferdigheter",
+    "onCvTitle": "Ennå ikke bekreftet",
+    "notYetTitle": "Ikke på CV-en",
+    "askedIn": "{count, plural, one {i # annonse} other {i # annonser}}",
+    "allJobs": "Alle jobber: {profession}",
+    "openMap": "Åpne markedskartet",
+    "source": "Fra offentlige stillingsannonser importert til LabourMarket.ai. Ikke hele arbeidsmarkedet."
+  },
+  "agencyBusiness": {
+    "title": "Byråets virksomhet",
+    "unknown": "Dette kunne ikke leses akkurat nå. Last inn siden på nytt.",
+    "next": {
+      "title": "Neste steg",
+      "none": "Ingenting krever handling akkurat nå."
+    },
+    "actions": {
+      "propose": "Foreslå {worker}",
+      "proposeWhy": "{worker} passer til «{need}».",
+      "proposeConfirm": "Foreslå {worker} til «{need}»? Kunden ser forslaget og bestemmer.",
+      "proposeConfirmButton": "Bekreft forslaget",
+      "cancel": "Avbryt",
+      "working": "Sender…",
+      "proposeDone": "Foreslått. Kunden har fått beskjed.",
+      "proposeRefused": "Forslaget er ikke mulig: behovet, kundeforbindelsen eller personen er ikke lenger tilgjengelig.",
+      "proposeRateLimited": "For mange forslag på kort tid. Prøv igjen senere.",
+      "proposeFailed": "Forslaget kunne ikke lagres. Prøv igjen.",
+      "followUp": "Skriv til kunden",
+      "followUpWhy": "Forslaget til «{need}» har ventet på kundens svar i over en uke.",
+      "inviteClient": "Inviter en kunde",
+      "inviteClientWhy": "En ny kunde gir nye behov som byråets folk kan dekke.",
+      "addWorkers": "Legg til arbeidstakere",
+      "addWorkersWhy": "Legg til personer i poolen slik at de kan foreslås for kunder."
+    },
+    "fitReason": {
+      "profession": "oppgitt yrke",
+      "available": "ledig nå",
+      "country": "i behovets land"
+    },
+    "needs": {
+      "title": "Kundebehov byrået kan dekke",
+      "none": "Ingen åpne kundebehov venter på en person akkurat nå.",
+      "noClients": "Ingen kunde har delt et behov ennå. Begynn med å invitere en kunde.",
+      "didNotProceed": "Den forrige kandidaten startet ikke, så behovet er åpent igjen.",
+      "fitsLabel": "Hvem passer til {need}",
+      "noFit": "Ingen i poolen har ennå et oppgitt yrke som passer til dette behovet. Åpne behovet for å velge en person selv.",
+      "nobodyLeft": "Alle i poolen er allerede foreslått for dette behovet.",
+      "open": "Åpne kundebehov",
+      "onMap": "Kundebehov på kartet"
+    },
+    "pipeline": {
+      "title": "Forslag",
+      "none": "Ingen er foreslått ennå.",
+      "proposed": "Foreslått",
+      "accepted": "Akseptert av kunden",
+      "assigned": "Tildelt",
+      "declined": "Avslått",
+      "didNotProceed": "Startet ikke",
+      "open": "Se alle forslag"
+    },
+    "earnings": {
+      "title": "Inntekter",
+      "none": "Ingen utstedt faktura er registrert for organisasjonen ennå. Registrer fakturaene for å se hva som er tjent og hva kundene fortsatt skylder.",
+      "earned": "Betalt:",
+      "owed": "Utestående:",
+      "partlyPaid": "Delvis betalte fakturaer (restbeløp ikke registrert): {count}",
+      "source": "Fra fakturaene registrert under Økonomi. Ingenting er anslått.",
+      "open": "Åpne økonomi"
+    }
+  },
+  "qualificationRecognitions": {
+    "seeOnCv": "Se det på Deres levende CV",
+    "seeWork": "Åpent arbeid for {profession}"
+  },
+  "teamDemandOffer": {
+    "refusal": {
+      "crew_not_available": "Dette arbeidslaget er ikke tilgjengelig for dette behovet. Ingenting ble endret."
+    }
+  },
+  "reports": {
+    "org": {
+      "hours": {
+        "title": "Arbeidstakernes timer",
+        "from": "Fra",
+        "to": "Til",
+        "failed": "Timene kunne ikke leses. Prøv igjen.",
+        "act": {
+          "download": "Last ned godkjenningsprotokoll",
+          "empty": "Organisasjonen din har ingen bekreftede timer i perioden som kan tas med i protokollen.",
+          "title": "Godkjenningsprotokoll for utført arbeid",
+          "contractor": "Utførende",
+          "customer": "Kunde",
+          "period": "Periode",
+          "people": "Antall arbeidstakere",
+          "total": "Totalt",
+          "leftOut": "Ikke tatt med i denne protokollen",
+          "unconfirmed": "Ikke bekreftede timer",
+          "otherConfirmed": "Andre bekreftede timer på prosjektet",
+          "withoutDuration": "Oppføringer uten varighet",
+          "name": "Navn og stilling",
+          "signature": "Underskrift",
+          "signedOn": "Dato"
+        },
+        "file": {
+          "columns": {
+            "worker": "Arbeidstaker",
+            "date": "Dato",
+            "site": "Arbeidssted",
+            "project": "Prosjekt",
+            "hours": "Timer",
+            "days": "Dager",
+            "confirmation": "Bekreftelse",
+            "source": "Kilde",
+            "notCountedHours": "Timer som ikke er talt med",
+            "notCountedDays": "Dager som ikke er talt med",
+            "notCountedReason": "Hvorfor ikke talt med",
+            "workerId": "Arbeidstaker-ID"
+          },
+          "unknown": "Ukjent",
+          "confirmation": {
+            "approved": "Bekreftet",
+            "awaiting": "Venter på bekreftelse",
+            "recorded": "Registrert, ikke bekreftet",
+            "returned": "Sendt tilbake for retting",
+            "rejected": "Avvist"
+          },
+          "source": {
+            "company": "Bedriftens registrering",
+            "journal": "Arbeidsjournal"
+          },
+          "notCounted": {
+            "rejected": "Avvist",
+            "companyRecord": "Bedriften har registrert timer for dagen"
+          }
+        }
+      }
+    }
+  },
+  "marketplaceListings": {
+    "formPriceNoteLabel": "Pris i ord",
+    "formPriceNotePlaceholder": "f.eks. etter avtale",
+    "formAmountLabel": "Pris",
+    "formExpiryHint": "Etter datoen vises ikke annonsen lenger for andre.",
+    "priceHint": "Ingen betaling tas imot her."
   }
 }

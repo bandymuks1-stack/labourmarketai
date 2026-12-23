@@ -162,11 +162,14 @@ const otherCurrency = (sentence: string, currency: string): Intended[] => [
 ];
 const NOT_EUROS_IS_NOT_PREFILLED: readonly Intended[] = [
   ...otherCurrency("Salary 25000 kr per month", "kr"),
-  ...otherCurrency("Atlyginimas 3000 zł", "zł"),
+  // The currency is read from the folded sentence. Since the readers share
+  // `foldText` (DUPLICATION_AUDIT AI-10), "zł" folds to "zl". The label is
+  // internal: the chat asks for a euro figure for every other currency.
+  ...otherCurrency("Atlyginimas 3000 zł", "zl"),
   ...otherCurrency("Wynagrodzenie 5000 PLN", "pln"),
   ...otherCurrency("Lohn 30000 NOK", "nok"),
   ...otherCurrency("Pay is 4000 USD", "usd"),
-  ...otherCurrency("Chcę 6000 zł miesięcznie", "zł"),
+  ...otherCurrency("Chcę 6000 zł miesięcznie", "zl"),
   ...otherCurrency("Salary 3000 CHF", "chf"),
 ];
 
@@ -201,7 +204,190 @@ const ACCOUNT_QUESTIONS_OPEN_SETTINGS: readonly Intended[] = [
   { sentence: "Password reset", reader: "helpTopic", now: "account" },
 ];
 
-const INTENDED: readonly Intended[] = [...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS];
+/**
+ * (e) FILLING IN A WORK RECORD IS THE JOURNAL ACTION (owner P1 2026-11-21).
+ *
+ * "Noriu užpildyti darbo ataskaitas" reached `figures` on the bare report
+ * noun and the chat answered with the organisation's figures and exports. A
+ * FILL verb bound to a work-record noun now routes to `log-work` at 12, in
+ * every language (intent-router.ts, FILL_VERB_SOURCE). Sentences that were
+ * already `log-work` only score higher; the two that were `figures` describe
+ * work the person did (filling Excel reports), which is a journal entry, not a
+ * figures read — and with the log-work goal of the fixture they continue it.
+ */
+const FILL_IS_THE_JOURNAL: readonly Intended[] = [
+  { sentence: "pildyk žurnalą", reader: "route", now: ["log-work", 14] },
+  { sentence: "fill in my work journal", reader: "route", now: ["log-work", 14] },
+  { sentence: "Tagebuch ausfüllen", reader: "route", now: ["log-work", 14] },
+  { sentence: "uzpildyk darbo zurnala", reader: "route", now: ["log-work", 14] },
+  { sentence: "You fill it in here, in the Work journal.", reader: "route", now: ["log-work", 14] },
+  ...[
+    "Tvarkiau sandėlio likučius, pildžiau Excel ataskaitą ir ruošiau sąskaitas",
+    "Excel ataskaitų pildymas",
+  ].flatMap((sentence): Intended[] => [
+    { sentence, reader: "route", now: ["log-work", 12] },
+    { sentence, reader: "journalRequest", now: true },
+    { sentence, reader: "turn", now: "follow-up" },
+  ]),
+];
+
+/**
+ * (f) OFFERING A TEAM IS THE TEAM-OFFER FLOW (owner P1 2026-11-22). Two
+ * catalog lines about offering a team reached the incoming-`offers` list on
+ * the bare "offer"; an OFFER verb bound to a TEAM noun now opens the ONE
+ * team-offer form (`offer-team`).
+ */
+const OFFERING_A_TEAM: readonly Intended[] = [
+  { sentence: "Not authorized to offer this team", reader: "route", now: ["offer-team", 12] },
+  { sentence: "received offer parsing - team-level facts only", reader: "route", now: ["offer-team", 12] },
+];
+
+/**
+ * (g) A DUTCH HEADCOUNT WITH THE SINGULAR "HEB" IS A NEED (chat path check
+ * 2026-11-19). "Ik heb 3 timmermannen nodig" — I need 3 carpenters — measured
+ * `unknown`: the verb-final `nodig` rule took the plural `hebben` only. It now
+ * opens the demand intake, as its plural form already did.
+ */
+const DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED: readonly Intended[] = [
+  { sentence: "Ik heb 3 timmermannen nodig", reader: "route", now: ["need-workers", 10] },
+  { sentence: "Ik heb 3 timmermannen nodig", reader: "turn", now: "new-goal" },
+];
+
+/**
+ * (h) A HEADCOUNT WRITTEN IN WORDS, OR WITH A PERSON NOUN THE READER DID NOT
+ * KNOW, IS THE SAME HEADCOUNT (owner P1 2026-11-22: "мне нужны пять рабочих").
+ * Number words become digits before the headcount is read ("dviejų" → 2,
+ * "eleven" → 11), and "рабочих" / "Mitarbeiter" / "werknemers" / "строител…"
+ * count people as "работник…" already did. The route did not change except
+ * by score, or from `unknown` to the demand it is.
+ */
+const WORD_NUMBER_HEADCOUNT: readonly Intended[] = [
+  { sentence: "Eleven workers needed", reader: "headcount", now: { total: 11, teams: null, perTeam: null, basis: "count", clarification: null } },
+  { sentence: "Eleven workers needed", reader: "need", now: [null, null, 11, null, null] },
+  { sentence: "Create a programme for eleven people", reader: "headcount", now: { total: 11, teams: null, perTeam: null, basis: "count", clarification: null } },
+  { sentence: "Create a programme for eleven people", reader: "need", now: [null, null, 11, null, null] },
+  { sentence: "Personal 5 Mitarbeiter", reader: "headcount", now: { total: 5, teams: null, perTeam: null, basis: "count", clarification: null } },
+  { sentence: "Personal 5 Mitarbeiter", reader: "need", now: [null, null, 5, null, null] },
+  { sentence: "Reikia dviejų santechnikų kitai savaitei Vilniuje", reader: "headcount", now: { total: 2, teams: null, perTeam: null, basis: "count", clarification: null } },
+  { sentence: "Reikia dviejų santechnikų kitai savaitei Vilniuje", reader: "need", now: ["plumber", "LT", 2, null, null] },
+  { sentence: "Reikia dviejų suvirintojų Nyderlanduose kitą savaitę", reader: "headcount", now: { total: 2, teams: null, perTeam: null, basis: "count", clarification: null } },
+  { sentence: "Reikia dviejų suvirintojų Nyderlanduose kitą savaitę", reader: "need", now: ["welder", "NL", 2, "this_week", null] },
+  { sentence: "Мы кадровое агентство, можем предложить 30 рабочих", reader: "headcount", now: { total: 30, teams: null, perTeam: null, basis: "count", clarification: null } },
+  { sentence: "Мы кадровое агентство, можем предложить 30 рабочих", reader: "need", now: [null, null, 30, null, null] },
+  { sentence: "one worker_input row per accepted slug", reader: "headcount", now: { total: 1, teams: null, perTeam: null, basis: "count", clarification: null } },
+  { sentence: "one worker_input row per accepted slug", reader: "need", now: [null, null, 1, null, null] },
+  { sentence: "В этой организации один человек, поэтому владелец утверждает собственные запросы.", reader: "headcount", now: { total: 1, teams: null, perTeam: null, basis: "count", clarification: null } },
+  { sentence: "В этой организации один человек, поэтому владелец утверждает собственные запросы.", reader: "need", now: [null, null, 1, null, null] },
+  { sentence: "Нужны 12 монтажников строительных лесов в Роттердаме с 5 октября.", reader: "route", now: ["need-workers", 14] },
+  { sentence: "Bekijk werknemers die bij je vraag passen.", reader: "route", now: ["need-workers", 4] },
+  { sentence: "Bekijk werknemers die bij je vraag passen.", reader: "turn", now: "new-goal" },
+  // "ludzi" counts people in the need form's digit reader too, and the value
+  // reader counts "30 рабочих" as the headcount it is.
+  { sentence: "Mamy budowę w Umeå, potrzeba 3 ludzi", reader: "headcount", now: { total: 3, teams: null, perTeam: null, basis: "count", clarification: null } },
+  { sentence: "Mamy budowę w Umeå, potrzeba 3 ludzi", reader: "need", now: [null, null, 3, null, null] },
+  { sentence: "Мы кадровое агентство, можем предложить 30 рабочих", reader: "value", now: [null, null, 30, null, null, null, null, null] },
+];
+
+/**
+ * (i) MARKETS, POLISH TRADES AND THE DAY BEFORE YESTERDAY, IN EVERY LANGUAGE
+ * (entity-recognition audit 2026-11-22, entity-recognition-7-locales.test.ts).
+ *
+ * A market named in German, Dutch or Polish ("in Schweden", "in Zweden", "w
+ * Szwecji") resolved no country: the needles held only the LT/EN/RU names.
+ * The Polish need verbs had no Polish trade to bind to, so "Potrzebuję 4
+ * murarzy" was `unknown` and "Szukamy spawacza, 40 godzin tygodniowo" (we are
+ * hiring a welder) was read as a work log. "Eergisteren" / "позавчера" now
+ * count as a day for the day + duration rule, as "užvakar" already did.
+ */
+const ENTITIES_IN_EVERY_LANGUAGE: readonly Intended[] = [
+  { sentence: "Arbeit in Schweden", reader: "need", now: [null, "SE", null, null, null] },
+  { sentence: "Werk in Zweden", reader: "need", now: [null, "SE", null, null, null] },
+  { sentence: "Praca w Szwecji", reader: "need", now: [null, "SE", null, null, null] },
+  { sentence: "Potrzebuję 4 murarzy w Malmö", reader: "route", now: ["need-workers", 6] },
+  { sentence: "Potrzebuję 4 murarzy w Malmö", reader: "turn", now: "new-goal" },
+  { sentence: "Szukamy spawacza, 40 godzin tygodniowo", reader: "route", now: ["need-workers", 6] },
+  { sentence: "Szukamy spawacza, 40 godzin tygodniowo", reader: "turn", now: "new-goal" },
+  { sentence: "Eergisteren 8 uur gewerkt.", reader: "route", now: ["log-work", 7] },
+  { sentence: "Позавчера работал 8 часов.", reader: "route", now: ["log-work", 7] },
+];
+
+/**
+ * (j) A WRITTEN NUMBER IS A DURATION IN EVERY LANGUAGE (DUPLICATION_AUDIT AI-9).
+ *
+ * The journal's duration reader knew only Lithuanian number words, so "два
+ * дня" carried no time while "2 дня" carried two days. It now reads written
+ * numbers through the shared lexicon (`word-numbers.ts`) and the same digit
+ * readers.
+ */
+const WRITTEN_NUMBER_DURATIONS: readonly Intended[] = [
+  { sentence: "свободен два дня", reader: "journalTime", now: { value: 2, unitSlug: "days" } },
+];
+
+/**
+ * (k) THE PLAN AND SUBSCRIPTION BY SENTENCE (owner P0 2026-11-12, chat as the
+ * one control layer). A sentence naming the subscription now opens the ONE
+ * account plan screen (`billing-plan`, a route: nothing is ordered, paid or
+ * cancelled). The product's own checkout line names the subscription, so it
+ * reads as that route instead of unknown.
+ */
+const PLAN_BY_SENTENCE: readonly Intended[] = [
+  {
+    sentence: "You will be taken to Stripe Checkout; the subscription is bound to this organization.",
+    reader: "route",
+    now: ["billing-plan", 6],
+  },
+];
+
+/**
+ * (n) REGISTERING A PROGRAMME OPENS ITS EDITOR (FN-11.2). main listed the
+ * institution's programmes; an institution does not "create" one, it registers it.
+ */
+const REGISTERING_OPENS_THE_EDITOR: readonly Intended[] = [
+  { sentence: "opleidingsprogramma registreren", reader: "educationMode", now: "create" },
+];
+
+/**
+ * AN HOUR'S OR A DAY'S PAY IS READ WITH ITS UNIT (owner 2026-12-22).
+ *
+ * The work card held whole euros a month, so a rate was refused. It now holds
+ * the unit the person stated, and the rate prefills with it.
+ */
+const rate = (sentence: string, unit: "hour" | "day", min: number): Intended[] => [
+  { sentence, reader: "pay", now: { kind: "pay", pay: { unit, min, max: null } } },
+  { sentence, reader: "payPrefill", now: { payUnit: unit, salaryMin: String(min) } },
+];
+const A_RATE_KEEPS_ITS_UNIT: readonly Intended[] = [
+  ...rate("Timmerman 25 euro per uur", "hour", 25),
+  ...rate("Still 15 euro per hour", "hour", 15),
+  ...rate("15 euro per uur", "hour", 15),
+  ...rate("Min. 12 €/h", "hour", 12),
+  ...rate("minimum 12 euro per hour", "hour", 12),
+  ...rate("mano atlyginimas 120 eur per dieną", "day", 120),
+  ...rate("salary 150 eur per day", "day", 150),
+];
+
+/** A length of work is not pay. main named it `not-monthly`; that answer is
+ *  gone with the refusal of rates, and the chat asks for the figure as before. */
+const WORKING_TIME_IS_NOT_PAY: readonly Intended[] = [
+  "2026-07-20 dirbau 6 val",
+  "2026-09-01 dirbau 8 val.",
+  "formats 195 minutes as '3 val. 15 min.'",
+  "Проехал 450 км, 9 часов",
+].map((sentence) => ({ sentence, reader: "pay", now: { kind: "none" } }));
+
+/** A calendar day is not pay: main took the year of a date for a monthly wage. */
+const A_DATE_IS_NOT_PAY: readonly Intended[] = [
+  "a profile language change says it is saving and that it landed (production audit 2026-10-22)",
+  "Turiu naują A1 pažymą iki 2027-03-31",
+  "turiu naują A1 iki 2027-03-31",
+  "2026-09-11 dirbau 9-18",
+  "a re-accepted booking has an active engagement again (walk 2026-09-28)",
+].flatMap((sentence): Intended[] => [
+  { sentence, reader: "pay", now: { kind: "none" } },
+  { sentence, reader: "payPrefill", now: {} },
+]);
+
+const INTENDED: readonly Intended[] = [...A_DATE_IS_NOT_PAY, ...WORKING_TIME_IS_NOT_PAY, ...A_RATE_KEEPS_ITS_UNIT, ...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS, ...REGISTERING_OPENS_THE_EDITOR];
 
 /**
  * (c) A SENTENCE THAT STATES NO STATE WRITES NONE (review finding 4).
@@ -331,11 +517,7 @@ describe("…and Swedish is still read, behind the gate", () => {
     // The Swedish twin of each collision: read when the sentence is Swedish.
     expect(intentRouter.classifyIntent("Visa mina projekt").intent).toBe("projects");
     expect(intentRouter.classifyIntent("Idag jobbade jag 8 timmar").intent).toBe("log-work");
-    expect(payStatement.readPayStatement("Min löneförväntan är från 3000 till 3500 euro")).toEqual({
-      kind: "range",
-      min: 3000,
-      max: 3500,
-    });
+    expect(payStatement.readPayStatement("Min löneförväntan är från 3000 till 3500 euro")).toEqual({ kind: "pay", pay: { unit: "month", min: 3000, max: 3500 } });
     expect(structureNeed.readTeamComposition("Vi behöver 3 lag om 4 personer")).toMatchObject({ total: 12 });
     expect(fileSubject.readFileIntent("Här är mitt CV")).toMatchObject({ subject: "self", kind: "cv" });
     expect(documentType.guessDocumentType("Här är mitt pass")).toBe("id_document");

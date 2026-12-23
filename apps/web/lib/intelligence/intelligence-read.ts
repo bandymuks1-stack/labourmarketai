@@ -1,3 +1,4 @@
+import { STATED_PAY_COLUMNS, payRateOf, statedPayOf } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -126,7 +127,8 @@ const OBSERVATIONS_READ_LIMIT = 200;
 /**
  * Read market_intelligence_observations — NOT YET APPLIED (gated migration).
  * Missing table (42P01/PGRST205) → honest "needs-migration". RLS is expected
- * to expose only privacy_class = 'public_aggregate' rows to viewers.
+ * to expose only privacy_class = 'public_aggregate' rows to viewers. The
+ * newest publication comes first, so the row limit cuts the oldest.
  */
 export async function getIntelligenceObservations(
   filter: ObservationFilter = {},
@@ -135,6 +137,8 @@ export async function getIntelligenceObservations(
   let q = asAny(supabase)
     .from("market_intelligence_observations")
     .select("*")
+    .order("captured_at", { ascending: false })
+    .order("window_start", { ascending: false })
     .limit(Math.min(filter.limit ?? OBSERVATIONS_READ_LIMIT, OBSERVATIONS_READ_LIMIT));
   if (filter.subjectKind) q = q.eq("subject_kind", filter.subjectKind);
   if (filter.subjectId) q = q.eq("subject_id", filter.subjectId);
@@ -318,7 +322,7 @@ export async function getWorkerSalaryIntelligence(): Promise<WorkerSalaryIntelli
 
   const { data: worker } = await asAny(supabase)
     .from("workers")
-    .select("id, salary_min_eur, salary_max_eur, current_location_country")
+    .select(`id, ${STATED_PAY_COLUMNS}, current_location_country`)
     .eq("profile_id", user.id)
     .maybeSingle();
   if (!worker?.id) {
@@ -333,7 +337,10 @@ export async function getWorkerSalaryIntelligence(): Promise<WorkerSalaryIntelli
       ? (minEur + maxEur) / 2
       : (minEur ?? maxEur);
   if (subjectEur === null || !Number.isFinite(subjectEur) || subjectEur <= 0) {
-    missingCodes.push("intelligence.missing.salaryExpectation");
+    // The benchmark is a month's pay: a stated rate is not a missing expectation.
+    missingCodes.push(
+      payRateOf(statedPayOf(worker)) ? "intelligence.missing.monthlyPay" : "intelligence.missing.salaryExpectation",
+    );
   }
   const country: string | null = worker.current_location_country ?? null;
   if (!country) missingCodes.push("intelligence.missing.country");
@@ -461,6 +468,8 @@ export async function getCompanyDemandIntelligence(): Promise<CompanyDemandIntel
   const { data, error } = await asAny(supabase)
     .from("customer_requests")
     .select("role_or_work_type, country, location, team_size, created_at")
+    // A privacy request to the platform is never a labour need (P0 2026-11-22).
+    .is("payload->>privacy_request_type", null)
     // W14 P0-3 + W8 Stage B: the org predicate. Without one an admin viewer
     // cross-aggregated every tenant on a company surface. The id comes from
     // `requireEmployerCompany()` — the server's own resolution of the active

@@ -154,7 +154,7 @@ export function CommunicationComposer({
     const { error: uploadError } = await supabase.storage
       .from(CONVERSATION_ATTACHMENT_BUCKET)
       .upload(att.storagePath, att.file, {
-        cacheControl: "3600",
+        cacheControl: "0", // served only through the app's door (no-store); no long-lived cache copy
         contentType: att.mimeType,
         upsert: true, // retry over a half-written object is safe (same path)
       });

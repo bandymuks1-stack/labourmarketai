@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Version** | V1.2 |
-| **Date** | 2026-09-14 (V1.2 — ARCH-1, ARCH-2 and ARCH-4 resolved same day) |
+| **Version** | V1.4 |
+| **Date** | 2026-12-10 (V1.4 — §1.15, the owner vision mandate in full, 26 sections, with §1.15.3 crystal growth and §11.1 CURRENT). 2026-12-05 (V1.3 — §1.14 person-centred foundational principles P1–P11 and the document hierarchy, owner decision 2026-12-05; the foundational concept is unchanged). V1.2: 2026-09-14 — ARCH-1, ARCH-2 and ARCH-4 resolved same day |
 | **Status** | **ACTIVE — THE canonical architecture. Read this first, before any other architecture, product, vision or completion document.** |
 | **Sources** | Owner text 2026-09-07 (`PRODUCT_CONSTITUTION` §14–16) + owner text 2026-09-14 (§1.2 below) + **owner decisions ARCH-1, ARCH-2 and ARCH-4, 2026-09-14**, reconciled. Every earlier owner lock is preserved, not replaced |
 | **Supersedes as ENTRY POINT** | `docs/ARCHITECTURE.md` (now SUPPORTING — navigation and process), `docs/ARCHITECTURE_UNIVERSAL_LABOURMARKETAI.md` (now SUPPORTING — one vertical) |
@@ -399,6 +399,810 @@ Status, plan, the data-minimization rules and the four owner decisions this open
 **Target recorded; not implemented** — it lands after the universal LLM
 integration is approved, as an extension of the same platform.
 
+### 1.14 Person-centred foundational principles (owner decision 2026-12-05)
+
+**The foundational concept is not changed.** On 2026-12-05 the owner ruled
+that what gets fixed is implementation that deviates from it. P1–P11 restate,
+in one place, principles the owner had already decided; they extend §1.4,
+§1.6, §1.12 and §3 and replace none of them. Each names its primary source, a
+short quote from it, and the test that enforces it. Where no test enforces it
+yet, the row says **to add** and names the open item in
+[`docs/program/COORDINATION_REGISTER.md`](program/COORDINATION_REGISTER.md)
+§7 that tracks the gap. The 2026-12-05 audit findings are OI-142 to OI-182
+there; none is dropped.
+
+An implementation that contradicts a principle is a defect in the
+implementation (§6 rule 4), never a reason to edit the principle.
+
+Paths in the "Enforced by" column are under `apps/web/`.
+
+| Id | Principle | Primary source | Quote (≤ 15 words) | Enforced by |
+|---|---|---|---|---|
+| **P1** | **One person, one lifelong identity.** Every role, organization, workspace and project hangs off one person record. The same human is never split into a second person. | `PLATFORM_DOCTRINE.md` §5.1; decision 0025 (2026-10-17) | "One human ↔ exactly one `profiles` row, always." | `lib/guards/professional-experience-one-history.test.ts`, `lib/guards/people-ingestion-is-not-identity-invention.test.ts`. **To add:** confirmed link of two sign-ins to one person (OI-159), one primary personal context (OI-160) |
+| **P2** | **Roles are context and access attributes, not identities.** A role says how the person stands in a context and what they may do there. It never splits or reclassifies the person, and a display mode never grants data access. | §1.4 and SEP-5 (owner text 2026-09-07, reconciled 2026-09-14) | "These are relationships and contexts, never mutually exclusive identities" | SEP-5 in `lib/product-gate/semantic-separations.ts` via `lib/guards/owner-target-architecture.test.ts` (vocabulary only, OI-174). **To add:** OI-144; one relationship vocabulary (OI-162) |
+| **P3** | **Organizations, workspaces and projects do not split history.** Work done anywhere, under any role, recorded by anyone, is one continuous history of the person. | Decision 0025 (2026-10-17) | "one continuous history, whoever recorded the work, in whichever organization it happened" | `lib/guards/professional-experience-one-history.test.ts`, `lib/journal/professional-experience.test.ts`. **To add:** OI-155, OI-156, OI-157, OI-158 |
+| **P4** | **Organization isolation never costs the person their history.** One organization's context never shows in another. Ending a relationship ends access, not the person's record of the work. | Decision 0024 (2026-10-11); decision 0033 (2026-11-19); decision 0030 rule 2 (2026-11-04) | "One organization's context never appears in another" | `lib/guards/memory-architecture-0024.test.ts`. **To add:** OI-142, OI-143, OI-145, OI-155, OI-158 |
+| **P5** | **The journal records actual activity.** An entry states work, learning or other professional activity that happened, in the context where it happened. An ended context is history, not a place for new activity. The person describes the work in their own words; the system never asks for technical ids. | `docs/product/WORK_JOURNAL_UNIVERSAL_MODEL_V1.md` (owner 2026-09-11); decision 0028 J-2 (2026-11-02) | "ONE Work Journal engine capable of representing work across the whole ESCO/ISCO occupational universe" | `lib/guards/journal-canonical-work-time.test.ts`, `lib/journal/work-time.test.ts`. **To add:** OI-153, OI-170, OI-171 |
+| **P6** | **The Living CV is all accumulated experience.** It reads every recorded, declared, confirmed and organization-supplied piece of the person's work, learning and roles, from every context. | Decision 0023 (2026-10-11); decision 0025; decision 0030 rule 3 | "a continuously evolving model of a person's real work, education, practice, projects" | `lib/guards/living-cv-chain.test.ts`, `lib/guards/living-cv-potential-inference.test.ts`. **To add:** OI-156, OI-164, OI-167 |
+| **P7** | **Competences are not limited by profession, role or a closed list.** The competence registry stays open: synonyms and new competences enter through the existing slug registry, in every sector, including software, architecture, AI-agent and business work. | `PLATFORM_DOCTRINE.md` §5.3 and §10; decision 0023 rule 6; owner 2026-12-05 (non-exhaustive list) | "A person may carry several professions; skills accumulate across the lifetime." | `lib/guards/living-cv-potential-inference.test.ts`, `lib/guards/profession-presence-not-registry-bound.test.ts`. **To add:** OI-165, OI-166, OI-169 |
+| **P8** | **Nothing is counted twice.** Time, competences and achievements each count once. Overlaps are classified (true duplicate, complementary, independent, overlapping interval), never assumed from same day plus same organization. Originals and provenance are kept, and no figure claims more precision than its sources. Learning, work and other professional activity are shown apart; their sum is never called work hours. | Decision 0025 rule 1; decision 0028 J-2 rule 4; decision 0030 rule 5; owner 2026-12-05 | "Every work hour once." | `lib/journal/professional-experience-ledger.test.ts`, `lib/guards/cv-each-item-once.test.ts`. **To add:** OI-146, OI-147, OI-148, OI-150, OI-154 |
+| **P9** | **Declarations, organization confirmations and verified facts stay apart.** A person's own declaration, an organization's confirmation and an independently verified fact are never merged, and each names its confirmer. P9 concerns the provenance of confirmations. Decision 0023's evidence states (recorded / declared / potential / confirmed / certified) remain the Living CV evidence model; neither list is closed. | Decision 0028 (2026-11-02); SEP-3; decision 0023 rule 3; decision 0030 | "A self-confirmation is a lawful **personal declaration**." | `lib/guards/self-confirmation-not-external-proof.test.ts`, `lib/guards/confirmation-honesty.test.ts`. **To add:** OI-161, OI-168 |
+| **P10** | **No parallel systems.** One owner, one module and one change path per capability. No second register, memory, journal, CV, market, identity or vocabulary. | Decision 0016 (2026-09-13); `docs/AGENT_CHANGE_RULES.md` (owner P0 2026-11-23); decision 0024 | "Never create parallel implementations of the same responsibility." | `lib/guards/canonical-seams-not-duplicates.test.ts`, `lib/guards/capability-register.test.ts`. **To add:** OI-157, OI-162, OI-180, OI-181 |
+| **P11** | **The coordinator merges ordinary PRs; the owner approves critical changes, including the gates themselves.** The coordinator may merge an ordinary PR on its own only when the change fits the approved product concept, all required checks pass, the required independent review is done, no unresolved conflicts or review comments remain, it adds no duplicate functionality, and the foundational architecture principles and security mechanisms are unchanged. Critical changes to architecture, security, access rights, database migrations and the control mechanisms themselves (protected paths, workflows, guards, CODEOWNERS, the WIP gate, this principle) need the owner's personal approval. Owner approval is only the owner's own `owner-approve <head sha>` comment with no App provenance. Agent sessions still act through the owner's GitHub account, so GitHub cannot tell an agent from the owner; until identity separation (OI-172) the owner also gives the approval in chat in their own words, the agent quotes it, and a comment counts only when it matches that chat approval. Agents never imitate it, never post `owner-*` or slot-granting `WIP:` lines, never enable auto-merge and never grant themselves a waiver. The lm-wip-executor App is meant for register writes only. | Owner decision 2026-12-09 (supersedes the merge-by-PR-number rule of 2026-11-10/2026-12-05 and the 2026-12-08 draft); deploy-freeze rule (owner P0 2026-11-24); scoped owner waivers (`.github/scripts/owner-waivers.mjs`) | "Owner approval is only the owner's own comment" | `lib/guards/owner-target-architecture.test.ts` (merge rule in `CLAUDE.md` and `AGENTS.md`), `lib/guards/deploy-queue.test.ts` (freeze), `lib/guards/scoped-owner-waiver.test.ts`. **To add:** OI-172, OI-173, OI-176 |
+
+#### 1.14.1 Document hierarchy (owner decision 2026-12-05)
+
+One hierarchy, read top-down. A lower document that contradicts a higher one
+is stale on that point:
+
+1. **Owner decisions**, as given by the owner and recorded in
+   [`docs/program/COORDINATION_REGISTER.md`](program/COORDINATION_REGISTER.md)
+   An explicit owner instruction given in chat takes effect immediately
+   (`CLAUDE.md` / `AGENTS.md` "Policy overrides"). Recording it in the
+   register is required for traceability, but recording never delays it and
+   never overrides a later owner instruction: a withdrawal or change given in
+   chat applies at once (AGENTS.md "One register").
+2. **§1.14 (P1–P11) and this canonical architecture**: what the product is.
+3. **`docs/PLATFORM_DOCTRINE.md`**: the binding technical and legal safety
+   floor. No text above it authorizes an unsafe change. On what the product
+   *is*, this file governs.
+4. **Numbered decisions** `docs/DECISIONS/*.md`, with the owner locks and
+   `PRODUCT_CONSTITUTION` listed in §6.
+5. **Supporting documents** (§9 SUPPORTING), contracts, plans, audits.
+
+**Superseded provisions are annotated, never deleted.** An outdated provision
+keeps its original text. An appended status block names exactly which
+provision is replaced, by which owner decision, and when. The §9 registry
+lists every such annotation. `AGENTS.md` and `CLAUDE.md` say HOW agents work,
+never WHAT the product is (§9 ACTIVE).
+
+### 1.15 Owner vision mandate (owner text 2026-12-10, binding — TARGET)
+
+This section is **TARGET**. What is built today is in §11.1 (**CURRENT**).
+A function that is not built yet stays in the vision.
+
+How to read it:
+
+- It is the owner's full text, word for word in Lithuanian: 26 sections,
+  I to XXVI. No summary replaces it. It extends §1.1 to §1.14 and deletes no
+  earlier decision. A newer date alone never cancels an earlier, wider vision
+  (mandate XX).
+- **A person is more than a worker.** P1, P3 and P6 in §1.14 are read with
+  mandate II to V: professional history is one part of a person's whole-life
+  history, and the Living CV is a projection of it. The person controls
+  visibility.
+- Existing safety rules stay in force: privacy, lawful basis, consent,
+  protection of minors, authorization and the owner's approvals
+  (mandate III, VII, XII, XXI).
+
+#### 1.15.1 Full text of the mandate
+
+<!-- owner-mandate:start -->
+
+LABOURMARKET.AI
+
+SAVININKO VIZIJA, TIKSLINĖ ARCHITEKTŪRA IR PRIVALOMAS ĮGYVENDINIMO MANDATAS
+
+Dokumento data: 2026-12-10
+
+Adresatai: projekto koordinatorius, visi programavimo, architektūros, dizaino, komercijos, testavimo, infrastruktūros ir AI agentai.
+
+
+##### I. DOKUMENTO PASKIRTIS
+
+Šis dokumentas skirtas atkurti ir išsaugoti visą LabourMarket.ai savininko viziją, vystytą nuo projekto pradžios.
+
+Draudžiama projekto koncepciją susiaurinti iki dabartinės programinės realizacijos, paskutinės užduoties, darbo skelbimų portalo, CV sistemos, darbo žurnalo, personalo valdymo programos ar mokamų prenumeratų.
+
+Visi šie elementai yra bendros sistemos dalys, tačiau nė vienas jų atskirai neapibrėžia visos sistemos paskirties.
+
+Koordinatorius privalo sutikrinti šį dokumentą su originaliais savininko sprendimais, kanonine architektūra, ankstesniais dokumentais, užduotimis, patvirtinimais ir realia produkcijos būkle.
+
+Dokumentas nėra leidimas ištrinti ankstesnius sprendimus. Jeigu ankstesniuose šaltiniuose yra papildomų savininko patvirtintų principų, jų negalima prarasti.
+
+
+##### II. AUKŠČIAUSIA PROJEKTO VIZIJA
+
+LabourMarket.ai – žmogaus realybės atspindys nuo pirmųjų gyvenimo dienų ir nuolat besivystanti aplinka, padedanti žmogui atrasti, suprasti bei realizuoti savo galimybes.
+
+Sistema kuriama tam, kad padėtų atlaisvinti žmones ir resursus, atskleisti gebėjimus, talentus, kūrybiškumą, svajones ir kitokį realybės matymą.
+
+Žmogaus gyvenimas nėra apribotas darbu.
+
+Darbas turi padėti žmogui susikurti gyvenimą, kurio jis nori, o ne tapti vieninteliu jo gyvenimo tikslu.
+
+Sistema turi padėti žmogui ne tik rasti egzistuojančias galimybes, bet ir kurti naujas.
+
+Tai gyva, interaktyvi, AI valdoma aplinka, jungianti žmogų, jo veiklą, mokymąsi, organizacijas, ekonomiką, projektus, resursus, investicijas ir ateities galimybes.
+
+Ilgalaikis tikslas – sukurti realaus pasaulio procesų supratimo, koordinavimo ir vystymo sistemą, kurioje realūs žmogaus veiksmai matomai kuria jo ateities galimybes.
+
+##### III. VIENA ŽMOGAUS TAPATYBĖ IR VISA JO ISTORIJA
+
+Vienas žmogus turi vieną tęstinę tapatybę.
+
+Žmogus vienu metu gali būti:
+
+- Darbuotojas.
+- Mokinys ar studentas.
+- Specialistas.
+- Vadovas.
+- Verslininkas.
+- Įmonės savininkas.
+- Paslaugų teikėjas.
+- Projekto dalyvis.
+- Investuotojas.
+- Mokytojas ar mentorius.
+- Kūrėjas.
+- Kitų veiklų dalyvis.
+
+Šios rolės nėra atskiros žmogaus tapatybės.
+
+Jos yra konkrečių veiklų, santykių, atsakomybių ir organizacinių kontekstų išraiška.
+
+Žmogaus istorija apima visą jo gyvenimą ir vystymąsi, ne vien profesinę veiklą.
+
+Ji gali apimti mokymąsi, gebėjimus, interesus, kūrybą, veiklas, darbus, projektus, pasiekimus, santykius, indėlį, atsakomybes, patirtį, siekius ir kitus žmogui reikšmingus įvykius.
+
+Tai nėra baigtinis sąrašas.
+
+Duomenų modelis turi būti pakankamai universalus, kad ateityje galėtų atspindėti naujas veiklas, ryšius, įvykius ir žmogaus vystymosi formas, kurių šiandien dar nesame numatę.
+
+Negalima žmogaus apriboti viena profesija, viena organizacija, vienu vaidmeniu ar vienu gyvenimo etapu.
+
+Vienos tapatybės principas nereiškia visų duomenų viešumo. Asmuo turi kontroliuoti savo informacijos matomumą. Organizacijų prieigos teisės, teisėti duomenų tvarkymo pagrindai ir privatumo reikalavimai turi būti išsaugoti.
+
+##### IV. GYVA ŽMOGAUS ISTORIJA IR ĮRODYMAI
+
+Sistema turi leisti fiksuoti realią žmogaus veiklą, jos aplinkybes, rezultatus ir įrodymus.
+
+Work Journal yra viena iš šios istorijos formavimo priemonių.
+
+Jo negalima susiaurinti iki darbo valandų apskaitos.
+
+Turi būti galima fiksuoti mokymąsi, savarankišką veiklą, projektus, kūrybą, programavimą, vadovavimą, verslo vystymą, komunikaciją, planavimą, mokymą, tyrimus, praktinę veiklą ir kitus reikšmingus veiksmus.
+
+Bendra duomenų grandinė:
+
+Veikla → įvykis → įrodymai → patvirtinimas → gebėjimai ir kompetencijos → žmogaus istorija → naujos galimybės.
+
+Negalima kurti fiktyvių darbdavių, darbo santykių, profesijų ar kompetencijų vien tam, kad informacija tilptų į dabartinį duomenų modelį.
+
+Deklaruota informacija turi būti atskiriama nuo nepriklausomai patvirtintos informacijos.
+
+Turi būti išsaugota duomenų kilmė, kas informaciją pateikė, kas patvirtino, kokiu pagrindu ir kada.
+
+Ta pati veikla neturi būti skaičiuojama kelis kartus vien todėl, kad žmogus joje dalyvavo keliais vaidmenimis.
+
+Pasibaigę darbo santykiai negali automatiškai sunaikinti teisėtai išsaugotos žmogaus istorijos.
+
+Organizacijos prieigos panaikinimas ir žmogaus istorijos išsaugojimas yra atskiri procesai.
+
+##### V. AVATARAS, PLAYER CARD IR LIVING CV
+
+Žmogaus avataras nėra dekoratyvinė nuotrauka ar žaidimo elementas.
+
+Tai interaktyvus žmogaus atvaizdavimas, paremtas jo realia tapatybe, veikla, gebėjimais, istorija, galimybėmis, prieinamumu, pasirinkimais ir ryšiais.
+
+Player Card, Living CV, kompetencijų pasas, veiklos istorija ir kiti atvaizdavimo būdai turi naudoti bendrą kanoninį žmogaus duomenų pagrindą.
+
+Living CV nėra visa žmogaus istorija. Tai konkrečiam tikslui pritaikyta jos projekcija.
+
+Žmogus turi galėti matyti savo vystymąsi, įgytas kompetencijas, projektus, ryšius, pasiekimus ir galimybių horizontą.
+
+Avatarai turi būti naudojami realiems veiksmams sistemoje, laikantis žmogaus sutikimo ir prieigos teisių.
+
+Numatomi žmonių, komandų, organizacijų, projektų ir kitų realių objektų atvaizdavimo modeliai.
+
+Negalima kurti universalaus žmogaus vertės balo, kuris nepagrįstai supaprastintų jo gebėjimus, gyvenimą ar potencialą.
+
+Vertinimai turi būti kontekstiniai, pagrįsti konkrečiais faktais ir aiškiai paaiškinami.
+
+##### VI. GYVAS PASAULIS IR INTERAKTYVUS ŽEMĖLAPIS
+
+World Map yra vienas pagrindinių sistemos valdymo paviršių.
+
+Tai nėra vien darbo skelbimų žemėlapis, dekoratyvinis fonas ar statistinių taškų rinkinys.
+
+Originali vizija – gyvas realios ekonomikos atlasas, leidžiantis matyti dabartinę ir būsimą situaciją.
+
+Žemėlapyje turi būti galima atvaizduoti ir susieti:
+
+- Žmones ir avatarus.
+- Įmones ir organizacijas.
+- Komandas ir lygas.
+- Objektus ir aikšteles.
+- Projektus.
+- Darbo ir paslaugų poreikius.
+- Produktus ir paslaugas.
+- Paklausą ir pasiūlą.
+- Kompetencijų koncentraciją.
+- Žmonių ir komandų prieinamumą.
+- Mokymo įstaigas ir mokymosi galimybes.
+- Investicijas ir planuojamus projektus.
+- Judumą ir apgyvendinimą.
+- Įkainius ir ekonominius rodiklius.
+- Dokumentų ir pasirengimo reikalavimus.
+- Esamą ir būsimą būseną.
+- Galimus tolesnius veiksmus.
+
+Žemėlapis turi atspindėti realius ryšius ir procesus.
+
+Vietos informacija turi atskirti registracijos vietą, veiklos vietą, pageidaujamas vietas ir kitus prasmingus geografinius signalus.
+
+Asmens buvimo vieta negali būti viešinama nepaisant privatumo, sutikimų ir saugumo reikalavimų.
+
+Žemėlapyje turi veikti mastelio keitimas, grupavimas, filtravimas, objektų pasirinkimas, kontekstiniai ryšiai ir realūs veiksmai.
+
+Draudžiami fiktyvūs rinkos duomenys, pateikiami kaip tikri.
+
+Demonstraciniai duomenys turi būti aiškiai atskirti.
+
+##### VII. AI-FIRST OPERACINĖ SISTEMA
+
+Pokalbis yra vienas pagrindinių sistemos valdymo būdų, o ne ant tradicinės CRUD aplikacijos uždėtas pokalbių robotas.
+
+Žmogus turi galėti natūralia kalba išreikšti savo poreikį ir gauti realų rezultatą.
+
+Pagrindinė grandinė:
+
+Natūrali kalba → ketinimas → kontekstas → veiksmo parengimas → leidimų patikra → vykdymas → duomenų būsenos patikrinimas → rezultatas → istorija.
+
+AI turi galėti:
+
+- Suprasti žmogaus ir organizacijos poreikius.
+- Padėti struktūrizuoti neaiškias užduotis.
+- Rasti informaciją ir galimybes.
+- Analizuoti dokumentus.
+- Organizuoti veiklą ir susitikimus.
+- Formuoti komandas.
+- Padėti valdyti projektus.
+- Rengti pasiūlymus ir dokumentus.
+- Koordinuoti komunikaciją.
+- Analizuoti rinką.
+- Rekomenduoti tolesnius veiksmus.
+- Vykdyti autorizuotus veiksmus sistemoje.
+- Naudoti specializuotus agentus ir integracijas.
+
+AI negali deklaruoti sėkmingai atlikto veiksmo, jeigu jis faktiškai neįvykdytas.
+
+Reikšmingi veiksmai turi turėti realius identifikatorius, patikrinamą rezultatą, duomenų būsenos patvirtinimą ir audito istoriją.
+
+Finansiniams ir kitiems reikšmingiems veiksmams turi būti išlaikytos atitinkamos autorizacijos ir patvirtinimo procedūros.
+
+Profilis, kalendorius, žinutės, žemėlapis, dokumentai ir žurnalas turi būti bendros operacinės sistemos projekcijos, o ne tarpusavyje nesusieti produktai.
+
+Pagrindinės funkcijos turi išlikti prieinamos ir be mokamo AI.
+
+##### VIII. BENDRA AGENTŲ EKOSISTEMA
+
+LabourMarket.ai turi naudoti bendrą Agentai OS branduolį ten, kur tai atitinka patvirtintą architektūrą.
+
+Negalima kurti lygiagrečių AI sistemų kiekvienai funkcijai ar kiekvienam produktui.
+
+Bendroji infrastruktūra turi apimti agentų registrą, įrankius, integracijas, kontekstą, atmintį, užduočių koordinavimą, automatizaciją, stebėseną ir audito istoriją.
+
+Specializuoti agentai turi galėti bendradarbiauti ir naudoti bendrus patikimus duomenis pagal jiems suteiktas teises.
+
+Agent Marketplace turi sudaryti galimybes naudoti ir plėtoti specializuotus agentus realioms užduotims.
+
+Kiekvienas agentas turi veikti pagal savo kompetenciją, suteiktus leidimus ir bendrą sistemos architektūrą.
+
+##### IX. UNIVERSALI ORGANIZACIJŲ OPERACINĖ SISTEMA
+
+LabourMarket.ai turi būti pritaikoma visiems ekonomikos sektoriams.
+
+Statybos yra viena praktinė taikymo sritis, bet ne sistemos riba.
+
+Organizacijos turi galėti susikurti savo veiklos aplinką pagal realius poreikius.
+
+Sistema turi apimti:
+
+- Organizacijų struktūras.
+- Žmones ir komandas.
+- Roles ir atsakomybes.
+- Poreikius ir pajėgumus.
+- Projektus ir objektus.
+- Darbo organizavimą.
+- Paslaugų pirkimą ir pardavimą.
+- Subrangą.
+- Partnerystes.
+- Agentūrų veiklą.
+- Įdarbinimą.
+- Dokumentus ir sutartis.
+- Kalendorius ir planavimą.
+- Komunikaciją.
+- Darbo ir veiklos istoriją.
+- Rezultatus ir įrodymus.
+- Atsiskaitymus.
+- Ataskaitas ir analitiką.
+- AI automatizaciją.
+
+Organizacijų aplinka turi prisitaikyti prie jų veiklos, o ne versti visas organizacijas naudoti vienodą iš anksto nustatytą procesą.
+
+Tas pats žmogus gali teisėtai veikti keliose organizacijose ir skirtinguose projektuose.
+
+Aktyvus organizacinis kontekstas turi būti aiškus, tačiau jis negali suskaidyti žmogaus tapatybės.
+
+Prieigos teisės turi būti tikrinamos pagal konkretų žmogų, organizaciją, projektą ir veiksmą.
+
+##### X. PROJEKTAI, KOMANDOS IR SIMULIACIJOS
+
+Projekto aplinka turi tapti interaktyvia veiklos organizavimo erdve.
+
+Žmogus, valdantis projektą, turi galėti matyti reikalingus pajėgumus, komandos sudėtį, roles, kompetencijas, terminus, trūkumus, sąnaudas ir rezultatus.
+
+Originali vizija apima projekto aikštę, kurioje žmonių ir komandų avatarai gali būti perkeliami tarp projektų, etapų ir rolių.
+
+WHAT-IF scenarijai turi padėti įvertinti:
+
+- Komandos pajėgumą.
+- Kompetencijų aprėptį.
+- Sertifikatų ir dokumentų atitiktį.
+- Darbo krūvį.
+- Terminus.
+- Sąnaudas.
+- Maržą.
+- Resursų trūkumus.
+- Projekto rizikas.
+- Alternatyvius veiklos scenarijus.
+
+Simuliacija nėra faktinis žmogaus paskyrimas ar sutarties sudarymas.
+
+Turi būti aiškiai atskirtas planuojamas scenarijus nuo realiai patvirtinto veiksmo.
+
+Sistema turi padėti ne tik administruoti jau suformuotas komandas, bet ir kurti naujas komandas pagal realų poreikį.
+
+##### XI. UNIVERSALI GALIMYBIŲ IR PASLAUGŲ RINKA
+
+Pagrindinis rinkos objektas negali būti vien darbo skelbimas.
+
+Sistema turi palaikyti platesnę galimybės koncepciją – Opportunity.
+
+Galimybė gali būti darbo vieta, paslauga, subrangos užsakymas, projektas, partnerystė, mokymas, praktika, investicija, produkto pasiūlymas ar kita teisėta ekonominė veikla.
+
+Žmogus arba organizacija gali būti tiek paslaugos pirkėjas, tiek pardavėjas.
+
+Negalima dirbtinai apriboti subrangos tik įdarbinimo agentūroms.
+
+Organizacija turi galėti paskelbti poreikį, pasiūlyti savo pajėgumus, gauti pasiūlymus, bendrauti, derėtis, sudaryti susitarimą ir organizuoti jo vykdymą.
+
+Poreikio ir pasiūlymo kryptys turi būti aiškiai atskirtos.
+
+Komunikacija neturi būti nepagrįstai blokuojama iki formalaus pasiūlymo priėmimo.
+
+Darbuotojo sutikimas, atsisakymas ir privatumas turi būti gerbiami visuose susijusiuose procesuose.
+
+Bendras veiklos ciklas:
+
+Poreikis arba pajėgumas → galimybė → AI matching → komunikacija → susitarimas → projektas arba veikla → rezultatas → įrodymai → atsiskaitymas → istorija → naujos galimybės.
+
+##### XII. ŠVIETIMAS, MOKYMASIS IR ŽMOGAUS VYSTYMASIS
+
+Žmogaus istorija neprasideda nuo pirmojo darbo.
+
+Sistema turi būti naudinga žmogui dar iki įėjimo į darbo rinką.
+
+Mokiniai, studentai, profesinių mokyklų ir universitetų dalyviai turi galėti fiksuoti realią veiklą, mokymąsi, praktikas, projektus, kūrybą ir įgyjamus gebėjimus.
+
+Švietimo grandinė:
+
+Mokymo įstaiga → žmogus → programa → mokymasis → praktika arba projektas → įrodymai → gebėjimai → galimybės → realūs poreikiai.
+
+Work Journal ir žmogaus istorija turi veikti dar neturint darbdavio.
+
+Mokymosi veikla neturi būti klaidingai registruojama kaip apmokamas darbas.
+
+Sistema turi jungti mokymo įstaigas, studentus, absolventus, darbdavius, organizacijas, agentūras, projektus ir kitus partnerius.
+
+Future Skills ir Learning Compass turi padėti suprasti, kokių gebėjimų gali reikėti ateityje ir kokios galimybės atsiranda žmogui vystantis.
+
+Tikslas nėra vien pritaikyti žmogų egzistuojančiai profesijai.
+
+Sistema turi sudaryti sąlygas atsirasti naujoms kompetencijoms, profesijoms, veikloms, projektams, komandoms ir verslams.
+
+Nepilnamečių duomenų tvarkymas turi būti realizuotas pagal jų amžių, teisėtus pagrindus, reikalingus sutikimus ir sustiprintus privatumo reikalavimus.
+
+##### XIII. INVESTICIJOS IR REALIOS EKONOMIKOS GRANDINĖ
+
+Sistema turi atspindėti ne vien jau egzistuojančias darbo vietas, bet ir jų atsiradimo priežastis.
+
+Originali ekonominė grandinė:
+
+INVESTMENT → PROJECT → REQUIRED CAPACITY → WORKFORCE → SKILLS → EDUCATION/TRAINING → MOBILITY → WORK.
+
+Investicijos sukuria projektus.
+
+Projektai sukuria pajėgumų poreikį.
+
+Pajėgumų poreikis sukuria žmonių, komandų, kompetencijų, paslaugų ir mokymosi poreikius.
+
+Sistema turi padėti matyti šiuos ryšius iš anksto.
+
+Ji turi leisti analizuoti dabartinius ir būsimus ekonominius procesus, galimybes, resursų trūkumus ir galimus sprendimus.
+
+Investuotojai, projektų iniciatoriai, organizacijos, mokymo įstaigos ir žmonės turi būti suprantami kaip tarpusavyje susiję ekonomikos dalyviai.
+
+##### XIV. MARKET INTELLIGENCE IR ATEITIES GALIMYBĖS
+
+Market Intelligence turi jungti realius rinkos signalus:
+
+- Darbo ir paslaugų pasiūlą.
+- Paklausą.
+- Projektus.
+- Statybų leidimus ir konkursus, kai aktualu.
+- Įmonių veiklą.
+- Investicijas.
+- Kompetencijų poreikį.
+- Ekonominius rodiklius.
+- Teisinius ir reguliavimo reikalavimus.
+- Žmonių ir organizacijų pajėgumus.
+- Vidinės veiklos duomenis.
+- Įrodymus ir rezultatus.
+
+Sistema turi ne tik pateikti statistiką.
+
+Pagrindinė veikimo grandinė:
+
+Suprasti → aptikti galimybę arba riziką → prognozuoti → susieti → rekomenduoti → veikti → išmatuoti rezultatą → mokytis.
+
+AI rekomendacijos turi būti pagrįstos duomenimis, o prognozės aiškiai atskirtos nuo faktų.
+
+Sistema turi padėti žmogui ir organizacijai aktyviai realizuoti galimybes, o ne vien pasyviai laukti naujų skelbimų.
+
+##### XV. ATEITIES DARBO RINKOS TYRIMŲ CENTRAS
+
+Ateities darbo rinkos tyrimų centras yra platesnės vizijos tyrimų kryptis.
+
+Žmonės nėra bandomieji objektai.
+
+Tyrimų tikslas – suprasti žmogaus vystymąsi, gebėjimus, technologijų poveikį, ekonominius procesus, darbo rinkos pokyčius, naujų veiklų atsiradimą ir geresnio resursų panaudojimo galimybes.
+
+Tyrimai turi būti vykdomi etiškai, laikantis privatumo, duomenų apsaugos ir teisėtų duomenų naudojimo principų.
+
+LabourMarket.ai turi sudaryti praktines galimybes pritaikyti tyrimų rezultatus realiame gyvenime.
+
+##### XVI. TARPTAUTINĖ EKOSISTEMA
+
+Sistema turi būti universali, daugiakalbė ir tinkama tarptautinei veiklai.
+
+Europos rinka yra viena iš pagrindinių praktinio vystymo krypčių, tačiau ne galutinė geografinė sistemos riba.
+
+Turi būti palaikomas tarpvalstybinis judumas, dokumentų reikalavimai, kvalifikacijų pripažinimas, skirtingos kalbos, šalys, teisinės aplinkos ir ekonominės sąlygos.
+
+EURES, NAV ir kiti teisėtai naudojami išoriniai šaltiniai bei partnerystės turi būti integruojami pagal jų paskirtį ir galiojančius leidimus.
+
+Jau gauti leidimai negali būti pamirštami ir iš naujo paverčiami blokatoriais.
+
+Apgyvendinimas, transportas ir judumas yra realių galimybių realizavimo grandinės dalys.
+
+##### XVII. FINANSINĖ IR KOMERCINĖ SISTEMA
+
+Sistema turi palaikyti realią ekonominę veiklą.
+
+Finansinė grandinė:
+
+Veikla → rezultatas → patvirtinimas → sąskaita → mokėjimas → apskaita → įrodymai.
+
+Turi būti palaikomos prenumeratos, vienkartiniai mokėjimai, paslaugų pirkimas, komisiniai, partnerystės, sąskaitos, atšaukimai, grąžinimai ir kiti patvirtinti finansiniai procesai.
+
+Finansinė infrastruktūra turi būti vystoma taip, kad nebūtų nepagrįstai priklausoma nuo vieno paslaugų teikėjo.
+
+Stripe yra dabartinės mokėjimų realizacijos dalis.
+
+Wise, Adyen ir kiti anksčiau nagrinėti finansiniai sprendimai turi išlikti ilgalaikės architektūros kontekste pagal jų paskirtį, nekuriant nereikalingų integracijų anksčiau laiko.
+
+Dabartiniai komerciniai sprendimai:
+
+- Pardavėjas – UAB Nonstop Group, Lietuvos PVM mokėtojas.
+- FREE – 0 EUR.
+- START – 95 EUR.
+- BUSINESS – 495 EUR.
+- PREMIUM – 995 EUR.
+- Fiziniams asmenims turi būti sudaryta galimybė įsigyti mokamų papildomų funkcijų.
+- Pagrindinės nemokamos funkcijos negali būti savavališkai perkeliamos į mokamus planus.
+- Naujos agentūrų klientų skaičiaus ribos nepatvirtintos.
+- Mokėjimai turi būti prieinami visiems teisėtai galintiems pirkti klientams, o ne tik bandomajai organizacijai.
+
+PVM turi būti apskaičiuojamas pagal faktines pardavėjo, pirkėjo ir sandorio aplinkybes.
+
+Mokamų paslaugų sąlygos turi atitikti realią paslaugą, patvirtintą kainodarą ir taikomus teisės aktus.
+
+Laikinas piloto režimas nėra nuolatinis komercinis modelis.
+
+##### XVIII. DIZAINAS IR NAUDOTOJO PATIRTIS
+
+LabourMarket.ai turi būti vientisas, profesionalus, premium klasės AI-first produktas.
+
+Dizainas turi išreikšti sistemos viziją, o ne atrodyti kaip administracinė CRUD aplikacija.
+
+Išsaugoti patvirtintą vizualinę kryptį, originalaus logotipo geometriją, premium tamsų žemėlapį ir juodos bei metalinės auksinės spalvos identitetą.
+
+Interaktyvumas, animacija ir 3D elementai turi turėti prasmingą funkciją.
+
+Draudžiami bereikalingi dekoratyviniai elementai, atsitiktinės linijos, neveikiantys valdikliai, klaidinantys placeholderiai ir fiktyvus funkcionalumas.
+
+Pagrindinės produkto patirtys turi apimti:
+
+- Future Command – žmogaus veiksmų ir galimybių valdymas per pokalbį.
+- Career Universe – žmogaus vystymosi, veiklos, istorijos ir galimybių atvaizdavimas.
+- Team Performance – komandų, projektų, tikslų, pajėgumų ir trūkumų valdymas.
+
+Tai bendros sistemos patirtys, o ne atskiri produktai.
+
+Viešas puslapis ir vidinė produkto aplinka turi perteikti tą pačią viziją.
+
+Produktas turi būti tinkamas naudoti internete, mobiliuosiuose įrenginiuose, iOS ir Android aplikacijose.
+
+##### XIX. KANONINĖ ARCHITEKTŪRA
+
+Privalomi principai:
+
+1. Vienas žmogus – viena tęstinė tapatybė.
+2. Visa žmogaus istorija nėra apribota profesine veikla.
+3. Organizaciniai kontekstai nėra atskiros žmogaus tapatybės.
+4. Vienas kanoninis duomenų pagrindas kiekvienai sričiai.
+5. Vienas bendras mechanizmas tam pačiam funkcionalumui.
+6. Skirtingi atvaizdavimo būdai negali kurti dubliuojamų duomenų sistemų.
+7. Faktai, deklaracijos, įrodymai, prognozės ir simuliacijos turi būti atskiriami.
+8. Prieigos teisės tikrinamos pagal realų kontekstą.
+9. Duomenų istorija ir kilmė išsaugomos.
+10. Sistemos veiksmai turi būti patikrinami.
+11. Negalima deklaruoti neegzistuojančio funkcionalumo.
+12. Techninis optimizavimas negali panaikinti patvirtintos produkto apimties.
+13. Negalima kurti naujos architektūros vien todėl, kad agentas nežino apie egzistuojančią.
+14. AI, žemėlapis, žmogaus istorija, organizacijos ir ekonominiai procesai turi sudaryti vieną tarpusavyje susietą sistemą.
+15. Duomenų apsauga, teisėtumas ir žmogaus kontrolė yra sistemos dalis, o ne išorinis priedas.
+
+##### XX. SAVININKO SPRENDIMŲ IŠSAUGOJIMAS
+
+Koordinatorius atsako už visų savininko sprendimų išsaugojimą nuo projekto pradžios.
+
+Privaloma patikrinti:
+
+- OWNER_TARGET_ARCHITECTURE_V1 ir kitus kanoninius dokumentus.
+- CLAUDE.md ir AGENTS.md.
+- Originalius vizijos dokumentus.
+- Savininko sprendimų registrą.
+- Ankstesnius PR, Issues ir jų komentarus.
+- Private Internal Brain dokumentus.
+- Komercinius ir teisinius sprendimus.
+- Ankstesnius dizaino patvirtinimus.
+- Produkcijos būklę ir realų funkcionalumą.
+
+Naudoti esamą kanoninę sprendimų sistemą. Nekurti papildomo lygiagretaus registro.
+
+Kiekvienas agentas prieš pradėdamas darbą turi suprasti bendrą projekto viziją, savo užduoties vietą joje ir galiojančius savininko sprendimus.
+
+Sesijos pakeitimas, konteksto sutrumpinimas, agento pakeitimas ar modelio atminties apribojimai nėra pagrindas prarasti sprendimus.
+
+Draudžiama pakeisti savininko viziją agento sukurta santrauka.
+
+Jeigu dokumentuose aptinkamas prieštaravimas, būtina nustatyti originalius sprendimus, jų datas, apimtį ir tai, ar vėlesnis sprendimas iš tikrųjų pakeitė ankstesnį.
+
+Vien naujesnė dokumento data savaime nereiškia, kad ankstesnė platesnė vizija panaikinta.
+
+##### XXI. AGENTŲ SAVARANKIŠKUMAS
+
+Agentai privalo savarankiškai spręsti techninius, organizacinius ir įgyvendinimo klausimus pagal patvirtintą architektūrą.
+
+Savininkas neturi tapti agentų tarpusavio komunikacijos tarpininku.
+
+Prieš užduodant klausimą savininkui būtina patikrinti, ar atsakymas jau egzistuoja ankstesniuose sprendimuose.
+
+Jeigu atsakymas egzistuoja, jį taikyti ir tęsti darbą.
+
+Savininko sprendimo prašyti tik tada, kai:
+
+- Reikalingas iš tikrųjų naujas esminis verslo arba architektūros sprendimas.
+- Reikalingas asmeninis prisijungimas ar savininko tapatybės patvirtinimas.
+- Reikalingas finansinis arba juridinis įsipareigojimas, kuriam nėra suteikto leidimo.
+- Galiojančios saugumo taisyklės reikalauja savininko patvirtinimo.
+- Egzistuoja esminis, iš ankstesnių šaltinių neišsprendžiamas prieštaravimas.
+
+Tokiais atvejais pateikti vieną konsoliduotą sprendimų paketą su konkrečia rekomendacija.
+
+Negalima pakartotinai klausti apie jau patvirtintą kainodarą, pardavėją, NAV leidimą, produkto paskirtį ar kitus išspręstus klausimus.
+
+##### XXII. PR IR DARBŲ VALDYMAS
+
+PR skaičius nėra produkto vystymo tikslas.
+
+Dabartiniai koordinavimo parametrai – 20 atvirų PR ir orientacinė 10 aktyvių darbų riba.
+
+Šie parametrai negali tapti nuolatiniu projekto blokatoriumi.
+
+Draudžiama:
+
+- Kurti chaotiškus ir besidubliuojančius PR.
+- Kaupti neužbaigtus darbus be aiškaus užbaigimo plano.
+- Parkuoti reikalingą funkcionalumą ir vėliau jo atsisakyti.
+- Kurti lygiagrečius mechanizmus tam pačiam funkcionalumui.
+- Kartoti nepasikeitusias patikras be objektyvaus poreikio.
+- Versti savininką koordinuoti agentų darbo eilę.
+
+Sujungiant PR turi būti išsaugoma visa patvirtinta funkcinė apimtis.
+
+Dubliuojamas kodas, API, lentelės ir procesai gali būti konsoliduojami, jeigu dėl to neprarandamas reikalingas funkcionalumas.
+
+Parkuoti PR turi būti užbaigti, integruoti į kitą PR arba pagrįstai pripažinti jau įgyvendintais.
+
+Koordinatorius atsako už nuolatinį eilės valdymą, darbų priklausomybes ir agentų užimtumą.
+
+##### XXIII. ĮGYVENDINIMO MANDATAS
+
+Nurodau įgyvendinti būtent šią plačią LabourMarket.ai viziją, išsaugant visus papildomus ankstesnius savininko sprendimus.
+
+Pirmiausia nustatyti realią produkcijos būklę ir kiekvienos vizijos srities įgyvendinimo lygį.
+
+Atskirti:
+
+- Realiai veikiančias funkcijas.
+- Dalinai įgyvendintas funkcijas.
+- Parašytą, bet neįdiegtą kodą.
+- Parkuotus ir neužbaigtus darbus.
+- Neįgyvendintas patvirtintas vizijos dalis.
+- Dubliuojamus mechanizmus.
+- Faktinius architektūros neatitikimus.
+
+Pagal šį įvertinimą atnaujinti esamą bendrą darbų planą.
+
+Nereikia laukti, kol bus atliktas visas vizijos auditas, jeigu tuo metu galima užbaigti jau pradėtus ir patvirtintus komercinius darbus.
+
+Dabartiniai neatidėliotini prioritetai:
+
+1. Realiai veikiantys mokėjimai.
+2. Visų patvirtintų organizacijų planų pardavimas.
+3. Agentūrų, kandidatų, partnerystės ir komisinių procesai.
+4. Subrangos, paslaugų ir kitų ekonominių galimybių procesai.
+5. Registracijos ir naudotojų kelių užbaigimas.
+6. Žmogaus istorijos vientisumas ir prieigos teisių apsauga.
+7. Neužbaigtų patvirtintų PR konsolidavimas ir diegimas.
+8. Produkcijos stabilumas.
+9. Tolesnis visos originalios vizijos įgyvendinimas.
+
+Dabartinis komercinis prioritetas nėra leidimas ištrinti ilgalaikius vizijos elementus.
+
+Naujas funkcionalumas turi būti vystomas pagal bendrą prioritetų planą, nekuriant chaotiškų lygiagrečių iniciatyvų.
+
+##### XXIV. KADA DARBAS LAIKOMAS UŽBAIGTU
+
+PR sukūrimas nėra rezultatas.
+
+Commitas nėra rezultatas.
+
+Žalia CI patikra savaime nėra galutinis rezultatas.
+
+Dokumentacija nėra veikiantis produktas.
+
+Funkcionalumas laikomas užbaigtu, kai:
+
+1. Įgyvendinta visa patvirtinta jo apimtis.
+2. Atliktos reikalingos techninės, saugumo ir duomenų patikros.
+3. Pakeitimai integruoti į pagrindinę sistemą.
+4. Reikalingos migracijos pritaikytos pagal galiojančią tvarką.
+5. Funkcionalumas įdiegtas produkcijoje.
+6. Jis realiai prieinamas numatytam naudotojui.
+7. Patikrintas visas susijęs naudotojo kelias.
+8. Nėra klaidinančių, neveikiančių arba nepagrįstai išjungtų elementų.
+9. Rezultatas patvirtintas faktiniais įrodymais.
+
+Produkcijos patikros turi būti atliekamos saugiai, nekenkiant realiems naudotojams ir nekuriant neleistinų bandomųjų duomenų.
+
+##### XXV. ATSAKOMYBĖ IR REZULTATŲ VERTINIMAS
+
+Koordinatorius atsako už bendrą projekto pažangą, agentų koordinavimą, konteksto išsaugojimą ir kliūčių šalinimą.
+
+Kiekvienos darbo dienos pabaigoje pateikti:
+
+- Kas konkrečiai pagerėjo produkcijoje.
+- Kokį funkcionalumą jau gali naudoti žmonės ir organizacijos.
+- Kokie komerciniai procesai pradėjo veikti.
+- Kokie faktiniai blokatoriai liko.
+- Kas bus užbaigta kitą darbo dieną.
+
+Rezultatus vertinti pagal realią naudą žmogui, organizacijoms, produkto kokybę ir ekonominį rezultatą.
+
+Nevertinti darbo vien pagal PR, commitų, testų, agentų ar dokumentų skaičių.
+
+##### XXVI. GALUTINIS SAVININKO NURODYMAS
+
+Atkurkite, išsaugokite ir įgyvendinkite visą LabourMarket.ai viziją.
+
+Nesusiaurinkite žmogaus iki darbuotojo.
+
+Nesusiaurinkite žmogaus istorijos iki profesinės istorijos.
+
+Nesusiaurinkite ekonomikos iki darbo skelbimų.
+
+Nesusiaurinkite AI iki pokalbių roboto.
+
+Nesusiaurinkite žemėlapio iki skelbimų taškų.
+
+Nesusiaurinkite organizacijos iki personalo sąrašo.
+
+Nesusiaurinkite mokymosi iki profesinės kvalifikacijos.
+
+Nesusiaurinkite projekto iki užduočių sąrašo.
+
+Nesusiaurinkite visos sistemos iki dabartinio komercinio etapo.
+
+Nekurkite dirbtinių blokatorių.
+
+Nekartokite jau išspręstų klausimų.
+
+Neperkelkite agentų koordinavimo savininkui.
+
+Išsaugokite visas anksčiau patvirtintas idėjas, net jeigu jų įgyvendinimas numatytas vėlesniame etape.
+
+Visus sprendimus integruokite į esamą kanoninę projekto architektūrą ir instrukcijas.
+
+Dirbkite savarankiškai, nuosekliai ir pagal bendrą viziją.
+
+Užbaikite pradėtus darbus. Užtikrinkite realų produkto veikimą. Generuokite realią naudą ir pajamas. Toliau vystykite sistemą pagal visą originalią savininko viziją.
+
+Šis mandatas galioja visiems esamiems ir būsimiems projekto agentams, nepriklausomai nuo naudojamo modelio, sesijos, įrankio ar darbo aplinkos.
+
+Pradėti vykdyti nedelsiant.
+
+<!-- owner-mandate:end -->
+
+#### 1.15.2 Earlier owner decisions recovered on 2026-12-10
+
+Read from the owner's own messages since 2026-07-21. They add to the mandate.
+Prices, seller, VAT and queue rules are in `AGENTS.md` ("Owner decisions
+register") and are not repeated here. Private commercial detail is kept out of
+this public file on purpose.
+
+| Decision | Date |
+|---|---|
+| A person takes part free: job search, applying, journal, CV and document reading need no payment and no paid AI | 2026-09-05 |
+| Payment never overrides consent. One organization's subscription never unlocks another organization | 2026-09 |
+| One plan covers every role an organization plays; agencies have no separate subscription | 2026-09 |
+| "Vien jų egzistavimas kode nėra savininko patvirtinimo įrodymas": a limit in code is not an owner approval | 2026-12-09 |
+| A brigade is offered, matched and assigned as one unit, with each member's consent, and is never recorded as one person | 2026-09 |
+| No stars, trust scores, rankings or unfounded match percentages. After a "no", matching shows how to close the gap | 2026-09 |
+| A profession is a signal, never a gate. Nationality and country are never access gates | 2026-09 |
+| A schedule overlap warns; it does not block | 2026-09 |
+| An employer always sees who is interested, in which need, and the next step | 2026-09 |
+| An agency may draft a client's need; the client owns and confirms it. An agency never reviews its own proposal | 2026-09 |
+| Acceptance covers only the exact terms seen. A work relationship never gives management rights | 2026-09 |
+| Imported companies are unclaimed; an e-mail domain is not proof of ownership | 2026-09 |
+| Corrections add versions and never erase. Missing detail is never invented, and totals are never spread across days | 2026-09 |
+| A person may confirm their own journal, labelled self-declared. Past work never needs an invoice to count | 2026-11-02, 2026-10 |
+| Free workers are discoverable by default with a one-click opt-out, after the legal balancing test and notice. Identity stays hidden until the worker allows it | 2026-10-25 |
+| Supplier and buyer may talk before an offer is accepted | 2026-12-09 |
+| Parties transact directly; no escrow between participants for now | 2026-09-15 |
+| Independent Expert Evaluation Service for disputes; admin power does not replace it | 2026-09 |
+| Chat is the primary journal and acts, but "CHAT-FIRST DOES NOT MEAN CHAT-ONLY" | 2026-09 |
+| "SHOW → LABEL → EXPLAIN ON REQUEST": no text walls and no internal explanations on screen | 2026-09 |
+| Ordinary people must be able to offer ordinary things; recruitment stays the foundation | 2026-09 |
+| Temporary disables are unfinished work, not rules | 2026-10-09, 2026-12-08 |
+
+#### 1.15.3 Crystal growth (owner directive 2026-12-10)
+
+Standing rule for every change. It supplements the mandate in §1.15.1 and
+replaces none of it.
+
+- **Understand first.** Know the component's role in the whole system before
+  changing it, and establish its functional state: what works, for whom.
+- **Grow the existing structure.** No duplicate mechanism, no parallel
+  architecture. Working functions, data and its history, user flows and
+  integrations are kept. Afterwards, prove they were kept and extended.
+- **Limits.** No commercial or functional limit without the owner's approval.
+  A temporary technical limit never becomes a product rule: it states its
+  removal condition and who removes it.
+- **Restore.** Lost or disabled functionality returns inside the one
+  architecture. An unsafe old version is not revived.
+- **Refactor** only for a justified gain, with function, data, flows,
+  integrations, security and user experience kept.
+- A permission already given is not asked for again, and investigating is no
+  reason to stop building.
+
+A PR that removes, disables or limits a function fills "Functional state" in
+the PR template; `product-gate.mjs --protected-paths` checks it.
+
+
 ---
 
 ## 2. THE ELEVEN REDUCTIONS — each is one edge, never the product
@@ -487,12 +1291,22 @@ capabilities are not live in the capability register fails CI.
 
 ## 6. PRECEDENCE RULE (binding)
 
+The order below is the document hierarchy of §1.14.1 (owner decision
+2026-12-05), with the owner locks and the constitution placed in it. Recorded
+owner decisions stand above every document. On safety, the doctrine is a floor
+that nothing below or above it overrides. On WHAT the product is, this file
+governs. The two never compete: the doctrine says how a change must be safe,
+this file says what the product is.
+
 ```
+0. OWNER DECISIONS                    ← as recorded in COORDINATION_REGISTER
+                                        (§1.14.1)
+
 1. PLATFORM_DOCTRINE                  ← supreme for technical/legal SAFETY only
                                         (security, RLS, migrations, evidence,
                                         translations, canonical structures)
 
-2. THIS FILE (OWNER_TARGET_ARCHITECTURE_V1)
+2. THIS FILE (OWNER_TARGET_ARCHITECTURE_V1), incl. §1.14 P1–P11
                                       ← WHAT the product is; the entry point
 
 3. The owner locks, all still binding, all detail UNDER this file:
@@ -515,10 +1329,13 @@ capabilities are not live in the capability register fails CI.
    architecture document says.
 2. **This file defines scope.** If a lower document narrows the product below
    §1, this file wins and the lower document is stale — record it in §9.
-3. **Breadth wins between owner texts.** Where an older owner requirement is
-   BROADER, the older one stands. Where a newer text is CLEARER about the same
-   thing, the newer governs. Nothing owner-authored is deleted to resolve a
-   conflict.
+3. **Breadth wins between concurrent or ambiguous owner texts.** Where an
+   older owner requirement is BROADER and no later owner text explicitly
+   narrows or withdraws it, the older one stands. Where a newer text is CLEARER
+   about the same thing, the newer governs. An explicit later narrowing or
+   withdrawal by the owner always prevails, at once (§1.14.1). Nothing
+   owner-authored is deleted to resolve a conflict; the superseded text is
+   annotated.
 4. **Code never redefines an owner decision.** An implementation that
    contradicts §1 is a defect in the implementation, recorded as such — never a
    reason to edit §1.
@@ -583,7 +1400,7 @@ second document reads as the canonical architecture.
 | `docs/product/UNIFIED_WORLD_MODEL_V1.md` | Canonical world data model |
 | `docs/product/OWNER_MASTER_EXECUTION_CONTRACT_2026-09-04.md` | Interaction + execution rules |
 | `docs/product/LABOURMARKET_AI_CANONICAL_PRODUCT_VISION.md` | Product scope and reach (LT) |
-| `docs/DECISIONS/*.md` | Numbered owner decisions |
+| `docs/DECISIONS/*.md` | Numbered owner decisions (provisions superseded in part are annotated, see below) |
 | `docs/CAPABILITY_INVENTORY.md` | Capability register, human half |
 | `docs/launch/DISTRIBUTION_SURFACE_READINESS_2026-09-14.md` | Distribution status (§1.8) |
 | `docs/mobile/STORE_RELEASE_READINESS_2026-09-13.md` | Store gates |
@@ -604,6 +1421,11 @@ second document reads as the canonical architecture.
 | `docs/plans/not-implemented-architecture-2026-10-23.md` | Implementation plans for capabilities not built yet (goods purchases + delivery, the cross-border-deals memo, LMC / paid tiers, agents runtime, AI agent providers, voice door, RPL structure, store release); adds no graph node and settles no §10 decision | The exact owner question each plan waits on |
 | `docs/design/historical-timesheet-import-v3.md` + `docs/design/historical-timesheet-fixture-v3.md` | A PROPOSED feature design under §1.6 (historical timesheet import, owner rules 2026-09-23); adds no graph node; its migrations are owner-gated. Its v2 commercial expansion (invoices, payments, payroll) is SUPERSEDED by owner decision A | Historical import slices PR-2 to PR-7 |
 | `docs/design/ux-system-2026-11/UX_UI_SYSTEM_PROPOSAL_2026-11-03.md` | A PROPOSED UX/UI system (tools, three visual directions, staged plan) under the existing design chain (`docs/DESIGN_SYSTEM.md`); adds no graph node and no second design system; implementation waits for the owner's direction choice | UX/UI stages S0–S7 |
+| `docs/AGENT_CHANGE_RULES.md` | HOW agents avoid building a second implementation (owner P0 2026-11-23, #3679); adds no graph node and no coordination system — it uses the capability register, the lane register and the existing PR review | The pre-build Reuse check and the one-owner rule |
+| `docs/architecture/PLATFORM_FUNCTION_MAP.md` | Plain-language map of what each user group can do, with the state of each step (owner P0 2026-11-23, #3679 A); a status view, not a target | Owner and newcomer orientation |
+| `docs/architecture/TECHNICAL_ARCHITECTURE_MAP.md` | Measured map of routes, modules, MCP/AI, database, identity and reliability (#3679 B); a point-in-time status, not a target | Where code lives; measured reliability |
+| `docs/audits/DUPLICATION_AUDIT.md` | Register of confirmed and suspected duplicates with proposals (#3679 C); supersedes the 2026-08-17 freeze register and the canonical-paths audit as registers | The one duplicate register |
+| `docs/architecture/SIMPLIFICATION_PLAN.md` | Ordered, phased steps that fold the duplicates into the canonical paths (#3679 E); adds no graph node and decides nothing the owner has not | The simplification order and its guards |
 
 ### SUPERSEDED AS ARCHITECTURE — historical evidence only
 
@@ -614,6 +1436,33 @@ second document reads as the canonical architecture.
 | `LABOURMARKET_AI_WORK_OS_VECTICUM_COMPLETION_REPORT.md` | Same train, 2026-08-17. **Historical.** |
 | `docs/reconciliation/FULL_PRODUCT_RECONCILIATION_2026-09-07.md` | Superseded as reconciliation by this file. |
 | Any document asserting a product graph other than §1.2 | Superseded on that point only. |
+
+### SUPERSEDED IN PART — provisions annotated, original text kept (owner decision 2026-12-05)
+
+Each file carries an appended status block that names the exact provisions,
+what replaced them and when (§1.14.1). Provisions not named there stay as
+they were.
+
+| Document | Status | Superseded provisions → by what, when |
+|---|---|---|
+| `docs/DECISIONS/0006-profession-specific-journals.md` | SUPERSEDED IN PART | Profession-specific journals and per-family templates → `docs/product/WORK_JOURNAL_UNIVERSAL_MODEL_V1.md` (owner direction 2026-09-11). Feeding OVR / trust scoring → Doctrine §19(a) (owner 2026-06-11) and decision 0025 rule 6 (2026-10-17) |
+| `docs/DECISIONS/0009-five-skill-verification-levels.md` | SUPERSEDED IN PART | "Exactly one of five levels" → evidence states kept apart, decision 0023 rule 3 (2026-10-11) and decision 0028 (2026-11-02). OVR / trust scoring by level → Doctrine §19(a) (2026-06-11) and decision 0025 rule 6. Levels 4–5 not implemented (OI-168) |
+| `docs/DECISIONS/0012-multi-role-per-user.md` | SUPERSEDED IN PART | "Work identities" vocabulary → §1.4 / SEP-5 (2026-09-14). RLS helpers gating on `active_role` → §1.4 / SEP-5 and migration `20261006100200_employer_authority_not_self_asserted_v1`; remainder open (OI-144) |
+| `docs/product/canonical-identity-workspace-contract-v1.md` | SUPPORTING; vocabulary SUPERSEDED IN PART | "Identity" as a name for a workspace mode → SEP-5 (2026-09-14). The work-centre mapping stays |
+| `docs/PROJECT_VISION.md` | SUPPORTING; NOT the canonical vision | Its "canonical vision source" banner → `docs/product/LABOURMARKET_AI_CANONICAL_PRODUCT_VISION.md` (vision) and this file (architecture, 2026-09-14). Recorded 2026-12-05 (OI-180) |
+
+### Decision numbering — duplicates and gaps (recorded 2026-12-05, OI-182)
+
+Numbers are never reused and files are never renumbered (links point at
+them). A new decision takes the next number after the highest on `main`.
+
+| Number | State |
+|---|---|
+| 0009 | Two files: `0009-five-skill-verification-levels.md` and `0009-multilingual-answer-engine.md`. Cite with the file name |
+| 0010 | Two files: `0010-nine-priority-launch-markets.md` and `0010-owner-migration-decision-package-2026-08-31.md` |
+| 0011 | Two files: `0011-ai-agents-deferred-to-m4.md` and `0011-google-oauth-brand-domain-owner-package-2026-08-31.md` |
+| 0019, 0031 | No file on `main` |
+| 0026 | No file on `main`; named by open draft PR #2463 |
 
 **Rule for the future:** a new architecture direction **extends this file**. It
 never spawns a competing one. If a change cannot be expressed as an extension
@@ -635,7 +1484,7 @@ decisions, each with its exact owner question, are in
 | **PER-11** | Apply a split `external_profiles_v1` carrying only the one table its live UI needs, or retire the section |
 | **ORG-2** | Migrate the seven gates to `organization_roles`, or keep the industry lock deliberately |
 | ~~**EVID-2**~~ | ✅ **RESOLVED — owner, 2026-11-02 ([decision 0028](DECISIONS/0028-self-declared-and-independently-confirmed-work.md)).** A person may create, correct and confirm their own journal as a lawful personal declaration, with or without a registered employer; what is forbidden is presenting oneself as the independent confirmer. Self-declared and independently confirmed experience stay apart on the Living CV, the same hours are never counted twice, a later-joining employer can confirm earlier declared work with history kept. Institutions (J-12): an authorised teacher / practice supervisor confirms the learner's declared work bound to work, hours, competency and confirmer; no formal qualification without an assessment procedure. One person — one journal — one hours ledger |
-| **EVID-6** | The v1 select policy resolves `moderation_status` to the RECORD's status and hands the experience author a reply moderation has not published. Correcting it is a schema change (RED) |
+| ~~**EVID-6**~~ | ✅ **RESOLVED — applied to production 2026-10-03** (owner-approved RED migration `20261002143000_experience_responses_select_reply_status_v1`, ledger `20261003090939`; read back from production `pg_policies` on 2026-10-03 and again on 2026-11-13). The reply's own moderation state now decides whether the experience's author reads it. *What stayed open under the same id was not a decision but unbuilt wiring:* a dispute could not be decided and a reply could not be published from the product (register row 2.24, PR #3301) |
 | **MKT-7** | Two independent owner acts arm real charging — *Pointer:* arming decides **when** money may be taken (G-7 price table, G-8 live keys and approval). **Whether** what is sold pays for itself is recorded in ONE place, [decision 0029](DECISIONS/0029-commercial-sustainability-and-business-health.md): the commercial sustainability principles CSP-001…005, the financial safety rules FSR-001…005, the economic-model fields, the commercial-gate conditions and the business-health metrics, warnings and score (carried from PRs #896, #897 and #895, now closed). All are held by review until a gate is built; nothing there sets a price or arms a payment. |
 | **FIN-1** *(new, 2026-11-03)* | **The economic model of what is sold today** ([decision 0029](DECISIONS/0029-commercial-sustainability-and-business-health.md) §8). For each of these, the owner records the owner, unit cost, expected margin and what funds any subsidy: (a) the live Organization plan; (b) the 14-day trial, the 1 € / 30-day pilot pass and the VIP grant of #2474; (c) the **FSR-002 bound for unlimited open positions**, i.e. whether the existing rate limits and intake throttles count as the technical abuse bound or a fair-use ceiling is needed; (d) the free-tier funding statement; (e) whether the one-time pilot-pass payment is an accepted exception to "Stripe sells only subscriptions and LMC top-ups". Not decided by any agent; pricing and payment state unchanged |
 | **GOV-1** | Add a READ-ONLY `SUPABASE_DB_URL` GitHub Actions secret. Two live security gates stay inactive without it |
@@ -672,6 +1521,34 @@ entire authenticated product has no automated end-to-end proof. 642 of 867
 guard files assert over source text without executing product code. A green
 suite here means less than it looks like.
 
+### 11.1 CURRENT against the owner vision mandate (2026-12-10)
+
+The production evidence below comes from the summary at `80f3d32b3`.
+"Works" requires a recorded production walk in
+[`FUNCTION_REGISTER.md`](program/FUNCTION_REGISTER.md). The code review
+through `main` `adae8ebd45` adds no new production results. A gap here
+never narrows §1.15.
+
+| Mandate | Built and working | Built, but off, limited or incomplete | Not built |
+|---|---|---|---|
+| III–V Person, journal, Living CV | one account with several roles; journal with photos and review; Living CV and player card; visibility control | history claim by a former worker (#3311: merged, SQL applied, not walked); journal and CV access without the worker role (#4060, `2c03d1e459`, OI-164) uses the existing personal record, with no new production walk recorded here; learning counted as work (OI-148); voice | linking two sign-ins; whole-life history beyond work; evidence levels 4–5 |
+| VI World map | map, privacy, demand, supply and project layers | other layers; a new object type still needs a code change | person avatars on the map; time layer |
+| VII–VIII AI, agents | chat with confirmations; ChatGPT and Claude connector (MCP); deterministic router | **AI CV reading and message translation: off since the 2026-10-17 move** (below) | user automations; shared agent runtime; agents as participants |
+| IX–X Organizations, projects | people, projects, hours, documents, approvals, reports; agency–client chain | agency candidates on open needs (#3651: merged, SQL applied, not walked); what-if for one person between two projects; forecast; team roles | moving avatars between projects; agency-to-agency |
+| XI Market | jobs, services, goods and rental listings; subcontracting as demand | organizations can respond through MCP and the needs page shows both sides in code (#4050, `a58f8cc1bc`, merged). The open-needs board changes in #4052 remain pending | order dispute and rating; housing; partnership and investment as opportunity types |
+| XII Education | institution, cohort, practice, recognition, learning compass | public programme catalogue (design) | recognition of prior learning; future skills; minors |
+| XIII, XV Investment, research centre | — | — | not started |
+| XIV, XVI Market intelligence, international | Swedish and Norwegian vacancies; country pages; six languages; cross-border requirements | Ukrainian and Swedish interface; Eurostat | permits, tenders and investment signals; EURES |
+| XVII Finance | plans, seller and payment chain in code | **live paid checkout: a pilot organization only** (below). #4048 (`d309eb21e0`) checks prices and blocks LIVE orders on draft terms. Personal add-ons remain incomplete | — |
+| XVIII Design, mobile | web, PWA, chat home | Android and iOS apps, not in stores; public vision page | project square |
+
+Two temporary limits, neither a product rule (§1.15.3):
+
+| Limit | Cause | Removed when, by whom |
+|---|---|---|
+| Live paid checkout works for a pilot organization only | the Stripe configuration was lost in the 2026-10-17 move from Vercel to the VPS; #2617 (2026-10-21) then restricted billing | the legal, technical and security checks in `AGENTS.md` ("full operation") are evidenced: agents prepare them, the owner activates |
+| AI CV reading and message translation do not run | not working since the same move; Gemini stays off by owner decision, and personal-data egress is not granted | the owner decides the provider and grants egress; agents then reconnect the existing functions |
+
 ---
 
 ## 12. PROCESS — what an agent must do before changing anything
@@ -681,8 +1558,9 @@ suite here means less than it looks like.
 3. Identify which of the 28 nodes and which of the six journeys the change
    touches.
 4. Answer **both** review questions in §7, in writing, in the PR.
-5. Check the change against the eleven reductions (§2) and the eight
-   separations (§3).
+5. Place the change inside the owner vision mandate (§1.15) and check it
+   against the eleven reductions (§2), the eight
+   separations (§3) and the foundational principles P1–P11 (§1.14).
 6. If the change needs something in §10, **stop and ask the owner.**
 7. If the change cannot be expressed as an extension of §1, **stop and ask** —
    do not write a second architecture.

@@ -173,9 +173,8 @@ describe("3. no fake mark-read control", () => {
     expect(PAGE).not.toMatch(/markAllRead|markRead|mark_read|markSeen/);
   });
 
-  it("the honest read-model note is part of the page", () => {
-    expect(PAGE).toMatch(/activity-read-model-note/);
-    expect(PAGE).toMatch(/tA\("readModel"\)/);
+  it("no read-model or read-semantics explanation (owner rule 2026-12-20): the row is the door", () => {
+    expect(PAGE).not.toMatch(/activity-read-model-note|readModel|readSemantics|storedIntro/);
   });
 
   it("a calm all-clear state exists for the nothing-pending case", () => {
@@ -244,7 +243,6 @@ describe("5. copy resolves in every ACTIVE locale (frozen-subset convention)", (
     "activityCentre.eyebrow",
     "activityCentre.title",
     "activityCentre.intro",
-    "activityCentre.readModel",
     "activityCentre.filters.stateLabel",
     "activityCentre.filters.attention",
     "activityCentre.filters.all",
@@ -256,7 +254,7 @@ describe("5. copy resolves in every ACTIVE locale (frozen-subset convention)", (
   ];
 
   for (const loc of activeLocales) {
-    it(`${loc}: static keys + a read-semantics line for every spine signal`, () => {
+    it(`${loc}: static keys + a signal name for every spine signal`, () => {
       const msgs = JSON.parse(read(`messages/${loc}.json`)) as unknown;
       for (const key of STATIC_KEYS) {
         const v = resolve(msgs, key);
@@ -265,12 +263,8 @@ describe("5. copy resolves in every ACTIVE locale (frozen-subset convention)", (
           `${loc}: ${key}`,
         ).toBe(true);
       }
+      expect(resolve(msgs, "activityCentre.readSemantics"), `${loc}: no readSemantics`).toBeUndefined();
       for (const s of SPINE_SIGNALS) {
-        const v = resolve(msgs, `activityCentre.readSemantics.${s.type}`);
-        expect(
-          typeof v === "string" && v.trim().length > 0,
-          `${loc}: activityCentre.readSemantics.${s.type}`,
-        ).toBe(true);
         // Signal NAMES are reused from the bell's catalogue copy — the
         // activity centre must never grow a duplicate name source.
         const name = resolve(msgs, `auth.notifications.types.${s.type}`);
@@ -281,4 +275,23 @@ describe("5. copy resolves in every ACTIVE locale (frozen-subset convention)", (
       }
     });
   }
+});
+
+describe("source chips offer only sources with something in them (design audit 2026-11-22)", () => {
+  it("needs-attention offers sources with a pending signal; all-signals every source with a row; the selection stays", async () => {
+    const { activitySourceChips } = await import("@/lib/dashboard/activity-centre");
+    type Row = Parameters<typeof activitySourceChips>[0][number];
+    const row = (moduleId: string, count: number) => ({ id: moduleId, typeKey: "x", href: "/", count, moduleId, moduleLabelKey: "k" }) as unknown as Row;
+    const ids = ["messages", "bookings", "absences"] as unknown as Parameters<typeof activitySourceChips>[1];
+    const rows = [row("messages", 2), row("bookings", 0)];
+    expect(activitySourceChips(rows, ids, { moduleId: null, state: "attention" })).toEqual(["messages"]);
+    expect(activitySourceChips(rows, ids, { moduleId: null, state: "all" })).toEqual(["messages", "bookings"]);
+    expect(activitySourceChips(rows, ids, { moduleId: "absences" as never, state: "attention" })).toEqual(["messages", "absences"]);
+    expect(activitySourceChips([], ids, { moduleId: null, state: "attention" })).toEqual([]);
+  });
+  it("the page renders the chips from that helper, never the whole module list", () => {
+    const page = readFileSync(join(process.cwd(), "app/[locale]/dashboard/activity/page.tsx"), "utf8");
+    expect(page).toContain("{sourceChips.map((id) => (");
+    expect(page).not.toContain("{ACTIVITY_SOURCE_MODULE_IDS.map((id) => (");
+  });
 });

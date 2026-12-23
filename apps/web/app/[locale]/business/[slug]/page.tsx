@@ -8,6 +8,8 @@ import { getPublicBusinessProfile } from "@/lib/company/public-profile";
 import { publicWebsiteHref } from "@/lib/company/public-website";
 import { buildCompanyTeamProfile, isCompanyTeamView } from "@/lib/company/team-profile-model";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import { businessProfileJsonLd } from "@/lib/seo/business-profile-json-ld";
+import { jsonLdScript } from "@/lib/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +76,12 @@ export default async function BusinessProfilePage({
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
+      {/* The organization this page is about, as schema.org data: only fields
+          the page itself shows, its own @id apart from the publisher's. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(businessProfileJsonLd({ locale, slug, profile })) }}
+      />
       {/* Identity */}
       <header className="flex flex-col gap-3">
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
@@ -146,8 +154,19 @@ export default async function BusinessProfilePage({
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {listings.map((l) => (
               <li key={l.id} className="flex flex-col gap-1 rounded-lg border border-border-subtle bg-surface-1 p-3">
-                <span className="font-medium text-text-primary">{l.title}</span>
-                {l.description && <span className="line-clamp-2 text-sm text-text-secondary">{l.description}</span>}
+                {l.description ? (
+                  // The two lines shown are a cut text: a press shows all of it.
+                  <details className="group">
+                    <summary className="flex min-h-11 cursor-pointer list-none flex-col gap-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue [&::-webkit-details-marker]:hidden">
+                      <span className="font-medium text-text-primary">{l.title}</span>
+                      <span className="line-clamp-2 whitespace-pre-line text-sm text-text-secondary [overflow-wrap:anywhere] group-open:line-clamp-none">
+                        {l.description}
+                      </span>
+                    </summary>
+                  </details>
+                ) : (
+                  <span className="font-medium text-text-primary">{l.title}</span>
+                )}
                 <span className="text-xs text-text-muted">
                   {t(`listingKinds.${l.listingKind}`)}
                   {l.locationLabel ? ` · ${l.locationLabel}` : ""}

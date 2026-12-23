@@ -1,6 +1,7 @@
-import type { FormState, WorkerFormSpec } from "@/lib/conversation/worker-forms";
+import { wholeNumberField, type FormState, type WorkerFormSpec } from "@/lib/conversation/worker-forms";
 import { OPPORTUNITY_TYPES } from "@/lib/demand/structured-demand-v2";
 import { resolveCountryCode } from "@/lib/location/country-model";
+import { PROJECT_CITY_MAX, PROJECT_TITLE_MAX } from "@/lib/projects/project-title-limits";
 
 /**
  * Declarative inline-form specs for the EMPLOYER-side conversation actions
@@ -21,10 +22,7 @@ import { resolveCountryCode } from "@/lib/location/country-model";
  */
 
 const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-const numOrNull = (v: unknown) => {
-  const n = Number.parseInt(String(v ?? ""), 10);
-  return Number.isFinite(n) ? n : null;
-};
+const numOrNull = wholeNumberField;
 
 export const COMPANY_FORMS: readonly WorkerFormSpec[] = [
   {
@@ -79,19 +77,15 @@ export const COMPANY_FORMS: readonly WorkerFormSpec[] = [
         // "from 5 October" is a date, not an urgency bucket). Prefilled from
         // the sentence when it stated one; otherwise optional.
         name: "startDate",
-        kind: "text",
+        kind: "date",
         labelKey: "conversation.forms.fields.startDate",
-        placeholderKey: "conversation.forms.fields.startDatePlaceholder",
-        maxLength: 10,
       },
       {
         // WHEN the work ends — stated as a date ("iki spalio 20") or a
         // duration ("3 savaitėms"), prefilled from the sentence; optional.
         name: "endDate",
-        kind: "text",
+        kind: "date",
         labelKey: "conversation.forms.fields.endDate",
-        placeholderKey: "conversation.forms.fields.startDatePlaceholder",
-        maxLength: 10,
       },
       {
         name: "urgency",
@@ -207,8 +201,10 @@ export function supplyOfferFormSpec(): WorkerFormSpec {
     ...base,
     titleKey: "conversation.actions.company.offerCapacity.label",
     fields: base.fields
-      // The draft checkbox has no meaning for this kind — see above.
-      .filter((f) => f.name !== "asDraft")
+      // The draft checkbox has no meaning for this kind — see above. Nor has
+      // the opportunity type: it describes a NEED, and an offer carrying one
+      // is refused as intent_direction_conflict (OI-194).
+      .filter((f) => f.name !== "asDraft" && f.name !== "opportunityType")
       .map((f) =>
         f.name === "description"
           ? {
@@ -231,6 +227,7 @@ export function supplyOfferFormSpec(): WorkerFormSpec {
     build: (st: FormState) => ({
       ...base.build(st),
       intent: "partner",
+      opportunityType: null,
       // `mode` is fixed: the draft shape is defined for company_request only.
       mode: "submit",
     }),
@@ -296,17 +293,33 @@ export const AGENCY_FORMS: readonly WorkerFormSpec[] = [
         labelKey: "conversation.forms.fields.projectTitle",
         placeholderKey: "conversation.forms.fields.projectTitlePlaceholder",
         required: true,
-        maxLength: 120,
+        maxLength: PROJECT_TITLE_MAX,
       },
       {
         name: "city",
         kind: "text",
         labelKey: "conversation.forms.fields.projectCity",
         placeholderKey: "conversation.forms.fields.projectCityPlaceholder",
-        maxLength: 120,
+        maxLength: PROJECT_CITY_MAX,
+      },
+      {
+        // The country of the place: a code or a name, resolved to ISO. The
+        // canonical core requires it whenever a city is given.
+        name: "country",
+        kind: "text",
+        labelKey: "conversation.forms.fields.projectCountry",
+        placeholderKey: "conversation.forms.fields.projectCountryPlaceholder",
+        maxLength: 80,
       },
     ],
-    build: (st: FormState) => ({ title: s(st.title), city: s(st.city) || null }),
+    build: (st: FormState) => ({
+      title: s(st.title),
+      city: s(st.city) || null,
+      // Resolved to ISO; a typed value that is NOT a country travels as typed
+      // so the canonical core refuses it (country_required), instead of
+      // reading as "no country" and silently creating a project without one.
+      country: resolveCountryCode(s(st.country)) ?? (s(st.country) || null),
+    }),
   },
 ] as const;
 
@@ -425,17 +438,13 @@ export function educationCreateCohortForm(programId: string): WorkerFormSpec {
       },
       {
         name: "startsOn",
-        kind: "text",
+        kind: "date",
         labelKey: "conversation.forms.fields.cohortStarts",
-        placeholderKey: "conversation.forms.fields.startDatePlaceholder",
-        maxLength: 10,
       },
       {
         name: "endsOn",
-        kind: "text",
+        kind: "date",
         labelKey: "conversation.forms.fields.cohortEnds",
-        placeholderKey: "conversation.forms.fields.startDatePlaceholder",
-        maxLength: 10,
       },
     ],
     build: (st: FormState) => ({
@@ -488,7 +497,7 @@ export function companyCreateTaskForm(
     fields: [
       { name: "title", kind: "text", labelKey: "conversation.forms.fields.taskTitle", placeholderKey: "conversation.forms.fields.taskTitlePlaceholder", required: true, maxLength: 160 },
       { name: "projectId", kind: "select", labelKey: "conversation.forms.fields.taskProject", options: [{ value: "", label: "—" }, ...projects.map((p) => ({ value: p.value, label: p.label }))] },
-      { name: "dueDate", kind: "text", labelKey: "conversation.forms.fields.taskDue", placeholderKey: "conversation.forms.fields.validUntilPlaceholder", maxLength: 10 },
+      { name: "dueDate", kind: "date", labelKey: "conversation.forms.fields.taskDue" },
       { name: "priority", kind: "select", labelKey: "conversation.forms.fields.taskPriority", options: ["low", "normal", "high"].map((v) => ({ value: v, labelKey: `tasks.priority.${v}` })) },
     ],
     build: (st: FormState) => ({

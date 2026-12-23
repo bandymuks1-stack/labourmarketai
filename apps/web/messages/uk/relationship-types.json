@@ -1,0 +1,14 @@
+{
+  "collaborator": "Співпрацівник",
+  "consultant": "Консультант",
+  "employee": "Співробітник",
+  "freelancer": "Фрилансер",
+  "manager": "Керівник",
+  "owner": "Власник",
+  "student": "Студент",
+  "unemployed": "Безробітний",
+  "volunteer": "Волонтер",
+  "intern": "Стажер",
+  "external_manager": "Зовнішній керівник (клієнт)",
+  "other": "Інший звʼязок"
+}

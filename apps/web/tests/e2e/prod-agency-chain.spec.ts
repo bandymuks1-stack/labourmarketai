@@ -1,8 +1,9 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { contextPanel } from "./prod-context-panel";
 import { test, expect, type Browser, type Page } from "./prod-walk";
+import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { collectPageErrors, expectRenderedOnce } from "./render-once";
 
@@ -20,6 +21,10 @@ import { collectPageErrors, expectRenderedOnce } from "./render-once";
  * Every step is idempotent: a rerun finds the org, roster link and active
  * connection from earlier runs and continues from there. A-1b saves one
  * synthetic offer per run (offers are not metered against the open-need limit).
+ *
+ * A-4b (OI-198, 2026-12-22): the worker forbids this agency to propose them, the
+ * agency's offer on this run's need is refused, and the worker allows it again, so
+ * A-5 offers the same person. The choice is put back in `afterAll` when a step failed.
  *
  * A-6's accept proposes a booking to the synthetic worker. A-6b (owner
  * approval 2026-11-16) has the worker accept THIS run's proposal on the
@@ -44,6 +49,10 @@ const OWNER_EMAIL = "qa.owner+multiw@labourmarket.ai";
 const WORKER_EMAIL = "qa.worker+multiw@labourmarket.ai";
 const NEED_ROLE = `QA-SYNTHETIC suvirintojai ${RUN}`;
 const OFFER_ROLE = `QA-SYNTHETIC montuotojų komanda ${RUN}`;
+// The walk reads Lithuanian pages; the words come from the catalog, never retyped.
+const LT = JSON.parse(readFileSync(resolve(__dirname, "../../messages/lt.json"), "utf8"));
+const agencyChoice = LT.teamDemandOffer.agencyChoice as Record<"allowed" | "forbidden" | "allow" | "forbid", string>;
+const notAvailable: string = LT.candidatePipeline.recheck.notAvailable;
 const MSG = `QA-SYNTHETIC ${RUN}: kada galėtų pradėti?`;
 const state = (slot: string) => resolve(__dirname, `.storage-state.prod-qa.${slot}.json`);
 const ENABLED = process.env.PROD_QA_WALK === "1" && ["agency", "worker", "owner"].every((s) => existsSync(state(s)));
@@ -80,6 +89,8 @@ const createdProposals: string[] = [];
 let workerAccepted = false;
 /** A-4 shared THIS run's own need (its title carries RUN), not an earlier one. */
 let ownNeed = false;
+/** A-4b changed the worker's choice and has not put it back yet. */
+let choiceTouched = false;
 
 /** The bookings page as the client reads it now: readable, or not (a load
  *  that did not finish, or its own read-failed state). Retried, never guessed. */
@@ -111,6 +122,24 @@ async function proposalStatus(page: Page, id: string): Promise<string> {
   const row = page.getByTestId(`booking-${id}`);
   if ((await row.count()) === 0) return "absent";
   return (await row.getAttribute("data-status")) ?? "unreadable";
+}
+
+/** The worker's own choice for this agency, on the bookings page. Proved by the stored value on a fresh load. */
+async function setAgencyMayPropose(page: Page, allow: boolean): Promise<void> {
+  const row = page
+    .getByRole("main")
+    .getByTestId("my-agency-proposal-choices")
+    .getByRole("listitem")
+    .filter({ has: page.getByText(AGENCY, { exact: true }) });
+  const wanted = agencyChoice[allow ? "allowed" : "forbidden"];
+  await page.goto("/lt/dashboard/bookings");
+  await expect(row, "the agency is in the worker's list once").toHaveCount(1, { timeout: 30_000 });
+  if (!(await row.innerText()).includes(wanted)) {
+    await row.getByRole("button", { name: agencyChoice[allow ? "allow" : "forbid"], exact: true }).click();
+    await expect(row).toContainText(wanted, { timeout: 30_000 });
+    await page.reload();
+  }
+  await expect(row, "the stored choice").toContainText(wanted, { timeout: 30_000 });
 }
 
 test("A-1. the agency has its own organization (set up once, through the product)", async ({ browser }) => {
@@ -273,7 +302,9 @@ test("A-2c. the agency keeps a client record, sees it, and removes it", async ({
   await form.getByTestId("agency-client-add-submit").click();
   const row = section.getByTestId("agency-client-row").filter({ hasText: CLIENT });
   await expect(row, "the saved record is read back").toHaveCount(1, { timeout: 30_000 });
+  // Removal asks first (InlineConfirm): the trigger, then its "yes".
   await row.locator('[data-testid^="agency-client-remove-"]').click();
+  await row.locator('[data-testid^="agency-client-remove-"][data-testid$="-yes"]').click();
   await expect(row, "the record is removed").toHaveCount(0, { timeout: 30_000 });
   await agency.close();
 });
@@ -368,6 +399,44 @@ test("A-4. the client posts a need and shares it with the agency", async ({ brow
   await close();
 });
 
+test("A-4b (OI-198). the worker forbids the agency, its offer is refused, and the worker allows it again", async ({ browser }) => {
+  // Only this run's own need: on an earlier one the person may already be offered.
+  // Without it A-5 to A-7 still walk the earlier share, and A-8 fails by name.
+  test.skip(!ownNeed || requestId === "", "A-4 shared an earlier need, not this run's own");
+  const worker = await as(browser, "worker");
+  const agency = await as(browser, "agency");
+  try {
+    // A run that was killed may have left the ban: start from "may propose",
+    // so forbidding is a real press.
+    choiceTouched = true;
+    await setAgencyMayPropose(worker.page, true);
+    await setAgencyMayPropose(worker.page, false);
+
+    const { page } = agency;
+    await page.goto("/lt/dashboard");
+    await workspace(page, AGENCY);
+    await page.goto("/lt/dashboard/company/partners");
+    const row = page.getByTestId("agency-bridge-shared-row").filter({ hasText: RUN }).first();
+    const form = row.getByTestId("agency-bridge-offer-form");
+    await expect(form).toBeVisible({ timeout: 30_000 });
+    const select = form.locator('select[name="workerId"]');
+    const value = await select.locator("option", { hasText: /Vytas/ }).first().getAttribute("value");
+    await select.selectOption(value!);
+    await form.getByTestId("agency-bridge-offer-submit").click();
+    await expect(page.getByTestId("agency-bridge-error"), "the offer is refused, and says the person is not available").toHaveText(
+      notAvailable,
+      { timeout: 30_000 },
+    );
+    console.info("[agency] OI-198: the forbidden agency's offer was refused");
+
+    await setAgencyMayPropose(worker.page, true);
+    choiceTouched = false;
+  } finally {
+    await agency.close();
+    await worker.close();
+  }
+});
+
 test("A-5. the agency sees the shared need and offers its person", async ({ browser }) => {
   const { page, close } = await as(browser, "agency");
   await page.goto("/lt/dashboard");
@@ -424,6 +493,15 @@ test("A-5. the agency sees the shared need and offers its person", async ({ brow
   await close();
 });
 
+/**
+ * B2B offer notifications (v12, #3227). Production is walked with them only
+ * after the owner-approved apply: the coordinator sets
+ * PROD_OFFER_NOTIFICATIONS=1, and then the client must reach the offer FROM
+ * ITS BELL and the agency must see the answer in its own. Without the flag the
+ * walk keeps its direct navigation.
+ */
+const OFFER_NOTIFICATIONS = process.env.PROD_OFFER_NOTIFICATIONS === "1";
+
 test("A-6. the client answers the offer", async ({ browser }) => {
   const { page, close } = await as(browser, "owner");
   await page.goto("/lt/dashboard");
@@ -431,7 +509,20 @@ test("A-6. the client answers the offer", async ({ browser }) => {
   // Which proposals were open before this run's accept: the one it adds is
   // this run's own, the only one the teardown may withdraw.
   const before = await openOutgoingProposalIds(page);
-  await page.goto(`/lt/dashboard/company/scouting${requestId ? `?request=${requestId}` : ""}`);
+  if (OFFER_NOTIFICATIONS) {
+    await page.goto("/lt/dashboard");
+    await page.getByTestId("notification-bell").first().click();
+    expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
+    const link = page.locator(
+      `[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"] a[href*="request=${requestId}"]:visible`,
+    );
+    await expect(link, "this run's agency offer is in the client's bell").toBeVisible({ timeout: 30_000 });
+    await link.click();
+    await page.waitForURL(/\/dashboard\/company\/scouting\?offerNotice=candidate&offer=/, { timeout: 30_000 });
+    await expect(page.getByTestId("offer-notice-target")).toBeVisible();
+  } else {
+    await page.goto(`/lt/dashboard/company/scouting${requestId ? `?request=${requestId}` : ""}`);
+  }
   const offers = page.getByTestId("scouting-agency-offers");
   await expect(offers).toBeVisible({ timeout: 30_000 });
   const accept = offers.locator('[data-testid^="offer-accept-"]').first();
@@ -524,6 +615,18 @@ test("A-7. the agency sees the decision and talks to the client in one thread", 
       await expect(placement.getByTestId("agency-placement-step-workerAccepted")).toBeVisible();
     }
   }
+  if (OFFER_NOTIFICATIONS) {
+    await page.getByTestId("notification-bell").first().click();
+    const link = page.locator(
+      `[data-testid="notification-row"][data-notification-type^="event_candidate_offer_answered"] a[href$="&offer=${offerId}"]:visible`,
+    );
+    expect(offerId).not.toBe("");
+    await expect(link, "the client's answer for this exact offer is in the agency's bell").toBeVisible({ timeout: 30_000 });
+    await link.click();
+    await page.waitForURL(`**/dashboard/company/partners?offerNotice=candidate&offer=${offerId}`, { timeout: 30_000 });
+    await expect(page.getByTestId("supplier-offer-notice-row")).toHaveAttribute("data-status", "accepted");
+    await page.goto("/lt/dashboard/company/partners");
+  }
   const conn = page.getByTestId("agency-bridge-connection-row").filter({ hasText: /Alfa|qa\.owner/ }).first();
   await conn.locator('[data-testid^="agency-bridge-message-"]').click();
   await page.waitForURL(/\/dashboard\/communication\//, { timeout: 30_000 });
@@ -602,4 +705,26 @@ test.afterAll(async ({ browser }) => {
   } finally {
     await close();
   }
+});
+
+// The worker's choice goes back to "may propose" even when A-4b stopped half way.
+// A failure here is not swallowed: the ban would stay on the synthetic worker.
+test.afterAll(async ({ browser }) => {
+  test.setTimeout(120_000);
+  if (!ENABLED || !choiceTouched) return;
+  const { page, close } = await as(browser, "worker");
+  try {
+    await setAgencyMayPropose(page, true);
+    console.info("[cleanup] the worker allows the agency again");
+  } finally {
+    await close();
+  }
+});
+
+// Owner order 2026-11-22: no synthetic need this walk posted — or an earlier
+// run left — stays open on the market, even when a step above failed
+// (tests/e2e/prod-synthetic-needs.ts; the workflow sweeps again in always()).
+test.afterAll(async () => {
+  test.setTimeout(120_000);
+  await closeOpenSyntheticNeedsOrFail("agency-chain");
 });

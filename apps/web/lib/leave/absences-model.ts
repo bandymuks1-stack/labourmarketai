@@ -33,10 +33,12 @@ export interface WorkerAbsence {
 
 export type MyAbsencesData =
   | { applied: false }
-  | { applied: true; workerId: string | null; absences: WorkerAbsence[] };
+  /** `readFailed`: the list could not be read — FAILED ≠ EMPTY, so a reader
+   *  never answers "you have no leave" from it. */
+  | { applied: true; workerId: string | null; absences: WorkerAbsence[]; readFailed?: true };
 
 export type ManagerAbsencesData =
-  | { applied: false }
+  | { applied: false; readFailed?: true }
   | { applied: true; pending: WorkerAbsence[] };
 
 export function isAbsenceType(v: unknown): v is AbsenceType {
@@ -66,8 +68,7 @@ export function canReviewAbsences(role: string | null | undefined): boolean {
  * for their review, and it could never be cleared by reviewing anything.
  *
  * `callerWorkerId` is null for a reviewer who holds no worker record; then
- * there is no self row to drop and every pending row is genuinely someone
- * else's.
+ * there is no self row to drop. The server validates review authority.
  */
 export function pendingAbsenceReviews(
   rows: readonly WorkerAbsence[],

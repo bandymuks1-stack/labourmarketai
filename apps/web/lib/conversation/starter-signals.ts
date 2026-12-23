@@ -10,6 +10,7 @@ import { readOrganizationCapabilities } from "@/lib/organizations/capability-rea
 import { organizationCapabilities } from "@/lib/organizations/capabilities";
 import { isEducationFirstWorkspace } from "@/lib/conversation/education-home";
 import { listSharedRequestsForAgency, listAgencyOfferProgress } from "@/lib/agency/bridge-read";
+import type { OfferProgressState, SharedRequestsState } from "@/lib/agency/bridge-model";
 import { DEMAND_KIND_OR_FILTER } from "@/lib/demand/market-direction";
 import { ROLLUP_OPEN_DEMAND_STATUSES } from "@/lib/company/org-demand-rollup";
 import {
@@ -47,6 +48,17 @@ export interface WorkspaceStarterContext {
   /** The active organization's id (membership-validated) — for reads that
    *  are keyed by organization (learners, programmes). */
   readonly organizationId: string | null;
+  /** The two agency bridge reads this context already ran (an agency
+   *  workspace only; `null` for a read that threw). A server caller in the
+   *  same request, the employer opening brief, uses an `ok` answer instead
+   *  of running the same RPC again. Server-side only: never rendered, never
+   *  passed to a client component. */
+  readonly agencyBridgeReads?: AgencyBridgeReads | null;
+}
+
+export interface AgencyBridgeReads {
+  readonly shared: SharedRequestsState | null;
+  readonly progress: OfferProgressState | null;
 }
 
 const PERSON_SIGNALS: StarterSignals = {
@@ -132,9 +144,13 @@ export async function loadPersonStarterFacts(): Promise<PersonStarterFacts> {
         .is("organization_id", null)
         .not("title", "is", null),
     ),
+    // Count journal entries belonging to the current worker.
     count((c) =>
       liveJournalEntriesOnly(
-        c.from("journal_entries").select("id", { count: "exact", head: true }),
+        c
+          .from("journal_entries")
+          .select("id, workers!inner(profile_id)", { count: "exact", head: true })
+          .eq("workers.profile_id", uid),
       ),
     ),
   ]);
@@ -166,6 +182,46 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
   }
   if (!companyId || !organizationId) return fallback;
 
+  const supabase = await createClient();
+  const count = async (build: (c: ReturnType<typeof asAny>) => Promise<{ count: number | null; error: unknown }>): Promise<Fact> => {
+    try {
+      const res = await build(asAny(supabase));
+      if (res.error) return null;
+      return typeof res.count === "number" ? res.count : null;
+    } catch {
+      return null;
+    }
+  };
+
+  // These three need only the ids, so they are asked beside the company read
+  // below, not after it (perf 2026-12-21). `count` never rejects.
+  const baseCounts = Promise.all([
+    count((c) =>
+      c
+        // DIRECTION (SEP-4): this counts OPEN NEEDS. A `head: true` count
+        // returns no rows to classify, so the allow-list is applied in the
+        // query — from the one set in `market-direction.ts`, never a literal
+        // copy. Without it the chat starter told an agency it had open needs
+        // when what it had recorded was available people.
+        .from("customer_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", organizationId)
+        .or(DEMAND_KIND_OR_FILTER)
+        .in("status", [...ROLLUP_OPEN_DEMAND_STATUSES]),
+    ),
+    count((c) =>
+      // Real projects: a DUPLICATE row is a fragment of its canonical one.
+      c.from("projects").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).neq("record_state", "duplicate"),
+    ),
+    count((c) =>
+      c
+        .from("company_workers")
+        .select("worker_id", { count: "exact", head: true })
+        .eq("company_id", companyId)
+        .eq("status", "active"),
+    ),
+  ]);
+
   const [staffingAgency, capabilities, legacyType] = await Promise.all([
     safe(async () => {
       // A read of the company TYPE for the greeting — any governance member
@@ -190,43 +246,19 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
   // agency rung — a worker's declined placement stayed invisible there.
   const agencyWorkspace = actsAsAgency(staffingAgency ? "staffing_agency" : null, held);
 
-  const supabase = await createClient();
-  const count = async (build: (c: ReturnType<typeof asAny>) => Promise<{ count: number | null; error: unknown }>): Promise<Fact> => {
-    try {
-      const res = await build(asAny(supabase));
-      if (res.error) return null;
-      return typeof res.count === "number" ? res.count : null;
-    } catch {
-      return null;
-    }
-  };
+  // The two bridge RPCs run once here; their answers give the counts below
+  // AND travel with the context, so the opening brief (a server action, where
+  // React cache() does not dedupe) does not run them a second time.
+  const sharedRead: Promise<SharedRequestsState | null> = agencyWorkspace
+    ? safe<SharedRequestsState | null>(() => listSharedRequestsForAgency(), null)
+    : Promise.resolve(null);
+  const progressRead: Promise<OfferProgressState | null> = agencyWorkspace
+    ? safe<OfferProgressState | null>(() => listAgencyOfferProgress(), null)
+    : Promise.resolve(null);
 
-  const [openDemands, projects, roster, connActive, connPending, shared, proposals, learners, programmes] =
+  const [[openDemands, projects, roster], connActive, connPending, shared, proposals, learners, programmes] =
     await Promise.all([
-      count((c) =>
-        c
-          // DIRECTION (SEP-4): this counts OPEN NEEDS. A `head: true` count
-          // returns no rows to classify, so the allow-list is applied in the
-          // query — from the one set in `market-direction.ts`, never a literal
-          // copy. Without it the chat starter told an agency it had open needs
-          // when what it had recorded was available people.
-          .from("customer_requests")
-          .select("id", { count: "exact", head: true })
-          .eq("organization_id", organizationId)
-          .or(DEMAND_KIND_OR_FILTER)
-          .in("status", [...ROLLUP_OPEN_DEMAND_STATUSES]),
-      ),
-      count((c) =>
-        // Real projects: a DUPLICATE row is a fragment of its canonical one.
-        c.from("projects").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).neq("record_state", "duplicate"),
-      ),
-      count((c) =>
-        c
-          .from("company_workers")
-          .select("worker_id", { count: "exact", head: true })
-          .eq("company_id", companyId)
-          .eq("status", "active"),
-      ),
+      baseCounts,
       agencyWorkspace
         ? count((c) =>
             c
@@ -245,18 +277,8 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
               .eq("status", "pending"),
           )
         : Promise.resolve<Fact>(null),
-      agencyWorkspace
-        ? safe(async () => {
-            const res = await listSharedRequestsForAgency();
-            return res.kind === "ok" ? res.rows.length : null;
-          }, null as Fact)
-        : Promise.resolve<Fact>(null),
-      agencyWorkspace
-        ? safe(async () => {
-            const res = await listAgencyOfferProgress();
-            return res.kind === "ok" ? res.rows.length : null;
-          }, null as Fact)
-        : Promise.resolve<Fact>(null),
+      sharedRead.then((res): Fact => (res?.kind === "ok" ? res.rows.length : null)),
+      progressRead.then((res): Fact => (res?.kind === "ok" ? res.rows.length : null)),
       hasEducation
         ? count((c) =>
             c
@@ -305,6 +327,9 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
     educationWorkspace: educationFirst,
     organizationName,
     organizationId,
+    agencyBridgeReads: agencyWorkspace
+      ? { shared: await sharedRead, progress: await progressRead }
+      : null,
   };
 }
 

@@ -8,7 +8,9 @@ import {
   type JournalCalendarGrid,
   type JournalCalendarScale,
 } from "@/lib/journal/journal-calendar";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
+import { dateLocale } from "@/lib/time/display";
 // The observed-reality colour of the work-world grammar (primitives.tsx
 // REALITY_CLASS.observed). That file is landing-frozen, so the class pair is
 // mirrored here verbatim rather than exported from it; the journal grid must
@@ -43,11 +45,19 @@ export async function JournalCalendar({
   selected,
   /** The journal's other active query params, preserved on every cell link. */
   carry,
+  /** The journal holds no entry at all: the list's own empty state says so
+   *  (with the action), so the calendar does not repeat it underneath. */
+  quietWhenEmpty = false,
+  /** The person's own records could not be read: no day and no period is
+   *  called empty (SEP-7); the list below says the read failed. */
+  recordsUnknown = false,
 }: {
   grid: JournalCalendarGrid;
   locale: ActiveLocale;
   selected: string | null;
   carry?: Readonly<Record<string, string>>;
+  quietWhenEmpty?: boolean;
+  recordsUnknown?: boolean;
 }) {
   const t = await getTranslations("journal.calendar");
   // The day whose week / fortnight / month the hours export covers.
@@ -71,11 +81,11 @@ export async function JournalCalendar({
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${grid.anchor}T00:00:00Z`));
-  const weekLabel = `${new Intl.DateTimeFormat(locale, {
+  const weekLabel = `${new Intl.DateTimeFormat(dateLocale(locale), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
-  }).format(new Date(`${grid.rangeStart}T00:00:00Z`))} – ${new Intl.DateTimeFormat(locale, {
+  }).format(new Date(`${grid.rangeStart}T00:00:00Z`))} – ${new Intl.DateTimeFormat(dateLocale(locale), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -85,7 +95,7 @@ export async function JournalCalendar({
     weekday: "short",
     timeZone: "UTC",
   });
-  const dayTitleFmt = new Intl.DateTimeFormat(locale, {
+  const dayTitleFmt = new Intl.DateTimeFormat(dateLocale(locale), {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
@@ -204,7 +214,7 @@ export async function JournalCalendar({
                 data-day={cell.iso}
                 data-state={cell.inScope ? "future" : "outside"}
                 className={`${shared.join(" ")} border-transparent text-xs ${
-                  cell.inScope ? "text-text-muted" : "text-text-muted/40"
+                  cell.inScope ? "text-text-muted" : "italic text-text-muted"
                 }`}
               >
                 {cell.dayOfMonth}
@@ -233,7 +243,9 @@ export async function JournalCalendar({
               data-reported-minutes={cell.reportedMinutes}
               aria-current={cell.isSelected ? "date" : undefined}
               aria-label={`${
-                cell.entryCount === 0
+                recordsUnknown
+                  ? dayTitle
+                  : cell.entryCount === 0
                   ? t("dayEmpty", { day: dayTitle })
                   : `${t("dayWithRecords", { day: dayTitle, count: cell.entryCount })}${
                       cell.totalMinutes > 0
@@ -278,7 +290,7 @@ export async function JournalCalendar({
                   className="flex items-center gap-0.5 leading-none"
                 >
                   {cell.totalMinutes > 0 ? (
-                    <span className="font-mono text-[0.5625rem] text-text-secondary">
+                    <span className="font-mono text-meta text-text-secondary">
                       {hoursLabel(cell.totalMinutes)}
                     </span>
                   ) : null}
@@ -306,7 +318,7 @@ export async function JournalCalendar({
                   className="flex items-center gap-0.5 leading-none"
                 >
                   {cell.entryCount === 0 ? (
-                    <span className="font-mono text-[0.5625rem] text-text-secondary">
+                    <span className="font-mono text-meta text-text-secondary">
                       {hoursLabel(cell.reportedMinutes)}
                     </span>
                   ) : null}
@@ -318,7 +330,10 @@ export async function JournalCalendar({
         })}
       </div>
 
-      {/* What this period actually holds — the honest sum of the cells above. */}
+      {/* What this period actually holds — the honest sum of the cells above.
+          Left out only when the journal has no entry at all and the page's
+          one empty state already says so (owner P0 2026-11-23). */}
+      {recordsUnknown ? null : quietWhenEmpty && grid.recordedDays === 0 && grid.reportedDays === 0 ? null : (
       <p
         className="text-meta leading-relaxed text-text-muted"
         data-testid="journal-calendar-summary"
@@ -331,17 +346,26 @@ export async function JournalCalendar({
             })
           : grid.recordedDays === 0
           ? t("periodEmpty")
-          : totalLabel
-            ? t("periodSummaryWithTime", {
-                days: grid.recordedDays,
-                entries: grid.recordedEntries,
-                time: totalLabel,
-              })
-            : t("periodSummary", {
-                days: grid.recordedDays,
-                entries: grid.recordedEntries,
-              })}
+          : (
+            <Link
+              href={journalRecordReviewHref("recorded", { startIso: grid.rangeStart, endIso: grid.rangeEnd })}
+              className="inline-flex min-h-11 items-center rounded-control underline-offset-4 transition-colors hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              data-testid="journal-calendar-summary-records"
+            >
+              {totalLabel
+                ? t("periodSummaryWithTime", {
+                    days: grid.recordedDays,
+                    entries: grid.recordedEntries,
+                    time: totalLabel,
+                  })
+                : t("periodSummary", {
+                    days: grid.recordedDays,
+                    entries: grid.recordedEntries,
+                  })}
+            </Link>
+          )}
       </p>
+      )}
       {/* HOURS OUT (owner command 2026-09-28 §13): the same canonical hours as
           a file, for one week, two weeks or one calendar month around the
           picked day (else today in view, else the period's last day). A
@@ -359,6 +383,18 @@ export async function JournalCalendar({
             download
             className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-medium text-brand-blue hover:underline"
             data-testid={`journal-hours-export-${period}`}
+          >
+            {t(`exportPeriod.${period}`)}
+          </a>
+        ))}
+        <span>{t("exportHoursExcel")}</span>
+        {(["week", "2weeks", "month"] as const).map((period) => (
+          <a
+            key={`xlsx-${period}`}
+            href={`/${locale}/dashboard/journal/hours?period=${period}&date=${exportDay}&format=xlsx`}
+            download
+            className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-medium text-brand-blue hover:underline"
+            data-testid={`journal-hours-export-xlsx-${period}`}
           >
             {t(`exportPeriod.${period}`)}
           </a>

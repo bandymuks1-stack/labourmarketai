@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
+import { readOnlyScoped } from "@/lib/supabase/request-scope";
 import type { CoreRead, DomainCaller } from "@/lib/domain/caller";
 
 export type SessionProfileRow = {
@@ -139,7 +140,7 @@ async function readProfileRowUncached(caller: DomainCaller): Promise<ProfileRowR
  * request.) The supabase client itself is already `cache()`-wrapped and
  * memoizes `auth.getUser()`, so this adds no extra auth round-trip.
  */
-export const getSessionProfile = cache(async (): Promise<SessionProfile> => {
+export const getSessionProfile = cache(readOnlyScoped("session-profile", async (): Promise<SessionProfile> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -156,4 +157,4 @@ export const getSessionProfile = cache(async (): Promise<SessionProfile> => {
     profile: read.ok ? read.value : null,
     profileRead: read.ok ? "ok" : "failed",
   };
-});
+}));

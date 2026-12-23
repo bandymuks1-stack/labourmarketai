@@ -1,3 +1,4 @@
+import { vacancySourceName } from "@/components/marketing/public-vacancy-card-facts";
 import "server-only";
 
 import { getTranslations } from "next-intl/server";
@@ -124,6 +125,9 @@ export async function projectExternalVacancies(
     const fit = deriveFitBand(c.match);
     return {
       key: c.key,
+      // The store row id — what the workspace opens the ad by. Null when the
+      // card has none, and the row then stays plain text.
+      vacancyId: c.vacancyId ?? null,
       title: c.view.title,
       employerName: c.view.employerName,
       city: c.view.city,
@@ -134,6 +138,7 @@ export async function projectExternalVacancies(
           ? c.view.provenance.applicationUrl
           : null,
       attributionText: tRoot(c.view.provenance.attributionCode as never),
+      sourceName: vacancySourceName(c.view.provenance.attributionCode),
       fitStatus: fit.status,
       band: fit.band,
       gapCodes: fit.why.gapCodes,

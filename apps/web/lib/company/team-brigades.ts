@@ -5,6 +5,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+// Relationships whose people the owner may invite into a brigade - one rule,
+// shared with the structure view's "not in a team" group.
+import { TEAM_POOL_ENGAGEMENT_SLUGS } from "@/lib/company/people-outside-teams";
 
 /**
  * Teams / brigades on the org spine (product-tree branch 13, §8.3) +
@@ -66,11 +69,16 @@ function rpc(supabase: DB, name: string, args: Record<string, unknown>) {
  *              read at all. */
 export type MemberProvenance = "invited" | "direct" | "unknown";
 
+/** A member's stated role in the team: a label that gives no rights. */
+export type TeamMemberRole = "lead" | "member";
+
 export type TeamMember = {
   readonly engagementId: string;
   readonly profileId: string;
   readonly name: string;
   readonly provenance: MemberProvenance;
+  /** Absent = no role stated, or the roles could not be read. */
+  readonly teamRole?: TeamMemberRole;
 };
 
 export type TeamCapabilitySkill = {
@@ -149,6 +157,9 @@ export type TeamBrigadesData =
       readonly detailsApplied: boolean;
       /** team_enquiries (20260716131000) readable. */
       readonly enquiriesApplied: boolean;
+      /** Member roles (20261223080000) were read. False = not applied or
+       *  unreadable: the role choice is then not offered. */
+      readonly rolesApplied?: boolean;
       /** Brigades this owner DISBANDED (archived, history kept), newest
        *  first. Empty when there are none or they could not be read. */
       readonly disbanded?: readonly DisbandedTeam[];
@@ -370,6 +381,27 @@ export async function readTeamDetails(
   return { applied: true, byTeam };
 }
 
+/** Stated member roles of the caller's teams (RLS: the members read's own
+ *  policy). A separate read, so that a database without the column (42703) or
+ *  a failed answer only hides the roles and never the members. */
+async function readTeamMemberRoles(
+  supabase: DB,
+  teamIds: readonly string[],
+): Promise<{ applied: boolean; byEngagement: ReadonlyMap<string, TeamMemberRole> }> {
+  const { data, error } = await asAny(supabase)
+    .from("engagement_contexts")
+    .select("id, team_role")
+    .in("organization_id", teamIds)
+    .eq("relationship_slug", "employee")
+    .eq("status", "active");
+  const byEngagement = new Map<string, TeamMemberRole>();
+  if (error || !Array.isArray(data)) return { applied: false, byEngagement };
+  for (const r of data as { id: string; team_role: string | null }[]) {
+    if (r.team_role === "lead" || r.team_role === "member") byEngagement.set(r.id, r.team_role);
+  }
+  return { applied: true, byEngagement };
+}
+
 /** Enquiry inbox for the caller's teams via the gated read model. */
 async function readTeamEnquiries(
   supabase: DB,
@@ -431,6 +463,17 @@ export async function getTeamBrigadesData(): Promise<TeamBrigadesData> {
 
 const readTeamBrigadesDataOnce = cache(async (): Promise<TeamBrigadesData> => readTeamBrigadesData());
 
+function unavailableTeamRead(): TeamBrigadesData {
+  return {
+    applied: true,
+    teams: [],
+    error: "team_read_unavailable",
+    invitationsApplied: false,
+    detailsApplied: false,
+    enquiriesApplied: false,
+  };
+}
+
 async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
   const supabase = await createClient();
   const {
@@ -440,35 +483,26 @@ async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
 
   if (!(await isTeamModelApplied(supabase))) return { applied: false };
 
-  const { data: orgRows, error: orgError } = await asAny(supabase)
-    .from("organizations")
-    .select("id, display_name, legal_name, created_at")
-    .eq("owner_profile_id", user.id)
-    .eq("organization_type", "team")
-    // ACTIVE brigades only. A disbanded brigade is an archived organization
-    // (disband_team_v1): history, read separately below, and no longer
-    // counted by create_team_v1's cap of 20 — which is also this limit.
-    .is("archived_at", null)
-    .order("created_at", { ascending: true })
-    .limit(20);
-  if (orgError) {
-    if (
-      orgError.code === RELATION_NOT_FOUND_CODE ||
-      orgError.code === UNDEFINED_COLUMN_CODE
-    ) {
-      return { applied: false };
-    }
-    return {
-      applied: true,
-      teams: [],
-      error: orgError.message,
-      invitationsApplied: false,
-      detailsApplied: false,
-      enquiriesApplied: false,
-    };
+  // Active brigades and disbanded history are independent, owner-scoped
+  // reads. Keep their separate limits while sharing one round trip wave.
+  const [{ data: orgRows, error: orgError }, disbanded] = await Promise.all([
+    asAny(supabase)
+      .from("organizations")
+      .select("id, display_name, legal_name, created_at")
+      .eq("owner_profile_id", user.id)
+      .eq("organization_type", "team")
+      // Disbanded brigades no longer count toward create_team_v1's cap of 20.
+      .is("archived_at", null)
+      .order("created_at", { ascending: true })
+      .limit(20),
+    readDisbandedTeams(supabase, user.id),
+  ]);
+  if (orgError?.code === RELATION_NOT_FOUND_CODE || orgError?.code === UNDEFINED_COLUMN_CODE) {
+    return { applied: false };
   }
+  if (orgError || !Array.isArray(orgRows)) return unavailableTeamRead();
 
-  const teamRows = (orgRows ?? []) as {
+  const teamRows = orgRows as {
     id: string;
     display_name: string | null;
     legal_name: string | null;
@@ -482,28 +516,35 @@ async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
       invitationsApplied: true,
       detailsApplied: true,
       enquiriesApplied: true,
+      // Disbanding the last active brigade must not hide its history.
+      disbanded,
     };
   }
 
   const teamIds = teamRows.map((t) => t.id);
 
   // Members: the EXISTING canonical engagement rows — nothing else.
-  const { data: ecRows } = await asAny(supabase)
+  const { data: ecRows, error: memberError } = await asAny(supabase)
     .from("engagement_contexts")
     .select("id, organization_id, profile_id, profiles(full_name, email)")
     .in("organization_id", teamIds)
     .eq("relationship_slug", "employee")
     .eq("status", "active");
 
+  // A failed membership read must not label every brigade empty or every
+  // worker outside a team. Only a successful array can establish membership.
+  if (memberError || !Array.isArray(ecRows)) return unavailableTeamRead();
+
   // Trust Connect layers — each degrades independently and honestly.
-  const [ledger, details, enquiries] = await Promise.all([
+  const [ledger, details, enquiries, roles] = await Promise.all([
     readInvitationLedger(supabase, teamIds),
     readTeamDetails(supabase, teamIds),
     readTeamEnquiries(supabase),
+    readTeamMemberRoles(supabase, teamIds),
   ]);
 
   const membersByTeam = new Map<string, TeamMember[]>();
-  for (const r of (ecRows ?? []) as {
+  for (const r of ecRows as {
     id: string;
     organization_id: string | null;
     profile_id: string | null;
@@ -516,11 +557,13 @@ async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
       : ledger.acceptedByTeam.get(r.organization_id)?.has(r.profile_id)
         ? "invited"
         : "direct";
+    const teamRole = roles.byEngagement.get(r.id);
     list.push({
       engagementId: r.id,
       profileId: r.profile_id,
       name: profName(r.profiles),
       provenance,
+      ...(teamRole ? { teamRole } : {}),
     });
     membersByTeam.set(r.organization_id, list);
   }
@@ -678,7 +721,8 @@ async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
     invitationsApplied: ledger.applied,
     detailsApplied: details.applied,
     enquiriesApplied: enquiries.applied,
-    disbanded: await readDisbandedTeams(supabase, user.id),
+    rolesApplied: roles.applied,
+    disbanded,
   };
 }
 
@@ -784,8 +828,6 @@ export async function createTeamBrigade(
   return { outcome: "error", message: code || "unknown" };
 }
 
-/** Relationships whose people the owner may invite into a brigade. */
-const TEAM_POOL_ENGAGEMENT_SLUGS = ["employee", "collaborator", "freelancer"] as const;
 
 /** The worker's own email for a company-linked worker — server-side ONLY,
  *  used to address the consent invitation; never returned to the client.
@@ -809,4 +851,39 @@ export async function lookupLinkedWorkerEmail(
     | { profiles: unknown }
     | null;
   return w ? profEmail(w.profiles) : null;
+}
+
+export type SetTeamMemberRoleOutcome =
+  | "set"
+  | "unchanged"
+  | "invalid_role"
+  | "not_found"
+  | "needs_migration"
+  | "error";
+
+/** State one member's role through the gated set_team_member_role_v1 RPC: the
+ *  team's owner only, one lead per team (naming a new lead makes the previous
+ *  one a member). A label; the RPC changes no access. */
+export async function setTeamMemberRole(
+  engagementId: string,
+  role: TeamMemberRole,
+): Promise<{ outcome: SetTeamMemberRoleOutcome }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { outcome: "error" };
+  const { data, error } = await rpc(supabase, "set_team_member_role_v1", {
+    p_engagement_id: engagementId,
+    p_role: role,
+  });
+  if (error) {
+    if (error.code === RPC_NOT_FOUND_CODE || error.code === "PGRST202") return { outcome: "needs_migration" };
+    return { outcome: "error" };
+  }
+  const code = String(data ?? "");
+  if (code === "set" || code === "unchanged" || code === "invalid_role" || code === "not_found") {
+    return { outcome: code };
+  }
+  return { outcome: "error" };
 }

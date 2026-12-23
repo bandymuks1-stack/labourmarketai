@@ -8,7 +8,10 @@ const read = (p: string) => readFileSync(resolve(WEB, p), "utf8");
 describe("work card: country I am in is a selector over the ONE country list", () => {
   it("the labels builder reuses countryOptionsForLocale (no second list)", () => {
     const src = read("lib/player-card/player-card-result.ts");
-    expect(src).toMatch(/countryOptionsForLocale\(await getLocale\(\)\)/);
+    expect(src).toMatch(/workCardFieldLabels\(tw, tDemand, tRemove\("remove"\), await getLocale\(\)\)/);
+    // The home's facts and the whole card take the same words and the same list.
+    expect(read("components/app/today/today-screen.tsx")).toMatch(/workCardFieldLabels\(tCard, tDemand, tAvatar\("remove"\), locale\)/);
+    expect(read("lib/worker/work-card-labels.ts")).toMatch(/countryOptionsForLocale\(locale\)/);
   });
   it("the editor renders a select that still submits location_country, text fallback kept", () => {
     const src = read("components/app/work-card-editor.tsx");

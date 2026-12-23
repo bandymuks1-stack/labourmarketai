@@ -311,7 +311,7 @@ describe("app surface — reuse of the existing spine, no parallel team system",
     expect(lib).toMatch(/get_team_capability_summary_v1/);
     expect(lib).toMatch(/RPC_NOT_FOUND_CODE = "42883"/);
     expect(lib).toMatch(/applied: false/);
-    expect(page).toMatch(/teamBrigades\.applied \?/);
+    expect(page).toMatch(/teamBrigades\?\.applied \?/);
     // The empty roster card picks the agency vocabulary for a staffing
     // agency ("candidate bench") and the company one otherwise — one
     // component, one page, the variant is data.

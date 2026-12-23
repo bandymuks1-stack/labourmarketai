@@ -158,14 +158,25 @@ async function readOne(
   chunked: boolean,
 ): Promise<{ data: Row[] | null; error: RelationError }> {
   const column = rel.column ?? rel.key;
+  const select = rel.selectColumns?.join(", ") ?? "*";
+  const order = rel.orderColumn ?? "id";
   try {
     if (rel.rpc) {
       // Subject derived from auth.uid() inside the function; no ids sent.
       const res = await db.rpc(rel.rpc);
-      return { data: res.data ?? null, error: res.error ?? null };
+      if (res.error || !Array.isArray(res.data)) return { data: res.data ?? null, error: res.error ?? null };
+      // The API answers at most one page: read on until a page is not full.
+      const all: Row[] = [...res.data];
+      for (let last = res.data.length; last === PAGE_SIZE; ) {
+        const next = await db.rpc(rel.rpc).range(all.length, all.length + PAGE_SIZE - 1);
+        if (next.error || !Array.isArray(next.data)) return { data: null, error: next.error ?? { message: "unreadable" } };
+        all.push(...next.data);
+        last = next.data.length;
+      }
+      return { data: all, error: null };
     }
     if (!chunked) {
-      const res = await db.from(rel.table).select("*").in(column, ids);
+      const res = await db.from(rel.table).select(select).in(column, ids);
       return { data: res.data ?? null, error: res.error ?? null };
     }
     const rows: Row[] = [];
@@ -174,9 +185,9 @@ async function readOne(
       for (let from = 0; ; from += PAGE_SIZE) {
         const res = await db
           .from(rel.table)
-          .select("*")
+          .select(select)
           .in(column, chunk)
-          .order("id", { ascending: true })
+          .order(order, { ascending: true })
           .range(from, from + PAGE_SIZE - 1);
         if (res.error) return { data: null, error: res.error };
         const page: Row[] = res.data ?? [];

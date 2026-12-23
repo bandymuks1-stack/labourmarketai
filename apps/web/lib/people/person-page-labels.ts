@@ -20,11 +20,7 @@
  * UNKNOWN ≠ EMPTY, on the surface where it costs someone an opportunity.
  */
 
-/** The subset of next-intl's formatter this module needs. Structural, so the
- *  caller passes `getFormatter()`'s result and the tests pass a stub. */
-export type DateFormatter = {
-  readonly dateTime: (value: Date, options?: never) => string;
-};
+import { formatUtcDate } from "@/lib/time/display";
 
 /** A country label in the reader's language, falling back to the code.
  *
@@ -42,15 +38,23 @@ export function countryLabel(
   return lookup.has(key) ? lookup.get(key) : trimmed;
 }
 
+/** The country codes a stored `preferred_countries` array really holds: only
+ *  non-blank strings, order preserved. A Postgres array may carry a NULL
+ *  element and a degraded read may hand over something that is no array at
+ *  all; neither may reach a `.trim()`. The ONE guard for that column. */
+export function statedCountryCodes(raw: unknown): string[] {
+  return Array.isArray(raw)
+    ? raw.filter((c): c is string => typeof c === "string" && c.trim().length > 0)
+    : [];
+}
+
 /** The stored `preferred_countries` array as readable names, blanks dropped
  *  and order preserved (the person's own ordering is a preference). */
 export function mobilityLabels(
   raw: readonly unknown[] | null | undefined,
   lookup: { readonly has: (key: string) => boolean; readonly get: (key: string) => string },
 ): string[] {
-  return (raw ?? [])
-    .filter((c): c is string => typeof c === "string" && c.trim().length > 0)
-    .map((c) => countryLabel(c, lookup));
+  return statedCountryCodes(raw).map((c) => countryLabel(c, lookup));
 }
 
 /**
@@ -60,13 +64,6 @@ export function mobilityLabels(
  * time zone, and letting the server's zone decide would move "31 July" to
  * "30 July" for any viewer west of it.
  */
-export function availabilityDateLabel(raw: string, format: DateFormatter): string {
-  const parsed = new Date(`${raw}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return format.dateTime(parsed, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  } as never);
+export function availabilityDateLabel(raw: string, locale: string): string {
+  return formatUtcDate(raw, locale, { year: "numeric", month: "long", day: "numeric" }) ?? raw;
 }

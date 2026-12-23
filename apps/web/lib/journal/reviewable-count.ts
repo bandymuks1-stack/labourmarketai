@@ -84,12 +84,12 @@ const readReviewableEntryOrganizations = cache(
  * (or is not installed, so no review queue exists here at all) and nothing
  * waits.
  */
-export async function countReviewablePendingEntries(): Promise<number | null> {
+export async function countReviewablePendingEntries(organizationId?: string): Promise<number | null> {
   try {
     const ids = reviewableIdsOf(await readReviewableJournalEntryIds());
     if (ids === null) return null;
     if (ids.length === 0) return 0;
-    const scope = reviewScopeOf((await getActiveOrganizationContext()).activeOrganizationId);
+    const scope = reviewScopeOf(organizationId ?? (await getActiveOrganizationContext()).activeOrganizationId);
     if (scope.kind === "all") return ids.length;
     const organizations = await readReviewableEntryOrganizations();
     return organizations === null ? null : countInScope(organizations, scope);

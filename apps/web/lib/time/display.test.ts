@@ -1,6 +1,7 @@
 import { describe, expect, it, afterAll } from "vitest";
 import {
   DISPLAY_TIME_ZONE,
+  formatScheduledDelivery,
   createUtcFormatter,
   formatUtcDate,
   formatUtcDateRange,
@@ -116,10 +117,12 @@ describe("locale still changes the presentation", () => {
     expect(formatUtcDate(LATE, "lt")).not.toBe(formatUtcDate(LATE, "en"));
   });
 
-  it("lt renders ISO-ordered, en renders month-first", () => {
+  it("lt renders ISO-ordered, en renders day-first", () => {
     // Stable ICU forms for the numeric default shape.
     expect(formatUtcDate(DATE_ONLY, "lt")).toBe("2026-08-07");
-    expect(formatUtcDate(DATE_ONLY, "en")).toBe("8/7/2026");
+    expect(formatUtcDate(DATE_ONLY, "en")).toBe("07/08/2026");
+    expect(formatUtcDate("2025-03-12", "en")).toBe("12/03/2025");
+    expect(formatUtcDate("2025-03-12", "en", { dateStyle: "medium" })).toBe("12 Mar 2025");
   });
 });
 
@@ -258,5 +261,19 @@ describe("createUtcFormatter", () => {
     } as Intl.DateTimeFormatOptions);
     expect(num(f(LATE))).toBe(7);
     expect(DISPLAY_TIME_ZONE).toBe("UTC");
+  });
+});
+
+describe("explicit scheduled delivery zone", () => {
+  it("keeps the selected instant and zone across ambient zones and DST", () => {
+    for (const ambient of ZONES) withTz(ambient, () => {
+      expect(formatScheduledDelivery("2026-11-27T07:15:00Z", "en-GB", "Europe/Vilnius")).toBe("27 Nov 2026, 09:15");
+      expect(formatScheduledDelivery("2026-03-29T01:30:00Z", "en-GB", "Europe/Vilnius")).toBe("29 Mar 2026, 04:30");
+      expect(formatUtcDateTime("2026-11-27T07:15:00Z", "en-GB")).toContain("07:15");
+    });
+  });
+  it("never falls back to the server zone for invalid input", () => {
+    for (const zone of ["", "Invalid/Zone"]) expect(formatScheduledDelivery("2026-11-27T07:15:00Z", "en-GB", zone)).toBeNull();
+    expect(formatScheduledDelivery("invalid", "en-GB", "UTC")).toBeNull();
   });
 });

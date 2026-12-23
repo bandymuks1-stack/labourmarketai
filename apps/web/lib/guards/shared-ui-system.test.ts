@@ -21,6 +21,11 @@ import { join, resolve } from "node:path";
 
 import type { Field as FieldComponent, FieldControlProps } from "@/components/ui/Field";
 
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) =>
+    createElement("a", { href, className }, children),
+}));
+
 type FieldProps = Parameters<typeof FieldComponent>[0];
 
 const APP_ROOT = resolve(__dirname, "..", "..");
@@ -130,6 +135,24 @@ describe("the primitives render what they promise", () => {
     expect(ok).toContain("<svg");
   });
 
+  it("Notice links the full content when it has a destination and keeps button actions separate otherwise", async () => {
+    const { Notice } = await import("@/components/ui/Notice");
+    const linked = renderToStaticMarkup(createElement(Notice, {
+      tone: "warning", title: "Read the review",
+      destination: { href: "/dashboard/journal?review=pending", label: "Open review" },
+    }, "One entry awaits review"));
+    expect(linked).toContain('role="alert"');
+    expect(linked.match(/<a\b/g)).toHaveLength(1);
+    expect(linked).toMatch(/<a[^>]*href="\/dashboard\/journal\?review=pending"[^>]*>[\s\S]*One entry awaits review[\s\S]*Open review[\s\S]*<\/a>/);
+    expect(linked).not.toContain("<button");
+    const actionable = renderToStaticMarkup(createElement(Notice, {
+      title: "Read unavailable",
+      action: createElement("button", { type: "button" }, "Retry"),
+    }));
+    expect(actionable).toContain('<button type="button">Retry</button>');
+    expect(actionable).not.toContain("<a ");
+  });
+
   it("FilterBar is a named search form or a named group, with a polite result line", async () => {
     const { FilterBar } = await import("@/components/ui/FilterBar");
     const form = renderToStaticMarkup(
@@ -143,10 +166,6 @@ describe("the primitives render what they promise", () => {
   });
 
   it("ListRow keeps status and actions outside its link", async () => {
-    vi.doMock("@/lib/i18n/navigation", () => ({
-      Link: ({ href, children, className }: { href: string; children: unknown; className?: string }) =>
-        createElement("a", { href, className }, children as never),
-    }));
     const { ListRow } = await import("@/components/ui/ListRow");
     const html = renderToStaticMarkup(
       createElement(ListRow, {

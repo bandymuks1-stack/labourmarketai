@@ -1,7 +1,9 @@
 import { getTranslations } from "next-intl/server";
 
 import { Card } from "@/components/ui/Card";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { Link } from "@/lib/i18n/navigation";
+import { journalRecordsHref } from "@/lib/journal/journal-record-selection";
 import {
   type WorkIntelligence,
   type WorkPeriodKey,
@@ -18,7 +20,7 @@ import { formatUtcDate } from "@/lib/time/display";
 // station (`/dashboard/work-in-numbers`) composes — this block only arranges
 // them for the audience it serves.
 import { ChecksList } from "@/components/app/work-in-numbers/checks-list";
-import { fmtHours, fmtPct } from "@/components/app/work-in-numbers/format";
+import { fmtHours, fmtPct, hoursKnown, recordedHours } from "@/components/app/work-in-numbers/format";
 import {
   GrowthKinds,
   type GrowthSkillDirection,
@@ -136,7 +138,23 @@ export type WorkIntelligenceLabels = {
   /** Where a period tile points. Defaults to the person's own journal; the
    *  organization view passes the person page it sits on. */
   periodHref?: (key: WorkPeriodKey) => string;
+  /** Where the organization's own records about the person are listed. */
+  orgRecordsHref?: string | null;
 };
+
+/**
+ * THE NAME OF A KIND OF WORK — the one resolver. An activity key is a
+ * profession slug (the LT lexicon) OR a skill slug (a compact-editor
+ * selection, or the intake's strong skill reading when the lexicon read
+ * nothing — #1689), or the person's own words. Every surface that names a
+ * kind of work beside this section (the person card above it) resolves it
+ * here, so a slug either catalogue knows never reaches a reader raw.
+ */
+export function activityNameResolver(
+  labels: Pick<WorkIntelligenceLabels, "professionName" | "skillName">,
+): (key: string) => string {
+  return (key) => labels.professionName(key) ?? labels.skillName(key) ?? key;
+}
 
 const MAX_SKILLS = 8;
 const MAX_ACTIVITIES = 6;
@@ -188,11 +206,8 @@ export async function JournalWorkIntelligence({
     iso
       ? (formatUtcDate(iso, locale, { month: "short", day: "numeric" }) ?? iso)
       : null;
-  // an activity key is a profession slug (the LT lexicon) OR a skill slug
-  // (a compact-editor selection, or the intake's strong skill reading when
-  // the lexicon read nothing — #1689); a raw key never reaches the person
-  const activityName = (key: string) =>
-    labels.professionName(key) ?? labels.skillName(key) ?? key;
+  // a profession slug OR a skill slug; a raw key never reaches the person
+  const activityName = activityNameResolver(labels);
 
   // ── 7 · growth reading: FACT block + DERIVED block, from the ONE pure
   //    derivation the chat answers with too (`growth-reading.ts`); the
@@ -326,6 +341,7 @@ export async function JournalWorkIntelligence({
             </p>
             <OrgLedger
               view={ledger}
+              recordsHref={labels.orgRecordsHref}
               periodWord={t(`period.${wi.focus}`)}
               locale={locale}
               t={t}
@@ -363,6 +379,7 @@ export async function JournalWorkIntelligence({
               named beside the journal, added to nothing, reaching no skill */}
             <OrgLedger
               view={ledger}
+              recordsHref={labels.orgRecordsHref}
               periodWord={t(`period.${wi.focus}`)}
               locale={locale}
               t={t}
@@ -583,13 +600,26 @@ export async function JournalWorkIntelligence({
                       {activities.map((a) => (
                         <li
                           key={a.key}
-                          className="flex items-baseline justify-between gap-3 text-sm"
+                          className={`relative flex items-baseline justify-between gap-3 rounded-sm text-sm ${org ? "" : "min-h-11"}`}
                           data-testid="wi-activity"
                           data-trend={a.trend}
                           data-share={a.share}
                         >
                           <span className="min-w-0 break-words text-text-primary">
-                            {activityName(a.key)}
+                            {org ? (
+                              activityName(a.key)
+                            ) : (
+                              // The records this row is made of (past 100, the
+                              // whole diary); the organization has no page
+                              // listing them.
+                              <Link
+                                href={journalRecordsHref(a.entryIds) as "/dashboard"}
+                                prefetch={false}
+                                className={`hover:text-brand-blue ${CARD_LINK_CLASS}`}
+                              >
+                                {activityName(a.key)}
+                              </Link>
+                            )}
                             {a.trend !== "none" && (
                               <span
                                 className="ml-1.5 text-meta text-text-muted"
@@ -715,10 +745,10 @@ export async function JournalWorkIntelligence({
                         data-testid="wi-month"
                         data-month={m.month}
                         data-hours={m.hours}
-                        title={`${label}: ${h(m.hours)}`}
+                        title={`${label}: ${recordedHours(m, locale, t)}`}
                       >
-                        <span className="text-[0.65rem] tabular-nums text-text-muted">
-                          {fmtHours(m.hours, locale)}
+                        <span className="text-meta tabular-nums text-text-muted">
+                          {hoursKnown(m) ? fmtHours(m.hours, locale) : "—"}
                         </span>
                         <span
                           className="relative w-full max-w-8 overflow-hidden rounded-sm bg-ink-700/60"
@@ -736,7 +766,7 @@ export async function JournalWorkIntelligence({
                             />
                           )}
                         </span>
-                        <span className="text-[0.65rem] text-text-muted">
+                        <span className="text-meta text-text-muted">
                           {label}
                         </span>
                       </li>
@@ -767,21 +797,26 @@ export async function JournalWorkIntelligence({
                   data-testid="wi-growth-basis"
                   data-declared-only={growth.basis.declaredOnly}
                 >
-                  {t("growthBasis", {
-                    count: growth.basis.skills.length,
-                    hours: fmtHours(growth.basis.recordedHours, locale),
-                    entries: growth.basis.entries,
-                    period: t(`period.${wi.focus}`),
-                  })}{" "}
+                  {hoursKnown({ hours: growth.basis.recordedHours, entries: growth.basis.entries })
+                    ? t("growthBasis", {
+                        count: growth.basis.skills.length,
+                        hours: fmtHours(growth.basis.recordedHours, locale),
+                        entries: growth.basis.entries,
+                        period: t(`period.${wi.focus}`),
+                      })
+                    : `${t(`period.${wi.focus}`)}:`}{" "}
                   {growthBasis
                     .map((s) =>
                       s.attributedHours > 0
                         ? t("growthBasisSkill", { skill: s.name, hours: fmtHours(s.attributedHours, locale) })
                         : s.sharedHours > 0
                           ? t("growthBasisSkillInvolved", { skill: s.name, hours: fmtHours(s.sharedHours, locale) })
-                          : // backed only by untimed entries — counted, not
-                            // timed; NOT_MEASURED is never printed as 0 h
-                            t("growthBasisSkillUntimed", { skill: s.name, entries: s.entries }),
+                          : s.entriesWithoutDuration < s.entries
+                            ? // some state days: counted, never said to lack a duration
+                              `${s.name} ${t("entriesCount", { count: s.entries })}`
+                            : // backed only by untimed entries — counted, not
+                              // timed; NOT_MEASURED is never printed as 0 h
+                              t("growthBasisSkillUntimed", { skill: s.name, entries: s.entries }),
                     )
                     .join(" · ")}
                   {growth.basis.declaredOnly > 0

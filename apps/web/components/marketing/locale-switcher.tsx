@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { Check, ChevronDown, Globe } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { AnchoredOverlay } from "@/components/ui/anchored-overlay";
+import { InlineConfirmBar } from "@/components/ui/InlineConfirm";
 import { activeLocales } from "@/lib/i18n/config";
-import { alternatePathFor } from "@/lib/i18n/alternate-path";
+import { localeSwitchPath } from "@/lib/i18n/alternate-path";
 import { persistLocalePreferenceAction } from "@/lib/i18n/locale-actions";
 import { cn } from "@/lib/utils";
 
@@ -67,6 +68,7 @@ export const NATIVE_LOCALE_NAMES: Record<string, string> = {
 export function LocaleSwitcher({
   className,
   compactBelowSm = false,
+  compactBelowLg = false,
   compactUntilWide = false,
   inline = false,
 }: {
@@ -94,6 +96,12 @@ export function LocaleSwitcher({
    */
   compactBelowSm?: boolean;
   /**
+   * With `compactBelowSm`: keep the CODE up to `lg` too, where the public
+   * header also carries the assistant entry (owner P0 2026-11-23,
+   * CAROUSEL_NAVIGATION_SPEC N2) and has no room for the native name.
+   */
+  compactBelowLg?: boolean;
+  /**
    * Show the locale CODE until the host bar is wide enough for every label
    * (≥1800px), then the native name. OPT-IN for the ONE authenticated header,
    * whose row carries the logo, the workspace chip, the nav and four controls
@@ -108,6 +116,39 @@ export function LocaleSwitcher({
   const [suffix, setSuffix] = useState("");
   const [alternates, setAlternates] = useState<{ hreflang: string | null; href: string }[]>([]);
   const ref = useRef<HTMLDivElement>(null);
+  const [discard, setDiscard] = useState<{
+    link: HTMLAnchorElement;
+    question: string;
+    cancel: string;
+    confirm: string;
+  } | null>(null);
+  const confirmedLink = useRef<HTMLAnchorElement | null>(null);
+  const closeMenu = useCallback(() => {
+    setOpen(false);
+    setDiscard(null);
+  }, []);
+
+  function checkDraft(event: ReactMouseEvent<HTMLAnchorElement>, language: string) {
+    const link = event.currentTarget;
+    if (language === active || link === confirmedLink.current || event.button !== 0 ||
+        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const form = document.querySelector<HTMLFormElement>(
+      "form[data-locale-discard-question][data-locale-discard-confirm][data-locale-discard-cancel]",
+    );
+    // The form cancels the prompt only when it can prove its inputs are clean.
+    // If the menu hydrates first, a draft typed into server markup is still safe.
+    if (!form || !form.dispatchEvent(new Event("locale-discard-prompt", { cancelable: true }))) return;
+    // Capture runs before next-intl can update its cookie or the account action
+    // can start. Confirming activates the original link with its normal semantics.
+    event.preventDefault();
+    event.stopPropagation();
+    setDiscard({
+      link,
+      question: form.dataset.localeDiscardQuestion!,
+      confirm: form.dataset.localeDiscardConfirm!,
+      cancel: form.dataset.localeDiscardCancel!,
+    });
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -125,31 +166,30 @@ export function LocaleSwitcher({
   useEffect(() => {
     if (!open || !inline) return;
     const onDocClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node)) closeMenu();
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeMenu();
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("mousedown", onDocClick);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, inline]);
+  }, [open, inline, closeMenu]);
 
   return (
     <div ref={ref} className={cn("relative", className)}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => open ? closeMenu() : setOpen(true)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t("localeSwitch")}
         className={cn(
           // min-h-11 = the product's 44px touch floor. `py-1.5` alone rendered
           // this 30px tall in the public header, next to a disclosure button
           // the floor is guard-pinned on. The minimum only takes effect where
           // the box was too short — padding, radius and colours are unchanged.
-          "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800/70 px-3 py-1.5",
+          "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-ink-500 bg-ink-800/70 px-3 py-1.5",
           "text-xs font-medium text-text-secondary transition-colors hover:border-brand-blue hover:text-text-primary",
         )}
       >
@@ -159,8 +199,6 @@ export function LocaleSwitcher({
           aria-hidden
           className={cn("h-3.5 w-3.5 text-text-muted", compactBelowSm && "hidden sm:block")}
         />
-        {/* The button keeps its `localeSwitch` aria-label in both modes, so
-            the ACCESSIBLE name never shrinks with the visible text. */}
         {compactUntilWide ? (
           <>
             <span className="hidden min-[1800px]:inline">
@@ -170,14 +208,15 @@ export function LocaleSwitcher({
           </>
         ) : compactBelowSm ? (
           <>
-            <span className="hidden sm:inline">
+            <span className={compactBelowLg ? "hidden lg:inline" : "hidden sm:inline"}>
               {NATIVE_LOCALE_NAMES[active] ?? active.toUpperCase()}
             </span>
-            <span className="sm:hidden">{active.toUpperCase()}</span>
+            <span className={compactBelowLg ? "lg:hidden" : "sm:hidden"}>{active.toUpperCase()}</span>
           </>
         ) : (
           <span>{NATIVE_LOCALE_NAMES[active] ?? active.toUpperCase()}</span>
         )}
+        <span className="sr-only">{t("localeSwitch")}</span>
         <ChevronDown
           aria-hidden
           className={cn(
@@ -190,9 +229,35 @@ export function LocaleSwitcher({
         />
       </button>
 
-      <Panel inline={inline} open={open} anchorRef={ref} onClose={() => setOpen(false)}>
+      <Panel inline={inline} open={open} anchorRef={ref} onClose={closeMenu}>
+        {discard && (
+          <div
+            // The bar takes focus on its "yes": the key still held from choosing the language is not an answer.
+            onKeyDownCapture={(e) => { if (e.repeat) e.preventDefault(); }}
+            className="w-64 max-w-full [&_.ml-auto]:flex-wrap [&_button]:min-h-11 [&_button]:min-w-11">
+            <InlineConfirmBar
+              question={discard.question}
+              confirmLabel={discard.confirm}
+              cancelLabel={discard.cancel}
+              testId="locale-discard"
+              onCancel={() => {
+                setDiscard(null);
+                requestAnimationFrame(() => discard.link.focus());
+              }}
+              onConfirm={() => {
+                confirmedLink.current = discard.link;
+                try {
+                  discard.link.click();
+                } finally {
+                  confirmedLink.current = null;
+                }
+              }}
+            />
+          </div>
+        )}
         <div
           role="menu"
+          hidden={Boolean(discard)}
           data-testid="locale-switcher-menu"
           className={cn(
             "max-h-[60vh] w-48 overflow-auto rounded-xl border border-ink-600 bg-ink-900/95 p-1.5 shadow-xl backdrop-blur-md",
@@ -206,12 +271,13 @@ export function LocaleSwitcher({
             return (
               <Link
                 key={l}
-                href={`${alternatePathFor(l, alternates) ?? pathname}${suffix}`}
+                href={`${localeSwitchPath(l, alternates, pathname)}${suffix}`}
                 locale={l}
                 role="menuitem"
                 aria-current={isActive ? "true" : undefined}
+                onClickCapture={(event) => checkDraft(event, l)}
                 onClick={() => {
-                  setOpen(false);
+                  closeMenu();
                   // Best-effort ACCOUNT persistence (V8 W4-B item 2): the
                   // cookie makes the switch work now; this makes it follow
                   // the account to the next device. No-op when signed out,

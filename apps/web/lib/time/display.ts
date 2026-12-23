@@ -41,6 +41,15 @@
 /** The one display timezone. Not configurable — see the module doc. */
 export const DISPLAY_TIME_ZONE = "UTC" as const;
 
+/**
+ * The locale a DATE is written in. The app's "en" is English for readers in
+ * Europe, so its dates are day-first ("12 Mar 2025", "12/03/2025"); the bare
+ * "en" means the American month-first order. Every other locale is itself.
+ */
+export function dateLocale(locale: string): string {
+  return locale === "en" ? "en-GB" : locale;
+}
+
 /** What a call site may hand us. `null` / `undefined` are first-class. */
 export type DateInput = string | number | Date | null | undefined;
 
@@ -88,7 +97,7 @@ function formatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.Da
   const key = `${locale}|${JSON.stringify(resolved)}`;
   let f = cache.get(key);
   if (f === undefined) {
-    f = new Intl.DateTimeFormat(locale, resolved);
+    f = new Intl.DateTimeFormat(dateLocale(locale), resolved);
     cache.set(key, f);
   }
   return f;
@@ -96,7 +105,7 @@ function formatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.Da
 
 /**
  * The shape `Date.prototype.toLocaleDateString(locale)` produces with no
- * options, spelled out so the migration off it is visibly behaviour-preserving.
+ * options: day, month and year in numbers, in the order `dateLocale` gives.
  */
 const DATE_DEFAULTS: Intl.DateTimeFormatOptions = {
   year: "numeric",
@@ -201,4 +210,21 @@ export function utcDayKey(value: DateInput): string | null {
 /** Today's canonical UTC day key. Separated so callers can inject a clock. */
 export function utcTodayKey(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
+}
+
+/** Owner-selected report delivery instant (2026-11-27); never a work-day label.
+ * The explicit saved zone is required. Existing UTC helpers stay unchanged. */
+export function formatScheduledDelivery(value: DateInput, locale: string, timeZone: string): string | null {
+  const date = toUtcDate(value);
+  if (!date || !timeZone.trim()) return null;
+  try {
+    return new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "medium", timeStyle: "short", timeZone }).format(date);
+  } catch { return null; }
+}
+
+/** The weekday's own name; `day` is ISO, 1 = Monday. */
+export function weekdayName(day: number, locale: string): string {
+  return new Intl.DateTimeFormat(dateLocale(locale), { weekday: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(2026, 0, 4 + day)),
+  );
 }

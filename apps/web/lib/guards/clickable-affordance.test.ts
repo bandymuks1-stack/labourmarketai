@@ -30,29 +30,16 @@ describe("room 'My spaces' switch is an unmistakable tappable chip", () => {
   }
 });
 
-describe("navigational catalogue cards expose a clear action cue (chevron + hover)", () => {
-  it("active role card renders a CTA with a chevron, gated on an honest start path", () => {
-    const src = read("components/app/role-catalogue-card.tsx");
-    expect(src).toMatch(/hasHonestStartPath[\s\S]{0,120}hover:border-brand-blue/);
-    expect(src).toMatch(/role-catalogue-card-\$\{role\.id\}-cta/);
-    expect(src).toMatch(/→/);
-  });
-});
-
-describe("info-only / future cards do not look tappable", () => {
-  it("preparing role/feature cards have no hover affordance", () => {
-    const role = read("components/app/role-catalogue-card.tsx");
-    const feat = read("components/app/feature-availability-grid.tsx");
-    // The inactive branch is a flat border with no hover.
-    expect(role).toMatch(/border-ink-600 bg-ink-800\/30/);
-    expect(feat).toMatch(/border-ink-600 bg-ink-800\/30/);
-  });
+describe("info-only cards do not look tappable", () => {
   it("info-only cards have no pointer/hover-button on the card itself", () => {
     for (const rel of [
       "components/app/manager-evidence-card.tsx",
       "components/app/worker-readiness-summary.tsx",
     ]) {
-      const src = read(rel);
+      // The card itself must not look clickable. A disclosure's own <summary>
+      // row is a real control (worker-readiness-summary folds, coordinator
+      // decision 2026-11-22 item 3), so it is left out of the check.
+      const src = read(rel).replace(/<summary\b[^>]*>/g, "");
       expect(src, rel).not.toMatch(/cursor-pointer|hover:border-brand|hover:bg-brand/);
     }
   });

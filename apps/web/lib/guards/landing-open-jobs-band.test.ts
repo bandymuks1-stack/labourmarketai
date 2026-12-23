@@ -4,6 +4,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { PUBLIC_JOB_GENERIC_TITLE } from "@/lib/seo/public-job-json-ld";
 import type { PublicVacancyPreview } from "@/lib/vacancy-store/public-vacancy-preview";
 import type { LiveMarketVacancySample } from "@/lib/market/live-market-landing";
 
@@ -31,10 +32,9 @@ vi.mock("@/lib/i18n/navigation", () => ({
 }));
 
 vi.mock("next-intl/server", () => ({
-  // `ns` is UNDEFINED for a ROOT translator (`getTranslations()`), which the band
-  // now uses for the shared `vacancySources.language.originalIn` key. The stub
-  // used to interpolate it regardless and produced "undefined.<key>" — a harness
-  // artefact that looked exactly like a raw-key leak in the rendered output.
+  // `ns` is UNDEFINED for a ROOT translator (`getTranslations()`): the stub then
+  // returns the bare key instead of "undefined.<key>", which would look exactly
+  // like a raw-key leak in the rendered output.
   getTranslations: async (ns?: string) =>
     Object.assign((k: string) => (ns ? `${ns}.${k}` : k), {
       has: (k: string) => ns === "professions" && k !== "unknown_slug",
@@ -110,11 +110,6 @@ describe("the landing's open-jobs band is the board's card, not a second one", (
             v.professionSlug && v.professionSlug !== "unknown_slug"
               ? `professions.${v.professionSlug}`
               : undefined,
-          // Every fixture ad is Swedish and the reader is "en", so the band names
-          // the ad's language on each one. The standalone card must be given the
-          // SAME label, or this stops comparing the band against the canonical
-          // card and starts comparing it against a card rendered differently.
-          sourceLanguageLabel: "vacancySources.language.originalIn",
         }),
       );
       expect(html, `vacancy ${v.id} is not the canonical card`).toContain(card);
@@ -144,8 +139,12 @@ describe("the landing's open-jobs band is the board's card, not a second one", (
 
   it("NEGATIVE CONTROL — the canary scan can see a value that IS rendered", async () => {
     // If the scan above could not find a rendered string, it would pass on
-    // anything. The occupation is rendered, so the same scan must find it.
-    const html = await render({ basis: "live", vacancies: [vacancy(9, { occupation: "CANARY_VISIBLE" })] });
+    // anything. The occupation of an ad in the reader's language is rendered,
+    // so the same scan must find it.
+    const html = await render({
+      basis: "live",
+      vacancies: [vacancy(9, { occupation: "CANARY_VISIBLE", sourceLanguage: "en" })],
+    });
     expect(html).toContain("CANARY_VISIBLE");
   });
 
@@ -267,4 +266,113 @@ describe("the band owns no vacancy logic of its own", () => {
     const band = readFileSync(join(WEB, "components/marketing/landing-open-jobs-band.tsx"), "utf8");
     expect(band).toMatch(/sample\.vacancies\.slice\(0, 3\)/);
   });
+});
+
+/**
+ * Owner rule 2026-12-20: no repeated or explaining lines on a vacancy card.
+ * The card is the link to the advert: it carries no source badge, no
+ * "no on-platform application" / "apply on an external website" line, no
+ * "this ad is written in X" line and no "employer and place after sign-in"
+ * line. The provider's named credit is on `/jobs/[id]`, for every reader
+ * (pinned in `public-vacancy-localization.test.ts`). Nothing on the card
+ * names the advert's language, neither a sentence nor a chip.
+ */
+describe("the card carries no repeated or explaining lines", () => {
+  const NOISE = [
+    ">NAV<",
+    "Arbetsförmedlingen",
+    "External source",
+    "No on-platform application",
+    "Apply on an external website",
+    "Application link not provided",
+    "Apply on this platform",
+    "after sign-in",
+    "vacancySources.language.originalIn",
+    'data-testid="job-origin"',
+    'data-testid="public-vacancy-source-language"',
+    'data-testid="public-vacancy-locked-facts"',
+    'data-testid="public-vacancy-language"',
+  ];
+
+  it.each([
+    ["vacancySources.attribution.nav"],
+    ["vacancySources.attribution.arbetsformedlingen"],
+    [null],
+  ])("an anonymous card from %s shows none of them", (attributionCode) => {
+    const html = renderToStaticMarkup(createElement(PublicVacancyCard, {
+      vacancy: vacancy(1, { attributionCode }), locale: "en", headingFallback: "Cook",
+    }));
+    for (const line of NOISE) expect(html, line).not.toContain(line);
+    expect(html).toContain(">Cook<");
+  });
+
+  it("a member card shows the employer and place, and none of them", () => {
+    const html = renderToStaticMarkup(createElement(PublicVacancyCard, {
+      vacancy: vacancy(2, { attributionCode: "vacancySources.attribution.nav" }), locale: "en",
+      memberFacts: { employer: "Employer AB", place: "Oslo, Norway" },
+    }));
+    for (const line of NOISE) expect(html, line).not.toContain(line);
+    expect(html).toContain("Employer AB · Oslo, Norway");
+  });
+
+  it("an ad in another language shows no language chip and no second line in the publisher's words", () => {
+    const foreign = renderToStaticMarkup(createElement(PublicVacancyCard, {
+      vacancy: vacancy(3, { occupation: "Lagerarbetare", sourceLanguage: "sv" }), locale: "lt",
+      headingFallback: "Sandėlio darbuotojas",
+    }));
+    expect(foreign).toContain(">Sandėlio darbuotojas<");
+    expect(foreign).not.toContain("Lagerarbetare");
+    expect(foreign).not.toContain('data-testid="public-vacancy-language"');
+    expect(foreign).not.toMatch(/>\s*sv\s*</i);
+    // NEGATIVE CONTROL: the same row in the reader's language keeps its subline.
+    const own = renderToStaticMarkup(createElement(PublicVacancyCard, {
+      vacancy: vacancy(3, { occupation: "Lagerarbetare", sourceLanguage: "sv" }), locale: "sv",
+      headingFallback: "Lagerarbetare (kategori)",
+    }));
+    expect(own).toMatch(/<p lang="sv"[^>]*>Lagerarbetare<\/p>/);
+    expect(own).not.toContain('data-testid="public-vacancy-language"');
+  });
+
+  it("the card's props offer no slot for them", () => {
+    const card = readFileSync(join(WEB, "components/marketing/public-vacancy-card.tsx"), "utf8");
+    expect(card).not.toMatch(/sourceLanguageLabel|lockedFactsLabel|vacancyOriginLabels|vacancySourceName|hasApplicationUrl/);
+  });
+});
+
+it.each([null, "", "  "])("shows the localized card fallback for occupation %j", (occupation) => {
+  const html = renderToStaticMarkup(createElement(PublicVacancyCard, {
+    vacancy: vacancy(1, { professionSlug: null, occupation, sourceLanguage: "sv" }),
+    locale: "lt",
+    genericTitle: PUBLIC_JOB_GENERIC_TITLE.lt,
+  }));
+  expect(html).toMatch(/<h2\b[^>]*>Darbo pasiūlymas<\/h2>/);
+  expect(html).not.toMatch(/<h2\b[^>]*lang=/);
+});
+
+it.each([
+  ["Specialistofficer", "teacher", "Teacher", false],
+  ["Specialistofficer", "driver", "Driver", true],
+  ["Systemadministratör", "office_administrator", "Office administrator", false],
+  ["Systemadministratör", "receptionist", "Receptionist", true],
+])("shows the publisher's label %s even when the stored slug is %s", (occupation, professionSlug, localizedName, member) => {
+  const row = vacancy(1, {
+    occupation,
+    professionSlug,
+    sourceLanguage: "sv",
+    attributionCode: "vacancySources.attribution.arbetsformedlingen",
+  });
+  const html = renderToStaticMarkup(createElement(PublicVacancyCard, {
+    vacancy: row,
+    locale: "en",
+    headingFallback: localizedName,
+    genericTitle: PUBLIC_JOB_GENERIC_TITLE.en,
+    memberFacts: member ? { employer: "Employer shown to member", place: null } : undefined,
+  }));
+  expect(html.match(/<h2\b[^>]*lang="sv"[^>]*>([^<]+)<\/h2>/)?.[1]).toBe(occupation);
+  expect(html).not.toContain(`>${localizedName}<`);
+  if (member) {
+    expect(html).toContain("Employer shown to member");
+  } else {
+    expect(html).not.toContain("Employer shown to member");
+  }
 });

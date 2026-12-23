@@ -86,6 +86,9 @@ describe("company executors delegate only — canonical modules, no DB access (P
       "@/lib/demand/demand-drafts-actions", // §17 canonical intake (draft)
       "@/lib/demand/demand-lifecycle-actions", // §19 confirm + close/reopen
       "@/lib/demand/demand-lifecycle", // result TYPE only
+      // The ONE pure mapper to structured_v2 (no IO), shared with the MCP
+      // confirm so the two doors cannot drift apart (F7 / AI-2).
+      "@/lib/demand/structured-demand-v2",
       "@/lib/scouting/scouting-actions",
       "@/lib/communication/request-worker-conversation",
       "@/lib/booking/booking-actions",
@@ -141,6 +144,10 @@ describe("company executors delegate only — canonical modules, no DB access (P
       // wrapper that switches a person's journal review on. Added consciously.
       "@/lib/journal/quick-confirm-actions",
       "@/lib/operations/org-membership",
+      // FN-7.15 (2026-12-09): the plan-cap refusal's words for a chat reply.
+      // A PURE module (no DB, no I/O): it only formats the refusal the
+      // project action already returned.
+      "@/lib/billing/plan-caps-core",
     ]);
     const imports = [...src.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
     expect(imports.length).toBeGreaterThan(5);

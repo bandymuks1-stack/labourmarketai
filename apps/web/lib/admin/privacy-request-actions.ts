@@ -36,6 +36,6 @@ export async function reviewPrivacyRequestAction(
   revalidatePath("/[locale]/dashboard/admin", "page");
   const notice = NOTICE_BY_KIND[result.kind] ?? "error";
   redirect(
-    `/${locale}/dashboard/admin?privacyReviewNotice=${notice}#admin-privacy-requests-heading`,
+    `/${locale}/dashboard/admin?view=privacy&privacyReviewNotice=${notice}#admin-privacy-requests-heading`,
   );
 }

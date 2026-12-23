@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { Send, Check, X, Undo2, MessageSquare } from "lucide-react";
+import { Link } from "@/lib/i18n/navigation";
+import { buttonLinkClassName } from "@/components/ui/Button";
 import {
   requestServiceOffering,
   respondToRequest,
@@ -23,6 +25,7 @@ import {
 } from "@/lib/identity/player-identity";
 import { buildPlayerCardMinimum } from "@/lib/identity/player-card-minimum";
 import { PARTNERSHIP_CATEGORY } from "@/lib/services/service-offerings-shared";
+import { serializeInteractionToken } from "@/lib/trust/experience-interaction-token";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { EmptyState } from "./empty-state";
@@ -49,6 +52,8 @@ export type MarketplaceLabels = {
   partnershipRequest: string;
   /** Placeholder of the optional first message sent WITH a request. */
   requestMessagePlaceholder: string;
+  /** What the provider will see of the requester (owner request 2026-12-03). */
+  requestProfileNote?: string;
   remoteBadge: string;
   outgoingHeading: string;
   outgoingEmpty: string;
@@ -90,6 +95,13 @@ export type MarketplaceLabels = {
   /** Accepted rows are never a dead end — the next step is the conversation
    *  (audit PR4: "the loop dies at acceptance"). */
   messageCta: string;
+  /** Opens the ONE experience form for this accepted request (6.23). */
+  experienceCta: string;
+  /** Honest line under an accepted request: agreeing terms together, the
+   *  execution and a shared work report are not built for this lane yet
+   *  (owner P0 2026-11-23: unbuilt steps say so plainly). */
+  acceptedNextNotYet: string;
+  proposalCta: string | null;
   errorGeneric: string;
   duplicate: string;
   requesterMessage: string;
@@ -260,6 +272,7 @@ export function MarketplaceLoopSection({
   needsMigration,
   labels,
   filter = { country: "", category: "", active: false },
+  view = "all",
 }: {
   discoverable: DiscoverableOfferingRow[];
   outgoing: OutgoingRequestRow[];
@@ -269,6 +282,7 @@ export function MarketplaceLoopSection({
   /** The discovery filter as applied by the page (already normalized) —
    *  rendered back into the plain GET form so the URL stays the truth. */
   filter?: { country: string; category: string; active: boolean };
+  view?: "all" | "incoming" | "outgoing";
 }) {
   const router = useRouter();
   const locale = useLocale();
@@ -280,20 +294,48 @@ export function MarketplaceLoopSection({
   // the existing request/accept model carries it; the provider sees it first.
   const [draftById, setDraftById] = useState<Record<string, string>>({});
 
+  // The server decides who may describe an accepted request, and says so when
+  // it already was (lib/trust/experience-entry.ts).
+  const ExperienceCta = ({ requestId, testId }: { requestId: string; testId: string }) => (
+    <Link
+      href={{
+        pathname: "/dashboard",
+        query: {
+          result: "experiences",
+          full: "1",
+          interaction: serializeInteractionToken("concluded_service_request", requestId),
+        },
+      }}
+      prefetch={false}
+      className={buttonLinkClassName("secondary", "sm")}
+      data-testid={testId}
+    >
+      {labels.experienceCta}
+    </Link>
+  );
+
   // Next step for an ACCEPTED request — opens (or reopens) the buyer↔provider
   // conversation; the granting fact is re-verified server-side by the action.
-  const MessageCta = ({ requestId, testId }: { requestId: string; testId: string }) => (
-    <form action={openServiceRequestConversationAction}>
-      <input type="hidden" name="requestId" value={requestId} />
-      <input type="hidden" name="locale" value={locale} />
-      <button
-        type="submit"
-        data-testid={testId}
-        className="inline-flex min-h-11 items-center gap-1 rounded-md border border-brand-blue/40 px-3 py-1.5 text-xs text-brand-blue transition-colors hover:border-brand-blue disabled:opacity-50"
-      >
-        <MessageSquare className="h-3 w-3" /> {labels.messageCta}
-      </button>
-    </form>
+  const MessageCta = ({ requestId, testId, children }: { requestId: string; testId: string; children: ReactNode }) => (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <form action={openServiceRequestConversationAction}>
+          <input type="hidden" name="requestId" value={requestId} />
+          <input type="hidden" name="locale" value={locale} />
+          <button
+            type="submit"
+            data-testid={testId}
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-brand-blue/40 px-3 py-1.5 text-xs text-brand-blue transition-colors hover:border-brand-blue disabled:opacity-50"
+          >
+            <MessageSquare className="h-3 w-3" /> {labels.messageCta}
+          </button>
+        </form>
+        {children}
+      </div>
+      <p className="text-xs text-text-muted" data-testid={`${testId}-next-not-yet`}>
+        {labels.acceptedNextNotYet}
+      </p>
+    </div>
   );
 
   // Offerings the caller already has an OPEN ('sent') request for — derived from
@@ -340,7 +382,7 @@ export function MarketplaceLoopSection({
           find/request → see what I sent → respond to incoming. */}
 
       {/* 1 — Discover active offerings (find / request a service) */}
-      <section className="space-y-2">
+      {view === "all" && <section className="space-y-2">
         <h3 className="text-sm font-medium text-text-secondary">{labels.discoverHeading}</h3>
         {/* Discovery filter (G-E1): a plain GET form — the URL carries the
             filter, the server applies the exact country equality (bounded,
@@ -436,7 +478,7 @@ export function MarketplaceLoopSection({
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-text-primary">{o.title}</p>
                   {o.description && (
-                    <p className="mt-0.5 line-clamp-2 text-xs text-text-muted">{o.description}</p>
+                    <p className="mt-0.5 whitespace-pre-line break-words text-xs text-text-muted">{o.description}</p>
                   )}
                   <p className="mt-1 text-xs text-text-muted">
                     {[o.categorySlug === PARTNERSHIP_CATEGORY ? labels.partnershipBadge : o.categorySlug, o.locationCountry, o.remote ? labels.remoteBadge : null, o.rateText]
@@ -457,6 +499,11 @@ export function MarketplaceLoopSection({
                       className="mt-2 w-full rounded-md border border-ink-500 bg-ink-900/40 px-2 py-1.5 text-xs text-text-primary placeholder:text-text-muted"
                     />
                   )}
+                  {!openRequestOfferingIds.has(o.id) && labels.requestProfileNote ? (
+                    <p className="mt-1 text-meta text-text-muted" data-testid="marketplace-offer-profile-note">
+                      {labels.requestProfileNote}
+                    </p>
+                  ) : null}
                 </div>
                 {openRequestOfferingIds.has(o.id) ? (
                   <span
@@ -497,14 +544,16 @@ export function MarketplaceLoopSection({
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       {/* 2 — My requests (see what I sent) — buyer-facing status of my own
           outgoing requests, shown before the provider inbox per the real-use
           journey order. */}
-      <section className="space-y-2">
+      {view !== "incoming" && <section className="space-y-2">
         <h3 className="text-sm font-medium text-text-secondary">{labels.outgoingHeading}</h3>
-        {outgoing.length === 0 ? (
+        {outgoing.length === 0 ? view === "outgoing" ? (
+          <p role="status" className="text-sm text-text-secondary">{labels.outgoingEmpty}</p>
+        ) : (
           <EmptyState
             testId="marketplace-outgoing-empty"
             title={labels.outgoingEmpty}
@@ -519,7 +568,17 @@ export function MarketplaceLoopSection({
                 className="flex items-start justify-between gap-3 rounded-lg border border-ink-500 bg-ink-800/30 p-3"
               >
                 <div className="min-w-0 space-y-1">
-                  <p className="truncate text-sm text-text-primary">{r.offeringTitle ?? "—"}</p>
+                  {view === "all" && r.offeringTitle && discoverable.some((o) => o.id === r.offeringId) ? (
+                    <a
+                      href={`#offering-${r.offeringId}`}
+                      className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan text-sm text-text-primary"
+                      data-testid="marketplace-outgoing-offering"
+                    >
+                      {r.offeringTitle}
+                    </a>
+                  ) : (
+                    <p className="break-words text-sm text-text-primary">{r.offeringTitle ?? "—"}</p>
+                  )}
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <RequestStatusChip status={r.status} label={labels.status[r.status]} />
                     {isoDay(r.respondedAt) && (
@@ -534,7 +593,7 @@ export function MarketplaceLoopSection({
                   {r.responseNote && (
                     <p
                       data-testid="marketplace-outgoing-note"
-                      className="line-clamp-3 text-xs text-text-muted"
+                      className="whitespace-pre-line break-words text-xs text-text-muted"
                     >
                       <span className="text-text-secondary">{labels.providerNote}:</span>{" "}
                       {r.responseNote}
@@ -553,7 +612,9 @@ export function MarketplaceLoopSection({
                   </button>
                 )}
                 {r.status === "accepted" && (
-                  <MessageCta requestId={r.id} testId="marketplace-outgoing-message-cta" />
+                  <MessageCta requestId={r.id} testId="marketplace-outgoing-message-cta">
+                    <ExperienceCta requestId={r.id} testId="marketplace-outgoing-experience-cta" />
+                  </MessageCta>
                 )}
                 {/* Repeat action (PR 6b): a concluded request is not a dead
                     end — send a NEW request for the same offering (previous
@@ -572,13 +633,15 @@ export function MarketplaceLoopSection({
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       {/* 3 — Provider inbox (respond to incoming) — incoming requests for my
           own offerings. */}
-      <section className="space-y-2">
+      {view !== "outgoing" && <section className="space-y-2">
         <h3 className="text-sm font-medium text-text-secondary">{labels.incomingHeading}</h3>
-        {incoming.length === 0 ? (
+        {incoming.length === 0 ? view === "incoming" ? (
+          <p role="status" className="text-sm text-text-secondary">{labels.incomingEmpty}</p>
+        ) : (
           <EmptyState
             testId="marketplace-incoming-empty"
             title={labels.incomingEmpty}
@@ -633,12 +696,23 @@ export function MarketplaceLoopSection({
                       </span>
                     </span>
                   </div>
-                  <p className="truncate text-sm text-text-primary">{r.offeringTitle ?? "—"}</p>
+                  {r.offeringTitle ? (
+                    <Link
+                      href={`/dashboard/services#service-offering-${r.offeringId}` as "/dashboard"}
+                      prefetch={false}
+                      className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan text-sm text-text-primary"
+                      data-testid="marketplace-incoming-offering"
+                    >
+                      {r.offeringTitle}
+                    </Link>
+                  ) : (
+                    <p className="text-sm text-text-primary">—</p>
+                  )}
                   <RequestStatusChip status={r.status} label={labels.status[r.status]} />
                   {r.message && (
                     <p
                       data-testid="marketplace-incoming-message"
-                      className="line-clamp-3 text-xs text-text-muted"
+                      className="whitespace-pre-line break-words text-xs text-text-muted"
                     >
                       <span className="text-text-secondary">{labels.requesterMessage}:</span>{" "}
                       {r.message}
@@ -692,14 +766,31 @@ export function MarketplaceLoopSection({
                   </div>
                 )}
                 {r.status === "accepted" && (
-                  <MessageCta requestId={r.id} testId="marketplace-incoming-message-cta" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <MessageCta requestId={r.id} testId="marketplace-incoming-message-cta">
+                      <ExperienceCta requestId={r.id} testId="marketplace-incoming-experience-cta" />
+                    </MessageCta>
+                    {labels.proposalCta ? (
+                      <Link
+                        href={{
+                          pathname: "/dashboard/commercial",
+                          query: { serviceRequest: r.id },
+                          hash: "proposals-panel",
+                        }}
+                        className={buttonLinkClassName("secondary", "sm")}
+                        data-testid="marketplace-incoming-proposal-cta"
+                      >
+                        {labels.proposalCta}
+                      </Link>
+                    ) : null}
+                  </div>
                 )}
               </li>
               );
             })}
           </ul>
         )}
-      </section>
+      </section>}
 
       {error && (
         <p role="alert" className="text-sm text-state-warning" data-testid="marketplace-loop-error">

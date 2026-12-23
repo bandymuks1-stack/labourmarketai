@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { authorizeCronRequest } from "@/lib/api/cron-auth";
 import { runBillingRecovery } from "@/lib/billing/billing-recovery";
+import { getBillingProvider } from "@/lib/billing/provider";
+import { runSaleBackfill } from "@/lib/billing/sale-record-backfill";
 import { isBillingRecoveryEnabled } from "@/lib/billing/recovery-flag";
 
 /**
@@ -36,5 +38,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
   const { kind: _kind, ...counts } = result;
   void _kind;
-  return NextResponse.json({ ok: true, ...counts });
+  // Sale records the webhook path could not store (read from Stripe, stored once).
+  const saleRecords = await runSaleBackfill(await getBillingProvider(), { testMode: result.mode === "test" });
+  return NextResponse.json({ ok: true, ...counts, saleRecords });
 }

@@ -8,6 +8,7 @@ import {
 import { readInstitutionLearnerOutcomes } from "@/lib/education/institution-outcomes";
 import { readInstitutionPrograms } from "@/lib/education/programs";
 import { createClient } from "@/lib/supabase/server";
+import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
 
 /**
  * GET — download an institution's OWN programme + outcome report as CSV.
@@ -38,7 +39,10 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(request: Request): Promise<NextResponse> {
-  const organizationId = new URL(request.url).searchParams.get("org") ?? "";
+  // ONE value only (PR #4014 round 15): `?org=A&org=B` names no organization
+  // — refused, never the first value.
+  const named = new URL(request.url).searchParams.getAll("org");
+  const organizationId = named.length === 1 ? normalizeWorkspaceParam(named[0]) ?? "" : "";
   if (!UUID.test(organizationId)) {
     return NextResponse.json({ error: "invalid_organization" }, { status: 400 });
   }

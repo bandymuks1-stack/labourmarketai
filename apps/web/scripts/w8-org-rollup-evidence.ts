@@ -43,6 +43,7 @@ async function main() {
   }
 
   await page.goto(`${BASE}/en/dashboard/reports`, { waitUntil: "networkidle" });
+  await page.getByRole("main").locator('a[href$="?view=demand"]').click();
   const rollup = page.locator('[data-testid="reports-org-demand-rollup"]');
   await rollup.waitFor({ state: "visible", timeout: 30000 });
   const text = (await rollup.innerText()).replace(/\s+/g, " ");

@@ -1,3 +1,4 @@
+import { workDescription } from "./import-placeholder-text";
 import type { EvidenceRecordView } from "./import-core";
 
 /**
@@ -90,7 +91,7 @@ export function placeKeyOf(r: Pick<EvidenceRecordView, "workObjectId" | "context
   return label ? `l:${label}` : "none";
 }
 
-export const isPeriodRecord = (r: EvidenceRecordView) =>
+export const isPeriodRecord = (r: Pick<EvidenceRecordView, "activityDate" | "periodStart" | "periodEnd">) =>
   r.activityDate === null && r.periodStart !== null && r.periodEnd !== null;
 
 function minMax(dates: readonly (string | null)[]): [string | null, string | null] {
@@ -110,7 +111,8 @@ export function topWorkDescriptions(
 ): { readonly text: string; readonly records: number }[] {
   const by = new Map<string, { text: string; records: number }>();
   for (const r of records) {
-    const text = (r.text ?? "").replace(/\s+/g, " ").trim();
+    // An importer placeholder is not what was done (import-placeholder-text.ts).
+    const text = (workDescription(r.text) ?? "").replace(/\s+/g, " ").trim();
     if (!text) continue;
     const key = text.toLocaleLowerCase();
     const e = by.get(key);
@@ -174,7 +176,9 @@ export function buildCompanyWorkHistory(
   records: readonly EvidenceRecordView[],
   objects: readonly PlaceObjectFacts[],
 ): CompanyWorkHistory {
-  const live = records.filter((r) => !r.withdrawn);
+  // Effective records only (decision 0025): a corrected original is replaced by
+  // its correction, never counted beside it.
+  const live = records.filter((r) => !r.withdrawn && !r.superseded);
   const objById = new Map(objects.map((o) => [o.id, o]));
   const buckets = new Map<string, EvidenceRecordView[]>();
   for (const r of live) {
@@ -262,4 +266,50 @@ export function buildCompanyWorkHistory(
       none: live.filter((r) => !r.workObjectId && !r.contextLabel?.trim()).length,
     },
   };
+}
+
+/** A `?year=` value of the history page: a calendar year, or the records that
+ *  state no date. */
+export type HistoryYear = number | "undated";
+
+export function parseHistoryYear(raw: unknown): HistoryYear | null {
+  if (raw === "undated") return "undated";
+  return typeof raw === "string" && /^\d{4}$/.test(raw) ? Number(raw) : null;
+}
+
+/** One year's records on the history page, by place. */
+export function historyYearHref(year: HistoryYear, organizationId: string): string {
+  return `/dashboard/company/history?year=${year}&org=${encodeURIComponent(organizationId)}#company-year-detail`;
+}
+
+/** Where the count of people in the recorded history opens: who they are. */
+export function historyPeopleHref(organizationId: string): string {
+  return `/dashboard/company/history?people=1&org=${encodeURIComponent(organizationId)}#company-people-detail`;
+}
+
+/** The people that count holds: whoever this organization's own records name. */
+export function peopleOfHistory(places: readonly PlaceGroup[], organizationId: string): PersonInRecords[] {
+  return peopleInRecords(places.flatMap((p) => p.records).filter((r) => r.organizationId === organizationId));
+}
+
+/**
+ * The places of ONE year, each holding only that year's records. The year of a
+ * record is the one the year timeline counts it in (its day, else the start of
+ * its period), and a record another organization keeps is left out, as the
+ * timeline leaves it out: a year opens exactly the records its line counts.
+ */
+export function placesOfYear(
+  places: readonly PlaceGroup[],
+  year: HistoryYear,
+  organizationId: string,
+): PlaceGroup[] {
+  return places.flatMap((p) => {
+    const records = p.records.filter((r) => {
+      if (r.organizationId !== organizationId) return false;
+      const y = Number((r.activityDate ?? r.periodStart ?? "x").slice(0, 4));
+      return year === "undated" ? !Number.isFinite(y) : y === year;
+    });
+    const fold = records.length > 0 ? buildCompanyWorkHistory(records, []).places[0] : undefined;
+    return fold ? [{ ...fold, name: p.name, scope: p.scope }] : [];
+  });
 }

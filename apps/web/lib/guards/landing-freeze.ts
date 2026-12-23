@@ -20,6 +20,30 @@ import { join } from "node:path";
  *
  * BASELINE REGENERATIONS ON RECORD
  * --------------------------------
+ * No explaining or repeated lines on vacancy cards (owner rule 2026-12-20,
+ * verbatim: "Jokių papildomų paaiškinimų, instrukcijų ar aiškinamųjų tekstų
+ * negrąžinti ir nekurti. Dizainas, pavadinimai, mygtukai, navigacija ir veiksmų
+ * logika turi būti savaime suprantami bet kuriam žmogui. Jeigu naudotojui
+ * reikia paaiškinimo, kaip naudotis funkcija, taisykite pačią funkciją, jos
+ * dizainą, pavadinimą arba veikimo logiką, o ne pridėkite daugiau teksto.
+ * Pašalinkite pasikartojančius ir nereikalingus užrašus. Nekelkite jų virš
+ * skelbimų sąrašo. Šis principas galioja VISAI LabourMarket.ai platformai,
+ * visoms auditorijoms, kalboms ir įrenginiams. Atitinkamai pataisykite #4142 ir
+ * tęskite darbus. Ankstesnis nurodymas grąžinti žingsnių paaiškinimus
+ * atšaukiamas."): the card no longer takes a "this ad is written in X" line,
+ * so the band stops passing one, and an ad in another language than the
+ * visitor's paints no occupation line under its localized heading and
+ * nothing that names its language (no chip: on an all-Norwegian board it
+ * repeated on every card), so the sample selector's look-alike fingerprint
+ * takes the visitor's language and reads it through the card's own predicate.
+ * Moved: landing-open-jobs-band.tsx and live-market-landing.ts. No namespace.
+ * Pinned by `landing-open-jobs-band.test.ts` and `live-market-landing.test.ts`.
+ *
+ * The landing's advert cards keep a visible edge in the dark theme (owner
+ * decisions 2026-11-24, #3814): the band styles the card's border and chips
+ * from outside, because the card itself is a held acquisition route. Moved:
+ * landing-open-jobs-band.tsx. No landing namespace key.
+ *
  * The partner door is a real request form (owner P0 2026-11-15, production
  * audit F3: "Become a partner" opened /about, which holds no partner form or
  * contact): `PARTNER_DOOR` and the partners goal open `/#request=partner`, a

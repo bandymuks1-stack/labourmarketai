@@ -196,6 +196,15 @@ describe("5. the application side is thin, RPC-only and registered", () => {
     expect(svc).not.toMatch(/matchTeamToNeed\([^)]*,[^)]*,/);
   });
 
+  it("a provider finds open needs where it looks for work: the services door carries the company offer", () => {
+    const page = read(join(WEB, "app/[locale]/dashboard/services/page.tsx"));
+    // (`defaultOpen` / `initialRequestId` open it on ONE need: the company home's offer door.)
+    expect(page).toMatch(/<TeamDemandOfferForm\s+teamId=\{employerCtx\.organizationId\}\s+memberCount=\{0\}\s+kind="organization"[\s\S]{0,160}?\/>/);
+    // the same authority as the People door (owner/admin), never a job title
+    expect(page).toMatch(/projectOrganizationAuthority\([\s\S]*?\)\.canManageInvitations/);
+    const areas = read(join(WEB, "lib/navigation/work-areas.ts"));
+    expect(areas).toMatch(/\{ id: "offer", href: "\/dashboard\/services"/);
+  });
   it("the offer control is mounted on the team panel", () => {
     const panel = read(join(WEB, "components/app/team-brigades-panel.tsx"));
     expect(panel).toMatch(/TeamDemandOfferForm/);
@@ -234,7 +243,46 @@ describe("6. i18n - every shipped full locale carries the namespace with the sam
       expect(refusal, code).toContain(code);
     }
   });
+  it("every missing-data code the team match can emit has a label; no code is printed raw", () => {
+    const md = (ns("en") as { received: { missingData: Record<string, string> } }).received.missingData;
+    for (const code of ["need_not_structured", "no_team_members", "team_skills_not_stated"]) {
+      expect(Object.keys(md), code).toContain(code);
+    }
+    const card = read(join(WEB, "components/app/team-offers-received.tsx"));
+    // Criterion and missing-data codes go through a label lookup, never a raw join.
+    expect(card).not.toMatch(/match\.(missing|missingData|blockers)\.join\(/);
+    expect(card).toMatch(/useTranslations\("opportunities\.discovery\.criterion"\)/);
+  });
+  it("a company offer reads as a company: no member count, member skills or member-based fit", () => {
+    const card = read(join(WEB, "components/app/team-offers-received.tsx"));
+    expect(card).toMatch(/offer\.offerKind === "team" \? \(\s*<span[^>]*>\{t\("received\.members"/);
+    expect(card).toMatch(/offer\.offerKind === "organization" \? null : match \?/);
+    expect(card).toMatch(/t\("received\.noteCompany"\)/);
+    expect(card).toMatch(/t\("received\.messageCompany"\)/);
+    const form = read(join(WEB, "components/app/team-demand-offer-form.tsx"));
+    expect(form).toMatch(/org \? t\("orgSubmit"\) : t\("submit"\)/);
+    expect(form).toMatch(/org \? t\("orgPrivacy"\) : t\("privacy"\)/);
+  });
   it('the product copy never uses the banned word "demo"', () => {
     for (const l of LOCALES) expect(JSON.stringify(ns(l)), l).not.toMatch(/\bdemo\b/i);
+  });
+});
+
+describe("7. what is not built says so (owner P0 2026-11-23)", () => {
+  // #3715 told both sides that a company offer could not start work yet. With
+  // the company-offer-to-work flow (20261209230000) the OfferProgressPanel
+  // carries that truth on BOTH sides: while the migration is missing it says
+  // "this step is not open here yet" (needs_migration), never a working control.
+  const panel = readFileSync(join(WEB, "components/app/offer-progress-panel.tsx"), "utf8");
+  const form = readFileSync(join(WEB, "components/app/team-demand-offer-form.tsx"), "utf8");
+  const received = readFileSync(join(WEB, "components/app/team-offers-received.tsx"), "utf8");
+  it("both sides render the progress panel for a company offer", () => {
+    expect(received).toMatch(/<OfferProgressPanel offerId=\{offer\.offerId\} side="receiver"/);
+    expect(form).toMatch(/<OfferProgressPanel offerId=\{o\.offerId\} side="supplier"/);
+  });
+  it("without the migration the panel says the step is not open yet", () => {
+    expect(panel).toMatch(/if \(data\.status === "needs_migration"\) return <p className="text-xs text-text-muted">\{t\("notYet"\)\}<\/p>;/);
+    const en = JSON.parse(readFileSync(join(WEB, "messages", "en.json"), "utf8")) as { teamDemandOffer: { progress: { notYet: string } } };
+    expect(en.teamDemandOffer.progress.notYet).toMatch(/not open here yet/);
   });
 });

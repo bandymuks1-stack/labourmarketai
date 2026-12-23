@@ -145,7 +145,8 @@ export interface SupplyRetrievalReport {
 }
 
 /** A Stage-2 read whose failure changes what a candidate LOOKS like. */
-export type SupplyFactRead = "workers" | "skills" | "professions";
+/** `location`: the need's structured location (scouting) could not be read. */
+export type SupplyFactRead = "workers" | "skills" | "professions" | "location";
 
 /** Normalise first, THEN bound: the charset check judges the value that would
  *  actually reach SQL, not the raw text. */

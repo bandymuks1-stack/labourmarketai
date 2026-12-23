@@ -51,6 +51,8 @@ export type PersonServiceRequestLabels = {
   readonly offeringInactive: string;
   readonly notAvailable: string;
   readonly errorGeneric: string;
+  /** What the provider will see of the requester (owner request 2026-12-03). */
+  readonly profileNote?: string;
 };
 
 type State =
@@ -137,6 +139,11 @@ export function PersonServiceRequestButton({
         >
           <Send className="h-3 w-3" aria-hidden /> {labels.request}
         </button>
+      ) : null}
+      {retryable && labels.profileNote ? (
+        <p className="max-w-[16rem] text-right text-meta text-text-muted" data-testid="person-service-request-profile-note">
+          {labels.profileNote}
+        </p>
       ) : null}
       {message ? (
         <p

@@ -17,7 +17,10 @@ doctrine, the doctrine wins — do not silently override. Add a
 `## Doctrine conflict` section to your PR description, propose a reconciled
 approach, and ask DI to confirm.
 
-Vision context (the *why* behind everything): [`docs/PROJECT_VISION.md`](../../../docs/PROJECT_VISION.md).
+What the product is: [`docs/OWNER_TARGET_ARCHITECTURE_V1.md`](../../../docs/OWNER_TARGET_ARCHITECTURE_V1.md),
+including the owner vision mandate in its §1.15.
+
+Older vision context: [`docs/PROJECT_VISION.md`](../../../docs/PROJECT_VISION.md).
 
 Work through the five checks below **in order**. They are ordered by blast
 radius: essence violations poison the product, parallel structures poison the
@@ -101,8 +104,9 @@ These are schema-level defaults, not per-feature decisions:
 
 ## 4. MIGRATION RULES
 
-- **GREEN (auto-merge):** additive or guarded migrations that pass the
-  `migration-safety` CI check.
+- **GREEN:** additive or guarded migrations that pass the
+  `migration-safety` CI check. They merge only after the owner approves the
+  PR by number (`CLAUDE.md` "Merge model"); agents never enable auto-merge.
 - **RED (hard human gate):** unguarded `DROP`, RLS-loosening
   (`using (true)`, grants to `anon`/`public`), `SECURITY DEFINER` functions,
   any `GRANT`/`REVOKE`, `ALTER … OWNER`, `ALTER`/`DROP POLICY`, `SET ROLE`,

@@ -4,6 +4,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { listImportSessions } from "@/lib/organization-evidence/import-core";
 import { formatUtcDate } from "@/lib/time/display";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /**
  * "YOUR IMPORTS" — the list the history door was missing (2026-09-20).
@@ -77,7 +78,7 @@ export async function EvidenceImportSessions({
             return (
               <li key={s.id}>
                 <Link
-                  href={`/dashboard/company/history?evidenceSession=${s.id}#evidence-import-zone` as "/dashboard"}
+                  href={workspaceHref(`/dashboard/company/history?evidenceSession=${s.id}#evidence-import-zone`, res.organizationId) as "/dashboard"}
                   data-testid="company-history-import"
                   data-session={s.id}
                   data-status={s.status}

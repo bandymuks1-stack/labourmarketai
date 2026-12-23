@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { mentionsOrganization } from "@/lib/journal/org-mention";
+import { WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
 import {
   resolveEngagementContext,
   type EngagementCandidate,
@@ -20,9 +21,11 @@ import {
   ChatActionRow,
 } from "@/components/app/conversation/chat/chat-action";
 import { Clock, X } from "lucide-react";
+import { StatusChip } from "@/components/app/status-chip";
 
 import { CameraCaptureButton } from "@/components/app/camera-capture-button";
 import { Link, useRouter } from "@/lib/i18n/navigation";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import { compressImageFile } from "@/lib/browser/image-compress";
 import {
   isValidJournalPhoto,
@@ -57,7 +60,9 @@ import { formatUtcDate } from "@/lib/time/display";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
+import { addCalendarDays } from "@/lib/time/local-day";
 import { quoteText } from "@/lib/i18n/quote";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 export type WorkLogLabels = {
   understood: string;
@@ -93,19 +98,11 @@ export type WorkLogLabels = {
   addedSkillPrefix: string;
   strengthenedSkillPrefix: string;
   pendingConfirmPrefix: string;
-  cvUpdatedNote: string;
-  /** Shown after EVERY save: the entry now counts in the Living CV as
-   *  recorded work — written by the person, not confirmed by anyone. The
-   *  Living CV prints its recorded-work facts from one entry on
-   *  (`lib/cv-export/professional-summary.ts`), so this is a fact, not a
-   *  promise. Never says "verified" / "confirmed". */
+  /** Shown after EVERY save as a state chip: recorded by the person, not
+   *  confirmed by anyone. Never says "verified" / "confirmed". */
   livingCvNote: string;
   /** The one link from the confirmation to the Living CV (`/cv`). */
   viewLivingCv: string;
-  /** A calm return line ("tomorrow, add that day's work too") — no streak,
-   *  no score, no pressure. */
-  comeBackNote: string;
-  matchingNote: string;
   /** Next action after real enrichment: open the board where the updated
    *  skills are recomputed into recommendations (read-time, never pushed). */
   viewOpportunities: string;
@@ -335,6 +332,7 @@ export function WorkerWorkLogFlow({
   onRegisterAttachSink?: RegisterAttachSink;
 }) {
   const router = useRouter();
+  const recordWorldChange = useRecordWorldChange();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const savedEntryId = phase.kind === "done" ? phase.entryId : null;
   useEffect(() => {
@@ -367,6 +365,8 @@ export function WorkerWorkLogFlow({
   const contextDecidedByPerson = useRef(false);
   const resolvedForDate = useRef<string | null>(null);
   const [workDate, setWorkDate] = useState(draft.date);
+  // The person's own calendar day, read once when the flow opens.
+  const [today] = useState(() => personCalendarDay());
   const [site, setSite] = useState(draft.site ?? "");
   const [notes, setNotes] = useState(draft.notes);
   const [pending, start] = useTransition();
@@ -539,6 +539,9 @@ export function WorkerWorkLogFlow({
           setPhase({ kind: "blocked", reason: "no-context" });
         } else if (res.kind === "no-worker") {
           setPhase({ kind: "blocked", reason: "no-worker" });
+        } else if (res.kind === "unavailable") {
+          // The read did not answer: not "no work relationship" (decision 0022).
+          setPhase({ kind: "error", message: labels.errorGeneric });
         } else {
           setPhase({ kind: "blocked", reason: "not-authed" });
         }
@@ -652,9 +655,17 @@ export function WorkerWorkLogFlow({
       return;
     }
     start(async () => {
-      const prep = await prepareConfirmationAction("worker.log-work", input());
-      if (!prep.ok) {
+      // A thrown action (network gone) is an error phase, never the page's
+      // error boundary: the readback and everything typed stay on screen.
+      let prep: Awaited<ReturnType<typeof prepareConfirmationAction>>;
+      try {
+        prep = await prepareConfirmationAction("worker.log-work", input());
+      } catch {
         setPhase({ kind: "error", message: labels.errorGeneric });
+        return;
+      }
+      if (!prep.ok) {
+        setPhase({ kind: "error", message: failureCode(prep) === "auth" ? labels.notAuthed : labels.errorGeneric });
         return;
       }
       setPhase({ kind: "confirm", token: prep.token });
@@ -665,14 +676,21 @@ export function WorkerWorkLogFlow({
     if (phase.kind !== "confirm") return;
     const token = phase.token;
     start(async () => {
-      const res = await dispatchWorkerAction("worker.log-work", input(), {
-        locale,
-        confirmationToken: token,
-      });
+      let res: Awaited<ReturnType<typeof dispatchWorkerAction>>;
+      try {
+        res = await dispatchWorkerAction("worker.log-work", input(), {
+          locale,
+          confirmationToken: token,
+        });
+      } catch {
+        // Nothing was confirmed as saved: the entry stays on screen to retry.
+        setPhase({ kind: "error", message: labels.errorGeneric });
+        return;
+      }
       if (!res.ok) {
         setPhase({
           kind: "error",
-          message: res.message || labels.errorGeneric,
+          message: failureCode(res) === "auth" ? labels.notAuthed : res.message || labels.errorGeneric,
         });
         return;
       }
@@ -681,6 +699,8 @@ export function WorkerWorkLogFlow({
         role_context: "worker",
         success: true,
       });
+      // The entry is saved: the workspace map and the Context Panel read again.
+      recordWorldChange();
       const skills = parseSkillsOutcome(res.data);
       const entryId = parseEntryId(res.data);
       const dayCheck = parseDayCheck(res.data);
@@ -742,12 +762,11 @@ export function WorkerWorkLogFlow({
               : labels.notAuthed}
         </p>
         {phase.reason === "no-context" && (
-          // W3 rows 19/14: this pointed at /dashboard/advanced — a stale door
-          // into the dying second dashboard. The spaces hub is where a work
-          // context is actually established (per-space status + entry lanes),
-          // and the header's workspace switcher stays one tap away besides.
+          // The person's own work history: a current job stated there IS a
+          // work context. The spaces hub, where this pointed, opens company
+          // and buyer spaces only, so nothing there made recording possible.
           <Link
-            href="/dashboard/start"
+            href={WORK_EXPERIENCE_HREF as "/dashboard/profile"}
             className="mt-2 inline-flex min-h-11 items-center rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 text-support font-semibold text-brand-blue hover:bg-brand-blue/20"
           >
             {labels.noContextCta}
@@ -923,21 +942,12 @@ export function WorkerWorkLogFlow({
               )}
             </ul>
           )}
-        {/* "CV papildytas" is truthful: the CV export derives directly from
-            worker_skills + journal_entry_skills rows this save just wrote. */}
-        {skills?.cvUpdated && (
-          <p className="text-text-muted" data-testid="worklog-cv-updated">
-            {labels.cvUpdatedNote}
-          </p>
-        )}
-        {/* WHERE THE ENTRY NOW COUNTS (activation audit fix #5). The Living
-            CV prints its recorded-work facts from the first entry on
-            (`deriveProfessionalFacts`), so the line is a fact. It names the
-            entry as RECORDED by the person — never confirmed or verified:
-            only a manager / client review can confirm it. */}
-        <p className="text-text-primary" data-testid="worklog-living-cv-note">
+        {/* The entry's evidence state, as a chip (owner 2026-12-20: no
+            explanatory sentences): recorded by the person, never confirmed
+            or verified — only a manager / client review confirms it. */}
+        <StatusChip variant="neutral" testid="worklog-living-cv-note">
           {labels.livingCvNote}
-        </p>
+        </StatusChip>
         <Link
           href="/cv"
           className="mt-1 inline-flex min-h-11 items-center self-start rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 text-support font-semibold text-brand-blue hover:bg-brand-blue/20"
@@ -945,18 +955,6 @@ export function WorkerWorkLogFlow({
         >
           {labels.viewLivingCv} →
         </Link>
-        {/* The calm return line — no streak, no count, no pressure. */}
-        <p className="text-text-muted" data-testid="worklog-come-back">
-          {labels.comeBackNote}
-        </p>
-        {/* Honest matching phrasing: recommendations are computed from the
-            worker's current skills at read time (no persisted score), so new
-            skills flow into the next computation — nothing is "pushed". */}
-        {skillsTouched && (
-          <p className="text-text-muted" data-testid="worklog-matching-note">
-            {labels.matchingNote}
-          </p>
-        )}
         {/* The return loop's next action: the board recomputes from the
             skills this save just wrote (revalidated by the pipeline), so the
             link leads to genuinely updated results — never a fake count. */}
@@ -1156,6 +1154,7 @@ export function WorkerWorkLogFlow({
               clearError();
             }}
             data-testid="worklog-date"
+            max={LAST_DATE}
             className="min-h-11 w-full rounded border border-ink-500 bg-ink-800 px-2 py-1 text-support text-text-primary"
           />
         </Field>
@@ -1177,6 +1176,36 @@ export function WorkerWorkLogFlow({
           draft.hoursLabel && <Row k={labels.labelHours} v={draft.hoursLabel} />
         )}
       </dl>
+
+      {/* THE DAY, OFFERED (owner P1 2026-11-21): today or yesterday in one
+          tap, any other day in the date field above. The day the sentence
+          named is already set; the person only changes it if it is wrong.
+          The journal's own day words — no new copy. */}
+      <div className="flex flex-wrap gap-2" data-testid="worklog-date-choices">
+        {[
+          { day: today, label: tCandidate("stream.today"), id: "today" },
+          { day: addCalendarDays(today, -1), label: tCandidate("stream.yesterday"), id: "yesterday" },
+        ].map((choice) => (
+          <button
+            key={choice.id}
+            type="button"
+            aria-pressed={workDate === choice.day}
+            disabled={confirming || pending}
+            onClick={() => {
+              setWorkDate(choice.day);
+              clearError();
+            }}
+            data-testid={`worklog-date-${choice.id}`}
+            className={`inline-flex min-h-11 items-center rounded-control border px-3 text-support font-semibold transition-colors disabled:opacity-50 ${
+              workDate === choice.day
+                ? "border-brand-blue bg-brand-blue/15 text-brand-blue"
+                : "border-ink-500 bg-ink-800 text-text-secondary hover:border-brand-blue/50"
+            }`}
+          >
+            {choice.label}
+          </button>
+        ))}
+      </div>
 
       <RecordedTimePreview notes={notes} workDate={workDate} labels={labels} locale={locale} />
 
@@ -1488,4 +1517,11 @@ function Field({
       <dd>{children}</dd>
     </>
   );
+}
+
+/** The failure code a refused action carries, when it carries one. */
+function failureCode(r: unknown): string | null {
+  return r && typeof r === "object" && "code" in r && typeof (r as { code: unknown }).code === "string"
+    ? (r as { code: string }).code
+    : null;
 }

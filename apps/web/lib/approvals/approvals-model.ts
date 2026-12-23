@@ -22,6 +22,17 @@ export const WORKFLOW_INSTANCE_STATUSES = [
 ] as const;
 export type WorkflowInstanceStatus = (typeof WORKFLOW_INSTANCE_STATUSES)[number];
 
+export function parseWorkflowInstanceId(value: unknown): string | undefined {
+  return typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)
+    ? value.toLowerCase()
+    : undefined;
+}
+
+export function workflowApprovalsHref(instanceId?: string, notice?: WorkflowNotice): string {
+  const id = parseWorkflowInstanceId(instanceId);
+  return `/dashboard/network?area=approvals${id ? `&instance=${id}` : ""}${notice ? `&wf=${notice}` : ""}#approvals`;
+}
+
 export const WORKFLOW_STEP_STATUSES = [
   "waiting",
   "active",

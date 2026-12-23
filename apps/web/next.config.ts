@@ -104,6 +104,9 @@ function contentSecurityPolicyReportOnly(): string {
   ].join("; ");
 }
 
+/** `/[locale]/auth/forgot-password` only (see headers() below). */
+const AUTH_CONFIRM_HEADERS = [{ key: "Referrer-Policy", value: "no-referrer" }];
+
 const SECURITY_HEADERS = [
   // Clickjacking. `frame-ancestors` in CSP is the modern control, but that is
   // Report-Only for now, so this is the one actually enforcing it today.
@@ -149,7 +152,7 @@ const W1_CANONICAL_REDIRECTS = [
   { source: "/:locale/dashboard/marketplace", destination: "/:locale/dashboard/market-map", permanent: true },
   { source: "/:locale/dashboard/player-card", destination: "/:locale/dashboard/journal", permanent: true },
   { source: "/:locale/dashboard/agency", destination: "/:locale/dashboard/company", permanent: true },
-  { source: "/:locale/dashboard/agency/pool", destination: "/:locale/dashboard/company#company-team", permanent: true },
+  { source: "/:locale/dashboard/agency/pool", destination: "/:locale/dashboard/company/people#company-team", permanent: true },
   { source: "/:locale/dashboard/start/agency", destination: "/:locale/dashboard/start/company", permanent: true },
 ] as const;
 
@@ -178,6 +181,8 @@ const ENTRY_SHORTCUT_REDIRECTS = [
   // The privacy policy URL an OAuth console (e.g. Meta) may hold.
   { source: `/${LOCALE}/privacy-policy`, destination: "/:locale/legal/privacy", permanent: true },
   { source: `/${LOCALE}/terms`, destination: "/:locale/legal/terms", permanent: true },
+  // The audience page people guess for employers (design QA 2026-12-20: 404).
+  { source: `/${LOCALE}/for-employers`, destination: "/:locale/for-companies", permanent: true },
 ] as const;
 
 const nextConfig: NextConfig = {
@@ -211,7 +216,13 @@ const nextConfig: NextConfig = {
     return [...LEGACY_HOST_REDIRECTS, ...W1_CANONICAL_REDIRECTS, ...ENTRY_SHORTCUT_REDIRECTS];
   },
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // The e-mail confirm page's URL carries a live one-time token_hash: it
+      // sends no Referer at all, not even to this origin's own assets and
+      // logs. Listed AFTER the catch-all, so this value wins for the path.
+      { source: "/:locale/auth/forgot-password", headers: AUTH_CONFIRM_HEADERS },
+    ];
   },
   webpack(config) {
     // `patches/next@*.patch` edits Next's vendored React (see the patch file).
@@ -232,6 +243,10 @@ const nextConfig: NextConfig = {
         pnpmPatches: patches,
       };
     }
+    // `unzipper` (inside exceljs) can read from S3 and names the AWS client for
+    // it. This app never reads from S3 and does not install the client, so the
+    // name resolves to an empty module instead of failing the build.
+    config.resolve.alias["@aws-sdk/client-s3"] = false;
     return config;
   },
 };

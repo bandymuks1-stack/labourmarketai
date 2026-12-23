@@ -60,6 +60,7 @@ export async function loadWorkerProjectsForChat(): Promise<WorkerProjectsChatRes
       kind: "ok",
       projects,
       activeCount: rows.filter((r) => r.assignmentStatus === "active").length,
+      totalCount: rows.length,
       recordable:
         first && first.documentTypeSlug && firstProject
           ? { documentTypeSlug: first.documentTypeSlug, label: first.label, projectId: firstProject.projectId }

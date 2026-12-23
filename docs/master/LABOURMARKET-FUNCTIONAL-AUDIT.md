@@ -1,5 +1,8 @@
 # LABOURMARKET-FUNCTIONAL-AUDIT
 
+> **SUPERSEDED as a status register (2026-11-29).** Current status lives only in [`docs/program/FUNCTION_REGISTER.md`](/docs/program/FUNCTION_REGISTER.md) (functions) and [`docs/program/COORDINATION_REGISTER.md`](/docs/program/COORDINATION_REGISTER.md) (work, PRs, owner decisions). This file is kept for history; do not update or rely on its statuses.
+
+
 > **2026-10-28:** the per-function status register is now [`docs/program/FUNCTION_REGISTER.md`](../program/FUNCTION_REGISTER.md) (owner order: one canonical register in the repository, public-safe). The counts below are the 2026-10-21 summary and are superseded by that file.
 
 The public summary of the functionality registry: how many processes exist, how many are proven in production, and how the rest stand — per area and per status.

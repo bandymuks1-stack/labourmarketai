@@ -283,7 +283,14 @@ export function AbsencesScreen() {
           <Title>{t("absences.managerTitle")}</Title>
           <CapabilityGate state={pending.state} reload={pending.reload}>
             {(data) =>
-              !data.applied || data.pending.length === 0 ? (
+              !data.applied ? (
+                <View style={styles.row} testID="absences-review-unavailable">
+                  <Body muted>{t(data.readFailed ? "domain.failedTitle" : "domain.unavailable.notConnectedYet")}</Body>
+                  {data.readFailed ? (
+                    <Button variant="quiet" label={t("domain.retry")} onPress={pending.reload} />
+                  ) : null}
+                </View>
+              ) : data.pending.length === 0 ? (
                 <View testID="absences-review-empty">
                   <Body muted>{t("absences.managerEmpty")}</Body>
                 </View>

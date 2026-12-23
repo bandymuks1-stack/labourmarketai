@@ -5,6 +5,7 @@ import {
   ACTIVITY_SOURCE_MODULE_IDS,
   buildActivityRows,
   filterActivityRows,
+  activitySourceChips,
   isActivitySourceModuleId,
   type ActivityStateFilter,
 } from "@/lib/dashboard/activity-centre";
@@ -86,6 +87,7 @@ export default async function ActivityCentrePage({
   const durable = await getDurableNotifications(100);
   const rows = buildActivityRows(counts);
   const visible = filterActivityRows(rows, { moduleId: moduleFilter, state });
+  const sourceChips = activitySourceChips(rows, ACTIVITY_SOURCE_MODULE_IDS, { moduleId: moduleFilter, state });
 
   return (
     <div className="flex flex-col gap-6" data-testid="activity-centre-page">
@@ -94,17 +96,7 @@ export default async function ActivityCentrePage({
           {tA("eyebrow")}
         </p>
         <PageTitle>{tA("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{tA("intro")}</p>
       </header>
-
-      {/* Honest read model, stated up front: signals clear on their own
-          surface — nothing here to mark as read. */}
-      <p
-        className="rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2 text-xs text-text-muted"
-        data-testid="activity-read-model-note"
-      >
-        {tA("readModel")}
-      </p>
 
       {/* Filters — plain links driven by searchParams (keyboard accessible,
           no client state). Selection is marked for assistive tech too. */}
@@ -129,6 +121,7 @@ export default async function ActivityCentrePage({
             </Link>
           ))}
         </div>
+        {sourceChips.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-meta uppercase tracking-label text-text-muted">
             {tA("filters.moduleLabel")}
@@ -141,7 +134,7 @@ export default async function ActivityCentrePage({
           >
             {tA("filters.allModules")}
           </Link>
-          {ACTIVITY_SOURCE_MODULE_IDS.map((id) => (
+          {sourceChips.map((id) => (
             <Link
               key={id}
               href={activityHref(state, id) as "/dashboard"}
@@ -153,6 +146,7 @@ export default async function ActivityCentrePage({
             </Link>
           ))}
         </div>
+        ) : null}
       </nav>
 
       {visible.length === 0 ? (
@@ -181,10 +175,6 @@ export default async function ActivityCentrePage({
                   </span>
                   <span className="text-sm font-semibold text-text-primary">
                     {tTypes(row.typeKey)}
-                  </span>
-                  {/* Read semantics — where and how this signal clears. */}
-                  <span className="text-xs leading-relaxed text-text-muted">
-                    {tA(`readSemantics.${row.typeKey}`)}
                   </span>
                 </span>
                 {row.count > 0 ? (
@@ -216,9 +206,6 @@ export default async function ActivityCentrePage({
         <h2 className="font-display text-xl font-bold tracking-tightest text-text-primary">
           {tA("storedTitle")}
         </h2>
-        <p className="text-xs leading-relaxed text-text-muted">
-          {tA("storedIntro")}
-        </p>
         {durable.length === 0 ? (
           <p
             className="rounded-md border border-dashed border-ink-500 p-5 text-sm text-text-secondary"

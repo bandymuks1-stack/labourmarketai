@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,7 +19,7 @@ export type EvidenceLevel = "confirmed" | "recorded" | "declared";
 
 export function Stamp({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
   return (
-    <span className={cn("font-mono text-[0.72rem] uppercase leading-snug tracking-[0.14em] text-text-muted [font-feature-settings:'tnum']", className)}>
+    <span className={cn("font-mono text-meta uppercase leading-snug tracking-[0.14em] text-text-muted [font-feature-settings:'tnum']", className)}>
       {children}
     </span>
   );
@@ -27,7 +28,7 @@ export function Stamp({ children, className }: { readonly children: ReactNode; r
 /** Quiet eyebrow — the first line of every region (neutral, not a colour accent). */
 export function Eyebrow({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
   return (
-    <span className={cn("font-mono text-[0.7rem] uppercase tracking-[0.14em] text-text-muted", className)}>{children}</span>
+    <span className={cn("font-mono text-meta uppercase tracking-[0.14em] text-text-muted", className)}>{children}</span>
   );
 }
 
@@ -257,7 +258,10 @@ export function Figure({
   level,
   testId,
   data,
+  href,
 }: {
+  /** Where the records behind the figure are, when this viewer may open them. */
+  readonly href?: string | null;
   /** Already localised: what the figure is ("Darbo žurnalas"). */
   readonly label: string;
   /** Already localised value with its unit ("25,6 val."). */
@@ -270,8 +274,9 @@ export function Figure({
   readonly testId?: string;
   readonly data?: Readonly<Record<`data-${string}`, string | number>>;
 }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5 py-4 first:pt-0 last:pb-0 sm:px-5 sm:py-0 sm:first:pl-0 sm:last:pr-0" data-testid={testId} {...data}>
+  const box = "flex min-w-0 flex-col gap-1.5 py-4 first:pt-0 last:pb-0 sm:px-5 sm:py-0 sm:first:pl-0 sm:last:pr-0";
+  const body = (
+    <>
       <Eyebrow>{label}</Eyebrow>
       <span className="whitespace-nowrap font-display text-[clamp(2rem,8vw,2.6rem)] font-semibold leading-none tracking-[-0.03em] text-text-primary [font-feature-settings:'tnum']">
         {value}
@@ -281,6 +286,21 @@ export function Figure({
         <LevelMark level={level} />
         {source}
       </span>
+    </>
+  );
+  return href ? (
+    <Link
+      href={href as "/dashboard"}
+      className={cn(box, "group/figure rounded-control hover:bg-ink-700/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue")}
+      data-testid={testId}
+      prefetch={false}
+      {...data}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div className={box} data-testid={testId} {...data}>
+      {body}
     </div>
   );
 }

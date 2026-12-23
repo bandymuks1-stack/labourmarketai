@@ -262,16 +262,22 @@ export function withDeadlineDisplayState(
  * updated_at on exactly that transition. The caller's own actions (propose /
  * withdraw) never count; NaN-safe timestamp comparison, never fabricated.
  */
+export function ownerResponsesSince<T extends { status: BookingStatus; isOwner: boolean; updatedAt: string }>(
+  rows: readonly T[],
+  seenAt: string | null,
+): T[] {
+  if (!seenAt) return [];
+  const seen = Date.parse(seenAt);
+  return rows.filter((row) =>
+    row.isOwner &&
+    (row.status === "accepted" || row.status === "declined") &&
+    Date.parse(row.updatedAt) > seen,
+  );
+}
+
 export function countOwnerResponsesSince(
   rows: readonly { status: BookingStatus; isOwner: boolean; updatedAt: string }[],
   seenAt: string,
 ): number {
-  const seen = Date.parse(seenAt);
-  if (Number.isNaN(seen)) return 0;
-  return rows.filter((r) => {
-    if (!r.isOwner) return false;
-    if (r.status !== "accepted" && r.status !== "declined") return false;
-    const ts = Date.parse(r.updatedAt);
-    return !Number.isNaN(ts) && ts > seen;
-  }).length;
+  return ownerResponsesSince(rows, seenAt).length;
 }

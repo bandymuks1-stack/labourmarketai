@@ -1,9 +1,12 @@
 import { getTranslations } from "next-intl/server";
 
 import { Card } from "@/components/ui/Card";
+import { Link } from "@/lib/i18n/navigation";
 import { CvOrganizationHistory } from "@/components/app/cv/cv-organization-history";
 import { JournalWorkIntelligence } from "@/components/app/journal-work-intelligence";
 import type { HistoricalPersonProfile } from "@/lib/organization-evidence/company-person-read";
+import { personRecordsHref } from "@/lib/organization-evidence/person-history-summary";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /**
  * THE HISTORICAL PERSON'S LIVING PROFILE (company side, decision 0020, owner
@@ -21,10 +24,21 @@ export async function HistoricalPersonProfileBlock({
   profile,
   locale,
   personId,
+  grantOrganizationId = null,
+  organizationId = null,
 }: {
   profile: HistoricalPersonProfile;
   locale: string;
   personId: string;
+  /** Set when the card is read through a history READ grant (PR #4014 round
+   *  15): the recorded history only — no fit to the organization's open
+   *  needs (its demand is not history). */
+  grantOrganizationId?: string | null;
+  /** The organization this card was read for (PR #4014 round 16): every
+   *  period link keeps it as `org`, for EVERY reader (a grant reader and a
+   *  manager alike), so a period opens the same organization's card even
+   *  after a switch in another tab. Falls back to the grant's organization. */
+  organizationId?: string | null;
 }) {
   const t = await getTranslations("companyPerson.profile");
   const tStatus = await getTranslations("scouting.status");
@@ -45,7 +59,6 @@ export async function HistoricalPersonProfileBlock({
     >
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-xl font-semibold text-text-primary">{t("title")}</h2>
-        <p className="text-meta leading-relaxed text-text-muted">{t("subtitle")}</p>
       </header>
 
       {intelligence ? (
@@ -59,7 +72,9 @@ export async function HistoricalPersonProfileBlock({
             unitName: catalogueName(tUnits),
             contextLabel: () => "",
             primaryProfessionSlug: null,
-            periodHref: (key) => `/dashboard/company/people/${personId}?period=${key}#work-intelligence`,
+            orgRecordsHref: personRecordsHref(personId, organizationId ?? grantOrganizationId, null),
+            periodHref: (key) =>
+              workspaceHref(`/dashboard/company/people/${personId}?period=${key}#work-intelligence`, organizationId ?? grantOrganizationId),
           }}
         />
       ) : (
@@ -78,6 +93,7 @@ export async function HistoricalPersonProfileBlock({
         />
       ) : null}
 
+      {grantOrganizationId ? null : (
       <Card compact className="flex flex-col gap-3" data-testid="company-person-fit">
         <h3 className="font-display text-lg font-semibold text-text-primary">{t("fit.title")}</h3>
         <p className="text-meta leading-relaxed text-text-muted">{t("fit.note")}</p>
@@ -103,17 +119,24 @@ export async function HistoricalPersonProfileBlock({
                 data-status={r.status}
                 data-evidence-class="ORGANIZATION_REPORTED"
               >
-                <span className="text-sm font-medium text-text-primary">
-                  {r.title || "—"} · {tStatus(r.status as never)}
-                </span>
-                <span className="text-meta text-text-muted">
-                  {t("fit.row", { matched: r.matched, total: r.total })}
-                </span>
+                <Link
+                  href={workspaceHref(`/dashboard/company/scouting?request=${r.requestId}`, organizationId) as "/dashboard"}
+                  prefetch={false}
+                  className="flex min-h-11 flex-col justify-center gap-0.5 rounded-md transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                >
+                  <span className="text-sm font-medium">
+                    {r.title || "—"} · {tStatus(r.status as never)}
+                  </span>
+                  <span className="text-meta text-text-muted">
+                    {t("fit.row", { matched: r.matched, total: r.total })}
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
         )}
       </Card>
+      )}
     </section>
   );
 }

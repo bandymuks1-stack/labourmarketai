@@ -46,7 +46,6 @@ export interface OperationsBoardLabels {
   locationLabel: string;
   startLabel: string;
   notSet: string;
-  schemaNote: string;
   // counters
   countersTitle: string;
   totalAssigned: string;
@@ -71,6 +70,9 @@ export interface OperationsBoardLabels {
   noWorkers: string;
   readyChip: string;
   notReadyChip: string;
+  /** Skills or journal could not be read: readiness is not known (decision 0022). */
+  readinessUnknownChip: string;
+  readinessUnknownNote: string;
   declaredSkills: string;
   confirmedSkills: string;
   evidence: string;
@@ -86,11 +88,9 @@ export interface OperationsBoardLabels {
   playerCardLink: string;
   instructionLink: string;
   skillClarifyLink: string;
-  // honesty notes
-  notesTitle: string;
+  // the legal and privacy lines that stay (owner 2026-12-20)
   documentsNote: string;
   candidateSkillNote: string;
-  readinessHonestyNote: string;
   // v2 — operational status
   statusTitle: string;
   statusEmpty: string;
@@ -175,7 +175,8 @@ function Counter({
   onActivate,
   href,
 }: {
-  value: number;
+  /** `null` = could not be read: shown as "—", never 0. */
+  value: number | null;
   label: string;
   hint?: string;
   testid: string;
@@ -197,7 +198,7 @@ function Counter({
           emphasis ? "text-state-success" : "text-text-primary"
         }`}
       >
-        {value}
+        {value ?? "—"}
       </span>
       <span className="font-mono text-meta uppercase tracking-label text-text-muted">
         {label}
@@ -207,7 +208,7 @@ function Counter({
       ) : null}
     </>
   );
-  const accessibleName = `${label} (${value}) — ${openHint}`;
+  const accessibleName = `${label} (${value ?? "—"}) — ${openHint}`;
   if (href) {
     return (
       <Link href={href} data-testid={testid} aria-label={accessibleName} className={surface}>
@@ -463,6 +464,10 @@ function ChecklistEditor({
   );
 }
 
+/** A figure that opens its records on the worker's page; the link fills its cell. */
+const STAT_LINK =
+  "after:absolute after:inset-0 after:content-[''] hover:text-brand-blue focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan";
+
 function WorkerCard({
   worker,
   labels,
@@ -486,6 +491,8 @@ function WorkerCard({
   // WAGON 6: SAME identity monogram as the worker Player Card (one card
   // system) — also fixes the broken local `split(/s+/)` initials copy.
   const initials = playerInitials(worker.name);
+  // The worker's own page, never the manager's.
+  const personHref = `/${locale}/dashboard/people/${worker.workerId}`;
 
   return (
     <article
@@ -505,7 +512,13 @@ function WorkerCard({
             {initials}
           </span>
           <h3 className="truncate font-display text-base font-semibold tracking-tightest text-text-primary">
-            {worker.name}
+            <Link
+              href={personHref}
+              className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              data-testid="ops-worker-person"
+            >
+              {worker.name}
+            </Link>
           </h3>
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -537,7 +550,11 @@ function WorkerCard({
             }`}
             data-testid="ops-worker-readiness"
           >
-            {worker.ready ? labels.readyChip : labels.notReadyChip}
+            {worker.ready
+              ? labels.readyChip
+              : worker.readinessUnknown
+                ? labels.readinessUnknownChip
+                : labels.notReadyChip}
           </span>
         </div>
       </header>
@@ -549,21 +566,27 @@ function WorkerCard({
       )}
 
       <dl className="grid grid-cols-2 gap-2 text-meta sm:grid-cols-4">
-        <div>
+        <div className="relative">
           <dt className="text-text-muted">{labels.declaredSkills}</dt>
-          <dd className="font-display text-sm text-text-primary">{worker.declaredSkills}</dd>
+          <dd className="font-display text-sm text-text-primary">
+            <Link href={`${personHref}#person-skills`} className={STAT_LINK}>{worker.declaredSkills ?? "—"}</Link>
+          </dd>
         </div>
-        <div>
+        <div className="relative">
           <dt className="text-text-muted">{labels.confirmedSkills}</dt>
-          <dd className="font-display text-sm text-text-primary">{worker.confirmedSkills ?? "—"}</dd>
+          <dd className="font-display text-sm text-text-primary">
+            <Link href={`${personHref}#person-skills`} className={STAT_LINK}>{worker.confirmedSkills ?? "—"}</Link>
+          </dd>
         </div>
-        <div>
+        <div className="relative">
           <dt className="text-text-muted">{labels.evidence}</dt>
-          <dd className="font-display text-sm text-text-primary">{worker.journalEntries}</dd>
+          <dd className="font-display text-sm text-text-primary">
+            <Link href={`${personHref}#person-work`} className={STAT_LINK}>{worker.journalEntries ?? "—"}</Link>
+          </dd>
         </div>
         <div>
           <dt className="text-text-muted">{labels.reviewItems}</dt>
-          <dd className="font-display text-sm text-text-primary">{worker.openReviewItems}</dd>
+          <dd className="font-display text-sm text-text-primary">{worker.openReviewItems ?? "—"}</dd>
         </div>
       </dl>
 
@@ -595,13 +618,13 @@ function WorkerCard({
       )}
 
       <footer className="flex flex-wrap items-center gap-3 text-meta print:hidden">
-        <Link href={`/${locale}/dashboard/journal`} className="text-brand-cyan hover:underline">
+        <Link href={personHref} className="text-brand-cyan hover:underline">
           {labels.playerCardLink}
         </Link>
         <Link href={`/${locale}/dashboard/instructions`} className="text-brand-cyan hover:underline">
           {labels.instructionLink}
         </Link>
-        <Link href={`/${locale}/dashboard/profile`} className="text-brand-cyan hover:underline">
+        <Link href={`${personHref}#person-skills`} className="text-brand-cyan hover:underline">
           {labels.skillClarifyLink}
         </Link>
       </footer>
@@ -637,7 +660,7 @@ export function ProjectOperationsBoard({
         case "ready":
           return w.ready;
         case "needsSkillInfo":
-          return w.declaredSkills <= 0;
+          return w.declaredSkills !== null && w.declaredSkills <= 0;
         case "needsEvidence":
           return w.missing.includes("work_evidence");
         case "docsChecked":
@@ -692,13 +715,17 @@ export function ProjectOperationsBoard({
             {labels.startLabel}: {project.startDate ?? labels.notSet}
           </span>
         </div>
-        <p className="text-meta leading-relaxed text-text-muted">{labels.schemaNote}</p>
       </header>
 
       <section className="flex flex-col gap-3">
         <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
           {labels.countersTitle}
         </h2>
+        {counters.readinessUnknown > 0 ? (
+          <p className="text-meta leading-relaxed text-text-secondary" data-testid="ops-readiness-unknown">
+            {labels.readinessUnknownNote} ({counters.readinessUnknown})
+          </p>
+        ) : null}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           <Counter
             testid="ops-total"
@@ -886,18 +913,17 @@ export function ProjectOperationsBoard({
         )}
       </section>
 
-      <section className="flex flex-col gap-2" data-testid="ops-honesty-notes">
-        <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
-          {labels.notesTitle}
-        </h2>
-        <ul className="flex flex-col gap-1 text-meta leading-relaxed text-text-muted">
-          <li>{labels.readinessHonestyNote}</li>
-          <li>{labels.statusHelper}</li>
-          <li>{labels.checklist.helper}</li>
-          <li>{labels.documentsNote}</li>
-          <li>{labels.candidateSkillNote}</li>
-        </ul>
-      </section>
+      {/* The legal and privacy lines, once each, no heading. statusHelper
+          covers BOTH "ready" chips — the manager-set status (ops-status-chip)
+          and the computed skills-and-evidence readiness (ops-worker-readiness):
+          neither is a legal verification or an AI judgement. No document
+          counts as received unless a manager marks it; skill clarifications
+          stay private to the worker. */}
+      <ul className="flex flex-col gap-1 text-meta text-text-muted" data-testid="ops-status-legal">
+        <li>{labels.statusHelper}</li>
+        <li>{labels.documentsNote}</li>
+        <li>{labels.candidateSkillNote}</li>
+      </ul>
     </div>
   );
 }

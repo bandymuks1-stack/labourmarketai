@@ -5,6 +5,7 @@ import {
   Thermometer,
 } from "lucide-react";
 
+import type { ReactNode } from "react";
 import type { WorkerPlayerCard as WorkerPlayerCardData } from "@/lib/player-card/player-card";
 import { statedIsoText } from "@/lib/cv/period-dates";
 import { CountUp } from "@/components/app/today/count-up";
@@ -23,6 +24,7 @@ import {
   type HistoryTimelineLabels,
 } from "@/components/app/player-card/work-history-timeline";
 import { deriveWorkHistoryTimeline } from "@/lib/player-card/evidence-visuals";
+import { shownWorkHistory } from "@/lib/player-card/work-history-model";
 import {
   deriveWorkerReadiness,
   missingReadinessPillars,
@@ -32,9 +34,15 @@ import { buildPlayerCardMinimum } from "@/lib/identity/player-card-minimum";
 import { ProvenanceEdge, ProvenanceLine } from "@/components/app/provenance/provenance-edge";
 import type { ProvenanceClass } from "@/lib/evidence/provenance";
 import { cn } from "@/lib/utils";
+import { INSTRUCTION_ATTENTION_HREF } from "@/lib/instructions/instruction-destinations";
 import { Link } from "@/lib/i18n/navigation";
-import { IdentityStage, type IdentityFact } from "@/components/app/player-card/identity-stage";
-import { PlayerCardModes } from "@/components/app/player-card/player-card-modes";
+import { DIRECTION_TAB_HREF, MARKET_MAP_HREF } from "@/lib/navigation/cross-surface-doors";
+import { IdentityStage, OWN_IDENTITY_HREFS, type IdentityFact } from "@/components/app/player-card/identity-stage";
+import { PlayerCardModeButton, PlayerCardModes } from "@/components/app/player-card/player-card-modes";
+import { WorkCardEditorLink } from "@/components/app/work-card-editor-link";
+import { readinessNextSteps } from "@/lib/player-card/readiness-steps";
+import { WORK_CARD_EDITOR_HREF, WORK_CARD_EDITOR_ID, WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
+import { journalRecordHref } from "@/lib/journal/journal-record-selection";
 import type { PlayerCardMode } from "@/lib/player-card/card-modes";
 
 /**
@@ -63,6 +71,7 @@ export interface PlayerCardLabels {
   /** Organizations of the CURRENT engagements only. */
   currentWork: string[];
   currentWorkLabel: string;
+  portraitActions: { upload: string; change: string };
   /** The journal's own all-time figures; empty when not read by this mount. */
   identityFacts: IdentityFact[];
   /** The card's mode rail — the same person, seen as work / skills / … */
@@ -78,6 +87,9 @@ export interface PlayerCardLabels {
     doorCalendar: string;
     doorJournal: string;
     doorCv: string;
+    /** The profile's direction block and the map, by their own names. */
+    doorDirection: string;
+    doorMap: string;
   };
   title: string;
   subtitle: string;
@@ -101,6 +113,7 @@ export interface PlayerCardLabels {
   attentionLabel: string;
   attentionHint: string;
   attentionZero: string;
+  attentionUnavailable: string;
   workCardLabel: string;
   workCardConfirmed: string;
   workCardPending: string;
@@ -256,6 +269,42 @@ function StatBody({ value, label, hint }: { value: string; label: string; hint: 
   );
 }
 
+const FACT_LINK =
+  "transition-colors hover:border-brand-blue hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+
+/** A fact on the card, and the door to where the person keeps or records it.
+ *  `href` null (the public sample) = the fact alone. An address naming the
+ *  work-card editor opens that editor in place when it is on this screen. */
+function CardFact({
+  href,
+  className,
+  testid,
+  children,
+}: {
+  href: string | null;
+  className: string;
+  testid?: string;
+  children: ReactNode;
+}) {
+  if (!href) {
+    return (
+      <span className={className} data-testid={testid}>
+        {children}
+      </span>
+    );
+  }
+  const linked = cn(className, "min-h-11", FACT_LINK);
+  return href.endsWith(`#${WORK_CARD_EDITOR_ID}`) ? (
+    <WorkCardEditorLink className={linked} testid={testid ?? "player-card-fact-link"}>
+      {children}
+    </WorkCardEditorLink>
+  ) : (
+    <Link href={href as "/dashboard"} className={linked} data-testid={testid} prefetch={false}>
+      {children}
+    </Link>
+  );
+}
+
 export function WorkerPlayerCard({
   card,
   labels,
@@ -263,6 +312,8 @@ export function WorkerPlayerCard({
   avatarUrl = null,
   sample = false,
   initialMode = "identity",
+  directionDoor = false,
+  divisions = null,
 }: {
   card: WorkerPlayerCardData;
   labels: PlayerCardLabels;
@@ -282,6 +333,12 @@ export function WorkerPlayerCard({
   sample?: boolean;
   /** The mode the card opens in (a page's `?card=`, the chat's request). */
   initialMode?: PlayerCardMode;
+  /** The person has a direction block on their profile (a worker row): the
+   *  NEXT lens then leads to it. The mount says so from its own read. */
+  directionDoor?: boolean;
+  /** The person's divisions (`CardDivisions`), from the mount's own reading.
+   *  They lead the WORK lens; a mount without the reading shows none. */
+  divisions?: ReactNode;
 }) {
   const confirmed = card.workCardConfirmed;
   // Honest readiness signals (real met/total), drives the status ring + line.
@@ -293,6 +350,16 @@ export function WorkerPlayerCard({
         ? labels.readiness.levelBuilding
         : labels.readiness.levelStart;
   const missing = missingReadinessPillars(readiness);
+  const own = (href: string) => (sample ? null : href);
+  const stepHref = new Map(readinessNextSteps(readiness).map((s) => [s.pillar, s.href]));
+  // A skill with recorded work opens that work; a stated one, where it is kept.
+  const recordedSlugs = new Set(card.skillEvidence.filter((s) => s.entries > 0).map((s) => s.slug));
+  const skillHref = (slug: string) =>
+    own(
+      recordedSlugs.has(slug)
+        ? `/dashboard/journal?skill=${encodeURIComponent(slug)}#journal-entries`
+        : "/dashboard/profile#capabilities",
+    );
   // Identity tile (avatar + name + initials) sourced through the ONE minimum
   // Player Card contract, so the fallback rules are identical to every other
   // surface — no private monogram copy, no fabricated identity. Initials still
@@ -314,7 +381,10 @@ export function WorkerPlayerCard({
    * name where the work happened carries no information, so it is dropped;
    * the section disappears entirely when none of them can.
    */
-  const namedHistory = card.workHistory.filter(
+  // The card's display bound, applied here at render time: the model holds
+  // the whole history (decision 0025), the card shows its newest rows.
+  const shownHistory = shownWorkHistory(card.workHistory);
+  const namedHistory = shownHistory.filter(
     (h) => (h.organizationName ?? h.title ?? "").trim().length > 0,
   );
   /**
@@ -322,7 +392,7 @@ export function WorkerPlayerCard({
    * SAME rows the text list uses, so the picture and the list can never
    * disagree; the deriver is pure and unit-tested.
    */
-  const historyTimeline = deriveWorkHistoryTimeline(card.workHistory, new Date());
+  const historyTimeline = deriveWorkHistoryTimeline(shownHistory, new Date());
   /**
    * Premium self-check (owner post-deploy review): the card used to print the
    * work history twice — once as a text list and, after this stage, once as a
@@ -341,6 +411,9 @@ export function WorkerPlayerCard({
   const historyUnavailable = card.unavailable.includes("workHistory");
   const verifiedUnavailable = card.unavailable.includes("verifiedSkills");
   const skillsUnavailable = card.unavailable.includes("skillsDeclared");
+  const evidenceUnavailable = card.unavailable.includes("evidenceEntries");
+  const candidateUnavailable = card.unavailable.includes("candidateSkills");
+  const provenanceUnknown = card.unavailable.includes("provenance");
   const secA = (
     <>
         {/* ── Readiness signal line: what is met + what to do next (honest) ── */}
@@ -360,13 +433,20 @@ export function WorkerPlayerCard({
             <span className="flex flex-wrap items-center gap-1.5 text-meta leading-relaxed text-text-secondary">
               <span className="text-text-muted">{labels.readiness.nextLabel}</span>
               {missing.map((k) => (
-                <span
+                <CardFact
                   key={k}
+                  href={own(stepHref.get(k) ?? "/dashboard/profile")}
+                  testid={`player-card-missing-${k}`}
                   className="inline-flex items-center rounded-sm border border-ink-500 px-1.5 py-0.5 text-meta text-text-secondary"
                 >
                   {labels.readiness.pillars[k]}
-                </span>
+                </CardFact>
               ))}
+            </span>
+          ) : readiness.pillars.some((p) => p.unknown) ? (
+            // Never "All set." while a pillar could not be read (SEP-7).
+            <span className="text-meta leading-relaxed text-text-secondary" data-testid="player-card-readiness-unknown">
+              {labels.skillsUnavailable}
             </span>
           ) : (
             <span className="text-meta leading-relaxed text-text-secondary">
@@ -381,32 +461,35 @@ export function WorkerPlayerCard({
         {/* ── Real-state chips: availability + work-card confirmation ── */}
         <div className="flex flex-wrap items-center gap-2">
           {labels.availabilityLabel ? (
-            <span
+            <CardFact
+              href={own(WORK_CARD_EDITOR_HREF)}
               className="inline-flex min-h-7 items-center gap-2 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
-              data-testid="player-card-availability"
+              testid="player-card-availability"
             >
               {card.availabilityStatus === "available" ? (
                 <span className="live-dot" aria-hidden />
               ) : null}
               {labels.availabilityLabel}
-            </span>
+            </CardFact>
           ) : null}
           {labels.availabilityFrom ? (
-            <span
+            <CardFact
+              href={own(WORK_CARD_EDITOR_HREF)}
               className="inline-flex min-h-7 items-center rounded-full border border-ink-500 bg-ink-800 px-3 py-1 text-meta text-text-secondary"
-              data-testid="player-card-available-from"
+              testid="player-card-available-from"
             >
               {labels.availabilityFrom}
-            </span>
+            </CardFact>
           ) : null}
-          <span
+          <CardFact
+            href={own(WORK_CARD_EDITOR_HREF)}
             className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
-            data-testid="player-card-workcard"
+            testid="player-card-workcard"
           >
             <Shield className="h-3.5 w-3.5" aria-hidden />
             {confirmed ? labels.workCardConfirmed : labels.workCardPending}
             <span className="sr-only">{labels.workCardLabel}</span>
-          </span>
+          </CardFact>
         </div>
     </>
   );
@@ -430,12 +513,15 @@ export function WorkerPlayerCard({
           ) : card.verifiedSkills.length > 0 ? (
             <ul className="flex flex-wrap gap-2">
               {card.verifiedSkills.map((s, i) => (
-                <li
-                  key={s.slug}
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-ink-500 bg-ink-800 px-2.5 py-1.5 text-xs font-medium text-text-secondary"
-                >
-                  <SkillIcon slug={s.iconSlug} className="h-3.5 w-3.5" />
-                  {labels.verifiedSkillNames[i] ?? s.slug}
+                <li key={s.slug} className="inline-flex">
+                  <CardFact
+                    href={skillHref(s.slug)}
+                    testid={`player-card-verified-${s.slug}`}
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-ink-500 bg-ink-800 px-2.5 py-1.5 text-xs font-medium text-text-secondary"
+                  >
+                    <SkillIcon slug={s.iconSlug} className="h-3.5 w-3.5" />
+                    {labels.verifiedSkillNames[i] ?? s.slug}
+                  </CardFact>
                 </li>
               ))}
             </ul>
@@ -449,15 +535,16 @@ export function WorkerPlayerCard({
               manager-verified glow, NOT the gold trust ring), so the three
               tiers stay visually distinct and honest (DESIGN_SOUL §1). */}
           {card.journalSupportedSkills > 0 ? (
-            <p
+            <CardFact
+              href={own("/dashboard/profile#capabilities")}
               className="inline-flex items-center gap-2 self-start rounded-md border border-brand-cyan/30 bg-brand-cyan/10 px-2.5 py-1.5 text-meta leading-relaxed text-brand-cyan"
-              data-testid="player-card-journal-supported"
-              title={labels.journalSupportedHint}
+              testid="player-card-journal-supported"
             >
               <Sparkle className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <span className="font-mono font-bold">{card.journalSupportedSkills}</span>
               <span>· {labels.journalSupportedLabel}</span>
-            </p>
+              <span className="sr-only">{labels.journalSupportedHint}</span>
+            </CardFact>
           ) : null}
         </div>
     </>
@@ -470,6 +557,7 @@ export function WorkerPlayerCard({
           timeline={historyTimeline}
           labels={labels.visuals.history}
           readState={historyUnavailable ? "unavailable" : "ok"}
+          lanesHref={own(WORK_EXPERIENCE_HREF)}
         />
     </>
   );
@@ -488,26 +576,26 @@ export function WorkerPlayerCard({
           />
           <Stat
             testid="player-card-candidate"
-            value={String(card.candidateSkills)}
+            value={candidateUnavailable ? "—" : String(card.candidateSkills)}
             label={labels.candidateLabel}
-            hint={labels.candidateHint}
+            hint={candidateUnavailable ? labels.skillsUnavailable : labels.candidateHint}
             href="/dashboard/profile#candidate-skills"
             inert={sample}
           />
           <Stat
             testid="player-card-evidence"
-            value={String(card.evidenceEntries)}
+            value={evidenceUnavailable ? "—" : String(card.evidenceEntries)}
             label={labels.evidenceLabel}
-            hint={labels.evidenceHint}
+            hint={evidenceUnavailable ? labels.skillsUnavailable : labels.evidenceHint}
             href="/dashboard/journal#journal-entries"
             inert={sample}
           />
           <Stat
             testid="player-card-attention"
-            value={String(card.attentionInstructions)}
+            value={card.attentionInstructions === null ? "—" : String(card.attentionInstructions)}
             label={labels.attentionLabel}
-            hint={card.attentionInstructions === 0 ? labels.attentionZero : labels.attentionHint}
-            href="/dashboard/communication"
+            hint={card.attentionInstructions === null ? labels.attentionUnavailable : card.attentionInstructions === 0 ? labels.attentionZero : labels.attentionHint}
+            href={INSTRUCTION_ATTENTION_HREF}
             inert={sample}
           />
         </div>
@@ -530,9 +618,9 @@ export function WorkerPlayerCard({
                   key={h.id}
                   className="flex flex-wrap items-baseline gap-x-2 text-basis text-text-primary"
                 >
-                  <span className="font-medium">
+                  <CardFact href={own(WORK_EXPERIENCE_HREF)} className="inline-flex items-center rounded-control font-medium" testid="player-card-history-row">
                     {h.organizationName ?? h.title}
-                  </span>
+                  </CardFact>
                   {h.startedAt ? (
                     <span className="font-mono text-meta uppercase tracking-label text-text-muted">
                       {h.organizationName ? h.startedAt : statedIsoText(h.startedAt, "start")}
@@ -569,19 +657,21 @@ export function WorkerPlayerCard({
               confirmed yet says exactly that. */}
         <div className="grid gap-3 sm:grid-cols-2">
           {labels.documentsLabel && labels.documentsValue ? (
-            <div
+            <CardFact
+              href={own("/dashboard/documents")}
               className="flex flex-col gap-1 rounded-md border border-ink-600 bg-ink-800/40 p-3"
-              data-testid="player-card-documents"
+              testid="player-card-documents"
             >
               <span className="font-mono text-meta uppercase tracking-label text-text-muted">
                 {labels.documentsLabel}
               </span>
               <span className="text-sm text-text-primary">{labels.documentsValue}</span>
-            </div>
+            </CardFact>
           ) : null}
-          <div
+          <CardFact
+            href={own("/cv?tab=reviews#cv-proof")}
             className="flex flex-col gap-1 rounded-md border border-ink-600 bg-ink-800/40 p-3"
-            data-testid="player-card-reputation"
+            testid="player-card-reputation"
           >
             <span className="font-mono text-meta uppercase tracking-label text-text-muted">
               {labels.reputationLabel}
@@ -592,7 +682,7 @@ export function WorkerPlayerCard({
             <span className="text-meta leading-relaxed text-text-muted">
               {labels.reputationHint}
             </span>
-          </div>
+          </CardFact>
         </div>
     </>
   );
@@ -645,9 +735,14 @@ export function WorkerPlayerCard({
   const secJ = (
     <>
         {/* ── Latest work proof (real entry or honest emptiness) ── */}
-        <div
+        <CardFact
+          href={own(
+            card.latestEvidenceId
+              ? journalRecordHref(card.latestEvidenceId)
+              : "/dashboard/journal#journal-entries",
+          )}
           className="flex items-center gap-2 border-t border-ink-600 pt-4 text-xs text-text-secondary"
-          data-testid="player-card-latest-evidence"
+          testid="player-card-latest-evidence"
         >
           {labels.latestEvidenceValue ? (
             <CalendarCheck2 className="h-4 w-4 shrink-0 text-brand-cyan" aria-hidden />
@@ -660,7 +755,7 @@ export function WorkerPlayerCard({
           <span className="text-text-primary">
             {labels.latestEvidenceValue ?? labels.latestEvidenceEmpty}
           </span>
-        </div>
+        </CardFact>
     </>
   );
   // MOBILITY — where the person can go next: the countries they would work
@@ -673,7 +768,11 @@ export function WorkerPlayerCard({
         <span className="font-mono text-meta uppercase tracking-label text-text-muted">
           {labels.mobilityLabel}
         </span>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-primary">
+        <CardFact
+          href={own(WORK_CARD_EDITOR_HREF)}
+          testid="player-card-mobility-facts"
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-control text-sm text-text-primary"
+        >
           {mobilityCountries.map((c, i) => (
             <span key={`${c}-${i}`} className="inline-flex items-center gap-2">
               {i > 0 ? <span aria-hidden className="h-px w-4 bg-text-muted/60" /> : null}
@@ -686,16 +785,26 @@ export function WorkerPlayerCard({
               {labels.relocateLabel}
             </span>
           ) : null}
-        </p>
+        </CardFact>
       </div>
     ) : null;
-  const secEvidenceChart = (
+  // A series whose read did not answer is not drawn as a row of zeros (SEP-7).
+  const secEvidenceChart = card.unavailable.includes("evidenceTimeline") ? (
+    <p className="text-xs text-text-secondary" data-testid="player-card-evidence-chart-unavailable">
+      <span className="font-medium text-text-primary">{labels.visuals.evidence.title}</span> · {labels.skillsUnavailable}
+    </p>
+  ) : (
     <EvidenceTimelineChart
             months={card.evidenceTimeline}
+            linkMonths={!sample}
             labels={labels.visuals.evidence}
           />
   );
-  const secSkillChart = (
+  const secSkillChart = card.unavailable.includes("skillEvidence") ? (
+    <p className="text-xs text-text-secondary" data-testid="player-card-skill-chart-unavailable">
+      <span className="font-medium text-text-primary">{labels.visuals.skills.title}</span> · {labels.skillsUnavailable}
+    </p>
+  ) : (
     <SkillEvidenceChart
             skills={card.skillEvidence}
             labels={labels.visuals.skills}
@@ -718,15 +827,22 @@ export function WorkerPlayerCard({
     );
   const secWorkDoor = door("/dashboard/planning?view=week", "player-card-work-calendar", labels.modes.doorCalendar);
   const secRecordsDoor = door("/dashboard/journal#journal-entries", "player-card-records-journal", labels.modes.doorJournal);
-  const secHistoryDoor = door("/cv#cv-work-history", "player-card-history-cv", labels.modes.doorCv);
+  const secHistoryDoor = door("/cv?tab=experience#cv-work-history", "player-card-history-cv", labels.modes.doorCv);
+  // WHERE NEXT, on the same facts: the opportunities, the person's direction
+  // (goal, neighbouring professions) and the map of where the work is
+  // (FN-11.3). One row of doors closes the lens.
   const secNextDoor = sample ? null : (
-    <Link
-      href={"/dashboard/opportunities" as "/dashboard"}
-      data-testid="player-card-next-opportunities"
-      className="inline-flex min-h-11 w-fit items-center rounded-full border border-brand-blue/50 px-4 text-sm font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
-    >
-      {labels.modes.nextOpportunities} →
-    </Link>
+    <div className="flex flex-wrap gap-2" data-testid="player-card-next-doors">
+      <Link
+        href={"/dashboard/opportunities" as "/dashboard"}
+        data-testid="player-card-next-opportunities"
+        className="inline-flex min-h-11 w-fit items-center rounded-full border border-brand-blue/50 px-4 text-sm font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+      >
+        {labels.modes.nextOpportunities} →
+      </Link>
+      {directionDoor ? door(DIRECTION_TAB_HREF, "player-card-next-direction", labels.modes.doorDirection) : null}
+      {door(MARKET_MAP_HREF, "player-card-next-map", labels.modes.doorMap)}
+    </div>
   );
 
   return (
@@ -743,6 +859,9 @@ export function WorkerPlayerCard({
       )}
       data-testid="worker-player-card"
       data-provenance={card.provenance.class}
+      // The class above may be understated when its reads did not answer:
+      // machine readers (e2e, assistive tooling) must not take it as fact.
+      data-provenance-unread={provenanceUnknown ? "yes" : undefined}
     >
       {/* ── THE SAME PERSON, SEEN AS … — the card's modes (owner 2026-09-29
             §9). IDENTITY is the whole card as it was (the floor); each other
@@ -758,8 +877,10 @@ export function WorkerPlayerCard({
             name={name}
             avatarUrl={identity.avatarUrl}
             initials={identity.initials}
+            editPortraitLabel={sample ? undefined : identity.avatarUrl ? labels.portraitActions.change : labels.portraitActions.upload}
             avatarTestids={{ photo: "player-card-avatar-photo", monogram: "player-card-avatar-monogram" }}
-            edge={<ProvenanceEdge provenanceClass={card.provenance.class} />}
+            // No coloured edge for a class that could not be derived (SEP-7).
+            edge={provenanceUnknown ? undefined : <ProvenanceEdge provenanceClass={card.provenance.class} />}
             eyebrow={
               <span className="font-mono text-meta uppercase tracking-label text-text-muted">
                 {labels.title}
@@ -782,15 +903,19 @@ export function WorkerPlayerCard({
             availability={null}
             currentWork={labels.currentWork}
             currentWorkLabel={labels.currentWorkLabel}
-            facts={labels.identityFacts}
+            facts={sample ? labels.identityFacts.map((f) => ({ ...f, href: undefined })) : labels.identityFacts}
+            ownHrefs={sample ? undefined : OWN_IDENTITY_HREFS}
             trailing={
-              <ReadinessRing
-                met={readiness.met}
-                total={readiness.total}
-                level={readiness.level}
-                levelLabel={levelLabel}
-                size="md"
-              />
+              // The ring counts signals; the NEXT lens lists each of them.
+              <PlayerCardModeButton mode="next" label={`${labels.readiness.label} ${readiness.met}/${readiness.total}`}>
+                <ReadinessRing
+                  met={readiness.met}
+                  total={readiness.total}
+                  level={readiness.level}
+                  levelLabel={levelLabel}
+                  size="md"
+                />
+              </PlayerCardModeButton>
             }
           >
             {labels.professionNames.length === 0 && !labels.professionName ? (
@@ -832,6 +957,7 @@ export function WorkerPlayerCard({
           identity: null,
           work: (
             <>
+              {divisions}
               {secJ}
               {secG}
               {secEvidenceChart}

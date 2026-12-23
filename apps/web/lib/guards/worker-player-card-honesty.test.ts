@@ -19,9 +19,9 @@ const comp = read("components/app/worker-player-card.tsx");
 const page = read("app/[locale]/dashboard/journal/page.tsx");
 
 describe("read service is real-data-only with graceful fallback", () => {
-  it("counts via safeCount (returns 0 on error — never fabricates)", () => {
+  it("counts via safeCount (null on error — UNKNOWN, never a fabricated 0)", () => {
     expect(svc).toMatch(/function safeCount/);
-    expect(svc).toMatch(/return 0;/);
+    expect(svc).toMatch(/if \(error \|\| typeof count !== "number"\) return null;/);
     expect(svc).toMatch(/profile_skill_claims/);
     expect(svc).toMatch(/journal_entries/);
     expect(svc).toMatch(/listAttentionInstructions/);

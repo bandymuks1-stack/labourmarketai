@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { demandsOfWorkspaceFilter } from "@/lib/demand/demand-org-scope";
-import { marketDirection, type MarketDirection } from "@/lib/demand/market-direction";
+import { isEmptyDraftRow, marketDirection, type MarketDirection } from "@/lib/demand/market-direction";
 
 /**
  * Customer/Buyer demand request service (Stage 2).
@@ -73,6 +73,8 @@ export interface CustomerRequestRow {
   /** Why a closed row is closed (lifecycle contract: completed / withdrawn /
    *  discarded); null when open or closed before outcomes were recorded. */
   readonly closedOutcome?: string | null;
+  /** The organization the need is recorded for; null on a row that predates it. */
+  readonly organizationId?: string | null;
   /** The viewer created this row. The organization-scoped list also shows
    *  colleagues' rows, whose DRAFTS only their creator can edit or discard. */
   readonly ownedByCaller?: boolean;
@@ -134,21 +136,32 @@ function mapRow(
     // here, so no consumer has to know the kind vocabulary.
     direction: marketDirection((r.kind as string | null) ?? null),
     closedOutcome: (r.closed_outcome as string | null | undefined) ?? null,
+    organizationId: (r.organization_id as string | null | undefined) ?? null,
   };
 }
 
-/** The demand kinds that belong to the EMPLOYER spine. A list scoped to any
- *  of these is an employer read and must pass the Stage A workspace gate. */
-const EMPLOYER_REQUEST_KINDS: ReadonlySet<string> = new Set([
-  "company_request",
-  "agency_offer",
-]);
+/** The demand kinds that belong to the EMPLOYER spine, both directions: the
+ *  company's needs and an agency's offers. The company room and its needs door
+ *  read exactly these, so a dual-role user's buyer service requests stay in
+ *  the buyer room. ONE list (duplication audit ORG-4): the pages import it. */
+export const EMPLOYER_DEMAND_KINDS = ["company_request", "agency_offer"] as const;
+
+/** How many of an organization's rows its demand figures are counted from. */
+export const DEMAND_READ_LIMIT = 500;
+
+/** A list scoped to any of these is an employer read and must pass the Stage A
+ *  workspace gate. */
+const EMPLOYER_REQUEST_KINDS: ReadonlySet<string> = new Set(EMPLOYER_DEMAND_KINDS);
 
 export async function listOwnCustomerRequests(
   /** Optional room scoping (W3 rows 7/8/25): the company room reads ONLY the
    *  employer demand kinds so a dual-role user's buyer service requests never
    *  leak into the company workspace. Omitted = all own rows (buyer room). */
   kinds?: readonly string[],
+  /** The organization's own rows its demand figures are counted from
+   *  (`getOrgDemandRollup`), newest first, by the same limit. For a page
+   *  opened from one of those figures. */
+  opts: { readonly behindRollup?: boolean } = {},
 ): Promise<CustomerRequestsListResult> {
   const supabase = await createClient();
   const {
@@ -173,9 +186,17 @@ export async function listOwnCustomerRequests(
   // `closed_outcome`: why a closed row is closed (lifecycle contract); while
   // its migration is unapplied the read falls back without it.
   const COLUMNS =
-    "id, profile_id, customer_id, title, need_summary, country, location, role_or_work_type, team_size, start_period, duration, language_requirement, notes, payload, status, manual_review_note, created_at, updated_at, kind";
+    "id, profile_id, customer_id, title, need_summary, country, location, role_or_work_type, team_size, start_period, duration, language_requirement, notes, payload, status, manual_review_note, created_at, updated_at, kind, organization_id";
   const ownRequestsQuery = (columns: string) => {
     let query = asAny(supabase).from("customer_requests").select(columns);
+    // Every kind, as the rollup reads it: the kinds are told apart below,
+    // after the limit, or the list would hold rows the figure never counted.
+    if (opts.behindRollup && workspaceOrganizationId) {
+      return query
+        .eq("organization_id", workspaceOrganizationId)
+        .order("created_at", { ascending: false })
+        .limit(DEMAND_READ_LIMIT);
+    }
     // THE ACTIVE WORKSPACE'S needs (audit 2026-10-20): a person running
     // companies A and B saw A's needs while working in B, and posted under the
     // wrong company. The same ONE filter scouting, the usage meter and the
@@ -197,7 +218,9 @@ export async function listOwnCustomerRequests(
     return { kind: "error", message: error.message };
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const rows = (data ?? []).map((r: any) => ({ ...mapRow(r), ownedByCaller: r.profile_id === user.id }));
+  const shown = (data ?? []).filter((r: any) => !isEmptyDraftRow(r) && (!kinds?.length || kinds.includes(r.kind)));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rows = shown.map((r: any) => ({ ...mapRow(r), ownedByCaller: r.profile_id === user.id }));
   return { kind: "ok", rows };
 }
 

@@ -40,6 +40,21 @@ export function isStageStatus(v: unknown): v is StageStatus {
   return typeof v === "string" && (STAGE_STATUSES as readonly string[]).includes(v);
 }
 
+/** The facts a form really changed against the stage it was opened on, or null
+ *  when none: only these are sent, so nobody else's change is written back. */
+export function editedStageFacts(
+  stage: Pick<ProjectStage, "name" | "plannedStart" | "plannedEnd">,
+  form: { readonly name?: string; readonly plannedStart?: string; readonly plannedEnd?: string },
+): { name?: string; plannedStart?: string; plannedEnd?: string } | null {
+  const edited = Object.fromEntries(
+    (["name", "plannedStart", "plannedEnd"] as const).flatMap((key) => {
+      const value = form[key]?.trim();
+      return value === undefined || value === (stage[key] ?? "") ? [] : [[key, value]];
+    }),
+  );
+  return Object.keys(edited).length > 0 ? edited : null;
+}
+
 const ISO_DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Local calendar date "YYYY-MM-DD" (NOT toISOString — that is UTC and would

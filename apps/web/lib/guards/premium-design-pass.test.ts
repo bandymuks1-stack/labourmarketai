@@ -70,6 +70,26 @@ describe("§12 ONE type scale — the declared floor is the enforced floor", () 
     ).toEqual([]);
   });
 
+  it("no surface hand-rolls a rem font size below the 12px floor (FN-2.19)", () => {
+    // `text-[0.5625rem]` (9px) and `text-[0.625rem]` (10px) slipped past the
+    // pixel check above and reached the journal calendar, the week strip and
+    // the Living CV on phones. Anything under 0.75rem is below `meta`.
+    const offenders: string[] = [];
+    for (const rel of SURFACES) {
+      let src: string;
+      try {
+        src = read(rel);
+      } catch {
+        continue;
+      }
+      const hits = [...src.matchAll(/text-\[(\d*\.?\d+)rem\]/g)]
+        .filter((m) => Number(m[1]) < 0.75)
+        .map((m) => m[0]);
+      if (hits.length) offenders.push(`${rel}: ${[...new Set(hits)].join(", ")}`);
+    }
+    expect(offenders, `use text-meta (12px) or larger:\n${offenders.join("\n")}`).toEqual([]);
+  });
+
   it("the scale itself still declares the 12px floor it promises", () => {
     const meta = typography.fontSize.meta[0];
     expect(meta).toBe("0.75rem"); // 12px

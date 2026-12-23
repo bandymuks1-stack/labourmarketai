@@ -49,13 +49,15 @@ describe("Guard: journal_integrity_guards migration", () => {
     // message may be AUTHORED in — the COMMUNICATION set, which is the UI
     // `locales` PLUS communication-only languages (uk/ka). UI_LANGUAGE !=
     // COMMUNICATION_LANGUAGE, so the CHECK tracks `communicationLocales`, not
-    // `locales`. `locales` stays the 11-code UI set (sanity below); the two
+    // `locales`. `locales` is the 12-code UI catalog set (sanity below; UK
+    // joined it by owner decision 2026-12-01, and was already in the CHECK as
+    // a communication language, so the CHECK set is unchanged); the two
     // sets are kept in the `locales ⊆ communicationLocales` relation by
     // lib/guards/message-language-set.test.ts.
     const cfg = read("lib/i18n/config.ts");
     const uiBlock = cfg.match(/export const locales\s*=\s*\[([\s\S]*?)\]\s*as const/);
     expect(uiBlock, "could not find `locales` array in config.ts").toBeTruthy();
-    expect(codesFrom(uiBlock![1]).length).toBe(11); // EN + 9 launch markets + RU
+    expect(codesFrom(uiBlock![1]).length).toBe(12); // EN + 9 launch markets + RU + UK
 
     const commBlock = cfg.match(/export const communicationLocales\s*=\s*\[([\s\S]*?)\]\s*as const/);
     expect(commBlock, "could not find `communicationLocales` in config.ts").toBeTruthy();

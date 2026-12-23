@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { readWorkerProfileIds } from "@/lib/visibility/discoverable-workers";
+import { readWorkerProfileIdsOrNull } from "@/lib/visibility/discoverable-workers";
 
 /**
  * Server-side fact loading for the canonical candidate pipeline (P4).
@@ -47,6 +47,16 @@ export interface DemandPipelineFacts {
   readonly bookingByWorker: ReadonlyMap<string, string>;
   /** worker_ids that share a direct conversation with the company user. */
   readonly conversationByWorker: ReadonlySet<string>;
+  /** A booking or conversation read did not answer: a missing booking or
+   *  conversation fact is then UNKNOWN, not "none" (decision 0022).
+   *  Optional: older callers/tests omit it. */
+  readonly unreadable?: boolean;
+}
+
+/** A table that is not installed yet answers "no rows" honestly. */
+const FACT_TABLE_ABSENT = new Set(["42P01", "PGRST205"]);
+function factReadFailed(error: { code?: string } | null | undefined): boolean {
+  return Boolean(error) && !(error?.code && FACT_TABLE_ABSENT.has(error.code));
 }
 
 const EMPTY: DemandPipelineFacts = {
@@ -67,19 +77,33 @@ export async function loadDemandPipelineFacts(
   } = await supabase.auth.getUser();
   if (!user) return EMPTY;
 
+  // The conversation door needs nothing from the booking read: both are asked
+  // together. A door that throws answers as an error (the fallback below).
+  const doorRead: Promise<{ data: unknown; error: unknown }> = (async () => {
+    try {
+      return await asAny(supabase).rpc("my_direct_conversations_with_workers_v1", {
+        p_worker_ids: ids,
+      });
+    } catch (error) {
+      return { data: null, error: error ?? true };
+    }
+  })();
+
   const bookingByWorker = new Map<string, string>();
+  let unreadable = false;
   try {
-    const { data } = await asAny(supabase)
+    const { data, error: bookingError } = await asAny(supabase)
       .from("booking_requests")
       .select("worker_id, status")
       .eq("owner_id", user.id)
       .eq("request_id", requestId)
       .in("worker_id", ids);
+    if (factReadFailed(bookingError)) unreadable = true;
     for (const r of (data ?? []) as { worker_id: string; status: string }[]) {
       bookingByWorker.set(r.worker_id, r.status);
     }
   } catch {
-    // owner-gated booking migration not applied → no booking facts (honest)
+    unreadable = true;
   }
 
   const conversationByWorker = new Set<string>();
@@ -87,34 +111,30 @@ export async function loadDemandPipelineFacts(
     // 0) The definer door (20261018160000): the caller's own direct threads keyed by worker id —
     //    no profile id ever leaves the database. Before that migration it is absent and the
     //    relationship-scoped path below answers as before.
-    try {
-      const { data: door, error: doorError } = await asAny(supabase).rpc(
-        "my_direct_conversations_with_workers_v1",
-        { p_worker_ids: ids },
-      );
-      if (!doorError && Array.isArray(door)) {
-        for (const r of door as { worker_id: string | null }[]) {
-          if (typeof r.worker_id === "string") conversationByWorker.add(r.worker_id);
-        }
-        return { bookingByWorker, conversationByWorker };
+    const { data: door, error: doorError } = await doorRead;
+    if (!doorError && Array.isArray(door)) {
+      for (const r of door as { worker_id: string | null }[]) {
+        if (typeof r.worker_id === "string") conversationByWorker.add(r.worker_id);
       }
-    } catch {
-      // fall through to the table path
+      return { bookingByWorker, conversationByWorker, unreadable };
     }
     // 1) Resolve worker → profile ids server-side only (never sent to client).
     const profileToWorker = new Map<string, string>();
-    for (const [workerId, profileId] of await readWorkerProfileIds(supabase, ids)) {
+    const related = await readWorkerProfileIdsOrNull(supabase, ids);
+    if (related === null) return { bookingByWorker, conversationByWorker, unreadable: true };
+    for (const [workerId, profileId] of related) {
       profileToWorker.set(profileId, workerId);
     }
     if (profileToWorker.size === 0) {
-      return { bookingByWorker, conversationByWorker };
+      return { bookingByWorker, conversationByWorker, unreadable };
     }
 
     // 2) The caller's conversations (participant-scoped RLS).
-    const { data: mine } = await asAny(supabase)
+    const { data: mine, error: mineError } = await asAny(supabase)
       .from("conversation_participants")
       .select("conversation_id")
       .eq("profile_id", user.id);
+    if (factReadFailed(mineError)) return { bookingByWorker, conversationByWorker, unreadable: true };
     const myConvIds = [
       ...new Set(
         ((mine ?? []) as { conversation_id: string | null }[])
@@ -123,15 +143,16 @@ export async function loadDemandPipelineFacts(
       ),
     ];
     if (myConvIds.length === 0) {
-      return { bookingByWorker, conversationByWorker };
+      return { bookingByWorker, conversationByWorker, unreadable };
     }
 
     // 3) Shared participant rows for the candidate workers' profiles.
-    const { data: shared } = await asAny(supabase)
+    const { data: shared, error: sharedError } = await asAny(supabase)
       .from("conversation_participants")
       .select("conversation_id, profile_id")
       .in("profile_id", [...profileToWorker.keys()])
       .in("conversation_id", myConvIds);
+    if (factReadFailed(sharedError)) return { bookingByWorker, conversationByWorker, unreadable: true };
     const sharedRows = ((shared ?? []) as {
       conversation_id: string | null;
       profile_id: string | null;
@@ -140,16 +161,17 @@ export async function loadDemandPipelineFacts(
         typeof r.conversation_id === "string" && typeof r.profile_id === "string",
     );
     if (sharedRows.length === 0) {
-      return { bookingByWorker, conversationByWorker };
+      return { bookingByWorker, conversationByWorker, unreadable };
     }
 
     // 4) Only DIRECT threads count as the pair conversation (the same shape
     //    the gated scouting contact flow creates).
-    const { data: direct } = await asAny(supabase)
+    const { data: direct, error: directError } = await asAny(supabase)
       .from("conversations")
       .select("id")
       .in("id", [...new Set(sharedRows.map((r) => r.conversation_id))])
       .eq("kind", "direct");
+    if (factReadFailed(directError)) return { bookingByWorker, conversationByWorker, unreadable: true };
     const directIds = new Set(
       ((direct ?? []) as { id: string }[]).map((r) => r.id),
     );
@@ -159,8 +181,9 @@ export async function loadDemandPipelineFacts(
       if (workerId) conversationByWorker.add(workerId);
     }
   } catch {
-    // communication tables unreadable → no conversation facts (honest)
+    // A read that threw did not answer: the facts are unknown, not "none".
+    unreadable = true;
   }
 
-  return { bookingByWorker, conversationByWorker };
+  return { bookingByWorker, conversationByWorker, unreadable };
 }

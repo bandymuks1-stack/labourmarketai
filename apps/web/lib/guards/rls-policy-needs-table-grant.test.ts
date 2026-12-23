@@ -56,7 +56,9 @@ function tablesWithAuthenticatedSelectPolicy(sql: string): Set<string> {
 
 function tablesGrantedSelect(sql: string): Set<string> {
   const out = new Set<string>();
-  const grant = /grant\s+([a-z,\s]+?)\s+on\s+(?:table\s+)?([^;]+?)\s+to\s+([^;]+);/g;
+  // A column-level grant (`grant select (a, b) on t to authenticated`) also
+  // opens the door: the policy runs, only the named columns are readable.
+  const grant = /grant\s+([a-z,\s]+?)(?:\s*\([^)]*\))?\s+on\s+(?:table\s+)?([^;]+?)\s+to\s+([^;]+);/g;
   for (const m of sql.matchAll(grant)) {
     const privs = m[1];
     if (!/\b(select|all)\b/.test(privs)) continue;

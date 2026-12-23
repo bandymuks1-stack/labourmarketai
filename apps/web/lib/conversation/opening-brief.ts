@@ -1,6 +1,7 @@
 "use server";
 
 import "server-only";
+import { started } from "@/lib/perf/started";
 import { listAttentionInstructions } from "@/lib/instructions/instructions";
 
 import { getTranslations } from "next-intl/server";
@@ -21,9 +22,11 @@ import {
 import { getUnreadConversationCount } from "@/lib/communication/unread";
 import { getUnreadConversationIdsForOrganization } from "@/lib/communication/organization-scope";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { getPendingIncomingBookingCount } from "@/lib/booking/booking-actions";
 import { loadOwnRecentConfirmations } from "@/lib/journal/own-recent-confirmations";
 import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
+import { withReadOnlyScope } from "@/lib/supabase/request-scope";
 
 /**
  * THE OPENING BRIEF (owner ruling 2026-07-29, W2).
@@ -48,7 +51,12 @@ import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
  * brief never blocks the chat (any failure degrades to `none`).
  */
 
-export type OpeningChip = { id: string; label: string };
+/**
+ * `line`: the index of the brief line this chip is the door of, when the line
+ * names one record or queue the chip opens (a screen may then make the line
+ * itself the link, one activation from the fact to the place to act).
+ */
+export type OpeningChip = { id: string; label: string; line?: number };
 
 export type OpeningBrief =
   | { kind: "brief"; lines: string[]; chips: OpeningChip[] }
@@ -87,6 +95,10 @@ const MAX_LINES = 3;
 const MAX_CHIPS = 3;
 
 export async function loadOpeningBrief(options?: OpeningBriefOptions): Promise<OpeningBrief> {
+  // Loader action that never changes the workspace, the role or the session
+  // (the employer brief does write its learning review queue rows): those
+  // three resolutions run once for the whole brief (lib/supabase/request-scope.ts).
+  return withReadOnlyScope(async () => {
   const t = await getTranslations("conversation.chat");
   // Omitting only ever REMOVES a line from the caller's own brief: every read
   // below is still the caller's own, so the list is never an authority.
@@ -351,6 +363,7 @@ export async function loadOpeningBrief(options?: OpeningBriefOptions): Promise<O
 
   if (lines.length === 0) return { kind: "none" };
   return { kind: "brief", lines: lines.slice(0, MAX_LINES), chips };
+  });
 }
 
 /**
@@ -375,16 +388,28 @@ export async function loadOpeningBrief(options?: OpeningBriefOptions): Promise<O
  * appear here — hiring is episodic; the daily loop is the product.
  */
 export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
+  // Loader action that never changes the workspace, the role or the session
+  // (the employer brief does write its learning review queue rows): those
+  // three resolutions run once for the whole brief (lib/supabase/request-scope.ts).
+  return withReadOnlyScope(async () => {
   const t = await getTranslations("conversation.chat");
 
   const lines: string[] = [];
   const chips: OpeningChip[] = [];
   const seenChip = new Set<string>();
-  const addChip = (id: string, label: string) => {
+  const addChip = (id: string, label: string, line?: number) => {
     if (chips.length >= MAX_CHIPS || seenChip.has(id)) return;
     seenChip.add(id);
-    chips.push({ id, label });
+    chips.push(line === undefined ? { id, label } : { id, label, line });
   };
+  // A DOOR NAMES A WORKSPACE ONLY WHEN ITS PAGE SHOWS EXACTLY THAT ONE
+  // ORGANIZATION (PR #4014 round 5, lib/navigation/workspace-href.ts). None of
+  // the doors below opens such a page: bookings, the review inbox, absences,
+  // the learning review and Messages each list everything the person takes
+  // part in or may decide, across organizations, so every door stays bare.
+  // The learner invite names its institution through its own preselect.
+
+  const asked = startEmployerBriefReads();
 
   // 0 ── ATTENTION for the workspace's OTHER capabilities (owner contract
   // 2026-09-04 §4D: "client has not confirmed", "offer awaiting decision",
@@ -401,8 +426,16 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const { listAgencyOfferProgress, listSharedRequestsForAgency } = await import("@/lib/agency/bridge-read");
       const { listAgencyPlacements } = await import("@/lib/agency/delegation-read");
       const { sharedNeedsAwaitingWorker } = await import("@/lib/agency/bridge-model");
+      // The starter context above already ran both bridge reads for this
+      // request. This is a server action, where React cache() does not
+      // dedupe, so asking again ran the slowest RPC a second time. An `ok`
+      // answer is reused; anything else is read again, exactly as before.
+      const reads = ws.agencyBridgeReads;
       const [[progress, shared], placements] = await Promise.all([
-        Promise.all([listAgencyOfferProgress(), listSharedRequestsForAgency()]),
+        Promise.all([
+          reads?.progress?.kind === "ok" ? reads.progress : listAgencyOfferProgress(),
+          reads?.shared?.kind === "ok" ? reads.shared : listSharedRequestsForAgency(),
+        ]),
         listAgencyPlacements(),
       ]);
       if (progress.kind === "ok") {
@@ -443,7 +476,24 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const learners = await readInstitutionLearners(ws.organizationId);
       if (learners.status === "ok" && learners.counts.pending > 0 && lines.length < MAX_LINES) {
         lines.push(t("briefEduLearnerInvitesPending", { count: learners.counts.pending }));
-        addChip("link:/dashboard/network?relationship=student", t("chipInviteStudent"));
+        // The institution the line counted, never the oldest owned organization
+        // the invite panel would otherwise preselect (audit 2026-12-04 P1).
+        addChip(`link:${learnerInviteHref(ws.organizationId)}`, t("chipInviteStudent"));
+      }
+      // A learner's own request to join a group (J-12) waits for the
+      // institution's answer. Counted only for the institution's decider and
+      // only when the count is known; the door opens the programmes section AT
+      // the group holding them (or filtered to the groups holding them, when
+      // several do), where each is accepted or declined.
+      if (lines.length < MAX_LINES) {
+        const { readOpenCohortJoinRequests, joinRequestsHref } = await import("@/lib/education/programs");
+        const requests = await readOpenCohortJoinRequests(ws.organizationId);
+        if (requests !== null && requests.count > 0) {
+          lines.push(t("briefEduJoinRequests", { count: requests.count }));
+          // The door names the institution (`org=`); TODO(brief-workspace-links):
+          // the destination check is the app-wide `workspaceHref` fix (own PR).
+          addChip(`link:${joinRequestsHref(requests.cohortId, ws.organizationId)}`, t("chipProgrammes"), lines.length - 1);
+        }
       }
     }
     // Agency offers on the company's OWN demands still awaiting the client's
@@ -462,8 +512,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     // the same read the candidates screen counts with). The chip is the
     // in-chat candidates answer, never a route out of the workspace.
     if (lines.length < MAX_LINES) {
-      const { listPendingInterestCountsForCompany } = await import("@/lib/opportunities/interest");
-      const pending = await listPendingInterestCountsForCompany();
+      const pending = await asked.listPendingInterestCountsForCompany;
       let waiting = 0;
       for (const n of pending.values()) waiting += n;
       if (waiting > 0) {
@@ -477,10 +526,13 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     // decline in the chat left the employer's next greeting silent. Same
     // read the bookings badge uses; the caller's own moves never count.
     if (lines.length < MAX_LINES) {
-      const { getBookingResponsesNewCount } = await import("@/lib/booking/booking-actions");
-      const answered = await getBookingResponsesNewCount({ fallbackDays: 14 });
+      const answered = await asked.getBookingResponsesNewCount;
       if (answered > 0) {
         lines.push(t("briefEmployerBookingResponses", { count: answered }));
+        // UNBOUND on purpose: bookings are entity-bound and the person's
+        // across organizations — the count (`listMyBookings`) and the bookings
+        // page both read every accessible booking, not the active
+        // organization's, so `org=` would claim a scope neither has.
         addChip("link:/dashboard/bookings", t("chipEmployerBookings"));
       }
     }
@@ -490,10 +542,13 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
 
   // 1 ── work entries awaiting review ──────────────────────────────────────
   try {
-    const { fetchQuickReviewQueue } = await import("@/lib/journal/review-queue");
-    const queue = await fetchQuickReviewQueue();
+    const queue = await asked.fetchQuickReviewQueue;
     if (queue.length > 0) {
       lines.push(t("briefEmployerJournalReviews", { count: queue.length }));
+      // UNBOUND on purpose (PR #4014 round 3): the queue counts every entry
+      // the person may review, across organizations, and the inbox's default
+      // view lists exactly that set (`inboxKeepsEntry` with nothing named).
+      // `org=` would narrow the list below the number this line states.
       addChip("link:/dashboard/inbox", t("chipEmployerInbox"));
     }
   } catch {
@@ -519,6 +574,8 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
         lines.push(t("briefEmployerLearningReview", { count: waiting }));
         // The door exists ONLY in this N>0 state, so it is never empty
         // navigation: the review page then has real items to show.
+        // UNBOUND (round 5): the count and the review page both read every
+        // pending suggestion the person's RLS shows, across organizations.
         addChip("link:/dashboard/learning", t("chipEmployerLearningReview"));
       }
     }
@@ -528,10 +585,12 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
 
   // 2 ── absence requests awaiting decision ────────────────────────────────
   try {
-    const { getManagerPendingAbsences } = await import("@/lib/leave/absences");
-    const pending = await getManagerPendingAbsences();
+    const pending = await asked.getManagerPendingAbsences;
     if (pending.applied && pending.pending.length > 0 && lines.length < MAX_LINES) {
       lines.push(t("briefEmployerPendingAbsences", { count: pending.pending.length }));
+      // UNBOUND, like the inbox door above: `getManagerPendingAbsences` reads
+      // every request the person may decide (RLS), not the active
+      // organization's, so the chip names no workspace it was not counted in.
       addChip("link:/dashboard/absences", t("chipEmployerAbsences"));
     }
   } catch {
@@ -540,15 +599,15 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
 
   // 3 ── workers absent today ──────────────────────────────────────────────
   try {
-    const { getEmployerWorkerAvailability, absentOn } = await import(
-      "@/lib/planning/employer-availability"
-    );
-    const availability = await getEmployerWorkerAvailability();
+    const { absentOn } = await import("@/lib/planning/employer-availability");
+    const availability = await asked.getEmployerWorkerAvailability;
     if (availability.status === "ok" && lines.length < MAX_LINES) {
       const todayIso = new Date().toISOString().slice(0, 10);
       const absent = absentOn(todayIso, availability.unavailability);
       if (absent.length > 0) {
         lines.push(t("briefEmployerAbsentToday", { count: absent.length }));
+        // The absences page is an account-wide queue (PR #4014 round 4): the
+        // door stays bare, and addChip keeps it to one door.
         addChip("link:/dashboard/absences", t("chipEmployerAbsences"));
       }
     }
@@ -563,13 +622,12 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
   // is nothing to count, never the person's whole inbox.
   try {
     if (lines.length < MAX_LINES) {
-      const ctx = await resolveEmployerCompanyContext();
-      const unread =
-        ctx.kind === "ok"
-          ? (await getUnreadConversationIdsForOrganization(ctx.organizationId)).size
-          : 0;
+      const unread = await asked.getUnreadConversationIdsForOrganization;
       if (unread > 0) {
         lines.push(t("briefUnreadMessages", { count: unread }));
+        // UNBOUND (round 5): the Messages inbox lists every conversation the
+        // person takes part in, across organizations; `org=` would claim a
+        // one-organization page it is not.
         addChip("link:/dashboard/communication", t("navMessages"));
       }
     }
@@ -579,4 +637,34 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
 
   if (lines.length === 0) return { kind: "none" };
   return { kind: "brief", lines: lines.slice(0, MAX_LINES), chips };
+  });
+}
+
+/**
+ * The employer brief's independent reads, asked together (perf 2026-12-21).
+ * The rungs still run in their one order and each still catches its own
+ * failure; only the waiting is shared. Asked one after another they were the
+ * company home's longest chain. The learning rung is not here: it writes.
+ */
+function startEmployerBriefReads() {
+  const interest = async () =>
+    (await import("@/lib/opportunities/interest")).listPendingInterestCountsForCompany();
+  const bookings = async () =>
+    (await import("@/lib/booking/booking-actions")).getBookingResponsesNewCount({ fallbackDays: 14 });
+  const reviews = async () => (await import("@/lib/journal/review-queue")).fetchQuickReviewQueue();
+  const absences = async () => (await import("@/lib/leave/absences")).getManagerPendingAbsences();
+  const availability = async () =>
+    (await import("@/lib/planning/employer-availability")).getEmployerWorkerAvailability();
+  const unread = async () => {
+    const ctx = await resolveEmployerCompanyContext();
+    return ctx.kind === "ok" ? (await getUnreadConversationIdsForOrganization(ctx.organizationId)).size : 0;
+  };
+  return {
+    listPendingInterestCountsForCompany: started(interest()),
+    getBookingResponsesNewCount: started(bookings()),
+    fetchQuickReviewQueue: started(reviews()),
+    getManagerPendingAbsences: started(absences()),
+    getEmployerWorkerAvailability: started(availability()),
+    getUnreadConversationIdsForOrganization: started(unread()),
+  };
 }

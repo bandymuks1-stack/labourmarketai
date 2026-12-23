@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
+
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
 
 import {
   createCohortAction,
@@ -11,6 +13,7 @@ import {
   updateProgramAction,
   type ProgramActionState,
 } from "@/lib/education/program-actions";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 const IDLE: ProgramActionState = { status: "idle" };
 
@@ -24,7 +27,6 @@ export type ProgramFormLabels = {
   readonly createProgram: string;
   readonly editProgram: string;
   readonly saveProgram: string;
-  readonly setDirectionHint: string;
   readonly cohortName: string;
   readonly startsOn: string;
   readonly endsOn: string;
@@ -144,7 +146,7 @@ export function EditProgramForm({
   const [state, action, pending] = useActionState(updateProgramAction, IDLE);
   return (
     <details className="rounded-md border border-ink-600 p-2" data-testid={`edit-program-${program.id}`}>
-      <summary className="cursor-pointer text-xs text-text-secondary">{labels.editProgram}</summary>
+      <summary className="min-h-11 cursor-pointer content-center text-xs text-text-secondary">{labels.editProgram}</summary>
       <form action={action} className="mt-2 flex flex-col gap-2">
         <input type="hidden" name="programId" value={program.id} readOnly />
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
@@ -173,14 +175,6 @@ export function EditProgramForm({
             ))}
           </select>
         </label>
-        {/* Says what the empty field COSTS, at the moment it can be filled.
-            Without this the programme reads "no direction" and the person is
-            never told that a direction is what shows them live market demand. */}
-        {program.targetProfessionSlug === null ? (
-          <p className="text-xs leading-relaxed text-text-muted" data-testid={`edit-program-direction-hint-${program.id}`}>
-            {labels.setDirectionHint}
-          </p>
-        ) : null}
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
           {labels.educationType}
           <select
@@ -220,11 +214,11 @@ export function CreateCohortForm({ programId, labels }: { readonly programId: st
       </label>
       <label className="flex flex-col gap-1 text-xs text-text-secondary">
         {labels.startsOn}
-        <input name="startsOn" type="date" className={inputCls} />
+        <input name="startsOn" type="date" max={LAST_DATE} className={inputCls} />
       </label>
       <label className="flex flex-col gap-1 text-xs text-text-secondary">
         {labels.endsOn}
-        <input name="endsOn" type="date" className={inputCls} />
+        <input name="endsOn" type="date" max={LAST_DATE} className={inputCls} />
       </label>
       <button type="submit" disabled={pending} className={btnCls} data-testid={`cohort-create-${programId}`}>
         {pending ? labels.saving : labels.createCohort}
@@ -266,24 +260,45 @@ export function AssignLearnerForm({
   );
 }
 
+/**
+ * Takes a learner out of a group. Named after the member (every chip used to
+ * carry the same bare "remove"), 44 px, and behind the ONE inline
+ * confirmation, because a misplaced tap on a phone ended a membership.
+ */
 export function RemoveMemberButton({
   cohortId,
   profileId,
+  removeName,
+  removeQuestion,
   labels,
 }: {
   readonly cohortId: string;
   readonly profileId: string;
+  /** "Remove {name}" — the control's accessible name. */
+  readonly removeName: string;
+  /** "Remove {name} from this group?" — the confirm step's question. */
+  readonly removeQuestion: string;
   readonly labels: ProgramFormLabels;
 }) {
   const [, action, pending] = useActionState(setCohortMemberAction, IDLE);
+  const formRef = useRef<HTMLFormElement | null>(null);
   return (
-    <form action={action}>
+    <form ref={formRef} action={action} className="inline-flex">
       <input type="hidden" name="cohortId" value={cohortId} readOnly />
       <input type="hidden" name="profileId" value={profileId} readOnly />
       <input type="hidden" name="status" value="left" readOnly />
-      <button type="submit" disabled={pending} className="text-xs text-text-muted hover:text-text-secondary hover:underline">
-        {labels.remove}
-      </button>
+      <InlineConfirm
+        label={labels.remove}
+        ariaLabel={removeName}
+        question={removeQuestion}
+        confirmLabel={labels.remove}
+        cancelLabel={labels.cancel}
+        onConfirm={() => formRef.current?.requestSubmit()}
+        disabled={pending}
+        touch
+        className="inline-flex min-h-11 min-w-11 items-center justify-center text-xs text-text-muted hover:text-text-secondary hover:underline"
+        testId={`cohort-member-remove-${cohortId}-${profileId}`}
+      />
     </form>
   );
 }
@@ -307,7 +322,7 @@ export function JoinRequestsToggle({
       <button
         type="submit"
         disabled={pending}
-        className="text-xs text-brand-blue hover:underline disabled:opacity-60"
+        className="inline-flex min-h-11 items-center text-xs text-brand-blue hover:underline disabled:opacity-60"
         data-testid={`cohort-join-toggle-submit-${cohortId}`}
       >
         {pending ? labels.saving : open ? labels.closeRequests : labels.openRequests}
@@ -363,7 +378,7 @@ export function DecideJoinRequest({
               e.preventDefault();
               setConfirming(false);
             }}
-            className="text-xs text-text-muted hover:text-text-secondary hover:underline disabled:opacity-60"
+            className="inline-flex min-h-11 items-center text-xs text-text-muted hover:text-text-secondary hover:underline disabled:opacity-60"
           >
             {labels.cancel}
           </button>
@@ -389,7 +404,7 @@ export function DecideJoinRequest({
             name="decision"
             value="decline"
             disabled={pending}
-            className="text-xs text-text-muted hover:text-text-secondary hover:underline disabled:opacity-60"
+            className="inline-flex min-h-11 items-center text-xs text-text-muted hover:text-text-secondary hover:underline disabled:opacity-60"
             data-testid={`cohort-join-decline-${cohortId}-${profileId}`}
           >
             {labels.decline}

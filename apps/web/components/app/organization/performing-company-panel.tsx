@@ -8,6 +8,7 @@ import { listAllEvidenceRecords } from "@/lib/organization-evidence/evidence-pag
 import { attributePersonToPerformingCompanyAction } from "@/lib/organization-evidence/import-actions";
 import { formatHoursAsStated } from "@/lib/organization-evidence/period-provenance";
 import { personHoursOf } from "@/lib/organization-evidence/person-hours";
+import { hoursFigure } from "@/components/app/organization/company-work-history";
 import { PerformingCompanyForm } from "@/components/app/organization/performing-company-form";
 
 /**
@@ -94,7 +95,7 @@ export async function PerformingCompanyPanel({ locale }: { locale: string }) {
                 <p className="flex flex-wrap items-baseline gap-x-3 text-sm">
                   <span className="font-medium text-text-primary">{e.name ?? "—"}</span>
                   <span className="font-mono text-meta text-text-muted">
-                    {t("person", { hours: formatHoursAsStated(h.dayHours), count: h.count })}
+                    {t("person", { hours: hoursFigure(h.dayHours, h.count), count: h.count })}
                   </span>
                   {h.periodHours > 0 ? (
                     <span className="font-mono text-meta text-text-muted" data-testid="performing-company-period">
@@ -108,6 +109,7 @@ export async function PerformingCompanyPanel({ locale }: { locale: string }) {
                   ))}
                 </p>
                 <PerformingCompanyForm
+                  workspaceId={org.organizationId}
                   action={attributePersonToPerformingCompanyAction}
                   labels={labels}
                   personId={personId}

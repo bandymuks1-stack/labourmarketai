@@ -46,7 +46,8 @@ describe("ARENA confirm pulse is the real S3.5 gated queue", () => {
   });
   it("renders an honest zero state and links the real quick-confirm route", () => {
     expect(pulse).toMatch(/pending > 0 \?/);
-    expect(pulse).toMatch(/\/dashboard\/inbox\/quick/);
+    expect(pulse).toContain("href={organizationQueueHref(context.activeOrganizationId)");
+    expect(readFileSync(join(__dirname, "../journal/review-scope.ts"), "utf8")).toContain("/dashboard/inbox/quick");
     expect(pulse).toMatch(/t\("zero"\)/);
   });
   it("is mounted on BOTH the map (projects) and the arena (operations)", () => {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { INVITATIONS_ATTENTION_LIMIT, type InvitationRef } from "@/lib/invitations/model";
+import { INVITATIONS_ATTENTION_LIMIT, answeredBySamePartner, type InvitationRef } from "@/lib/invitations/model";
 import { listInvitationsForMe } from "@/lib/invitations/network";
 import { listMyPendingWorkerInvitations } from "@/lib/worker/invitations";
 
@@ -80,7 +80,9 @@ async function readAll(): Promise<
   if (canonical.status === "email_unverified") return { status: "error", reason: "email_unverified" };
   if (canonical.status !== "ok") return { status: "error" };
   const items: AttentionInvitation[] = [
-    ...canonical.items.map((i) => ({
+    // A referral answered by an accepted one from the same partner is not
+    // waiting on the person (review round 8): never counted, never offered.
+    ...canonical.items.filter((i) => !answeredBySamePartner(i)).map((i) => ({
       ref: { source: "invitation" as const, invitationId: i.id },
       invitationType: i.invitationType,
       relationshipSlug: i.relationshipSlug,
@@ -89,7 +91,9 @@ async function readAll(): Promise<
       inviterName: i.inviterName,
       personalMessage: i.personalMessage,
       createdAt: i.createdAt,
-      expiresAt: i.expiresAt,
+      // The deadline the database computed (a revived referral's window end),
+      // as Network and planning show it (review round 13).
+      expiresAt: i.acceptUntil ?? i.expiresAt,
     })),
     ...roster.map((r) => ({
       ref: r.kind === "company" ? { source: "company_roster" as const, orgId: r.orgId } : { source: "agency_roster" as const, orgId: r.orgId },

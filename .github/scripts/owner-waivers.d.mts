@@ -16,7 +16,10 @@ export type WaiverRejection =
   | "sha-not-covered"
   | "expired"
   | "axiom-not-waivable"
-  | "file-not-covered";
+  | "file-not-covered"
+  /** The run's PR is listed in the waiver AND changes owner-waivers.mjs
+   *  (owner order 2026-12-05, §1.14 P11). */
+  | "self-granted";
 
 export interface ExpectedFinding {
   code: string;
@@ -79,7 +82,17 @@ export interface WaiverVerdict {
   blockingFindings: { finding: GateFinding; decision: WaiverDecision }[];
 }
 
+export declare const WAIVER_FILE: string;
+
 export declare const SCOPED_OWNER_WAIVERS: readonly ScopedOwnerWaiver[];
+
+/** The waivers of `headWaivers` that exist unchanged in `baseWaivers` (the
+ *  list on the PR's base commit). Added or edited records are dropped; a
+ *  `null` base list yields `[]` (fail closed). Owner order 2026-12-05. */
+export declare function waiversOnBase(
+  headWaivers: readonly ScopedOwnerWaiver[],
+  baseWaivers: readonly ScopedOwnerWaiver[] | null,
+): ScopedOwnerWaiver[];
 
 export declare function decideWaiver(
   finding: GateFinding,

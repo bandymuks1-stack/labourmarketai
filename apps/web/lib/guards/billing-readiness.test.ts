@@ -311,6 +311,44 @@ describe("plan boundary wiring is complete and real", () => {
     }
   });
 
+  it("a function shown as available has its working surface at the cited site", () => {
+    // The marker is the code that does the thing, not the page's existence.
+    const MARKER: Partial<Record<FeatureKey, RegExp>> = {
+      readiness_checklist_countries: /computeCountryReadiness\(/,
+      document_expiry_reminders: /emitWorkerDocumentExpiringNotifications\(workerId\)/,
+      expanded_cv: /CV_TEMPLATES/,
+      candidate_readiness_summaries: /data-readiness=\{c\.readiness\.label\}/,
+      communication: /getTranslations\("communication"\)/,
+      team_matching: /loadTeamOffersForDemand\(/,
+      agency_multi_company: /listAgencyClients\(\)/,
+      worker_pool: /getWorkerReadiness\(/,
+      doc_readiness_tracking: /<WorkerReadinessSummary /,
+      booking_pipeline: /listMyBookings\(/,
+    };
+    for (const [key, marker] of Object.entries(MARKER)) {
+      const e = FEATURE_ENFORCEMENT[key as FeatureKey];
+      expect(e.kind, key).toBe("free_surface");
+      expect(readFileSync(join(webRoot, e.site), "utf8"), `${key} @ ${e.site}`).toMatch(marker);
+    }
+  });
+
+  it("\"Not available yet\" is said only of functions no visitor-facing plan claims", () => {
+    const claimed = PRE_PAYMENT_PLANS.filter((p) => p.audience !== "admin" && p.launch !== "deferred").flatMap((p) =>
+      (Object.keys(p.entitlements) as FeatureKey[]).filter((k) => planIncludes(p, k)),
+    );
+    expect(claimed.filter((k) => FEATURE_ENFORCEMENT[k].kind === "declared_boundary_only")).toEqual([]);
+  });
+
+  it("the public boundary lists offered plans only, and shows a figure only where the server enforces it", () => {
+    const src = read("components/marketing/pre-payment-plan-boundary.tsx");
+    expect(src).toMatch(/plan\.audience !== "admin" && plan\.launch !== "deferred"/);
+    expect(src).toMatch(/enforcement\.kind === "server_gate" \? limitFor\(plan, key\) : null/);
+    // Free functions stay free: no figure may stand beside a person's own.
+    for (const key of ["worker_profile", "worker_journal", "worker_basic_skills", "readiness_checklist_countries"] as const) {
+      expect(FEATURE_ENFORCEMENT[key].kind, key).toBe("free_surface");
+    }
+  });
+
   it("the seam DENIES paid-tier features once enforcement activates", () => {
     // "No feature silently unlimited when a plan claims a boundary": with
     // billing enforcement on and no subscription/override, every paid-tier
@@ -408,10 +446,12 @@ describe("readiness state model + claim ledger", () => {
     expect(page).toMatch(/summarizeEntitlementCoverage/);
   });
 
-  it("the public plan boundary shows the prepared-not-purchasable state", () => {
-    const cmp = read("components/marketing/pre-payment-plan-boundary.tsx");
-    expect(cmp).toMatch(/PRICING_READINESS_STATE/);
-    expect(cmp).toMatch(/plan-boundary-readiness/);
+  it("the public pricing page says once, in the hero, that online payment is not open", () => {
+    // design-public-01: the plan comparison no longer repeats it.
+    const page = read("app/[locale]/(marketing)/pricing/page.tsx");
+    expect(page).toMatch(/PRICING_READINESS_STATE === "owner_confirmed"/);
+    expect(page).toMatch(/t\("subcopyConfirmed"\)/);
+    expect(read("components/marketing/pre-payment-plan-boundary.tsx")).not.toMatch(/`readiness\./);
   });
 
   it("readiness i18n exists in en/lt/ru and makes no live-payment claim", () => {
@@ -486,24 +526,21 @@ describe("WAGON 4 — plan boundary rendering derives from the registry", () => 
     expect(src).toMatch(/data-features-from="plans-registry"/);
   });
 
-  it("paid plans render the honest not-purchasable access state", () => {
+  it("the comparison never claims what is not built, and offers nothing to buy", () => {
     const src = boundarySrc();
-    // The access chip is keyed by the registry accessState, whose paid value
-    // is pinned to payment_not_enabled by section 6 — so a paid card can only
-    // ever render the honest state.
-    expect(src).toMatch(/access\.\$\{plan\.accessState\}/);
-    expect(src).toMatch(/payment_not_enabled/);
+    // A feature with no surface yet reads "not available", never a tick.
+    expect(src).toMatch(
+      /enforcement\.kind === "declared_boundary_only"\s*\?\s*t\("enforcement\.declared_boundary_only"\)/,
+    );
     // The boundary is a pure information surface: no button, no form, no
     // link — so no checkout/pay affordance can exist on it at all.
     expect(src).not.toMatch(/<button|<form|href=/i);
   });
 
-  it("free-today explainer exists (free vs prepared-paid vs meaning)", () => {
+  it("it is one comparison: one table, no second set of plan cards", () => {
     const src = boundarySrc();
-    expect(src).toMatch(/data-testid="plan-boundary-free-today"/);
-    expect(src).toMatch(/freeToday\.free/);
-    expect(src).toMatch(/freeToday\.paid/);
-    expect(src).toMatch(/freeToday\.prepared/);
+    expect(src.match(/<table/g)).toHaveLength(1);
+    expect(src).not.toMatch(/card-border/);
   });
 
   it("en/lt/ru feature labels are SET-EQUAL to the enforcement registry", () => {
