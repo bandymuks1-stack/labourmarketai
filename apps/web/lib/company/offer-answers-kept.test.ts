@@ -34,7 +34,7 @@ const offer = (offerId: string, teamName: string) =>
 const NORTH = offer("a1", "North crew");
 const SOUTH = offer("a2", "South crew");
 const EAST = offer("a3", "East crew");
-const need = (demandId: string, ...offers: ReceivedTeamOffer[]): PendingOfferGroup => ({ demandId, title: `Need ${demandId}`, offers });
+const need = (demandId: string, ...offers: ReceivedTeamOffer[]): PendingOfferGroup => ({ demandId, title: `Need ${demandId}`, country: null, offers });
 
 const html = (node: ReactNode) =>
   renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "en", messages: en, timeZone: "UTC" } as never, node));
@@ -73,7 +73,7 @@ describe("answering one of several offers", () => {
   const left = (state: Record<string, unknown>, told: { ok: boolean; text: string } | null = null) => {
     react.forms = [[state, () => {}, false]];
     return html(
-      createElement(TeamOffersReceived, { requestId: "n1", offers: [{ offer: NORTH, match: null, left: { height: 240, told } }], projects: [], needOpen: true }),
+      createElement(TeamOffersReceived, { requestId: "n1", offers: [{ offer: NORTH, match: null, left: { height: 240, told } }], projects: [], needOpen: true, workCountry: null }),
     );
   };
   it("an answered offer that left keeps its name, its outcome and its height, and no button", () => {
@@ -116,7 +116,7 @@ describe("a press the browser itself sent, before React attached", () => {
 });
 
 it("the status line is in the page before anything is answered", () => {
-  const page = html(createElement(TeamOffersReceived, { requestId: "r", offers: [{ offer: NORTH, match: null }], projects: [], needOpen: true }));
+  const page = html(createElement(TeamOffersReceived, { requestId: "r", offers: [{ offer: NORTH, match: null }], projects: [], needOpen: true, workCountry: null }));
   expect(lines(page)).toEqual([""]);
   expect(page).toMatch(/<p role="status" tabindex="-1" class="sr-only"/);
 });

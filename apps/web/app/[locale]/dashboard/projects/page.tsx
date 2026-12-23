@@ -57,7 +57,7 @@ import {
   getAssignableTeams,
   getProjectTeamAssignments,
 } from "@/lib/projects/team-assignment";
-import { Archive, FolderKanban, FolderPlus, Images, MapPin, MessagesSquare, UserPlus, UsersRound } from "lucide-react";
+import { Archive, FolderKanban, FolderPlus, Images, MapPin, MessagesSquare, UserCheck, UserPlus, UsersRound } from "lucide-react";
 import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { getAvatarForVisibleWorker } from "@/lib/profile/avatar";
 import { type Role } from "@/lib/auth/actions";
@@ -317,6 +317,7 @@ export default async function ProjectsPage({
     assignableTeams,
     figureProjects,
     figureTotal,
+    responsibleTotal,
   ] = await Promise.all([
     Promise.all([
       listProjectMap({ activePage, finishedPage, organizationId: readScope }),
@@ -340,7 +341,9 @@ export default async function ProjectsPage({
     getAssignableTeams(),
     statusFilter ? listProjectMap({ view: statusFilter, activePage: pageIndex, organizationId: readScope }) : null,
     statusFilter ? countManagedProjectView(statusFilter, readScope) : undefined,
+    countManagedProjectView("responsible", readScope),
   ]);
+  const showResponsible = statusFilter === "responsible";
 
   // Train D — archived filtering: a COMPLETED project is finished work.
   // The map and the draft (assignment) flow show ACTIVE work by default;
@@ -631,14 +634,14 @@ export default async function ProjectsPage({
           SAME set their counts read (`readScope`): a named `?org=A` stays A,
           a bare link stays account-wide (PR #4014 review round 17). */}
       <nav
-        className="inline-flex w-fit items-center gap-1 rounded-full border border-ink-600 bg-ink-800/60 p-1"
+        className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-3xl border border-ink-600 bg-ink-800/60 p-1"
         aria-label={t("archiveToggle.label")}
         data-testid="projects-archive-toggle"
       >
         <Link
           href={keepWorkspaceParam("/dashboard/projects", readScope)}
-          aria-current={!showArchived && statusFilter !== "all" ? "page" : undefined}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${!showArchived && statusFilter !== "all" ? "bg-brand-blue/15 text-text-primary ring-1 ring-brand-blue/50" : "text-text-muted hover:text-text-primary"}`}
+          aria-current={!showArchived && statusFilter !== "all" && !showResponsible ? "page" : undefined}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${!showArchived && statusFilter !== "all" && !showResponsible ? "bg-brand-blue/15 text-text-primary ring-1 ring-brand-blue/50" : "text-text-muted hover:text-text-primary"}`}
           data-testid="projects-view-active"
         >
           <FolderKanban className="h-4 w-4" aria-hidden />
@@ -653,8 +656,21 @@ export default async function ProjectsPage({
           <Archive className="h-4 w-4" aria-hidden />
           {t("archiveToggle.archived")} {archivedWindow.total !== undefined ? <span className="tabular-nums text-text-muted">{archivedWindow.total}</span> : null}
         </Link>
+        {/* The projects that name THIS person responsible (3.41): offered when
+            there is one, and while it is open. */}
+        {responsibleTotal || showResponsible ? (
+          <Link
+            href={keepWorkspaceParam("/dashboard/projects?status=responsible" as "/dashboard", readScope)}
+            aria-current={showResponsible ? "page" : undefined}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${showResponsible ? "bg-brand-blue/15 text-text-primary ring-1 ring-brand-blue/50" : "text-text-muted hover:text-text-primary"}`}
+            data-testid="projects-view-responsible"
+          >
+            <UserCheck className="h-4 w-4" aria-hidden />
+            {t("archiveToggle.responsible")} {responsibleTotal !== undefined ? <span className="tabular-nums text-text-muted">{responsibleTotal}</span> : null}
+          </Link>
+        ) : null}
       </nav>
-      {statusFilter ? (
+      {statusFilter && !showResponsible ? (
         <p className="flex flex-wrap items-center gap-x-3 text-sm" data-testid="projects-status-filter">
           <span className="font-medium text-text-primary">
             {tReports(
@@ -679,7 +695,7 @@ export default async function ProjectsPage({
         </p>
       ) : null}
       {hasPrevPage || pageWindow.hasNext ? (
-        <nav className="flex items-center gap-4" aria-label={t(showArchived ? "archiveToggle.pagesLabel" : statusFilter === "all" ? "archiveToggle.label" : "archiveToggle.activePagesLabel")} data-testid={showArchived ? "projects-archived-pages" : "projects-active-pages"}>
+        <nav className="flex items-center gap-4" aria-label={t(showArchived ? "archiveToggle.pagesLabel" : statusFilter === "all" || showResponsible ? "archiveToggle.label" : "archiveToggle.activePagesLabel")} data-testid={showArchived ? "projects-archived-pages" : "projects-active-pages"}>
           {hasPrevPage ? (
             <Link
               href={pageHref(pageIndex)}
@@ -712,7 +728,7 @@ export default async function ProjectsPage({
       {/* MAP — projects → teams → people; one click into each ARENA. */}
       {pageWindow.unavailable ? (
         <p role="status" className="card-border p-4 text-sm text-text-secondary">{t("myProjectsUnavailable")}</p>
-      ) : pageIndex > 0 && projects.length === 0 ? (
+      ) : (pageIndex > 0 || showResponsible) && projects.length === 0 ? (
         <p className="card-border p-4 text-sm text-text-secondary">{t("archiveToggle.emptyPage")}</p>
       ) : showArchived && projects.length === 0 ? (
         <p
