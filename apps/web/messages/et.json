@@ -2095,6 +2095,7 @@
       "label": "Aktiivsed või lõpetatud projektid",
       "active": "Aktiivsed",
       "archived": "Lõpetatud",
+      "responsible": "Minu vastutus",
       "empty": "Lõpetatud projekte veel pole.",
       "partial": "Kuvatakse uusimad {shown} kokku {total}-st.",
       "range": "Kuvatakse {from}–{to} / {total}.",

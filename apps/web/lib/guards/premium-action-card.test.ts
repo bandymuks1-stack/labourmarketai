@@ -105,8 +105,8 @@ describe("the Work page: two tiers, navigation stays navigation", () => {
   it("the active/finished switch is a segmented control, not a card", () => {
     expect(decks).not.toMatch(/projects-view-active|projects-view-archived/);
     const toggle = PAGE.slice(PAGE.indexOf('data-testid="projects-archive-toggle"') - 200);
-    expect(toggle).toMatch(/rounded-full border border-ink-600/);
-    expect(toggle).toMatch(/aria-current=\{!showArchived && statusFilter !== "all" \? "page" : undefined\}[\s\S]*data-testid="projects-view-active"/);
+    expect(toggle).toMatch(/rounded-3xl border border-ink-600/);
+    expect(toggle).toMatch(/aria-current=\{!showArchived && statusFilter !== "all" && !showResponsible \? "page" : undefined\}[\s\S]*data-testid="projects-view-active"/);
     expect(toggle).toMatch(/aria-current=\{showArchived \? "page" : undefined\}[\s\S]*data-testid="projects-view-archived"/);
   });
 

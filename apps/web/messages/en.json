@@ -6695,6 +6695,7 @@
       "label": "Active or finished projects",
       "active": "Active",
       "archived": "Finished",
+      "responsible": "My responsibility",
       "empty": "No finished projects yet.",
       "partial": "Showing the latest {shown} of {total}.",
       "range": "Showing {from}–{to} of {total}.",

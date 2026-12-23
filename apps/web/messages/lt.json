@@ -6695,6 +6695,7 @@
       "label": "Vykdomi arba užbaigti projektai",
       "active": "Vykdomi",
       "archived": "Užbaigti",
+      "responsible": "Mano atsakomybė",
       "empty": "Užbaigtų projektų dar nėra.",
       "partial": "Rodoma naujausių {shown} iš {total}.",
       "range": "Rodoma {from}–{to} iš {total}.",

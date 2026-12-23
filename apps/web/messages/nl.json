@@ -6695,6 +6695,7 @@
       "label": "Actieve of afgeronde projecten",
       "active": "Actief",
       "archived": "Afgerond",
+      "responsible": "Mijn verantwoordelijkheid",
       "empty": "Nog geen afgeronde projecten.",
       "partial": "De nieuwste {shown} van {total} worden getoond.",
       "range": "{from}–{to} van {total} getoond.",

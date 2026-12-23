@@ -6695,6 +6695,7 @@
       "label": "Aktywne lub zakończone projekty",
       "active": "Aktywne",
       "archived": "Zakończone",
+      "responsible": "Moja odpowiedzialność",
       "empty": "Nie ma jeszcze zakończonych projektów.",
       "partial": "Wyświetlono najnowsze {shown} z {total}.",
       "range": "Wyświetlono {from}–{to} z {total}.",

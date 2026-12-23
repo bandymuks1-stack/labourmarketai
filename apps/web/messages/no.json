@@ -2095,6 +2095,7 @@
       "label": "Aktive eller fullførte prosjekter",
       "active": "Aktive",
       "archived": "Fullførte",
+      "responsible": "Mitt ansvar",
       "empty": "Ingen fullførte prosjekter ennå.",
       "partial": "Viser de nyeste {shown} av {total}.",
       "range": "Viser {from}–{to} av {total}.",

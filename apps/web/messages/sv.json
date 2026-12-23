@@ -6695,6 +6695,7 @@
       "label": "Aktiva eller avslutade projekt",
       "active": "Aktiva",
       "archived": "Avslutade",
+      "responsible": "Mitt ansvar",
       "empty": "Inga avslutade projekt ännu.",
       "partial": "Visar de senaste {shown} av {total}.",
       "range": "Visar {from}–{to} av {total}.",

@@ -6234,6 +6234,7 @@
       "label": "Aktive eller afsluttede projekter",
       "active": "Aktive",
       "archived": "Afsluttede",
+      "responsible": "Mit ansvar",
       "empty": "Ingen afsluttede projekter endnu.",
       "partial": "Viser de seneste {shown} af {total}.",
       "range": "Viser {from}–{to} af {total}.",

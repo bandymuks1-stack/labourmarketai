@@ -2095,6 +2095,7 @@
       "label": "Aktīvie vai pabeigtie projekti",
       "active": "Aktīvie",
       "archived": "Pabeigtie",
+      "responsible": "Mana atbildība",
       "empty": "Pabeigtu projektu vēl nav.",
       "partial": "Rāda jaunākos {shown} no {total}.",
       "range": "Rāda {from}–{to} no {total}.",
