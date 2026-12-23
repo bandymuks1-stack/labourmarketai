@@ -1,12 +1,12 @@
 /**
  * THE CURATED CHATGPT PROFILE (owner P0 2026-11-11, C-lane).
  *
- * `/api/mcp` publishes every exposed capability (236 tools) to every MCP
- * client, and existing clients — the ChatGPT connector the owner set up, the
- * mobile app, the production walks — keep exactly that. A ChatGPT app shown
- * to the public is reviewed on a much smaller surface, so this profile is a
- * SECOND DOOR over the SAME registry, the same identity resolver and the same
- * draft→confirm contract — a narrower list, never a second implementation.
+ * `/api/mcp` publishes every exposed capability to every MCP client, and
+ * existing clients — the ChatGPT connector the owner set up, the mobile app,
+ * the production walks — keep exactly that. A ChatGPT app shown to the public
+ * is reviewed on a much smaller surface, so this profile is a SECOND DOOR over
+ * the SAME registry, the same identity resolver and the same draft→confirm
+ * contract — a narrower list, never a second implementation.
  *
  * What it covers, and nothing else (the owner's four functions):
  *   1. job search;

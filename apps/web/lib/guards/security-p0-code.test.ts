@@ -35,12 +35,13 @@ describe("security P0 — code-only fixes", () => {
   });
 
   it("the MCP door compares the MIME essence exactly", () => {
-    // Both profiles (/api/mcp and /api/mcp/read) are built by the one shared
-    // door, so the check lives there; the routes only re-export it.
+    // All three profiles (/api/mcp, /api/mcp/read and /api/mcp/chatgpt) are
+    // built by the one shared door, so the check lives there; the routes only
+    // re-export it.
     const src = read("lib/mcp/door.ts");
     expect(src).toContain('.split(";")[0].trim().toLowerCase() !== "application/json"');
     expect(src).not.toContain('.includes("application/json")');
-    for (const route of ["app/api/mcp/route.ts", "app/api/mcp/read/route.ts"]) {
+    for (const route of ["app/api/mcp/route.ts", "app/api/mcp/read/route.ts", "app/api/mcp/chatgpt/route.ts"]) {
       const r = read(route);
       expect(r, route).toContain("mcpDoor(");
       expect(r, route).not.toContain('.includes("application/json")');
