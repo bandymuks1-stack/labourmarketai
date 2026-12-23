@@ -24,6 +24,7 @@ import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { getPlan, ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { paidOrdersOpen } from "@/lib/legal/paid-terms";
+import { readLiveOrdersOpen } from "@/lib/commercial/live-payments-flag";
 import { orderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
 import { paidOrganizationPlanDbSlug, paidOrganizationPlanRank } from "@/lib/billing/plan-change-core";
 import { getPlans } from "@/lib/marketing/plans";
@@ -249,10 +250,15 @@ export async function AccountBillingSection({
   // refuses those with `subscription_exists` regardless; this keeps the UI
   // honest about it. The Customer Portal is the path to fix or cancel.
   // No LIVE order while the paid terms are a draft (the server refuses it too).
-  const ordersOpen = paidOrdersOpen(cfg);
+  const termsOpen = paidOrdersOpen(cfg);
+  // Nor while the owner's live switch is off (the server refuses that too).
+  // Read only for a person who could order.
+  const switchOn = !organizationId || (await readLiveOrdersOpen(cfg.state));
+  const ordersOpen = termsOpen && switchOn;
   // The organization pays this plan by invoice: named with its end date, and no
   // card order is offered beside it.
-  const invoicePlan = ent.source === "manual_override" && !readOnly;
+  // While billing is off, the read-only view names it here too (showEffectivePlan needs billing on).
+  const invoicePlan = ent.source === "manual_override" && (!readOnly || !billingOn);
   const canOrder =
     ordersOpen &&
     Boolean(subject && subject.subject?.type === "organization" && subject.billingAuthority) &&
@@ -305,12 +311,28 @@ export async function AccountBillingSection({
     billingOn && Boolean(subject?.subject?.type === "organization" && subject.billingAuthority);
   const mayManage = managesBilling && !readOnly;
   const planRows = managesBilling && ordersOpen ? await getPlans() : null;
-  const orderablePaid = orderablePaidPlanKeys(planRows);
+  const orderablePaid = ordersOpen ? orderablePaidPlanKeys(planRows) : [];
   const orderPlans = canOrder ? orderablePaid : [];
   // A plan list that could not be read is said, never shown as "nothing to order".
   const plansUnread = canOrder && planRows === null;
   // Said in plain words instead of silently missing buttons (OI-192).
-  const ordersClosed = managesBilling && !ordersOpen && !syncing;
+  const ordersClosed = managesBilling && !termsOpen && !syncing;
+  const paymentClosed = managesBilling && termsOpen && !switchOn && !syncing &&
+    !hasSubscription && ent.source !== "manual_override" && ent.source !== "unknown" && !subscriptionBlocksCheckout(status);
+  // The way that is open then: the order by request, paid by invoice.
+  const tOrderRequest = paymentClosed ? await getTranslations("accountPlan") : null;
+  // A member who may not order is told who does, only while there is a plan to order.
+  const ownerOrders =
+    workspace.subject?.type === "organization" &&
+    !workspace.billingAuthority &&
+    (ent.source === "free" || ent.source === "billing_disabled") &&
+    !subscriptionBlocksCheckout(status) &&
+    !syncing;
+  const ownerOrdersLine = ownerOrders ? (
+    <p className="text-sm text-text-secondary" data-testid="account-billing-owner-orders">
+      {t("ownerOrders")}
+    </p>
+  ) : null;
   // The figure lives in plans.price_eur_monthly only; without one, none is said.
   const amounts = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const withPrice = (label: string, planKey: string): string => {
@@ -404,6 +426,7 @@ export async function AccountBillingSection({
           {invoicePlanLine ?? (!personalPortalAvailable ? (
             <p className="text-sm leading-relaxed text-text-secondary">{t("disabled")}</p>
           ) : null)}
+          {ownerOrdersLine}
           {portalControl}
         </div>
       ) : (
@@ -538,6 +561,14 @@ export async function AccountBillingSection({
             </p>
           ) : null}
 
+          {paymentClosed ? (
+            <p className="text-sm text-text-secondary" data-testid="account-billing-payment-closed">
+              {t("disabled")} {tOrderRequest?.("prepared")}
+            </p>
+          ) : null}
+
+          {ownerOrdersLine}
+
           {plansUnread ? (
             <p className="text-sm text-state-warning" data-testid="account-billing-plans-unread">
               {t("refresh.tryLater")}
@@ -595,8 +626,10 @@ export async function AccountBillingSection({
         </div>
       )}
 
+      {/* Paid by invoice outside Stripe: "payments are off" and "no payment account"
+          would contradict the plan above. Card invoices it already has stay listed. */}
       <AccountBillingInvoices
-        result={invoices}
+        result={invoicePlan && (invoices?.state === "billing_off" || invoices?.state === "no_customer") ? null : invoices}
         locale={await getLocale()}
         labels={{
           title: t("invoices.title"),

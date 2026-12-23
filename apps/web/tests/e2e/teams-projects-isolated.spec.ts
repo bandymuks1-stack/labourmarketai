@@ -497,7 +497,11 @@ test("T-6/T-7. the company assigns the team to a project; the project page names
     .locator("summary")
     .filter({ has: co.getByTestId("stadium-team") })
     .last();
+  // The page streams: its content is shown up to 300 ms after the load event, and focus() on a node
+  // that is not shown yet does nothing, so the key would be lost.
+  await expect(teamSummary).toBeVisible({ timeout: 30_000 });
   await teamSummary.focus();
+  await expect(teamSummary).toBeFocused();
   await co.keyboard.press("Enter");
   await expect(co.getByTestId("stadium-team-member"), "Enter closes the team").toBeHidden();
   await co.keyboard.press("Enter");

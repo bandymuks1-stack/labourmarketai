@@ -201,6 +201,15 @@ describe("DB plans <-> approved figures (read from the repo, never from prod)", 
     }
   });
 
+  it("the server script that switches live payments on looks for exactly the approved figures", () => {
+    const arm = read(join(REPO, "ops/vps/lm-stripe-arm.sh"));
+    const approved = { START: MAPPING[ORGANIZATION_PLAN_KEY], BUSINESS: MAPPING[BUSINESS_PLAN_KEY], PREMIUM: MAPPING[PREMIUM_PLAN_KEY] };
+    const figures = (re: RegExp) => Object.fromEntries([...arm.matchAll(re)].map((m) => [m[1], Number(m[2])]));
+    const expected = Object.fromEntries(Object.entries(approved).map(([name, m]) => [name, m.approvedEurMonthly]));
+    expect(figures(/^\s*find_price ([A-Z]+) (\d+) STRIPE_/gm)).toEqual(expected);
+    expect(arm.match(/EUR 9\d+/g), "START, the one plan that must have a price").toEqual(["EUR 95"]);
+  });
+
   it("the public pricing registry lists only mapped, priced DB slugs", () => {
     const m = read(join(WEB, "lib/marketing/plans.ts")).match(/PLAN_SLUGS = \[([^\]]+)\] as const/);
     const slugs = [...(m?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((x) => x[1]);
