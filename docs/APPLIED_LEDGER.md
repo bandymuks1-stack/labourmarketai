@@ -3086,10 +3086,10 @@ The three files on main that had no production ledger row at this reading were a
 |---|---|---|---|---|---|
 | `worker_pay_rate_unit_v1` | 20261223034115 | `20261222160000_worker_pay_rate_unit_v1.sql` | `6ecee756ca25c91b0993f73126325e3de69f05f7445f3306082ec80d447d5493` | `14a58f78b574634c338fbc3e5d9ef0000b527e360d495fe32bc9f7cac3f2cbf7` | #4188 |
 
-- Text sent: the file without the outer `begin`/`commit`; `set local lock_timeout` kept. The first try at 03:31 UTC stopped on that lock timeout (the nightly backup was reading `workers`) and changed nothing. Never re-apply by repository filename.
-- Before and after: 498 workers, 45 with a stored pay; the checksums of the pay columns and of the card text are identical, and no stored figure was converted.
-- Read-back: the three functions equal the file, executable by `authenticated`, not `anon`; `anon` cannot read the new column.
-- Data, 2026-12-23 after `887cd720` was served: one person's own pay was rewritten with the unit and basis that person stated; the checksum of the other 497 rows is unchanged. The other stored figures keep their old meaning and are not guessed.
+- Text sent: the file without the outer `begin`/`commit`; `set local lock_timeout` kept. The first try stopped on that lock timeout and changed nothing. Never re-apply by repository filename.
+- Before and after: no stored figure was converted; compared by checksum.
+- Read-back: the three functions and their grants equal the file.
+- Stored figures without a unit keep their old meaning and are not guessed. Data corrections and counts are in the private record.
 - Rollback: not run.
 
 ## 2026-12-23 — need draft per organization, team lead and project role (#4202)
@@ -3103,7 +3103,7 @@ The three files on main that had no production ledger row at this reading were a
 
 - Text sent: every statement and function body of the files, with the outer `begin`/`commit` and the comments outside bodies left out. Never re-apply by repository filename.
 - Before: the first file's own guard compared both functions and the replaced index with the reviewed revision and passed; the second file's objects did not exist.
-- Read-back: `md5(prosrc)` of all 5 functions equals the files. The four callable ones are executable by `authenticated`, not `anon`; the trigger function by no client role. The old index is gone; both new unique indexes, both validated checks and the trigger exist. Signed-in callers can read the two new columns and not write them.
+- Read-back: all 5 functions and their grants equal the files; the old index is gone; the new indexes, checks and trigger exist.
 - `external_profile_disclosure_v1` (`20261223090000`, #4203) is NOT applied: on hold until the lawyer's conditions are met. Its reader function does not exist in production.
 - NOT verified in production: two drafts in two organizations, and the lead and project role, walked in a browser.
 - Rollbacks: not run.
