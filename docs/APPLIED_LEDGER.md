@@ -3091,3 +3091,19 @@ The three files on main that had no production ledger row at this reading were a
 - Read-back: the three functions equal the file, executable by `authenticated`, not `anon`; `anon` cannot read the new column.
 - Data, 2026-12-23 after `887cd720` was served: one person's own pay was rewritten with the unit and basis that person stated; the checksum of the other 497 rows is unchanged. The other stored figures keep their old meaning and are not guessed.
 - Rollback: not run.
+
+## 2026-12-23 — need draft per organization, team lead and project role (#4202)
+
+- APPLIED TO PROD on 2026-12-23, 12:46 and 12:47 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order, after #4202 was merged as `ec7f665d` and that version was being served. Owner approval in chat, 2026-12-23: the three migrations by number for head `ed90bd4d` with the order to leave out the contact part, then „Patvirtinu #4202" for the separated head `cafd18bb` and its two migrations, and `owner-approve` on that head.
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `need_draft_per_organization_v1` | 20261223124633 | `20261222170000_need_draft_per_organization_v1.sql` | `03eaaf5d86e1de40b0c5604a43c913ab8e68f322870993d5b2d52d613b749912` | `55faf78dd06c78bed5d86ed88e0d40acf8e92e925aa7c04a2e5d90d7c681b64a` | #4202 (from #4194) |
+| `team_roles_project_role_v1` | 20261223124712 | `20261223080000_team_roles_project_role_v1.sql` | `48be15342ddf15111ab377466a6efecc6958609d0be54e550f8a48f7f675324e` | `343831e94583ae154adf7969d4ad116bae8463df0d339ffd4c6dc6cb8688fb76` | #4202 |
+
+- Text sent: every statement and function body of the files, with the outer `begin`/`commit` and the comments outside bodies left out. Never re-apply by repository filename.
+- Before: the first file's own guard compared both functions and the replaced index with the reviewed revision and passed; the second file's objects did not exist.
+- Read-back: `md5(prosrc)` of all 5 functions equals the files. The four callable ones are executable by `authenticated`, not `anon`; the trigger function by no client role. The old index is gone; both new unique indexes, both validated checks and the trigger exist. Signed-in callers can read the two new columns and not write them.
+- `external_profile_disclosure_v1` (`20261223090000`, #4203) is NOT applied: on hold until the lawyer's conditions are met. Its reader function does not exist in production.
+- NOT verified in production: two drafts in two organizations, and the lead and project role, walked in a browser.
+- Rollbacks: not run.
