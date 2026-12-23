@@ -243,7 +243,7 @@ export const journalConfirmedText = (
  *  line. An unreadable ledger says so, never "0 h". Each figure opens its
  *  entries in the journal report, which reads the ACTIVE organization: for
  *  another one the figures stay plain. */
-function OrganizationJournalBlock({
+export function OrganizationJournalBlock({
   journal,
   listedIn,
   t,
@@ -278,7 +278,11 @@ function OrganizationJournalBlock({
       <h3 className="font-display text-lg font-semibold text-text-primary">{t("journal.title")}</h3>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Stat concept="time" value={hoursText(journal.hours, journal.entries)} label={t("journal.hours")} href={entriesHref} />
-        {confirmed !== null ? <Stat concept="time" value={confirmed} label={t("journal.confirmed")} href={confirmedHref} /> : null}
+        {confirmed !== null ? (
+          <Stat concept="time" value={confirmed} label={t("journal.confirmed")} href={confirmedHref} />
+        ) : journal.confirmedEntries > 0 ? (
+          <Stat concept="object" value={String(journal.confirmedEntries)} label={t("forClient.confirmed")} href={confirmedHref} />
+        ) : null}
         <Stat concept="person" value={String(journal.people)} label={t("journal.people")} href={entriesHref} />
         <Stat concept="calendar" value={when ?? "—"} label={t("journal.period")} />
       </div>

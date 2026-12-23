@@ -7,7 +7,7 @@ import {
   summarizeOrganizationJournal,
   type OrganizationJournalRow,
 } from "./organization-journal";
-import { journalConfirmedText } from "@/components/app/organization/company-work-history";
+import { journalConfirmedText, OrganizationJournalBlock, Stat } from "@/components/app/organization/company-work-history";
 
 type Metric = NonNullable<OrganizationJournalRow["journal_entry_metrics"]>[number];
 
@@ -91,6 +91,30 @@ describe("the organization's recorded journal work", () => {
     // A true zero, and stated confirmed hours, as before.
     expect(said(day("b", [hours(1, 8)]))).toBe("0 h");
     expect(said(day("b", [hours(1, 8)], approved))).toBe("8 h");
+  });
+
+  it("confirmed entries without hours keep their count and the way to their list", () => {
+    const approved = { decisions: [{ decision: "approved" }] };
+    const tiles = (listedIn: string | null, ...rows: OrganizationJournalRow[]) => {
+      const found: { label: string; value: string; href?: string }[] = [];
+      const walk = (node: unknown): void => {
+        if (Array.isArray(node)) return node.forEach(walk);
+        const el = node as { type?: unknown; props?: Record<string, unknown> } | null;
+        if (!el?.props) return;
+        if (el.type === Stat) found.push(el.props as never);
+        walk(el.props.children);
+      };
+      walk(OrganizationJournalBlock({ journal: summarizeOrganizationJournal(rows, TODAY), listedIn, t: ((k: string) => k) as never, locale: "en" }));
+      return found;
+    };
+    const untimed = (id: string, opts?: Parameters<typeof row>[4]) => row(id, "w1", "2026-09-01T08:00:00Z", [], opts);
+
+    const tile = tiles("org-1", untimed("a", approved), untimed("b")).find((s) => s.label === "forClient.confirmed");
+    expect(tile?.value).toBe("1");
+    expect(tile?.href).toMatch(/confirmed/);
+    // None confirmed, or hours said: no such tile.
+    expect(tiles("org-1", untimed("b")).map((s) => s.label)).not.toContain("forClient.confirmed");
+    expect(tiles("org-1", row("c", "w1", "2026-09-01T08:00:00Z", [hours(1, 8)], approved)).map((s) => s.label)).not.toContain("forClient.confirmed");
   });
 
   it("a corrected entry is one day of work, not two", () => {
