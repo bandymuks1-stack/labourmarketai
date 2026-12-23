@@ -54,9 +54,6 @@ export const SIGNUP_COMPLETED_DROPPED_KEYS: readonly string[] = [
   "org_role",
   "billing_subject",
   "utm_term",
-  // What a sent company inquiry asked for, never a fact about a registration.
-  "need_country",
-  "need_profession",
 ];
 
 export type SignupCompletedRowLike = {

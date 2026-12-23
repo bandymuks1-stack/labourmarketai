@@ -271,14 +271,6 @@ describe("activation funnel — uses the existing RLS-safe pipe (no DB/RLS chang
     );
   });
 
-  it("a sent need is counted by country and service, codes from closed lists only", () => {
-    const form = readApp("components/app/company-need-form.tsx");
-    expect(form).toContain('need_country: picked("country"), need_profession: picked("profession")');
-    expect(form.indexOf("...sentNeedRef.current")).toBeGreaterThan(form.indexOf("FUNNEL_EVENTS.companyNeedSubmitted"));
-    expect(action).toContain("need_country: new Set(ALL_ISO_COUNTRIES)");
-    expect(action).toContain("need_profession: new Set(ALL_WORK_TYPE_SLUGS)");
-  });
-
   it("first-touch attribution never overwrites the original source and keeps referrer host-only", () => {
     const attribution = readApp("lib/telemetry/attribution.ts");
     // Idempotent first-touch: an existing record is returned unchanged.

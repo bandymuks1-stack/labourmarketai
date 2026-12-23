@@ -414,10 +414,6 @@ export type FunnelMetadata = {
   referrer_host?: string;
   /** The path (no query) the visitor first landed on, e.g. '/for-workers'. */
   landing_path?: string;
-  /** The ISO country and the work-type slug of a SENT company need: codes from
-   *  the form's own closed lists, never a typed word. */
-  need_country?: string;
-  need_profession?: string;
   /** User-selected canonical landing presentation: 'live' | 'focus'. */
   mode?: "live" | "focus";
   /** How many candidates a match preview produced (a COUNT, never ids —

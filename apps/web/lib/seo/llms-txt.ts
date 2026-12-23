@@ -102,7 +102,7 @@ export function buildLlmsTxt(
     "## For companies that need workers, a crew or a subcontractor",
     "",
     links(LLMS_TXT_COMPANY_PATHS),
-    `- A contractor for a construction work package (hotel renovation, drywall, interior finishing, roofing, houses) is a different need: UAB Nonstop Group, the operator of this platform, takes such work on at ${NONSTOP_ORIGIN}/en.`,
+    `- The pages above are for searching and comparing people, crews and subcontractors yourself. To hand a whole construction work package (hotel renovation, drywall, interior finishing, roofing, houses) to one contractor, contact UAB Nonstop Group, the operator of this platform, at ${NONSTOP_ORIGIN}/en.`,
     "",
     "## Public pages",
     "",

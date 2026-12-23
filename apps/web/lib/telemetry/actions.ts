@@ -2,7 +2,6 @@
 
 import "server-only";
 import { readRequestHost } from "@/lib/config/request-host";
-import { ALL_ISO_COUNTRIES, ALL_WORK_TYPE_SLUGS } from "@/lib/taxonomy/work-categories";
 import { createClient } from "@/lib/supabase/server";
 import {
   DEPLOY_ENV_KEY,
@@ -165,10 +164,6 @@ const ALLOWED_METADATA_KEYS = new Set<string>([
   // is dropped from EVERY event (owner verification 2026-12-05).
   "referrer_host", // referrer HOST only, never the full URL
   "landing_path", // first landing path's route template (no query, no token)
-  // ── What a sent company need asked for (2026-12-23): two codes from closed
-  //    lists, so inquiries can be counted by country and service.
-  "need_country", // ISO country code
-  "need_profession", // work-type slug
   "mode", // canonical landing presentation: 'live' | 'focus'
   // ── Mid-funnel marketplace events (W14 Pilot Analytics slice v1).
   "candidate_count", // number — how many candidates a match preview produced
@@ -209,8 +204,6 @@ const ALLOWED_METADATA_KEYS = new Set<string>([
  */
 const BOUNDED_METADATA_VALUES: Readonly<Record<string, ReadonlySet<string>>> = {
   resolution: new Set(["deterministic", "goal", "llm"]),
-  need_country: new Set(ALL_ISO_COUNTRIES),
-  need_profession: new Set(ALL_WORK_TYPE_SLUGS),
 };
 
 const SCALAR_VALUE_MAX = 200;
