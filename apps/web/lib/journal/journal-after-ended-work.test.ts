@@ -179,6 +179,8 @@ describe("the journal of a person whose jobs have all ended", () => {
       expect(page.named("JournalQuickRecord")).toHaveLength(0);
       expect(page.named("JournalEntryComposer")).toHaveLength(0);
       expect(page.has("journal-no-context")).toBe(true);
+      // A full-form address is no dead end either: the history stays beside it.
+      expect(page.named("JournalCalendar")).toHaveLength(1);
       expect(page.byId("journal-no-context-set-up")?.href).toBe("/dashboard/profile?tab=skills#work-experience");
     }
   });

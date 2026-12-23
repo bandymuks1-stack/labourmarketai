@@ -1149,7 +1149,7 @@ export default async function JournalPage({
     : null;
 
 
-  const focusedRecorder = composeFull || Boolean(editingEntry);
+  const focusedRecorder = (composeFull && !noWritableContext) || Boolean(editingEntry);
   const journalView = (
     <TelemetryView
       event={FUNNEL_EVENTS.journalViewed}
