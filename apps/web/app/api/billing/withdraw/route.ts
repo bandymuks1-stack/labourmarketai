@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { getPortalBillingConfig } from "@/lib/billing/config";
 import { listPersonAddOnContracts } from "@/lib/billing/person-addon-account";
-import { withdrawPersonAddOn } from "@/lib/billing/person-addon-withdrawal";
+import { withdrawPersonAddOn, type WithdrawalReceipt } from "@/lib/billing/person-addon-withdrawal";
 import { personAddOnName } from "@/lib/billing/person-addons-core";
 import { getPersonAddOn } from "@/lib/commercial/plan-catalogue";
 import { guardedSendTransactionalEmail } from "@/lib/email/send-ledger-store";
@@ -13,8 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 import { dateLocale } from "@/lib/time/display";
 
 /**
- * A person withdraws from their OWN add-on within 14 days (FN-7.31): the whole
- * price is refunded and the add-on ends. The body names only our own row id,
+ * A person withdraws from their OWN add-on within 14 days (FN-7.31): all they
+ * paid is refunded and the add-on ends. The body names only our own row id,
  * and it must be one of the caller's own add-on rows. It does not follow the
  * sales switch: whoever has bought can withdraw. Nobody has, so today every
  * answer is `not_your_purchase`. The receipt is e-mailed with its time.
@@ -50,29 +50,31 @@ export async function POST(req: Request) {
   const contract = own.contracts.find((c) => c.id === parsed.data.subscription);
   if (!contract) return refuse("not_your_purchase", 403);
 
-  const result = await withdrawPersonAddOn({ contract, ownerId: user.id, testMode: config.testMode });
-  if (result.statedAt && !result.repeated && user.email) {
-    await sendReceipt({
-      to: user.email,
-      profileId: user.id,
-      locale: isActiveLocale(parsed.data.locale) ? parsed.data.locale! : "en",
-      planKey: contract.planKey,
-      statedAt: result.statedAt,
-      refunded: result.ok,
-    });
-  }
-  return result.ok ? NextResponse.json({ ok: true }) : refuse(result.reason, result.status);
+  const { email } = user;
+  const locale = isActiveLocale(parsed.data.locale) ? parsed.data.locale! : "en";
+  const result = await withdrawPersonAddOn({
+    contract,
+    ownerId: user.id,
+    testMode: config.testMode,
+    sendReceipt: async (kind, statedAt) =>
+      email ? sendReceipt({ to: email, profileId: user.id, locale, planKey: contract.planKey, statedAt, kind }) : false,
+  });
+  return result.ok
+    ? NextResponse.json({ ok: true, refunded: result.refunded, receiptSent: result.receiptSent })
+    : refuse(result.reason, result.status);
 }
 
-/** The acknowledgement on a durable medium: what was withdrawn from, and when. Never throws. */
+const OUTCOME = { pending: "withdraw.pending", refunded: "withdraw.done", nothing_charged: "withdraw.doneNoCharge" } as const;
+
+/** The acknowledgement on a durable medium: what was withdrawn from, when, and the outcome. Never throws. */
 async function sendReceipt(input: {
   to: string;
   profileId: string;
   locale: string;
   planKey: string;
   statedAt: string;
-  refunded: boolean;
-}): Promise<void> {
+  kind: WithdrawalReceipt;
+}): Promise<boolean> {
   try {
     const t = await getTranslations({ locale: input.locale, namespace: "personAddOns" });
     const addOn = personAddOnName(getPersonAddOn(input.planKey)!.labelKey, (key) => t(key as never));
@@ -85,14 +87,16 @@ async function sendReceipt(input: {
         subject: t("withdraw.mailSubject", { addOn }),
         text: [
           t("withdraw.mailReceived", { addOn, at: `${at} UTC` }),
-          t(input.refunded ? "withdraw.done" : "withdraw.pending"),
+          t(OUTCOME[input.kind]),
           "LabourMarket.ai\ninfo@labourmarket.ai",
         ].join("\n\n"),
       },
       { kind: "transactional", recipientProfileId: input.profileId },
     );
-    if (sent.status !== "sent" && sent.status !== "logged") console.warn("[billing/withdraw] receipt not delivered", { status: sent.status });
+    if (sent.status === "sent" || sent.status === "logged") return true;
+    console.warn("[billing/withdraw] receipt not delivered", { status: sent.status });
   } catch {
     console.warn("[billing/withdraw] receipt not delivered", { status: "thrown" });
   }
+  return false;
 }

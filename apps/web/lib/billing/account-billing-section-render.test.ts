@@ -272,7 +272,7 @@ describe("personal purchase portal", () => {
       offers: [],
       withdrawable: [{
         id: "row-1", planKey: "person_cv_languages", providerSubscriptionId: "sub_secret", providerCustomerId: "cus_secret",
-        until: new Date("2027-01-04T23:59:59Z"),
+        until: new Date("2027-01-04T23:59:59Z"), waiting: null as "money" | "receipt" | null,
       }],
       email: "p@example.com",
     };
@@ -319,6 +319,25 @@ describe("personal purchase portal", () => {
       expect(html).toContain(t("withdraw.open").replace(/'/g, "&#x27;"));
       expect(html).toContain("2027");
       expect(html).not.toMatch(/sub_secret|cus_secret/);
+    });
+
+    it.each(activeLocales)("%s: a withdrawal already stated says what it waits for and can only be finished", async (locale) => {
+      state.locale = locale;
+      const t = scoped(locale, "personAddOns");
+      const own = (key: string) => t(key).replace(/'/g, "&#x27;");
+      for (const [waiting, said, other] of [
+        ["money", "withdraw.pending", "withdraw.receiptMissing"], ["receipt", "withdraw.receiptMissing", "withdraw.pending"],
+      ] as const) {
+        personal.account.mockResolvedValue({ ...bought, withdrawable: [{ ...bought.withdrawable[0], until: null, waiting }] });
+        const html = await render(null);
+        expect(html).not.toContain("MISSING:");
+        expect(html).toContain(own(said));
+        expect(html).not.toContain(own(other));
+        expect(html).toContain('data-testid="person-addon-withdraw-retry"');
+        expect(html).toContain(own("withdraw.retry"));
+        expect(html).not.toContain('data-testid="person-addon-withdraw-open"');
+        expect(html).not.toContain("2027");
+      }
     });
 
     it("withdrawal does not follow the sales switch; read-only and organization views read nothing", async () => {

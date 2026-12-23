@@ -33,13 +33,17 @@ export async function PersonAddOnSection({ account }: { account: PersonAddOnAcco
             <PersonAddOnWithdraw
               contractId={c.id}
               locale={locale}
+              waiting={c.waiting}
               labels={{
                 open: t("withdraw.open"),
                 question: t("withdraw.question", { addOn: name, email: account.email }),
                 confirm: t("withdraw.confirm"),
                 keep: t("withdraw.keep"),
+                retry: t("withdraw.retry"),
                 done: t("withdraw.done"),
+                doneNoCharge: t("withdraw.doneNoCharge"),
                 pending: t("withdraw.pending"),
+                receiptMissing: t("withdraw.receiptMissing"),
                 over: t("withdraw.over"),
                 error: t("withdraw.error"),
               }}

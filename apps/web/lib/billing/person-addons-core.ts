@@ -62,6 +62,10 @@ export const NO_PERSON_ADDONS: PersonAddOns = Object.freeze({
   reason: "none_held",
 }) as PersonAddOns;
 
+/** Stamped on the refund of a consumer's withdrawal, so that a refund which
+ *  fails later finds its record (person-addon-withdrawal-record.ts). */
+export const WITHDRAWAL_REFUND_PURPOSE = "consumer_withdrawal";
+
 const GRANTING = new Set(["active", "trialing", "past_due"]);
 
 /** Whether a slug names a person add-on (so it is never read as a subject's plan). */

@@ -500,7 +500,14 @@ describe("P10 — nothing here can touch real money by accident", () => {
     ]);
     expect(withdrawBody.indexOf("isPersonAddOnKey(")).toBeLessThan(withdrawBody.indexOf("refunds.create("));
     expect(withdrawBody).toMatch(/sub\.metadata\?\.organization_id/);
-    expect(withdrawBody).not.toMatch(/subscriptions\.(create|update|del|resume)\(|invoices\.(pay|create|voidInvoice)\(|paymentIntents\.(create|capture|confirm|cancel)\(|charges\./);
+    expect(withdrawBody).not.toMatch(/subscriptions\.(create|update|del|resume)\(|invoices\.(pay|create|update|finalizeInvoice|sendInvoice)\(|paymentIntents\.(create|capture|confirm|cancel)\(|charges\./);
+    // It reads EVERY invoice (no status filter), and may void one that is not
+    // paid: one call, after its payments were checked and before the end.
+    expect(withdrawBody).toContain("stripe.invoices.list({ subscription: sub.id, limit: 100 })");
+    expect(withdrawBody.match(/voidInvoice\([^)]*\)/g)).toEqual(["voidInvoice(invoice.id)"]);
+    expect(withdrawBody.indexOf('left ??= "payment_not_settled"')).toBeLessThan(withdrawBody.indexOf("voidInvoice("));
+    expect(withdrawBody.indexOf("if (left) return not(left)")).toBeLessThan(withdrawBody.indexOf("subscriptions.cancel("));
+    expect(withdrawBody.indexOf("voidInvoice(")).toBeLessThan(withdrawBody.indexOf("if (left) return not(left)"));
     const withdrawCallers = prodSources().filter((f) => /\.withdrawConsumerSubscription\(/.test(readFileSync(f, "utf8"))).map(rel);
     expect(withdrawCallers).toEqual(["lib/billing/person-addon-withdrawal.ts"]);
     const flowCallers = prodSources().filter((f) => /\bawait withdrawPersonAddOn\(/.test(readFileSync(f, "utf8"))).map(rel);

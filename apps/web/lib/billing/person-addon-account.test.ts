@@ -9,10 +9,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   config: { state: "stripe_test", testMode: true, paymentsEnabled: true, reason: "ok" } as Record<string, unknown>,
   live: true, prices: {} as Record<string, string>, raw: vi.fn(), provider: vi.fn(),
+  events: {} as Record<string, { processed: boolean; payload: Record<string, unknown> } | undefined>,
 }));
 vi.mock("@/lib/billing/config", () => ({ getPersonBillingConfig: () => m.config }));
 vi.mock("@/lib/commercial/live-payments-flag", () => ({ readLiveOrdersOpen: async () => m.live }));
 vi.mock("@/lib/billing/prices", () => ({ personAddOnPriceIdFor: (s: string, i: string) => m.prices[`${s}:${i}`] ?? null }));
+vi.mock("@/lib/billing/subscription-store", () => ({
+  readWebhookEvent: async (id: string) => (id in m.events ? m.events[id] : null),
+}));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: m.provider }));
 
 import { listPersonAddOnContracts, readPersonAddOnAccount } from "@/lib/billing/person-addon-account";
@@ -54,6 +58,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
   rows = [];
   filters.length = 0;
+  m.events = {};
   m.live = true;
   m.config = { state: "stripe_test", testMode: true, paymentsEnabled: true, reason: "ok" };
   m.prices = {
@@ -123,6 +128,31 @@ describe("withdrawal follows what was bought", () => {
     rows = [row()];
     m.raw.mockRejectedValue(new Error("down"));
     expect((await read()).withdrawable).toEqual([expect.objectContaining({ until: null })]);
+  });
+
+  it("a stated withdrawal that is not finished stays shown, past day 14 and after the subscription ended", async () => {
+    const EVENT = "internal:withdrawal:test:sub_1";
+    const stated = { stated_at: "2026-11-02T00:00:00.000Z" };
+    m.raw.mockResolvedValue({ ok: true, object: { created: Date.parse("2026-11-01T00:00:00Z") / 1000 } });
+    const shown = async () => (await read()).withdrawable.map((w) => [w.id, w.until, w.waiting]);
+    for (const status of ["active", "cancelled"]) {
+      rows = [row({ status })];
+      m.events = { [EVENT]: { processed: false, payload: stated } };
+      expect(await shown()).toEqual([["row-1", null, "money"]]);
+      m.events = { [EVENT]: { processed: false, payload: { ...stated, refunded: true } } };
+      expect(await shown()).toEqual([["row-1", null, "receipt"]]);
+      m.events = { [EVENT]: { processed: true, payload: { ...stated, refunded: true, receipt: "final" } } };
+      expect(await shown()).toEqual([]);
+      // Finished: the route still knows it, so a repeat press gets its answer.
+      const r = await listPersonAddOnContracts({ supabase, userId: "person-1", testMode: true });
+      expect(r.status === "ok" && r.contracts.map((c) => c.id)).toEqual(["row-1"]);
+      m.events = { "internal:withdrawal:live:sub_1": { processed: false, payload: stated } };
+      expect(await shown()).toEqual([]);
+    }
+    // The record cannot be read: a live contract is never hidden.
+    rows = [row()];
+    m.events = { [EVENT]: undefined };
+    expect(await shown()).toEqual([["row-1", null, null]]);
   });
 
   it("only the person's own live add-on subscriptions, by owner and mode", async () => {

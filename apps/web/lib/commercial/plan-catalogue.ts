@@ -632,11 +632,10 @@ export type PersonAddOnBlocker =
   | "addon_card_and_invoices_access"
   /** The online withdrawal function (Directive (EU) 2023/2673) and the refund
    *  it triggers. Built (/api/billing/withdraw): always the full amount. Left:
-   *  the owner's and the lawyer's confirmation of that refund rule, "Refunds:
-   *  Write" on the live key, and a walk in Stripe test mode. */
+   *  the owner's and the lawyer's confirmation of that refund rule, "Refunds"
+   *  and "Invoices" *Write* on the live key, the `refund.failed` event on the
+   *  webhook, and a walk in Stripe test mode. */
   | "consumer_withdrawal_function"
-  /** OSS (Union scheme) VAT registration for consumer sales in other EU states. */
-  | "oss_vat_registration"
   /** `AI_PROVIDER_MODE=live` with an owner-approved provider (AI is off today). */
   | "ai_runtime_live"
   /** A per-person monthly euro meter over `usage_cost_events.profile_id`. The
@@ -670,13 +669,14 @@ const OWNER_APPROVED_PRICE: DecidedPersonAddOnPrice = {
 };
 
 /** Blockers every consumer add-on shares while person billing is not launched.
- *  `owner_approval` is done: the owner approved the set and its prices 2026-12-09. */
+ *  `owner_approval` is done: the owner approved the set and its prices 2026-12-09.
+ *  VAT registration and OSS are settled the same day and are never a blocker
+ *  (docs/billing/SELLER_AND_VAT_2026-12-09.md). */
 const CONSUMER_LAUNCH_BLOCKERS: readonly PersonAddOnBlocker[] = [
   "b2c_terms",
   "consumer_order_ui",
   "addon_card_and_invoices_access",
   "consumer_withdrawal_function",
-  "oss_vat_registration",
 ];
 
 /**

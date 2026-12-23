@@ -143,6 +143,21 @@ export async function readWebhookEvent(
   }
 }
 
+/** Replace the payload of one recorded event. false = it was not written. */
+export async function writeWebhookPayload(eventId: string, payload: Record<string, unknown>): Promise<boolean> {
+  try {
+    const { data, error } = await admin()
+      .from("payment_webhook_events")
+      .update({ payload })
+      .eq("provider", "stripe")
+      .eq("event_id", eventId)
+      .select("event_id");
+    return !error && Array.isArray(data) && data.length === 1;
+  } catch {
+    return false;
+  }
+}
+
 /** Mark an event fully processed (call ONLY after successful processing). */
 export async function markWebhookProcessed(eventId: string): Promise<void> {
   await admin()

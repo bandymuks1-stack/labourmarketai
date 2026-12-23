@@ -17,6 +17,7 @@ import {
   type PersonAddOnPreContract,
 } from "@/lib/billing/consumer-terms-core";
 import { overlappingAddOns } from "@/lib/billing/person-addon-checkout";
+import { readWithdrawalStatement, type WithdrawalStatement } from "@/lib/billing/person-addon-withdrawal-record";
 import { isPersonAddOnKey } from "@/lib/billing/person-addons-core";
 import { personAddOnPriceIdFor } from "@/lib/billing/prices";
 import { getBillingProvider, type BillingProvider } from "@/lib/billing/provider";
@@ -34,10 +35,14 @@ import { PERSON_ADDON_CATALOGUE, type PersonAddOnProduct } from "@/lib/commercia
  *
  * WITHDRAWAL is a right that outlives the sale, so it follows the person's own
  * paid rows and not the sales switch. With nothing sold there is no such row.
+ * A withdrawal already stated but not finished stays shown until it is, past
+ * day 14 and after the subscription has ended.
  */
 
 /** Statuses of a contract that exists and may have been paid. */
 const HELD = new Set(["active", "trialing", "past_due", "unpaid"]);
+/** Ended: only a withdrawal already stated is still of interest. */
+const ENDED = new Set(["cancelled", "expired"]);
 const PROVIDER_READ_TIMEOUT_MS = 4_000;
 
 interface OwnAddOnRow {
@@ -80,6 +85,8 @@ export interface PersonAddOnContract {
   readonly planKey: string;
   readonly providerSubscriptionId: string;
   readonly providerCustomerId: string;
+  /** The recorded withdrawal: null = none, undefined = could not be read. */
+  readonly statement: WithdrawalStatement | null | undefined;
 }
 
 export type PersonAddOnContractsResult =
@@ -87,12 +94,17 @@ export type PersonAddOnContractsResult =
   | { readonly status: "error" };
 
 /** Subscriptions only: every add-on is one (pinned by person-addons-core.test.ts). */
-function contractsOf(rows: readonly OwnAddOnRow[]): readonly PersonAddOnContract[] {
-  return rows.flatMap((r) =>
-    HELD.has(r.status) && r.provider_subscription_id?.startsWith("sub_") && r.provider_customer_id
-      ? [{ id: r.id, planKey: r.plan_key, providerSubscriptionId: r.provider_subscription_id, providerCustomerId: r.provider_customer_id }]
-      : [],
+async function contractsOf(rows: readonly OwnAddOnRow[], testMode: boolean): Promise<readonly PersonAddOnContract[]> {
+  const found = await Promise.all(
+    rows.map(async (r): Promise<readonly PersonAddOnContract[]> => {
+      const { provider_subscription_id: subscriptionId, provider_customer_id: customerId } = r;
+      if (!subscriptionId?.startsWith("sub_") || !customerId || !(HELD.has(r.status) || ENDED.has(r.status))) return [];
+      const statement = await readWithdrawalStatement(subscriptionId, testMode);
+      if (ENDED.has(r.status) && !statement) return [];
+      return [{ id: r.id, planKey: r.plan_key, providerSubscriptionId: subscriptionId, providerCustomerId: customerId, statement }];
+    }),
   );
+  return found.flat();
 }
 
 /** The person's own add-on contracts, for the withdrawal route. */
@@ -102,7 +114,7 @@ export async function listPersonAddOnContracts(input: {
   testMode: boolean;
 }): Promise<PersonAddOnContractsResult> {
   const rows = await readOwnAddOnRows(input);
-  return rows ? { status: "ok", contracts: contractsOf(rows) } : { status: "error" };
+  return rows ? { status: "ok", contracts: await contractsOf(rows, input.testMode) } : { status: "error" };
 }
 
 /** The last moment to withdraw, from the PROVIDER's own contract time (our row
@@ -130,9 +142,11 @@ export interface PersonAddOnOrderOffer {
   readonly options: readonly PersonAddOnPreContract[];
 }
 
-export interface WithdrawableAddOn extends PersonAddOnContract {
-  /** null = the time could not be read; the server decides on the press. */
+export interface WithdrawableAddOn extends Omit<PersonAddOnContract, "statement"> {
+  /** null = already withdrawn, or the time could not be read; the server decides on the press. */
   readonly until: Date | null;
+  /** What a stated withdrawal still waits for: its money or only its receipt. null = not stated. */
+  readonly waiting: "money" | "receipt" | null;
 }
 
 export interface PersonAddOnAccount {
@@ -203,15 +217,21 @@ export async function readPersonAddOnAccount(input: {
         return ![addOn.slug, ...overlappingAddOns(addOn, catalogue)].some((slug) => held.has(slug));
       });
 
-  const contracts = contractsOf(rows);
+  const contracts = (await contractsOf(rows, input.testMode)).filter((c) => !c.statement?.processed);
   if (contracts.length === 0) return { offers, withdrawable: [], email: "" };
   const provider = await getBillingProvider();
   const now = Date.now();
   const withdrawable = (
     await Promise.all(
-      contracts.map(async (c) => ({ ...c, until: await contractWithdrawalDeadline(provider, c.providerSubscriptionId) })),
+      contracts.map(async ({ statement, ...c }): Promise<readonly WithdrawableAddOn[]> => {
+        if (statement) return [{ ...c, until: null, waiting: statement.refunded === undefined ? "money" : "receipt" }];
+        // An unreadable record may hold a statement made in time: never hidden.
+        if (statement === undefined) return [{ ...c, until: null, waiting: null }];
+        const until = await contractWithdrawalDeadline(provider, c.providerSubscriptionId);
+        return until && until.getTime() < now ? [] : [{ ...c, until, waiting: null }];
+      }),
     )
-  ).filter((c) => c.until === null || c.until.getTime() >= now);
+  ).flat();
   const { data } = withdrawable.length > 0 ? await input.supabase.auth.getUser() : { data: { user: null } };
   return { offers, withdrawable, email: data.user?.email ?? "" };
 }
