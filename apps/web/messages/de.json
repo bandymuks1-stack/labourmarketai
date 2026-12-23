@@ -16706,6 +16706,7 @@
       "wiSkillNoEntries": "{period}: kein Eintrag ist mit dieser Fähigkeit verknüpft.",
       "chipSkillEntries": "Einträge mit {skill}",
       "wiActivityHours": "{activity}: {hours} Std. von {total} Std. erfasster Arbeit ({period}), {entries, plural, one {# Eintrag} other {# Einträge}}; zuletzt am {day}.",
+      "wiSubjectNothing": "{subject}: {period} nichts darunter erfasst.",
       "wiSubjectNone": "{subject}: {period} nichts darunter erfasst — insgesamt {total} Std. erfasst aus {entries, plural, one {# Eintrag} other {# Einträgen}}.",
       "wiSkillsNone": "{period}: {total} Std. erfasst aus {entries, plural, one {# Eintrag} other {# Einträgen}}, aber noch keine Stunde ist einer Fähigkeit zugeordnet — verknüpfen Sie Fähigkeiten mit Ihren Einträgen, dann werden sie gezählt.",
       "wiSkillsIntro": "{period}: {attributed} Std. Fähigkeiten zugeordnet von {total} Std. erfasster Arbeit ({entries, plural, one {# Eintrag} other {# Einträge}}). Am meisten verwendet:",

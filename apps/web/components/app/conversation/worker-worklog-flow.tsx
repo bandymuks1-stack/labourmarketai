@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { mentionsOrganization } from "@/lib/journal/org-mention";
+import { WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
 import {
   resolveEngagementContext,
   type EngagementCandidate,
@@ -761,12 +762,11 @@ export function WorkerWorkLogFlow({
               : labels.notAuthed}
         </p>
         {phase.reason === "no-context" && (
-          // W3 rows 19/14: this pointed at /dashboard/advanced — a stale door
-          // into the dying second dashboard. The spaces hub is where a work
-          // context is actually established (per-space status + entry lanes),
-          // and the header's workspace switcher stays one tap away besides.
+          // The person's own work history: a current job stated there IS a
+          // work context. The spaces hub, where this pointed, opens company
+          // and buyer spaces only, so nothing there made recording possible.
           <Link
-            href="/dashboard/start"
+            href={WORK_EXPERIENCE_HREF as "/dashboard/profile"}
             className="mt-2 inline-flex min-h-11 items-center rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 text-support font-semibold text-brand-blue hover:bg-brand-blue/20"
           >
             {labels.noContextCta}

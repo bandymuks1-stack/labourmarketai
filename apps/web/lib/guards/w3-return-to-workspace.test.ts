@@ -63,12 +63,14 @@ describe("W3 rows 19/14 — return to workspace + the advanced-door ratchet", ()
     expect(offenders).toEqual([]);
   });
 
-  it("the work-log no-context CTA opens the spaces hub, not the dying dashboard", () => {
+  it("the work-log no-context CTA opens the person's own work history, not the dying dashboard", () => {
     const src = readFileSync(
       join(ROOT, "components", "app", "conversation", "worker-worklog-flow.tsx"),
       "utf8",
     );
-    expect(src).toContain(`href="/dashboard/start"`);
+    // The spaces hub opens company and buyer spaces only; a current job in the
+    // person's work history is what gives them a context to record under.
+    expect(src).toContain(`href={WORK_EXPERIENCE_HREF as "/dashboard/profile"}`);
     expect(src).not.toContain(`"/dashboard/advanced"`);
   });
 

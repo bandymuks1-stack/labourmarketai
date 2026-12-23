@@ -403,6 +403,8 @@ export type SkillWorkTime = {
   readonly sharedHours: number;
   /** Distinct entries linked to this skill (frequency). */
   readonly entries: number;
+  /** Of `entries`, those stating no duration, neither hours nor days. */
+  readonly entriesWithoutDuration: number;
   /** Distinct calendar days with a linked entry (frequency). */
   readonly days: number;
   /** Distinct engagement contexts the linked entries belong to (diversity)
@@ -1039,6 +1041,7 @@ export function deriveWorkIntelligence(
     first: string | null;
     firstStated: string | null;
     unstated: number;
+    untimed: number;
     last: string | null;
     recent: number;
     prior: number;
@@ -1062,6 +1065,7 @@ export function deriveWorkIntelligence(
         first: null,
         firstStated: null,
         unstated: 0,
+        untimed: 0,
         last: null,
         recent: 0,
         prior: 0,
@@ -1092,6 +1096,7 @@ export function deriveWorkIntelligence(
         } else {
           a.unstated += 1;
         }
+        if (!statesDuration(d.time)) a.untimed += 1;
       }
       a.entries.add(d.entry.entryId);
       if (sampleText && d.entry.entryId && !a.samples.some(({ sample }) => sample.entryId === d.entry.entryId)) {
@@ -1167,6 +1172,7 @@ export function deriveWorkIntelligence(
       confirmedHours: round2(a?.confirmed ?? 0),
       sharedHours: round2(a?.shared ?? 0),
       entries: a?.entries.size ?? 0,
+      entriesWithoutDuration: a?.untimed ?? 0,
       days: a?.days.size ?? 0,
       contexts: a?.contexts.size ?? 0,
       contextIds: [...(a?.contexts ?? [])].sort(),

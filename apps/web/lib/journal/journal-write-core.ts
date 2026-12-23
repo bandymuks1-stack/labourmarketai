@@ -1079,30 +1079,33 @@ export async function createJournalEntryCore(
   // has two or more ACTIVE projects in this entry's organization is not
   // saved: the caller must ask which (or "not project work"). One project is
   // auto-attributed by the database, none asks nothing.
-  if (projectChoice.kind === "absent") {
-    const { data: ctxOrg, error: ctxOrgError } = await supabase
-      .from("engagement_contexts")
-      .select("organization_id")
-      .eq("id", engagementId)
-      .maybeSingle();
-    // Unread, the rule cannot be applied: refused and said (decision 0022).
-    if (ctxOrgError) {
+  const { data: ctx, error: ctxOrgError } = await supabase
+    .from("engagement_contexts")
+    .select("organization_id, status")
+    .eq("id", engagementId)
+    .maybeSingle();
+  // Unread, neither rule can be applied: refused and said (decision 0022).
+  if (ctxOrgError) {
+    return { ok: false, code: "projects_unreadable", message: t("projectsUnreadable") };
+  }
+  // New work never lands on a relationship that has ended (a form left open
+  // from before the end); a correction goes through the supersede path.
+  if (ctx?.status === "ended") {
+    return { ok: false, code: "engagement_required", message: t("engagementRequired") };
+  }
+  if (projectChoice.kind === "absent" && ctx) {
+    const byOrg = await readActiveProjectsByOrg(supabase, worker.id);
+    if (byOrg === null) {
       return { ok: false, code: "projects_unreadable", message: t("projectsUnreadable") };
     }
-    if (ctxOrg) {
-      const byOrg = await readActiveProjectsByOrg(supabase, worker.id);
-      if (byOrg === null) {
-        return { ok: false, code: "projects_unreadable", message: t("projectsUnreadable") };
-      }
-      const projects = projectsForContext(byOrg, ctxOrg.organization_id);
-      if (projectPromptFor(projects) === "ask") {
-        return {
-          ok: false,
-          code: "project_required",
-          message: t("projectAmbiguous"),
-          projects,
-        };
-      }
+    const projects = projectsForContext(byOrg, ctx.organization_id);
+    if (projectPromptFor(projects) === "ask") {
+      return {
+        ok: false,
+        code: "project_required",
+        message: t("projectAmbiguous"),
+        projects,
+      };
     }
   }
 

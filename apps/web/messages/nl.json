@@ -16706,6 +16706,7 @@
       "wiSkillNoEntries": "{period}: geen registratie is aan deze vaardigheid gekoppeld.",
       "chipSkillEntries": "Registraties met {skill}",
       "wiActivityHours": "{activity}: {hours} u van {total} u geregistreerd werk ({period}), {entries, plural, one {# registratie} other {# registraties}}; laatst op {day}.",
+      "wiSubjectNothing": "{subject}: {period} niets onder geregistreerd.",
       "wiSubjectNone": "{subject}: {period} niets onder geregistreerd — in totaal {total} u geregistreerd over {entries, plural, one {# registratie} other {# registraties}}.",
       "wiSkillsNone": "{period}: {total} u geregistreerd over {entries, plural, one {# registratie} other {# registraties}}, maar nog geen uur is aan een vaardigheid toegewezen — koppel vaardigheden aan uw registraties en ze worden geteld.",
       "wiSkillsIntro": "{period}: {attributed} u toegewezen aan vaardigheden van {total} u geregistreerd werk ({entries, plural, one {# registratie} other {# registraties}}). Meest gebruikt:",

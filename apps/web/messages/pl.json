@@ -16706,6 +16706,7 @@
       "wiSkillNoEntries": "{period}: żaden wpis nie jest powiązany z tą umiejętnością.",
       "chipSkillEntries": "Wpisy z umiejętnością {skill}",
       "wiActivityHours": "{activity}: {hours} godz. z {total} godz. zarejestrowanych ({period}), {entries, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}; ostatnio {day}.",
+      "wiSubjectNothing": "{subject}: nic nie zarejestrowano pod tym {period}.",
       "wiSubjectNone": "{subject}: nic nie zarejestrowano pod tym {period} — łącznie zarejestrowano {total} godz. w {entries, plural, one {# wpisie} few {# wpisach} many {# wpisach} other {# wpisu}}.",
       "wiSkillsNone": "{period}: zarejestrowano {total} godz. w {entries, plural, one {# wpisie} few {# wpisach} many {# wpisach} other {# wpisu}}, ale żadna godzina nie jest jeszcze przypisana do umiejętności — proszę powiązać umiejętności ze swoimi wpisami, a zostaną policzone.",
       "wiSkillsIntro": "{period}: {attributed} godz. przypisanych do umiejętności z {total} godz. zarejestrowanych ({entries, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}). Najczęściej używane:",

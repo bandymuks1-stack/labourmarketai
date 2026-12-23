@@ -16706,6 +16706,7 @@
       "wiSkillNoEntries": "{period}: ingen post är kopplad till denna färdighet.",
       "chipSkillEntries": "Poster med {skill}",
       "wiActivityHours": "{activity}: {hours} h av {total} h registrerade ({period}), {entries, plural, one {# post} other {# poster}}; senast {day}.",
+      "wiSubjectNothing": "{subject}: inget registrerat under detta {period}.",
       "wiSubjectNone": "{subject}: inget registrerat under detta {period} — totalt {total} h registrerade fördelat på {entries, plural, one {# post} other {# poster}}.",
       "wiSkillsNone": "{period}: {total} h registrerade fördelat på {entries, plural, one {# post} other {# poster}}, men ingen timme är ännu tillskriven en färdighet — koppla färdigheter till dina poster så räknas de.",
       "wiSkillsIntro": "{period}: {attributed} h tillskrivna färdigheter av {total} h registrerade ({entries, plural, one {# post} other {# poster}}). Mest använda:",

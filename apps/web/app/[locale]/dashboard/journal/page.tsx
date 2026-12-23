@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CalendarDays, Images, NotebookPen } from "lucide-react";
 import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
+import { WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
 import { orgDisplayName } from "@/lib/company/org-display";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { TelemetryView } from "@/components/app/telemetry-view";
@@ -643,6 +644,12 @@ export default async function JournalPage({
       ];
     }),
   );
+  // A record of an ended relationship is corrected in its own context, and
+  // only there (the server holds the same rule), so that is what the editor
+  // offers; a new entry is never offered one.
+  const correctionEngagements = new Map<string, JournalEngagement[]>();
+  const engagementsForEdit = (contextId: string | null | undefined) =>
+    (contextId ? correctionEngagements.get(contextId) : undefined) ?? engagements;
   // ENDED relationships still name their entries (owner 2026-09-29): an entry
   // recorded for an organization the person no longer works with keeps
   // "Org · Relationship", marked as ended — never presented as current, never
@@ -652,8 +659,10 @@ export default async function JournalPage({
     for (const r of named) {
       if (engagementChips.has(r.id)) continue;
       const org = r.organizations?.display_name ?? r.organizations?.legal_name ?? null;
+      const label = [org ?? t("personalEntry"), tRel(r.relationship_slug), t("contextEnded")].join(" · ");
+      correctionEngagements.set(r.id, [{ id: r.id, label, isPrimary: false, relationshipSlug: r.relationship_slug }]);
       engagementChips.set(r.id, {
-        label: [org ?? t("personalEntry"), tRel(r.relationship_slug), t("contextEnded")].join(" · "),
+        label,
         dot: r.organization_id
           ? WORKSPACE_ACCENT_DOT[workspaceAccentIndex(r.organization_id) % WORKSPACE_ACCENT_DOT.length]
           : WORKSPACE_PERSONAL_DOT,
@@ -661,7 +670,9 @@ export default async function JournalPage({
     }
   }
 
-  if (!worker || engagements.length === 0) {
+  // Nothing can be RECORDED without an active context; what is already
+  // recorded stays open (decision 0025: ended work is still this person's).
+  const noContextCard = async (hasHistory: boolean) => {
     // Fix C — distinguish the REAL reason there is no writable context, so
     // the worker knows the exact next step instead of a flat "no context".
     const pending = await listMyPendingWorkerInvitations();
@@ -700,45 +711,63 @@ export default async function JournalPage({
           ? rosterOrgName
           : null;
     return (
-      <div className="flex flex-col gap-6">
-        <TelemetryView
-          event={FUNNEL_EVENTS.journalViewed}
-          metadata={{ surface: "journal", step: "no_context" }}
-        />
-        <header className="flex flex-col gap-1">
-          <PageTitle>{t("navTitle")}</PageTitle>
-          <p className="text-sm leading-relaxed text-text-secondary">
-            {t("navSubtitle")}
-          </p>
-        </header>
-        <Card className="max-w-2xl">
-          <p className="text-sm leading-relaxed text-text-secondary">
-            {noContextOrg
+      <Card className="max-w-2xl" data-testid="journal-no-context">
+        <p className="text-sm leading-relaxed text-text-secondary">
+          {hasHistory && contextState === "none"
+            ? workLogLabels.noContext
+            : noContextOrg
               ? t(`noContext.${contextState}Named`, { org: noContextOrg })
               : t(`noContext.${contextState}`)}
-          </p>
-          {/* Every no-context state gets a real next step — a primary-tab
-              page must never dead-end (audit finding F-W2). */}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {contextState === "none" && (
-              <Link
-                href="/dashboard/profile"
-                className={buttonLinkClassName("primary", "sm")}
-              >
-                {t("noContextProfileCta")}
-              </Link>
-            )}
+        </p>
+        {/* Every no-context state gets a real next step — a primary-tab
+            page must never dead-end (audit finding F-W2). */}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {contextState === "none" && (hasHistory ? (
+            // With recorded work the door is the one that gives the person a
+            // context of their own: a current job in their work history.
             <Link
-              href="/dashboard"
-              className={buttonLinkClassName(contextState === "none" ? "secondary" : "primary", "sm")}
+              href={WORK_EXPERIENCE_HREF as "/dashboard/profile"}
+              className={buttonLinkClassName("primary", "sm")}
+              data-testid="journal-no-context-set-up"
             >
-              {t("noContextCta")}
+              {workLogLabels.noContextCta}
             </Link>
-          </div>
-        </Card>
-      </div>
+          ) : (
+            <Link
+              href="/dashboard/profile"
+              className={buttonLinkClassName("primary", "sm")}
+            >
+              {t("noContextProfileCta")}
+            </Link>
+          ))}
+          <Link
+            href="/dashboard"
+            className={buttonLinkClassName(contextState === "none" ? "secondary" : "primary", "sm")}
+          >
+            {t("noContextCta")}
+          </Link>
+        </div>
+      </Card>
     );
-  }
+  };
+  const firstScreen = async () => (
+    <div className="flex flex-col gap-6">
+      <TelemetryView
+        event={FUNNEL_EVENTS.journalViewed}
+        metadata={{ surface: "journal", step: "no_context" }}
+      />
+      <header className="flex flex-col gap-1">
+        <PageTitle>{t("navTitle")}</PageTitle>
+        <p className="text-sm leading-relaxed text-text-secondary">
+          {t("navSubtitle")}
+        </p>
+      </header>
+      {await noContextCard(false)}
+    </div>
+  );
+  if (!worker) return firstScreen();
+  // A failed read is no answer: the recorder then says so itself.
+  const noWritableContext = ecRows !== null && engagements.length === 0;
 
   // The worker's work directions (primary + additional) for the entry form —
   // so the journal is no longer locked to one tiler template — and the
@@ -836,6 +865,17 @@ export default async function JournalPage({
       // are two or more — the DB never guesses between them.
       readActiveProjectsByOrg(supabase, worker.id),
     ]);
+  // No context and nothing recorded, by the person or about them.
+  if (
+    noWritableContext &&
+    entriesRead.ok &&
+    entriesRead.entries.length === 0 &&
+    organizationLedger !== null &&
+    organizationLedger.records.length === 0 &&
+    organizationLedger.periodRecords.length === 0
+  ) {
+    return firstScreen();
+  }
   const composerEngagements: JournalEngagement[] = engagements.map((e, i) => {
     const orgId = ecOrdered[i]?.organization_id ?? null;
     return { ...e, projects: projectsByOrg === null ? [] : projectsForContext(projectsByOrg, orgId) };
@@ -1109,7 +1149,7 @@ export default async function JournalPage({
     : null;
 
 
-  const focusedRecorder = composeFull || Boolean(editingEntry);
+  const focusedRecorder = (composeFull && !noWritableContext) || Boolean(editingEntry);
   const journalView = (
     <TelemetryView
       event={FUNNEL_EVENTS.journalViewed}
@@ -1137,7 +1177,12 @@ export default async function JournalPage({
       </Link>
     </p>
   ) : null;
-  const recorder = (
+  const noContextNotice = noWritableContext && !editingEntry ? await noContextCard(true) : null;
+  const recorder = noContextNotice ? (
+    <div id="journal-composer" className="order-1">
+      {noContextNotice}
+    </div>
+  ) : (
     <div id="journal-composer" className="order-1">
       <div className="flex flex-col gap-3">
       {focusedRecorder && (
@@ -1170,7 +1215,7 @@ export default async function JournalPage({
             // git history: stale create-mode text on client-side ?editing
             // navigation).
             key={editingId ?? "new"}
-            engagements={composerEngagements}
+            engagements={correctionEngagements.get(editingEntry.engagementContextId ?? "") ?? composerEngagements}
             contextResolution={contextResolution}
             activeWorkspaceNotice={activeWorkspaceNotice}
             contextCandidates={contextCandidates}
@@ -2520,7 +2565,7 @@ export default async function JournalPage({
                                     .map((sid) => skillIdToSlug.get(sid))
                                     .filter((s): s is string => !!s),
                                 })}
-                                engagements={engagements}
+                                engagements={engagementsForEdit(e.engagement_context_id)}
                                 directions={directions}
                                 workerSkills={workerSkills}
                               />
@@ -2535,7 +2580,7 @@ export default async function JournalPage({
                                 // elements can't be marked as static children.
                                 key="edit-launcher"
                                 entry={rowEditingEntry}
-                                engagements={engagements}
+                                engagements={engagementsForEdit(e.engagement_context_id)}
                                 directions={directions}
                                 workerSkills={workerSkills}
                               />
@@ -2593,7 +2638,7 @@ export default async function JournalPage({
                                             .map((sid) => skillIdToSlug.get(sid))
                                             .filter((s): s is string => !!s),
                                         })}
-                                        engagements={engagements}
+                                        engagements={engagementsForEdit(e.engagement_context_id)}
                                         directions={directions}
                                         workerSkills={workerSkills}
                                       />

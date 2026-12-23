@@ -16706,6 +16706,7 @@
       "wiSkillNoEntries": "{period}: ни одна запись не связана с этим навыком.",
       "chipSkillEntries": "Записи с навыком «{skill}»",
       "wiActivityHours": "{activity}: {hours} ч из {total} ч записанной работы ({period}), {entries, plural, one {# запись} few {# записи} many {# записей} other {# записей}}; последний раз {day}.",
+      "wiSubjectNothing": "{subject}: {period} ничего не записано.",
       "wiSubjectNone": "{subject}: {period} ничего не записано — всего записано {total} ч из {entries, plural, one {# записи} few {# записей} many {# записей} other {# записей}}.",
       "wiSkillsNone": "{period}: записано {total} ч из {entries, plural, one {# записи} few {# записей} many {# записей} other {# записей}}, но ни один час пока не отнесён к навыку — свяжите навыки с записями, и они будут посчитаны.",
       "wiSkillsIntro": "{period}: к навыкам отнесено {attributed} ч из {total} ч записанной работы ({entries, plural, one {# запись} few {# записи} many {# записей} other {# записей}}). Чаще всего:",
