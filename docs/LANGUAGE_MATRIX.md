@@ -87,6 +87,16 @@ message parses with the same argument set as `en`. The legal texts (`legal.*`,
 translation is its own legal PR. `da` is still NOT in `activeLocales`:
 activation is a separate owner-approved change after review.
 
+**Update 2026-12-23 (Danish catalog complete, not active):** the legal texts
+are translated to Danish (AI translation, NOT reviewed by a lawyer) and checked
+against the current English and Lithuanian source, the last missing texts are
+filled, and `consent.banner.text` moves from the formal "De" to "du" like the
+rest of the catalog. The orphan `legal.draftNote`, read by no code, is removed
+from `da et lv no`, the last catalogs that had it. `da` has every key of `en`
+(18,272 with the taxonomy files) and zero `[EN]` (ratchet 0). It is recorded in
+`CATALOGS_AWAITING_OWNER_VERIFICATION` and stays out of `activeLocales`:
+decision 21 activates only fully translated and checked languages.
+
 **Update 2026-12-01 (owner decision: Ukrainian is a full platform language):**
 `uk` joins `locales` with `messages/uk.json` at full EN parity — every key,
 legal texts and privacy notices included — and the six taxonomy files under
@@ -112,7 +122,7 @@ interface languages. Code: `planInvitationLanguage` in
 | locale | missing keys | `[EN]` | identical to `en` | ICU argument names differ | legal leaves missing / `[EN]` |
 |---|---|---|---|---|---|
 | uk | 0 | 0 | 58 (names, units, placeholders) | 1 → **0** | 0 / 0 |
-| da | 262 | 3 | 368 → **293** | 0 | 262 / 3 |
+| da (0 / 0 since 2026-12-23) | 262 | 3 | 368 → **293** | 0 | 262 / 3 |
 | lv | 10,561 | 2,998 | 218 | 2 → **0** | 262 / 3 |
 | et | 10,561 | 3,015 | 227 | 2 → **0** | 262 / 3 |
 | no | 10,561 | 2,919 | 248 | 2 → **0** | 262 / 3 |

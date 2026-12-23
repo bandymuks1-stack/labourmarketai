@@ -91,6 +91,10 @@ export const ACQUISITION_ONLY_LANGUAGES = [
  * Activating one is a one-row change in config.ts plus removing it here.
  */
 export const CATALOGS_AWAITING_OWNER_VERIFICATION: Readonly<Record<string, string>> = {
+  da:
+    "Owner decision 2026-11-30 (decision 21): only fully translated and checked " +
+    "languages are activated. The Danish catalog is complete, but its language check " +
+    "and its activation are separate steps (legal texts: not reviewed by a lawyer).",
   uk:
     "Owner decision 2026-12-01: Ukrainian is a full platform language, but it is not " +
     "activated until the translations are complete and verified (legal texts: " +
