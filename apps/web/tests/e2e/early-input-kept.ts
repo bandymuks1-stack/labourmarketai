@@ -9,7 +9,8 @@ import { EARLY_INPUT_SCRIPT } from "../../lib/compat/early-input-script";
  * WHAT A PERSON DOES BEFORE REACT IS ATTACHED COUNTS (lib/compat/early-input-script.ts),
  * in a real browser. The first part runs the React that Next ships over a small server-rendered
  * form and holds it back until the person has filled the form, with and without the script:
- * without it the button stays disabled for good. The second part is the built auth pages.
+ * without it the button stays disabled for good. The second part does the same at every moment
+ * React can be in while it attaches a part of the page late. The third is the built auth pages.
  */
 const COMPILED = join(process.cwd(), "..", "..", "node_modules", "next", "dist", "compiled");
 const MODULES: Record<string, string> = {
@@ -42,7 +43,46 @@ const APP = `function App() {
 /** The server HTML of the first render. */
 const HTML = `<form data-calls="" data-paid="0" data-ready="0"><input aria-label="Name" value=""/><input aria-label="Agree" type="checkbox"/><select aria-label="Project"><option value="" selected="">-</option><option value="p1">Warehouse</option></select><input aria-label="Password" type="password" value=""/><button type="button" disabled="">Assign</button><button type="button">Pay</button><button type="button" aria-expanded="false">Details</button></form>`;
 
-function reactBundle(): string {
+/** The same three fields in a part React attaches to after the page around it (a Suspense
+ *  boundary), which reads a store that has moved on by then, as every dashboard screen reads
+ *  the notification badges (lib/auth/context.tsx): React renders the part again at once. */
+const LATE_APP = `var h = React.createElement, moved = 0;
+function same() { return function () {}; }
+function Badges() { React.useLayoutEffect(function () { moved = 1; document.body.dataset.around = "attached"; }, []); return null; }
+/** Longer than one turn of React's work, so React pauses after it. */
+function Long() { var until = performance.now() + 6; while (performance.now() < until); return null; }
+function Late() {
+  React.useSyncExternalStore(same, function () { return moved; }, function () { return 0; });
+  var text = React.useState(""), agreed = React.useState(false), project = React.useState("");
+  var calls = React.useState([]);
+  React.useEffect(function () { document.body.dataset.part = "attached"; }, []);
+  function told(name, value) { calls[1](function (c) { return c.concat(name + ":" + value); }); }
+  return h("form", { "data-calls": calls[0].join() },
+    h("input", { "aria-label": "Name", value: text[0], onChange: function (e) { text[1](e.target.value); told("name", e.target.value); } }),
+    h("input", { "aria-label": "Agree", type: "checkbox", checked: agreed[0], onChange: function (e) { agreed[1](e.target.checked); told("agree", e.target.checked); } }),
+    h("select", { "aria-label": "Project", value: project[0], onChange: function (e) { project[1](e.target.value); told("project", e.target.value); } },
+      h("option", { value: "" }, "-"), h("option", { value: "p1" }, "Warehouse")),
+    h("button", { type: "button", disabled: !text[0] && !agreed[0] && !project[0] }, "Assign"),
+    h(Long), h(Long));
+}
+function App() { return h("main", null, h(Badges), h(React.Suspense, { fallback: null }, h(Late))); }`;
+
+const LATE_HTML = `<main><!--$--><form data-calls=""><input aria-label="Name" value=""/><input aria-label="Agree" type="checkbox"/><select aria-label="Project"><option value="" selected="">-</option><option value="p1">Warehouse</option></select><button type="button" disabled="">Assign</button></form><!--/$--></main>`;
+
+/** React asks for its next turn through a MessageChannel. Here the test gives the turns. */
+const TURNS = `(function () {
+  var turns = [];
+  window.MessageChannel = function () {
+    var port = (this.port1 = { onmessage: null });
+    this.port2 = { postMessage: function () { turns.push(function () { port.onmessage({}); }); } };
+  };
+  window.turnsUntil = function (done) {
+    for (var i = 0; i < 100 && turns.length && !done(); i++) turns.shift()();
+  };
+  window.turnsFreely = function () { setInterval(function () { if (turns.length) turns.shift()(); }, 0); };
+})();`;
+
+function reactBundle(app = APP): string {
   const parts = Object.entries(MODULES).map(
     ([name, file]) => `${JSON.stringify(name)}: function (module, exports, require) {${readFileSync(join(COMPILED, file), "utf8")}\n}`,
   );
@@ -53,7 +93,7 @@ function reactBundle(): string {
       return made[name].exports;
     }
     var React = require("next/dist/compiled/react");
-    ${APP}
+    ${app}
     require("next/dist/compiled/react-dom/client").hydrateRoot(document.getElementById("root"), React.createElement(App), {
       onRecoverableError: function (e) { document.title = "mismatch: " + e.message; }
     });
@@ -80,6 +120,49 @@ async function openForm(page: Page, script: string): Promise<() => Promise<void>
     await expect(page.locator("form")).toHaveAttribute("data-ready", "1");
     await expect(page).toHaveTitle("form");
   };
+}
+
+const FIELDS = {
+  text: { act: (page: Page) => page.getByLabel("Name").fill("Crew"), told: "name:Crew" },
+  checkbox: { act: (page: Page) => page.getByLabel("Agree").click(), told: "agree:true" },
+  select: { act: (page: Page) => page.getByLabel("Project").selectOption("p1"), told: "project:p1" },
+};
+/** How far React has got with the late part: how to tell, and [on the select, the part finished]. */
+const MOMENTS = {
+  "the page around it is attached, the part is not": { until: `document.body.dataset.around`, state: [false, false] },
+  "React is between two turns of work on the part": { until: `onSelect()`, state: [true, false] },
+  "the part has just been attached": { until: `document.body.dataset.part`, state: [true, true] },
+};
+type Moment = keyof typeof MOMENTS;
+
+/** Opens the late part and stops React at `moment`; the field is used there, or before React
+ *  starts (then the script's own timer runs there). */
+async function openLatePart(page: Page, script: string, field: keyof typeof FIELDS, moment: Moment, before = false) {
+  await page.route("http://early-input.test/**", (route) =>
+    route.fulfill(
+      route.request().url().endsWith("/react.js")
+        ? { contentType: "text/javascript", body: reactBundle(LATE_APP) }
+        : {
+            contentType: "text/html",
+            body: `<!doctype html><title>form</title><script>${TURNS}</script><script>${script}</script><body><div id="root">${LATE_HTML}</div>`,
+          },
+    ),
+  );
+  await page.goto("http://early-input.test/");
+  // The fields are on screen before React is on the page.
+  if (before) await FIELDS[field].act(page);
+  await page.addScriptTag({ url: "/react.js" });
+  const { until, state } = MOMENTS[moment];
+  const at = await page.evaluate(`(function () {
+    function onSelect() { return Object.keys(document.querySelector("select")).some(function (k) { return k.indexOf("__reactProps$") === 0; }); }
+    turnsUntil(function () { return ${until}; });
+    return [onSelect(), document.body.dataset.part === "attached"];
+  })()`);
+  expect(at, `React has stopped where ${moment}`).toEqual(state);
+  if (before) await page.waitForTimeout(150);
+  else await FIELDS[field].act(page);
+  await page.evaluate("turnsFreely()");
+  await expect(page.locator("body")).toHaveAttribute("data-part", "attached");
 }
 
 async function fill(page: Page) {
@@ -131,6 +214,32 @@ export function earlyInputTests(): void {
     await expect(page.getByLabel("Agree")).toBeChecked();
     await expect(page.getByLabel("Project")).toHaveValue("p1");
   });
+
+  test("without the script, a choice in a part React attaches late is taken back and the button stays dead", async ({ page }) => {
+    await openLatePart(page, "", "select", "the page around it is attached, the part is not");
+    await page.waitForTimeout(500);
+    await expect(page.getByLabel("Project")).toHaveValue("");
+    await expect(page.getByRole("button", { name: "Assign" })).toBeDisabled();
+  });
+
+  for (const moment of Object.keys(MOMENTS) as Moment[]) {
+    test(`with it, each field reaches React once in a late part when ${moment}`, async ({ page }) => {
+      for (const [field, { told }] of Object.entries(FIELDS)) {
+        for (const before of [false, true]) {
+          const name = `${field}, ${before ? "filled in before React started" : "filled in at that moment"}`;
+          await openLatePart(page, EARLY_INPUT_SCRIPT, field as keyof typeof FIELDS, moment, before);
+          await expect(page.getByRole("button", { name: "Assign" }), name).toBeEnabled();
+          await page.waitForTimeout(300);
+          await expect(page.locator("form"), name).toHaveAttribute("data-calls", told);
+          if (field === "text") await expect(page.getByLabel("Name")).toHaveValue("Crew");
+          if (field === "checkbox") await expect(page.getByLabel("Agree")).toBeChecked();
+          if (field === "select") await expect(page.getByLabel("Project")).toHaveValue("p1");
+          await expect(page, "React attached to the server HTML").toHaveTitle("form");
+          await page.unrouteAll();
+        }
+      }
+    });
+  }
 
   test("an early press opens what it opens, once, and never presses anything else", async ({ page }) => {
     const attach = await openForm(page, EARLY_INPUT_SCRIPT);

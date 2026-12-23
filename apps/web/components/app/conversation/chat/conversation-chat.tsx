@@ -181,6 +181,7 @@ import { extractWorkLog, journalDraftReadiness } from "@/lib/conversation/worklo
 import { VOICE_TRANSCRIPT_DRAFT_KEY } from "@/lib/voice/constants";
 import { decodeVoiceHandoff } from "@/lib/voice/capture-model";
 import { isVoiceTranscriptionConfigured } from "@/lib/voice/transcribe-action";
+import { isBrowserDictationSupported } from "@/lib/voice/browser-dictation";
 import { VoiceCapturePanel, type VoiceCaptureResult } from "@/components/app/voice/voice-capture-panel";
 import {
   preRouteDisposition,
@@ -216,6 +217,9 @@ import { WorkerInvitationAction } from "@/components/app/conversation/worker-inv
 import { LeaveRequestAction } from "@/components/app/conversation/leave-request-action";
 import { isExistingLeaveChange, readLeaveStatement, readOwnLeaveRequest } from "@/lib/conversation/leave-statement";
 import { loadLeaveChatContextAction } from "@/lib/conversation/leave-request-chat";
+import { HoursReportScheduleAction } from "@/components/app/conversation/hours-report-schedule-action";
+import { readHoursReportSchedule } from "@/lib/conversation/hours-report-statement";
+import { loadHoursReportChatAction } from "@/lib/conversation/hours-report-chat";
 import { confirmCapabilityDoorAction, prepareCapabilityDoorAction } from "@/lib/conversation/capability-door-actions";
 import {
   readCapabilityDoor,
@@ -1264,15 +1268,18 @@ export function ConversationChat({
   // routing, authority and confirmation are the typed path's, unchanged.
   const turnOriginRef = useRef<TurnOrigin>("typed");
   const voiceProvenanceRef = useRef<{ language: string; disclosureVersion: string } | null>(null);
-  const [voiceAvailable, setVoiceAvailable] = useState(false);
+  // null = not answered yet: no microphone until the server has said which.
+  const [voiceService, setVoiceService] = useState<boolean | null>(null);
+  const voiceAvailable =
+    voiceService === true || (voiceService === false && isBrowserDictationSupported());
   useEffect(() => {
     let alive = true;
     isVoiceTranscriptionConfigured()
       .then((ok) => {
-        if (alive) setVoiceAvailable(ok);
+        if (alive) setVoiceService(ok);
       })
       .catch(() => {
-        /* honest absence: no microphone button when the service is not there */
+        /* honest absence: no microphone button without an answer */
       });
     return () => {
       alive = false;
@@ -3700,6 +3707,36 @@ export function ConversationChat({
       return true;
     },
     [assistant, pushEmbed, tLeave, labels.adminRouteHint, labels.adminRequestsChip, labels.absencesChip],
+  );
+
+  /**
+   * "EVERY FRIDAY SEND MY HOURS REPORT" — the person's own report schedule.
+   * The sentence fills the card; the card's button saves it through the
+   * timesheets form's own write. Without a published approval template there
+   * is nobody to send to, and the answer says so. Switching it off is the
+   * timesheets page's own control.
+   */
+  const startHoursReportSchedule = useCallback(
+    (sentence: string) => {
+      const chip = [{ id: "link:/dashboard/planning?section=timesheets", label: labels.timesheetsChip }];
+      const draft = readHoursReportSchedule(sentence);
+      if (draft.stop) {
+        assistant(labels.adminRouteHint, chip);
+        return;
+      }
+      setTyping(true);
+      loadHoursReportChatAction()
+        .then((ctx) => {
+          setTyping(false);
+          assistant(ctx.text, chip);
+          if (ctx.kind === "ok") pushEmbed(<HoursReportScheduleAction draft={draft} context={ctx} />);
+        })
+        .catch(() => {
+          setTyping(false);
+          assistant(labels.adminRouteHint, chip);
+        });
+    },
+    [assistant, pushEmbed, labels.adminRouteHint, labels.timesheetsChip],
   );
 
   /**
@@ -8508,6 +8545,7 @@ export function ConversationChat({
               label: labels.timesheetsChip,
             },
           ]),
+        hoursReportSchedule: () => startHoursReportSchedule(text),
         // ── §9 chat-first coverage ────────────────────────────────────────
         // Six domains the product already ships, each of which could only be
         // reached by KNOWING ITS URL until now. Every one answers the same
@@ -8968,19 +9006,21 @@ export function ConversationChat({
           askToClarify(t("answerFailed"));
         });
     },
-    [startLeaveRequest, startCapabilityDoor, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
+    [startLeaveRequest, startHoursReportSchedule, startCapabilityDoor, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
   );
 
   /**
    * THE VOICE DOOR. One reusable capture panel enters the thread as a card
    * (like every other flow); the REVIEWED text is sent through the same
    * `handleSend` a typed sentence takes, tagged "voice". The panel imports no
-   * action module (guard: voice-door-adapter-boundary).
+   * action module (guard: voice-door-adapter-boundary). Without a speech
+   * server the panel listens through the browser's own dictation.
    */
   const openVoiceDoor = useCallback(() => {
     pushEmbed(
       <VoiceCapturePanel
-        serviceConfigured
+        serviceConfigured={voiceService === true}
+        target="chat"
         onUse={(r: VoiceCaptureResult) => {
           voiceProvenanceRef.current = { language: r.language, disclosureVersion: r.disclosureVersion };
           handleSend(r.text, "voice");
@@ -8988,7 +9028,7 @@ export function ConversationChat({
         }}
       />,
     );
-  }, [pushEmbed, handleSend]);
+  }, [pushEmbed, handleSend, voiceService]);
 
   /**
    * Public entry hand-off (frozen design contract §5 P1, #1528): the landing

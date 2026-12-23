@@ -914,7 +914,7 @@
     "voiceStart": "Søg med stemmen",
     "voiceStop": "Stop stemmeinput",
     "voiceListening": "Lytter... sig, hvad du leder efter — teksten vises i søgefeltet.",
-    "voiceConsentText": "Diktering i søgefeltet bruger din browsers indbyggede talegenkendelse. Afhængigt af din browser (for eksempel Chrome eller Safari) sendes lyden til den browserleverandørs taletjeneste, ikke til LabourMarket.ai. Vi gemmer intet. Brug stemmejournalen til lyd, der behandles på LabourMarket.ai's egen server.",
+    "voiceConsentText": "Diktering bruger din browsers indbyggede talegenkendelse. Afhængigt af din browser (for eksempel Chrome eller Safari) sendes lyden til den browserleverandørs taletjeneste, ikke til LabourMarket.ai. Vi modtager og gemmer ikke lyden.",
     "voiceConsentAllow": "Fortsæt med browserdiktering",
     "voiceConsentCancel": "Ikke nu",
     "voiceFailed": "Dikteringen stoppede - browseren kunne ikke bruge mikrofonen eller taletjenesten."
@@ -2545,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Rollekoordinering",
-        "coordinationBody": "Roller som formand, sjakbejs og leder er ikke aktiveret endnu. Teams sammensættes på denne side.",
+        "coordinationBody": "Roller som formand, sjakbejs og leder med egne rettigheder er ikke aktiveret endnu. Teams sammensættes på denne side.",
         "coordinationNextAction": "Invitér arbejdstagere nedenfor, og giv hver af dem en operationel rolle.",
         "inviteEmailLabel": "E-mailadresse",
         "inviteEmailPlaceholder": "f.eks. john@example.com",
@@ -2609,7 +2609,7 @@
         "intro": "Når din forespørgsel beskriver rollen og færdighederne, kan du åbne scouting og se arbejdstagere, der matcher — privat og ærligt.",
         "points": {
           "matches": "Match beregnes deterministisk kun for dette behov — tegn på egnethed, aldrig en garanti.",
-          "contacts": "Arbejdstageres kontaktoplysninger forbliver skjulte. I får kontakt i appen, og kun når en arbejdstager har åben tilgængelighed.",
+          "contacts": "Navn og kontaktoplysninger vises først, når personen tillader det.",
           "estimate": "Ethvert estimat er foreløbigt og ikke bindende — et planlægningsværktøj, ikke et tilbud."
         },
         "cta": "Åbn scouting"
@@ -6566,6 +6566,7 @@
       "assignmentActive": "Aktiv tildeling",
       "assignmentEnded": "Tildeling afsluttet",
       "viaTeam": "via hold {team}",
+      "role": "Din rolle: {role}",
       "projectRestricted": "Projektdetaljer er ikke tilgængelige for dig lige nu. Din tildeling forbliver synlig.",
       "journalCta": "Skriv journalindlæg",
       "chatCta": "Send besked",
@@ -7369,6 +7370,7 @@
       "title": "Holdstruktur",
       "scopeNote": "Viser de hold, du leder, og virksomhedens aktive personer.",
       "kindTeam": "hold",
+      "lead": "Teamleder",
       "teamEmpty": "Ingen medlemmer endnu.",
       "company": "Virksomhed",
       "teamsCount": "{count, plural, one {hold} other {hold}}",
@@ -7389,6 +7391,11 @@
       "done": "Fjernet fra holdet.",
       "notAllowed": "Du kan ikke fjerne dette medlem.",
       "failed": "Kunne ikke fjerne. Prøv igen."
+    },
+    "memberRole": {
+      "label": "{name}: rolle på holdet",
+      "member": "Medlem",
+      "failed": "Kunne ikke gemme. Prøv igen."
     }
   },
   "teamEnquiries": {
@@ -8920,7 +8927,6 @@
     },
     "candidate": "Kandidat",
     "privacy": {
-      "contactsHidden": "Kontaktoplysninger forbliver skjulte — intet telefonnummer, ingen e-mail, intet navn.",
       "profileSafe": "Du ser kun profilsikre signaler: dokumentation for færdigheder, sted, tilgængelighed og sats. Navn og kontaktoplysninger vises kun, når personen tillader det."
     },
     "fields": {
@@ -8964,7 +8970,6 @@
         "insufficient_data": "Ikke nok data — behovet eller arbejdstageren har endnu ingen strukturerede færdigheder."
       },
       "evidence": "Dokumentationsniveauer, stærkeste først: bekræftet af leder, derefter arbejdsjournal, derefter selvangivet. Antallene er reelle — 0 betyder 0.",
-      "contacts": "Arbejdstagernes kontaktoplysninger forbliver skjulte. I får kontakt i appen og kun, når en arbejdstager har åben tilgængelighed.",
       "next": "Næste: sæt de arbejdstagere, du kan lide, på kortlisten, og anmod derefter om kontakt, når de er tilgængelige."
     },
     "readiness": {
@@ -13518,6 +13523,7 @@
       "empty": "Observationslageret er aktiveret, men indeholder endnu ingen rækker.",
       "readError": "Observationslageret kunne ikke læses. Tjek serverloggene.",
       "unknownValue": "ukendt",
+      "superseded": "Erstattet {at}",
       "field": {
         "id": "Observations-ID",
         "hash": "Indholdshash",
@@ -13735,7 +13741,7 @@
       },
       "sectionTitle": "Europæisk arbejdsmarkedskontekst",
       "sectionIntro": "Officielle aggregater fra Eurostat for EU og udvalgte europæiske markeder.",
-      "asOf": "Eurostat-offentliggørelse fra {date} — disse tal opdateres ikke af sig selv her.",
+      "asOf": "Eurostat-offentliggørelse fra {date}",
       "dataBasis": "Officielt aggregat fra Eurostat (kilde: Eurostat)",
       "whyVisible": "Vises som officiel europæisk arbejdsmarkedskontekst.",
       "headline": {
@@ -17027,9 +17033,18 @@
       "not_found": "Timeseddel ikke fundet.",
       "limit_reached": "For mange åbne timesedler — indsend eller ryd op i de eksisterende først.",
       "error": "Noget gik galt. Intet blev gemt.",
-      "schedule_saved": "Tidsplanen er gemt."
+      "schedule_saved": "Tidsplanen er gemt.",
+      "unconfirmed": "Det vides ikke, om tidsplanen blev gemt. Tjek den under timesedlerne."
     },
     "taskAmbiguous": "{count} opgaver tilknyttet — timer ikke henført til én",
+    "rules": {
+      "title": "Automatiseringer",
+      "lastRun": "Seneste kørsel: {date} ({zone})",
+      "disabled": "Deaktiveret",
+      "savedSearch": "Gemt søgning",
+      "accessEnded": "Du har ikke længere adgang til denne organisation.",
+      "turnOff": "Deaktiver"
+    },
     "schedule": {
       "title": "Automatiske timesedler",
       "consent": "Send mit registrerede arbejde fra den foregående dag, syv dage eller kalendermåned til det valgte godkendelsesforløb. Arbejde godkendes ikke automatisk.",
@@ -20872,6 +20887,10 @@
     "due": "senest {date}",
     "overdue": "forsinket",
     "responsible": "Ansvarlig for etapen: {stage}",
+    "role": "Rolle på projektet",
+    "roleSave": "Gem",
+    "roleSaved": "Gemt",
+    "roleFailed": "Kunne ikke gemme. Prøv igen.",
     "close": "Luk",
     "recordedHere": "Registreret på projektet",
     "confirmed": "Bekræftet {value}",

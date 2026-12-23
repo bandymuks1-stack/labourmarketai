@@ -2206,6 +2206,7 @@
       "assignmentActive": "Aktiivne määramine",
       "assignmentEnded": "Määramine lõppenud",
       "viaTeam": "meeskonna {team} kaudu",
+      "role": "Sinu roll: {role}",
       "projectRestricted": "Projekti üksikasjad pole sulle praegu kättesaadavad. Sinu määramine jääb nähtavaks.",
       "journalCta": "Kirjuta päevikusse",
       "chatCta": "Saada sõnum",
@@ -3657,6 +3658,7 @@
       "empty": "Vaatluste hoidla on lubatud, kuid ridu veel pole.",
       "readError": "Vaatluste hoidlat ei õnnestunud lugeda. Kontrollige serveri logisid.",
       "unknownValue": "teadmata",
+      "superseded": "Asendatud {at}",
       "field": {
         "id": "Vaatluse ID",
         "hash": "Sisu räsi",
@@ -6269,9 +6271,18 @@
       "not_found": "[EN] Timesheet not found.",
       "limit_reached": "[EN] Too many open timesheets — submit or remove existing ones first.",
       "error": "[EN] Something went wrong. Nothing was saved.",
-      "schedule_saved": "Aruannete ajakava salvestatud."
+      "schedule_saved": "Aruannete ajakava salvestatud.",
+      "unconfirmed": "Ei ole teada, kas ajakava salvestati. Kontrollige seda tööajaaruannete juures."
     },
     "taskAmbiguous": "seotud {count} ülesannet — tunde ei omistata ühele",
+    "rules": {
+      "title": "Automatiseerimised",
+      "lastRun": "Viimane käivitus: {date} ({zone})",
+      "disabled": "Välja lülitatud",
+      "savedSearch": "Salvestatud otsing",
+      "accessEnded": "Teil ei ole enam juurdepääsu sellele organisatsioonile.",
+      "turnOff": "Lülita välja"
+    },
     "schedule": {
       "title": "Automaatsed tööajaaruanded",
       "consent": "Esita minu eelmise päeva, seitsme päeva või kalendrikuu registreeritud töö valitud kinnitusringile. Tööd ei kinnitata automaatselt.",
@@ -8483,6 +8494,10 @@
     "due": "tähtaeg {date}",
     "overdue": "hilineb",
     "responsible": "Vastutab etapi eest: {stage}",
+    "role": "Roll projektis",
+    "roleSave": "Salvesta",
+    "roleSaved": "Salvestatud",
+    "roleFailed": "Salvestamine ebaõnnestus. Proovige uuesti.",
     "close": "Sulge",
     "recordedHere": "Selles projektis kirja pandud",
     "confirmed": "Kinnitatud {value}",
@@ -8806,6 +8821,7 @@
       "title": "Meeskondade struktuur",
       "scopeNote": "Näitab meeskondi, mida juhite, ja ettevõtte aktiivseid inimesi.",
       "kindTeam": "meeskond",
+      "lead": "Meeskonnajuht",
       "teamEmpty": "Liikmeid veel pole.",
       "company": "Ettevõte",
       "teamsCount": "{count, plural, one {meeskond} other {meeskonda}}",

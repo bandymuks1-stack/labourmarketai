@@ -914,7 +914,7 @@
     "voiceStart": "Ieškoti balsu",
     "voiceStop": "Sustabdyti balso įvestį",
     "voiceListening": "Klausomasi... pasakykite, ko ieškote — tekstas atsiras paieškos lauke.",
-    "voiceConsentText": "Diktavimas paieškos lauke naudoja jūsų naršyklės įmontuotą kalbos atpažinimą. Priklausomai nuo naršyklės (pvz., Chrome ar Safari) garsas siunčiamas tos naršyklės gamintojo kalbos paslaugai, o ne LabourMarket.ai. Mes nieko neišsaugome. Jei norite, kad garsas būtų apdorojamas LabourMarket.ai serveryje, naudokite balso žurnalą.",
+    "voiceConsentText": "Diktavimas naudoja jūsų naršyklės įmontuotą kalbos atpažinimą. Priklausomai nuo naršyklės (pvz., Chrome ar Safari) garsas siunčiamas tos naršyklės gamintojo kalbos paslaugai, o ne LabourMarket.ai. Mes garso negauname ir jo nesaugome.",
     "voiceConsentAllow": "Tęsti su naršyklės diktavimu",
     "voiceConsentCancel": "Ne dabar",
     "voiceFailed": "Diktavimas sustojo - naršyklė negalėjo naudoti mikrofono ar kalbos paslaugos."
@@ -2545,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Rolių koordinavimas",
-        "coordinationBody": "Meistro, brigadininko ir vadovo rolės dar neįjungtos. Komandas sudarote šiame puslapyje.",
+        "coordinationBody": "Meistro, brigadininko ir vadovo rolės su atskiromis teisėmis dar neįjungtos. Komandas sudarote šiame puslapyje.",
         "coordinationNextAction": "Pakvieskite darbuotojus žemiau ir kiekvienam priskirkite operacinę rolę.",
         "inviteEmailLabel": "El. pašto adresas",
         "inviteEmailPlaceholder": "pvz. jonas@example.com",
@@ -2609,7 +2609,7 @@
         "intro": "Kai užklausa aprašo vaidmenį ir įgūdžius, atverkite žvalgybą ir pamatykite tinkančius darbuotojus — privačiai ir sąžiningai.",
         "points": {
           "matches": "Atitikmenys apskaičiuojami deterministiškai tik šiam poreikiui — tai tinkamumo signalai, o ne garantija.",
-          "contacts": "Darbuotojų kontaktai lieka paslėpti. Susisiekiate programėlėje ir tik kai darbuotojas turi laisvą prieinamumą.",
+          "contacts": "Vardas ir kontaktai rodomi tik tada, kai žmogus tai leidžia.",
           "estimate": "Bet kuri sąmata yra preliminari ir neįpareigojanti — planavimo pagalba, ne pasiūlymas."
         },
         "cta": "Atverti žvalgybą"
@@ -7027,6 +7027,7 @@
       "assignmentActive": "Aktyvus priskyrimas",
       "assignmentEnded": "Priskyrimas užbaigtas",
       "viaTeam": "per komandą {team}",
+      "role": "Jūsų vaidmuo: {role}",
       "projectRestricted": "Projekto informacija šiuo metu jums nepasiekiama. Jūsų priskyrimas išlieka matomas.",
       "journalCta": "Pildyti darbo žurnalą",
       "chatCta": "Susisiekti",
@@ -7830,6 +7831,7 @@
       "title": "Komandų struktūra",
       "scopeNote": "Rodo jūsų valdomas komandas ir aktyvius įmonės žmones.",
       "kindTeam": "komanda",
+      "lead": "Komandos vadovas",
       "teamEmpty": "Narių dar nėra.",
       "company": "Įmonė",
       "teamsCount": "{count, plural, one {komanda} few {komandos} other {komandų}}",
@@ -7850,6 +7852,11 @@
       "done": "Pašalinta iš komandos.",
       "notAllowed": "Šio nario pašalinti negalite.",
       "failed": "Pašalinti nepavyko. Bandykite dar kartą."
+    },
+    "memberRole": {
+      "label": "{name}: vaidmuo komandoje",
+      "member": "Narys",
+      "failed": "Nepavyko išsaugoti. Bandykite dar kartą."
     }
   },
   "teamEnquiries": {
@@ -9381,7 +9388,6 @@
     },
     "candidate": "Kandidatas",
     "privacy": {
-      "contactsHidden": "Kontaktai lieka paslėpti — jokio telefono, el. pašto ar vardo.",
       "profileSafe": "Matote tik saugius profilio signalus: įgūdžių įrodymus, vietą, prieinamumą ir įkainį. Vardas ir kontaktai rodomi tik tada, kai žmogus tai leidžia."
     },
     "fields": {
@@ -9425,7 +9431,6 @@
         "insufficient_data": "Nepakanka duomenų — poreikis arba darbuotojas dar neturi struktūruotų įgūdžių."
       },
       "evidence": "Įrodymų lygiai, nuo stipriausio: vadovo patvirtinta, tada darbų žurnalas, tada paties nurodyta. Skaičiai tikri — 0 reiškia 0.",
-      "contacts": "Darbuotojų kontaktai lieka paslėpti. Susisiekiate programėlėje ir tik kai darbuotojas turi laisvą prieinamumą.",
       "next": "Toliau: įtraukite patikusius darbuotojus į sąrašą ir paprašykite susisiekti, kai jie bus laisvi."
     },
     "readiness": {
@@ -11797,7 +11802,8 @@
       "cv_document": "CV failas",
       "preferred_locations": "Pageidaujamos vietos",
       "availability_details": "Prieinamumo detalės",
-      "salary_expectation": "Atlygio lūkestis"
+      "salary_expectation": "Atlygio lūkestis",
+      "external_profiles": "Išorinių profilių nuorodos"
     },
     "rights": {
       "notice": "Daugiau apie tavo teises ir duomenų tvarkymą:",
@@ -11832,7 +11838,9 @@
       "accept": "Priimti",
       "acceptedNote": "Priimta. Kol kas niekas neperduota — leisti kontaktinius duomenis yra atskiras pasirinkimas žemiau.",
       "grantTitle": "Perduoti kontaktinius duomenis?",
-      "grantIntro": "Tai atskiras sprendimas. Šiai įmonei ir tik šiam poreikiui būtų perduoti tik žemiau išvardyti duomenys."
+      "grantIntro": "Tai atskiras sprendimas. Šiai įmonei ir tik šiam poreikiui būtų perduoti tik žemiau išvardyti duomenys.",
+      "includeLinks": "Kartu perduoti mano išorinių profilių nuorodas, pažymėtas „Galima bendrinti“ ({count})",
+      "includeLinksNote": "Nepažymėjus, nuorodos neperduodamos. Jas gaus tik ši įmonė ir tik dėl šio poreikio."
     },
     "partnerSupply": {
       "sectionIntro": "Būti palygintam su darbo pasiūlymu ir būti įvardytam — ne tas pat. Šis leidimas leidžia LabourMarket.ai ieškoti tau tinkamo darbo pas darbdavius ir projektuose už šios platformos ribų, per patvirtintą partnerių infrastruktūrą. Perduodama tik profesinė santrauka be tiesioginių identifikuojančių duomenų — niekada vardas ar kontaktai.",
@@ -12943,8 +12951,8 @@
     "cancel": "Atšaukti",
     "visibility": "Matomumas",
     "visibilityPrivate": "Privatu",
-    "visibilityEmployers": "Darbdaviams",
-    "visibilityNote": "Šiuo metu nepasiekiama.",
+    "visibilityEmployers": "Galima bendrinti",
+    "visibilityNote": "Įmonės šių nuorodų nemato. Nuorodą, pažymėtą „Galima bendrinti“, gaus tik ta įmonė, kuriai patys leisite atsakydami į jos kontaktų prašymą. Leidimą galite bet kada atšaukti privatumo nustatymuose.",
     "importNote": "Automatinio importo iš šių svetainių nėra. Jei norite perkelti savo duomenis, profilio redaktoriuje įkelkite eksportuotą CV failą.",
     "importLink": "Atidaryti profilio redaktorių",
     "empty": "Išorinių profilių dar nepridėta.",
@@ -13979,6 +13987,7 @@
       "empty": "Stebėjimų saugykla įjungta, bet įrašų dar nėra.",
       "readError": "Stebėjimų saugyklos nepavyko perskaityti. Patikrinkite serverio žurnalus.",
       "unknownValue": "nežinoma",
+      "superseded": "Pakeista: {at}",
       "field": {
         "id": "Stebėjimo ID",
         "hash": "Turinio maiša",
@@ -14196,7 +14205,7 @@
       },
       "sectionTitle": "Europos darbo rinkos kontekstas",
       "sectionIntro": "Oficialūs Eurostato agregatai ES ir pasirinktoms Europos rinkoms.",
-      "asOf": "Eurostato publikacija: {date} — šie rodikliai čia patys neatsinaujina.",
+      "asOf": "Eurostato publikacija: {date}",
       "dataBasis": "Oficialus Eurostato agregatas (šaltinis: Eurostatas)",
       "whyVisible": "Rodoma kaip oficialus Europos darbo rinkos kontekstas.",
       "headline": {
@@ -17488,9 +17497,18 @@
       "not_found": "Žiniaraštis nerastas.",
       "limit_reached": "Per daug atvirų žiniaraščių — pirmiausia pateikite arba sutvarkykite esamus.",
       "error": "Įvyko klaida. Niekas nebuvo išsaugota.",
-      "schedule_saved": "Ataskaitų grafikas išsaugotas."
+      "schedule_saved": "Ataskaitų grafikas išsaugotas.",
+      "unconfirmed": "Nežinoma, ar grafikas išsaugotas. Patikrinkite jį žiniaraščių skiltyje."
     },
     "taskAmbiguous": "susietos {count} užduotys — valandos nepriskirtos vienai",
+    "rules": {
+      "title": "Automatizacijos",
+      "lastRun": "Paskutinis vykdymas: {date} ({zone})",
+      "disabled": "Išjungta",
+      "savedSearch": "Išsaugota paieška",
+      "accessEnded": "Prieigos prie šios organizacijos nebeturite.",
+      "turnOff": "Išjungti"
+    },
     "schedule": {
       "title": "Automatinės darbo ataskaitos",
       "consent": "Pateikti mano užregistruotus ankstesnės dienos, septynių dienų arba kalendorinio mėnesio darbus pasirinktiems tvirtintojams. Darbai automatiškai netvirtinami.",
@@ -21335,6 +21353,10 @@
     "due": "iki {date}",
     "overdue": "vėluoja",
     "responsible": "Atsakingas už etapą: {stage}",
+    "role": "Vaidmuo projekte",
+    "roleSave": "Išsaugoti",
+    "roleSaved": "Išsaugota",
+    "roleFailed": "Nepavyko išsaugoti. Bandykite dar kartą.",
     "close": "Uždaryti",
     "recordedHere": "Įrašyta šiame projekte",
     "confirmed": "Patvirtinta {value}",

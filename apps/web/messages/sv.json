@@ -914,7 +914,7 @@
     "voiceStart": "Sök med rösten",
     "voiceStop": "Stoppa röstinmatning",
     "voiceListening": "Lyssnar... säg vad du letar efter – texten visas i sökfältet.",
-    "voiceConsentText": "Diktering i sökrutan använder webbläsarens inbyggda taligenkänning. Beroende på webbläsare (till exempel Chrome eller Safari) skickas ljudet till webbläsarleverantörens taltjänst, inte till LabourMarket.ai. Vi sparar ingenting. Använd röstjournalen för ljud som behandlas på LabourMarket.ais egen server.",
+    "voiceConsentText": "Diktering använder webbläsarens inbyggda taligenkänning. Beroende på webbläsare (till exempel Chrome eller Safari) skickas ljudet till webbläsarleverantörens taltjänst, inte till LabourMarket.ai. Vi tar inte emot och sparar inte ljudet.",
     "voiceConsentAllow": "Fortsätt med webbläsarens diktering",
     "voiceConsentCancel": "Inte nu",
     "voiceFailed": "Dikteringen stoppades – webbläsaren kunde inte använda mikrofonen eller taltjänsten."
@@ -2545,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Rollkoordinering",
-        "coordinationBody": "Roller som arbetsledare, lagbas och chef är inte aktiverade ännu. Team sätter du ihop på den här sidan.",
+        "coordinationBody": "Roller som arbetsledare, lagbas och chef med egna rättigheter är inte aktiverade ännu. Team sätter du ihop på den här sidan.",
         "coordinationNextAction": "Bjud in arbetstagare nedan och ge var och en en operativ roll.",
         "inviteEmailLabel": "E-postadress",
         "inviteEmailPlaceholder": "t.ex. john@example.com",
@@ -2609,7 +2609,7 @@
         "intro": "När din förfrågan beskriver rollen och färdigheterna kan du öppna sökningen för att se arbetstagare som matchar – privat och ärligt.",
         "points": {
           "matches": "Matchningar beräknas deterministiskt för endast det här behovet – signaler om passform, aldrig en garanti.",
-          "contacts": "Arbetstagarnas kontaktuppgifter förblir dolda. Ni kommer i kontakt i appen, och bara när en arbetstagare har öppen tillgänglighet.",
+          "contacts": "Namn och kontaktuppgifter visas först när personen tillåter det.",
           "estimate": "Varje uppskattning är preliminär och inte bindande – ett planeringsstöd, inte en offert."
         },
         "cta": "Öppna sökning"
@@ -7027,6 +7027,7 @@
       "assignmentActive": "Aktiv tilldelning",
       "assignmentEnded": "Tilldelning avslutad",
       "viaTeam": "via arbetslaget {team}",
+      "role": "Din roll: {role}",
       "projectRestricted": "Projektdetaljer är inte tillgängliga för dig just nu. Din tilldelning förblir synlig.",
       "journalCta": "Skriv journalinlägg",
       "chatCta": "Skicka meddelande",
@@ -7830,6 +7831,7 @@
       "title": "Teamstruktur",
       "scopeNote": "Visar teamen du leder och företagets aktiva personer.",
       "kindTeam": "arbetslag",
+      "lead": "Teamledare",
       "teamEmpty": "Inga medlemmar ännu.",
       "company": "Företag",
       "teamsCount": "{count, plural, one {arbetslag} other {arbetslag}}",
@@ -7850,6 +7852,11 @@
       "done": "Borttagen från teamet.",
       "notAllowed": "Du kan inte ta bort den här medlemmen.",
       "failed": "Det gick inte att ta bort. Försök igen."
+    },
+    "memberRole": {
+      "label": "{name}: roll i teamet",
+      "member": "Medlem",
+      "failed": "Det gick inte att spara. Försök igen."
     }
   },
   "teamEnquiries": {
@@ -9381,7 +9388,6 @@
     },
     "candidate": "Kandidat",
     "privacy": {
-      "contactsHidden": "Kontaktuppgifter förblir dolda – inget telefonnummer, ingen e-post, inget namn.",
       "profileSafe": "Du ser bara profilsäkra signaler: belägg för färdigheter, plats, tillgänglighet och ersättning. Namn och kontaktuppgifter visas bara när personen tillåter det."
     },
     "fields": {
@@ -9425,7 +9431,6 @@
         "insufficient_data": "Inte tillräckligt med data – behovet eller arbetstagaren har inga strukturerade färdigheter ännu."
       },
       "evidence": "Nivåer av belägg, starkast först: bekräftat av chef, sedan arbetsjournal, sedan egna uppgifter. Antalen är verkliga – 0 betyder 0.",
-      "contacts": "Arbetstagarnas kontaktuppgifter förblir dolda. Ni får kontakt i appen, och bara när en arbetstagare har öppen tillgänglighet.",
       "next": "Nästa: sätt upp de arbetstagare du gillar på kortlistan och begär sedan kontakt när de är tillgängliga."
     },
     "readiness": {
@@ -11797,7 +11802,8 @@
       "cv_document": "CV-fil",
       "preferred_locations": "Önskade orter",
       "availability_details": "Detaljer om tillgänglighet",
-      "salary_expectation": "Löneanspråk"
+      "salary_expectation": "Löneanspråk",
+      "external_profiles": "Länkar till externa profiler"
     },
     "rights": {
       "notice": "Mer om dina rättigheter och hur uppgifter hanteras:",
@@ -11832,7 +11838,9 @@
       "accept": "Acceptera",
       "acceptedNote": "Accepterat. Inget har delats än – att tillåta kontaktuppgifter är ett separat val nedan.",
       "grantTitle": "Dela kontaktuppgifter?",
-      "grantIntro": "Det här är ett separat beslut. Endast de uppgifter som listas nedan skulle lämnas till det här företaget, och endast för det här behovet."
+      "grantIntro": "Det här är ett separat beslut. Endast de uppgifter som listas nedan skulle lämnas till det här företaget, och endast för det här behovet.",
+      "includeLinks": "Dela även mina länkar till externa profiler som är markerade som ”Kan delas” ({count})",
+      "includeLinksNote": "Om du inte kryssar i rutan delas ingen länk. Bara det här företaget får dem, och bara för det här behovet."
     },
     "partnerSupply": {
       "sectionIntro": "Att jämföras mot ett jobb och att namnges är inte samma sak. Den här behörigheten låter LabourMarket.ai söka lämpligt arbete åt dig hos arbetsgivare och projekt utanför den här plattformen, via godkänd partnerinfrastruktur. Endast en yrkessammanfattning utan direkt identifierande uppgifter lämnas vidare – aldrig ditt namn eller dina kontaktuppgifter.",
@@ -12943,8 +12951,8 @@
     "cancel": "Avbryt",
     "visibility": "Synlighet",
     "visibilityPrivate": "Privat",
-    "visibilityEmployers": "Arbetsgivare",
-    "visibilityNote": "Inte tillgängligt just nu.",
+    "visibilityEmployers": "Kan delas",
+    "visibilityNote": "Företag ser inte de här länkarna. En länk som är markerad som ”Kan delas” går bara till ett företag som du själv ger tillåtelse när du svarar på dess förfrågan om kontaktuppgifter. Du kan återkalla det när som helst i dina integritetsinställningar.",
     "importNote": "Automatisk import från de här webbplatserna erbjuds inte. Ladda upp en exporterad CV-fil i profilredigeraren för att föra in dina uppgifter.",
     "importLink": "Öppna profilredigeraren",
     "empty": "Inga externa profiler länkade än.",
@@ -13979,6 +13987,7 @@
       "empty": "Observationslagret är aktiverat men innehåller inga rader ännu.",
       "readError": "Observationslagret kunde inte läsas. Kontrollera serverloggarna.",
       "unknownValue": "okänt",
+      "superseded": "Ersatt {at}",
       "field": {
         "id": "Observations-ID",
         "hash": "Innehållets kontrollsumma",
@@ -14196,7 +14205,7 @@
       },
       "sectionTitle": "Europeisk arbetsmarknadskontext",
       "sectionIntro": "Officiella aggregat från Eurostat för EU och utvalda europeiska marknader.",
-      "asOf": "Eurostats publicering från {date} – de här siffrorna uppdateras inte av sig själva här.",
+      "asOf": "Eurostats publicering från {date}",
       "dataBasis": "Officiellt aggregat från Eurostat (källa: Eurostat)",
       "whyVisible": "Visas som officiell europeisk arbetsmarknadskontext.",
       "headline": {
@@ -17488,9 +17497,18 @@
       "not_found": "Tidrapporten hittades inte.",
       "limit_reached": "För många öppna tidrapporter — lämna in eller ta bort befintliga först.",
       "error": "Något gick fel. Inget sparades.",
-      "schedule_saved": "Schemat har sparats."
+      "schedule_saved": "Schemat har sparats.",
+      "unconfirmed": "Det är okänt om schemat har sparats. Kontrollera det bland tidrapporterna."
     },
     "taskAmbiguous": "{count} uppgifter kopplade — timmarna är inte hänförda till en enskild uppgift",
+    "rules": {
+      "title": "Automatiseringar",
+      "lastRun": "Senaste körning: {date} ({zone})",
+      "disabled": "Inaktiverat",
+      "savedSearch": "Sparad sökning",
+      "accessEnded": "Du har inte längre åtkomst till den här organisationen.",
+      "turnOff": "Inaktivera"
+    },
     "schedule": {
       "title": "Automatiska tidrapporter",
       "consent": "Skicka mitt registrerade arbete från föregående dag, sju dagar eller kalendermånad till valt godkännandeflöde. Arbete godkänns inte automatiskt.",
@@ -21335,6 +21353,10 @@
     "due": "senast {date}",
     "overdue": "försenad",
     "responsible": "Ansvarig för etappen: {stage}",
+    "role": "Roll i projektet",
+    "roleSave": "Spara",
+    "roleSaved": "Sparat",
+    "roleFailed": "Det gick inte att spara. Försök igen.",
     "close": "Stäng",
     "recordedHere": "Registrerat i projektet",
     "confirmed": "Bekräftat {value}",

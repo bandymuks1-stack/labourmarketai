@@ -914,7 +914,7 @@
     "voiceStart": "Sprachsuche",
     "voiceStop": "Spracheingabe stoppen",
     "voiceListening": "Zuhören... sagen Sie, was Sie suchen — der Text erscheint im Suchfeld.",
-    "voiceConsentText": "Das Diktieren im Suchfeld nutzt die eingebaute Spracherkennung Ihres Browsers. Je nach Browser (z. B. Chrome oder Safari) wird das Audio an den Sprachdienst des Browser-Herstellers gesendet, nicht an LabourMarket.ai. Wir speichern nichts. Für Audio, das auf dem eigenen Server von LabourMarket.ai verarbeitet wird, nutzen Sie das Sprach-Journal.",
+    "voiceConsentText": "Das Diktieren nutzt die eingebaute Spracherkennung Ihres Browsers. Je nach Browser (z. B. Chrome oder Safari) wird das Audio an den Sprachdienst des Browser-Herstellers gesendet, nicht an LabourMarket.ai. Wir erhalten und speichern das Audio nicht.",
     "voiceConsentAllow": "Mit Browser-Diktat fortfahren",
     "voiceConsentCancel": "Jetzt nicht",
     "voiceFailed": "Diktat beendet - der Browser konnte Mikrofon oder Sprachdienst nicht nutzen."
@@ -2545,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Rollenkoordination",
-        "coordinationBody": "Polier-, Brigadier- und Manager-Rollen sind noch nicht aktiviert. Teams stellen Sie auf dieser Seite zusammen.",
+        "coordinationBody": "Polier-, Brigadier- und Manager-Rollen mit eigenen Rechten sind noch nicht aktiviert. Teams stellen Sie auf dieser Seite zusammen.",
         "coordinationNextAction": "Laden Sie unten Arbeitskräfte ein und weisen Sie jeder eine Betriebsrolle zu.",
         "inviteEmailLabel": "E-Mail-Adresse",
         "inviteEmailPlaceholder": "z. B. john@example.com",
@@ -2609,7 +2609,7 @@
         "intro": "Wenn Ihre Anfrage die Rolle und die Fähigkeiten beschreibt, öffnen Sie das Scouting, um passende Arbeitskräfte zu sehen — privat und ehrlich.",
         "points": {
           "matches": "Matches werden deterministisch nur für diesen Bedarf berechnet — Hinweise auf Eignung, niemals eine Garantie.",
-          "contacts": "Kontaktdaten der Arbeitskräfte bleiben verborgen. Sie nehmen Kontakt in der App auf, und nur wenn eine Arbeitskraft offene Verfügbarkeit hat.",
+          "contacts": "Name und Kontaktdaten erscheinen erst, wenn die Person sie freigibt.",
           "estimate": "Jede Schätzung ist vorläufig und unverbindlich — eine Planungshilfe, kein Angebot."
         },
         "cta": "Scouting öffnen"
@@ -7027,6 +7027,7 @@
       "assignmentActive": "Aktive Zuweisung",
       "assignmentEnded": "Zuweisung beendet",
       "viaTeam": "über Team {team}",
+      "role": "Ihre Rolle: {role}",
       "projectRestricted": "Projektdetails sind für Sie derzeit nicht verfügbar. Ihre Zuweisung bleibt sichtbar.",
       "journalCta": "Journaleintrag schreiben",
       "chatCta": "Nachricht senden",
@@ -7830,6 +7831,7 @@
       "title": "Teamstruktur",
       "scopeNote": "Zeigt die Teams, die Sie verwalten, und die aktiven Personen des Unternehmens.",
       "kindTeam": "Team",
+      "lead": "Teamleiter",
       "teamEmpty": "Noch keine Mitglieder.",
       "company": "Unternehmen",
       "teamsCount": "{count, plural, one {Team} other {Teams}}",
@@ -7850,6 +7852,11 @@
       "done": "Aus dem Team entfernt.",
       "notAllowed": "Sie können dieses Mitglied nicht entfernen.",
       "failed": "Entfernen fehlgeschlagen. Bitte erneut versuchen."
+    },
+    "memberRole": {
+      "label": "{name}: Rolle im Team",
+      "member": "Mitglied",
+      "failed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut."
     }
   },
   "teamEnquiries": {
@@ -9381,7 +9388,6 @@
     },
     "candidate": "Kandidat",
     "privacy": {
-      "contactsHidden": "Kontaktdaten bleiben verborgen — keine Telefonnummer, E-Mail oder Name.",
       "profileSafe": "Sie sehen nur profilsichere Signale: Fähigkeitsnachweise, Standort, Verfügbarkeit und Satz. Name und Kontaktdaten erscheinen erst, wenn die Person es erlaubt."
     },
     "fields": {
@@ -9425,7 +9431,6 @@
         "insufficient_data": "Nicht genügend Daten — der Bedarf oder die Arbeitskraft hat noch keine strukturierten Fähigkeiten."
       },
       "evidence": "Nachweisstufen, stärkste zuerst: vom Manager bestätigt, dann Arbeitsjournal, dann selbst angegeben. Die Zahlen sind echt — 0 bedeutet 0.",
-      "contacts": "Die Kontaktdaten der Arbeitskräfte bleiben verborgen. Sie nehmen in der App Kontakt auf, und nur wenn eine Arbeitskraft eine offene Verfügbarkeit hat.",
       "next": "Als Nächstes: Setzen Sie die Arbeitskräfte, die Ihnen gefallen, auf die Shortlist und fragen Sie die Kommunikation an, sobald sie verfügbar sind."
     },
     "readiness": {
@@ -11797,7 +11802,8 @@
       "cv_document": "Lebenslauf-Datei",
       "preferred_locations": "Bevorzugte Orte",
       "availability_details": "Verfügbarkeitsdetails",
-      "salary_expectation": "Gehaltsvorstellung"
+      "salary_expectation": "Gehaltsvorstellung",
+      "external_profiles": "Links zu externen Profilen"
     },
     "rights": {
       "notice": "Mehr über Ihre Rechte und die Datenverarbeitung:",
@@ -11832,7 +11838,9 @@
       "accept": "Annehmen",
       "acceptedNote": "Angenommen. Es wurde noch nichts weitergegeben — Kontaktdaten zu erlauben ist eine separate Entscheidung unten.",
       "grantTitle": "Kontaktdaten weitergeben?",
-      "grantIntro": "Dies ist eine separate Entscheidung. Nur die unten aufgeführten Daten würden an dieses Unternehmen weitergegeben, und nur für diesen Bedarf."
+      "grantIntro": "Dies ist eine separate Entscheidung. Nur die unten aufgeführten Daten würden an dieses Unternehmen weitergegeben, und nur für diesen Bedarf.",
+      "includeLinks": "Auch meine als „Teilbar“ markierten Links zu externen Profilen übermitteln ({count})",
+      "includeLinksNote": "Ohne dieses Häkchen wird kein Link übermittelt. Nur dieses Unternehmen erhält sie, und nur für diese Anfrage."
     },
     "partnerSupply": {
       "sectionIntro": "Mit einer Stelle verglichen zu werden und namentlich genannt zu werden, ist nicht dasselbe. Diese Erlaubnis erlaubt LabourMarket.ai, über geprüfte Partnerinfrastruktur passende Arbeit für Sie bei Arbeitgebern und Projekten außerhalb dieser Plattform zu suchen. Weitergegeben wird nur eine berufliche Zusammenfassung ohne direkt identifizierende Daten — niemals Ihr Name oder Ihre Kontaktdaten.",
@@ -12943,8 +12951,8 @@
     "cancel": "Abbrechen",
     "visibility": "Sichtbarkeit",
     "visibilityPrivate": "Privat",
-    "visibilityEmployers": "Arbeitgeber",
-    "visibilityNote": "Derzeit nicht verfügbar.",
+    "visibilityEmployers": "Teilbar",
+    "visibilityNote": "Unternehmen sehen diese Links nicht. Ein als „Teilbar“ markierter Link geht nur an ein Unternehmen, dem Sie es selbst erlauben, wenn Sie auf seine Kontaktanfrage antworten. Sie können das jederzeit in den Datenschutzeinstellungen widerrufen.",
     "importNote": "Ein automatischer Import von diesen Seiten wird nicht angeboten. Um Ihre Daten zu übernehmen, laden Sie im Profil-Editor eine exportierte Lebenslauf-Datei hoch.",
     "importLink": "Profil-Editor öffnen",
     "empty": "Noch keine externen Profile verknüpft.",
@@ -13979,6 +13987,7 @@
       "empty": "Der Beobachtungsspeicher ist aktiviert, enthält aber noch keine Zeilen.",
       "readError": "Der Beobachtungsspeicher konnte nicht gelesen werden. Prüfen Sie die Serverprotokolle.",
       "unknownValue": "unbekannt",
+      "superseded": "Ersetzt am {at}",
       "field": {
         "id": "Beobachtungs-ID",
         "hash": "Inhalts-Hash",
@@ -14196,7 +14205,7 @@
       },
       "sectionTitle": "Europäischer Arbeitsmarktkontext",
       "sectionIntro": "Offizielle Eurostat-Aggregate für die EU und ausgewählte europäische Märkte.",
-      "asOf": "Eurostat-Veröffentlichung vom {date} — diese Zahlen aktualisieren sich hier nicht von selbst.",
+      "asOf": "Eurostat-Veröffentlichung vom {date}",
       "dataBasis": "Offizielles Eurostat-Aggregat (Quelle: Eurostat)",
       "whyVisible": "Angezeigt als offizieller europäischer Arbeitsmarktkontext.",
       "headline": {
@@ -17488,9 +17497,18 @@
       "not_found": "Stundenzettel nicht gefunden.",
       "limit_reached": "Zu viele offene Stundenzettel — reichen Sie bestehende zuerst ein oder räumen Sie sie auf.",
       "error": "Etwas ist schiefgelaufen. Nichts wurde gespeichert.",
-      "schedule_saved": "Zeitplan gespeichert."
+      "schedule_saved": "Zeitplan gespeichert.",
+      "unconfirmed": "Es ist nicht bekannt, ob der Zeitplan gespeichert wurde. Prüfen Sie ihn bei den Stundenzetteln."
     },
     "taskAmbiguous": "{count} Aufgaben verknüpft — Stunden keiner einzelnen zugeordnet",
+    "rules": {
+      "title": "Automatisierungen",
+      "lastRun": "Zuletzt ausgeführt: {date} ({zone})",
+      "disabled": "Deaktiviert",
+      "savedSearch": "Gespeicherte Suche",
+      "accessEnded": "Sie haben keinen Zugriff mehr auf diese Organisation.",
+      "turnOff": "Deaktivieren"
+    },
     "schedule": {
       "title": "Automatische Stundennachweise",
       "consent": "Meine erfasste Arbeit des Vortags, der letzten sieben Tage oder des vorherigen Kalendermonats an den gewählten Freigabeprozess senden. Arbeit wird nicht automatisch genehmigt.",
@@ -21335,6 +21353,10 @@
     "due": "fällig {date}",
     "overdue": "überfällig",
     "responsible": "Verantwortlich für die Phase: {stage}",
+    "role": "Rolle im Projekt",
+    "roleSave": "Speichern",
+    "roleSaved": "Gespeichert",
+    "roleFailed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "close": "Schließen",
     "recordedHere": "In diesem Projekt erfasst",
     "confirmed": "Bestätigt {value}",

@@ -496,9 +496,10 @@ async function ScoutingNeeds({
   };
   const guidance = (
     <>
-      {/* Contacts hidden, profile-safe only (Step 3A policy) — said once. */}
+      {/* Profile-safe signals only; name and contacts by the person's own permission
+          (Step 3A policy) — said once. */}
       <p className="text-sm text-text-secondary" data-testid="scouting-privacy-note">
-        {t("privacy.contactsHidden")}
+        {t("privacy.profileSafe")}
       </p>
 
       {/* Trust: how matching works — deterministic, honest, no fake score. */}
@@ -535,8 +536,6 @@ async function ScoutingNeeds({
             ))}
           </ul>
           <p>{t("how.evidence")}</p>
-          <p>{t("privacy.profileSafe")}</p>
-          <p>{t("how.contacts")}</p>
           <p>{t("how.next")}</p>
         </div>
       </details>
@@ -769,6 +768,43 @@ async function ScoutingNeed({
   // shown now, never matched. The scouting core already applied the SAME
   // visibility, fixture and actionability gates as for scouted candidates.
   const handRaisers = result?.kind === "not-structured" ? result.handRaisers : [];
+  /** What this worker's live grant gives this company (never after they withdrew from the need). */
+  const sharedWith = (workerId: string) =>
+    actsForClient ? null : (contactRequests.byWorker[workerId]?.shared ?? null);
+  /** The contact-detail ask, its answer and the granted values: one control for every card. */
+  const contactDetails = (workerId: string) => (
+    <RequestContactDetailsButton
+      locale={locale}
+      requestId={selected}
+      workerId={workerId}
+      requestRowId={contactRequests.byWorker[workerId]?.requestRowId ?? null}
+      currentStatus={contactRequests.byWorker[workerId]?.status ?? null}
+      disclosureGranted={contactRequests.byWorker[workerId]?.disclosureGranted ?? false}
+      shared={sharedWith(workerId)}
+      modelApplied={contactRequests.applied}
+      labels={{
+        button: t("contactRequest.button"), sending: t("contactRequest.sending"),
+        pending: t("contactRequest.pending"), accepted: t("contactRequest.accepted"),
+        granted: t("contactRequest.granted"), declined: t("contactRequest.declined"),
+        expired: t("contactRequest.expired"), unavailable: t("contactRequest.unavailable"),
+        rateLimited: t("contactRequest.rateLimited"), noOrganization: t("contactRequest.noOrganization"),
+        withdraw: t("contactRequest.withdraw"), withdrawing: t("contactRequest.withdrawing"),
+        withdrawn: t("contactRequest.withdrawn"), withdrawNotOpen: t("contactRequest.withdrawNotOpen"),
+        withdrawError: t("contactRequest.withdrawError"), fieldsNote: t("contactRequest.fieldsNote"),
+        error: t("contactRequest.error"),
+      }}
+    />
+  );
+  // A live grant outlasts the person's card (the need closed, a decision, the pool): the
+  // granted details of anyone not listed below stay readable. Not under the viewer's own filter.
+  const listedIds = new Set(
+    (result?.kind === "ok" ? result.candidates : handRaisers).map((c) => c.workerId),
+  );
+  const sharedNotListed =
+    result?.kind === "not-structured" ||
+    (result?.kind === "ok" && !hasActiveScoutFilters(result.filters))
+      ? Object.keys(contactRequests.byWorker).filter((id) => sharedWith(id) && !listedIds.has(id))
+      : [];
   // A need that is not closed takes decisions; a closed one shows history.
   const needOpen = result?.kind === "ok" ? result.demand.status !== "closed" : true;
   // WHO APPLIED (owner order 2026-10-01): for a worker whose application is
@@ -1359,7 +1395,7 @@ async function ScoutingNeed({
                           className="basis-full text-meta leading-relaxed text-text-muted"
                           data-testid={who?.name ? "identity-applied-note" : "identity-name-hidden-note"}
                         >
-                          {who?.name ? t("identity.appliedToYou") : t("identity.nameHidden")}
+                          {who?.name && !sharedWith(h.workerId) ? t("identity.appliedToYou") : t("identity.nameHidden")}
                         </p>
                       </>
                     }
@@ -1434,27 +1470,10 @@ async function ScoutingNeed({
                                     }}
                                   />
                                 ) : null}
-                                <RequestContactDetailsButton
-                                  locale={locale}
-                                  requestId={result.demand.id}
-                                  workerId={h.workerId}
-                                  requestRowId={contactRequests.byWorker[h.workerId]?.requestRowId ?? null}
-                                  currentStatus={contactRequests.byWorker[h.workerId]?.status ?? null}
-                                  disclosureGranted={contactRequests.byWorker[h.workerId]?.disclosureGranted ?? false}
-                                  modelApplied={contactRequests.applied}
-                                  labels={{
-                                    button: t("contactRequest.button"), sending: t("contactRequest.sending"),
-                                    pending: t("contactRequest.pending"), accepted: t("contactRequest.accepted"),
-                                    granted: t("contactRequest.granted"), declined: t("contactRequest.declined"),
-                                    expired: t("contactRequest.expired"), unavailable: t("contactRequest.unavailable"),
-                                    rateLimited: t("contactRequest.rateLimited"), noOrganization: t("contactRequest.noOrganization"),
-                                    withdraw: t("contactRequest.withdraw"), withdrawing: t("contactRequest.withdrawing"),
-                                    withdrawn: t("contactRequest.withdrawn"), withdrawNotOpen: t("contactRequest.withdrawNotOpen"),
-                                    withdrawError: t("contactRequest.withdrawError"), fieldsNote: t("contactRequest.fieldsNote"),
-                                    error: t("contactRequest.error"),
-                                  }}
-                                />
+                                {contactDetails(h.workerId)}
                               </div>
+                            ) : sharedWith(h.workerId) ? (
+                              contactDetails(h.workerId)
                             ) : null}
                           </div>
                           <CompanyInterestAck
@@ -1706,6 +1725,21 @@ async function ScoutingNeed({
         </section>
       ) : null}
 
+      {sharedNotListed.length > 0 ? (
+        <ul className="flex flex-col gap-3" data-testid="scouting-shared-details">
+          {sharedNotListed.map((id) => (
+            <li key={id} data-testid={`scout-shared-${id}`}>
+              <Card compact className="flex flex-col gap-1">
+                <p className="text-sm font-semibold text-text-primary">
+                  {t("candidate")} {anonymizedToken(anonymizedWorkerLabel(id))}
+                </p>
+                {contactDetails(id)}
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       {teamOffers && teamOffers.offers.length > 0 ? (
         <TeamOffersReceived
           requestId={selected!}
@@ -1849,7 +1883,7 @@ async function ScoutingNeed({
                 </div>
                       {applicantIdentity.get(c.workerId)?.name ? (
                         <p className="basis-full text-meta leading-relaxed text-text-muted" data-testid="identity-applied-note">
-                          {t("identity.appliedToYou")}
+                          {sharedWith(c.workerId) ? t("identity.nameHidden") : t("identity.appliedToYou")}
                         </p>
                       ) : (
                         <p className="basis-full text-meta leading-relaxed text-text-muted" data-testid="identity-name-hidden-note">
@@ -1976,44 +2010,12 @@ async function ScoutingNeed({
                         />
                       ) : null}
                       {/* Contact-detail ASK (Wagon 1): the worker alone
-                          answers on their privacy screen; a grant never
-                          shows contact data here — server-enforced. */}
-                      <RequestContactDetailsButton
-                        locale={locale}
-                        requestId={result.demand.id}
-                        workerId={c.workerId}
-                        requestRowId={
-                          contactRequests.byWorker[c.workerId]?.requestRowId ?? null
-                        }
-                        currentStatus={
-                          contactRequests.byWorker[c.workerId]?.status ?? null
-                        }
-                        disclosureGranted={
-                          contactRequests.byWorker[c.workerId]?.disclosureGranted ??
-                          false
-                        }
-                        modelApplied={contactRequests.applied}
-                        labels={{
-                          button: t("contactRequest.button"),
-                          sending: t("contactRequest.sending"),
-                          pending: t("contactRequest.pending"),
-                          accepted: t("contactRequest.accepted"),
-                          granted: t("contactRequest.granted"),
-                          declined: t("contactRequest.declined"),
-                          expired: t("contactRequest.expired"),
-                          unavailable: t("contactRequest.unavailable"),
-                          rateLimited: t("contactRequest.rateLimited"),
-                          noOrganization: t("contactRequest.noOrganization"),
-                          withdraw: t("contactRequest.withdraw"),
-                          withdrawing: t("contactRequest.withdrawing"),
-                          withdrawn: t("contactRequest.withdrawn"),
-                          withdrawNotOpen: t("contactRequest.withdrawNotOpen"),
-                          withdrawError: t("contactRequest.withdrawError"),
-                          fieldsNote: t("contactRequest.fieldsNote"),
-                          error: t("contactRequest.error"),
-                        }}
-                      />
+                          answers on their privacy screen; only a live
+                          grant shows its values here, read from the ledger. */}
+                      {contactDetails(c.workerId)}
                     </div>
+                  ) : sharedWith(c.workerId) ? (
+                    contactDetails(c.workerId)
                   ) : null}
                 </div>
                 )}

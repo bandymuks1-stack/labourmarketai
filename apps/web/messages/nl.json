@@ -914,7 +914,7 @@
     "voiceStart": "Zoeken met spraak",
     "voiceStop": "Spraakinvoer stoppen",
     "voiceListening": "Luisteren... zeg wat u zoekt — de tekst verschijnt in het zoekveld.",
-    "voiceConsentText": "Dicteren in het zoekveld gebruikt de ingebouwde spraakherkenning van uw browser. Afhankelijk van uw browser (bijv. Chrome of Safari) wordt de audio naar de spraakdienst van die browserleverancier gestuurd, niet naar LabourMarket.ai. Wij slaan niets op. Gebruik het spraakjournaal voor audio die op de eigen server van LabourMarket.ai wordt verwerkt.",
+    "voiceConsentText": "Dicteren gebruikt de ingebouwde spraakherkenning van uw browser. Afhankelijk van uw browser (bijv. Chrome of Safari) wordt de audio naar de spraakdienst van die browserleverancier gestuurd, niet naar LabourMarket.ai. Wij ontvangen de audio niet en slaan die niet op.",
     "voiceConsentAllow": "Doorgaan met browserdictaat",
     "voiceConsentCancel": "Niet nu",
     "voiceFailed": "Dicteren gestopt - de browser kon de microfoon of spraakdienst niet gebruiken."
@@ -2545,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Rolcoördinatie",
-        "coordinationBody": "Voorman-, ploegleider- en managerrollen zijn nog niet ingeschakeld. Ploegen stelt u op deze pagina samen.",
+        "coordinationBody": "Voorman-, ploegleider- en managerrollen met eigen rechten zijn nog niet ingeschakeld. Ploegen stelt u op deze pagina samen.",
         "coordinationNextAction": "Nodig hieronder werknemers uit en geef ieder een operationele rol.",
         "inviteEmailLabel": "E-mailadres",
         "inviteEmailPlaceholder": "bv. john@example.com",
@@ -2609,7 +2609,7 @@
         "intro": "Wanneer uw aanvraag de rol en vaardigheden beschrijft, opent u scouting om werknemers te zien die matchen — privé en eerlijk.",
         "points": {
           "matches": "Matches worden deterministisch berekend, alleen voor deze personeelsbehoefte — signalen van geschiktheid, nooit een garantie.",
-          "contacts": "Contactgegevens van werknemers blijven verborgen. U legt contact in de app, en alleen wanneer een werknemer open beschikbaarheid heeft.",
+          "contacts": "Naam en contactgegevens verschijnen pas wanneer de persoon dat toestaat.",
           "estimate": "Elke schatting is voorlopig en niet-bindend — een planningshulp, geen offerte."
         },
         "cta": "Scouting openen"
@@ -7027,6 +7027,7 @@
       "assignmentActive": "Actieve toewijzing",
       "assignmentEnded": "Toewijzing beëindigd",
       "viaTeam": "via ploeg {team}",
+      "role": "Uw rol: {role}",
       "projectRestricted": "Projectdetails zijn momenteel niet voor u beschikbaar. Uw toewijzing blijft zichtbaar.",
       "journalCta": "Journaalinvoer schrijven",
       "chatCta": "Bericht sturen",
@@ -7830,6 +7831,7 @@
       "title": "Ploegstructuur",
       "scopeNote": "Toont de ploegen die u beheert en de actieve mensen van het bedrijf.",
       "kindTeam": "ploeg",
+      "lead": "Ploegleider",
       "teamEmpty": "Nog geen leden.",
       "company": "Bedrijf",
       "teamsCount": "{count, plural, one {ploeg} other {ploegen}}",
@@ -7850,6 +7852,11 @@
       "done": "Uit de ploeg verwijderd.",
       "notAllowed": "U kunt dit lid niet verwijderen.",
       "failed": "Verwijderen is mislukt. Probeer het opnieuw."
+    },
+    "memberRole": {
+      "label": "{name}: rol in de ploeg",
+      "member": "Lid",
+      "failed": "Kon niet opslaan. Probeer het opnieuw."
     }
   },
   "teamEnquiries": {
@@ -9381,7 +9388,6 @@
     },
     "candidate": "Kandidaat",
     "privacy": {
-      "contactsHidden": "Contactgegevens blijven verborgen — geen telefoon, e-mail of naam.",
       "profileSafe": "U ziet alleen profielveilige signalen: vaardigheidsbewijs, locatie, beschikbaarheid en tarief. Naam en contactgegevens verschijnen pas als de persoon dat toestaat."
     },
     "fields": {
@@ -9425,7 +9431,6 @@
         "insufficient_data": "Onvoldoende data — de behoefte of de werknemer heeft nog geen gestructureerde vaardigheden."
       },
       "evidence": "Bewijsniveaus, sterkste eerst: door de manager bevestigd, dan werkjournaal, dan zelf opgegeven. Aantallen zijn echt — 0 betekent 0.",
-      "contacts": "Contactgegevens van werknemers blijven verborgen. U legt contact in de app, en alleen wanneer een werknemer open beschikbaarheid heeft.",
       "next": "Volgende: zet de werknemers die u aanspreken op de shortlist en vraag daarna communicatie aan wanneer ze beschikbaar zijn."
     },
     "readiness": {
@@ -11797,7 +11802,8 @@
       "cv_document": "Cv-bestand",
       "preferred_locations": "Gewenste locaties",
       "availability_details": "Beschikbaarheidsdetails",
-      "salary_expectation": "Loonverwachting"
+      "salary_expectation": "Loonverwachting",
+      "external_profiles": "Links naar externe profielen"
     },
     "rights": {
       "notice": "Meer over je rechten en gegevensverwerking:",
@@ -11832,7 +11838,9 @@
       "accept": "Accepteren",
       "acceptedNote": "Geaccepteerd. Er is nog niets gedeeld — contactgegevens toestaan is een aparte keuze hieronder.",
       "grantTitle": "Contactgegevens delen?",
-      "grantIntro": "Dit is een aparte beslissing. Alleen de hieronder vermelde gegevens zouden aan dit bedrijf worden doorgegeven, en alleen voor deze behoefte."
+      "grantIntro": "Dit is een aparte beslissing. Alleen de hieronder vermelde gegevens zouden aan dit bedrijf worden doorgegeven, en alleen voor deze behoefte.",
+      "includeLinks": "Ook mijn links naar externe profielen delen die als „Deelbaar” zijn gemarkeerd ({count})",
+      "includeLinksNote": "Zonder dit vinkje wordt geen link gedeeld. Alleen dit bedrijf ontvangt ze, en alleen voor deze aanvraag."
     },
     "partnerSupply": {
       "sectionIntro": "Vergeleken worden met een vacature en bij naam genoemd worden zijn twee verschillende dingen. Met deze toestemming mag LabourMarket.ai passend werk voor je zoeken bij werkgevers en projecten buiten dit platform, via goedgekeurde partnerinfrastructuur. Alleen een professionele samenvatting zonder directe identificerende gegevens wordt doorgegeven — nooit je naam of contactgegevens.",
@@ -12943,8 +12951,8 @@
     "cancel": "Annuleren",
     "visibility": "Zichtbaarheid",
     "visibilityPrivate": "Privé",
-    "visibilityEmployers": "Werkgevers",
-    "visibilityNote": "Momenteel niet beschikbaar.",
+    "visibilityEmployers": "Deelbaar",
+    "visibilityNote": "Bedrijven zien deze links niet. Een link gemarkeerd als „Deelbaar” gaat alleen naar een bedrijf dat u zelf toestemming geeft wanneer u op zijn contactverzoek antwoordt. U kunt dat altijd intrekken in uw privacy-instellingen.",
     "importNote": "Automatisch importeren vanaf deze sites wordt niet aangeboden. Upload een geëxporteerd cv-bestand in de profieleditor om uw gegevens over te nemen.",
     "importLink": "Profieleditor openen",
     "empty": "Nog geen externe profielen gekoppeld.",
@@ -13979,6 +13987,7 @@
       "empty": "De observatie-opslag is ingeschakeld, maar bevat nog geen rijen.",
       "readError": "De observatie-opslag kon niet worden gelezen. Controleer de serverlogs.",
       "unknownValue": "onbekend",
+      "superseded": "Vervangen op {at}",
       "field": {
         "id": "Observatie-ID",
         "hash": "Inhoudshash",
@@ -14196,7 +14205,7 @@
       },
       "sectionTitle": "Europese arbeidsmarktcontext",
       "sectionIntro": "Officiële Eurostat-aggregaten voor de EU en geselecteerde Europese markten.",
-      "asOf": "Eurostat-publicatie van {date} — deze cijfers worden hier niet vanzelf ververst.",
+      "asOf": "Eurostat-publicatie van {date}",
       "dataBasis": "Officieel Eurostat-aggregaat (bron: Eurostat)",
       "whyVisible": "Getoond als officiële Europese arbeidsmarktcontext.",
       "headline": {
@@ -17488,9 +17497,18 @@
       "not_found": "Urenstaat niet gevonden.",
       "limit_reached": "Te veel open urenstaten — dien eerst bestaande in of ruim ze op.",
       "error": "Er is iets misgegaan. Er is niets opgeslagen.",
-      "schedule_saved": "Planning opgeslagen."
+      "schedule_saved": "Planning opgeslagen.",
+      "unconfirmed": "Het is niet bekend of de planning is opgeslagen. Controleer dit bij uw urenstaten."
     },
     "taskAmbiguous": "{count} taken gekoppeld — uren niet aan één toegewezen",
+    "rules": {
+      "title": "Automatiseringen",
+      "lastRun": "Laatst uitgevoerd: {date} ({zone})",
+      "disabled": "Uitgeschakeld",
+      "savedSearch": "Opgeslagen zoekopdracht",
+      "accessEnded": "U hebt geen toegang meer tot deze organisatie.",
+      "turnOff": "Uitschakelen"
+    },
     "schedule": {
       "title": "Automatische urenstaten",
       "consent": "Dien mijn geregistreerde werk van de vorige dag, zeven dagen of kalendermaand in via de gekozen goedkeuringsprocedure. Werk wordt niet automatisch goedgekeurd.",
@@ -21335,6 +21353,10 @@
     "due": "uiterlijk {date}",
     "overdue": "te laat",
     "responsible": "Verantwoordelijk voor de fase: {stage}",
+    "role": "Rol op dit project",
+    "roleSave": "Opslaan",
+    "roleSaved": "Opgeslagen",
+    "roleFailed": "Kon niet opslaan. Probeer het opnieuw.",
     "close": "Sluiten",
     "recordedHere": "Geregistreerd op dit project",
     "confirmed": "Bevestigd {value}",

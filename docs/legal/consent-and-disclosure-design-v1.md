@@ -51,7 +51,9 @@ No update-in-place anywhere; the legacy `consents` table and
    legal-basis-matrix): accepted company/agency link, active engagement
    context, active managed-project assignment.
 3. **Disclosure guard**: `record_personal_data_disclosure()` is the ONLY
-   sanctioned path for an outward transfer: admin-gated, requires
+   sanctioned path for an outward transfer by an operator (since
+   `20261223090000` the company reads what a live grant gives it through two
+   functions that record the delivery themselves): admin-gated, requires
    `has_employer_data_disclosure()` (recipient+context+version match) and
    refuses any payload category the worker did not approve
    (`PAYLOAD_WIDER_THAN_CONSENT`). Missing grant → 

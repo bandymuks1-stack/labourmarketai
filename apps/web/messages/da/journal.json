@@ -537,7 +537,7 @@
     "pageTitle": "Stemmeindtastning",
     "pageIntro": "Fortæl om din arbejdsdag — du gennemgår og retter teksten, før noget gemmes.",
     "backToJournal": "Tilbage til dagbogen",
-    "unavailable": "Stemmetranskription er ikke tilgængelig endnu — optagelse er slået fra indtil videre. Du kan altid skrive dit indlæg som tekst.",
+    "unavailable": "Denne browser understøtter ikke diktering. Åbn siden i en anden browser, for eksempel Chrome eller Safari, eller skriv dit indlæg som tekst.",
     "disclosureTitle": "Før du optager",
     "disclosureProcessing": "Din optagelse sendes til en behandlingsserver kontrolleret af LabourMarket.ai for at blive omdannet til tekst. Der bruges ingen tredjeparts taletjeneste.",
     "disclosureWhy": "Den bruges kun til at lave teksten nedenfor — intet andet.",
@@ -556,7 +556,8 @@
     "cancel": "Annullér",
     "processing": "Din optagelse transskriberes — det kan tage et minut…",
     "reviewTitle": "Gennemgå din tekst",
-    "reviewHint": "Det her hørte vi. Ret unøjagtigheder — teksten bliver først et dagbogsindlæg, når du selv gemmer den dér.",
+    "reviewHint": "Dette er den genkendte tekst. Ret unøjagtigheder.",
+    "reviewHintJournal": "Teksten bliver først et dagbogsindlæg, når du selv gemmer den dér.",
     "useInJournal": "Brug i dagbogsindlæg",
     "discard": "Kassér og optag igen",
     "errors": {

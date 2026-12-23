@@ -9,7 +9,7 @@ technical controls are live regardless.
 |---|---|---|---|
 | Account, login, own profile/CV/journal storage | account + self-entered content | Art. 6(1)(b) contract (service the user signed up for) | RLS self-only defaults |
 | Employer DISCOVERY of a limited professional summary | profession, experience, skills, region, availability, languages, pay expectation, chosen name | **Art. 6(1)(a) consent** — `profile_discoverability`, opt-in, versioned, withdrawable | `can_view_worker` RLS + consent ledger |
-| Transfer of contacts / CV / selected fields to ONE company | only the approved whitelist fields | **Art. 6(1)(a) consent** — `employer_data_disclosure`, per recipient+context+fields | `record_personal_data_disclosure` guard + disclosure ledger |
+| Transfer of contacts / CV / selected fields to ONE company | only the approved whitelist fields | **Art. 6(1)(a) consent** — `employer_data_disclosure`, per recipient+context+fields | the worker's grant, re-checked in the database on every read + disclosure ledger |
 | Visibility inside an ACCEPTED work relationship (company/agency roster, accepted-booking engagement, engagement journal review, managed-project operations) | display name, professional data (skills, professions, languages, availability), journal entries under the org's engagement | Art. 6(1)(b) contract / 6(1)(f) legitimate interest of an ACTIVE, worker-accepted relationship (invitation accepted / `engagement_contexts` active / `company_worker_engagements` active / assignment active) | relationship clauses in `can_view_worker`; engagement-gated journal RPCs |
 | Operator (superadmin) internal candidate pool / matching | worker names + professional data | Art. 6(1)(f) legitimate interest (operating the concierge service), scoped to vetted operator role; NO outward transfer without consent | superadmin gates + disclosure guard |
 | Consent/disclosure ledgers themselves | consent events, disclosure records | Art. 6(1)(c) legal obligation (Art. 7(1) demonstrability) + 6(1)(f) | append-only tables, worker-visible history |
@@ -84,3 +84,11 @@ and this document blocked outward disclosure execution. The technical
 fail-closed gate (record_personal_data_disclosure with no UI caller)
 REMAINS until the lawyer review completes — naming the controller does not
 by itself switch on data transfers.
+
+Update 2026-12-23: the owner approved the per-company disclosure and its
+wording on 2026-12-08 (#2471). Migration
+`20261223090000_external_profile_disclosure_v1` replaces the gate above once
+the owner approves it and it is applied: the named company reads the granted
+fields through two database functions that check the worker's live grant and
+record the delivery in the ledger. The lawyer's confirmation of the wording
+and of the legal-basis mapping is still open.

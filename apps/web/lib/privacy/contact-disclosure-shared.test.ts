@@ -39,7 +39,7 @@ describe("validateRequestedFields — fail closed", () => {
     expect(validateRequestedFields(null)).toBeNull();
     expect(validateRequestedFields("phone")).toBeNull();
     expect(validateRequestedFields([])).toBeNull();
-    expect(validateRequestedFields(Array(8).fill("phone"))).toBeNull();
+    expect(validateRequestedFields(Array(9).fill("phone"))).toBeNull();
     expect(validateRequestedFields(["phone", "phone"])).toBeNull();
     expect(validateRequestedFields(["phone", "home_address"])).toBeNull();
     expect(validateRequestedFields([42])).toBeNull();

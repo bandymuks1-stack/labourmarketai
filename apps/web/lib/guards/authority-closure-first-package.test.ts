@@ -382,6 +382,12 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261221231000_organization_invoice_plan_v1.sql",
       // 2026-12-22 #4188 FN-4.5: pay stated per hour or day keeps its unit (three nullable columns on workers, save_worker_card_v2, one read function). RED draft, needs-human-gate, NOT applied.
       "20261222160000_worker_pay_rate_unit_v1.sql",
+      // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED draft, needs-human-gate, NOT applied.
+      "20261222170000_need_draft_per_organization_v1.sql",
+      // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED draft, needs-human-gate, NOT applied.
+      "20261223080000_team_roles_project_role_v1.sql",
+      // 2026-12-23 FN-4.18 and FN-2.10: a worker's granted name, phone, e-mail and profile links reach the one company named in the grant (consent text v3, two ledger-checked reads). RED draft, needs-human-gate, NOT applied.
+      "20261223090000_external_profile_disclosure_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||

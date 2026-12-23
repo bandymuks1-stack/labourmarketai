@@ -511,3 +511,16 @@ describe("the person page is linked only where this viewer may open it", () => {
     expect(noRow.people[0].href).toBeNull();
   });
 });
+
+describe("the role on this project", () => {
+  it("belongs to a person with their own assignment; a person here through a team has none", () => {
+    const v = buildProjectTeamView(
+      input({
+        workers: [worker(1), worker(2, { viaTeam: true })],
+        roles: new Map([["w1", { assignmentId: "a1", role: "Meistras" }]]),
+      }),
+    );
+    expect(v.people.map((p) => p.projectRole)).toEqual([{ assignmentId: "a1", role: "Meistras" }, undefined]);
+    expect(buildProjectTeamView(input({ roles: null })).people[0]).not.toHaveProperty("projectRole");
+  });
+});

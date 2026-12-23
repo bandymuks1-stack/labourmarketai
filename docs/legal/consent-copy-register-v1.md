@@ -31,9 +31,34 @@ version is reproducible from this file's git history + the hash.
 - Ledger state at bump: 0 consent events in production (verified
   2026-07-11) — no re-consent flow needed, no user was auto-migrated.
 
-### employer_data_disclosure — `2026-07-11.v2` (CURRENT)
+### employer_data_disclosure — `2026-10-18.v3` (CURRENT once 20261223090000 is applied)
+
+- Hash: `20a9156662998bd93797e9dfae811ac8acfbfeabb84eb68ecf135eb29130eefa`
+  (six locales, pinned by `20261223090000_external_profile_disclosure_v1.sql`).
+- Change vs v2: the closed field whitelist gains `external_profiles` (8 fields):
+  the links to external profiles the worker marked "Shareable". The
+  `visibleData` block names them in every locale. Recipient, context and use
+  UNCHANGED: one named organization, one need, the worker's own grant.
+- The worker adds the links with an unchecked opt-in at grant time; the
+  organization reads only links still marked shareable and connected, through
+  `list_disclosed_external_profiles_v1`, re-checked against the ledger on
+  every read (withdrawal, "Private" or disconnect closes access at once). A
+  link marked shareable or changed after the grant is not returned until the
+  worker grants again.
+- The granted name, phone and e-mail are read the same way, through
+  `get_disclosed_contact_details_v1`. Neither returns anything while the
+  worker's interest in the need is withdrawn.
+- The first delivery of each category under a grant is recorded in
+  `personal_data_disclosures` in the same transaction (category names only).
+- Wording approved by the owner 2026-12-08 (#2471).
+- Ledger state at bump: the migration refuses to run while a live v2 grant
+  exists, so no person's permission is ended by the new text.
+
+### employer_data_disclosure — `2026-07-11.v2` (SUPERSEDED by v3 on apply)
 
 - Hash: `7d5719029a6088910e89bb2d2e854c30324d42aae5a48ecf37451669f0d5ba1a`
+  (re-pinned to `6f57d9167a6313220ba34ae46a1ca03357db0737d17f5985b3dd5f1e75b6fb81`
+  when `pl` joined the locale set on 2026-09-20).
 - Same v2 change (controller block); transfer performed only by the
   controller to the named company — never to the IP owner.
 

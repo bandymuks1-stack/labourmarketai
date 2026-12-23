@@ -2206,6 +2206,7 @@
       "assignmentActive": "Aktiv tildeling",
       "assignmentEnded": "Tildeling avsluttet",
       "viaTeam": "via team {team}",
+      "role": "Din rolle: {role}",
       "projectRestricted": "Prosjektdetaljer er ikke tilgjengelige for deg nå. Tildelingen din forblir synlig.",
       "journalCta": "Skriv journalinnlegg",
       "chatCta": "Send melding",
@@ -3657,6 +3658,7 @@
       "empty": "Observasjonslageret er aktivert, men inneholder ingen rader ennå.",
       "readError": "Observasjonslageret kunne ikke leses. Sjekk serverloggene.",
       "unknownValue": "ukjent",
+      "superseded": "Erstattet {at}",
       "field": {
         "id": "Observasjons-ID",
         "hash": "Innholdshash",
@@ -6269,9 +6271,18 @@
       "not_found": "Timeliste ikke funnet.",
       "limit_reached": "For mange åpne timelister — send inn eller rydd opp i de eksisterende først.",
       "error": "Noe gikk galt. Ingenting ble lagret.",
-      "schedule_saved": "Tidsplanen er lagret."
+      "schedule_saved": "Tidsplanen er lagret.",
+      "unconfirmed": "Det er ukjent om tidsplanen ble lagret. Sjekk den under timelistene."
     },
     "taskAmbiguous": "{count} oppgaver koblet — timer ikke tilordnet én",
+    "rules": {
+      "title": "Automatiseringer",
+      "lastRun": "Siste kjøring: {date} ({zone})",
+      "disabled": "Deaktivert",
+      "savedSearch": "Lagret søk",
+      "accessEnded": "Du har ikke lenger tilgang til denne organisasjonen.",
+      "turnOff": "Deaktiver"
+    },
     "schedule": {
       "title": "Automatiske timelister",
       "consent": "Send mitt registrerte arbeid fra forrige dag, sju dager eller kalendermåned til valgt godkjenningsflyt. Arbeid godkjennes ikke automatisk.",
@@ -8483,6 +8494,10 @@
     "due": "innen {date}",
     "overdue": "forsinket",
     "responsible": "Ansvarlig for etappen: {stage}",
+    "role": "Rolle på prosjektet",
+    "roleSave": "Lagre",
+    "roleSaved": "Lagret",
+    "roleFailed": "Kunne ikke lagre. Prøv igjen.",
     "close": "Lukk",
     "recordedHere": "Registrert på prosjektet",
     "confirmed": "Bekreftet {value}",
@@ -8806,6 +8821,7 @@
       "title": "Teamstruktur",
       "scopeNote": "Viser teamene du leder og bedriftens aktive personer.",
       "kindTeam": "arbeidslag",
+      "lead": "Teamleder",
       "teamEmpty": "Ingen medlemmer ennå.",
       "company": "Bedrift",
       "teamsCount": "{count, plural, one {arbeidslag} other {arbeidslag}}",

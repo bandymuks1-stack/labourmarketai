@@ -23,7 +23,6 @@ describe("explainer is mounted on the scouting page", () => {
     expect(src).toMatch(/scouting-how/);
     expect(src).toMatch(/how\.title/);
     expect(src).toMatch(/how\.legend\./);
-    expect(src).toMatch(/how\.contacts/);
     expect(src).toMatch(/how\.next/);
   });
 });
@@ -38,7 +37,6 @@ describe("explainer copy is complete + honest (LT/EN/RU)", () => {
       expect(h?.title).toBeTruthy();
       expect(h?.intro).toBeTruthy();
       expect(h?.evidence).toBeTruthy();
-      expect(h?.contacts).toBeTruthy();
       expect(h?.next).toBeTruthy();
       for (const k of ["strong", "possible", "weak", "insufficient_data"]) {
         expect(h?.legend?.[k]).toBeTruthy();
@@ -51,12 +49,12 @@ describe("explainer copy is complete + honest (LT/EN/RU)", () => {
 
   it("EN intro states the deterministic, no-AI, no-global-score truth", () => {
     const j = JSON.parse(read("messages/en.json")) as {
-      scouting: { how: { intro: string; contacts: string } };
+      scouting: { how: { intro: string }; privacy: { profileSafe: string } };
     };
     const intro = j.scouting.how.intro.toLowerCase();
     expect(intro).toMatch(/deterministic/);
     expect(intro).toMatch(/no ai|without ai/);
     expect(intro).toMatch(/no global score|no score/);
-    expect(j.scouting.how.contacts.toLowerCase()).toMatch(/hidden/);
+    expect(j.scouting.privacy.profileSafe).toMatch(/contact details appear only when the person allows/);
   });
 });

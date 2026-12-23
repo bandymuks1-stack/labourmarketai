@@ -57,9 +57,11 @@ describe("company scouting page renders only safe fields", () => {
     expect(src).toMatch(/preview\.anonymizedLabel|p\.anonymizedLabel/);
   });
 
-  it("shows the contacts-hidden privacy frame", () => {
-    expect(src).toMatch(/privacy\.contactsHidden/);
-    expect(src).toMatch(/privacy\.profileSafe/);
+  it("shows ONE privacy sentence, true before and after a worker's grant", () => {
+    expect(src.match(/privacy\.profileSafe/g)).toHaveLength(1);
+    // The card below it shows the name, phone and e-mail a worker granted, so
+    // no flat "contacts stay hidden" may stand on this page.
+    expect(src).not.toMatch(/contactsHidden|how\.contacts/);
   });
 
   it("drives the communication status from canContact (no live messaging)", () => {
@@ -100,13 +102,15 @@ describe("i18n parity for the new scouting copy (LT/EN/RU)", () => {
       const j = JSON.parse(read(`messages/${loc}.json`)) as {
         scouting?: Record<string, unknown> & {
           privacy?: Record<string, unknown>;
+          how?: Record<string, unknown>;
           fields?: Record<string, unknown>;
           comms?: Record<string, unknown>;
         };
       };
       const s = j.scouting;
       expect(s?.candidate).toBeTruthy();
-      expect(s?.privacy?.contactsHidden).toBeTruthy();
+      expect(s?.privacy).not.toHaveProperty("contactsHidden");
+      expect(s?.how).not.toHaveProperty("contacts");
       expect(s?.privacy?.profileSafe).toBeTruthy();
       expect(s?.fields?.location).toBeTruthy();
       expect(s?.comms?.blocked).toBeTruthy();

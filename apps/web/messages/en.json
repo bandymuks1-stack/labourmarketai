@@ -914,7 +914,7 @@
     "voiceStart": "Search by voice",
     "voiceStop": "Stop voice input",
     "voiceListening": "Listening... say what you are looking for — the text will appear in the search field.",
-    "voiceConsentText": "Dictation in the search box uses your browser's built-in speech recognition. Depending on your browser (for example Chrome or Safari) the audio is sent to that browser vendor's speech service, not to LabourMarket.ai. Nothing is saved by us. Use the voice journal for audio processed on LabourMarket.ai's own server.",
+    "voiceConsentText": "Dictation uses your browser's built-in speech recognition. Depending on your browser (for example Chrome or Safari) the audio is sent to that browser vendor's speech service, not to LabourMarket.ai. We do not receive or store the audio.",
     "voiceConsentAllow": "Continue with browser dictation",
     "voiceConsentCancel": "Not now",
     "voiceFailed": "Dictation stopped - the browser could not use the microphone or speech service."
@@ -2545,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Role coordination",
-        "coordinationBody": "Foreman, brigadier and manager roles are not enabled yet. Teams are formed on this page.",
+        "coordinationBody": "Foreman, brigadier and manager roles with their own rights are not enabled yet. Teams are formed on this page.",
         "coordinationNextAction": "Invite workers below and give each one an operations role.",
         "inviteEmailLabel": "Email address",
         "inviteEmailPlaceholder": "e.g. john@example.com",
@@ -2609,7 +2609,7 @@
         "intro": "When your request describes the role and skills, open scouting to see workers who match — privately and honestly.",
         "points": {
           "matches": "Matches are computed deterministically for this need only — signals of fit, never a guarantee.",
-          "contacts": "Worker contacts stay hidden. You connect in-app, and only when a worker has open availability.",
+          "contacts": "Name and contact details appear only when the person allows them.",
           "estimate": "Any estimate is preliminary and non-binding — a planning aid, not a quote."
         },
         "cta": "Open scouting"
@@ -7027,6 +7027,7 @@
       "assignmentActive": "Active assignment",
       "assignmentEnded": "Assignment ended",
       "viaTeam": "via team {team}",
+      "role": "Your role: {role}",
       "projectRestricted": "Project details are not available to you right now. Your assignment stays visible.",
       "journalCta": "Write a journal entry",
       "chatCta": "Message",
@@ -7830,6 +7831,7 @@
       "title": "Team structure",
       "scopeNote": "Shows the teams you manage and the company's active people.",
       "kindTeam": "team",
+      "lead": "Team lead",
       "teamEmpty": "No members yet.",
       "company": "Company",
       "teamsCount": "{count, plural, one {team} other {teams}}",
@@ -7850,6 +7852,11 @@
       "done": "Removed from the team.",
       "notAllowed": "You cannot remove this member.",
       "failed": "Could not remove. Try again."
+    },
+    "memberRole": {
+      "label": "{name}: role in the team",
+      "member": "Member",
+      "failed": "Could not save. Please try again."
     }
   },
   "teamEnquiries": {
@@ -9381,7 +9388,6 @@
     },
     "candidate": "Candidate",
     "privacy": {
-      "contactsHidden": "Contacts stay hidden — no phone, email, or name.",
       "profileSafe": "You see only profile-safe signals: skill evidence, location, availability and rate. Name and contact details appear only when the person allows it."
     },
     "fields": {
@@ -9425,7 +9431,6 @@
         "insufficient_data": "Not enough data — the need or the worker has no structured skills yet."
       },
       "evidence": "Evidence tiers, strongest first: manager-confirmed, then work-journal, then self-declared. Counts are real — 0 means 0.",
-      "contacts": "Worker contacts stay hidden. You connect in-app, and only when a worker has open availability.",
       "next": "Next: shortlist the workers you like, then request to communicate when they're available."
     },
     "readiness": {
@@ -11797,7 +11802,8 @@
       "cv_document": "CV file",
       "preferred_locations": "Preferred locations",
       "availability_details": "Availability details",
-      "salary_expectation": "Pay expectation"
+      "salary_expectation": "Pay expectation",
+      "external_profiles": "External profile links"
     },
     "rights": {
       "notice": "More about your rights and how data is handled:",
@@ -11832,7 +11838,9 @@
       "accept": "Accept",
       "acceptedNote": "Accepted. Nothing was shared yet — allowing contact details is a separate choice below.",
       "grantTitle": "Share contact details?",
-      "grantIntro": "This is a separate decision. Only the details listed below would be passed to this company, and only for this need."
+      "grantIntro": "This is a separate decision. Only the details listed below would be passed to this company, and only for this need.",
+      "includeLinks": "Also share my external profile links marked “Shareable” ({count})",
+      "includeLinksNote": "Unless you tick this, no link is shared. Only this company receives them, and only for this need."
     },
     "partnerSupply": {
       "sectionIntro": "Being compared against a job and being named are not the same thing. This permission lets LabourMarket.ai look for suitable work for you with employers and projects outside this platform, through approved partner infrastructure. Only a professional summary without direct identifying data is passed on — never your name or contact details.",
@@ -12943,8 +12951,8 @@
     "cancel": "Cancel",
     "visibility": "Visibility",
     "visibilityPrivate": "Private",
-    "visibilityEmployers": "Employers",
-    "visibilityNote": "Not available right now.",
+    "visibilityEmployers": "Shareable",
+    "visibilityNote": "Companies do not see these links. A link marked “Shareable” goes only to a company you allow yourself, when you answer its contact request. You can revoke that at any time in your privacy settings.",
     "importNote": "Automatic import from these sites is not offered. To bring your data in, upload an exported CV file in the profile editor.",
     "importLink": "Open the profile editor",
     "empty": "No external profiles linked yet.",
@@ -13979,6 +13987,7 @@
       "empty": "The observations store is enabled but contains no rows yet.",
       "readError": "The observations store could not be read. Check the server logs.",
       "unknownValue": "unknown",
+      "superseded": "Superseded {at}",
       "field": {
         "id": "Observation ID",
         "hash": "Content hash",
@@ -14196,7 +14205,7 @@
       },
       "sectionTitle": "European labour-market context",
       "sectionIntro": "Official Eurostat aggregates for the EU and selected European markets.",
-      "asOf": "Eurostat publication of {date} — these figures do not refresh here on their own.",
+      "asOf": "Eurostat publication of {date}",
       "dataBasis": "Official Eurostat aggregate (source: Eurostat)",
       "whyVisible": "Shown as official European labour-market context.",
       "headline": {
@@ -17488,9 +17497,18 @@
       "not_found": "Timesheet not found.",
       "limit_reached": "Too many open timesheets — submit or remove existing ones first.",
       "error": "Something went wrong. Nothing was saved.",
-      "schedule_saved": "Timesheet schedule saved."
+      "schedule_saved": "Timesheet schedule saved.",
+      "unconfirmed": "It is not known whether the schedule was saved. Check it in your timesheets."
     },
     "taskAmbiguous": "{count} tasks linked — hours not attributed to one",
+    "rules": {
+      "title": "Automations",
+      "lastRun": "Last run: {date} ({zone})",
+      "disabled": "Turned off",
+      "savedSearch": "Saved search",
+      "accessEnded": "You no longer have access to this organization.",
+      "turnOff": "Turn off"
+    },
     "schedule": {
       "title": "Automatic timesheets",
       "consent": "Submit my recorded work for the preceding day, seven days or calendar month to the selected approval flow. No work is approved automatically.",
@@ -21335,6 +21353,10 @@
     "due": "due {date}",
     "overdue": "overdue",
     "responsible": "Responsible for the stage: {stage}",
+    "role": "Role on this project",
+    "roleSave": "Save",
+    "roleSaved": "Saved",
+    "roleFailed": "Could not save. Please try again.",
     "close": "Close",
     "recordedHere": "Recorded on this project",
     "confirmed": "Confirmed {value}",

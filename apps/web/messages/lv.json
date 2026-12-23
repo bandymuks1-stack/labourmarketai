@@ -2206,6 +2206,7 @@
       "assignmentActive": "Aktīva piesaiste",
       "assignmentEnded": "Piesaiste pabeigta",
       "viaTeam": "caur komandu {team}",
+      "role": "Jūsu loma: {role}",
       "projectRestricted": "Projekta informācija jums šobrīd nav pieejama. Jūsu piesaiste paliek redzama.",
       "journalCta": "Rakstīt žurnāla ierakstu",
       "chatCta": "Sūtīt ziņu",
@@ -3657,6 +3658,7 @@
       "empty": "Novērojumu krātuve ir iespējota, bet rindu vēl nav.",
       "readError": "Novērojumu krātuvi neizdevās nolasīt. Pārbaudiet servera žurnālus.",
       "unknownValue": "nezināms",
+      "superseded": "Aizstāts: {at}",
       "field": {
         "id": "Novērojuma ID",
         "hash": "Satura jaucējkods",
@@ -6269,9 +6271,18 @@
       "not_found": "[EN] Timesheet not found.",
       "limit_reached": "[EN] Too many open timesheets — submit or remove existing ones first.",
       "error": "[EN] Something went wrong. Nothing was saved.",
-      "schedule_saved": "Atskaišu grafiks saglabāts."
+      "schedule_saved": "Atskaišu grafiks saglabāts.",
+      "unconfirmed": "Nav zināms, vai grafiks ir saglabāts. Pārbaudiet to darba laika atskaišu sadaļā."
     },
     "taskAmbiguous": "saistīti {count} uzdevumi — stundas nav attiecinātas uz vienu",
+    "rules": {
+      "title": "Automatizācijas",
+      "lastRun": "Pēdējā izpilde: {date} ({zone})",
+      "disabled": "Izslēgts",
+      "savedSearch": "Saglabāta meklēšana",
+      "accessEnded": "Jums vairs nav piekļuves šai organizācijai.",
+      "turnOff": "Izslēgt"
+    },
     "schedule": {
       "title": "Automātiskas darba laika atskaites",
       "consent": "Iesniegt manu reģistrēto darbu par iepriekšējo dienu, septiņām dienām vai kalendāro mēnesi izvēlētajai apstiprināšanas plūsmai. Darbs netiek apstiprināts automātiski.",
@@ -8483,6 +8494,10 @@
     "due": "līdz {date}",
     "overdue": "kavējas",
     "responsible": "Atbild par posmu: {stage}",
+    "role": "Loma projektā",
+    "roleSave": "Saglabāt",
+    "roleSaved": "Saglabāts",
+    "roleFailed": "Neizdevās saglabāt. Mēģiniet vēlreiz.",
     "close": "Aizvērt",
     "recordedHere": "Ierakstīts šajā projektā",
     "confirmed": "Apstiprināts {value}",
@@ -8806,6 +8821,7 @@
       "title": "Komandu struktūra",
       "scopeNote": "Rāda komandas, kuras vadāt, un uzņēmuma aktīvos cilvēkus.",
       "kindTeam": "komanda",
+      "lead": "Komandas vadītājs",
       "teamEmpty": "Dalībnieku vēl nav.",
       "company": "Uzņēmums",
       "teamsCount": "{count, plural, zero {komandu} one {komanda} other {komandas}}",

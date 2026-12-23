@@ -914,7 +914,7 @@
     "voiceStart": "Szukaj głosem",
     "voiceStop": "Zatrzymaj wprowadzanie głosowe",
     "voiceListening": "Słucham… proszę powiedzieć, czego Państwo szukają — tekst pojawi się w polu wyszukiwania.",
-    "voiceConsentText": "Dyktowanie w polu wyszukiwania korzysta z wbudowanego rozpoznawania mowy przeglądarki. W zależności od przeglądarki (np. Chrome lub Safari) dźwięk jest wysyłany do usługi mowy producenta przeglądarki, a nie do LabourMarket.ai. Niczego nie zapisujemy. Aby dźwięk był przetwarzany na własnym serwerze LabourMarket.ai, proszę użyć dziennika głosowego.",
+    "voiceConsentText": "Dyktowanie korzysta z wbudowanego rozpoznawania mowy przeglądarki. W zależności od przeglądarki (np. Chrome lub Safari) dźwięk jest wysyłany do usługi mowy producenta przeglądarki, a nie do LabourMarket.ai. Nie otrzymujemy ani nie przechowujemy dźwięku.",
     "voiceConsentAllow": "Kontynuuj z dyktowaniem przeglądarki",
     "voiceConsentCancel": "Nie teraz",
     "voiceFailed": "Dyktowanie zatrzymane - przeglądarka nie mogła użyć mikrofonu lub usługi mowy."
@@ -2545,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Koordynacja ról",
-        "coordinationBody": "Role brygadzisty, majstra i kierownika nie są jeszcze włączone. Zespoły tworzą Państwo na tej stronie.",
+        "coordinationBody": "Role brygadzisty, majstra i kierownika z osobnymi uprawnieniami nie są jeszcze włączone. Zespoły tworzą Państwo na tej stronie.",
         "coordinationNextAction": "Mogą Państwo zaprosić pracowników poniżej i przypisać każdemu rolę operacyjną.",
         "inviteEmailLabel": "Adres e-mail",
         "inviteEmailPlaceholder": "np. jan@example.com",
@@ -2609,7 +2609,7 @@
         "intro": "Gdy Państwa zapotrzebowanie opisuje rolę i umiejętności, proszę otworzyć poszukiwanie, aby zobaczyć pasujących pracowników — prywatnie i uczciwie.",
         "points": {
           "matches": "Dopasowania są obliczane deterministycznie tylko dla tego zapotrzebowania — to sygnały dopasowania, nigdy gwarancja.",
-          "contacts": "Kontakty do pracowników pozostają ukryte. Łączą się Państwo w aplikacji i tylko wtedy, gdy pracownik ma otwartą dostępność.",
+          "contacts": "Imię i dane kontaktowe pojawiają się dopiero, gdy osoba na to pozwoli.",
           "estimate": "Każde oszacowanie jest wstępne i niewiążące — pomoc w planowaniu, nie wycena."
         },
         "cta": "Otwórz poszukiwanie"
@@ -7027,6 +7027,7 @@
       "assignmentActive": "Aktywne przypisanie",
       "assignmentEnded": "Przypisanie zakończone",
       "viaTeam": "przez zespół {team}",
+      "role": "Państwa rola: {role}",
       "projectRestricted": "Szczegóły projektu są obecnie niedostępne. Państwa przypisanie pozostaje widoczne.",
       "journalCta": "Dodaj wpis do dziennika",
       "chatCta": "Napisz wiadomość",
@@ -7830,6 +7831,7 @@
       "title": "Struktura zespołów",
       "scopeNote": "Pokazuje zespoły, którymi zarządzasz, i aktywne osoby w firmie.",
       "kindTeam": "zespół",
+      "lead": "Kierownik zespołu",
       "teamEmpty": "Brak członków.",
       "company": "Firma",
       "teamsCount": "{count, plural, one {zespół} few {zespoły} many {zespołów} other {zespołu}}",
@@ -7850,6 +7852,11 @@
       "done": "Usunięto z zespołu.",
       "notAllowed": "Nie mogą Państwo usunąć tego członka.",
       "failed": "Nie udało się usunąć. Spróbuj ponownie."
+    },
+    "memberRole": {
+      "label": "{name}: rola w zespole",
+      "member": "Członek",
+      "failed": "Nie udało się zapisać. Proszę spróbować ponownie."
     }
   },
   "teamEnquiries": {
@@ -9381,7 +9388,6 @@
     },
     "candidate": "Kandydat",
     "privacy": {
-      "contactsHidden": "Dane kontaktowe pozostają ukryte — bez telefonu, e-maila i imienia.",
       "profileSafe": "Widzą Państwo wyłącznie bezpieczne dla profilu sygnały: dowody umiejętności, lokalizację, dostępność i stawkę. Imię i dane kontaktowe pojawiają się dopiero, gdy osoba na to pozwoli."
     },
     "fields": {
@@ -9425,7 +9431,6 @@
         "insufficient_data": "Za mało danych — potrzeba lub pracownik nie ma jeszcze ustrukturyzowanych umiejętności."
       },
       "evidence": "Poziomy dowodów, od najsilniejszego: potwierdzone przez kierownika, następnie dziennik pracy, następnie zadeklarowane samodzielnie. Liczby są rzeczywiste — 0 oznacza 0.",
-      "contacts": "Dane kontaktowe pracownika pozostają ukryte. Łączą się Państwo w aplikacji, tylko gdy pracownik ma otwartą dostępność.",
       "next": "Dalej: proszę dodać do shortlisty pracowników, którzy Państwu odpowiadają, a następnie poprosić o kontakt, gdy będą dostępni."
     },
     "readiness": {
@@ -11797,7 +11802,8 @@
       "cv_document": "Plik CV",
       "preferred_locations": "Preferowane lokalizacje",
       "availability_details": "Szczegóły dostępności",
-      "salary_expectation": "Oczekiwane wynagrodzenie"
+      "salary_expectation": "Oczekiwane wynagrodzenie",
+      "external_profiles": "Linki do profili zewnętrznych"
     },
     "rights": {
       "notice": "Więcej o Twoich prawach i o tym, jak przetwarzane są dane:",
@@ -11832,7 +11838,9 @@
       "accept": "Akceptuj",
       "acceptedNote": "Zaakceptowano. Nic jeszcze nie zostało udostępnione — zgoda na dane kontaktowe to osobny wybór poniżej.",
       "grantTitle": "Udostępnić dane kontaktowe?",
-      "grantIntro": "To osobna decyzja. Tej firmie zostałyby przekazane wyłącznie dane wymienione poniżej i tylko do tego zapotrzebowania."
+      "grantIntro": "To osobna decyzja. Tej firmie zostałyby przekazane wyłącznie dane wymienione poniżej i tylko do tego zapotrzebowania.",
+      "includeLinks": "Udostępnij też moje linki do profili zewnętrznych oznaczone jako „Można udostępnić” ({count})",
+      "includeLinksNote": "Bez zaznaczenia żaden link nie zostanie przekazany. Otrzyma je tylko ta firma i tylko do tego zapotrzebowania."
     },
     "partnerSupply": {
       "sectionIntro": "Porównanie z ofertą pracy i wskazanie Twojego nazwiska to nie to samo. To pozwolenie umożliwia LabourMarket.ai szukanie dla Ciebie odpowiedniej pracy u pracodawców i w projektach poza tą platformą, przez zatwierdzoną infrastrukturę partnerską. Przekazywane jest wyłącznie podsumowanie zawodowe pozbawione bezpośrednich danych identyfikujących — nigdy Twoje imię i nazwisko ani dane kontaktowe.",
@@ -12943,8 +12951,8 @@
     "cancel": "Anuluj",
     "visibility": "Widoczność",
     "visibilityPrivate": "Prywatna",
-    "visibilityEmployers": "Pracodawcy",
-    "visibilityNote": "Chwilowo niedostępne.",
+    "visibilityEmployers": "Można udostępnić",
+    "visibilityNote": "Firmy nie widzą tych linków. Link oznaczony jako „Można udostępnić” trafi tylko do firmy, której sami Państwo na to pozwolą, odpowiadając na jej prośbę o kontakt. Mogą to Państwo w każdej chwili cofnąć w ustawieniach prywatności.",
     "importNote": "Automatyczny import z tych stron nie jest oferowany. Aby przenieść swoje dane, proszę przesłać wyeksportowany plik CV w edytorze profilu.",
     "importLink": "Otwórz edytor profilu",
     "empty": "Nie powiązano jeszcze żadnych profili zewnętrznych.",
@@ -13979,6 +13987,7 @@
       "empty": "Magazyn obserwacji jest włączony, ale nie zawiera jeszcze wierszy.",
       "readError": "Nie udało się odczytać magazynu obserwacji. Proszę sprawdzić logi serwera.",
       "unknownValue": "nieznane",
+      "superseded": "Zastąpiono: {at}",
       "field": {
         "id": "ID obserwacji",
         "hash": "Hash treści",
@@ -14196,7 +14205,7 @@
       },
       "sectionTitle": "Europejski kontekst rynku pracy",
       "sectionIntro": "Oficjalne zbiorcze dane Eurostatu dla UE i wybranych rynków europejskich.",
-      "asOf": "Publikacja Eurostatu z {date} — te dane nie odświeżają się tutaj samoczynnie.",
+      "asOf": "Publikacja Eurostatu z {date}",
       "dataBasis": "Oficjalne dane zbiorcze Eurostatu (źródło: Eurostat)",
       "whyVisible": "Pokazywane jako oficjalny europejski kontekst rynku pracy.",
       "headline": {
@@ -17488,9 +17497,18 @@
       "not_found": "Karty nie znaleziono.",
       "limit_reached": "Za dużo otwartych kart — najpierw proszę wysłać lub uporządkować istniejące.",
       "error": "Coś poszło nie tak. Nic nie zostało zapisane.",
-      "schedule_saved": "Harmonogram zapisany."
+      "schedule_saved": "Harmonogram zapisany.",
+      "unconfirmed": "Nie wiadomo, czy harmonogram został zapisany. Proszę to sprawdzić w kartach czasu pracy."
     },
     "taskAmbiguous": "powiązane zadania: {count} — godziny nieprzypisane do jednego",
+    "rules": {
+      "title": "Automatyzacje",
+      "lastRun": "Ostatnie uruchomienie: {date} ({zone})",
+      "disabled": "Wyłączone",
+      "savedSearch": "Zapisane wyszukiwanie",
+      "accessEnded": "Nie mają już Państwo dostępu do tej organizacji.",
+      "turnOff": "Wyłącz"
+    },
     "schedule": {
       "title": "Automatyczne ewidencje czasu",
       "consent": "Przekazuj moją zarejestrowaną pracę z poprzedniego dnia, siedmiu dni lub miesiąca kalendarzowego do wybranego procesu zatwierdzania. Praca nie jest zatwierdzana automatycznie.",
@@ -21335,6 +21353,10 @@
     "due": "do {date}",
     "overdue": "po terminie",
     "responsible": "Odpowiada za etap: {stage}",
+    "role": "Rola w projekcie",
+    "roleSave": "Zapisz",
+    "roleSaved": "Zapisano",
+    "roleFailed": "Nie udało się zapisać. Proszę spróbować ponownie.",
     "close": "Zamknij",
     "recordedHere": "Zapisane w tym projekcie",
     "confirmed": "Potwierdzone {value}",
