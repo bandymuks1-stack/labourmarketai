@@ -3077,3 +3077,33 @@ The three files on main that had no production ledger row at this reading were a
 - **`live_payments_enabled` was read after the apply: `false`.** Neither migration switches live payments on.
 - NOT verified in production: the invoice plan given on `/dashboard/admin/billing`, and two companies confirming terms, walked in a browser.
 - Rollbacks: not run.
+
+## 2026-12-23 — pay per hour, day or month (#4188)
+
+- APPLIED TO PROD on 2026-12-23, 03:41 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, right before the merge of #4188. Owner approval in chat, 2026-12-23: „Patvirtinu migracijos 20261222160000 vykdymą".
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `worker_pay_rate_unit_v1` | 20261223034115 | `20261222160000_worker_pay_rate_unit_v1.sql` | `6ecee756ca25c91b0993f73126325e3de69f05f7445f3306082ec80d447d5493` | `14a58f78b574634c338fbc3e5d9ef0000b527e360d495fe32bc9f7cac3f2cbf7` | #4188 |
+
+- Text sent: the file without the outer `begin`/`commit`; `set local lock_timeout` kept. The first try stopped on that lock timeout and changed nothing. Never re-apply by repository filename.
+- Before and after: no stored figure was converted; compared by checksum.
+- Read-back: the three functions and their grants equal the file.
+- Stored figures without a unit keep their old meaning and are not guessed.
+- Rollback: not run.
+
+## 2026-12-23 — need draft per organization, team lead and project role (#4202)
+
+- APPLIED TO PROD on 2026-12-23, 12:46 and 12:47 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order, after #4202 was merged as `ec7f665d` and that version was being served. Owner approval in chat, 2026-12-23: the three migrations by number for head `ed90bd4d` with the order to leave out the contact part, then „Patvirtinu #4202" for the separated head `cafd18bb` and its two migrations, and `owner-approve` on that head.
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `need_draft_per_organization_v1` | 20261223124633 | `20261222170000_need_draft_per_organization_v1.sql` | `03eaaf5d86e1de40b0c5604a43c913ab8e68f322870993d5b2d52d613b749912` | `55faf78dd06c78bed5d86ed88e0d40acf8e92e925aa7c04a2e5d90d7c681b64a` | #4202 (from #4194) |
+| `team_roles_project_role_v1` | 20261223124712 | `20261223080000_team_roles_project_role_v1.sql` | `48be15342ddf15111ab377466a6efecc6958609d0be54e550f8a48f7f675324e` | `343831e94583ae154adf7969d4ad116bae8463df0d339ffd4c6dc6cb8688fb76` | #4202 |
+
+- Text sent: every statement and function body of the files, with the outer `begin`/`commit` and the comments outside bodies left out. Never re-apply by repository filename.
+- Before: the first file's own guard compared both functions and the replaced index with the reviewed revision and passed; the second file's objects did not exist.
+- Read-back: all 5 functions and their grants equal the files; the old index is gone; the new indexes, checks and trigger exist.
+- `external_profile_disclosure_v1` (`20261223090000`, #4203) is NOT applied: on hold until the lawyer's conditions are met. Its reader function does not exist in production.
+- NOT verified in production: two drafts in two organizations, and the lead and project role, walked in a browser.
+- Rollbacks: not run.
