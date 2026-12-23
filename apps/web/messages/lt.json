@@ -21924,5 +21924,37 @@
       "empty": "Valandų pagal darbo rūšį nėra",
       "partial": "Įrašai perskaityti tik iš dalies"
     }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV daugiau kalbų",
+      "person_ai_cv_bundle": "AI Plus ir CV daugiau kalbų"
+    },
+    "perMonth": "{price} per mėnesį, su PVM",
+    "perYear": "{price} per metus, su PVM",
+    "period": "Mokėjimo laikotarpis",
+    "renews": "Pratęsiama automatiškai, kol atšauksite.",
+    "seller": "Pardavėjas",
+    "companyCode": "Įmonės kodas {code}",
+    "vatCode": "PVM kodas {code}",
+    "termsLink": "Skaityti sąlygas",
+    "order": "Užsakyti su pareiga sumokėti",
+    "error": "Užsakymo pradėti nepavyko. Bandykite po kelių minučių.",
+    "alreadyHeld": "Tai jau turite. Atnaujinkite puslapį, kad pamatytumėte.",
+    "openElsewhere": "Kitas užsakymas dar atidarytas. Užbaikite jį arba užsakykite iš naujo po valandos.",
+    "termsStale": "Sąlygos pasikeitė. Atnaujinkite puslapį ir perskaitykite naują versiją.",
+    "withdraw": {
+      "open": "Atsisakyti sutarties čia",
+      "question": "Atsisakyti sutarties dėl {addOn}? Patvirtinimą išsiųsime {email}.",
+      "confirm": "Patvirtinti sutarties atsisakymą",
+      "keep": "Palikti",
+      "until": "Sutarties galite atsisakyti iki {date}.",
+      "done": "Sutarties atsisakėte. Visa suma grąžinama į mokėjimo priemonę, kuria mokėjote.",
+      "pending": "Jūsų atsisakymas užfiksuotas. Pinigai dar negrąžinti; bandykite po kelių minučių.",
+      "over": "Sutarties atsisakymo laikotarpis baigėsi.",
+      "error": "Atsisakymo užfiksuoti nepavyko. Bandykite po kelių minučių.",
+      "mailSubject": "Sutarties atsisakymas gautas: {addOn}",
+      "mailReceived": "Jūsų sutarties dėl {addOn} atsisakymą gavome {at}."
+    }
   }
 }

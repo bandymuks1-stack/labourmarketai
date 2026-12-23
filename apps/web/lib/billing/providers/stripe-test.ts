@@ -7,6 +7,7 @@ import { EU_COUNTRIES, parseEuVatNumber, SELLER_COUNTRY } from "@/lib/billing/sa
 import { STRIPE_METADATA_PROJECT } from "@/lib/billing/metadata-core";
 import { isDeepStrictEqual } from "node:util";
 import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
+import { isPersonAddOnKey } from "@/lib/billing/person-addons-core";
 import { testPriceIdFor } from "@/lib/billing/prices";
 
 import {
@@ -732,6 +733,57 @@ export function createStripeProvider(): BillingProvider {
         return { ok: true as const };
       } catch (e) {
         return { ok: false as const, reason: reasonFrom(e) };
+      }
+    },
+
+    // FN-7.31: refund first, end second. If ending fails, the subscription is
+    // still there and the person can press again. A refund never repeats: Stripe
+    // refuses one on a refunded charge, which here means "already done". No
+    // fixed idempotency key: it would replay a refusal for a day.
+    async withdrawConsumerSubscription(input) {
+      try {
+        const stripe = client();
+        const sub = await stripe.subscriptions.retrieve(input.providerSubscriptionId);
+        const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
+        if (sub.livemode !== live || customerId !== input.customerId || sub.metadata?.owner_id !== input.ownerId ||
+          sub.metadata?.organization_id || !isPersonAddOnKey(sub.metadata?.canonical_plan_key)) {
+          return { ok: false, reason: "not_a_person_purchase" };
+        }
+        const invoices = await stripe.invoices.list({ subscription: sub.id, status: "paid", limit: 100 });
+        if (invoices.has_more) return { ok: false, reason: "too_many_invoices" };
+        for (const invoice of invoices.data) {
+          if (invoice.amount_paid <= 0) continue;
+          const paid = await stripe.invoicePayments.list({ invoice: invoice.id, status: "paid", limit: 100 });
+          const intents = paid.data.map((p) =>
+            typeof p.payment.payment_intent === "string" ? p.payment.payment_intent : p.payment.payment_intent?.id);
+          // Money that cannot be traced to its payment is an operator's case,
+          // never a silent "refunded".
+          if (paid.has_more || intents.length === 0 || intents.some((id) => !id)) {
+            return { ok: false, reason: "payment_not_found" };
+          }
+          for (const id of intents as string[]) {
+            const intent = await stripe.paymentIntents.retrieve(id, { expand: ["latest_charge"] });
+            const charge = intent.latest_charge;
+            if (!charge || typeof charge === "string") return { ok: false, reason: "payment_not_found" };
+            if (charge.refunded) continue;
+            // No amount = everything not refunded yet, to the card that paid.
+            const refund = await stripe.refunds.create({
+              payment_intent: id, reason: "requested_by_customer", metadata: { lm_purpose: "consumer_withdrawal" },
+            }).catch((e: unknown) => {
+              if ((e as { code?: unknown } | null)?.code === "charge_already_refunded") return null;
+              throw e;
+            });
+            if (refund && refund.status !== "succeeded" && refund.status !== "pending") {
+              return { ok: false, reason: "refund_not_accepted" };
+            }
+          }
+        }
+        if (sub.status !== "canceled") {
+          await stripe.subscriptions.cancel(sub.id, { invoice_now: false, prorate: false });
+        }
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, reason: reasonFrom(e) };
       }
     },
 

@@ -104,3 +104,9 @@ export function resolvePersonAddOns(input: {
 export function personHasAddOn(addOns: Pick<PersonAddOns, "grants">, grant: PersonAddOnGrant): boolean {
   return addOns.grants.has(grant);
 }
+
+/** The product name of an add-on. "AI Plus" is a name and is the same in every
+ *  language; the others come from the `personAddOns.names` messages. */
+export function personAddOnName(labelKey: string, t: (key: string) => string): string {
+  return labelKey === "person_ai_plus" ? "AI Plus" : t(`names.${labelKey}`);
+}

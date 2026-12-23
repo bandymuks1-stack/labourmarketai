@@ -79,3 +79,35 @@ export async function readOrganizationInvoices(): Promise<OrgInvoicesResult> {
     reads,
   });
 }
+
+/**
+ * A PERSON's invoices for their own purchases (OI-197, FN-7.31): the same read
+ * and the same list as above, on the person's OWN Stripe customer. The caller
+ * passes only a customer the server resolved for the signed-in person and
+ * authorised (`findSubjectBillingCustomer` + `portalCustomerAccess` with
+ * `profileOnly`); an invoice naming an organization is left out.
+ */
+export async function readPersonInvoices(input: {
+  readonly customerId: string;
+  readonly testMode: boolean;
+}): Promise<OrgInvoicesResult> {
+  const provider = await getBillingProvider();
+  if (!provider.active || provider.id !== (input.testMode ? "stripe_test" : "stripe_live") || !provider.listCustomerInvoices) {
+    return { state: "unknown" };
+  }
+  let read: CustomerInvoiceRead = { ok: false };
+  try {
+    const r = await provider.listCustomerInvoices(input.customerId);
+    if (r.ok && r.invoices.every((invoice) => invoice.customer === input.customerId)) {
+      read = { ok: true, invoices: r.invoices, hasMore: r.hasMore };
+    }
+  } catch {
+    // Unknown, never "no invoices".
+  }
+  return buildOrgInvoiceList({
+    organizationId: null,
+    subscriptionCustomers: new Map(),
+    livemode: !input.testMode,
+    reads: [read],
+  });
+}

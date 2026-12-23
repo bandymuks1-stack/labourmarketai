@@ -621,24 +621,29 @@ export type PersonAddOnBlocker =
   /** Lawyer-approved B2C terms with withdrawal handling (architecture §3). */
   | "b2c_terms"
   /** The order box a consumer sees: gross price, seller, withdrawal right and
-   *  an "order with obligation to pay" button (consumer-terms-core.ts has the data). */
+   *  an "order with obligation to pay" button. Built
+   *  (components/app/person-addon-order-box.tsx); it stays closed until the
+   *  approved statements exist (CONSUMER_ORDER_TEXTS). Left: those texts and a
+   *  walk of a real order in Stripe test mode. */
   | "consumer_order_ui"
-  /** An add-on sits on the person's OWN Stripe customer, which the billing portal
-   *  does not open yet: the buyer can cancel, but cannot change the card or see
-   *  invoices. */
+  /** An add-on sits on the person's OWN Stripe customer. The billing portal
+   *  opens it (/api/billing/portal?subject=profile) for the card and the
+   *  account page lists its invoices. Left: a walk in Stripe test mode. */
   | "addon_card_and_invoices_access"
   /** The online withdrawal function (Directive (EU) 2023/2673) and the refund
-   *  it triggers: the code ends access on a full refund, the refund rule is
-   *  the owner's and the lawyer's to set. */
+   *  it triggers. Built (/api/billing/withdraw): always the full amount. Left:
+   *  the owner's and the lawyer's confirmation of that refund rule, "Refunds:
+   *  Write" on the live key, and a walk in Stripe test mode. */
   | "consumer_withdrawal_function"
   /** OSS (Union scheme) VAT registration for consumer sales in other EU states. */
   | "oss_vat_registration"
   /** `AI_PROVIDER_MODE=live` with an owner-approved provider (AI is off today). */
   | "ai_runtime_live"
-  /** A per-person monthly euro meter over `usage_cost_events.profile_id`
-   *  with a free base allowance. The meter and its figures exist
-   *  (lib/billing/person-ai-allowance-core.ts, decided 2026-12-09); what
-   *  remains is that the metered AI call sites pass the person's profileId. */
+  /** A per-person monthly euro meter over `usage_cost_events.profile_id`. The
+   *  meter exists (lib/billing/person-ai-allowance-core.ts); its figures are
+   *  OPEN on purpose: a base allowance would be a new limit on a free function,
+   *  so none is set. Left: the owner's figure for what AI Plus adds, and the
+   *  person's profileId at the metered AI calls. */
   | "per_person_ai_meter"
   /** Owner egress grant for the person's own CV text to the translation provider. */
   | "cv_translation_egress_grant"

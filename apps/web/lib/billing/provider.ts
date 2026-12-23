@@ -269,6 +269,15 @@ export interface BillingProvider {
   /** End ONE subscription at the end of its paid period (never now, never a
    *  refund), ONCE: after a manager resumed it, `already_cancelled_once`. */
   cancelSubscriptionAtPeriodEnd?(providerSubscriptionId: string): Promise<{ ok: true } | { ok: false; reason: string }>;
+  /** A consumer's WITHDRAWAL from their own add-on subscription (Directive
+   *  2011/83/EU Art. 9, 13): refunds every paid invoice of that subscription in
+   *  full, then ends it now. Safe to repeat: what is refunded or ended stays so. */
+  withdrawConsumerSubscription?(input: {
+    /** Both from the person's own ledger row — never caller-supplied. */
+    readonly providerSubscriptionId: string;
+    readonly customerId: string;
+    readonly ownerId: string;
+  }): Promise<{ ok: true } | { ok: false; reason: string }>;
   /** READ-ONLY: a customer's contact e-mail. */
   retrieveCustomerContact?(customerId: string): Promise<CustomerContactResult>;
   /** Set a customer's contact e-mail and whose it is. */

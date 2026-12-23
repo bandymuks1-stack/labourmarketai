@@ -21924,5 +21924,37 @@
       "empty": "Keine Stunden nach Art der Arbeit",
       "partial": "Einträge nur teilweise gelesen"
     }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "Lebenslauf in weiteren Sprachen",
+      "person_ai_cv_bundle": "AI Plus und Lebenslauf in weiteren Sprachen"
+    },
+    "perMonth": "{price} pro Monat, inkl. USt.",
+    "perYear": "{price} pro Jahr, inkl. USt.",
+    "period": "Zahlungszeitraum",
+    "renews": "Verlängert sich automatisch, bis Sie kündigen.",
+    "seller": "Verkäufer",
+    "companyCode": "Handelsregisternummer {code}",
+    "vatCode": "USt-IdNr. {code}",
+    "termsLink": "Bedingungen lesen",
+    "order": "Zahlungspflichtig bestellen",
+    "error": "Die Bestellung konnte nicht gestartet werden. Versuchen Sie es in einigen Minuten erneut.",
+    "alreadyHeld": "Das haben Sie bereits. Laden Sie die Seite neu, um es zu sehen.",
+    "openElsewhere": "Eine andere Bestellung ist noch offen. Schließen Sie sie ab oder bestellen Sie in einer Stunde erneut.",
+    "termsStale": "Die Bedingungen wurden geändert. Laden Sie die Seite neu und lesen Sie die neue Version.",
+    "withdraw": {
+      "open": "Vertrag widerrufen",
+      "question": "Vertrag über {addOn} widerrufen? Die Bestätigung geht an {email}.",
+      "confirm": "Widerruf bestätigen",
+      "keep": "Behalten",
+      "until": "Sie können bis zum {date} widerrufen.",
+      "done": "Sie haben den Vertrag widerrufen. Der volle Betrag wird auf das verwendete Zahlungsmittel erstattet.",
+      "pending": "Ihr Widerruf ist erfasst. Die Erstattung ist noch nicht erfolgt; versuchen Sie es in einigen Minuten erneut.",
+      "over": "Die Widerrufsfrist ist abgelaufen.",
+      "error": "Der Widerruf konnte nicht erfasst werden. Versuchen Sie es in einigen Minuten erneut.",
+      "mailSubject": "Widerruf eingegangen: {addOn}",
+      "mailReceived": "Ihr Widerruf des Vertrags über {addOn} ist am {at} bei uns eingegangen."
+    }
   }
 }

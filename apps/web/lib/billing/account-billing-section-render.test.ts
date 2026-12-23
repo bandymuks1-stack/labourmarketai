@@ -125,7 +125,11 @@ vi.mock("@/lib/billing/billing-subject", () => ({
 const invoiceRead = vi.hoisted(() => ({ result: { state: "not_authorized" } as Record<string, unknown> }));
 vi.mock("@/lib/billing/org-invoices", () => ({
   readOrganizationInvoices: vi.fn(async () => invoiceRead.result),
+  readPersonInvoices: personal.invoices,
 }));
+// FN-7.31: the person's add-ons (states and gates: person-addon-account.test.ts).
+const personal = vi.hoisted(() => ({ invoices: vi.fn(), account: vi.fn() }));
+vi.mock("@/lib/billing/person-addon-account", () => ({ readPersonAddOnAccount: personal.account }));
 
 const offer = vi.hoisted(() => ({
   orderable: ["company_pilot"] as string[],
@@ -140,6 +144,7 @@ vi.mock("@/lib/i18n/navigation", async () => {
 
 import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
 import { AccountBillingSection } from "@/components/app/account-billing-section";
+import { PLATFORM_OPERATOR } from "@/lib/legal/entity-identity";
 import { checkoutRefusalSentence } from "@/components/marketing/test-checkout-button";
 import { paidTermsConsentLabels } from "@/lib/billing/paid-terms-labels";
 
@@ -153,6 +158,8 @@ beforeEach(() => {
   profile.config = { state: "disabled", testMode: false };
   profile.lookup.mockReset().mockResolvedValue({ status: "found", customerId: "cus_profile" });
   profile.access.mockReset().mockResolvedValue("allowed");
+  personal.invoices.mockReset().mockResolvedValue({ state: "list", invoices: [], incomplete: false });
+  personal.account.mockReset().mockResolvedValue({ offers: [], withdrawable: [], email: "" });
   state.trialEnabled = true;
   // Figures no plan has: the page must read them, never carry them.
   offer.orderable = ["company_pilot"];
@@ -241,6 +248,117 @@ describe("personal purchase portal", () => {
     }
     expect(profile.lookup).not.toHaveBeenCalled();
     expect(profile.access).not.toHaveBeenCalled();
+  });
+
+  describe("own add-ons (FN-7.31)", () => {
+    const contract = (interval: "month" | "year", grossCents: number) => ({
+      seller: PLATFORM_OPERATOR, slug: "person_ai_plus", currency: "EUR" as const, grossCents, vat: "included" as const,
+      interval, renewsAutomatically: true as const, withdrawalDays: 14 as const,
+    });
+    const forSale = {
+      offers: [{
+        addOn: { slug: "person_ai_plus", labelKey: "person_ai_plus" },
+        terms: { slug: "consumer-terms", version: "v1", documentSha256: "a".repeat(64), path: "/legal/consumer" },
+        text: {
+          termsVersion: "v1", acceptTerms: "FIXTURE-ACCEPT", withdrawalRight: "FIXTURE-RIGHT", immediateStart: "FIXTURE-START",
+          products: { person_ai_plus: "FIXTURE-PRODUCT" },
+        },
+        options: [contract("month", 299), contract("year", 2499)],
+      }],
+      withdrawable: [],
+      email: "",
+    };
+    const bought = {
+      offers: [],
+      withdrawable: [{
+        id: "row-1", planKey: "person_cv_languages", providerSubscriptionId: "sub_secret", providerCustomerId: "cus_secret",
+        until: new Date("2027-01-04T23:59:59Z"),
+      }],
+      email: "p@example.com",
+    };
+
+    it("today: nothing for sale and nothing bought adds NOTHING to the page", async () => {
+      profile.config = { state: "disabled", testMode: false };
+      const html = await render(null);
+      expect(html).not.toContain("person-addon");
+      expect(html).not.toContain("account-billing-invoices");
+      // The same page when the read itself fails: no trace either.
+      personal.account.mockRejectedValueOnce(new Error("down"));
+      expect(await render(null)).toBe(html);
+    });
+
+    it.each(activeLocales)("%s: the box says product, price with VAT, period, renewal, seller, withdrawal; the button only the order", async (locale) => {
+      state.locale = locale;
+      personal.account.mockResolvedValue(forSale);
+      const html = await render(null);
+      const t = scoped(locale, "personAddOns");
+      expect(html).not.toContain("MISSING:");
+      expect(html).not.toMatch(/\{(price|code|date|addOn|email)\}/);
+      const box = html.slice(html.indexOf('data-testid="person-addon-order-person_ai_plus"'));
+      for (const words of ["FIXTURE-PRODUCT", "FIXTURE-RIGHT", "FIXTURE-ACCEPT", "FIXTURE-START", t("renews"), PLATFORM_OPERATOR.companyCode, PLATFORM_OPERATOR.vatCode, PLATFORM_OPERATOR.address.street, PLATFORM_OPERATOR.businessEmail]) {
+        expect(box).toContain(words);
+      }
+      expect(box).toMatch(/2[.,]99/);
+      expect(box).toMatch(/24[.,]99/);
+      expect(box).toContain(`href="/${locale}/legal/consumer"`);
+      const button = /<button[^>]*type="submit"[^>]*>([\s\S]*?)<\/button>/.exec(box)!;
+      expect(button[1]).toBe(t("order").replace(/'/g, "&#x27;"));
+      // Nothing is ticked for the buyer, and nothing can be ordered yet.
+      expect(button[0]).toMatch(/\sdisabled=""/);
+      expect(box).not.toMatch(/type="checkbox"[^>]*checked/);
+      expect(html).not.toContain(scoped(locale, "accountBilling")("disabled"));
+    });
+
+    it.each(activeLocales)("%s: what was bought can be withdrawn from until its date, without an id leaving the server", async (locale) => {
+      state.locale = locale;
+      personal.account.mockResolvedValue(bought);
+      const html = await render(null);
+      const t = scoped(locale, "personAddOns");
+      expect(html).not.toContain("MISSING:");
+      expect(html).toContain('data-testid="person-addon-withdraw"');
+      expect(html).toContain(t("withdraw.open").replace(/'/g, "&#x27;"));
+      expect(html).toContain("2027");
+      expect(html).not.toMatch(/sub_secret|cus_secret/);
+    });
+
+    it("withdrawal does not follow the sales switch; read-only and organization views read nothing", async () => {
+      profile.config = { state: "disabled", testMode: false };
+      personal.account.mockResolvedValue(bought);
+      expect(await render(null)).toContain('data-testid="person-addon-withdraw"');
+      personal.account.mockClear();
+      renderToStaticMarkup(await AccountBillingSection({ readOnly: true }));
+      state.subject = { ...state.subject, subject: { type: "organization", id: "org-1" } };
+      await render(null);
+      state.subject = { ...state.subject, subject: { type: "profile", id: "other" } };
+      await render(null);
+      expect(personal.account).not.toHaveBeenCalled();
+    });
+
+    it("a paid return tells the read that an order was just made", async () => {
+      await render("success");
+      expect(personal.account).toHaveBeenLastCalledWith(expect.objectContaining({ userId: "member-2", justOrdered: true, testMode: false }));
+    });
+
+    it("the person's invoices come from the customer their portal opens; none = no block", async () => {
+      expect(await render(null)).not.toContain('data-testid="account-billing-invoices"');
+      expect(personal.invoices).toHaveBeenCalledWith({ customerId: "cus_profile", testMode: false });
+      personal.invoices.mockResolvedValue({
+        state: "list", incomplete: false,
+        invoices: [{
+          id: "in_1", number: "LM-9", status: "paid", created: 1_766_000_000, currency: "eur", total: 299, tax: 52, amountExcludingTax: 247,
+          periodStart: null, periodEnd: null, oneTime: false, hostedInvoiceUrl: "https://invoice.stripe.com/i/x", invoicePdfUrl: null,
+        }],
+      });
+      const html = await render(null);
+      expect(html).toContain("LM-9");
+      expect(html).not.toContain(scoped("en", "accountBilling")("invoices.coverage"));
+      personal.invoices.mockRejectedValueOnce(new Error("down"));
+      expect(await render(null)).toContain('data-invoices-state="unknown"');
+      profile.config = { state: "disabled", testMode: false };
+      personal.invoices.mockClear();
+      await render(null);
+      expect(personal.invoices).not.toHaveBeenCalled();
+    });
   });
 
   it("missing or unreadable personal evidence leaves the payer's own control intact", async () => {

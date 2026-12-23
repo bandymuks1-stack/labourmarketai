@@ -120,6 +120,10 @@ describe("catalogue (step 3): person audience + add-on kind, nothing sold", () =
     );
   });
 
+  it("every add-on is a subscription: the withdrawal path refunds and ends subscriptions only (FN-7.31)", () => {
+    expect(PERSON_ADDON_CATALOGUE.map((a) => a.billing)).toEqual(PERSON_ADDON_CATALOGUE.map(() => "subscription"));
+  });
+
   it("INVARIANT: an add-on is sellable only with nothing left in blockedBy (real + fixtures)", () => {
     for (const a of [...PERSON_ADDON_CATALOGUE, ...FIXTURE]) {
       if (a.launch === "sellable") expect(a.blockedBy).toEqual([]);

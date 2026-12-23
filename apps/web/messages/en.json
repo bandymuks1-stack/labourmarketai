@@ -21924,5 +21924,37 @@
       "empty": "No hours recorded by kind of work",
       "partial": "Entries partly read"
     }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV in more languages",
+      "person_ai_cv_bundle": "AI Plus and CV in more languages"
+    },
+    "perMonth": "{price} per month, VAT included",
+    "perYear": "{price} per year, VAT included",
+    "period": "Payment period",
+    "renews": "Renews automatically until you cancel.",
+    "seller": "Seller",
+    "companyCode": "Company code {code}",
+    "vatCode": "VAT number {code}",
+    "termsLink": "Read the terms",
+    "order": "Order with obligation to pay",
+    "error": "The order could not start. Try again in a few minutes.",
+    "alreadyHeld": "You already have this. Refresh the page to see it.",
+    "openElsewhere": "Another order is still open. Finish it, or order again within an hour.",
+    "termsStale": "The terms have changed. Refresh the page and read the new version.",
+    "withdraw": {
+      "open": "Withdraw from contract here",
+      "question": "Withdraw from the contract for {addOn}? The receipt goes to {email}.",
+      "confirm": "Confirm withdrawal",
+      "keep": "Keep it",
+      "until": "You can withdraw until {date}.",
+      "done": "You have withdrawn from the contract. The full amount is being refunded to the payment method you used.",
+      "pending": "Your withdrawal is recorded. The refund has not gone through yet; try again in a few minutes.",
+      "over": "The withdrawal period has ended.",
+      "error": "The withdrawal could not be recorded. Try again in a few minutes.",
+      "mailSubject": "Withdrawal received: {addOn}",
+      "mailReceived": "We received your withdrawal from the contract for {addOn} on {at}."
+    }
   }
 }

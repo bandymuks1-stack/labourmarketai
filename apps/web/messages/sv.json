@@ -21924,5 +21924,37 @@
       "empty": "Inga timmar per typ av arbete",
       "partial": "Posterna bara delvis lästa"
     }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV på fler språk",
+      "person_ai_cv_bundle": "AI Plus och CV på fler språk"
+    },
+    "perMonth": "{price} per månad, inkl. moms",
+    "perYear": "{price} per år, inkl. moms",
+    "period": "Betalningsperiod",
+    "renews": "Förnyas automatiskt tills du säger upp.",
+    "seller": "Säljare",
+    "companyCode": "Organisationsnummer {code}",
+    "vatCode": "Momsnummer {code}",
+    "termsLink": "Läs villkoren",
+    "order": "Beställning med betalningsskyldighet",
+    "error": "Beställningen kunde inte startas. Försök igen om några minuter.",
+    "alreadyHeld": "Du har redan detta. Uppdatera sidan för att se det.",
+    "openElsewhere": "En annan beställning är fortfarande öppen. Slutför den eller beställ igen om en timme.",
+    "termsStale": "Villkoren har ändrats. Uppdatera sidan och läs den nya versionen.",
+    "withdraw": {
+      "open": "Frånträd avtalet här",
+      "question": "Frånträda avtalet om {addOn}? Bekräftelsen skickas till {email}.",
+      "confirm": "Bekräfta att avtalet frånträds",
+      "keep": "Behåll",
+      "until": "Du kan frånträda avtalet till och med {date}.",
+      "done": "Du har frånträtt avtalet. Hela beloppet återbetalas till det betalningssätt du använde.",
+      "pending": "Din begäran om att frånträda avtalet är registrerad. Återbetalningen har inte gått igenom ännu; försök igen om några minuter.",
+      "over": "Ångerfristen har löpt ut.",
+      "error": "Det gick inte att registrera att du frånträder avtalet. Försök igen om några minuter.",
+      "mailSubject": "Ångrat avtal mottaget: {addOn}",
+      "mailReceived": "Vi tog emot ditt meddelande om att du frånträder avtalet om {addOn} den {at}."
+    }
   }
 }

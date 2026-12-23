@@ -458,6 +458,9 @@ describe("P10 — nothing here can touch real money by accident", () => {
       // themself. Its body is pinned on its own below.
       const cancelStart = cut.indexOf("async cancelSubscriptionAtPeriodEnd(");
       const cancelEnd = cut.indexOf("async retrieveCustomerContact(", cancelStart);
+      // The cut runs to `retrieveCustomerContact`, so it holds the third too
+      // (FN-7.31): a consumer's withdrawal refunds and ends their own add-on.
+      // Its body is pinned on its own below.
       return cancelStart >= 0 && cancelEnd > cancelStart ? cut.slice(0, cancelStart) + cut.slice(cancelEnd) : cut;
     };
     const offenders: string[] = [];
@@ -477,13 +480,31 @@ describe("P10 — nothing here can touch real money by accident", () => {
     expect(changeCallers).toEqual(["app/api/billing/change-plan/route.ts"]);
     // The cancel: only "end at the end of the paid period" (never now, no
     // amount, no refund), called only by the person's own cancel route.
-    const cancelBody = adapter.slice(adapter.indexOf("async cancelSubscriptionAtPeriodEnd("), adapter.indexOf("async retrieveCustomerContact("));
+    const withdrawAt = adapter.indexOf("async withdrawConsumerSubscription(");
+    const cancelBody = adapter.slice(adapter.indexOf("async cancelSubscriptionAtPeriodEnd("), withdrawAt);
     expect(cancelBody.match(/subscriptions\.update\([^)]*\)/g)).toEqual([
       'subscriptions.update(sub.id, { cancel_at_period_end: true, metadata: { starter_cancelled: "1" } })',
     ]);
     expect(cancelBody).not.toMatch(/subscriptions\.(create|cancel|del|resume)\(|invoices\.|paymentIntents\.|charges\.|refunds\./);
     const cancelCallers = prodSources().filter((f) => /\.cancelSubscriptionAtPeriodEnd\(/.test(readFileSync(f, "utf8"))).map(rel);
     expect(cancelCallers).toEqual(["app/api/billing/cancel/route.ts"]);
+    // The withdrawal (FN-7.31): the ONLY refund and the only immediate end in
+    // the product. A full refund (never an amount of ours) of a person's own
+    // add-on, then the end; no charge, no new subscription, no invoice payment.
+    const withdrawBody = adapter.slice(withdrawAt, adapter.indexOf("async retrieveCustomerContact("));
+    expect(withdrawAt).toBeGreaterThan(adapter.indexOf("async cancelSubscriptionAtPeriodEnd("));
+    expect(withdrawBody.match(/refunds\.create\(/g)).toHaveLength(1);
+    expect(withdrawBody).not.toMatch(/\bamount:/);
+    expect(withdrawBody.match(/subscriptions\.cancel\([^)]*\)/g)).toEqual([
+      "subscriptions.cancel(sub.id, { invoice_now: false, prorate: false })",
+    ]);
+    expect(withdrawBody.indexOf("isPersonAddOnKey(")).toBeLessThan(withdrawBody.indexOf("refunds.create("));
+    expect(withdrawBody).toMatch(/sub\.metadata\?\.organization_id/);
+    expect(withdrawBody).not.toMatch(/subscriptions\.(create|update|del|resume)\(|invoices\.(pay|create|voidInvoice)\(|paymentIntents\.(create|capture|confirm|cancel)\(|charges\./);
+    const withdrawCallers = prodSources().filter((f) => /\.withdrawConsumerSubscription\(/.test(readFileSync(f, "utf8"))).map(rel);
+    expect(withdrawCallers).toEqual(["lib/billing/person-addon-withdrawal.ts"]);
+    const flowCallers = prodSources().filter((f) => /\bawait withdrawPersonAddOn\(/.test(readFileSync(f, "utf8"))).map(rel);
+    expect(flowCallers).toEqual(["app/api/billing/withdraw/route.ts"]);
     const sdkUsers = prodSources().filter((f) => /subscriptions\s*\.\s*(retrieve|list)\s*\(/.test(readFileSync(f, "utf8"))).map(rel);
     expect(sdkUsers).toEqual(["lib/billing/providers/stripe-test.ts"]);
   });
