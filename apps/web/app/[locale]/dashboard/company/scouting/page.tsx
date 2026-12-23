@@ -1713,6 +1713,7 @@ async function ScoutingNeed({
           projects={teamOfferProjects}
           needOpen={needOpen}
           needTitle={result?.kind === "ok" ? result.demand.title : null}
+          workCountry={result?.kind === "ok" || result?.kind === "not-structured" ? result.demand.country : null}
         />
       ) : null}
 

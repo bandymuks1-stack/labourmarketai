@@ -170,6 +170,7 @@ export default async function ServiceRequestsPage({
     decline: t("decline"),
     withdraw: t("withdraw"),
     messageCta: t("messageCta"),
+    experienceCta: t("experienceCta"),
     acceptedNextNotYet: t("acceptedNextNotYet"),
     proposalCta,
     errorGeneric: t("errorGeneric"),
