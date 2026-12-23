@@ -914,7 +914,7 @@
     "voiceStart": "Søg med stemmen",
     "voiceStop": "Stop stemmeinput",
     "voiceListening": "Lytter... sig, hvad du leder efter — teksten vises i søgefeltet.",
-    "voiceConsentText": "Diktering i søgefeltet bruger din browsers indbyggede talegenkendelse. Afhængigt af din browser (for eksempel Chrome eller Safari) sendes lyden til den browserleverandørs taletjeneste, ikke til LabourMarket.ai. Vi gemmer intet. Brug stemmejournalen til lyd, der behandles på LabourMarket.ai's egen server.",
+    "voiceConsentText": "Diktering bruger din browsers indbyggede talegenkendelse. Afhængigt af din browser (for eksempel Chrome eller Safari) sendes lyden til den browserleverandørs taletjeneste, ikke til LabourMarket.ai. Vi modtager og gemmer ikke lyden.",
     "voiceConsentAllow": "Fortsæt med browserdiktering",
     "voiceConsentCancel": "Ikke nu",
     "voiceFailed": "Dikteringen stoppede - browseren kunne ikke bruge mikrofonen eller taletjenesten."
