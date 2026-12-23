@@ -914,7 +914,7 @@
     "voiceStart": "Ieškoti balsu",
     "voiceStop": "Sustabdyti balso įvestį",
     "voiceListening": "Klausomasi... pasakykite, ko ieškote — tekstas atsiras paieškos lauke.",
-    "voiceConsentText": "Diktavimas paieškos lauke naudoja jūsų naršyklės įmontuotą kalbos atpažinimą. Priklausomai nuo naršyklės (pvz., Chrome ar Safari) garsas siunčiamas tos naršyklės gamintojo kalbos paslaugai, o ne LabourMarket.ai. Mes nieko neišsaugome. Jei norite, kad garsas būtų apdorojamas LabourMarket.ai serveryje, naudokite balso žurnalą.",
+    "voiceConsentText": "Diktavimas naudoja jūsų naršyklės įmontuotą kalbos atpažinimą. Priklausomai nuo naršyklės (pvz., Chrome ar Safari) garsas siunčiamas tos naršyklės gamintojo kalbos paslaugai, o ne LabourMarket.ai. Mes garso negauname ir jo nesaugome.",
     "voiceConsentAllow": "Tęsti su naršyklės diktavimu",
     "voiceConsentCancel": "Ne dabar",
     "voiceFailed": "Diktavimas sustojo - naršyklė negalėjo naudoti mikrofono ar kalbos paslaugos."
@@ -1029,6 +1029,23 @@
         "from": "Nuo",
         "to": "Iki",
         "failed": "Nepavyko nuskaityti valandų. Bandykite dar kartą.",
+        "act": {
+          "download": "Atsisiųsti darbų priėmimo aktą",
+          "empty": "Jūsų organizacija šiuo laikotarpiu neturi patvirtintų valandų, kurias būtų galima įtraukti į aktą.",
+          "title": "Darbų priėmimo aktas",
+          "contractor": "Vykdytojas",
+          "customer": "Užsakovas",
+          "period": "Laikotarpis",
+          "people": "Darbuotojų skaičius",
+          "total": "Iš viso",
+          "leftOut": "Į šį aktą neįtraukta",
+          "unconfirmed": "Nepatvirtintos valandos",
+          "otherConfirmed": "Kitos patvirtintos projekto valandos",
+          "withoutDuration": "Įrašai be trukmės",
+          "name": "Vardas, pavardė, pareigos",
+          "signature": "Parašas",
+          "signedOn": "Data"
+        },
         "file": {
           "columns": {
             "worker": "Darbuotojas",
@@ -5911,6 +5928,7 @@
     "ctaStartFree": "Pradėti nemokamai organizacijos paskyroje",
     "ctaCreateAccount": "Sukurti paskyrą",
     "ctaOrder": "Užsakyti {plan}",
+    "ctaInvoice": "Mokėti pagal sąskaitą",
     "ctaSubscribe": "Aktyvuoti organizacijos paskyroje",
     "faqClosed": [
       "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: START, BUSINESS ir PREMIUM yra mokami, BUSINESS ir PREMIUM suteikia didesnį mastą, o PREMIUM dar suteikia prioritetinę pagalbą. Agentūros įrankiai darbuotojams siūlyti savo klientams įtraukti į kiekvieną planą, taip pat ir nemokamą, be klientų skaičiaus ribos.",
@@ -6695,6 +6713,7 @@
       "label": "Vykdomi arba užbaigti projektai",
       "active": "Vykdomi",
       "archived": "Užbaigti",
+      "responsible": "Mano atsakomybė",
       "empty": "Užbaigtų projektų dar nėra.",
       "partial": "Rodoma naujausių {shown} iš {total}.",
       "range": "Rodoma {from}–{to} iš {total}.",
@@ -7161,6 +7180,7 @@
     "decline": "Atmesti",
     "withdraw": "Atšaukti",
     "messageCta": "Parašyti žinutę",
+    "experienceCta": "Aprašyti patirtį",
     "acceptedNextNotYet": "Pasiūlymo išsiuntimas pirkėjui, darbo eigos sekimas ir darbo ataskaita paslaugų užklausoms dar neprieinami.",
     "errorGeneric": "Kažkas nepavyko. Bandykite dar kartą.",
     "duplicate": "Jau turite neuždarytą užklausą šiai paslaugai.",
@@ -9635,7 +9655,7 @@
     },
     "readiness": {
       "draft_pricing": "Nė viena kaina čia nėra galutinė ir nieko dar negalima nusipirkti.",
-      "owner_confirmed": "Mokamų planų įsigyti negalima, kol neatidarytas mokėjimas internetu."
+      "owner_confirmed": "Mokėjimas internetu dar neatidarytas."
     },
     "featuresLabel": "Apima",
     "limitValue": "iki {count}, kai prasidės mokami planai",
@@ -11613,7 +11633,8 @@
       "successLive": "Apmokėjimas užbaigtas. Prenumeratos būsena žemiau sinchronizuojama iš parašu patvirtinto mokėjimų teikėjo patvirtinimo ir gali atsirasti ne iš karto.",
       "syncing": "Sinchronizuojama su mokėjimų teikėju — prenumerata čia atsiras po akimirkos. Užsakyti dar kartą nereikia."
     },
-    "disabled": "Mokėjimai neįjungti. Čia nieko negalima nusipirkti ir mokėjimo priemonės nereikia.",
+    "disabled": "Mokėjimas internetu neatidarytas, mokėjimo priemonės nereikia.",
+    "ownerOrders": "Planą užsako organizacijos savininkas arba administratorius.",
     "none": "Šioje paskyroje prenumeratos nėra.",
     "planLabel": "Planas",
     "statusLabel": "Būsena",
@@ -11692,8 +11713,8 @@
   },
   "accountPlan": {
     "title": "Jūsų planas",
-    "freePilot": "Nemokamas pilotas — viskas, kas šiuo metu prieinama produkte, jums nemokama.",
-    "prepared": "Mokamų planų dar negalima įsigyti. Mokėjimai neįjungti, mokėjimo būdo pridėti nereikia.",
+    "freePilot": "Naudojate nemokamą planą.",
+    "prepared": "Mokamą planą pasirinkite kainų puslapyje ir išsiųskite užsakymo užklausą.",
     "pricingLink": "Kas nemokama ir kas bus mokama"
   },
   "privacyConsent": {
@@ -20507,6 +20528,7 @@
       "propose": "Siųsti sąlygas",
       "proposed": "{version} versija išsiųsta.",
       "place": "Darbų vieta",
+      "countryRequirements": "{country}: darbo reikalavimai",
       "placePlaceholder": "pvz. Vilnius, Žirmūnų g. 1, užsakovo objektas",
       "confirm": "Patvirtinti {version} versiją",
       "confirmedMine": "Patvirtinta. Laukiama kitos šalies.",
@@ -21753,7 +21775,13 @@
     "vatUnavailable": "Nepavyko patikrinti išsaugoto PVM kodo. Bandykite vėliau. Kodas nepakeistas.",
     "vatCorrection": "Dėl sąskaitos duomenų patikslinimo susisiekite su pardavėju.",
     "pendingDowngrade": "Jau suplanuotas perėjimas į pigesnį planą. Jei norite jį atšaukti, pirmiausia pasirinkite išlaikyti dabartinį planą. Po to galėsite užsakyti kitą.",
-    "scheduleUnknown": "Suplanuoto pakeitimo saugiai pakeisti nepavyko. Pasitikrinkite prenumeratą arba susisiekite su pardavėju."
+    "scheduleUnknown": "Suplanuoto pakeitimo saugiai pakeisti nepavyko. Pasitikrinkite prenumeratą arba susisiekite su pardavėju.",
+    "vatUnconfirmed": "VIES šio PVM kodo nepatvirtino. Patikrinkite jį ir bandykite dar kartą arba tęskite be kodo: tada taikomos įprastos PVM taisyklės.",
+    "vatContinue": "Tęsti be PVM kodo",
+    "liveNotEnabled": "Mokėjimas internetu šiuo metu neatidarytas. Niekas nenuskaičiuota.",
+    "subscriptionExists": "Ši organizacija jau turi planą. Atnaujinkite puslapį, kad jį pamatytumėte.",
+    "termsStale": "Mokamų paslaugų sąlygos pasikeitė. Atnaujinkite puslapį ir sutikite su nauja versija.",
+    "billingTaxChanged": "Jau atidarytas mokėjimas su kitais sąskaitos duomenimis. Galite jį užbaigti, arba jis nustos galioti per {minutes} min.; tada galėsite užsakyti su šiais duomenimis."
   },
   "cvMarketReach": {
     "title": "Kur ieškoma jūsų darbo",

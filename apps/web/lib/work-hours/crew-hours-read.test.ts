@@ -137,8 +137,8 @@ describe("the crew hours read", () => {
     tables.work_hour_allocations = [record({})];
     const res = await readCrewHours(DEC);
     if (res.status !== "ok") throw new Error(res.status);
-    expect(res.rows.map((r) => [r.day, r.hours, r.source, r.notCounted])).toEqual([
-      ["2026-12-02", 8, "journal", "companyRecord"],
+    expect(res.rows.map((r) => [r.day, r.hours, r.source, r.notCounted, r.recordIds])).toEqual([
+      ["2026-12-02", 8, "journal", "companyRecord", ["a1"]],
     ]);
   });
 

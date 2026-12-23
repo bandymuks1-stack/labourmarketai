@@ -533,19 +533,6 @@ describe("feature-availability + config-driven dashboard", () => {
     expect(txt).not.toMatch(/FeatureAvailabilityGrid/);
   });
 
-  it("FeatureAvailabilityGrid gates CTAs on isFeatureActive", () => {
-    const txt = readWeb("components/app/feature-availability-grid.tsx");
-    expect(txt).toMatch(/isFeatureActive/);
-    // Preparing cards must NOT render a navigating link without an
-    // active gate. Assert the only `<Link>` render is inside the
-    // `active && f.primaryRoute ? (...) : (...)` ternary.
-    expect(txt).toMatch(/active\s*&&\s*f\.primaryRoute\s*\?\s*\(\s*<Link/);
-    // And assert there is exactly one Link tag in the component (the
-    // gated one) — guards against an accidental extra ungated render.
-    const linkOpens = txt.match(/<Link\b/g) ?? [];
-    expect(linkOpens.length).toBe(1);
-  });
-
   it("LT + EN expose the dashboard features heading + every feature label", () => {
     const lt = JSON.parse(readWeb("messages/lt.json"));
     const en = JSON.parse(readWeb("messages/en.json"));
@@ -724,22 +711,6 @@ describe("role catalogue + shared role-card model", () => {
         new RegExp(`export function ${helper}\\b`),
       );
     }
-  });
-
-  it("RoleCatalogueCard renders <Link> only inside the honest-start-path branch", () => {
-    const txt = readWeb("components/app/role-catalogue-card.tsx");
-    // PR #97 extended the catalogue card to render the navigating
-    // <Link> not only for `active` roles but also for `start-available`
-    // and `partial` roles (using their `setupRoute`). The shape is now
-    //   {hasHonestStartPath && ctaRoute ? <Link …/> : null}
-    // Both helpers are pinned so a regression to `availability !==
-    // "active"` collapse is caught.
-    expect(txt).toMatch(
-      /hasHonestStartPath\s*&&\s*ctaRoute\s*\?\s*\(\s*<Link/,
-    );
-    // Exactly one Link tag — guards against an ungated render.
-    const linkOpens = txt.match(/<Link\b/g) ?? [];
-    expect(linkOpens.length).toBe(1);
   });
 
   it("account is settings only — no all-roles catalogue (superseded PR #204)", () => {

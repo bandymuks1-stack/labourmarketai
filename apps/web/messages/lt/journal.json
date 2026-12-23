@@ -537,7 +537,7 @@
     "pageTitle": "Įrašas balsu",
     "pageIntro": "Papasakokite apie savo darbo dieną — tekstą peržiūrėsite ir pataisysite prieš ką nors išsaugant.",
     "backToJournal": "Grįžti į dienoraštį",
-    "unavailable": "Balso transkribavimas dar neprieinamas — įrašymas kol kas išjungtas. Įrašą visada galite parašyti tekstu.",
+    "unavailable": "Ši naršyklė nepalaiko diktavimo. Atverkite šį puslapį kitoje naršyklėje, pvz., Chrome ar Safari, arba parašykite įrašą tekstu.",
     "disclosureTitle": "Prieš įrašant",
     "disclosureProcessing": "Jūsų garso įrašas siunčiamas į LabourMarket.ai valdomą apdorojimo serverį, kad būtų paverstas tekstu. Jokia trečiųjų šalių balso paslauga nenaudojama.",
     "disclosureWhy": "Įrašas naudojamas tik žemiau esančiam tekstui sukurti — niekam kitam.",
@@ -556,7 +556,8 @@
     "cancel": "Atšaukti",
     "processing": "Įrašas verčiamas tekstu — tai gali užtrukti minutę…",
     "reviewTitle": "Peržiūrėkite tekstą",
-    "reviewHint": "Štai ką išgirdome. Pataisykite, kas netikslu — tekstas taps dienoraščio įrašu tik tada, kai jį ten išsaugosite.",
+    "reviewHint": "Tai atpažintas tekstas. Pataisykite, kas netikslu.",
+    "reviewHintJournal": "Tekstas taps dienoraščio įrašu tik tada, kai jį ten išsaugosite.",
     "useInJournal": "Naudoti dienoraščio įraše",
     "discard": "Atmesti ir įrašyti iš naujo",
     "errors": {

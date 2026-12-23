@@ -50,6 +50,9 @@ app.
 
 ## 3. Manual paid-launch procedure (per pilot)
 
+0. **An order from `/pricing`** is in `/dashboard/admin/company-need-intakes` ("Planas START" etc., with the
+   contact), and the team mailbox gets a mail that one is waiting. Send the invoice to that contact by hand; the
+   plan needs an organization, so the customer registers it from the link shown after the order.
 1. **Agree price off-platform.** Owner and pilot agree scope + price in writing
    (email / contract). No in-app pricing copy implies an active charge.
 2. **Collect payment off-platform.** Use the owner's existing invoicing / bank
@@ -63,6 +66,8 @@ app.
    with `manual_`, and one `audit_logs` row `organization_invoice_plan_granted`.
 5. **Renewal.** When the next invoice is paid, repeat step 3 with the new end
    date and invoice number. Without it the plan ends by itself on its end date.
+   The organization list there names each plan in force with its end date; no reminder is sent.
+   The chain is walked on the isolated stack by `billing-isolated.spec.ts` (I-1 to I-7).
 6. **Refund or early end.** Use "End now" in the same section and settle the refund
    off-platform. An organization that already pays by card is refused here: its
    plan is managed in Stripe, and there a refund must also cancel the

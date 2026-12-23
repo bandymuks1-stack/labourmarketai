@@ -56,7 +56,7 @@ export async function PendingReceivedOffers({ kind }: { kind: "teams" | "candida
       {result?.unreadable ? <Notice tone="warning">{tWaiting("unknown")}</Notice> : null}
       {result && !result.unreadable && result.groups.length === 0 ? <Notice>{tWaiting("clear")}</Notice> : null}
       {team ? (
-        <PendingTeamOffers groups={team.groups.map(({ demand, offers }) => ({ demandId: demand.id, title: title(demand.title), offers }))} />
+        <PendingTeamOffers groups={team.groups.map(({ demand, offers }) => ({ demandId: demand.id, title: title(demand.title), country: demand.country, offers }))} />
       ) : null}
       {tOffered && labels && candidate?.groups.map(({ demand, offers }) => (
         <section key={demand.id} aria-labelledby={`pending-offer-need-${demand.id}`} className="flex flex-col gap-3">

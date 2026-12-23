@@ -26,8 +26,6 @@ const ROOM_PAGES = [
 // action components (dashboard-chain-actions, current-space-header) — only
 // the surviving action surfaces are audited here.
 const ACTION_COMPONENTS = [
-  "components/app/role-catalogue-card.tsx",
-  "components/app/feature-availability-grid.tsx",
   "components/app/demand-request-button.tsx",
 ] as const;
 
@@ -53,19 +51,6 @@ describe("the journey stepper was removed (active-role overview)", () => {
   it("no journey stage-rail remains on the overview", () => {
     expect(page).not.toMatch(/function JourneyRail/);
     expect(page).not.toMatch(/<nav aria-label=\{label\}/);
-  });
-});
-
-describe("future / preparing cards are not styled as active actions", () => {
-  it("role + feature cards keep a flat inactive variant (no hover) for preparing", () => {
-    const role = read("components/app/role-catalogue-card.tsx");
-    const feat = read("components/app/feature-availability-grid.tsx");
-    expect(role).toMatch(/border-ink-600 bg-ink-800\/30/);
-    expect(feat).toMatch(/border-ink-600 bg-ink-800\/30/);
-  });
-  it("the preparing CTA is conditional, never unconditional", () => {
-    const role = read("components/app/role-catalogue-card.tsx");
-    expect(role).toMatch(/hasHonestStartPath && ctaRoute \?/);
   });
 });
 
