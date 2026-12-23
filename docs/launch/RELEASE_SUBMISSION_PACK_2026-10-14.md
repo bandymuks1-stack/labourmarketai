@@ -20,7 +20,7 @@ The older store-asset packs (`mobile-store-assets-*-v1.md`, `mobile-store-readin
 **Goal:** a signed build in the hands of internal testers on both stores. A public release comes after (§6 items 8–10).
 
 **Android can be tried today, without a store account.** Every push to `main` that touches the app runs the workflow **Android** (`.github/workflows/android.yml`). Its job "Build internal test APK" uploads the artifact **`labourmarket-android-internal-<commit sha>`**:
-- It is a release APK with the production public configuration. It installs on Android 7 or newer when "install unknown apps" is allowed.
+- It is a release APK with the production public configuration. It installs on a 64-bit phone with Android 7 or newer when "install unknown apps" is allowed. A 32-bit phone cannot install it: the APK carries only `arm64-v8a` and `x86_64`.
 - Get it from GitHub → Actions → Android → the latest green run on `main` → Artifacts. It is kept for 14 days; the next change to the app makes a new one. Do not start the workflow by hand only for the APK: a hand-started run also walks a synthetic account through production.
 - Last checked build: run 51299124225 of 2026-12-23, both jobs green.
 - It is signed with the debug key, so Google Play refuses it. It serves for the first look and for finding faults **before** the closed test. The closed test itself (O-10) needs the signed AAB from EAS (O-6). A person who installed this APK removes it before installing the app from Play, because the signing keys differ.
@@ -58,7 +58,6 @@ The older store-asset packs (`mobile-store-assets-*-v1.md`, `mobile-store-readin
 
 | Gap | Risk | Status |
 |---|---|---|
-| The Apple privacy manifest declares fewer types than the app collects: **Health** (an absence of type "Sickness") and **Product Interaction** (usage events) are missing in `ios.privacyManifests` | Apple 5.1.1 / 5.1.2: the label, the manifest and the app must match | **Code change needed before the first iOS upload**: `app.json` and its guard, in their own PR. The Play form has no manifest; §2.1 already gives the true answers. |
 | No way to report or block a person inside Messages | Apple 1.2 and Play's user-generated-content policy ask for a report path, a block function and published contact details | Not in the app. Contact details are there (Settings → support e-mail). Owner decision whether to add it before the public release. |
 | Account deletion is a link to the web, not an in-app action | Apple 5.1.1(v): deletion must be **initiated in the app**. A link is accepted only when it goes straight to the deletion step. | Settings opens the account's Privacy page on the website, which asks for a web sign-in first. The request is not exposed through `/api/mcp`. Making it reachable from the app needs a new MCP capability. That is a privacy decision for the owner, so it is held. |
 | No push notifications | none for review | options in §8, nothing added |
@@ -83,7 +82,7 @@ Expo / React Native app `apps/mobile`, id `ai.labourmarket.app`, version 0.1.0. 
 | Jobs | Search the public vacancy board (the same anonymous view as the website). A job's full page opens on the website. |
 | Offers | Proposed starts and invitations addressed to them. Accept or decline a start; accept an invitation (prepare → confirm). |
 | Opportunities | Open opportunities. Tell the other side they are interested, with an optional note (draft → confirm). |
-| Leave & absence | Ask for leave or another absence (annual leave, sickness, unpaid, training, other) with an optional note; cancel a request. A manager approves or rejects their people's requests. |
+| Leave & absence | Ask for leave or another absence (annual leave, sick leave, unpaid leave, training, other) with an optional note; cancel a request. A manager approves or rejects their people's requests. |
 | Who is free | The workspace's availability (committed is not unavailable), the same read as the web planning page. |
 | Post a need | Describe a need → draft → confirm; close or reopen it. |
 | Organization screens | Find anonymous candidates, shortlist them and propose a booking; proposals sent; review of people's recorded work; invite a worker; staffing agencies and their offers; for an agency, its clients and its own people; programmes, cohorts and learners. |
@@ -110,7 +109,7 @@ These are on the website (`labourmarket.ai`), which the app links to where relev
 - `ios.yml` proves a simulator Release build and the same journey.
 - `ITSAppUsesNonExemptEncryption = false` (HTTPS only).
 - iPhone-only (`supportsTablet: false`) until the screens are checked on iPad.
-- Privacy manifest declares Email, Name, User ID, Other user content, Emails or text messages: linked, not tracking. Two types are missing (§0.3).
+- Privacy manifest declares Email, Name, User ID, Other user content, Emails or text messages, Health and Product Interaction: linked, not tracking.
 
 ---
 
@@ -186,8 +185,8 @@ _Checked against the code on 2026-12-23. Two answers changed since the 2026-11-0
 | Personal info → Email address | Collected, required, App functionality + Account management. Includes the address of **another person** when an organization invites a worker, a client or a learner | sign-in; `company.invite-worker`, `agency.invite-client`, `company.invite-learner` |
 | Personal info → Name | Collected, optional, App functionality. Includes a learner's name when the institution types it | profile; learner invitation |
 | Personal info → User IDs | Collected, required, App functionality | account id |
-| **Health and fitness → Health info** | **Collected, optional, App functionality**. A person may choose the absence type "Sickness" and add a note; their manager sees the request | Leave & absence screen, `absence.request_*` |
-| **App activity → App interactions** | **Collected, required, Analytics + App functionality.** Some actions made in the app (a message sent, an interest, a need, a shortlist, a booking, an accepted invitation) also write a usage event with the account id on our own server. No event is sent to a third party | `lib/telemetry/server-funnel.ts` → `pilot_events` |
+| **Health and fitness → Health info** | **Collected, optional, App functionality**. A person may choose the absence type "Sick leave" (stored as `sickness`) and add a note; their manager sees the request | Leave & absence screen, `absence.request_*` |
+| **App activity → App interactions** | **Collected, required, Analytics + App functionality.** Some actions made in the app also write a usage event with the account id on our own server: for example a message sent, an interest, a need, a candidate search, a shortlist, a booking, an invitation sent or accepted. No event is sent to a third party | `lib/telemetry/server-funnel.ts` → `pilot_events` |
 | App activity → Other user-generated content | Collected, required for the journal, App functionality | journal notes, site name, date; work history, education, languages; needs; absence dates; programme and cohort names |
 | Messages → Other in-app messages | Collected (replies, and the notes sent with an interest, a booking proposal or an agency's candidate), App functionality. Delivered only to the people they are addressed to | `message.send_confirm` (#2928); the note fields |
 | App activity → In-app search history | Not collected: the job search words are used for the answer and not stored with the person | `jobs.search` reads nothing about the caller and writes nothing |
@@ -196,7 +195,7 @@ _Checked against the code on 2026-12-23. Two answers changed since the 2026-11-0
 | Crash logs / diagnostics | Not collected | no crash SDK |
 | Device or other IDs | Not collected | no push token, no advertising id |
 
-**If the owner does not want to declare Health info,** the "Sickness" type would first have to leave the phone app. The answer follows the app, never the other way round.
+**If the owner does not want to declare Health info,** the "Sick leave" type would first have to leave the phone app. The answer follows the app, never the other way round.
 
 **Note:** the **native app** sends its text only to LabourMarket.ai. The privacy policy says that Google's Gemini API receives only public market statistics today, and that translating messages and job ads is prepared but not in use. The website's code can translate a message for its reader through Gemini: the owner's grant for it is recorded (`data-egress.ts`), and it works only while the server setting that confirms the paid tier is on. **Before submitting, check that setting.** If it is on, the privacy policy must say so first, because a message sent from the app is the same message.
 
@@ -210,12 +209,18 @@ _Checked against the code on 2026-12-23. Two answers changed since the 2026-11-0
 
 - **Name:** LabourMarket.ai
 - **Subtitle (≤30):** `Your work, on record`
-- **Category:** Business. **Age rating:** 17+ (job/work content; the platform targets adults; the questionnaire answers are all "none").
+- **Category:** Business.
+- **Age rating: 18+**, set by hand. Checked on Apple's pages on 2026-12-23 ([values and definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/), [how to set it](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/)):
+  - The current tiers are **4+, 9+, 13+, 16+ and 18+**. There is no 17+ any more, except on devices that run a system older than version 26: there Apple still shows the old scale (4+, 9+, 12+, 17+). App Store Connect shows both results.
+  - **Capabilities:** **Messaging and Chat: yes** (people reply to each other in the app; §2.1 gives Google the same answer). **User-Generated Content: yes**, as the careful answer: a need an organization posts is shown to the workers who may see it. Unrestricted Web Access, Social Media, Shared Location and Advertising: no (links open in the phone's own browser).
+  - **In-app controls:** Parental Controls and Age Assurance: no.
+  - **Content descriptions:** all "none". Sick leave is a record between a person and their manager, not medical information.
+  - By Apple's table these answers alone give **4+**. The app is meant for adults, the same as the Play target audience in §2, so choose **Override to Higher Age Rating → 18+**. Confirm the value App Store Connect shows before saving. The terms name no minimum age today; if they ever do, Apple requires a rating that respects it.
 - **Keywords:** `work log,timesheet,work journal,cv,skills,construction,labour,jobs,profile,hours`
 - **Description:** same text as Play §2 (EN).
 - **Support URL:** `https://labourmarket.ai/en/legal/legal-notice`. **Privacy URL:** `/en/legal/privacy`.
 - **App Privacy (nutrition label):** Data Linked to You: Contact Info (Email, Name), Identifiers (User ID), User Content (Other; Emails or Text Messages), **Health & Fitness (Health)** and **Usage Data (Product Interaction)**. The reasons are in §2.1. **Data Used to Track You: none.**
-  - **The label must match `ios.privacyManifests` in `app.json`.** The manifest declares the first five types; Health and Product Interaction are the open code gap in §0.3. The guard pins the five.
+  - **The label must match `ios.privacyManifests` in `app.json`.** The manifest declares all seven types, and `mobile-release-config.test.ts` fails if one is missing, not linked or marked as tracking.
 - **Export compliance:** declared in the binary (`ITSAppUsesNonExemptEncryption = false`).
 - **Sign in with Apple:** not required (guideline 4.8 applies only when a third-party login is offered; the app offers e-mail + password only).
 - **Account deletion (5.1.1(v)):**
@@ -283,7 +288,7 @@ _Checked against the code on 2026-12-23. Two answers changed since the 2026-11-0
 2. **Owner:** in the OpenAI Platform, verify the organization and publisher identity, and get Apps Management write access.
 3. **Owner:** create the app/plugin draft and copy the domain token into `OPENAI_APPS_CHALLENGE_TOKEN` (production env), then click verify in the portal.
 4. **Owner:** reviewer account. Use ONE synthetic account with a password, no MFA and no e-mail code: a company with ≥1 published need and ≥1 team offer, plus a worker. Store it as the `production-qa` environment secret. An agent may not create credentials.
-5. **Owner + lawyer:** legal sign-off on the privacy policy and terms (remove the "pending legal review" banner). Reviewers treat an incomplete policy as a reason to reject.
+5. **Owner + lawyer:** legal sign-off on the privacy policy and terms. The "pending legal review" banner is already gone from the pages; only the sign-off is open. Reviewers treat an incomplete policy as a reason to reject.
 6. **Owner:** icon (`apps/web/public/app-icon.svg` → 512 px PNG) and screenshots from step 6 of 4.1.
 7. **Owner:** submit with the MCP URL, CSP, the 4.3 cases and the reviewer account. **Only after the owner's final OK.**
 
@@ -328,7 +333,7 @@ Submission goes through `claude.ai/directory/manage`. New listings start as **Co
 | Documentation URL | `https://labourmarket.ai/en/llms.txt` + this pack's §4 test cases as the usage guide |
 | Allowed link URIs | `https://labourmarket.ai/*` |
 
-**Known risk:** the public privacy and legal pages still carry the "pending legal review" notice. Anthropic's guidance treats an incomplete privacy policy as a rejection reason. Closing it is a **legal-wording decision** (owner + lawyer), not an engineering task.
+**Known risk:** a lawyer has not signed off the public privacy and legal pages yet (the "pending legal review" notice is gone from them). Anthropic's guidance treats an incomplete privacy policy as a rejection reason. The sign-off is a **legal-wording decision** (owner + lawyer), not an engineering task.
 
 ---
 
@@ -346,7 +351,7 @@ The store steps (accounts, `eas init`, first build, signing, testers) are listed
 | 6 | OpenAI Platform: verify the organization/publisher identity, create the app draft, copy the domain token into `OPENAI_APPS_CHALLENGE_TOKEN`, provide the reviewer account (#4), legal sign-off (#8), icon and developer-mode screenshots, then submit with the §4.3 cases on `/api/mcp/chatgpt`. Follow §4.2, and only after the owner's final OK | ChatGPT directory | account, identity |
 | 7 | Claude: open `claude.ai/directory/manage`, add the custom connector once to test OAuth, submit with §5 | Claude directory | account |
 | 8 | Lawyer-reviewed privacy policy / terms, retention periods, and the two wording points in the checklist §3.2 (the "pending legal review" banner is gone from the legal pages) | Claude + ChatGPT review, GDPR | legal sign-off |
-| 9 | Approve the §2/§3 listing text, the data answers (§2.1, §3), the icon and the 18+/17+ rating; take real signed-in screenshots on a phone | store listings | product voice, visual approval |
+| 9 | Approve the §2/§3 listing text, the data answers (§2.1, §3), the icon and the 18+ rating (both stores); take real signed-in screenshots on a phone | store listings | product voice, visual approval |
 | 10 | §0.1 O-3, O-10: the closed test for a personal Play account | Play production | Google policy for personal accounts |
 
 ---

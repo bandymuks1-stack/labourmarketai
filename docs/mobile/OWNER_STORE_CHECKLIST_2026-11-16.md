@@ -31,7 +31,7 @@ The steps, their order, cost and the places the values go to are in one list: **
 | # | What | Draft |
 |---|---|---|
 | A | Icon and splash source art (≥1024 px), or approval to generate them from `apps/web/public/app-icon.svg` | [`mobile-store-assets-owner-pack-v1.md`](mobile-store-assets-owner-pack-v1.md) §1–2 |
-| B | Listing text (title, short and full description), category, 18+ / 17+ rating | the pack §2 (Play), §3 (App Store) |
+| B | Listing text (title, short and full description), category, 18+ rating in both stores | the pack §2 (Play), §3 (App Store) |
 | C | Data safety (Play) and App Privacy (Apple) answers. **Two are new since the last draft: Health info and App interactions** | the pack §2.1 and §3, by screen in §3 below |
 | D | Real signed-in screenshots on a phone, real states only | owner pack §3–4 |
 | E | Lawyer-reviewed privacy policy / terms and retention periods | the pack §6 item 8 |
@@ -49,11 +49,11 @@ The steps, their order, cost and the places the values go to are in one list: **
 | Log work, Correct an entry | Date, site, notes (`journal.create_draft`, `journal.correct_draft` and their confirm) | Other user-generated content | no |
 | Messages | Read conversations and reply (`conversation.list`, `conversation.get`, `message.send_*`) | Other in-app messages | no |
 | Opportunities | Express interest with an optional note (`interest.express_*`) | Other in-app messages (the note) | no: same type |
-| **Leave & absence** | Ask for time off with a type and an optional note, cancel it; a manager approves or rejects (`absence.request_*`, `absence.cancel_*`, `absence.review_*`) | Other user-generated content; **Health info when the type is "Sickness"** | **yes: Health info** |
+| **Leave & absence** | Ask for time off with a type and an optional note, cancel it; a manager approves or rejects (`absence.request_*`, `absence.cancel_*`, `absence.review_*`) | Other user-generated content; **Health info when the type is "Sick leave"** (stored as `sickness`) | **yes: Health info** |
 | My calendar | Read the platform's own agenda (`calendar.agenda.get`) | none: the phone's calendar is not read | no |
 | Jobs, My projects, Notifications, Who is free | Read; mark a notification as read (`jobs.search`, `worker.projects.list`, `notification.*`, `workforce.availability`) | none new | no |
 | Profile → Work history, Education, Languages | Add their own past jobs, schooling and languages (`worker.add-work-history`, `worker.add-education`, `worker.add-language`) | Other user-generated content (their own statements) | no: already declared; shown as the person's own statement, never as confirmed |
-| Find candidates (organization workspace) | See the organization's needs and the **anonymized** ranked candidates for one need (`demand.list`, `candidate.search`) | none collected: candidates carry no name and no contact | no |
+| Find candidates (organization workspace) | See the organization's needs and the **anonymized** ranked candidates for one need (`demand.list`, `candidate.search`) | no new personal data: candidates carry no name and no contact. The search itself writes a usage event (last row) | no |
 | Shortlist / Not a fit | Put a candidate on the organization's shortlist, or take them off with a short reason (`shortlist.add_*`, `shortlist.remove_*`) | Other user-generated content (the reason, kept as the organization's history) | no: same type |
 | Propose a booking | Send dates and an optional note to a candidate who may be contacted (`company.propose-booking.*`) | Other in-app messages (the note, delivered only to that person's Offers) | no: *Messages → Other in-app messages* is already declared (#2928) |
 | Close / reopen a need | Change a need's state (`demand.close_*`, `demand.reopen_*`) | none new | no |
@@ -69,15 +69,15 @@ The steps, their order, cost and the places the values go to are in one list: **
 | Post a need (#3485) | The work's country is now a required field (`demand.create_*`) | Other user-generated content (the organization's need) | no: a typed country of the work is not device location; no location permission is asked |
 | Agency (#3497) | An agency proposes one of **its own** people for a need a client shared, with an optional note (`agency.clients.get`, `agency.propose-candidate.*`) | Other user-generated content (the proposal); Other in-app messages (the note, shown to that client) | no: same types |
 | Offers | The worker accepts or declines a start a company proposed, or accepts an invitation (`booking.list`, `invitations.list`, `worker.respond-booking.*`, `worker.respond-invitation.*`) | none new: the answer is the person's own record | no |
-| Some confirmed actions above | The server also writes a usage event with the account id (`pilot_events`, own server only) | **App interactions** | **yes: App interactions** |
+| Some actions above, including a candidate search | The server also writes a usage event with the account id (`pilot_events`, own server only) | **App interactions** | **yes: App interactions** |
 
 ### 3.2 Resulting answers (two new types, two wording points)
 
 - **Play Data safety:** the pack §2.1 is the list to copy. Compared with the earlier draft it has two new rows: **Health info** and **App interactions**.
-- **Apple App Privacy:** the pack §3. `ios.privacyManifests` in `app.json` declares Email, Name, User ID, Other user content, and Emails or text messages. It does **not** declare Health and Product Interaction yet: a code change before the first iOS upload (the pack §0.3).
+- **Apple App Privacy:** the pack §3. `ios.privacyManifests` in `app.json` declares Email, Name, User ID, Other user content, Emails or text messages, Health and Product Interaction, all linked to the person and none used for tracking. The label repeats these seven.
 - **Owner text to approve in the privacy policy** (lawyer-reviewed, item E, so the agent does not write it):
   1. An organization can enter the address of a worker, a client or a learner to invite them, and what that address is used for.
-  2. Leave and absence requests, the type "Sickness" included, are not named in the list of data today. The same page says usage is measured "only with your consent", while the server-side usage events above are written without asking for it. Either the text or the behaviour has to change.
+  2. Leave and absence requests, the type "Sick leave" included, are not named in the list of data today. The same page says usage is measured "only with your consent", while the server-side usage events above are written without asking for it. Either the text or the behaviour has to change.
 
 ### 3.3 Icon and splash
 
@@ -92,7 +92,7 @@ Store screenshots must show real screens (owner pack §3: no staged or fake stat
 - **Build numbers:** `eas.json` sets `appVersionSource: "remote"` and `autoIncrement` for `production`, so EAS owns the iOS build number and the Android version code. The `buildNumber: "1"` / `versionCode: 1` in `app.json` are only the starting point the release guard pins.
 - **Marketing version:** `app.json` `version` is **`0.1.0`**. Both stores accept it. **Owner decision:** keep `0.1.0` for the first internal / TestFlight builds, or set **`1.0.0`** for the first public release. The agent changes it only on the owner's word.
 - **Permissions:** the app asks for **no runtime permission**: no camera, photos, location, contacts, calendar, microphone or notifications dependency, so no iOS usage-description text is needed. Android blocks the legacy storage, overlay and biometric permissions (`android.blockedPermissions`, pinned by `mobile-release-config.test.ts`); the built APK asks for INTERNET and VIBRATE only.
-- **Privacy manifest:** `ios.privacyManifests` declares five collected types (two are missing, §3.2) and the four required-reason APIs; `NSPrivacyTracking` is `false` (no analytics or advertising dependency, also pinned by the guard).
+- **Privacy manifest:** `ios.privacyManifests` declares the seven collected types (§3.2, pinned by the guard) and the four required-reason APIs; `NSPrivacyTracking` is `false` (no analytics or advertising dependency, also pinned by the guard).
 
 ## 4. What the agent does after each owner step
 
