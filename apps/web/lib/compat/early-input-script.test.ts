@@ -25,8 +25,12 @@ function page() {
     /** React attaching inside the event itself: after the script saw it, before the element does. */
     during: null as null | (() => void),
   };
+  const fields: Field[] = [];
   const w = {
     Map,
+    WeakSet,
+    location: { pathname: "/en/projects", search: "" },
+    document: { getElementsByTagName: (tag: string) => fields.filter((f) => f.tagName === tag && f.isConnected) },
     Event: FakeEvent,
     setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
     addEventListener: (type: string, fn: Listener) => void (onWindow[type] ??= []).push(fn),
@@ -101,6 +105,7 @@ function page() {
         el._valueTracker?.setValue(String(v));
       },
     });
+    fields.push(el as unknown as Field);
     return el as unknown as Field;
   }
   /** React attaches: it takes the value on screen as already seen. */
@@ -119,7 +124,7 @@ function page() {
     fire(el, "input");
     fire(el, "change");
   }
-  return { field, attach, type, choose, fire, react, onWindow };
+  return { field, attach, type, choose, fire, react, onWindow, location: w.location };
 }
 
 const options = (...values: string[]) => values.map((value, i) => ({ value, defaultSelected: i === 0, disabled: false }));
@@ -340,6 +345,126 @@ describe("what a person fills in before React attaches", () => {
     p.attach(off, { value: "" });
     wait(5000);
     expect([gone.heard, off.heard]).toEqual([[], []]);
+  });
+
+  describe("a part React builds from scratch: the field is another element", () => {
+    const project = (over: Record<string, unknown> = {}) => ({
+      options: options("", "p1", "p2"),
+      attributes: { "aria-label": "Project" },
+      ...over,
+    });
+    /** The person chose p1; the element is gone, whether React had been over it or not. */
+    const chosenAndGone = () => {
+      const p = page();
+      const old = p.field("SELECT", project());
+      p.choose(old, "p1");
+      p.attach(old, { value: "" });
+      old.isConnected = false;
+      return { p, old };
+    };
+    const built = (p: ReturnType<typeof page>, over: Record<string, unknown> = {}, held = "") => {
+      const el = p.field("SELECT", project(over));
+      el.stored = held;
+      p.attach(el, { value: held });
+      return el;
+    };
+
+    it("the choice goes to the one element in its place and is told once", () => {
+      const { p, old } = chosenAndGone();
+      wait(3000);
+      const now = built(p);
+      wait(5000);
+      expect([changes(now), now.stored]).toEqual([["change:p1"], "p1"]);
+      expect(changes(old)).toEqual([]);
+    });
+
+    it("so do a text and a checkbox, also where React holds no value", () => {
+      const p = page();
+      const text = p.field("INPUT", { name: "crew" });
+      const box = p.field("INPUT", { type: "checkbox", name: "agree" });
+      p.type(text, "Crew");
+      (box.click as () => void)();
+      text.isConnected = box.isConnected = false;
+      const newText = p.field("INPUT", { name: "crew" });
+      const newBox = p.field("INPUT", { type: "checkbox", name: "agree" });
+      p.attach(newText, {});
+      p.attach(newBox, { checked: false });
+      wait(5000);
+      expect([newText.heard, newText.stored]).toEqual([["input:Crew"], "Crew"]);
+      expect([newBox.heard, newBox.checked]).toEqual([["click:true"], true]);
+    });
+
+    it("the element leaving inside the person's own event does not end the note", () => {
+      const p = page();
+      const old = p.field("SELECT", project());
+      p.react.during = () => {
+        p.attach(old, { value: "" });
+        old.isConnected = false;
+      };
+      p.choose(old, "p1");
+      const now = built(p);
+      wait(5000);
+      expect(changes(now)).toEqual(["change:p1"]);
+    });
+
+    it("any doubt leaves the new part as React made it", () => {
+      const doubts: Record<string, (p: ReturnType<typeof page>) => Field[]> = {
+        "two alike": (p) => [built(p), built(p)],
+        "another name": (p) => [built(p, { attributes: { "aria-label": "Site" } })],
+        "other options": (p) => [built(p, { options: options("", "p1") })],
+        "another first value": (p) => [built(p, { options: options("", "p1", "p2").map((o, i) => ({ ...o, defaultSelected: i === 2 })) })],
+        "a value the component put there": (p) => [built(p, {}, "p2")],
+        "another page": (p) => ((p.location.pathname = "/en/people"), [built(p)]),
+        "later than ten seconds": (p) => (wait(10_100), [built(p)]),
+      };
+      for (const [name, make] of Object.entries(doubts)) {
+        const { p } = chosenAndGone();
+        wait(100);
+        const made = make(p);
+        const shown = made.map((el) => el.stored);
+        wait(5000);
+        expect(made.map(changes), name).toEqual(made.map(() => []));
+        expect(made.map((el) => el.stored), name).toEqual(shown);
+      }
+      expect(vi.getTimerCount(), "nothing is kept or polled").toBe(0);
+    });
+
+    it("a field that had a twin when it was filled in is not followed", () => {
+      const p = page();
+      const [first, second] = [p.field("SELECT", project()), p.field("SELECT", project())];
+      p.choose(second, "p1");
+      first.isConnected = second.isConnected = false;
+      const now = built(p);
+      wait(5000);
+      expect(changes(now)).toEqual([]);
+    });
+
+    it("what the person did in the new element counts, not the earlier choice", () => {
+      const p = page();
+      const old = p.field("SELECT", project());
+      p.choose(old, "p1");
+      old.isConnected = false;
+      const now = p.field("SELECT", project());
+      p.choose(now, "p2");
+      p.attach(now, { value: "" });
+      wait(5000);
+      expect([changes(now), now.stored]).toEqual([["change:p2"], "p2"]);
+    });
+
+    it("a field React has already heard from is gone for good when it goes", () => {
+      const p = page();
+      const old = p.field("SELECT", project());
+      p.attach(old, { value: "" });
+      p.choose(old, "p1");
+      p.react.holdsBack = true;
+      p.choose(old, "");
+      p.choose(old, "p1");
+      old.isConnected = false;
+      p.react.holdsBack = false;
+      const now = built(p);
+      wait(5000);
+      expect(changes(now)).toEqual([]);
+    });
   });
 
   it("a password, file or hidden field is never read", () => {
