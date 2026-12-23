@@ -54,6 +54,8 @@ import { interestStateFingerprint } from "@/lib/opportunities/interest";
 import { journalChainFingerprint } from "@/lib/journal/journal-chain-fingerprint";
 import { demandStateFingerprint } from "@/lib/demand/demand-request";
 import { invitationStateFingerprint } from "@/lib/invitations/attention";
+import { readMoveSourceStanding } from "@/lib/projects/move-source-standing";
+import { moveSourceRefusalCode } from "@/lib/projects/move-source-standing-model";
 import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
 import type { ExecWorkspace } from "@/lib/conversation/executor-contract";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
@@ -499,6 +501,15 @@ export async function prepareConfirmationAction(
   if (!schema) return { ok: false, code: "not_executable" };
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, code: "invalid" };
+
+  // §11 move: a person on the source only through a team (or not on it) is
+  // refused before a token exists — a one-person move would leave them on
+  // both projects. The executor re-checks at confirm.
+  if (actionId === "company.move-worker") {
+    const m = parsed.data as { fromProjectId: string; workerProfileId: string };
+    const refusal = moveSourceRefusalCode(await readMoveSourceStanding(m.fromProjectId, m.workerProfileId));
+    if (refusal) return { ok: false, code: refusal };
+  }
 
   const state = await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>);
   if (state === null) return { ok: false, code: "error" };

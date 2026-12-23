@@ -12,7 +12,7 @@ import type { DemandLifecycleResult } from "@/lib/demand/demand-lifecycle";
 import { setShortlistAction } from "@/lib/scouting/scouting-actions";
 import { requestWorkerConversationAction } from "@/lib/communication/request-worker-conversation";
 import { proposeBookingAction } from "@/lib/booking/booking-actions";
-import { assignWorkerToProjectAction, createProjectAction, endAssignmentAction, keepAssignmentAction, type ProjectActionOk, type ProjectActionResult } from "@/lib/projects/actions";
+import { assignWorkerToProjectAction, createProjectAction, keepAssignmentAction, moveWorkerAction, type ProjectActionOk, type ProjectActionResult } from "@/lib/projects/actions";
 import {
   acceptConnectionAction,
   declineConnectionAction,
@@ -80,6 +80,16 @@ import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v
  * carry — an executor that answered `data: {}` where it used to answer
  * nothing is a shape change every caller would have to learn about.
  */
+/** Plain words for a move the source standing refuses (MCP callers read the
+ *  message; the web chat says its own localized sentence). */
+const MOVE_REFUSAL_MESSAGES: Readonly<Partial<Record<string, (fromProjectId: string) => string>>> = {
+  via_team_only: (id) =>
+    `This person is on the source project only through a team, so a one-person move cannot take them off it. ` +
+    `The team assignment is changed on the project page: /dashboard/projects/${id}. Nothing was changed.`,
+  not_found: () => "This person has no assignment on the source project. Nothing was changed.",
+  unavailable: () => "The person's assignment on the source project could not be read. Nothing was changed.",
+};
+
 function assignPayload(r: ProjectActionOk): Record<string, unknown> | undefined {
   const data: Record<string, unknown> = {};
   if (r.id) data.id = r.id;
@@ -177,6 +187,9 @@ function mapTeamOfferRefusal(status: string): ExecResult {
   if (status === "needs_migration") return { ok: false, code: "needs_migration" };
   if (status === "not_authorized" || status === "not_authed") return { ok: false, code: "not_authorized" };
   if (status === "error") return { ok: false, code: "error" };
+  if (status === "need_unreadable") {
+    return { ok: false, code: "unavailable", message: "The offer could not be checked just now. Nothing was changed; try again." };
+  }
   return { ok: false, code: "invalid", message: status };
 }
 
@@ -216,7 +229,7 @@ export const COMPANY_EXECUTORS: {
           country: input.country ?? undefined,
           notes: input.notes ?? undefined,
         });
-        return row
+        return "id" in row
           ? { ok: true, data: { requestId: row.id, status: "draft" } }
           : { ok: false, code: "save_failed" };
       } catch {
@@ -252,7 +265,8 @@ export const COMPANY_EXECUTORS: {
     if (r.code === "over_open_need_limit") {
       return { ok: false, code: r.next === "individual_plan" ? "over_open_need_limit_individual" : "over_open_need_limit_upgrade" };
     }
-    return { ok: false, code: r.code };
+    // The chat already has words for fields that contradict each other.
+    return { ok: false, code: r.code === "invalid_details" ? "invalid" : r.code };
   },
 
   "company.confirm-need": async (input, ctx) =>
@@ -344,25 +358,25 @@ export const COMPANY_EXECUTORS: {
   },
 
   "company.move-worker": async (input) => {
-    // §11 WHAT-IF → COMMIT: two canonical writes, in the safe order — the
-    // person is assigned to the destination FIRST (`assign_worker_to_project`
-    // re-checks project management + roster), and only then the source
-    // assignment is ended (`end_worker_project_assignment`, audit trail, no
-    // delete). If the second step fails the person is on BOTH projects and
-    // the result says so — never "moved" for a half-done move.
-    const r = await assignWorkerToProjectAction(
-      null,
-      fd({ project_id: input.toProjectId, worker_profile_id: input.workerProfileId }),
-    );
-    if (!r.ok) return { ok: false, code: r.code, message: r.message };
-    const ended = await endAssignmentAction(input.fromProjectId, input.workerProfileId);
-    // CAL-7, as above. The verdict is about the DESTINATION project and is
-    // computed before the source assignment ends, so a person moving between
-    // two overlapping projects is reported against the one they came from —
-    // which is the collision worth naming, not a bookkeeping artefact.
-    return r.ok
-      ? { ok: true, data: { assigned: true, ended: ended.ok, ...assignPayload(r) } }
-      : { ok: false, code: "error" };
+    // §11 commit: the ONE canonical move (`moveWorkerAction`). It re-checks
+    // how the person stands on the source, assigns, ends the source and undoes
+    // a half-done move; this only maps its answer. A refusal the source
+    // standing gave is put in plain words for MCP callers.
+    const r = await moveWorkerAction(input);
+    if (!r.ok) {
+      return { ok: false, code: r.code, message: r.message ?? MOVE_REFUSAL_MESSAGES[r.code]?.(input.fromProjectId) };
+    }
+    // CAL-7 verdict = the destination's. `stillViaTeams`: still on the source
+    // via these teams; null = the team rows were not read, so it is not known.
+    return {
+      ok: true,
+      data: {
+        assigned: true,
+        ended: r.ended,
+        ...(r.stillViaTeams !== undefined ? { stillViaTeams: r.stillViaTeams } : {}),
+        ...assignPayload(r),
+      },
+    };
   },
 
   "company.invite-worker": async (input) => {
@@ -665,7 +679,7 @@ export const COMPANY_EXECUTORS: {
         ok: false,
         code: "crew_changed",
         message: "The supplier's crew changed after it was shown. Nothing was confirmed. Show the person the current crew, then prepare again.",
-        currentCrew: { name: r.crewName, memberCount: r.crewMemberCount },
+        ...(r.currentCrew ? { currentCrew: r.currentCrew } : {}),
       };
     }
     if (r.status === "ok") return { ok: true, data: { offerId: input.offerId, outcome: r.outcome, version: r.version } };

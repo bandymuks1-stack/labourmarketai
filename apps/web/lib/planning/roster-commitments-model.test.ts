@@ -109,7 +109,7 @@ describe("the surface: rendered on company planning, labelled in every routed lo
         workforcePlanning: { committedWhere: Record<string, unknown> & { kind: Record<string, string> } };
       };
       const c = m.workforcePlanning.committedWhere;
-      for (const k of ["title", "intro", "untitled", "openEnded", "noDates", "undated", "withoutCommitment", "unavailable", "conflict", "conflictNote"]) {
+      for (const k of ["title", "untitled", "openEnded", "noDates", "undated", "withoutCommitment", "unavailable", "conflict", "conflictNote"]) {
         expect(typeof c[k], `${loc}.${k}`).toBe("string");
       }
       for (const k of ["project", "booking", "trip"]) expect(typeof c.kind[k], `${loc}.kind.${k}`).toBe("string");

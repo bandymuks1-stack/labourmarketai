@@ -27,6 +27,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   readOrganizationBillingLinks,
+  readOrganizationPlanChangeRows,
   recordWebhookEvent,
   markWebhookProcessed,
   markWebhookFailed,
@@ -44,7 +45,7 @@ interface Call {
   filters: Array<[string, unknown]>;
 }
 
-type Outcome = { data?: unknown; error?: { code?: string; message?: string } | null };
+type Outcome = { data?: unknown; count?: number | null; error?: { code?: string; message?: string } | null };
 type Handler = (call: Call) => Outcome;
 
 function installFakeAdmin(handler: Handler): Call[] {
@@ -56,7 +57,7 @@ function installFakeAdmin(handler: Handler): Call[] {
         calls.push(call);
         const finish = () => {
           const out = handler(call);
-          return { data: out.data ?? null, error: out.error ?? null };
+          return { data: out.data ?? null, error: out.error ?? null, count: out.count ?? null };
         };
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const builder: any = {
@@ -70,6 +71,9 @@ function installFakeAdmin(handler: Handler): Call[] {
             return builder;
           },
           order: () => builder,
+          range(from: number, to: number) { call.filters.push(["range", [from, to]]); return builder; },
+          in(col: string, values: string[]) { call.filters.push([col, values]); return builder; },
+          like(col: string, pattern: string) { call.filters.push([col, pattern]); return builder; },
           or(expr: string) {
             call.filters.push(["or", expr]);
             return builder;
@@ -98,6 +102,60 @@ function installFakeAdmin(handler: Handler): Call[] {
   );
   return calls;
 }
+
+describe("organization plan change read", () => {
+  const row = { plan_key: "company_pilot", status: "active", provider_subscription_id: "sub_current" };
+  it("reads one provider, organization and mode with the exact total and no payer identity", async () => {
+    const calls = installFakeAdmin(() => ({ data: [row], count: 1 }));
+    expect(await readOrganizationPlanChangeRows("org-1", true)).toEqual([row]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      table: "billing_subscriptions", op: "select",
+      args: ["id, plan_key, status, provider_subscription_id, provider_customer_id, current_period_end", { count: "exact" }],
+      filters: [["provider", "stripe"], ["organization_id", "org-1"], ["test_mode", true]],
+    });
+  });
+  it.each([false, true])("reads past 1,000 closed rows and retains every open obligation (second = %s)", async (second) => {
+    const history = Array.from({ length: 1_000 }, (_, i) => ({
+      ...row, id: String(i), status: "cancelled", provider_subscription_id: `sub_closed_${i}`,
+    }));
+    const live = [{ ...row, id: "current" }];
+    if (second) live.push({ ...row, status: "unpaid", id: "other", provider_subscription_id: "sub_other" });
+    const all = [...history, ...live];
+    installFakeAdmin((call) => {
+      const filters = Object.fromEntries(call.filters);
+      if (filters.status) {
+        expect(filters.provider_subscription_id).toBe("sub\\_%");
+        return { data: live, count: live.length };
+      }
+      const [from, to] = (filters.range ?? [0, 999]) as number[];
+      return { data: all.slice(from, to + 1), count: all.length };
+    });
+    const rows = await readOrganizationPlanChangeRows("org-1", false);
+    expect(rows?.filter((item) => item.status !== "cancelled")).toEqual(live);
+  });
+  it.each(["changed count", "repeated row", "failed page", "new obligation", "changed tier"])(
+    "refuses inconsistent evidence during pagination (%s)", async (change) => {
+      const current = { ...row, id: "current" };
+      const closed = { ...row, id: "closed", status: "cancelled" };
+      installFakeAdmin((call) => {
+        const filters = Object.fromEntries(call.filters);
+        if (filters.status) {
+          return { data: [{ ...current, plan_key: change === "changed tier" ? "company_business" : row.plan_key }],
+            count: change === "new obligation" ? 2 : 1 };
+        }
+        if (!filters.range) return { data: [closed], count: 2 };
+        if (change === "failed page") return { error: { code: "XX000" } };
+        return { data: [change === "repeated row" ? closed : current], count: change === "changed count" ? 3 : 2 };
+      });
+      expect(await readOrganizationPlanChangeRows("org-1", false)).toBeNull();
+    },
+  );
+  it.each([2, null])("refuses a partial or uncounted read (%s)", async (count) => {
+    installFakeAdmin(() => ({ data: [row], count }));
+    expect(await readOrganizationPlanChangeRows("org-1", false)).toBeNull();
+  });
+});
 
 const EVENT = {
   eventId: "evt_1",
@@ -438,6 +496,20 @@ describe("upsertSubscription — (owner, plan, provider) collision fallback", ()
     expect(pass.status).toBe("expired");
     expect(pass.provider_subscription_id).toBe("pilotpass_cs_1");
     expect(rows.find((r) => r.id === "row_live")!.plan_key).toBe("company_start");
+  });
+
+  it("a late event of an ENDED card subscription never takes the slot from a plan paid by invoice", async () => {
+    const invoicePlan = { id: "row_inv", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "manual_1", status: "active", test_mode: false };
+    const { rows } = planSlotWorld([
+      invoicePlan,
+      { id: "row_old", owner_id: "owner_1", organization_id: ORG, plan_key: "retired:company_start:row_old", provider_subscription_id: "sub_live", status: "cancelled", test_mode: false },
+    ]);
+    expect(await upsertSubscription({ ...ORG_SUB, status: "cancelled", testMode: false })).toBe("stale-event");
+    expect(rows.find((r) => r.id === "row_inv")).toEqual(invoicePlan);
+    // A card subscription that is really paid still replaces it.
+    const paid = planSlotWorld([invoicePlan]);
+    expect(await upsertSubscription({ ...ORG_SUB, status: "active", testMode: false })).toBe("ok");
+    expect(paid.rows.find((r) => r.provider_subscription_id === "sub_live")?.status).toBe("active");
   });
 
   it("redelivery of the same plan-change event is idempotent (no second re-key, still ok)", async () => {

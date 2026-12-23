@@ -13,9 +13,8 @@ import { readinessNextSteps } from "@/lib/player-card/readiness-steps";
  * Honest by construction:
  *   - shows every readiness signal as met (✓) or a concrete NEXT STEP the
  *     worker controls (a real in-app route) — never a fake "verified";
- *   - the country-fit line states plainly that cross-border work needs the
- *     right documents and that, without them, the worker is NOT shown as ready
- *     abroad (only legal-route options). No fake eligibility, no legal promise.
+ *   - one short line says that work in another country may need documents: a
+ *     separate matter from the card. No fake eligibility, no legal promise.
  *
  * Server component; copy from the `playerCard.readinessSteps` /
  * `playerCard.readinessPanel` namespaces.
@@ -101,14 +100,9 @@ export async function WorkerReadinessPanel({ card }: { card: WorkerPlayerCard })
       className="card-border flex flex-col gap-4 p-5"
       data-testid="worker-readiness-panel"
     >
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-base font-semibold text-text-primary">
-          {t("readinessPanel.title")}
-        </h2>
-        <p className="text-xs leading-relaxed text-text-secondary">
-          {t("readinessPanel.intro")}
-        </p>
-      </header>
+      <h2 className="font-display text-base font-semibold text-text-primary">
+        {t("readinessPanel.title")}
+      </h2>
 
       <ul className="flex flex-col gap-2" data-testid="readiness-pillars">
         {readiness.pillars.map((p) => {

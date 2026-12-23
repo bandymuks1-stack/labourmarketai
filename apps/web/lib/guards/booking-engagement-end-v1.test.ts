@@ -1916,8 +1916,23 @@ describe("the migration set is exactly what this slice declared", () => {
       // 2026-11-18 Lane H (register 4.30): agency-to-agency partnerships and commissions. RED draft #3353,
       // the marker is the human-gate acknowledgement, NOT applied.
       "20261210121000_agency_partnerships_commissions_v1.sql",
+      // 2026-12-10 OI-195 (#4064): a confirmation names the shown crew and terms. Owner approved the SQL by number 2026-12-13. RED, needs-human-gate, NOT applied.
+      "20261210161629_offer_shown_crew_consent_v2.sql",
       // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). RED draft, needs-human-gate, NOT applied.
       "20261214120000_billing_payment_atomicity_v1.sql",
+      // 2026-12-20 #4149 WRK-6: a team moves between projects in one transaction (move_team_assignment_v1 + move_request_id). RED draft, needs-human-gate, NOT applied.
+      "20261220194912_team_assignment_move_between_projects.sql",
+      // 2026-12-21 #4158 FN-13.4: four per-row access checks move from SQL to plpgsql, same rules and grants. RED, needs-human-gate, NOT applied.
+      "20261221120000_access_check_plan_cache_v1.sql",
+      // 2026-12-21 #2441 OI-63: the owner's live-payments switch, and the plan of an organization that pays by invoice. RED draft, needs-human-gate, NOT applied.
+      "20261221230000_live_payments_owner_switch_v1.sql",
+      "20261221231000_organization_invoice_plan_v1.sql",
+      // 2026-12-22 #4188 FN-4.5: pay stated per hour or day keeps its unit (three nullable columns on workers, save_worker_card_v2, one read function). RED draft, needs-human-gate, NOT applied.
+      "20261222160000_worker_pay_rate_unit_v1.sql",
+      // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED draft, needs-human-gate, NOT applied.
+      "20261222170000_need_draft_per_organization_v1.sql",
+      // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED draft, needs-human-gate, NOT applied.
+      "20261223080000_team_roles_project_role_v1.sql",
     ]);
   });
 

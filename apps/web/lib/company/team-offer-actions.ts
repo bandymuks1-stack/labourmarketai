@@ -40,8 +40,9 @@ import {
 import { placementTermView, type OfferTermView } from "@/lib/agency/placement-term-view";
 import { readOpenNeedOfferTerm } from "@/lib/agency/placement-terms";
 import {
+  acceptStep,
   normalizeTermsInput,
-  offerCrewToken,
+  offerCrewReference,
   projectTermsVersion,
   startWorkBlockers,
   type OfferCandidate,
@@ -52,6 +53,7 @@ import {
   type OfferTermsVersion,
   type OfferableDemand,
   type SentTeamOffer,
+  type TeamOfferAnswerState,
   type TeamOfferRefusal,
 } from "@/lib/market/team-offer-model";
 
@@ -157,12 +159,47 @@ export async function withdrawTeamOfferAction(input: { offerId: string }) {
   return result;
 }
 
-export async function respondToTeamOfferAction(input: {
+type TeamOfferAnswer = {
   offerId: string;
   decision: "accept" | "decline";
   /** The terms version on the screen the person agreed to (null = none). */
   expectedVersion?: number | null;
-}) {
+};
+
+/** The one answer to an offer: called with its values, or posted by the offer
+ *  card's form (which works before React attaches). */
+export async function respondToTeamOfferAction(input: TeamOfferAnswer): ReturnType<typeof answerTeamOffer>;
+export async function respondToTeamOfferAction(prev: TeamOfferAnswerState, form: FormData): Promise<TeamOfferAnswerState>;
+export async function respondToTeamOfferAction(input: TeamOfferAnswer | TeamOfferAnswerState, form?: FormData): Promise<TeamOfferAnswerState> {
+  if (!(form instanceof FormData)) return answerTeamOffer(input as TeamOfferAnswer);
+  const offerId = String(form.get("offerId") ?? "");
+  return { ...(await answerPostedOffer(offerId, form)), offerId };
+}
+
+async function answerPostedOffer(offerId: string, form: FormData): Promise<TeamOfferAnswerState> {
+  const shown = String(form.get("expectedVersion") ?? "");
+  const answer = {
+    offerId,
+    decision: String(form.get("decision") ?? "") as TeamOfferAnswer["decision"],
+    expectedVersion: shown ? Number(shown) : null,
+  };
+  const result = await answerTeamOffer(answer);
+  if (result.status !== "terms_changed") return result;
+  // Refused by the database: other terms are open than the ones on the screen.
+  // Read them only to say which, never to agree to them for the person.
+  const terms = await listOfferTerms(answer.offerId);
+  if (terms.status !== "ok") return result;
+  const step = acceptStep(terms.rows, answer.expectedVersion);
+  if (step.kind === "show") return { status: "terms_unread", version: step.version };
+  if (step.kind === "await") return { status: "terms_await_other_side" };
+  // No terms are open any more: a second press after the first was recorded.
+  // Safe with no version: open terms close only by a newer version (then that
+  // one is open, and the database refuses again) or by the offer being
+  // answered (then this reads "already"); they never just lapse.
+  return step.expectedVersion === null ? answerTeamOffer({ ...answer, expectedVersion: null }) : result;
+}
+
+async function answerTeamOffer(input: TeamOfferAnswer) {
   if (!UUID.test(input.offerId) || (input.decision !== "accept" && input.decision !== "decline")) return BAD;
   const v = input.expectedVersion;
   if (v !== undefined && v !== null && (!Number.isInteger(v) || v < 1)) return BAD;
@@ -172,11 +209,16 @@ export async function respondToTeamOfferAction(input: {
 }
 
 /** The work may start only where the NEED is: never A's need into B. */
-async function projectRefusalOf(organizationId: string | null, offerId: string, projectId: string | null) {
+async function projectRefusalOf(
+  organizationId: string | null,
+  offerId: string,
+  projectId: string | null,
+  requestId: string | null | undefined,
+) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return "not_authed" as const;
-  return offerProjectRefusal(supabase, data.user.id, organizationId, offerId, projectId);
+  return offerProjectRefusal(supabase, data.user.id, organizationId, offerId, projectId, requestId || null);
 }
 
 export async function handOffTeamOfferAction(input: {
@@ -184,11 +226,15 @@ export async function handOffTeamOfferAction(input: {
   projectId: string;
   workObjectId?: string | null;
   taskId?: string | null;
+  /** The need the screen shows this offer under (proven before it is used). */
+  requestId?: string | null;
 }) {
-  if (!UUID.test(input.offerId) || !UUID.test(input.projectId)) return BAD;
+  if (!UUID.test(input.offerId) || !UUID.test(input.projectId) || !optionalId(input.requestId)) return BAD;
   if (!optionalId(input.workObjectId) || !optionalId(input.taskId)) return BAD;
   const company = await requireEmployerCompany();
-  const refused = await projectRefusalOf(company.ok ? company.organizationId : null, input.offerId, input.projectId);
+  // The acting workspace only helps FIND the need; the rule is that the
+  // project is of the need's own organization, so no switch is needed.
+  const refused = await projectRefusalOf(company.ok ? company.organizationId : null, input.offerId, input.projectId, input.requestId);
   if (refused) return { status: refused };
   const result = await handOffTeamOffer({
     offerId: input.offerId,
@@ -225,29 +271,20 @@ export async function loadTeamOfferPanelAction(input: {
 
 // ── Company offer to work (owner decision 2026-11-22, item 2) ─────────────
 
-export async function confirmOfferTermsAction(input: { offerId: string; expectedVersion: number }) {
-  if (!UUID.test(input.offerId) || !Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) return BAD;
-  const result = await confirmOfferTerms(input.offerId, input.expectedVersion);
-  if (result.status === "ok") revalidatePath("/", "layout");
-  return result;
-}
-
-/**
- * Confirm a terms version together with the CREW the person was shown (the
- * assistant's door). Naming another crew clears both confirmations, so a
- * confirmation must never land on a crew nobody saw. The database checks the
- * version atomically; the crew is checked here, just before it.
- */
+/** The displayed version and assignment travel together to the locked RPC.
+ * A fresh read may explain a refusal, but must never choose consent for us. */
 export async function confirmShownOfferTermsAction(input: { offerId: string; expectedVersion: number; crewToken: string }) {
-  if (!UUID.test(input.offerId)) return BAD;
+  if (!UUID.test(input.offerId) || !Number.isInteger(input.expectedVersion) || input.expectedVersion < 1 ||
+      typeof input.crewToken !== "string" || !/^[a-f0-9]{64}$/.test(input.crewToken)) return BAD;
+  const result = await confirmOfferTerms(input.offerId, input.expectedVersion, input.crewToken);
+  if (result.status === "ok") revalidatePath("/", "layout");
+  if (result.status !== "crew_changed") return result;
   const r = await loadOfferProgress(input.offerId);
-  if (r.status !== "ok") return BAD;
-  const progress = r.rows[0];
-  if (!progress) return { status: "not_authorized" as const };
-  if (offerCrewToken(progress) !== input.crewToken) {
-    return { status: "crew_changed" as const, crewName: progress.unitName, crewMemberCount: progress.unitMemberCount };
-  }
-  return confirmOfferTermsAction({ offerId: input.offerId, expectedVersion: input.expectedVersion });
+  const p = r.status === "ok" ? r.rows[0] : undefined;
+  return {
+    status: "crew_changed" as const,
+    currentCrew: p ? { name: p.unitName, memberCount: p.unitMemberCount, reference: offerCrewReference(p) } : undefined,
+  };
 }
 
 export async function nameOfferUnitAction(input: { offerId: string; unitTeamOrgId: string }) {
@@ -318,8 +355,14 @@ export type StartWorkResult =
  * refused, a just-created empty project is removed again, so a refusal
  * never leaves a stray project behind; an existing project is never touched.
  */
-export async function startWorkFromOfferAction(input: { offerId: string; title?: string; projectId?: string }): Promise<StartWorkResult> {
-  if (!UUID.test(input.offerId) || !optionalId(input.projectId)) return BAD;
+export async function startWorkFromOfferAction(input: {
+  offerId: string;
+  title?: string;
+  projectId?: string;
+  /** The need the screen shows this offer under (proven before it is used). */
+  requestId?: string | null;
+}): Promise<StartWorkResult> {
+  if (!UUID.test(input.offerId) || !optionalId(input.projectId) || !optionalId(input.requestId)) return BAD;
   const title = String(input.title ?? "").trim();
   const before = await loadOfferProgress(input.offerId);
   if (before.status === "ok" && before.rows[0]) {
@@ -332,7 +375,7 @@ export async function startWorkFromOfferAction(input: { offerId: string; title?:
   const company = await requireEmployerCompany();
   if (!company.ok) return { status: "no_company" };
   if (!hasOrganizationCapability(company.role, "manage-projects")) return { status: "not_authorized" };
-  const refused = await projectRefusalOf(company.organizationId, input.offerId, input.projectId || null);
+  const refused = await projectRefusalOf(company.organizationId, input.offerId, input.projectId || null, input.requestId);
   if (refused) return { status: refused };
   if (input.projectId) {
     const handed = await handOffTeamOffer({ offerId: input.offerId, projectId: input.projectId });

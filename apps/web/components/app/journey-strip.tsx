@@ -21,6 +21,8 @@ export interface JourneyStripStep {
   /** A count or a date, already formatted — or null. */
   readonly detail: string | null;
   readonly state: "done" | "current" | "upcoming" | "ended";
+  /** In-page anchor of the records this step counts. */
+  readonly href?: string;
   /** The caller's own per-step test id (kept stable for its guards). */
   readonly testid?: string;
 }
@@ -78,7 +80,16 @@ export function JourneyStrip({
                       : "text-text-secondary",
               )}
             >
-              {s.label}
+              {s.href ? (
+                <a
+                  href={s.href}
+                  className="after:absolute after:inset-0 after:z-20 after:content-[''] hover:text-brand-blue focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+                >
+                  {s.label}
+                </a>
+              ) : (
+                s.label
+              )}
             </span>
             {s.detail ? (
               <span className="font-mono text-meta tabular-nums text-text-muted">{s.detail}</span>

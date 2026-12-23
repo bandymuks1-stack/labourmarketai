@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { matchPreviewRetainsInputsTests } from "./match-preview-retains-inputs";
+
 /**
  * WHAT THIS COUNTRY REQUIRES OF YOU — the public visitor's journey, in a real
  * browser (SKL-8 + GEO-3, connected in Step B).
@@ -100,3 +102,6 @@ test.describe("a visitor can see what a country requires of them", () => {
     await expect(page.getByTestId("country-readiness-DE")).toHaveCount(0);
   });
 });
+
+// The other public check whose answer a visitor reads without an account: their fit for a job.
+matchPreviewRetainsInputsTests();

@@ -28,7 +28,7 @@ function asAny(c: SupabaseClient): any {
   return c;
 }
 
-/** Bound the reads (the needs list is itself bounded upstream). The server
+/** Needs per request: a longer list is read in parts. The server
  *  answers at most 1000 rows per request: a full answer may be cut, so it is
  *  treated as unread rather than counted short. */
 const MAX_NEEDS = 200;
@@ -44,7 +44,20 @@ export type NeedProgressRead =
   | { readonly kind: "unreadable" };
 
 export async function loadNeedProgress(requestIds: readonly string[]): Promise<NeedProgressRead> {
-  const ids = [...new Set(requestIds.filter(Boolean))].slice(0, MAX_NEEDS);
+  const ids = [...new Set(requestIds.filter(Boolean))];
+  if (ids.length > MAX_NEEDS) {
+    const parts: NeedProgressRead[] = await Promise.all(
+      Array.from({ length: Math.ceil(ids.length / MAX_NEEDS) }, (_, i) =>
+        loadNeedProgress(ids.slice(i * MAX_NEEDS, (i + 1) * MAX_NEEDS)),
+      ),
+    );
+    const byNeed = new Map<string, NeedProgress>();
+    for (const part of parts) {
+      if (part.kind !== "ok") return { kind: "unreadable" };
+      for (const [id, progress] of part.byNeed) byNeed.set(id, progress);
+    }
+    return { kind: "ok", byNeed };
+  }
   if (ids.length === 0) return { kind: "ok", byNeed: new Map() };
   try {
     const supabase = await createClient();

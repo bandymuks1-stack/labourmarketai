@@ -1,14 +1,16 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 
 import { requireSuperadmin } from "@/lib/auth/superadmin";
+import { listInvoicePlanOrganizations } from "@/lib/admin/billing-actions";
 import { getAdminBillingOverview } from "@/lib/admin/billing-overview";
-import { PRE_PAYMENT_PLANS } from "@/lib/billing/plans";
+import { PAID_ORGANIZATION_PLAN_KEYS, PRE_PAYMENT_PLANS } from "@/lib/billing/plans";
 import {
   BILLING_READINESS_ITEMS,
   PRICING_READINESS_STATE,
   summarizeEntitlementCoverage,
   type BillingReadinessStatus,
 } from "@/lib/billing/readiness";
+import { AdminInvoicePlanForm } from "@/components/app/admin-invoice-plan-form";
 import { AdminPilotGrantForm } from "@/components/app/admin-pilot-grant-form";
 import { AdminLmcPanel } from "@/components/app/admin-lmc-panel";
 import { AdminTaxReviewSection } from "@/components/app/admin-tax-review-section";
@@ -23,9 +25,9 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/admin/billing"
 /**
  * Admin billing center (Stripe sprint PR6). Shows the billing config state
  * (test/disabled/live-blocked), subscriptions, webhook events, the entitlement
- * source, manual pilot override, and the live-readiness blockers. Payments are
- * ALWAYS labelled test/disabled — never a live or fake-revenue claim. The admin
- * cannot enable live from here (config is env-only; live is hard-blocked).
+ * source, manual pilot override, and the live-readiness blockers. The test-only
+ * and "live is blocked" words show until the owner arms live; then the state
+ * label alone speaks. The admin cannot enable live from here (env-only).
  */
 export default async function AdminBillingPage({
   params,
@@ -37,14 +39,16 @@ export default async function AdminBillingPage({
   await requireSuperadmin(locale);
 
   const t = await getTranslations("adminBilling");
-  const o = await getAdminBillingOverview();
+  const tPlan = await getTranslations("planBoundary");
+  const [o, invoiceOrganizations] = await Promise.all([getAdminBillingOverview(), listInvoicePlanOrganizations()]);
   const coverage = summarizeEntitlementCoverage();
   const paidPlanKeys = PRE_PAYMENT_PLANS.filter(
     (p) => p.accessState === "payment_not_enabled",
   ).map((p) => p.slug);
 
+  const live = o.configState === "stripe_live";
   const stateTone =
-    o.configState === "stripe_test"
+    o.configState === "stripe_test" || live
       ? "border-state-success/50 bg-state-success/10 text-state-success"
       : o.configState === "stripe_live_blocked"
         ? "border-state-danger/50 bg-state-danger/10 text-state-danger"
@@ -53,21 +57,25 @@ export default async function AdminBillingPage({
   return (
     <div className="flex flex-col gap-6" data-testid="admin-billing">
       <header className="flex flex-col gap-1">
-        <p className="font-mono text-meta uppercase tracking-label text-text-muted">
-          {t("eyebrow")}
-        </p>
+        {live ? null : (
+          <p className="font-mono text-meta uppercase tracking-label text-text-muted">
+            {t("eyebrow")}
+          </p>
+        )}
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("intro")}</p>
+        {live ? null : <p className="text-sm text-text-secondary">{t("intro")}</p>}
       </header>
 
-      {/* Always-on test/disabled banner — never a live claim. */}
+      {/* The billing state, always on. */}
       <div className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 ${stateTone}`}>
         <span className="font-mono text-meta uppercase tracking-label">
           {t(`state.${o.configState}` as never)}
         </span>
-        <span className="text-meta text-text-secondary">
-          {o.testMode ? t("testModeOn") : t("testModeOff")} · {t("liveNever")}
-        </span>
+        {live ? null : (
+          <span className="text-meta text-text-secondary">
+            {o.testMode ? t("testModeOn") : t("testModeOff")} · {t("liveNever")}
+          </span>
+        )}
       </div>
 
       {/* Config detail */}
@@ -176,7 +184,7 @@ export default async function AdminBillingPage({
                   ) : null}
                 </span>
                 <span className="font-mono text-meta uppercase tracking-label text-text-secondary">
-                  {s.status}{s.cancelAtPeriodEnd ? " · cancel@end" : ""}
+                  {s.status}{s.cancelAtPeriodEnd ? " · cancel@end" : ""}{s.currentPeriodEnd && s.status !== "cancelled" ? ` · ${s.currentPeriodEnd.slice(0, 10)}` : ""}
                 </span>
               </li>
             ))}
@@ -193,6 +201,37 @@ export default async function AdminBillingPage({
           requireSuperadmin. Renders nothing unless billing config is a valid
           Stripe TEST setup. */}
       <BillingTestCheckout />
+
+      {/* A company that pays by invoice: the plan for the ORGANIZATION. */}
+      <section className="flex flex-col gap-2">
+        <h2 className="font-display text-lg font-semibold text-text-primary">{t("invoicePlan.title")}</h2>
+        {invoiceOrganizations === null ? (
+          <p className="text-sm text-text-muted">{t("subs.unavailable")}</p>
+        ) : (
+          <AdminInvoicePlanForm
+            locale={locale}
+            organizations={invoiceOrganizations}
+            plans={PAID_ORGANIZATION_PLAN_KEYS.map((k) => ({ key: k, name: tPlan(`plans.${k}` as never) }))}
+            labels={{
+              organization: t("invoicePlan.organization"),
+              plan: t("override.plan"),
+              until: t("invoicePlan.until"),
+              invoice: t("invoicePlan.invoice"),
+              grant: t("override.grant"),
+              end: t("invoicePlan.end"),
+              saving: t("override.granting"),
+              done: t("override.done"),
+              error: t("override.error"),
+              refusal: {
+                invalid: t("invoicePlan.invalid"),
+                organization_has_no_owner: t("invoicePlan.noOwner"),
+                organization_has_subscription: t("invoicePlan.hasSubscription"),
+                organization_has_open_checkout: t("invoicePlan.openCheckout"),
+              },
+            }}
+          />
+        )}
+      </section>
 
       {/* Manual pilot override */}
       <section className="flex flex-col gap-2">

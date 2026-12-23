@@ -118,8 +118,10 @@ export interface WorkHistorySourceRow {
   } | null;
 }
 
-/** Engagement statuses that mean "this is running right now". */
-const ACTIVE_STATUS = "active";
+/** A missing end alone is not evidence that an engagement is active. */
+export function isCurrentEngagement(status: string | null | undefined, endedAt: string | null | undefined): boolean {
+  return status === "active" && !nonEmpty(endedAt);
+}
 
 /**
  * Does this engagement row say ANYTHING about the person's work?
@@ -200,7 +202,7 @@ export function deriveWorkHistory(
     kind: historyKindOf(r.relationship_slug),
     startedAt: nonEmpty(r.started_at),
     endedAt: nonEmpty(r.ended_at),
-    current: r.status === ACTIVE_STATUS && !nonEmpty(r.ended_at),
+    current: isCurrentEngagement(r.status, r.ended_at),
     countryCode: nonEmpty(r.country_code),
   }));
 

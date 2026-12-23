@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/lib/i18n/navigation";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import { prepareConfirmationAction, dispatchWorkerAction } from "@/lib/conversation/dispatch";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -115,6 +116,7 @@ export function WorkerBookingAction({
   labels: BookingActionLabels;
 }) {
   const router = useRouter();
+  const recordWorldChange = useRecordWorldChange();
   // RED #5 — the SAME `bookings.clash.*` catalogue the bookings list uses,
   // already shipped in all 11 locales: one wording, two surfaces, nothing to
   // drift. Resolved HERE rather than threaded through `labels` because the
@@ -208,6 +210,7 @@ export function WorkerBookingAction({
           status: decision,
           acknowledgedClashes: data?.acknowledgedClashes ?? null,
         });
+        recordWorldChange();
         router.refresh();
       } else if (res.code === "conflict") {
         // The dates really are taken by an already-accepted booking, so the

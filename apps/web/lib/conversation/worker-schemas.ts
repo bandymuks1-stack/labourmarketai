@@ -1,3 +1,4 @@
+import { STATED_PAY_BASES, STATED_PAY_UNITS } from "@/lib/worker/stated-pay";
 import { z } from "zod";
 
 import { REVIEW_NOTICE_VERSION } from "@/lib/operations/auto-review-model";
@@ -73,8 +74,13 @@ export const workerAddAchievementSchema = z.object({
 export const workerSaveWorkCardFields = z.object({
   availabilityStatus: z.enum(["available", "busy", "unavailable"]).nullable().optional(),
   availableFrom: z.string().trim().max(10).nullable().optional(), // YYYY-MM-DD
-  salaryMin: z.number().int().min(0).max(100000).nullable().optional(),
-  salaryMax: z.number().int().min(0).max(100000).nullable().optional(),
+  /** The pay is one statement: with a figure the unit is required, and from and
+   *  to replace what is stored. A month is whole euros. */
+  payUnit: z.enum(STATED_PAY_UNITS).nullable().optional(),
+  /** Before or after taxes; "unspecified" takes it back, absent keeps it. */
+  payBasis: z.enum([...STATED_PAY_BASES, "unspecified"]).nullable().optional(),
+  salaryMin: z.number().min(0).max(100000).nullable().optional(),
+  salaryMax: z.number().min(0).max(100000).nullable().optional(),
   // A country is a CODE or a NAME (global-access rule 2026-09-22): the text
   // travels as typed and `lib/worker/work-card-core` resolves it through the
   // canonical `resolveCountryCode`, refusing what does not resolve. The old
@@ -88,7 +94,11 @@ export const workerSaveWorkCardSchema = workerSaveWorkCardFields
     (v) =>
       v.salaryMin == null || v.salaryMax == null || v.salaryMin <= v.salaryMax,
     { message: "salary min must be <= max", path: ["salaryMax"] },
-  );
+  )
+  .refine((v) => v.payUnit != null || (v.salaryMin == null && v.salaryMax == null), {
+    message: "say what the pay is for: hour, day or month",
+    path: ["payUnit"],
+  });
 
 export const workerSavePreferencesSchema = z.object({
   willingToRelocate: triState.optional(),

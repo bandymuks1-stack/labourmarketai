@@ -181,6 +181,8 @@ const ENTRY_SHORTCUT_REDIRECTS = [
   // The privacy policy URL an OAuth console (e.g. Meta) may hold.
   { source: `/${LOCALE}/privacy-policy`, destination: "/:locale/legal/privacy", permanent: true },
   { source: `/${LOCALE}/terms`, destination: "/:locale/legal/terms", permanent: true },
+  // The audience page people guess for employers (design QA 2026-12-20: 404).
+  { source: `/${LOCALE}/for-employers`, destination: "/:locale/for-companies", permanent: true },
 ] as const;
 
 const nextConfig: NextConfig = {
@@ -241,6 +243,10 @@ const nextConfig: NextConfig = {
         pnpmPatches: patches,
       };
     }
+    // `unzipper` (inside exceljs) can read from S3 and names the AWS client for
+    // it. This app never reads from S3 and does not install the client, so the
+    // name resolves to an empty module instead of failing the build.
+    config.resolve.alias["@aws-sdk/client-s3"] = false;
     return config;
   },
 };

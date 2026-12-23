@@ -10,6 +10,8 @@ import type { TeamAvailabilityStatus, TeamDetails } from "@/lib/company/team-bri
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { NumberInput } from "@/components/ui/NumberInput";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 /**
  * Compact team-scoped details form (Trust Connect Teams v1, gap 2):
@@ -53,7 +55,8 @@ export function TeamDetailsForm({
   const [msg, setMsg] = useState<string | null>(null);
 
   function parseIntOrNull(v: string): number | null {
-    return v.trim() === "" ? null : Number(v);
+    // NaN for an unreadable text: every check below refuses it.
+    return v.trim() === "" ? null : (parseTypedInteger(v) ?? NaN);
   }
 
   function save() {
@@ -148,36 +151,36 @@ export function TeamDetailsForm({
         )}
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
           {t("maxTripDaysLabel")}
-          <Input
-            type="number"
+          <NumberInput
+            decimals={0}
             min={1}
             max={365}
             value={maxTripDays}
-            onChange={(e) => setMaxTripDays(e.target.value)}
+            onValueChange={setMaxTripDays}
             data-testid={`team-details-trip-${teamId}`}
             className="max-sm:min-h-11 max-sm:text-base"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
           {t("sizeMinLabel")}
-          <Input
-            type="number"
+          <NumberInput
+            decimals={0}
             min={1}
             max={200}
             value={sizeMin}
-            onChange={(e) => setSizeMin(e.target.value)}
+            onValueChange={setSizeMin}
             data-testid={`team-details-size-min-${teamId}`}
             className="max-sm:min-h-11 max-sm:text-base"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
           {t("sizeMaxLabel")}
-          <Input
-            type="number"
+          <NumberInput
+            decimals={0}
             min={1}
             max={200}
             value={sizeMax}
-            onChange={(e) => setSizeMax(e.target.value)}
+            onValueChange={setSizeMax}
             data-testid={`team-details-size-max-${teamId}`}
             className="max-sm:min-h-11 max-sm:text-base"
           />

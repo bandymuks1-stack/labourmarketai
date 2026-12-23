@@ -219,9 +219,9 @@ export const PAGE_SEO: Readonly<
         "Employers and contractors: describe the workers, teams and skills you need. LabourMarket.ai structures your inquiry and organises the next steps in Europe.",
     },
     lt: {
-      title: "Darbdaviams — pateik darbo jėgos užklausą",
+      title: "Darbuotojų paieška įmonėms – pateikite užklausą",
       description:
-        "Darbdaviai ir rangovai: aprašykite reikalingus darbuotojus, brigadas ir įgūdžius. LabourMarket.ai struktūruoja užklausą ir padeda planuoti atranką Europoje.",
+        "Ieškote darbuotojų ar brigados Europoje? Nurodykite darbo vietą, pradžios datą ir reikalingus įgūdžius. Užklausą pateikti nemokama.",
     },
     ru: {
       title: "Работодателям — подайте запрос на работников",
@@ -256,9 +256,9 @@ export const PAGE_SEO: Readonly<
         "Staffing agencies: coordinate workers, teams and employer needs in one place. LabourMarket.ai helps structure intake, matching and accommodation in Europe.",
     },
     lt: {
-      title: "Agentūroms — koordinuok darbuotojus ir brigadas",
+      title: "Agentūroms — koordinuokite darbuotojus ir brigadas",
       description:
-        "Įdarbinimo agentūros: koordinuok darbuotojus, brigadas ir darbdavių poreikius vienoje vietoje. LabourMarket.ai padeda struktūruoti priėmimą ir apgyvendinimą.",
+        "Įdarbinimo agentūros: koordinuokite darbuotojus, brigadas ir darbdavių poreikius vienoje vietoje. LabourMarket.ai padeda struktūruoti priėmimą ir apgyvendinimą.",
     },
     ru: {
       title: "Агентствам — координируйте работников и бригады",
@@ -330,9 +330,9 @@ export const PAGE_SEO: Readonly<
         "Tell LabourMarket.ai what your project needs: professions, skills, team size, place, start. You review the draft; nothing is published automatically.",
     },
     lt: {
-      title: "Darbuotojų užklausa — aprašykite reikiamą darbo jėgą",
+      title: "Darbuotojų ar brigados užklausa įmonei",
       description:
-        "Pasakykite LabourMarket.ai, ko reikia projektui: profesijos, įgūdžiai, komanda, vieta, pradžia. Juodraštį peržiūrite jūs — niekas nepublikuojama automatiškai.",
+        "Nurodykite darbo vietą, pradžios datą ir reikalingus įgūdžius. Užklausai dėl darbuotojų ar brigados nereikia paskyros. Jos automatiškai neskelbiame.",
     },
     ru: {
       title: "Запрос на работников — опишите нужную рабочую силу",
@@ -626,37 +626,37 @@ export const PAGE_SEO: Readonly<
     en: {
       title: "Project Calculator — Estimate work and project costs",
       description:
-        "Free work and project cost calculator: enter your own workers, hours, rates and materials for a transparent preliminary estimate. No account; nothing stored.",
+        "Free work and project cost calculator: enter your own workers, hours, rates and materials for a transparent preliminary estimate. Nothing is stored.",
     },
     lt: {
-      title: "Darbų ir projekto skaičiuoklė — apskaičiuok kainą",
+      title: "Darbų ir projekto skaičiuoklė — apskaičiuokite kainą",
       description:
-        "Nemokama darbų ir projekto kainos skaičiuoklė: įveskite darbuotojus, valandas, įkainius ir medžiagas — gaukite skaidrią preliminarią sąmatą. Be paskyros.",
+        "Nemokama darbų ir projekto kainos skaičiuoklė: įveskite darbuotojus, valandas, įkainius ir medžiagas — gaukite skaidrią preliminarią sąmatą. Niekas neišsaugoma.",
     },
     ru: {
       title: "Калькулятор проекта — оцените стоимость работ",
       description:
-        "Бесплатный калькулятор стоимости работ: введите работников, часы, ставки и материалы — получите прозрачную предварительную смету. Без аккаунта.",
+        "Бесплатный калькулятор стоимости работ: введите работников, часы, ставки и материалы — получите прозрачную предварительную смету. Ничего не сохраняется.",
     },
     nl: {
       title: "Projectcalculator — Bereken werk- en projectkosten",
       description:
-        "Gratis calculator voor werk- en projectkosten: voer werknemers, uren, tarieven en materialen in voor een transparante raming. Geen account nodig.",
+        "Gratis calculator voor werk- en projectkosten: voer werknemers, uren, tarieven en materialen in voor een transparante raming. Er wordt niets opgeslagen.",
     },
     de: {
       title: "Projektrechner — Arbeits- und Projektkosten",
       description:
-        "Kostenloser Projektkostenrechner: Arbeitskräfte, Stunden, Sätze und Material eingeben und eine transparente vorläufige Schätzung erhalten. Ohne Konto.",
+        "Kostenloser Projektkostenrechner: Arbeitskräfte, Stunden, Sätze und Material eingeben und eine transparente vorläufige Schätzung erhalten. Ohne Speicherung.",
     },
     pl: {
       title: "Kalkulator projektu — oszacuj koszty prac i projektu",
       description:
-        "Darmowy kalkulator kosztów prac: wpisz pracowników, godziny, stawki i materiały, by dostać przejrzysty wstępny kosztorys. Bez zakładania konta.",
+        "Darmowy kalkulator kosztów prac: wpisz pracowników, godziny, stawki i materiały, by dostać przejrzysty wstępny kosztorys. Nic nie jest zapisywane.",
     },
     sv: {
       title: "Projektkalkylator — räkna på arbete och projekt",
       description:
-        "Gratis kalkylator för arbets- och projektkostnader: ange egna arbetstagare, timmar, priser och material för en tydlig preliminär kalkyl. Inget konto.",
+        "Gratis kalkylator för arbets- och projektkostnader: ange egna arbetstagare, timmar, priser och material för en tydlig preliminär kalkyl. Inget sparas.",
     },
   },
   createCv: {

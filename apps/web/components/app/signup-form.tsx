@@ -40,6 +40,7 @@ import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 import { ResendWaitAnnouncer } from "@/components/app/resend-wait-announcer";
 
 import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
+import { useTypedEarly } from "@/lib/auth/use-typed-early";
 import {
   claimRecentSend,
   clearPendingSend,
@@ -133,6 +134,8 @@ export function SignupForm({
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
+  // Filled in before React attached: kept, as on the sign-in form.
+  useTypedEarly([emailRef, setEmail], [passwordRef, setPassword], [confirmRef, setConfirm]);
   // The message renders directly under its field; server errors keep the
   // alert above the action.
   const fieldMessage = (field: "email" | "password" | "confirm") =>

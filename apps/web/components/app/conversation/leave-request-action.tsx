@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { Link, useRouter } from "@/lib/i18n/navigation";
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import { ABSENCE_TYPES, type AbsenceType } from "@/lib/leave/absences-model";
 import {
   leaveCalendarDays,
@@ -16,6 +17,7 @@ import {
   type LeaveChatSendResult,
   type LeaveRow,
 } from "@/lib/conversation/leave-request-chat";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * THE LEAVE REQUEST THE CONVERSATION PREPARED — check, change, send.
@@ -50,6 +52,7 @@ export function LeaveRequestAction({
   const t = useTranslations("conversation.leave");
   const tAbs = useTranslations("absences");
   const router = useRouter();
+  const recordWorldChange = useRecordWorldChange();
   const [pending, start] = useTransition();
   const [phase, setPhase] = useState<Phase>({ kind: "edit" });
   const [absenceType, setAbsenceType] = useState<AbsenceType>(draft.absenceType ?? "annual_leave");
@@ -68,6 +71,9 @@ export function LeaveRequestAction({
       const res = await sendLeaveFromChatAction({ absenceType, startDate, endDate, halfDay, note });
       if (res.ok) {
         setPhase({ kind: "done", verified: res.verified });
+        // The workspace's own reads (the work context's day, the map) read
+        // again; `refresh` reaches the server-rendered page around them.
+        recordWorldChange();
         router.refresh();
       } else {
         setPhase({ kind: "error", code: res.code });
@@ -93,7 +99,6 @@ export function LeaveRequestAction({
             ? t("sent", { type: tAbs(`types.${absenceType}`), start: startDate, end: endDate })
             : t("sentUnverified")}
         </p>
-        <p className="text-support text-text-secondary">{tAbs("honestNote")}</p>
         <Link href="/dashboard/absences" className="text-support font-semibold text-brand-blue hover:underline" data-testid="conversation-leave-open">
           {t("open")}
         </Link>
@@ -132,6 +137,7 @@ export function LeaveRequestAction({
             value={startDate}
             disabled={locked}
             onChange={(e) => setStartDate(e.target.value)}
+            max={LAST_DATE}
             className={FIELD}
             data-testid="conversation-leave-start"
           />
@@ -143,6 +149,7 @@ export function LeaveRequestAction({
             value={endDate}
             disabled={locked}
             onChange={(e) => setEndDate(e.target.value)}
+            max={LAST_DATE}
             className={FIELD}
             data-testid="conversation-leave-end"
           />

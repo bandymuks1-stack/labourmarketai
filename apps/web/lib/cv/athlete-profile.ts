@@ -60,6 +60,8 @@ export type AthleteCvInput = Pick<
 /** The reader's words for catalogue values; a resolver answers its own fallback. */
 export type AthleteNames = {
   readonly skill: (slug: string) => string;
+  /** A stored free-label claim's name in the reader's language. Absent = the stored label. */
+  readonly claim?: (label: string) => string;
   readonly profession: (slug: string) => string | null;
   readonly relationship: (slug: string) => string;
   readonly documentType: (slug: string) => string;
@@ -467,7 +469,7 @@ function seasonsOf(cv: AthleteCvInput, names: AthleteNames): AthleteSeason[] {
     const line = e.id
       ? (pe?.lines ?? []).find((l) => l.engagementContextId === e.id && l.projectId !== null)
       : undefined;
-    const current = !!e.startedAt && !e.endedAt;
+    const current = e.current && !e.endedAt;
     return {
       ...BLANK,
       key: `own:${e.id ?? i}`,
@@ -482,13 +484,14 @@ function seasonsOf(cv: AthleteCvInput, names: AthleteNames): AthleteSeason[] {
       evidence: confirmed ? "confirmed" : recorded ? "own_record" : "stated",
       confirmedByRoles: unique(others.map((p) => names.relationship(p.confirmerRole))),
       selfConfirmed: proof.some((p) => p.selfConfirmed),
-      hours: recorded
+      hours: recorded && recorded.hours > 0
         ? {
             kind: "journal",
             recorded: recorded.hours,
             confirmed: confirmed && recorded.confirmedHours > 0 ? recorded.confirmedHours : null,
           }
         : null,
+      hoursNotStated: recorded !== null && recorded.hours <= 0,
       projectId: line?.projectId ?? null,
       sortKey: current ? "9999-12-31" : (e.endedAt ?? e.startedAt ?? ""),
     };
@@ -522,6 +525,7 @@ function skillsOf(cv: AthleteCvInput, names: AthleteNames): AthleteSkill[] {
     claims: cv.declaredClaims,
     practice: cv.skillPractice,
     nameOf: names.skill,
+    claimNameOf: names.claim,
   });
   const STATE = { confirmed: "confirmed", evidence: "recorded", declared: "declared", self_stated: "declared" } as const;
   const catalogued = presented.groups.flatMap((g) =>
@@ -674,7 +678,7 @@ export function withSeasonPhotos(
 
 /**
  * A season's period in the reader's language. A stated year stays a year; an
- * organization's date is a real date, shown to the month. null = no date at all.
+ * organization's date is a real date, shown to the month. null = no date or explicit current status.
  */
 export function seasonPeriodLabel(period: AthleteSeasonPeriod, locale: string, present: string): string | null {
   const month = (iso: string | null) =>

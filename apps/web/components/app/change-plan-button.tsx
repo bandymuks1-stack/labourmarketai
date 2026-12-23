@@ -7,6 +7,7 @@ import { SAVE_TIMEOUT_MS } from "@/lib/async/with-timeout";
 import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 import {
   PaidTermsConsentFields,
+  checkoutRefusalSentence,
   type PaidTermsConsentLabels,
 } from "@/components/marketing/test-checkout-button";
 
@@ -95,7 +96,7 @@ export function ChangePlanButton({
         type="button"
         onClick={start}
         disabled={pending || done !== null || !ready}
-        className="rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
+        className="min-h-11 rounded-md border border-brand-blue/50 px-3 py-1.5 text-sm font-medium text-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
         data-testid={`change-plan-${planKey}`}
       >
         {pending ? labels.working : labels.start}
@@ -106,8 +107,13 @@ export function ChangePlanButton({
         </span>
       ) : null}
       {error ? (
-        <span className="font-mono text-meta text-state-warning">
-          {labels.error}: {error}
+        <span role="alert" className="text-sm text-state-warning">
+          {error === "billing_tax_verification_unavailable" && consent ? consent.vatUnavailable :
+            error === "billing_tax_correction_required" && consent ? (
+              <>{consent.vatCorrection} <a className="underline" href="mailto:info@labourmarket.ai">info@labourmarket.ai</a></>
+            ) : error === "pending_downgrade_requires_keep" && consent ? consent.pendingDowngrade :
+            error === "plan_schedule_unrecognized" && consent ? consent.scheduleUnknown :
+            (error === "live_not_enabled" || error === "terms_version_stale") && consent ? checkoutRefusalSentence(error, consent) : (consent?.changeError ?? labels.error)}
         </span>
       ) : null}
     </div>

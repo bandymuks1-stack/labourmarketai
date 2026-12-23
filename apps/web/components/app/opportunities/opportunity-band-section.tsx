@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { FitBand } from "@/lib/opportunities/fit-band";
+import { fitBandAnchor, type FitBand } from "@/lib/opportunities/fit-band";
 
 /**
  * ONE BAND of the PASAULIS destination — a heading that names the band and
@@ -29,7 +29,8 @@ export function OpportunityBandSection({
 }) {
   return (
     <section
-      className="flex flex-col gap-3"
+      id={fitBandAnchor(band)}
+      className="flex scroll-mt-20 flex-col gap-3"
       data-testid="opportunities-band"
       data-band={band}
       data-count={count}

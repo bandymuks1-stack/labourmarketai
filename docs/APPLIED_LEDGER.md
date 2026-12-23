@@ -2997,3 +2997,83 @@ Not re-verified here: each migration's own read-back, which its PR recorded when
 - Read-back: 10 of 10 rows `company_request`; the company-side `demand_list` shows all 10; the in-file before/after fingerprint proved user content unchanged.
 - After the apply, a 0-row branch (notice, nothing changed) was added to the file and to its rollback so a fresh database replaying every migration passes (isolated CI). The 10-row path is unchanged, so the repository body now differs from the applied body only by that branch and comments; `migration-ledger-parity.mjs` content comparison will report this file as DIFFERS for that reason.
 - Rollback: `supabase/rollbacks/20261209120000_reclassify_subcontract_needs_v1.down.sql` (reverses only rows marked `OI-194`; 0 marked rows → notice, nothing changed).
+
+## 2026-12-21 — a team moves between projects in one transaction (#4149)
+
+- APPLIED TO PROD on 2026-12-21 at 10:10:49 UTC by the Codex session through Supabase MCP `apply_migration`, after the merge of #4149 (squash `14d5e0f2`, head `606a255f8ccd3ec5c7fa7ae63b47d709dd20928a`) and its successful deploy (deploy-vps 50773142016). The owner approved this SQL separately, in the Codex chat, as reported by Codex.
+- File: `supabase/migrations/20261220194912_team_assignment_move_between_projects.sql`, SHA256 `fbe033759b60ead134dd372d78532f906f73bab31aa42a2f01d8b775ebb75751`.
+- Production ledger: name `team_assignment_move_between_projects`, version `20261221101049`. Never re-apply it by repository filename.
+- Change: nullable column `team_assignments.move_request_id`, its partial unique index `team_assignments_move_request_v1`, and the SECURITY DEFINER function `move_team_assignment_v1(uuid, uuid, uuid, uuid[])`. No RLS policy, table grant or existing row changed.
+- Read-back (Claude Code, read-only, 10:22 UTC): the column and the index exist; the function has `search_path=public` and is executable by `authenticated` only (no `anon`, no `public`).
+- Synthetic production database check by Codex: PASS. Of two overlapping transactions one moved the team and the other was refused; a repeat returned the same assignment and did not revive it after it ended; a separately assigned person stayed in the source project; no active test assignment remained.
+- NOT verified: the browser step 14b of the brigade-formation walk.
+- Rollback: `supabase/rollbacks/20261220194912_team_assignment_move_between_projects.down.sql`, SHA256 `c8038afb09f1856af6e11230e12b2e149d8a079a6b99e6dae59c4eec7d3befc5`. Not run. It refuses while any row carries a `move_request_id`; one ended synthetic row from the check above does, so today the rollback would stop there.
+
+## 2026-12-08 – 2026-12-15 — 8 applied migrations without a row here (reconciled 2026-12-21)
+
+Read from `supabase_migrations.schema_migrations` on 2026-12-21 and matched by name. SHA256 is of the file on main at `14d5e0f2`; the applied bodies were not compared again. Never re-apply by repository filename.
+
+| Name | Production ledger version | Repo file | SHA256 (first 16) | PR |
+|---|---|---|---|---|
+| `invitation_registered_in_time_v1` | 20261208144808 | `20261204130000_invitation_registered_in_time_v1.sql` | `5cbdc9fa395d5722` | #4003 |
+| `billing_paid_terms_acceptances_v1` | 20261210052951 | `20261209080000_billing_paid_terms_acceptances_v1.sql` | `ec55c49e5b7d042e` | #4056 |
+| `plans_business_premium_v1` | 20261210061304 | `20261209090000_plans_business_premium_v1.sql` | `25f680fa86fa3a97` | #4056 |
+| `roster_history_claim_v1` | 20261210063725 | `20261209200000_roster_history_claim_v1.sql` | `3047cf2d4126e8b7` | #3311 |
+| `company_offer_to_work_v1` | 20261210072519 | `20261209230000_company_offer_to_work_v1.sql` | `29d88e73eb438c2e` | #3651 |
+| `agency_open_need_candidates_v1` | 20261210072647 | `20261209233000_agency_open_need_candidates_v1.sql` | `390e0232c6e1e66f` | #3651 |
+| `billing_subject_customers_one_time_v1` | 20261215123502 | `20261209210000_billing_subject_customers_one_time_v1.sql` | `cf0f0c426f9265a9` | #4053 |
+| `billing_payment_atomicity_v1` | 20261215123709 | `20261214120000_billing_payment_atomicity_v1.sql` | `223881b16acc8735` | #4053 |
+
+Each has a rollback file of the same name in `supabase/rollbacks/`. None was run.
+
+The three files on main that had no production ledger row at this reading were applied later the same day: see the next section.
+
+## 2026-12-21 — removed managers, invitation revival, open-needs board v3 (#4017)
+
+- APPLIED TO PROD on 2026-12-21, 21:24–21:27 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order. The owner approved exactly these three in chat on 2026-12-21: „Patvirtinu šių trijų migracijų vykdymą produkcijoje: 20261210090000, 20261209060000, 20261209150000."
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `end_org_membership_closes_governance_membership_v1` | 20261221212440 | `20261210090000_end_org_membership_closes_governance_membership_v1.sql` | `5e2b02dd29621bcceda2101400796f06b0f1b8decdcfe6e92778aa561297f23a` | `26699d5f5c3032a593a574f8e52a0809c933af555fe76a5b2cc6124c2aaec264` | #4017 |
+| `invitation_revival_stable_identity_v1` | 20261221212620 | `20261209060000_invitation_revival_stable_identity_v1.sql` | `448383c2d1729ca80bbb8ce34004073100c4853cc1017c8f2d7974b227b276ca` | `ab46bea8938c5f7977addbd23652a5dc75ed9ed4e8a208565a919fd28818c3c5` | #4017 (from #4039) |
+| `needs_board_type_synthetic_offer_guard_v1` | 20261221212648 | `20261209150000_needs_board_type_synthetic_offer_guard_v1.sql` | `d783a5a17784e3ec6ae75dbe31a96488182f3ee1eecddaad2722a8fd552129ec` | `40c4c8b494b2f11bee409c8023df92a8a56088b709aa379dba6a351ff9a3655d` | #4017 (from #4052) |
+
+- Text sent: every statement and function body of the files. Section comments between statements and the outer `begin`/`commit` were left out, because the call is one transaction. Never re-apply by repository filename.
+- Before: every md5 guard in the files matched the live functions and policies; the three replace different functions; `company_locations` does not exist in production, so that block of `20261210090000` did nothing.
+- Read-back: `md5(prosrc)` of 15 replaced or new functions equals the file; the 16th, `can_access_match`, passed the migration's own check; execute rights as before, the new `membership_close_removed_access_v1` is internal, `list_open_needs_for_offer_v3` is for `authenticated` only; the four `lmc_*` read policies carry the ended-creator condition.
+- Behaviour in production, with the existing QA organizations and accounts, inside one transaction that was rolled back (0 rows left, read afterwards): a granted manager who is removed loses `manages_organization` and the member list, the governance membership closes, a repeat answers `already_ended`; the last owner cannot leave (`last_owner`); an outsider gets `not_found` and 0 board rows; the v3 board returned the same 15 needs as v2 and named the kind of 13; a QA organization is refused on a real need (`demand_not_offerable`) and accepted on a QA need.
+- NOT verified in production: a real historical Gmail registrant reviving a referral (needs that person's own sign-in; proved on the local database by `scripts/db-proof/invitation-revival-stable-identity-v1.sh`), and a browser walk of the three flows.
+- Rollbacks: not run.
+
+## 2026-12-22 — access checks keep their plan; withdrawn interest and "do not propose me" (#4158, #4065)
+
+- APPLIED TO PROD on 2026-12-22, 08:08–08:24 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order, after both PRs were merged. The owner approved them by number in chat on 2026-12-22, in one list of six: „Patvirtinu šių migracijų vykdymą produkcijoje: 20261221120000, 20261210091000, 20261210110000, 20261221230000, 20261221231000, 20261210161629". The other three are in the next section.
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `access_check_plan_cache_v1` | 20261222080823 | `20261221120000_access_check_plan_cache_v1.sql` | `275b61887e9f92f48b17a56dc82b11e23326b34c8539826d5f92e711f5276004` | `92ae44e5b483cfde2496813390e48211cd9d20c528d21f6a11aebe09871e97da` | #4158 |
+| `proposal_paths_refuse_withdrawn_interest_v1` | 20261222082238 | `20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql` | `4db3cccd553cb07995ca38686df5fcf11cf5c73752c03faae71ae679cca23b91` | `c60591558a96796bf5aaa700e941af235ee5e8b948b461f5c40091ca394b759b` | #4065 (from #3980) |
+| `worker_forbids_agency_proposals_v1` | 20261222082407 | `20261210110000_worker_forbids_agency_proposals_v1.sql` | `12ca4993e7d31f3e60b8f839198765d615b87d27d2c968013edeb0f5efc26cf5` | `262eb0fdc9ab3b13edee8ba9884b81ef6a0527bf57b0973c1d8485937efce459` | #4065 |
+
+- Text sent: every statement and function body of the files, with the outer `begin`/`commit` and the comments outside bodies left out. Never re-apply by repository filename.
+- Before: the md5 of every function and policy named in the files' guards matched production; the new objects did not exist.
+- Read-back: `access_check_plan_cache_v1`: `md5(prosrc)` of its 4 functions equals the file, owner and grants unchanged. `proposal_paths_refuse_withdrawn_interest_v1`: its closing guard compared 11 functions and the policy `demand_interest_signals_demand_owner_select` with the reviewed md5 values and passed. `worker_forbids_agency_proposals_v1`: `md5(prosrc)` of its 10 functions equals the file; the table `worker_agency_proposal_blocks` has row level security on and forced, no grant to `anon` or `authenticated`, and 0 rows; its three helper functions are not executable by any client role.
+- NOT verified in production: the two flows walked in a browser.
+- Rollbacks: not run. Never run the rollback of `20261209150000` while these two are applied.
+
+## 2026-12-22 — live payments owner switch, plan paid by invoice, consent to the shown crew (#2441, #4064)
+
+- APPLIED TO PROD on 2026-12-22 by the Claude Code cloud session through Supabase MCP `apply_migration`, after the merge of each PR: the first two at 09:21 UTC, the third at 09:50 UTC, while the deploy containing #4064 was being built. Owner approval: the same list of six in chat as in the previous section.
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `live_payments_owner_switch_v1` | 20261222092113 | `20261221230000_live_payments_owner_switch_v1.sql` | `430aede7606eaf0ce45090671bbba5c0bf9d97327411152db6b68ab621c37fa8` | `6d0c403906025d3d79cb268b5e1b7033b5592a3e2a84bda490c5970c138bd181` | #2441 |
+| `organization_invoice_plan_v1` | 20261222092119 | `20261221231000_organization_invoice_plan_v1.sql` | `d66eae0aa4fad743c7a701537b4059332627fa54f79d179fe596ccd1563dd05e` | `267e7004a399aa256a9d03ad75219e494bf877b3cc4c63ca7c20cb90a5a1ce7b` | #2441 |
+| `offer_shown_crew_consent_v2` | 20261222095013 | `20261210161629_offer_shown_crew_consent_v2.sql` | `fd54d3e7ba28c7abbaca396dd1028e9e869d48265c1e53fea174f98d3b8aff5f` | `a7bd43229b3ce277eea1c93e0580b8d3085bb10c36ce64a15dde5a928c2dbb82` | #4064 |
+
+- Text sent: every statement and function body of the files, with the comments outside bodies left out. Never re-apply by repository filename.
+- Before: the md5 of every function named in the files' guards matched production; the new objects did not exist.
+- Read-back: `md5(prosrc)` of all 7 new or replaced functions equals the file. `live_payments_owner_switch_v1` is executable by the database owner only; `set_organization_invoice_plan_v1` by `service_role` only; the two offer functions v2 by `authenticated`, not `anon`. The two new nullable columns and the trigger exist.
+- **`live_payments_enabled` was read after the apply: `false`.** Neither migration switches live payments on.
+- NOT verified in production: the invoice plan given on `/dashboard/admin/billing`, and two companies confirming terms, walked in a browser.
+- Rollbacks: not run.

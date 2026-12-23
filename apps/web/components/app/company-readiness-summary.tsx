@@ -1,7 +1,10 @@
 import { getTranslations } from "next-intl/server";
 
+import { Link } from "@/lib/i18n/navigation";
+import { companySetupHref, type CompanySetupField } from "@/lib/company/company-setup-anchors";
 import {
   computeCompanyReadiness,
+  type CompanyReadinessField,
   type CompanyReadinessInput,
   type CompanyReadinessStatus,
 } from "@/lib/company/company-readiness";
@@ -18,10 +21,21 @@ const TONE: Record<CompanyReadinessStatus, string> = {
   hiring_ready: "border-state-success/50 bg-state-success/10 text-state-success",
 };
 
+/** Where each missing fact is filled in. */
+const SETUP_FIELD: Record<CompanyReadinessField, CompanySetupField> = {
+  legal_name: "legal_name",
+  country: "country",
+  registration_code: "registration_code",
+  billing_email: "contact_email",
+  activity: "company_type",
+};
+
 export async function CompanyReadinessSummary({
   company,
+  canEditIdentity,
 }: {
   company: CompanyReadinessInput;
+  canEditIdentity: boolean;
 }) {
   const t = await getTranslations("companyReadiness");
   const r = computeCompanyReadiness(company);
@@ -47,11 +61,20 @@ export async function CompanyReadinessSummary({
       {r.missing.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5" data-testid="company-readiness-missing">
           {r.missing.map((m) => (
-            <li
-              key={m}
-              className="rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-secondary"
-            >
-              {t(`fields.${m}` as never)}
+            <li key={m}>
+              {canEditIdentity ? (
+              <Link
+                href={companySetupHref(SETUP_FIELD[m]) as "/dashboard"}
+                className="inline-flex min-h-11 items-center rounded-md border border-ink-500 px-3 text-meta text-text-secondary transition-colors hover:border-brand-blue hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                data-testid={`company-readiness-missing-${m}`}
+              >
+                {t(`fields.${m}` as never)}
+              </Link>
+              ) : (
+                <span className="inline-flex rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-secondary">
+                  {t(`fields.${m}` as never)}
+                </span>
+              )}
             </li>
           ))}
         </ul>

@@ -709,6 +709,16 @@ test("EX-4. A's company surfaces: R1 opens W1's own page (confirmed), R2 stays a
     String(R1_RECORDS.length + R2_RECORDS.length),
   );
 
+  // These two places come from import labels. Photos can target their records.
+  const photos = o.getByRole("main").getByTestId("historical-photo-import");
+  await expect(photos.getByTestId("historical-photo-kind-place")).toBeChecked();
+  await expect(photos.getByTestId("historical-photo-no-choices")).toHaveText("No saved places are available for this photo.");
+  await photos.getByText("An evidence record", { exact: true }).click();
+  const recordChoices = photos.getByTestId("historical-photo-anchor");
+  for (const ref of ["r1", "r2"]) {
+    await expect(recordChoices).toContainText(`QA-SYNTHETIC history ${ref} ${RUN}`);
+  }
+
   // One place's detail, from its tile: the person who worked there opens A's
   // own card for that roster row (R1's says the person confirmed the link,
   // R2's does not), and the card opens. Never a chip that leads nowhere.
@@ -834,6 +844,19 @@ test("EX-5. screenshots at 375 and 1440: O's CV, W2's CV, company A's history an
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
           );
           expect(over, `${shot.key} ${size.label}: no sideways scrolling`).toBeLessThanOrEqual(1);
+          if (shot.key === "cv-worker-two-orgs" && size.label === "375") {
+            // Give translated labels a full row beside the number, not a third of a phone.
+            const rows = page.getByTestId("cv-summary").locator("dt");
+            await expect(rows).toHaveCount(3);
+            const readable = await rows.evaluateAll((labels) =>
+              labels.every((label) => {
+                const name = label.getBoundingClientRect();
+                const value = label.nextElementSibling?.getBoundingClientRect();
+                return value && name.right <= value.left && name.top < value.bottom && value.top < name.bottom;
+              }),
+            );
+            expect(readable, "each label and its value have a row to themselves").toBe(true);
+          }
           await page.screenshot({ path: join(OUT, `${shot.key}-${size.label}-${theme}.png`), fullPage: true });
         } finally {
           await ctx.close();
@@ -1025,7 +1048,7 @@ test("EX-7. a record with project_id NULL reaches its project through its work o
   await expect(place).toBeVisible({ timeout: 60_000 });
   await expect(place.getByTestId("company-place-project-link"), "the place opens its project").toHaveAttribute(
     "href",
-    new RegExp(`/dashboard/projects/${project.id}$`),
+    new RegExp(`/dashboard/projects/${project.id}\\?org=${s.orgA}$`),
   );
 
   // R1's card in A: the place line links the project, and the organization

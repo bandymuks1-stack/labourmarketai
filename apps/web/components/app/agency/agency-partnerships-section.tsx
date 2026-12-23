@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { NumberInput } from "@/components/ui/NumberInput";
 import { Textarea } from "@/components/ui/Textarea";
 import { PartnershipActionForm } from "@/components/app/agency/partnership-action-form";
 import type { AgencyCooperation } from "@/lib/agency/partnerships";
@@ -203,16 +204,7 @@ export async function AgencyPartnershipsSection({
             </label>
             <label className="flex w-full flex-col gap-1 sm:w-48">
               <span className="text-xs font-medium text-text-secondary">{t("invite.share")}</span>
-              <input
-                type="number"
-                name="share_percent"
-                required
-                min="0.01"
-                max="99.99"
-                step="0.01"
-                inputMode="decimal"
-                className={SELECT}
-              />
+              <NumberInput bare decimals={2} name="share_percent" required min={0.01} max={99.99} className={SELECT} />
             </label>
           </div>
         </PartnershipActionForm>

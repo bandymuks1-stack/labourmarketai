@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 import { placementTermsMissing } from "@/lib/agency/placement-terms";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 /**
  * The agency states, replaces or retires its placement term (migration
@@ -37,14 +38,14 @@ export async function setPlacementTermAction(
   form: FormData,
 ): Promise<PlacementTermActionState> {
   const companyId = String(form.get("company_id") ?? "").trim();
-  const amount = Number(String(form.get("fee_amount") ?? "").replace(",", ".").trim());
+  const amount = parseTypedNumber(String(form.get("fee_amount") ?? ""), 2);
   const currency = String(form.get("currency") ?? "").trim().toUpperCase();
   const condition = String(form.get("condition_text") ?? "").trim();
   const language = String(form.get("condition_language") ?? "").trim();
   const termsUrl = String(form.get("terms_url") ?? "").trim();
   if (
     !UUID.test(companyId) ||
-    !Number.isFinite(amount) ||
+    amount === null ||
     amount <= 0 ||
     amount >= 1_000_000 ||
     !/^[A-Z]{3}$/.test(currency) ||

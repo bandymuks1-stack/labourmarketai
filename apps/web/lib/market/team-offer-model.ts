@@ -27,6 +27,7 @@ import {
   type OpportunityType,
   type TargetSupply,
 } from "@/lib/demand/structured-demand-v2";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 export type TeamOfferStatus = "offered" | "accepted" | "declined" | "withdrawn" | "assigned";
 
@@ -254,6 +255,8 @@ export type TeamOfferRefusal =
   | "offer_not_accepted"
   | "demand_closed"
   | "project_not_of_demand_owner"
+  /** Whose need the offer is for could not be read just now: try again. */
+  | "need_unreadable"
   | "project_completed"
   | "task_not_assignable"
   | "object_not_assignable"
@@ -480,6 +483,18 @@ export function answerableTerms(versions: readonly OfferTermsVersion[]): OfferTe
   return open && !open.mine ? open : null;
 }
 
+/** What the offer card's form was answered with. */
+export type TeamOfferAnswerState = {
+  /** The offer the form answered: a list keeps the answer of one that left it. */
+  readonly offerId?: string;
+} & (
+  | { readonly status: "idle" }
+  | { readonly status: "ok"; readonly outcome: "accepted" | "declined" | "already_accepted" | "already_declined" }
+  /** The other side's open version is not the one on the screen. */
+  | { readonly status: "terms_unread"; readonly version: number }
+  | { readonly status: TeamOfferRefusal }
+);
+
 /** What the main "agree" button does, given the freshly read versions and the
  *  version the person has ON SCREEN (undefined = the terms were never opened).
  *  Nobody agrees to terms they have not seen: an unseen version of the other
@@ -536,7 +551,7 @@ export function normalizeTermsInput(raw: Partial<Record<keyof OfferTermsInput, u
   const text = (v: unknown, max: number) =>
     typeof v === "string" && v.trim() !== "" ? v.trim().slice(0, max) : null;
   const date = (v: unknown) => (typeof v === "string" && ISO_DATE.test(v) ? v : null);
-  const capRaw = typeof raw.capacity === "number" ? raw.capacity : typeof raw.capacity === "string" ? Number(raw.capacity) : NaN;
+  const capRaw = typeof raw.capacity === "number" ? raw.capacity : (parseTypedInteger(raw.capacity) ?? NaN);
   const capacity = Number.isInteger(capRaw) && capRaw >= 1 && capRaw <= 500 ? capRaw : null;
   const out: OfferTermsInput = {
     capacity,
@@ -564,6 +579,8 @@ export interface OfferProgress {
   readonly mySide: "supplier" | "receiver";
   readonly offerKind: OfferKind;
   readonly status: TeamOfferStatus;
+  /** Opaque, offer-scoped revision of the displayed assignment and terms. */
+  readonly crewToken: string | null;
   readonly unitNamed: boolean;
   readonly unitName: string | null;
   readonly unitMemberCount: number;
@@ -582,6 +599,7 @@ export function parseOfferProgress(raw: unknown): OfferProgress | null {
     mySide: side,
     offerKind: raw.offer_kind === "organization" ? "organization" : "team",
     status: raw.status,
+    crewToken: typeof raw.crew_token === "string" && /^[a-f0-9]{64}$/.test(raw.crew_token) ? raw.crew_token : null,
     unitNamed: raw.unit_named === true,
     unitName: str(raw.unit_name),
     unitMemberCount: num(raw.unit_member_count) ?? 0,
@@ -592,10 +610,27 @@ export function parseOfferProgress(raw: unknown): OfferProgress | null {
   };
 }
 
-/** The crew as a party sees it (name and size). A confirmation carries it, so
- *  it cannot land on a crew that changed after it was shown. */
-export function offerCrewToken(p: Pick<OfferProgress, "unitNamed" | "unitName" | "unitMemberCount">): string {
-  return p.unitNamed ? `crew:${p.unitMemberCount}:${p.unitName ?? "-"}` : "crew:none";
+/** The version with its confirmations AS THEY STAND. The terms list keeps the
+ *  stored ones; the progress read drops what no longer counts (a one-sided
+ *  confirmation of a crew summary that has changed since, or both after the
+ *  crew was replaced). Progress of another version says nothing about this one. */
+export function withShownConfirmations(
+  version: OfferTermsVersion,
+  progress: OfferProgress | null,
+): OfferTermsVersion {
+  if (!progress || progress.latestVersion !== version.version) return version;
+  const { supplierConfirmed, receiverConfirmed } = progress;
+  const confirmedByMe = progress.mySide === "supplier" ? supplierConfirmed : receiverConfirmed;
+  return { ...version, supplierConfirmed, receiverConfirmed, confirmedByMe };
+}
+
+/** Never reconstruct consent from a non-unique crew name and count. */
+export function offerCrewToken(p: Pick<OfferProgress, "crewToken">): string | null {
+  return p.crewToken;
+}
+
+export function offerCrewReference(p: Pick<OfferProgress, "crewToken" | "unitNamed">): string | null {
+  return p.unitNamed && p.crewToken ? p.crewToken.slice(0, 12) : null;
 }
 
 /** What a company offer still needs before the client can start the work. */

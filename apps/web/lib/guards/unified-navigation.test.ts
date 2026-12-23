@@ -50,6 +50,10 @@ const FINDER = readFileSync(
   join(ROOT, "components", "app", "command-finder.tsx"),
   "utf8",
 );
+const DICTATION = readFileSync(
+  join(ROOT, "lib", "voice", "browser-dictation.ts"),
+  "utf8",
+);
 /** Strip comments so scans pin CODE, not the docstrings that honestly name
  *  the forbidden patterns (same convention as universal-search guard). */
 const FINDER_CODE = FINDER.replace(/\/\*[\s\S]*?\*\//g, " ").replace(
@@ -149,7 +153,7 @@ describe("3. voice input feeds the ONE existing search pipeline", () => {
   it("the transcript handler calls the same setQuery state setter typing uses", () => {
     // The mic result feeds setQuery — the exact state the input's onChange
     // sets, which drives matchCommands AND the object-search effect.
-    expect(FINDER).toMatch(/onresult\s*=/);
+    expect(DICTATION).toMatch(/onresult\s*=/);
     expect(FINDER).toMatch(/setQuery\(transcript\)/);
     expect(FINDER).toMatch(/onChange=\{\(e\) => setQuery\(e\.target\.value\)\}/);
   });
@@ -163,16 +167,20 @@ describe("3. voice input feeds the ONE existing search pipeline", () => {
   });
 
   it("browser-native Web Speech API only, recognition language follows the active locale", () => {
-    expect(FINDER).toMatch(/webkitSpeechRecognition/);
-    expect(FINDER).toMatch(/SPEECH_LANG\[locale\]/);
+    // The ONE adapter (lib/voice/browser-dictation.ts) owns the browser API;
+    // the finder never touches it itself.
+    expect(DICTATION).toMatch(/webkitSpeechRecognition/);
+    expect(FINDER).toMatch(/useBrowserDictation\(/);
+    expect(FINDER_CODE).not.toMatch(/SpeechRecognition/);
+    expect(FINDER).toMatch(/start\(\{ language: locale \}\)/);
     // Every ACTIVE locale carries a recognition language.
     for (const tag of ["lt-LT", "en-US", "ru-RU", "nl-NL", "de-DE"]) {
-      expect(FINDER).toContain(`"${tag}"`);
+      expect(DICTATION).toContain(`"${tag}"`);
     }
   });
 
   it("capability check gates the button — honest absence when unsupported", () => {
-    expect(FINDER).toMatch(/getSpeechRecognitionCtor/);
+    expect(DICTATION).toMatch(/getSpeechRecognitionCtor/);
     expect(FINDER).toMatch(/\{voiceSupported && \(/);
     // No dead-button hedge anywhere in the finder CODE (comments may
     // honestly name the banned pattern).
@@ -186,13 +194,11 @@ describe("3. voice input feeds the ONE existing search pipeline", () => {
     expect(FINDER).toMatch(/aria-label=\{listening \? t\("voiceStop"\) : t\("voiceStart"\)\}/);
     expect(FINDER).toMatch(/aria-pressed=\{listening\}/);
     // The only localStorage write stays the recent-command IDS write.
-    // (plus the one-time vendor-speech DISCLOSURE flag - a consent marker,
-    // never a transcript; pinned separately below)
-    const writes = [...FINDER.matchAll(/localStorage\.setItem\(/g)].filter(
-      (m) => !FINDER.slice(m.index, m.index + 60).includes("SPEECH_CONSENT_KEY"),
-    );
-    expect(writes.length).toBe(1);
-    expect(FINDER.match(/localStorage\.setItem\(\s*SPEECH_CONSENT_KEY, "accepted"\)/g)).toHaveLength(1);
+    expect([...FINDER.matchAll(/localStorage\.setItem\(/g)]).toHaveLength(1);
+    // The dictation adapter stores the vendor-speech DISCLOSURE flag only - a
+    // consent marker, never a transcript.
+    expect([...DICTATION.matchAll(/(local|session)Storage\.setItem\(/g)]).toHaveLength(1);
+    expect(DICTATION).toMatch(/localStorage\.setItem\(SPEECH_CONSENT_KEY, "accepted"\)/);
     expect(FINDER).not.toMatch(/setItem\([^)]*transcript/i);
   });
 

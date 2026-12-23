@@ -147,7 +147,7 @@ describe("the stage", () => {
       expect(lensBody, `${sec} reachable through a lens`).toContain(`{${sec}}`);
     }
     // Each lens opens in the owner's order.
-    expect(flat).toContain("work:(<>{secJ}{secG}{secEvidenceChart}{secF}{secWorkDoor}</>)");
+    expect(flat).toContain("work:(<>{divisions}{secJ}{secG}{secEvidenceChart}{secF}{secWorkDoor}</>)");
     expect(flat).toContain("next:(<>{secB}{secMobility}{secA}{secI}{secNextDoor}</>)");
     // A closed card shows no empty panel.
     expect(MODES.replace(/\s+/g, "")).toContain("{sections[mode]?(");

@@ -1,10 +1,16 @@
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
-vi.mock("@/lib/operations/member-display-names", () => ({ workerDisplayNamesByProfile: async () => new Map() }));
+vi.mock("@/lib/operations/member-display-names", () => ({
+  workerDisplayNamesByProfile: async () => new Map(),
+  workerRowsByProfile: async () => new Map(),
+}));
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: ({ href, children }: { href: string; children?: ReactNode }) => createElement("a", { href }, children),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/operations/org-membership", () => ({
   addOrgMember: vi.fn(), endOrgMembership: vi.fn(), grantOrgManager: vi.fn(), setEngagementJournalReview: vi.fn(),

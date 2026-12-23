@@ -4,6 +4,8 @@ import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import { Explain } from "@/components/app/premium/grammar";
 import { useActionState, useState } from "react";
 import { Link } from "@/lib/i18n/navigation";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 
 import {
   inviteCompanyWorkerAction,
@@ -18,6 +20,7 @@ import type {
 } from "@/lib/company/company-workers";
 import { MessageButton } from "@/components/app/message-button";
 import { Button } from "@/components/ui/Button";
+import { ToggleChip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import {
@@ -26,6 +29,7 @@ import {
   type IdentityMeta,
 } from "@/components/app/identity/person-identity-card";
 import { personMonogram } from "@/lib/visual/avatar-monogram";
+import { rosterStatusWord } from "@/lib/company/roster-status-word";
 import { RosterLinkEndControl } from "@/components/app/roster-link-end";
 import { computeEmploymentJournalContext } from "@/lib/operations/employment-journal-context";
 import {
@@ -48,15 +52,16 @@ type ListState<T> =
   | { kind: "needs-migration" }
   | { kind: "error"; message: string };
 
+/** The invitation note is stored up to this many characters. */
+const INVITE_NOTE_MAX = 500;
+
 export interface CompanyWorkersSectionLabels {
   readonly title: string;
   readonly subtitle: string;
   readonly inviteHeading: string;
-  readonly inviteDescription: string;
   readonly inviteEmailLabel: string;
   readonly inviteEmailPlaceholder: string;
   readonly inviteNoteLabel: string;
-  readonly inviteNoteHint: string;
   readonly inviteSubmit: string;
   readonly invitationsHeading: string;
   readonly invitationsEmpty: string;
@@ -67,7 +72,6 @@ export interface CompanyWorkersSectionLabels {
   /** No e-mail is sent for a roster invitation, so the owner gets a link to
    *  hand over themselves (sign-up; the invitation waits for that address). */
   readonly inviteShareLinkLabel?: string;
-  readonly inviteShareLinkHint?: string;
   readonly inviteShareCopy?: string;
   readonly inviteShareCopied?: string;
   readonly statusAlreadyPending: string;
@@ -138,25 +142,11 @@ export interface OpsCellLabels {
   readonly assign: OperationsRoleControlLabels;
 }
 
-/** Human word for a stored link/invitation status; an unknown value falls back to the stored word. */
+/** Human word for a stored link/invitation status; an unknown value falls back
+ *  to the stored word. The ONE rule (`lib/company/roster-status-word.ts`) the
+ *  Context Panel's person view states the same fact with. */
 function statusWord(labels: CompanyWorkersSectionLabels, status: string): string {
-  switch (status) {
-    case "active":
-      return labels.statusWordActive;
-    case "pending":
-      return labels.statusWordPending;
-    case "accepted":
-      return labels.statusWordAccepted;
-    case "cancelled":
-      return labels.statusWordCancelled;
-    case "expired":
-      return labels.statusWordExpired;
-    case "ended":
-    case "inactive":
-      return labels.statusWordEnded;
-    default:
-      return status;
-  }
+  return rosterStatusWord(labels, status);
 }
 
 export function CompanyWorkersSection({
@@ -205,8 +195,12 @@ export function CompanyWorkersSection({
     InviteCompanyFormState | null,
     FormData
   >(inviteCompanyWorkerAction, null);
+  const workspaceId = useDisplayedWorkspaceId() ?? null;
   const [shouldShowOutcome, setShouldShowOutcome] = useState(true);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [noteLength, setNoteLength] = useState(0);
+  /** The pressed count: the list below shows the people it counts. */
+  const [stateFilter, setStateFilter] = useState<"free" | "working" | "away" | null>(null);
 
   const migrationNeeded =
     workersResult.kind === "needs-migration" ||
@@ -216,6 +210,9 @@ export function CompanyWorkersSection({
     workersResult.kind === "ok"
       ? workersResult.rows
       : ([] as LinkedCompanyWorker[]);
+  const shownWorkers = stateFilter
+    ? activeWorkers.filter((w) => team?.byWorker[w.workerId]?.state === stateFilter)
+    : activeWorkers;
   const pendingInvitations =
     invitationsResult.kind === "ok"
       ? invitationsResult.rows.filter((i) => i.status === "pending")
@@ -254,14 +251,9 @@ export function CompanyWorkersSection({
             data-testid="company-workers-invite-form"
           >
             <DisplayedWorkspaceField />
-            <header className="flex flex-col gap-1">
-              <h3 className="font-display text-sm font-semibold text-text-primary">
-                {labels.inviteHeading}
-              </h3>
-              <p className="text-xs text-text-secondary">
-                {labels.inviteDescription}
-              </p>
-            </header>
+            <h3 className="font-display text-sm font-semibold text-text-primary">
+              {labels.inviteHeading}
+            </h3>
             <label className="flex flex-col gap-1 text-xs">
               <span className="text-text-secondary">{labels.inviteEmailLabel}</span>
               <Input
@@ -278,12 +270,13 @@ export function CompanyWorkersSection({
               <Textarea
                 name="note"
                 rows={2}
-                maxLength={500}
+                maxLength={INVITE_NOTE_MAX}
+                onChange={(e) => setNoteLength(e.currentTarget.value.length)}
                 className="max-sm:text-base"
                 data-testid="company-workers-invite-note"
               />
-              <span className="text-meta text-text-muted">
-                {labels.inviteNoteHint}
+              <span className="self-end font-mono text-meta tabular-nums text-text-muted" data-testid="company-workers-invite-note-count">
+                {noteLength}/{INVITE_NOTE_MAX}
               </span>
             </label>
             <Button
@@ -341,7 +334,7 @@ export function CompanyWorkersSection({
 
       {team?.counts ? (
         <ul
-          className="grid grid-cols-3 gap-2"
+          className="flex flex-wrap gap-2"
           data-testid="company-team-counts"
           aria-label={labels.title}
         >
@@ -352,13 +345,16 @@ export function CompanyWorkersSection({
               ["away", team.counts.away, labels.team.away],
             ] as const
           ).map(([key, n, label]) => (
-            <li
-              key={key}
-              className="flex min-w-0 flex-col rounded-control border border-ink-600 bg-ink-900/40 px-3 py-2"
-              data-testid={`company-team-count-${key}`}
-            >
-              <span className="font-display text-2xl font-bold tabular-nums text-text-primary">{n}</span>
-              <span className="min-w-0 break-words text-meta text-text-secondary">{label}</span>
+            <li key={key}>
+              <ToggleChip
+                pressed={stateFilter === key}
+                disabled={n === 0 && stateFilter !== key}
+                onPressedChange={(on) => setStateFilter(on ? key : null)}
+                testId={`company-team-count-${key}`}
+              >
+                <span className="font-display text-lg font-bold tabular-nums text-text-primary">{n}</span>
+                {label}
+              </ToggleChip>
             </li>
           ))}
         </ul>
@@ -397,7 +393,7 @@ export function CompanyWorkersSection({
           </div>
         ) : (
           <ul className="flex flex-col gap-2">
-            {activeWorkers.map((w) => {
+            {shownWorkers.map((w) => {
                 const ctx = computeEmploymentJournalContext({
                   relationship: "company",
                   operationsRole: w.operationsRole,
@@ -496,7 +492,7 @@ export function CompanyWorkersSection({
                           ) : null}
                           {primary === "assign" ? (
                             <Link
-                              href={"/dashboard/projects" as "/dashboard"}
+                              href={keepWorkspaceParam("/dashboard/projects#project-teams", workspaceId) as "/dashboard"}
                               className={PRIMARY_ACTION}
                               data-testid={`company-worker-assign-${w.workerId}`}
                             >
@@ -505,7 +501,7 @@ export function CompanyWorkersSection({
                           ) : null}
                           {primary === "calendar" ? (
                             <Link
-                              href={"/dashboard/company/planning" as "/dashboard"}
+                              href={keepWorkspaceParam("/dashboard/company/planning#roster-timeline", workspaceId) as "/dashboard"}
                               className={PRIMARY_ACTION}
                               data-testid={`company-worker-calendar-${w.workerId}`}
                             >
@@ -683,7 +679,6 @@ function InviteShareLink({
   return (
     <div className="flex flex-col gap-1.5 rounded-md border border-brand-blue/40 bg-brand-blue/5 p-2" data-testid="company-workers-invite-link">
       <p className="text-xs font-semibold text-text-primary">{labels.inviteShareLinkLabel}</p>
-      <p className="text-xs text-text-secondary">{labels.inviteShareLinkHint}</p>
       <div className="flex flex-wrap items-center gap-2">
         <code className="max-w-full truncate rounded bg-ink-800 px-2 py-1 text-meta text-text-primary">{url}</code>
         <Button

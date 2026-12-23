@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 import { useTranslations } from "next-intl";
 import {
   ArrowUpRight,
@@ -162,6 +164,7 @@ export function AgencyBridgeSection({
   labels: AgencyBridgeLabels;
   locale: string;
 }) {
+  const workspaceId = useDisplayedWorkspaceId() ?? null;
   const tRecheck = useTranslations("candidatePipeline.recheck");
   const [inviteState, inviteAction, invitePending] = useActionState(inviteClientAction, IDLE);
   const [revokeState, revokeAction] = useActionState(revokeConnectionAction, IDLE);
@@ -430,7 +433,13 @@ export function AgencyBridgeSection({
               <ul className="flex flex-col gap-2">
                 {sharedRows.map((s) => (
                   <li key={s.shareId} className="card-border flex flex-col gap-2 p-3" data-testid="agency-bridge-shared-row">
-                    <span className="truncate text-sm font-semibold text-text-primary">{s.title}</span>
+                    <a
+                      href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${s.requestId}`, workspaceId)}
+                      className="inline-flex min-h-11 w-fit max-w-full items-center truncate text-sm font-semibold text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                      data-testid="agency-bridge-shared-open"
+                    >
+                      {s.title}
+                    </a>
                     {roster.length === 0 ? (
                       <p className="text-xs text-text-muted">
                         {labels.noRoster}{" "}
@@ -494,7 +503,16 @@ export function AgencyBridgeSection({
                       </span>
                       )}
                       <span className="min-w-0 text-sm text-text-primary" data-testid="agency-bridge-progress-who">
-                        {(p.workerId ? workerLabel.get(p.workerId) : null) ?? "—"}
+                        {p.workerId && workerLabel.has(p.workerId) ? (
+                        <a
+                          href={`/${locale}/dashboard/people/${p.workerId}`}
+                          className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                        >
+                          {workerLabel.get(p.workerId)}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
                         {needTitle.get(p.requestId) ? (
                           <span className="text-text-muted"> · {needTitle.get(p.requestId)}</span>
                         ) : null}

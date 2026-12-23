@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
@@ -18,6 +19,9 @@ const WEB = join(__dirname, "..", "..");
 const LOCALES = ["lt", "en", "da", "de", "et", "lv", "nl", "no", "pl", "ru", "sv", "uk"] as const;
 const reads = vi.hoisted(() => ({ locale: "en" }));
 
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: ({ href, children }: { href: string; children?: ReactNode }) => createElement("a", { href }, children),
+}));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) =>
     createTranslator({
@@ -54,6 +58,26 @@ function rootCountLine(html: string): string {
   if (!m) throw new Error("root count line not found");
   return `${m[1]} ${m[2]}`;
 }
+
+describe("the team lead in the structure", () => {
+  it.each(LOCALES)("is named beside the person in %s, and nobody else is", async (locale) => {
+    reads.locale = locale;
+    const member = (n: number, teamRole?: "lead" | "member") => ({ engagementId: `e${n}`, profileId: `u${n}`, name: `Darbuotojas Nr. ${n}`, provenance: "direct" as const, ...(teamRole ? { teamRole } : {}) });
+    const html = renderToStaticMarkup(
+      await CompanyTeamStructure({
+        organizationName: "Pavyzdys UAB",
+        teams: [{ ...team(1), members: [member(1), member(2, "lead"), member(3, "member")] }],
+        roster: null,
+        scope: "company",
+        rosterReadLimit: 50,
+      }),
+    );
+    const lead = JSON.parse(readFileSync(join(WEB, "messages", `${locale}.json`), "utf8")).teamBrigades.structure.lead;
+    expect(html.split(`>${lead}<`)).toHaveLength(2);
+    expect(html.indexOf(`>${lead}<`)).toBeGreaterThan(html.indexOf("Darbuotojas Nr. 2"));
+    expect(html.indexOf(`>${lead}<`)).toBeLessThan(html.indexOf("Darbuotojas Nr. 3"));
+  });
+});
 
 describe("the team structure's team count", () => {
   it("is a counted noun: one team, several teams", async () => {

@@ -14,6 +14,7 @@ import {
   type RequirementKind,
   type RequirementTruncation,
 } from "@/lib/education/recognition-requirements-model";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 const IDLE: RecognitionActionState = { status: "idle" };
 
@@ -336,11 +337,11 @@ export function RecordRecognitionForm({
         <div className="flex flex-wrap gap-2">
           <label className="flex flex-col gap-1 text-xs text-text-secondary">
             {labels.validFrom}
-            <input name="validFrom" type="date" className={inputCls} />
+            <input name="validFrom" type="date" max={LAST_DATE} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-xs text-text-secondary">
             {labels.validUntil}
-            <input name="validUntil" type="date" className={inputCls} />
+            <input name="validUntil" type="date" max={LAST_DATE} className={inputCls} />
           </label>
         </div>
         <label className="flex flex-col gap-1 text-xs text-text-secondary">

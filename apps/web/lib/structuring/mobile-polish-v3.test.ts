@@ -25,7 +25,7 @@ describe("inbox entry — long user text wraps, no horizontal overflow", () => {
 
 describe("new cards — worker names break instead of overflowing", () => {
   it("readiness summary name span uses break-words", () => {
-    expect(read("components/app/worker-readiness-summary.tsx")).toMatch(/break-words[^"]*">\s*\{?\s*r\.workerName|workerName[\s\S]{0,40}break-words/);
+    expect(read("components/app/worker-readiness-summary.tsx")).toMatch(/break-words[^"]*">\s*<PersonName name=\{r\.workerName\}/);
   });
   it("review report worker heading uses break-words", () => {
     expect(read("app/[locale]/dashboard/inbox/report/page.tsx")).toMatch(/break-words[\s\S]{0,140}workerName/);

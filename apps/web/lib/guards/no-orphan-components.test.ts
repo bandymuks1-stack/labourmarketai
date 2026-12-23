@@ -41,11 +41,9 @@ const KNOWN_ORPHANS: readonly string[] = [
   "components/app/world-geo.ts",
   // Pinned by guards; each goes in its own small PR with its guards.
   "components/app/dashboard-section.tsx",
-  "components/app/feature-availability-grid.tsx",
   "components/app/labour-market-world-map.tsx",
   "components/app/live-map.tsx",
   "components/app/market-counters.tsx",
-  "components/app/role-catalogue-card.tsx",
   "components/app/setup-role-choice.tsx",
   "components/marketing/draft-board.tsx",
   "components/marketing/example-preview-frame.tsx",

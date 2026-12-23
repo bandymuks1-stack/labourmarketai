@@ -1,12 +1,14 @@
 "use server";
 
+import { STATED_PAY_COLUMNS, isStatedPayBasis, isStatedPayUnit, statedPayDecimals } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 import { createClient } from "@/lib/supabase/server";
-import type { WorkCardValues } from "@/lib/worker/work-card";
+import { workCardValuesFromRow, type WorkCardValues } from "@/lib/worker/work-card";
 import { saveWorkerCardCore } from "@/lib/worker/work-card-core";
 
 /**
@@ -54,19 +56,12 @@ async function readBackCard(
     const { data, error } = await asAny(supabase)
       .from("workers")
       .select(
-        "availability_status, available_from, current_location_country, preferred_countries, salary_min_eur, salary_max_eur",
+        `availability_status, available_from, current_location_country, preferred_countries, ${STATED_PAY_COLUMNS}`,
       )
       .eq("profile_id", userId)
       .maybeSingle();
     if (error || !data) return undefined;
-    return {
-      availabilityStatus: data.availability_status ?? null,
-      availableFrom: data.available_from ?? null,
-      locationCountry: data.current_location_country ?? null,
-      preferredCountries: Array.isArray(data.preferred_countries) ? data.preferred_countries : [],
-      salaryMin: data.salary_min_eur ?? null,
-      salaryMax: data.salary_max_eur ?? null,
-    };
+    return workCardValuesFromRow(data);
   } catch {
     return undefined;
   }
@@ -83,13 +78,6 @@ function isMigrationMissing(code?: string): boolean {
     code === UNDEFINED_COLUMN_CODE ||
     code === RELATION_NOT_FOUND_CODE
   );
-}
-
-function parseIntOrNull(raw: FormDataEntryValue | null): number | null {
-  const s = String(raw ?? "").trim();
-  if (s === "") return null;
-  const n = Number.parseInt(s, 10);
-  return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
 /** Split on commas / semicolons / newlines ONLY — "Saudi Arabia" is one country, not two
@@ -120,13 +108,30 @@ export async function saveWorkerCardAction(
   const availableFromRaw = String(formData.get("available_from") ?? "").trim();
   const locationRaw = String(formData.get("location_country") ?? "").trim();
 
+  // The pay, read by the one number reader: a figure it cannot read is refused,
+  // never cut ("20,4" is 20.40). The unit travels with the figures.
+  const payUnitRaw = String(formData.get("pay_unit") ?? "").trim();
+  const payUnit = isStatedPayUnit(payUnitRaw) ? payUnitRaw : null;
+  const payBasisRaw = String(formData.get("pay_basis") ?? "").trim();
+  const payBasis = isStatedPayBasis(payBasisRaw) || payBasisRaw === "unspecified" ? payBasisRaw : null;
+  const typedMin = String(formData.get("salary_min") ?? "").trim();
+  const typedMax = String(formData.get("salary_max") ?? "").trim();
+  const decimals = statedPayDecimals(payUnit ?? "month");
+  const salaryMin = parseTypedNumber(typedMin, decimals);
+  const salaryMax = parseTypedNumber(typedMax, decimals);
+  if ((typedMin !== "" && salaryMin === null) || (typedMax !== "" && salaryMax === null)) {
+    return { ok: false, code: "invalid", message: "salary_figure" };
+  }
+
   const result = await saveWorkerCardCore(
     { supabase, userId: user.id },
     {
       availabilityStatus: availabilityRaw === "" ? null : availabilityRaw,
       availableFrom: availableFromRaw === "" ? null : availableFromRaw,
-      salaryMin: parseIntOrNull(formData.get("salary_min")),
-      salaryMax: parseIntOrNull(formData.get("salary_max")),
+      salaryMin,
+      salaryMax,
+      payUnit,
+      payBasis,
       locationCountry: locationRaw === "" ? null : locationRaw,
       // A blank list is "keep" (the RPC coalesces null). The explicit clear
       // is a separate flag (W6): the chat executor sets it only for an

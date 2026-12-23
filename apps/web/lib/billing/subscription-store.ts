@@ -1,5 +1,8 @@
 import "server-only";
 
+import { BILLING_OBLIGATION_STATES, isOrganizationBillingObligation, type OrganizationPlanRow } from "@/lib/billing/plan-change-core";
+import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
+import { completeBillingHistory } from "@/lib/billing/billing-history";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   decideSubscriptionTransition,
@@ -429,6 +432,18 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     // reverse never holds: a TEST event cannot displace a LIVE subscription.
     const testRowHeld = held.test_mode === true && !u.testMode;
     const otherMode = testRowHeld || (held.test_mode === false && u.testMode);
+    // An organization's current plan paid by invoice (a LIVE manual row): a late
+    // event of a card subscription that is already over has nothing to take.
+    if (
+      u.organizationId &&
+      held.test_mode === false &&
+      held.status === "active" &&
+      heldSubId?.startsWith("manual_") &&
+      DEAD_STATUSES.has(u.status) &&
+      (!existing || DEAD_STATUSES.has(existing.status))
+    ) {
+      return "stale-event";
+    }
     const replaceable =
       testRowHeld ||
       heldSubId === null ||
@@ -673,10 +688,47 @@ export async function applyInvoicePayment(
 
 // ─── Billing safety v1 — admission reads + the one provider-truth heal ──────
 
+/** Read every plan row in the authorized organization and mode. Never admit
+ * a change from partial history or conflicting evidence about a live bill. */
+export async function readOrganizationPlanChangeRows(
+  organizationId: string,
+  testMode: boolean,
+): Promise<Array<OrganizationPlanRow & { provider_customer_id: string | null }> | null> {
+  const db = admin();
+  const scoped = () => db.from("billing_subscriptions")
+    .select("id, plan_key, status, provider_subscription_id, provider_customer_id, current_period_end", { count: "exact" })
+    .eq("provider", "stripe")
+    .eq("organization_id", organizationId)
+    .eq("test_mode", testMode);
+  const ordered = () => scoped().order("updated_at", { ascending: false }).order("id", { ascending: false });
+  const first = await ordered();
+  const complete = await completeBillingHistory(first, (from, to) => ordered().range(from, to));
+  if (!complete?.data) return null;
+  const rows = complete.data as Array<OrganizationPlanRow & { id: string; provider_customer_id: string | null }>;
+
+  // Separate HTTP pages do not share a database snapshot. Confirm the
+  // obligations together before the route can choose a subscription to bill.
+  if (rows.length > first.data.length) {
+    const live = await scoped().in("plan_key", PAID_ORGANIZATION_PLAN_KEYS)
+      .in("status", BILLING_OBLIGATION_STATES).like("provider_subscription_id", "sub\\_%").limit(2);
+    if (live.error || !Array.isArray(live.data) || live.count === null) return null;
+    const observed = rows.filter(isOrganizationBillingObligation);
+    if (live.count !== observed.length) return null;
+    if (live.count <= 1 && live.data.length !== live.count) return null;
+    if (live.count === 1) {
+      const row = observed[0]!;
+      const current = live.data[0];
+      if (current.id !== row.id || current.status !== row.status || current.plan_key !== row.plan_key ||
+          current.provider_subscription_id !== row.provider_subscription_id) return null;
+    }
+  }
+  return rows;
+}
+
 export type ScopedSubscriptionLookup =
   | {
       status: "found";
-      row: { providerSubscriptionId: string | null; status: SubStatus; testMode: boolean };
+      row: { providerSubscriptionId: string | null; status: SubStatus; testMode: boolean; currentPeriodEnd?: string | null };
     }
   | { status: "none" }
   | { status: "needs-migration" }
@@ -694,7 +746,7 @@ export async function findScopedSubscription(input: {
 }): Promise<ScopedSubscriptionLookup> {
   let q = admin()
     .from("billing_subscriptions")
-    .select("provider_subscription_id, status, test_mode")
+    .select("provider_subscription_id, status, test_mode, current_period_end")
     .eq("provider", "stripe")
     .eq("plan_key", input.planKey)
     .eq("test_mode", input.testMode);
@@ -717,6 +769,7 @@ export async function findScopedSubscription(input: {
         typeof data.provider_subscription_id === "string" ? data.provider_subscription_id : null,
       status: data.status as SubStatus,
       testMode: data.test_mode === true,
+      currentPeriodEnd: typeof data.current_period_end === "string" ? data.current_period_end : null,
     },
   };
 }

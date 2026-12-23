@@ -130,6 +130,11 @@ export default async function DashboardHomePage({
   }
   if (category) return <SignedInGoalNavigation selectedGoal={category} requestedGroup={query.group} />;
 
+  // The workspace and the held roles are needed on every path below and depend
+  // on nothing but the session, so they start beside the profile read
+  // (perf 2026-12-21). Request-cached: the awaits below are these same reads.
+  void getWorkspaceContext().catch(() => {});
+  void readHeldRoles(supabase, user.id).catch(() => {});
   const session = await getSessionProfile();
   // WHICH ROLE OPENS THIS SCREEN (W6 honesty, 2026-09-06). The old null-to-
   // worker fallback swallowed a FAILED profile read: a company owner whose row read timed

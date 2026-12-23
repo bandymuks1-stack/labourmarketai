@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { NumberInput } from "@/components/ui/NumberInput";
 import {
   retirePlacementTermAction,
   setPlacementTermAction,
@@ -120,10 +121,12 @@ export function PlacementTermForm({
             <div className="flex flex-col gap-3 sm:flex-row">
               <div className="flex min-w-0 flex-col gap-1 sm:w-40">
                 <Label htmlFor="placement-term-amount">{labels.amount}</Label>
-                <Input
+                <NumberInput
                   id="placement-term-amount"
                   name="fee_amount"
-                  inputMode="decimal"
+                  decimals={2}
+                  min={0.01}
+                  max={999999.99}
                   required
                   defaultValue={current ? String(current.feeAmount) : ""}
                   data-testid="agency-placement-term-amount"

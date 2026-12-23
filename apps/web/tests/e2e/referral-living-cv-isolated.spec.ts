@@ -185,7 +185,7 @@ test("RL-2 + RL-3. registering through the link accepts it; the confirmed lines 
   await expect(p.getByTestId("premium-cv-languages")).toContainText("EN");
   await p.screenshot({ path: `${SHOTS}/5-living-cv.png`, fullPage: true });
   await p.goto(`${BASE}/en/cv?tab=experience`);
-  await expect(p.getByRole("main").getByTestId("cv-skills").getByText(SKILL, { exact: true })).toBeVisible({
+  await expect(p.getByRole("main").getByTestId("cv-skills").getByText(SKILL, { exact: true }).filter({ visible: true })).toBeVisible({
     timeout: 60_000,
   });
   await p.screenshot({ path: `${SHOTS}/6-living-cv-skills.png`, fullPage: true });

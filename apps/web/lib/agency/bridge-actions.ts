@@ -36,6 +36,7 @@ import {
   counterpartySafeVerdict,
   type ReservationVerdict,
 } from "@/lib/workforce/commitment-reservation";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 /**
  * TIME TO FIRST REAL VALUE (real recruiter pilot, 2026-09-04). Every bridge
@@ -558,7 +559,9 @@ export async function draftClientNeedAction(
   if (!isBridgeUuid(connectionId) || title.length === 0 || title.length > 200 || !country) {
     return { status: "invalid" };
   }
-  const size = Number.parseInt(String(formData.get("teamSize") ?? ""), 10);
+  const sizeRaw = String(formData.get("teamSize") ?? "").trim();
+  const size = parseTypedInteger(sizeRaw);
+  if (sizeRaw !== "" && size === null) return { status: "invalid" };
   const supabase = await createClient();
   const { error } = await rpc(supabase).rpc("draft_client_need_v1", {
     p_connection_id: connectionId,
@@ -567,7 +570,7 @@ export async function draftClientNeedAction(
     p_country: country,
     p_location: String(formData.get("location") ?? "").trim() || null,
     p_summary: String(formData.get("summary") ?? "").trim() || null,
-    p_team_size: Number.isFinite(size) && size > 0 ? size : null,
+    p_team_size: size !== null && size > 0 ? size : null,
   });
   if (error) return mapErr(error.code, error.message);
   revalidatePath("/[locale]/dashboard/company", "page");

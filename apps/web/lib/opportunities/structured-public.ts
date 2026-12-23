@@ -60,6 +60,7 @@ import {
   formatCents,
   type CompensationHonestyFlag,
 } from "@/lib/demand/structured-demand-v2";
+import { dateLocale } from "@/lib/time/display";
 
 // ── Schema (strict subset — the SQL helper's whitelist, nothing more) ────────
 
@@ -479,7 +480,7 @@ export function formatPublicIsoDate(iso: string, locale: string): string {
   const ms = Date.parse(`${iso}T00:00:00Z`);
   if (Number.isNaN(ms)) return iso;
   try {
-    return new Intl.DateTimeFormat(locale, {
+    return new Intl.DateTimeFormat(dateLocale(locale), {
       year: "numeric",
       month: "2-digit",
       day: "2-digit",

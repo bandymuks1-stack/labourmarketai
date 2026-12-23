@@ -1,6 +1,13 @@
 import "server-only";
 
 import Stripe from "stripe";
+import { createViesLookup } from "@/lib/billing/vies-client";
+import { prepareOrganizationTax } from "@/lib/billing/organization-checkout-tax";
+import { EU_COUNTRIES, parseEuVatNumber, SELLER_COUNTRY } from "@/lib/billing/sale-record-core";
+import { STRIPE_METADATA_PROJECT } from "@/lib/billing/metadata-core";
+import { isDeepStrictEqual } from "node:util";
+import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
+import { testPriceIdFor } from "@/lib/billing/prices";
 
 import {
   getBillingConfig,
@@ -9,7 +16,7 @@ import {
 } from "@/lib/billing/config";
 import { trialConsentText } from "@/lib/billing/trial-core";
 import { subscriptionIdFromInvoice } from "@/lib/billing/webhook-core";
-import { downgradePhaseCarryOver, type CurrentSchedulePhase } from "@/lib/billing/plan-change-core";
+import { downgradePhaseCarryOver, paidOrganizationPlanRank, planChangeIdempotencyKey, type CurrentSchedulePhase } from "@/lib/billing/plan-change-core";
 import type {
   BillingProvider,
   ChangeSubscriptionPlanInput,
@@ -129,6 +136,271 @@ function describe(planKey: string): { description?: string } {
   return description ? { description } : {};
 }
 
+/** One expanded read binds the subscription, item, schedule and cancellation state. */
+async function readPlanChangeSubscription(stripe: Stripe, id: string, live: boolean) {
+  const sub = await stripe.subscriptions.retrieve(id, { expand: ["schedule.phases.items.price"] });
+  if (sub.id !== id || sub.livemode !== live || (sub.status !== "active" && sub.status !== "trialing") ||
+      sub.cancel_at_period_end !== false || sub.cancel_at !== null || sub.pending_update !== null ||
+      sub.items?.has_more !== false || sub.items.data.length !== 1) return null;
+  const item = sub.items.data[0];
+  const schedule = sub.schedule;
+  if (schedule !== null && (!schedule || typeof schedule === "string" ||
+      schedule.livemode !== live || schedule.status !== "active" || schedule.end_behavior !== "release" ||
+      (typeof schedule.subscription === "string" ? schedule.subscription : schedule.subscription?.id) !== id)) return null;
+  return { sub, item, schedule };
+}
+
+type PlanSnapshot = NonNullable<Awaited<ReturnType<typeof readPlanChangeSubscription>>>;
+function upgradeTaxSubject({ sub, item }: PlanSnapshot) {
+  const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
+  const meta = sub.metadata;
+  if (!customerId || !meta.organization_id || meta.project !== STRIPE_METADATA_PROJECT
+    || !PAID_ORGANIZATION_PLAN_KEYS.some((key) => key === meta.canonical_plan_key)
+    || !sub.automatic_tax?.enabled || sub.automatic_tax.liability?.type === "account"
+    || sub.on_behalf_of || sub.invoice_settings?.issuer?.type === "account" || sub.default_tax_rates?.length || item.tax_rates?.length) return null;
+  return { organizationId: meta.organization_id, customerId, subscriptionId: sub.id, currentPlanKey: meta.canonical_plan_key };
+}
+type SchedulePhase = Stripe.SubscriptionSchedule.Phase;
+
+function idOfPrice(price: SchedulePhase["items"][number]["price"]): string {
+  return typeof price === "string" ? price : price.id;
+}
+
+/** These settings are not emitted or carried over by the plan-change writer. */
+function hasCustomPhaseSettings(phase: SchedulePhase): boolean {
+  const item = phase.items[0];
+  const invoice = phase.invoice_settings;
+  return phase.items.length !== 1 || !Array.isArray(phase.add_invoice_items) || phase.add_invoice_items.length !== 0 ||
+    !Array.isArray(phase.discounts) || !Array.isArray(item.discounts) ||
+    phase.application_fee_percent != null || phase.billing_thresholds != null || phase.transfer_data != null ||
+    phase.on_behalf_of != null || phase.default_payment_method != null || invoice?.days_until_due != null ||
+    !!invoice?.account_tax_ids?.length || (invoice?.issuer != null && invoice.issuer.type !== "self") ||
+    (phase.collection_method != null && phase.collection_method !== "charge_automatically") ||
+    phase.proration_behavior !== "create_prorations" ||
+    phase.currency !== "eur" ||
+    item.billing_thresholds != null || !!item.discounts?.length || !!item.tax_rates?.length ||
+    Object.keys(item.metadata ?? {}).length > 0;
+}
+
+/** Stripe returns a calendar month; a short month may have clipped the billing anchor. */
+function oneMonthlyPhase(start: number, end: number, anchor: number): boolean {
+  const first = new Date(start * 1000);
+  const last = new Date(end * 1000);
+  const monthEnd = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 2, 0));
+  const anchorDay = new Date(anchor * 1000).getUTCDate();
+  const possibleDays = [first.getUTCDate(), anchorDay].map((day) => Math.min(day, monthEnd.getUTCDate()));
+  return last.getUTCFullYear() === monthEnd.getUTCFullYear() && last.getUTCMonth() === monthEnd.getUTCMonth() &&
+    possibleDays.includes(last.getUTCDate()) && end % 86400 === start % 86400;
+}
+
+function monthlyNetPrice(price: SchedulePhase["items"][number]["price"], live: boolean): number | null {
+  if (typeof price === "string" || !("unit_amount" in price) || price.livemode !== live ||
+      price.currency !== "eur" || price.tax_behavior !== "exclusive" || price.recurring?.interval !== "month" ||
+      price.recurring.interval_count !== 1 || price.billing_scheme !== "per_unit" ||
+      price.recurring.usage_type !== "licensed" || price.transform_quantity != null ||
+      !Number.isSafeInteger(price.unit_amount) || (price.unit_amount ?? 0) <= 0 ||
+      (price.unit_amount_decimal != null && Number(price.unit_amount_decimal) !== price.unit_amount)) return null;
+  return price.unit_amount;
+}
+
+/** Migrating from a subscription inherits its billing defaults. A schedule
+ * with independent payment, tax or collection instructions is not ours to undo. */
+function inheritsBillingDefaults(sub: Stripe.Subscription, defaults: Stripe.SubscriptionSchedule.DefaultSettings) {
+  if (!defaults || defaults.billing_cycle_anchor !== "automatic") return false;
+  const id = (v: string | { id: string } | null) => typeof v === "string" ? v : v?.id;
+  return (defaults.application_fee_percent == null || defaults.application_fee_percent === sub.application_fee_percent) &&
+    (defaults.collection_method == null || defaults.collection_method === sub.collection_method) &&
+    (defaults.default_payment_method == null || id(defaults.default_payment_method) === id(sub.default_payment_method)) &&
+    (defaults.on_behalf_of == null || id(defaults.on_behalf_of) === id(sub.on_behalf_of)) &&
+    (defaults.description == null || defaults.description === sub.description) &&
+    (defaults.billing_thresholds == null || isDeepStrictEqual(defaults.billing_thresholds, sub.billing_thresholds)) &&
+    (defaults.transfer_data == null || isDeepStrictEqual(defaults.transfer_data, sub.transfer_data)) &&
+    (defaults.automatic_tax == null || (defaults.automatic_tax.enabled === sub.automatic_tax?.enabled &&
+      isDeepStrictEqual(defaults.automatic_tax.liability ?? null, sub.automatic_tax?.liability ?? null))) &&
+    (!defaults.invoice_settings?.account_tax_ids?.length ||
+      isDeepStrictEqual(defaults.invoice_settings.account_tax_ids, sub.invoice_settings?.account_tax_ids)) &&
+    (defaults.invoice_settings?.days_until_due == null || defaults.invoice_settings.days_until_due === sub.days_until_due) &&
+    (defaults.invoice_settings?.issuer?.type !== "account" ||
+      isDeepStrictEqual(defaults.invoice_settings.issuer, sub.invoice_settings?.issuer));
+}
+
+/** Recognize only the current + one cheaper phase that this adapter writes. */
+function canonicalPendingDowngrade({ sub, item, schedule }: PlanSnapshot) {
+  if (!schedule || !inheritsBillingDefaults(sub, schedule.default_settings)) return null;
+  const phase = schedule.current_phase;
+  const now = Math.floor(Date.now() / 1000);
+  if (!phase || !Number.isSafeInteger(phase.start_date) || !Number.isSafeInteger(phase.end_date) ||
+      phase.start_date > now || phase.end_date <= now || phase.end_date !== item.current_period_end ||
+      Object.keys(schedule.metadata ?? {}).length > 0) return null;
+  const remaining = schedule.phases.filter((p) => p.end_date > now);
+  const [current, next] = remaining;
+  if (remaining.length !== 2 || current.start_date !== phase.start_date || current.end_date !== phase.end_date ||
+      next.start_date !== phase.end_date || !oneMonthlyPhase(next.start_date, next.end_date, sub.billing_cycle_anchor) ||
+      hasCustomPhaseSettings(current) || hasCustomPhaseSettings(next)) return null;
+  const currentPrice = current.items[0].price;
+  const nextPrice = next.items[0].price;
+  const qty = item.quantity ?? 1;
+  const from = PAID_ORGANIZATION_PLAN_KEYS.filter((k) => testPriceIdFor(k) === item.price.id);
+  const to = next.metadata?.canonical_plan_key;
+  const toRank = paidOrganizationPlanRank(to);
+  if (from.length !== 1 || !to || toRank < 0 || toRank >= paidOrganizationPlanRank(from[0]) ||
+      testPriceIdFor(to) !== idOfPrice(nextPrice) || idOfPrice(currentPrice) !== item.price.id ||
+      (current.items[0].quantity ?? 1) !== qty || (next.items[0].quantity ?? 1) !== qty ||
+      !isDeepStrictEqual(current.metadata ?? {}, sub.metadata ?? {}) ||
+      !isDeepStrictEqual(next.metadata, { ...sub.metadata, canonical_plan_key: to, plan_key: to }) ||
+      next.description !== planDescription(to) || (current.description != null && current.description !== planDescription(from[0]))) return null;
+  const currentAmount = monthlyNetPrice(item.price, sub.livemode);
+  const nextAmount = monthlyNetPrice(nextPrice, sub.livemode);
+  if (currentAmount === null || nextAmount === null || nextAmount >= currentAmount ||
+      typeof nextPrice === "string" || !("product" in nextPrice)) return null;
+  const productId = (price: Stripe.Price) => typeof price.product === "string" ? price.product : price.product.id;
+  if (!productId(item.price) || productId(item.price) !== productId(nextPrice)) return null;
+  if ((sub.metadata.canonical_plan_key && sub.metadata.canonical_plan_key !== from[0]) ||
+      (sub.metadata.plan_key && sub.metadata.plan_key !== from[0])) return null;
+
+  // A future coupon, tax override or trial is its own commitment. The writer
+  // only carries the current applied discounts and tax settings to the next tier.
+  const carry = (p: SchedulePhase) => downgradePhaseCarryOver({
+    phase: p as unknown as CurrentSchedulePhase, subscriptionStatus: "active", subscriptionTrialEnd: null, nowSec: now,
+  });
+  const a = carry(current), b = carry(next);
+  if (!a.ok || !b.ok || next.trial_end != null ||
+      (next.billing_cycle_anchor != null && next.billing_cycle_anchor !== "automatic")) return null;
+  const nextSettings = { ...b.current };
+  delete nextSettings.billing_cycle_anchor;
+  if (!isDeepStrictEqual(a.next, nextSettings)) return null;
+  return { planKey: to, priceId: idOfPrice(nextPrice), effectiveAt: new Date(next.start_date * 1000).toISOString() };
+}
+
+function inspectPlanChange(observed: PlanSnapshot, input: Pick<ChangeSubscriptionPlanInput, "direction" | "planKey" | "priceId">) {
+  if (!observed.schedule) {
+    return input.direction === "keep" ? { kind: "same_plan" } as const : { kind: "changeable", pending: null } as const;
+  }
+  const pending = canonicalPendingDowngrade(observed);
+  if (!pending) return { kind: "plan_schedule_unrecognized" } as const;
+  if (input.direction === "upgrade") return { kind: "pending_downgrade_requires_keep" } as const;
+  if (input.planKey === pending.planKey && input.priceId === pending.priceId) {
+    return { kind: "scheduled", effectiveAt: pending.effectiveAt } as const;
+  }
+  return { kind: "changeable", pending: {
+    scheduleId: observed.schedule.id, priceId: pending.priceId, effectiveAt: pending.effectiveAt,
+    quantity: observed.item.quantity ?? 1,
+  } } as const;
+}
+
+function isMigratedCurrentPhase({ schedule, sub, item }: PlanSnapshot): boolean {
+  if (!schedule || schedule.phases.length !== 1 || !inheritsBillingDefaults(sub, schedule.default_settings)) return false;
+  const [phase] = schedule.phases;
+  const now = Math.floor(Date.now() / 1000);
+  return phase.start_date === schedule.current_phase?.start_date && phase.start_date <= now &&
+    phase.end_date === schedule.current_phase?.end_date && phase.end_date === item.current_period_end && phase.end_date > now &&
+    !hasCustomPhaseSettings(phase) && idOfPrice(phase.items[0].price) === item.price.id &&
+    (phase.items[0].quantity ?? 1) === (item.quantity ?? 1);
+}
+
+/** The subscription read expands only phase-item prices. Compare the entire
+ * schedule with its creation event after normalizing that one expansion. */
+function unexpandedSchedule(schedule: Stripe.SubscriptionSchedule) {
+  return { ...schedule, phases: schedule.phases.map((p) => ({
+    ...p, items: p.items.map((item) => ({ ...item, price: idOfPrice(item.price) })),
+  })) };
+}
+
+async function resolvePlanChange(stripe: Stripe, observed: PlanSnapshot,
+  input: Pick<ChangeSubscriptionPlanInput, "direction" | "planKey" | "priceId">, allowRecovery: boolean) {
+  const inspected = inspectPlanChange(observed, input);
+  const ordinary = { observed, inspected };
+  const schedule = observed.schedule;
+  if (!allowRecovery || inspected.kind !== "plan_schedule_unrecognized" || input.direction !== "downgrade" ||
+      !schedule || !isMigratedCurrentPhase(observed)) return ordinary;
+
+  // A single phase proves no ownership. Only the provider's original create
+  // request can identify the interrupted order. An unrelated schedule, missing
+  // permission or incomplete receipt never authorizes a write.
+  const now = Math.floor(Date.now() / 1000);
+  const from = PAID_ORGANIZATION_PLAN_KEYS.filter((key) => testPriceIdFor(key) === observed.item.price.id);
+  if (from.length !== 1 || !Number.isSafeInteger(schedule.created) || schedule.created <= 0 || schedule.created > now) return ordinary;
+  // Request and provider creation timestamps can straddle a billing bucket.
+  // Both allowed keys still bind the same subscription, current tier and target;
+  // the event itself must identify this exact schedule and its unchanged state.
+  const creationKeys = [schedule.created, schedule.created - 600].map((second) =>
+    planChangeIdempotencyKey({
+      providerSubscriptionId: observed.sub.id, fromPlanKey: from[0], toPlanKey: input.planKey, nowMs: second * 1000,
+    }) + "_schedule");
+  const windowEnd = Math.min(now, schedule.created + 600);
+  try {
+    const page = await stripe.events.list({
+      type: "subscription_schedule.created", created: { gte: schedule.created, lte: windowEnd }, limit: 100,
+    }, { timeout: 8000, maxNetworkRetries: 1 });
+    const creation = page.data.find((event) =>
+      event.type === "subscription_schedule.created" && event.livemode === observed.sub.livemode &&
+      event.created >= schedule.created && event.created <= windowEnd &&
+      !!event.request?.id && creationKeys.includes(event.request.idempotency_key ?? "") &&
+      event.data.object.id === schedule.id && event.data.object.object === "subscription_schedule");
+    if (creation?.type !== "subscription_schedule.created" ||
+        !isDeepStrictEqual(unexpandedSchedule(creation.data.object), unexpandedSchedule(schedule))) return ordinary;
+
+    const latest = await readPlanChangeSubscription(stripe, observed.sub.id, observed.sub.livemode);
+    if (!latest?.schedule || !unchangedPlanItem(observed.item, latest.item) || !isMigratedCurrentPhase(latest) ||
+        !isDeepStrictEqual(unexpandedSchedule(creation.data.object), unexpandedSchedule(latest.schedule))) return ordinary;
+    return { observed: latest, inspected: { kind: "changeable" as const, pending: {
+      scheduleId: latest.schedule.id, priceId: latest.item.price.id,
+      effectiveAt: new Date(latest.item.current_period_end * 1000).toISOString(), quantity: latest.item.quantity ?? 1,
+    } } };
+  } catch {
+    return ordinary;
+  }
+}
+
+function unchangedPlanItem(before: Stripe.SubscriptionItem, after: Stripe.SubscriptionItem): boolean {
+  return after.id === before.id && after.price.id === before.price.id && after.quantity === before.quantity &&
+    after.current_period_end === before.current_period_end;
+}
+
+/** Read Stripe's current invoice rather than the webhook's creation snapshot. */
+async function readRenewalVat(stripe: Stripe, invoiceId: string, live: boolean) {
+  const invoice = await stripe.invoices.retrieve(invoiceId, { expand: ["customer", "parent.subscription_details.subscription"] });
+  if (invoice.id !== invoiceId || invoice.livemode !== live) return { kind: "retry" } as const;
+  if (invoice.billing_reason !== "subscription_cycle" || invoice.collection_method !== "charge_automatically"
+    || invoice.amount_due <= 0 || invoice.total <= 0 || (invoice.status === "draft" && invoice.amount_remaining === 0) || invoice.status === "void" || invoice.status === "uncollectible"
+    || (invoice.status === "draft" && invoice.auto_advance === false)) return { kind: "unchanged" } as const;
+  if (invoice.status === "draft" && invoice.auto_advance !== true) return { kind: "retry" } as const;
+  if (!invoice.status || !Number.isSafeInteger(invoice.amount_due) || !Number.isSafeInteger(invoice.total)) return { kind: "retry" } as const;
+  if (!invoice.issuer) return { kind: "retry" } as const;
+  if (invoice.issuer.type !== "self" || invoice.on_behalf_of || invoice.customer_account) return { kind: "unchanged" } as const;
+  const sub = invoice.parent?.subscription_details?.subscription;
+  if (!sub || typeof sub === "string") return { kind: "retry" } as const;
+  const meta = sub.metadata;
+  if (meta.project !== STRIPE_METADATA_PROJECT || !meta.organization_id ||
+    !PAID_ORGANIZATION_PLAN_KEYS.some((key) => key === meta.canonical_plan_key)) return { kind: "unchanged" } as const;
+  const customer = invoice.customer;
+  if (!customer || typeof customer === "string" || customer.deleted || customer.livemode !== live || sub.livemode !== live
+    || (typeof sub.customer === "string" ? sub.customer : sub.customer.id) !== customer.id
+    || customer.metadata.project !== STRIPE_METADATA_PROJECT || customer.metadata.billing_subject_type !== "organization"
+    || customer.metadata.organization_id !== meta.organization_id) return { kind: "retry" } as const;
+  const country = invoice.customer_shipping?.address?.country ?? invoice.customer_address?.country;
+  if (!invoice.total_taxes?.some((tax) => tax.taxability_reason === "reverse_charge")) {
+    if ((meta.org_tax_treatment === "reverse_charge" || invoice.customer_tax_ids?.some((id) => id.type === "eu_vat"))
+      && (!invoice.total_taxes?.length || invoice.automatic_tax.status !== "complete")) {
+      return { kind: "retry" } as const;
+    }
+    return { kind: "unchanged" } as const;
+  }
+  const ids = invoice.customer_tax_ids;
+  const vat = ids?.length === 1 && ids[0].type === "eu_vat" ? parseEuVatNumber(ids[0].value) : null;
+  const actualCountry = vat?.countryCode === "EL" ? "GR" : vat?.countryCode;
+  const shipping = invoice.customer_shipping?.address?.country;
+  // A reverse-charge component still needs review when its destination
+  // is domestic or outside the EU, even if a saved VAT number is valid.
+  const comparable = !!vat && !!country && country !== SELLER_COUNTRY && EU_COUNTRIES.has(country)
+    && actualCountry === country && country === customer.address?.country
+    && (!shipping || shipping === country) && invoice.customer_tax_exempt === "none"
+    && customer.tax_exempt === "none" && invoice.automatic_tax.enabled && invoice.automatic_tax.status === "complete";
+  return { kind: "candidate", status: invoice.status, mixedTax: invoice.total_taxes.some((tax) => tax.amount > 0),
+    scope: { organizationId: meta.organization_id, customerId: customer.id, subscriptionId: sub.id, planKey: meta.canonical_plan_key },
+    country, vat: comparable ? vat : null } as const;
+}
+
 export function createStripeProvider(): BillingProvider {
   const cfg = getBillingConfig();
   const live = cfg.state === "stripe_live";
@@ -147,8 +419,18 @@ export function createStripeProvider(): BillingProvider {
       input: CheckoutSessionInput,
     ): Promise<CheckoutSessionResult> {
       try {
+        const orgTax = input.organizationTax;
+        if (PAID_ORGANIZATION_PLAN_KEYS.some((key) => key === input.planKey)
+          && (!orgTax || !input.providerCustomerId || !input.organizationId || input.mode === "payment")) {
+          return { ok: false, reason: "checkout_unavailable" };
+        }
         const metadata: Record<string, string> = {
           ...(input.metadata ?? { plan_key: input.planKey }),
+          ...(orgTax ? {
+            org_tax_policy: "1", org_tax_binding: orgTax.binding.digest, billing_operation_id: orgTax.operationId,
+            org_tax_treatment: orgTax.binding.treatment,
+            ...(orgTax.binding.checkedAt ? { org_vies_checked_at: orgTax.binding.checkedAt } : {}),
+          } : {}),
           ...environmentStamp,
         };
         // OI-197 step 9: a ONE-TIME purchase (a person's add-on whose catalogue
@@ -249,9 +531,14 @@ export function createStripeProvider(): BillingProvider {
             billing_address_collection: "required",
             // OI-197: a consumer (B2C) has no VAT id to collect; every
             // business checkout (no buyerType) keeps collecting it.
-            ...(input.buyerType === "consumer" ? {} : { tax_id_collection: { enabled: true } }),
+            ...(orgTax ? { tax_id_collection: { enabled: false } }
+              : input.buyerType === "consumer" ? {} : { tax_id_collection: { enabled: true } }),
+            // Terms v4 5.5: an organization gives its company name at payment.
+            // Required (`optional` stays false), so the invoice names the company.
+            // Hosted page only; saved to the customer through customer_update.name.
+            ...(orgTax ? { name_collection: { business: { enabled: true, optional: false } } } : {}),
             ...(input.providerCustomerId
-              ? { customer_update: { address: "auto", name: "auto" } }
+              ? { customer_update: { address: orgTax?.binding.useSavedAddress ? "never" : "auto", name: "auto" } }
               : {}),
             metadata,
             // The SAME canonical metadata rides on the subscription object, so
@@ -282,11 +569,150 @@ export function createStripeProvider(): BillingProvider {
       }
     },
 
+    async reviewOrganizationRenewalVat(input) {
+      if (input.testMode !== testMode) return "retry";
+      try {
+        const stripe = client();
+        const read = () => readRenewalVat(stripe, input.invoiceId, live);
+        const first = await read();
+        if (first.kind !== "candidate") return first.kind;
+        if (!await input.matchesOrganization(first.scope)) return "retry";
+
+        // On drafts the invoice's tax IDs mirror the customer's. Reconcile
+        // the one exact, mode-bound saved ID before asking VIES about it.
+        const ids = await stripe.customers.listTaxIds(first.scope.customerId, { limit: 2 });
+        const id = ids.data[0];
+        if (ids.has_more || ids.data.some((taxId) => {
+          const owner = taxId.customer ?? taxId.owner?.customer;
+          return taxId.livemode !== live || (typeof owner === "string" ? owner : owner?.id) !== first.scope.customerId;
+        })) return "retry";
+        const saved = id?.type === "eu_vat" ? parseEuVatNumber(id.value) : null;
+        const sameId = ids.data.length === 1 && first.vat && saved?.countryCode === first.vat.countryCode && saved?.number === first.vat.number;
+        const valid = sameId && first.vat && await createViesLookup()(first.vat) === "valid";
+        const current = await read();
+        if (!isDeepStrictEqual(current, first)) return "retry";
+        if (valid) return first.status === "draft" ? "verified" : "unchanged";
+
+        // Write the existing operator review BEFORE a hold. If a Stripe
+        // response is lost, the invoice still has a durable recovery path.
+        await input.queueReview();
+        // A separately taxed supply does not validate the reverse-charge
+        // component. Leave all invoice lines intact and pause only this draft.
+        if (first.status !== "draft") return "review_only";
+        const beforeHold = await read();
+        if (!isDeepStrictEqual(beforeHold, first)) return "retry";
+        // collection_method can only be updated on a draft (pinned Stripe SDK).
+        // Repeat its proven value in the same request as the invoice-only hold.
+        const updated = await stripe.invoices.update(input.invoiceId, {
+          auto_advance: false, collection_method: "charge_automatically",
+        }, {
+          idempotencyKey: "renewal-vat-hold-" + input.invoiceId,
+        });
+        if (updated.id !== input.invoiceId || updated.livemode !== live || updated.status !== "draft" || updated.auto_advance !== false) return "retry";
+        const confirmed = await stripe.invoices.retrieve(input.invoiceId);
+        return confirmed.id === input.invoiceId && confirmed.livemode === live && confirmed.status === "draft"
+          && confirmed.auto_advance === false ? "held" : "retry";
+      } catch {
+        return "retry";
+      }
+    },
+
+    async prepareOrganizationCheckoutTax(input) {
+      try {
+        const stripe = client();
+        const customerId = input.customerId;
+        let checkedOpenSessions = input.readOnly;
+        return await prepareOrganizationTax(input, {
+          read: async () => {
+            const customer = await stripe.customers.retrieve(customerId);
+            if (customer.id !== customerId || customer.deleted || customer.livemode !== live || customer.metadata.project !== STRIPE_METADATA_PROJECT
+              || customer.metadata.organization_id !== input.organizationId || customer.metadata.billing_subject_type !== "organization") {
+              throw new Error("unbound billing customer");
+            }
+            if (!checkedOpenSessions) {
+              // An open hosted URL can still pay using this customer's saved
+              // tax profile. A fresh operation cannot change it underneath it.
+              const open = await stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 1 });
+              if (open.has_more || open.data.length) throw new Error("customer has an open checkout");
+              checkedOpenSessions = true;
+            }
+            const list = await stripe.customers.listTaxIds(customerId, { limit: 100 });
+            if (list.has_more || list.data.some((id) => {
+              const owner = id.customer ?? id.owner?.customer;
+              return (typeof owner === "string" ? owner : owner?.id) !== customerId || id.livemode !== live;
+            })) {
+              throw new Error("incomplete customer tax profile");
+            }
+            return { address: customer.address ?? null, shipping: customer.shipping?.address ?? null, exemption: customer.tax_exempt ?? null,
+              taxIds: list.data.map((id) => ({ id: id.id, type: id.type, value: id.value, status: id.verification?.status ?? null })) };
+          },
+          saveAddress: async (address) => {
+            await stripe.customers.update(customerId, { address: {
+              country: address.country!, line1: address.line1!,
+              ...(address.line2 !== undefined && { line2: address.line2 ?? "" }),
+              ...(address.city !== undefined && { city: address.city ?? "" }),
+              ...(address.postal_code !== undefined && { postal_code: address.postal_code ?? "" }),
+              ...(address.state !== undefined && { state: address.state ?? "" }),
+            }, tax: { validate_location: "immediately" } });
+          },
+          attachVat: async (value) => {
+            await stripe.customers.createTaxId(customerId, { type: "eu_vat", value },
+              { idempotencyKey: "org-vat-" + input.operationId });
+          },
+          removeVat: async (id) => { await stripe.customers.deleteTaxId(customerId, id); },
+        }, createViesLookup());
+      } catch {
+        // Provider errors can contain the address or VAT number.
+        return { ok: false, reason: "checkout_unavailable" };
+      }
+    },
+
+    async resumeOrganizationCheckout(input) {
+      try {
+        const sessions = client().checkout.sessions;
+        let sessionId = input.sessionId;
+        if (!sessionId) {
+          // The provider may have created the session before its local ID was
+          // attached. Never guess from a customer's latest order.
+          const open = await sessions.list({ customer: input.customerId, status: "open", limit: 2 });
+          const candidate = open.data[0];
+          if (open.has_more || open.data.length !== 1 || candidate?.metadata?.org_tax_policy !== "1"
+            || candidate.metadata.billing_operation_id !== input.operationId) return { ok: false, reason: "checkout_unavailable" };
+          sessionId = candidate.id;
+        }
+        const session = await sessions.retrieve(sessionId);
+        if (session.id !== sessionId || session.customer !== input.customerId || session.mode !== "subscription"
+          || session.livemode !== live || session.metadata?.project !== STRIPE_METADATA_PROJECT
+          || session.metadata.organization_id !== input.organizationId || session.metadata.plan_key !== input.planKey) {
+          return { ok: false, reason: "checkout_unavailable" };
+        }
+        if (!input.sessionId && (session.metadata.org_tax_policy !== "1" || session.metadata.billing_operation_id !== input.operationId)) {
+          return { ok: false, reason: "checkout_unavailable" };
+        }
+        if (session.status === "complete") return { ok: true, state: "complete" };
+        if (session.status === "expired") return { ok: true, state: "expired" };
+        if (session.status !== "open" || !session.url) return { ok: false, reason: "checkout_unavailable" };
+        if (input.digest && session.metadata.org_tax_policy === "1"
+          && session.metadata.billing_operation_id === input.operationId && session.metadata.org_tax_binding === input.digest) {
+          return { ok: true, state: "open", url: session.url, sessionId: session.id };
+        }
+        // A bookmarked old URL must also stop working. Release the local
+        // operation only after Stripe confirms that this scoped Session expired.
+        const expired = await sessions.expire(session.id);
+        return expired.id === session.id && expired.status === "expired"
+          ? { ok: true, state: "expired" } : { ok: false, reason: "checkout_unavailable" };
+      } catch {
+        return { ok: false, reason: "checkout_unavailable" };
+      }
+    },
+
     async resumeCheckoutSession(sessionId: string) {
       try {
         const session = await client().checkout.sessions.retrieve(sessionId, {}, { timeout: 8000, maxNetworkRetries: 1 });
         if (session.status === "open" && session.url) return { ok: true as const, state: "open" as const, url: session.url };
-        return { ok: true as const, state: session.status === "complete" ? ("complete" as const) : ("expired" as const) };
+        // "expired" releases a double-payment guard: only Stripe's own word counts.
+        if (session.status !== "complete" && session.status !== "expired") return { ok: false as const, reason: "session_state_unknown" };
+        return { ok: true as const, state: session.status };
       } catch (e) {
         return { ok: false as const, reason: reasonFrom(e) };
       }
@@ -379,14 +805,51 @@ export function createStripeProvider(): BillingProvider {
       input: PortalSessionInput,
     ): Promise<PortalSessionResult> {
       try {
-        const session = await client().billingPortal.sessions.create({
+        const stripe = client();
+        // Keep account management independent of the new-sales switch.
+        // Changes to verified fiscal details follow the correction path (§6.4).
+        const organization = input.scope !== "profile";
+        let configuration: string | undefined;
+        if (organization) {
+          const page = await stripe.billingPortal.configurations.list(
+            { active: true, limit: 100 }, { timeout: 5000, maxNetworkRetries: 1 },
+          );
+          const scoped = page.data.filter(c => c.metadata?.labourmarket_portal === "organization_vat_v1");
+          // Never use an ambiguous config, an editable default or a public login link.
+          if (page.has_more !== false || scoped.length !== 1 || page.data.some(c => c.login_page?.enabled !== false)) {
+            return { ok: false, reason: "portal_configuration_unavailable" };
+          }
+          const eligible = scoped[0];
+          const f = eligible?.features;
+          const edits = f?.customer_update;
+          const pause = (f as { subscription_pause?: { enabled: boolean } } | undefined)?.subscription_pause;
+          if (!eligible?.id || eligible.active !== true || eligible.is_default !== false ||
+            eligible.livemode !== live || eligible.application !== null ||
+            !edits?.enabled || !Array.isArray(edits.allowed_updates) ||
+            !edits.allowed_updates.includes("email") || !edits.allowed_updates.includes("name") ||
+            edits.allowed_updates.some(x => !["email", "name", "phone"].includes(x)) ||
+            f?.subscription_update?.enabled !== false || (pause && pause.enabled !== false) ||
+            f?.subscription_cancel?.enabled !== true ||
+            f.subscription_cancel.mode !== "at_period_end" ||
+            f.subscription_cancel.proration_behavior !== "none" ||
+            f.invoice_history?.enabled !== true || f.payment_method_update?.enabled !== true) {
+            return { ok: false, reason: "portal_configuration_unavailable" };
+          }
+          configuration = eligible.id;
+        }
+        const session = await stripe.billingPortal.sessions.create({
           customer: input.customerId,
           return_url: input.returnUrl,
+          ...(configuration ? { configuration } : {}),
         });
         if (!session.url) return { ok: false, reason: "no_session_url" };
+        const issued = typeof session.configuration === "string" ? session.configuration : session.configuration?.id;
+        if (session.customer !== input.customerId || session.livemode !== live || (organization && issued !== configuration)) {
+          return { ok: false, reason: "portal_session_mismatch" };
+        }
         return { ok: true, url: session.url };
-      } catch (e) {
-        return { ok: false, reason: reasonFrom(e) };
+      } catch {
+        return { ok: false, reason: "portal_unavailable" };
       }
     },
 
@@ -413,14 +876,27 @@ export function createStripeProvider(): BillingProvider {
       }
     },
 
+    async readCommittedPlanChange(input) {
+      try {
+        const stripe = client();
+        const observed = await readPlanChangeSubscription(stripe, input.providerSubscriptionId, live);
+        if (!observed || observed.item.price.id !== input.currentPriceId) return { kind: "unverified" };
+        const committed = (await resolvePlanChange(stripe, observed, input, input.allowRecovery)).inspected;
+        return input.direction === "upgrade" && committed.kind === "changeable"
+          ? { ...committed, upgradeSubject: upgradeTaxSubject(observed) } : committed;
+      } catch {
+        return { kind: "unverified" };
+      }
+    },
+
     // PLAN CHANGE (OI-189) between paid organization plans, on the ONE
     // existing subscription — never a second subscription. The canonical
     // metadata moves with the price, so the signed customer.subscription.updated
     // event re-points the local row's plan_key (webhook-core); this call
     // writes nothing locally and grants nothing by itself.
     //   upgrade   → subscriptions.update now; proration = Stripe's default
-    //               (no proration_behavior is sent). A pending downgrade
-    //               schedule is released first.
+    //               (no proration_behavior is sent). A previously scheduled downgrade
+    //               must be undone explicitly, before an upgrade can be requested.
     //   downgrade → a subscription schedule: the current phase keeps today's
     //               price to the period end, the next phase carries the
     //               smaller plan (and its metadata); then the schedule
@@ -433,10 +909,15 @@ export function createStripeProvider(): BillingProvider {
     ): Promise<ChangeSubscriptionPlanResult> {
       try {
         const stripe = client();
-        const sub = await stripe.subscriptions.retrieve(input.providerSubscriptionId);
-        const items = sub.items?.data ?? [];
-        if (items.length !== 1) return { ok: false, reason: "subscription_shape_unsupported" };
-        const item = items[0];
+        // Re-read after the route's terms preflight and directly before any
+        // change. An attached cancellation or pending payment belongs to the buyer.
+        const initial = await readPlanChangeSubscription(stripe, input.providerSubscriptionId, live);
+        if (!initial || initial.item.price.id !== input.currentPriceId) {
+          return { ok: false, reason: "plan_change_conflict" };
+        }
+        const { observed, inspected } = await resolvePlanChange(stripe, initial, input, true);
+        const { sub, item } = observed;
+        let schedule = observed.schedule;
         const quantity = item.quantity ?? 1;
         const currentMeta: Record<string, string> = { ...(sub.metadata ?? {}) };
         const nextMeta: Record<string, string> = {
@@ -444,22 +925,30 @@ export function createStripeProvider(): BillingProvider {
           canonical_plan_key: input.planKey,
           plan_key: input.planKey,
         };
-        const scheduleId =
-          typeof sub.schedule === "string" ? sub.schedule : (sub.schedule?.id ?? null);
-
+        if (inspected.kind === "plan_schedule_unrecognized" || inspected.kind === "pending_downgrade_requires_keep") {
+          return { ok: false, reason: inspected.kind };
+        }
+        if (input.expectedPending !== undefined && inspected.kind === "changeable" &&
+            !isDeepStrictEqual(input.expectedPending, inspected.pending)) return { ok: false, reason: "plan_change_conflict" };
+        if (inspected.kind === "scheduled") {
+          return { ok: true, effective: "period_end", effectiveAt: inspected.effectiveAt };
+        }
         if (input.direction === "keep") {
-          if (!scheduleId) return { ok: false, reason: "no_pending_change" };
-          await stripe.subscriptionSchedules.release(scheduleId, {}, {
+          if (!schedule) return { ok: false, reason: "no_pending_change" };
+          await stripe.subscriptionSchedules.release(schedule.id, { preserve_cancel_date: true }, {
             idempotencyKey: `${input.idempotencyKey}_release`,
           });
           return { ok: true, effective: "now", effectiveAt: null };
         }
 
         if (input.direction === "upgrade") {
-          if (scheduleId) {
-            await stripe.subscriptionSchedules.release(scheduleId, {}, {
-              idempotencyKey: `${input.idempotencyKey}_release`,
-            });
+          if (!input.upgradeTax || !isDeepStrictEqual(upgradeTaxSubject(observed), input.upgradeTax.subject)) {
+            return { ok: false, reason: "billing_tax_correction_required" };
+          }
+          try {
+            if (!await input.upgradeTax.confirmCurrent()) return { ok: false, reason: "billing_tax_verification_unavailable" };
+          } catch {
+            return { ok: false, reason: "billing_tax_verification_unavailable" };
           }
           await stripe.subscriptions.update(
             sub.id,
@@ -469,17 +958,32 @@ export function createStripeProvider(): BillingProvider {
           return { ok: true, effective: "now", effectiveAt: null };
         }
 
-        const schedule = scheduleId
-          ? await stripe.subscriptionSchedules.retrieve(scheduleId)
-          : await stripe.subscriptionSchedules.create(
-              { from_subscription: sub.id },
-              { idempotencyKey: `${input.idempotencyKey}_schedule` },
-            );
+        if (!schedule) {
+          const created = await stripe.subscriptionSchedules.create(
+            { from_subscription: sub.id },
+            { idempotencyKey: `${input.idempotencyKey}_schedule` },
+          );
+          // Stripe requires separate create/update calls for an existing
+          // subscription. Confirm the new schedule still owns this period.
+          const latest = await readPlanChangeSubscription(stripe, sub.id, live);
+          if (!latest || latest.schedule?.id !== created.id || !unchangedPlanItem(item, latest.item)) {
+            return { ok: false, reason: "plan_change_conflict" };
+          }
+          // A freshly attached schedule contains the migrated current phase
+          // only. Never replace a future phase installed by another writer.
+          if (!isMigratedCurrentPhase(latest)) {
+            return { ok: false, reason: "plan_schedule_unrecognized" };
+          }
+          schedule = latest.schedule;
+        }
         const phase = schedule.current_phase ?? null;
         const currentPhase = (schedule.phases ?? []).find(
           (p) => phase !== null && p.start_date === phase.start_date,
         );
-        if (!phase || !currentPhase) return { ok: false, reason: "schedule_without_current_phase" };
+        if (!phase || !currentPhase || phase.end_date !== item.current_period_end ||
+            currentPhase.end_date !== item.current_period_end || phase.end_date <= Math.floor(Date.now() / 1000)) {
+          return { ok: false, reason: "plan_change_conflict" };
+        }
         // S3 (review of #4056): the current phase goes back with its trial,
         // automatic tax, tax rates, discounts and billing-cycle anchor; a
         // trialing subscription whose trial end is unknown is refused.
@@ -493,7 +997,7 @@ export function createStripeProvider(): BillingProvider {
         await stripe.subscriptionSchedules.update(
           schedule.id,
           {
-            end_behavior: "release",
+            // Preserve the schedule termination behavior even if another writer changes it.
             phases: [
               {
                 items: [{ price: typeof item.price === "string" ? item.price : item.price.id, quantity }],
