@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -80,6 +80,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { getAssetsOverview } from "@/lib/assets/assets";
+import { workToolsManagerSide } from "@/lib/company/organization-authority";
 import { listInstructionRoster } from "@/lib/instructions/instructions";
 
 const ORG_A = "org-a";
@@ -261,5 +262,55 @@ describe("the manager side is ONE predicate on all three pages", () => {
     const src = page("assets");
     expect(src).toContain("getAssetsOverview({ organizationId: side.organizationId })");
     expect(src).toContain("activeOrganizationId={workspace.activeWorkspaceId}");
+  });
+
+  it("a project's asset opens the registry of the project's organization, never another one's", () => {
+    // The registry shows one organization, so a bare link from a project of B
+    // opened while standing in A would land on A's registry without the row.
+    const src = page("projects/[id]/operations");
+    expect(src).toContain("rowWorkspaceOf(projectOrgId, (await getWorkspaceContext()).workspaces)");
+    expect(src.match(/keepWorkspaceParam\([^\n]*\/dashboard\/assets[^\n]*, assetsOrg\)/g)).toHaveLength(2);
+    expect(src.match(/\/dashboard\/assets"? as "\/dashboard"/g)).toBeNull();
+  });
+});
+
+describe("the app's rule equals the newest `manages_organization` in the migrations", () => {
+  const dir = join(WEB, "..", "..", "supabase", "migrations");
+  const definitions = readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .flatMap((f) => {
+      const sql = readFileSync(join(dir, f), "utf8").replace(/--[^\n]*/g, "");
+      return [...sql.matchAll(/create or replace function public\.manages_organization\([\s\S]*?as \$(\w*)\$([\s\S]*?)\$\1\$/gi)].map((m) => m[2]!);
+    });
+  const body = definitions.at(-1) ?? "";
+  const list = (text: string | undefined): string[] => [...(text ?? "").matchAll(/['"]([a-z_]+)['"]/g)].map((m) => m[1]!).sort();
+  const sqlSlugs = list(body.match(/relationship_slug in \(([^)]*)\)/i)?.[1]);
+  const sqlRoles = list(body.match(/\brole in \(([^)]*)\)/i)?.[1]);
+
+  it("has exactly two arms, both on an active row", () => {
+    expect(definitions.length).toBeGreaterThan(1);
+    expect(body.match(/\bexists \(/gi)).toHaveLength(2);
+    expect(body.match(/status = 'active'/gi)).toHaveLength(2);
+    expect(sqlSlugs).toEqual(["external_manager", "manager", "owner"]);
+    expect(sqlRoles).toEqual(["admin", "external_manager", "manager", "owner"]);
+  });
+
+  it("the membership arm: every governance role is admitted exactly when SQL admits it", () => {
+    for (const governanceRole of ["owner", "admin", "manager", "external_manager", "member"]) {
+      const side = workToolsManagerSide("worker", {
+        activeWorkspaceId: ORG_A,
+        workspaces: [{ id: ORG_A, name: "A", kind: "organization", accentIndex: 0, governanceRole }],
+      });
+      expect(side.isManager, governanceRole).toBe(sqlRoles.includes(governanceRole));
+    }
+  });
+
+  it("the engagement arm: the workspace list and the managed set read the same relationships", () => {
+    const resolver = readFileSync(join(WEB, "lib", "company", "active-organization.ts"), "utf8");
+    expect(list(resolver.match(/ENGAGEMENT_MANAGING_SLUGS[^=]*= new Set\(\[([^\]]*)\]/)?.[1])).toEqual(sqlSlugs);
+    const managed = readFileSync(join(WEB, "lib", "company", "managed-organizations.ts"), "utf8");
+    expect(list(managed.match(/\.in\("relationship_slug", \[([^\]]*)\]/)?.[1])).toEqual(sqlSlugs);
+    expect(list(managed.match(/\.in\("role", \[([^\]]*)\]/)?.[1])).toEqual(sqlRoles);
   });
 });

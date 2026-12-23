@@ -426,6 +426,7 @@ describe("every organization page calls the gate as its first await (round 4)", 
 
   it("covers the organization pages", () => {
     expect(gated.map(pagePathOf).sort()).toEqual([
+      "/dashboard/assets",
       "/dashboard/company",
       "/dashboard/company/needs",
       "/dashboard/company/partners",
@@ -525,6 +526,7 @@ describe("producers bind the workspace their count was read in", () => {
       "/dashboard/company",
       "/dashboard/projects/abc",
       "/dashboard/planning?section=timesheets",
+      "/dashboard/assets#asset-abc",
       "/dashboard/network?invite=1&type=join_as_employee",
     ]) {
       expect(isOrganizationScopedDestination(scoped), scoped).toBe(true);

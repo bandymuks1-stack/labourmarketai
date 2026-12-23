@@ -43,6 +43,7 @@ import {
 } from "@/lib/projects/stage-responsible";
 import { buildActivityTimeline } from "@/lib/projects/stage-gantt";
 import { getTaskCollaboration } from "@/lib/tasks/tasks";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { CrewHoursForm } from "@/components/app/reports/crew-hours-form";
 import { isIsoDay } from "@/lib/journal/hours-export";
@@ -69,7 +70,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
-import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
+import { keepWorkspaceParam, rowWorkspaceOf, workspaceParamOf } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]/operations");
@@ -209,6 +210,8 @@ export default async function ProjectOperationsPage({
     ]);
   const progress = progressById[id] ?? null;
   const projectOrgId: string | null = manageFacts?.organizationId ?? null;
+  // The asset registry shows one organization: the links below name this project's.
+  const assetsOrg = rowWorkspaceOf(projectOrgId, (await getWorkspaceContext()).workspaces);
   const responsibleProfileId: string | null =
     manageFacts?.responsibleProfileId ?? null;
   const orgMembersRead = projectOrgId
@@ -819,7 +822,7 @@ export default async function ProjectOperationsPage({
             {projectAssets.assets.map((a) => (
               <li key={a.assignmentId} className="relative flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-ink-600 px-3 py-2 transition-colors hover:border-brand-blue" data-testid="project-asset-row">
                 <Link
-                  href={(a.assetId ? `/dashboard/assets#asset-${a.assetId}` : "/dashboard/assets") as "/dashboard"}
+                  href={keepWorkspaceParam(a.assetId ? `/dashboard/assets#asset-${a.assetId}` : "/dashboard/assets", assetsOrg) as "/dashboard"}
                   className="text-sm text-text-primary after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
                 >
                   {a.assetName}
@@ -830,7 +833,7 @@ export default async function ProjectOperationsPage({
               </li>
             ))}
           </ul>
-          <Link href={"/dashboard/assets" as "/dashboard"} className="text-sm text-brand-blue hover:underline" data-testid="project-assets-link">
+          <Link href={keepWorkspaceParam("/dashboard/assets", assetsOrg) as "/dashboard"} className="text-sm text-brand-blue hover:underline" data-testid="project-assets-link">
             {tAssets("manageLink")} →
           </Link>
         </section>

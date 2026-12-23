@@ -125,6 +125,9 @@ const ORGANIZATION_SCOPED_DESTINATIONS: readonly RegExp[] = [
   /^\/dashboard\/company(\/|$)/,
   /^\/dashboard\/projects(\/|$)/,
   /^\/dashboard\/planning$/,
+  // The registry shows the active organization's assets only (FN-3.26), so a
+  // project's asset row names the organization whose registry holds it.
+  /^\/dashboard\/assets$/,
 ];
 
 /**
