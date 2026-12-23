@@ -6,7 +6,7 @@ import { Link } from "@/lib/i18n/navigation";
  * Company demand → scouting bridge (Step 6). Sets honest expectations before a
  * company opens scouting and gives a clear path there:
  *   - matches are deterministic signals for THIS need, never a guarantee;
- *   - worker contacts stay hidden — connect in-app, only when available;
+ *   - a worker's name and contacts appear only by that person's permission;
  *   - any estimate is preliminary and non-binding.
  *
  * Pure server component, copy via i18n (LT/EN/RU). No data, no fake claims.

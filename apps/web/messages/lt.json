@@ -2592,7 +2592,7 @@
         "intro": "Kai užklausa aprašo vaidmenį ir įgūdžius, atverkite žvalgybą ir pamatykite tinkančius darbuotojus — privačiai ir sąžiningai.",
         "points": {
           "matches": "Atitikmenys apskaičiuojami deterministiškai tik šiam poreikiui — tai tinkamumo signalai, o ne garantija.",
-          "contacts": "Darbuotojų kontaktai lieka paslėpti. Susisiekiate programėlėje ir tik kai darbuotojas turi laisvą prieinamumą.",
+          "contacts": "Vardas ir kontaktai rodomi tik tada, kai žmogus tai leidžia.",
           "estimate": "Bet kuri sąmata yra preliminari ir neįpareigojanti — planavimo pagalba, ne pasiūlymas."
         },
         "cta": "Atverti žvalgybą"
@@ -9361,7 +9361,6 @@
     },
     "candidate": "Kandidatas",
     "privacy": {
-      "contactsHidden": "Kontaktai lieka paslėpti — jokio telefono, el. pašto ar vardo.",
       "profileSafe": "Matote tik saugius profilio signalus: įgūdžių įrodymus, vietą, prieinamumą ir įkainį. Vardas ir kontaktai rodomi tik tada, kai žmogus tai leidžia."
     },
     "fields": {
@@ -9405,7 +9404,6 @@
         "insufficient_data": "Nepakanka duomenų — poreikis arba darbuotojas dar neturi struktūruotų įgūdžių."
       },
       "evidence": "Įrodymų lygiai, nuo stipriausio: vadovo patvirtinta, tada darbų žurnalas, tada paties nurodyta. Skaičiai tikri — 0 reiškia 0.",
-      "contacts": "Darbuotojų kontaktai lieka paslėpti. Susisiekiate programėlėje ir tik kai darbuotojas turi laisvą prieinamumą.",
       "next": "Toliau: įtraukite patikusius darbuotojus į sąrašą ir paprašykite susisiekti, kai jie bus laisvi."
     },
     "readiness": {

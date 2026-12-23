@@ -2592,7 +2592,7 @@
         "intro": "Wanneer uw aanvraag de rol en vaardigheden beschrijft, opent u scouting om werknemers te zien die matchen — privé en eerlijk.",
         "points": {
           "matches": "Matches worden deterministisch berekend, alleen voor deze personeelsbehoefte — signalen van geschiktheid, nooit een garantie.",
-          "contacts": "Contactgegevens van werknemers blijven verborgen. U legt contact in de app, en alleen wanneer een werknemer open beschikbaarheid heeft.",
+          "contacts": "Naam en contactgegevens verschijnen pas wanneer de persoon dat toestaat.",
           "estimate": "Elke schatting is voorlopig en niet-bindend — een planningshulp, geen offerte."
         },
         "cta": "Scouting openen"
@@ -9361,7 +9361,6 @@
     },
     "candidate": "Kandidaat",
     "privacy": {
-      "contactsHidden": "Contactgegevens blijven verborgen — geen telefoon, e-mail of naam.",
       "profileSafe": "U ziet alleen profielveilige signalen: vaardigheidsbewijs, locatie, beschikbaarheid en tarief. Naam en contactgegevens verschijnen pas als de persoon dat toestaat."
     },
     "fields": {
@@ -9405,7 +9404,6 @@
         "insufficient_data": "Onvoldoende data — de behoefte of de werknemer heeft nog geen gestructureerde vaardigheden."
       },
       "evidence": "Bewijsniveaus, sterkste eerst: door de manager bevestigd, dan werkjournaal, dan zelf opgegeven. Aantallen zijn echt — 0 betekent 0.",
-      "contacts": "Contactgegevens van werknemers blijven verborgen. U legt contact in de app, en alleen wanneer een werknemer open beschikbaarheid heeft.",
       "next": "Volgende: zet de werknemers die u aanspreken op de shortlist en vraag daarna communicatie aan wanneer ze beschikbaar zijn."
     },
     "readiness": {

@@ -299,7 +299,8 @@ export interface ScoutingContactRequestState {
    *  (verified live via has_employer_data_disclosure — a worker withdrawal
    *  flips this immediately; never derived from the request row). */
   readonly disclosureGranted: boolean;
-  /** The granted values, read live; null without a live grant. */
+  /** The granted values, read live; null without a live grant, and null once the worker
+   *  withdrew from this need (or their raised hand could not be read). */
   readonly shared: SharedDetails | null;
 }
 
@@ -386,7 +387,10 @@ export async function getScoutingContactRequestStates(
           granted = legacy.data;
         }
         if (granted === true) {
-          const shared = await readSharedDetails(supabase, workerId, organizationId, requestId);
+          const shared =
+            (await interestGateForEmployerAction(supabase, requestId, workerId)) === "allowed"
+              ? await readSharedDetails(supabase, workerId, organizationId, requestId)
+              : null;
           const prev = byWorker[workerId];
           if (prev) {
             byWorker[workerId] = {

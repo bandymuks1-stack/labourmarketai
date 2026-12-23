@@ -56,6 +56,7 @@ describe("copy is honest (no fake guarantee/AI/verification)", () => {
     };
     const p = j.roleDashboards.company.scoutingBridge.points;
     expect(p.matches.toLowerCase()).toMatch(/never a guarantee|not a guarantee|signals/);
-    expect(p.contacts.toLowerCase()).toMatch(/hidden/);
+    // True before and after a worker's grant: never a flat "contacts stay hidden".
+    expect(p.contacts).toMatch(/only when the person allows/);
   });
 });

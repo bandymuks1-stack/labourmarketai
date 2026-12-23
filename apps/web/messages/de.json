@@ -2592,7 +2592,7 @@
         "intro": "Wenn Ihre Anfrage die Rolle und die Fähigkeiten beschreibt, öffnen Sie das Scouting, um passende Arbeitskräfte zu sehen — privat und ehrlich.",
         "points": {
           "matches": "Matches werden deterministisch nur für diesen Bedarf berechnet — Hinweise auf Eignung, niemals eine Garantie.",
-          "contacts": "Kontaktdaten der Arbeitskräfte bleiben verborgen. Sie nehmen Kontakt in der App auf, und nur wenn eine Arbeitskraft offene Verfügbarkeit hat.",
+          "contacts": "Name und Kontaktdaten erscheinen erst, wenn die Person sie freigibt.",
           "estimate": "Jede Schätzung ist vorläufig und unverbindlich — eine Planungshilfe, kein Angebot."
         },
         "cta": "Scouting öffnen"
@@ -9361,7 +9361,6 @@
     },
     "candidate": "Kandidat",
     "privacy": {
-      "contactsHidden": "Kontaktdaten bleiben verborgen — keine Telefonnummer, E-Mail oder Name.",
       "profileSafe": "Sie sehen nur profilsichere Signale: Fähigkeitsnachweise, Standort, Verfügbarkeit und Satz. Name und Kontaktdaten erscheinen erst, wenn die Person es erlaubt."
     },
     "fields": {
@@ -9405,7 +9404,6 @@
         "insufficient_data": "Nicht genügend Daten — der Bedarf oder die Arbeitskraft hat noch keine strukturierten Fähigkeiten."
       },
       "evidence": "Nachweisstufen, stärkste zuerst: vom Manager bestätigt, dann Arbeitsjournal, dann selbst angegeben. Die Zahlen sind echt — 0 bedeutet 0.",
-      "contacts": "Die Kontaktdaten der Arbeitskräfte bleiben verborgen. Sie nehmen in der App Kontakt auf, und nur wenn eine Arbeitskraft eine offene Verfügbarkeit hat.",
       "next": "Als Nächstes: Setzen Sie die Arbeitskräfte, die Ihnen gefallen, auf die Shortlist und fragen Sie die Kommunikation an, sobald sie verfügbar sind."
     },
     "readiness": {

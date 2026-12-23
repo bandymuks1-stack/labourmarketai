@@ -574,6 +574,8 @@ describe("(i) external links reach a company only through a live per-need grant"
   it("the read returns only links the worker marked shareable and still connected", () => {
     expect(readFn).toMatch(/ep\.visibility = 'employers'/);
     expect(readFn).toMatch(/ep\.disconnected_at is null/);
+    // A link marked shareable or changed after the grant waits for the next one.
+    expect(readFn).toMatch(/ep\.updated_at <= v_latest\.created_at/);
     expect(readFn).toMatch(/select ep\.id, ep\.platform, ep\.url/);
     expect(readFn).not.toMatch(/imported_snapshot/);
     expect(code).toMatch(
@@ -588,6 +590,24 @@ describe("(i) external links reach a company only through a live per-need grant"
     for (const f of CONSUMER_FILES) {
       expect(read(f), f).not.toMatch(/list_disclosed_external_profiles_v1/);
     }
+  });
+
+  it("the company keeps the granted details while the grant is live, on every card", () => {
+    const page = read("app/[locale]/dashboard/company/scouting/page.tsx");
+    // Outside the gate for NEW contact (availability lapsed, need closed) …
+    for (const w of ["h", "c"]) {
+      expect(page).toMatch(
+        new RegExp(`\\) : sharedWith\\(${w}\\.workerId\\) \\? \\(\\s+contactDetails\\(${w}\\.workerId\\)`),
+      );
+    }
+    // … and for a person who no longer has a card on the need at all.
+    expect(page).toMatch(/filter\(\(id\) => sharedWith\(id\) && !listedIds\.has\(id\)\)/);
+    expect(page).toMatch(/sharedNotListed\.map\(\(id\) => \([\s\S]{0,400}?\{contactDetails\(id\)\}/);
+    // An agency working on a client's need never sees them.
+    expect(page).toMatch(/actsForClient \? null : \(contactRequests\.byWorker\[workerId\]\?\.shared \?\? null\)/);
+    // "Phone and e-mail stay hidden" is not said beside the granted ones.
+    expect(page).toMatch(/who\?\.name && !sharedWith\(h\.workerId\) \? t\("identity\.appliedToYou"\)/);
+    expect(page).toMatch(/sharedWith\(c\.workerId\) \? t\("identity\.nameHidden"\) : t\("identity\.appliedToYou"\)/);
   });
 
   it("the worker's opt-in at grant time is per request and unchecked by default", () => {

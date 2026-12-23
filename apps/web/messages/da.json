@@ -2592,7 +2592,7 @@
         "intro": "Når din forespørgsel beskriver rollen og færdighederne, kan du åbne scouting og se arbejdstagere, der matcher — privat og ærligt.",
         "points": {
           "matches": "Match beregnes deterministisk kun for dette behov — tegn på egnethed, aldrig en garanti.",
-          "contacts": "Arbejdstageres kontaktoplysninger forbliver skjulte. I får kontakt i appen, og kun når en arbejdstager har åben tilgængelighed.",
+          "contacts": "Navn og kontaktoplysninger vises først, når personen tillader det.",
           "estimate": "Ethvert estimat er foreløbigt og ikke bindende — et planlægningsværktøj, ikke et tilbud."
         },
         "cta": "Åbn scouting"
@@ -8900,7 +8900,6 @@
     },
     "candidate": "Kandidat",
     "privacy": {
-      "contactsHidden": "Kontaktoplysninger forbliver skjulte — intet telefonnummer, ingen e-mail, intet navn.",
       "profileSafe": "Du ser kun profilsikre signaler: dokumentation for færdigheder, sted, tilgængelighed og sats. Navn og kontaktoplysninger vises kun, når personen tillader det."
     },
     "fields": {
@@ -8944,7 +8943,6 @@
         "insufficient_data": "Ikke nok data — behovet eller arbejdstageren har endnu ingen strukturerede færdigheder."
       },
       "evidence": "Dokumentationsniveauer, stærkeste først: bekræftet af leder, derefter arbejdsjournal, derefter selvangivet. Antallene er reelle — 0 betyder 0.",
-      "contacts": "Arbejdstagernes kontaktoplysninger forbliver skjulte. I får kontakt i appen og kun, når en arbejdstager har åben tilgængelighed.",
       "next": "Næste: sæt de arbejdstagere, du kan lide, på kortlisten, og anmod derefter om kontakt, når de er tilgængelige."
     },
     "readiness": {

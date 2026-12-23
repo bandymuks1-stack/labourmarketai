@@ -2592,7 +2592,7 @@
         "intro": "When your request describes the role and skills, open scouting to see workers who match — privately and honestly.",
         "points": {
           "matches": "Matches are computed deterministically for this need only — signals of fit, never a guarantee.",
-          "contacts": "Worker contacts stay hidden. You connect in-app, and only when a worker has open availability.",
+          "contacts": "Name and contact details appear only when the person allows them.",
           "estimate": "Any estimate is preliminary and non-binding — a planning aid, not a quote."
         },
         "cta": "Open scouting"
@@ -9361,7 +9361,6 @@
     },
     "candidate": "Candidate",
     "privacy": {
-      "contactsHidden": "Contacts stay hidden — no phone, email, or name.",
       "profileSafe": "You see only profile-safe signals: skill evidence, location, availability and rate. Name and contact details appear only when the person allows it."
     },
     "fields": {
@@ -9405,7 +9404,6 @@
         "insufficient_data": "Not enough data — the need or the worker has no structured skills yet."
       },
       "evidence": "Evidence tiers, strongest first: manager-confirmed, then work-journal, then self-declared. Counts are real — 0 means 0.",
-      "contacts": "Worker contacts stay hidden. You connect in-app, and only when a worker has open availability.",
       "next": "Next: shortlist the workers you like, then request to communicate when they're available."
     },
     "readiness": {

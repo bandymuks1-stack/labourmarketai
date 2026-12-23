@@ -125,7 +125,7 @@ describe("the scouting page shows them, labelled, with no match field", () => {
     for (const control of [
       "<RequestCommunicationButton",
       "<ProposeBookingButton",
-      "<RequestContactDetailsButton",
+      "{contactDetails(h.workerId)}",
       "<CompanyInterestAck",
       "<ScoutingShortlistButtons",
     ]) {

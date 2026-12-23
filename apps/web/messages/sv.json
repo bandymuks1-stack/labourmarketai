@@ -2592,7 +2592,7 @@
         "intro": "När din förfrågan beskriver rollen och färdigheterna kan du öppna sökningen för att se arbetstagare som matchar – privat och ärligt.",
         "points": {
           "matches": "Matchningar beräknas deterministiskt för endast det här behovet – signaler om passform, aldrig en garanti.",
-          "contacts": "Arbetstagarnas kontaktuppgifter förblir dolda. Ni kommer i kontakt i appen, och bara när en arbetstagare har öppen tillgänglighet.",
+          "contacts": "Namn och kontaktuppgifter visas först när personen tillåter det.",
           "estimate": "Varje uppskattning är preliminär och inte bindande – ett planeringsstöd, inte en offert."
         },
         "cta": "Öppna sökning"
@@ -9361,7 +9361,6 @@
     },
     "candidate": "Kandidat",
     "privacy": {
-      "contactsHidden": "Kontaktuppgifter förblir dolda – inget telefonnummer, ingen e-post, inget namn.",
       "profileSafe": "Du ser bara profilsäkra signaler: belägg för färdigheter, plats, tillgänglighet och ersättning. Namn och kontaktuppgifter visas bara när personen tillåter det."
     },
     "fields": {
@@ -9405,7 +9404,6 @@
         "insufficient_data": "Inte tillräckligt med data – behovet eller arbetstagaren har inga strukturerade färdigheter ännu."
       },
       "evidence": "Nivåer av belägg, starkast först: bekräftat av chef, sedan arbetsjournal, sedan egna uppgifter. Antalen är verkliga – 0 betyder 0.",
-      "contacts": "Arbetstagarnas kontaktuppgifter förblir dolda. Ni får kontakt i appen, och bara när en arbetstagare har öppen tillgänglighet.",
       "next": "Nästa: sätt upp de arbetstagare du gillar på kortlistan och begär sedan kontakt när de är tillgängliga."
     },
     "readiness": {

@@ -10,7 +10,8 @@
 --   only when the worker accepts that organization's request AND separately grants the disclosure
 --   (grant_employer_data_disclosure, append-only consent ledger). A link needs two more acts of the
 --   worker: marking it shareable (set_external_profile_visibility_v1) and including the links in the
---   grant (`external_profiles`, consent text v3).
+--   grant (`external_profiles`, consent text v3). The grant covers the links as they were at that
+--   moment: one marked shareable, or changed, later is not returned until the worker grants again.
 --   The organization reads the granted values through the two read functions in 6 and 7. Each one
 --   re-checks the ledger on every read; nothing is copied to the employer side, so a withdrawal, a
 --   link made private again or a disconnect closes access at once.
@@ -431,6 +432,9 @@ begin
      where ep.worker_id = p_worker_id
        and ep.visibility = 'employers'
        and ep.disconnected_at is null
+       -- Every writer (save, visibility, disconnect) stamps updated_at, so a link marked shareable or
+       -- changed after the grant waits for the worker's next grant.
+       and ep.updated_at <= v_latest.created_at
      order by ep.connected_at, ep.id;
 end;
 $$;

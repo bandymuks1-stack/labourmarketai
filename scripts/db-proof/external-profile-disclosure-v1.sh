@@ -151,6 +151,20 @@ check "  and the link" "github https://github.com/example-a" "$(links $C $WID $O
 as $W "select set_external_profile_visibility_v1('$G','private')" >/dev/null
 check "a link made private again is closed at once" "" "$(links $C $WID $OA $N)"
 as $W "select set_external_profile_visibility_v1('$G','employers')" >/dev/null
+check "  marked shareable again, it waits for a new grant" "" "$(links $C $WID $OA $N)"
+grant $W "$V3" $OA $N '["external_profiles"]' >/dev/null
+check "  and the worker's new grant returns it" "github https://github.com/example-a" "$(links $C $WID $OA $N)"
+P="$(link portfolio)"
+as $W "select set_external_profile_visibility_v1('$P','employers')" >/dev/null
+check "another link marked shareable after the grant is not returned" "github https://github.com/example-a" "$(links $C $WID $OA $N)"
+grant $W "$V3" $OA $N '["external_profiles"]' >/dev/null
+BOTH="$(printf 'github https://github.com/example-a\nportfolio https://private.example.test')"
+check "  until the worker grants again" "$BOTH" "$(links $C $WID $OA $N)"
+as $W "select 1 from public.save_worker_external_profile_v1('portfolio','https://changed.example.test','$P')" >/dev/null
+check "a link whose address changed after the grant is not returned" "github https://github.com/example-a" "$(links $C $WID $OA $N)"
+grant $W "$V3" $OA $N '["external_profiles"]' >/dev/null
+BOTH="$(printf 'github https://github.com/example-a\nportfolio https://changed.example.test')"
+check "  until the worker grants again" "$BOTH" "$(links $C $WID $OA $N)"
 check "a value never entered stays empty" "Kitas Žmogus||kitas@example.test" "$(grant $W2 "$V3" $OA $N '["full_name","phone","email"]' >/dev/null; contact $C $W2ID $OA $N)"
 grant $W "$V3" $OA $N "$ALL8" >/dev/null
 check "open again before the withdrawal" "$PERSON" "$(contact $C $WID $OA $N)"

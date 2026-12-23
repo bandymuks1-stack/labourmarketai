@@ -11,6 +11,7 @@ type Rpc = { data: unknown; error: { code?: string } | null };
 let answers: Record<string, Rpc> = {};
 let rpcCalls: { name: string; args: unknown }[] = [];
 const selects: string[] = [];
+let shareableLinks = 0;
 
 const supabase = {
   auth: { getUser: async () => ({ data: { user: { id: "owner-1" } } }) },
@@ -18,15 +19,23 @@ const supabase = {
     rpcCalls.push({ name, args });
     return answers[name] ?? { data: null, error: { code: "PGRST202" } };
   },
-  from() {
+  from(table: string) {
+    const ask = {
+      id: "ask-1", worker_id: "worker-1", request_id: "need-1", organization_id: "org-1",
+      status: "accepted", expires_at: null, requested_fields: ["full_name", "phone", "email"],
+    };
+    const filters: Record<string, unknown> = {};
     const chain: Record<string, unknown> = {};
-    for (const m of ["eq", "order"]) chain[m] = () => chain;
+    chain.eq = (column: string, value: unknown) => ((filters[column] = value), chain);
+    for (const m of ["is", "order"]) chain[m] = () => chain;
     chain.select = (columns: string) => (selects.push(columns), chain);
+    chain.maybeSingle = async () => ({ data: table === "workers" ? { id: "worker-1" } : ask, error: null });
     chain.then = (resolve: (v: unknown) => unknown) =>
-      resolve({
-        data: [{ id: "ask-1", worker_id: "worker-1", status: "accepted", expires_at: null, organization_id: "org-1" }],
-        error: null,
-      });
+      resolve(
+        table === "worker_external_profiles"
+          ? { count: filters.visibility === "employers" ? shareableLinks : 9, error: null }
+          : { data: [ask], error: null },
+      );
     return chain;
   },
 };
@@ -40,10 +49,16 @@ vi.mock("@/lib/company/employer-company-context", () => ({ requireEmployerCompan
 vi.mock("@/components/app/workspace/displayed-workspace-field", () => ({ useDisplayedWorkspaceId: () => "ws-1" }));
 
 import { RequestContactDetailsButton } from "@/components/app/request-contact-details-button";
-import { getScoutingContactRequestStates, type SharedDetails } from "./contact-disclosure-actions";
+import { ContactDisclosureRequests, type ContactRequestCard } from "@/components/app/contact-disclosure-requests";
+import {
+  getScoutingContactRequestStates,
+  grantContactDisclosureAction,
+  type SharedDetails,
+} from "./contact-disclosure-actions";
 
 const CONTACT = "get_disclosed_contact_details_v1";
 const LINKS = "list_disclosed_external_profiles_v1";
+const HANDS = "demand_interest_counterparty_states_v1";
 const state = async () => (await getScoutingContactRequestStates("need-1")).byWorker["worker-1"];
 
 beforeEach(() => {
@@ -51,6 +66,7 @@ beforeEach(() => {
   selects.length = 0;
   answers = {
     employer_disclosure_granted_v1: { data: true, error: null },
+    [HANDS]: { data: [], error: null },
     [CONTACT]: { data: [{ full_name: " Example Person ", phone: null, email: "person@example.test" }], error: null },
     [LINKS]: {
       data: [
@@ -91,6 +107,21 @@ describe("what a company reads after the worker's grant", () => {
     expect(rpcCalls.map((c) => c.name)).toEqual(["employer_disclosure_granted_v1"]);
   });
 
+  it.each([
+    ["withdrew from the need", { data: [{ worker_id: "worker-1", status: "unavailable" }], error: null }],
+    ["has a raised hand that could not be read", { data: null, error: { code: "57014" } }],
+  ])("a worker who %s: no value is read", async (_case, hands) => {
+    answers[HANDS] = hands;
+    expect((await state())?.shared).toBeNull();
+    expect(rpcCalls.map((c) => c.name)).not.toContain(CONTACT);
+    expect(rpcCalls.map((c) => c.name)).not.toContain(LINKS);
+  });
+
+  it("a hand that is still raised keeps the values", async () => {
+    answers[HANDS] = { data: [{ worker_id: "worker-1", status: "interested" }], error: null };
+    expect((await state())?.shared?.email).toBe("person@example.test");
+  });
+
   it("before the migration the granted status stands and no value is shown", async () => {
     delete answers[CONTACT];
     delete answers[LINKS];
@@ -129,5 +160,50 @@ describe("the candidate card", () => {
     const out = html(false);
     expect(out).toContain('data-disclosure-granted="false"');
     expect(out).not.toMatch(/Example Person|tel:|mailto:|github/);
+  });
+});
+
+describe("the worker's own choice about the links", () => {
+  const REQUESTED = ["full_name", "phone", "email"];
+  const grantedFields = async (includeExternalProfiles: boolean | undefined, links: number) => {
+    shareableLinks = links;
+    answers.grant_employer_data_disclosure = { data: { ok: true }, error: null };
+    const result = await grantContactDisclosureAction({ locale: "en", id: "ask-1", includeExternalProfiles });
+    expect(result).toEqual({ kind: "ok" });
+    const call = rpcCalls.find((c) => c.name === "grant_employer_data_disclosure");
+    return (call?.args as { p_selected_fields: string[] }).p_selected_fields;
+  };
+
+  it("not ticked: only the fields the company asked for", async () => {
+    expect(await grantedFields(false, 1)).toEqual(REQUESTED);
+    rpcCalls = [];
+    expect(await grantedFields(undefined, 1)).toEqual(REQUESTED);
+  });
+
+  it("ticked, with a shareable link: the links are added", async () => {
+    expect(await grantedFields(true, 1)).toEqual([...REQUESTED, "external_profiles"]);
+  });
+
+  it("ticked, with no shareable link: nothing is added", async () => {
+    expect(await grantedFields(true, 0)).toEqual(REQUESTED);
+  });
+
+  it("the box is offered unticked, and only when there is a link to share", () => {
+    const request: ContactRequestCard = {
+      id: "ask-1", status: "accepted", organizationName: "Example Company", needTitle: "Example need",
+      createdAtDate: "2026-12-23", fieldLabels: ["Name"], requestsExternalProfiles: false, disclosureGranted: false,
+      legal: {
+        title: "", summary: "", visibleData: "", invisibleData: "", freedom: "", withdrawal: "", controller: "",
+      },
+    };
+    const labels = new Proxy({}, { get: (_t, k) => String(k) }) as Parameters<typeof ContactDisclosureRequests>[0]["labels"];
+    const out = (shareableLinkCount: number) =>
+      renderToStaticMarkup(
+        createElement(ContactDisclosureRequests, { locale: "en", requests: [request], shareableLinkCount, labels }),
+      );
+    const box = out(1).match(/<input[^>]*type="checkbox"[^>]*>/)?.[0];
+    expect(box).toBeDefined();
+    expect(box).not.toMatch(/checked/);
+    expect(out(0)).not.toMatch(/type="checkbox"/);
   });
 });

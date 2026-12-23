@@ -2592,7 +2592,7 @@
         "intro": "Gdy Państwa zapotrzebowanie opisuje rolę i umiejętności, proszę otworzyć poszukiwanie, aby zobaczyć pasujących pracowników — prywatnie i uczciwie.",
         "points": {
           "matches": "Dopasowania są obliczane deterministycznie tylko dla tego zapotrzebowania — to sygnały dopasowania, nigdy gwarancja.",
-          "contacts": "Kontakty do pracowników pozostają ukryte. Łączą się Państwo w aplikacji i tylko wtedy, gdy pracownik ma otwartą dostępność.",
+          "contacts": "Imię i dane kontaktowe pojawiają się dopiero, gdy osoba na to pozwoli.",
           "estimate": "Każde oszacowanie jest wstępne i niewiążące — pomoc w planowaniu, nie wycena."
         },
         "cta": "Otwórz poszukiwanie"
@@ -9361,7 +9361,6 @@
     },
     "candidate": "Kandydat",
     "privacy": {
-      "contactsHidden": "Dane kontaktowe pozostają ukryte — bez telefonu, e-maila i imienia.",
       "profileSafe": "Widzą Państwo wyłącznie bezpieczne dla profilu sygnały: dowody umiejętności, lokalizację, dostępność i stawkę. Imię i dane kontaktowe pojawiają się dopiero, gdy osoba na to pozwoli."
     },
     "fields": {
@@ -9405,7 +9404,6 @@
         "insufficient_data": "Za mało danych — potrzeba lub pracownik nie ma jeszcze ustrukturyzowanych umiejętności."
       },
       "evidence": "Poziomy dowodów, od najsilniejszego: potwierdzone przez kierownika, następnie dziennik pracy, następnie zadeklarowane samodzielnie. Liczby są rzeczywiste — 0 oznacza 0.",
-      "contacts": "Dane kontaktowe pracownika pozostają ukryte. Łączą się Państwo w aplikacji, tylko gdy pracownik ma otwartą dostępność.",
       "next": "Dalej: proszę dodać do shortlisty pracowników, którzy Państwu odpowiadają, a następnie poprosić o kontakt, gdy będą dostępni."
     },
     "readiness": {

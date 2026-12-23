@@ -42,7 +42,9 @@ version is reproducible from this file's git history + the hash.
 - The worker adds the links with an unchecked opt-in at grant time; the
   organization reads only links still marked shareable and connected, through
   `list_disclosed_external_profiles_v1`, re-checked against the ledger on
-  every read (withdrawal, "Private" or disconnect closes access at once).
+  every read (withdrawal, "Private" or disconnect closes access at once). A
+  link marked shareable or changed after the grant is not returned until the
+  worker grants again.
 - The granted name, phone and e-mail are read the same way, through
   `get_disclosed_contact_details_v1`.
 - Wording approved by the owner 2026-12-08 (#2471).
