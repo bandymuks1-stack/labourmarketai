@@ -40,7 +40,7 @@ const ROW = {
   compensation_min: 28000,
   compensation_max: null,
   source_language: "sv",
-  attribution_code: null,
+  attribution_code: "vacancySources.attribution.nav",
   published_at: "2026-10-10T08:00:00Z",
   total_count: 1,
   ...PRIVATE_VALUES,
@@ -150,9 +150,11 @@ describe("a caller without sign-in on /api/mcp/chatgpt", () => {
   });
 
   it.each([
-    ["jobs_search", {}, "search_public_vacancy_previews_v1"],
-    ["jobs_get", { id: JOB_ID }, "get_public_vacancy_preview_v1"],
-  ])("%s answers exactly the public /jobs fields, through the public database function only", async (name, args, fn) => {
+    ["jobs_search", {}, "search_public_vacancy_previews_v1", []],
+    // The job page names the ad's source to an anonymous reader (owner
+    // 2026-11-27: "disclose ONLY the known source identifier"); the board does not.
+    ["jobs_get", { id: JOB_ID }, "get_public_vacancy_preview_v1", ["attributionCode"]],
+  ])("%s answers exactly the public /jobs fields, through the public database function only", async (name, args, fn, more) => {
     const res = await chatgptPost(call(name, args));
     const text = await res.text();
     const data = (JSON.parse(text) as Body).result?.structuredContent?.data;
@@ -171,6 +173,7 @@ describe("a caller without sign-in on /api/mcp/chatgpt", () => {
         "sourceLanguage",
         "webPath",
         "workingTime",
+        ...more,
       ].sort(),
     );
     for (const secret of Object.values(PRIVATE_VALUES)) expect(text).not.toContain(secret);

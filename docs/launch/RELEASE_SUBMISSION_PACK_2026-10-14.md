@@ -253,9 +253,10 @@ These are on the website (`labourmarket.ai`), which the app links to where relev
 3. Check the **first unknown**: does Supabase OAuth accept `resource=https://labourmarket.ai/api/mcp/chatgpt` (#3219)?
    - If the consent page opens and the connector links, it works.
    - If not, write down the exact error. The fallback is the PRM `resource` change, which needs an owner decision.
-4. **Signed out** (only with #3221): ask "find tiling jobs".
-   - `jobs_search` must run without linking, showing only anonymous fields.
-   - Then ask "show my company's needs". `demand_list` must ask you to connect, and nothing may run.
+4. **Signed out:** the tool list shows only `jobs_search` and `jobs_get`. Ask "find tiling jobs".
+   - `jobs_search` must run without linking, showing only anonymous fields. `jobs_get` also names the ad's source (NAV or Arbetsförmedlingen), as the public job page does.
+   - Do not expect a connect prompt for anything else: the other tools are hidden while signed out, so ChatGPT has none to call. Connect the account by hand in the connector's settings; then 22 tools appear.
+   - **Open question:** does OpenAI's tool scan run signed in? If it runs signed out, it sees only the two public tools. Write down what the portal shows.
 5. **Signed in:** run P1–P5 and N1–N3 below. Check that the tool list shows 22 tools, not 236.
 6. **Widget** (item 4): after `jobs_search`, a job list must appear, and "Open" must open `https://labourmarket.ai/<locale>/jobs/<id>`. Take the screenshots for submission here.
 7. After #3220: run one `prod-mcp-chain` walk (within the 12/day walk budget) and one call in ChatGPT. **If either answers 401, revert #3220.**
