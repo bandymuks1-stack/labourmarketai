@@ -2096,6 +2096,7 @@
       "label": "Aktiivsed või lõpetatud projektid",
       "active": "Aktiivsed",
       "archived": "Lõpetatud",
+      "responsible": "Minu vastutus",
       "empty": "Lõpetatud projekte veel pole.",
       "partial": "Kuvatakse uusimad {shown} kokku {total}-st.",
       "range": "Kuvatakse {from}–{to} / {total}.",
@@ -3186,6 +3187,7 @@
     }
   },
   "marketplace": {
+    "experienceCta": "Kirjelda kogemust",
     "acceptedNextNotYet": "Teenusepäringute puhul ei saa veel ostjale pakkumist saata, töö edenemist jälgida ega tööaruannet koostada.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",

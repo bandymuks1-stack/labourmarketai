@@ -41,12 +41,15 @@ export function TeamOffersReceived({
   projects,
   needOpen,
   needTitle = null,
+  workCountry,
   linkNeed = false,
 }: {
   requestId: string;
   demandTitle?: string;
   /** The need's title, prefilled as the new project's name. */
   needTitle?: string | null;
+  /** The need's work country: its requirements open beside the terms. */
+  workCountry: string | null;
   /** `left`: answered here and gone from the list the others are still in. */
   offers: readonly { offer: ReceivedTeamOffer; match: OfferMatchView | null; left?: LeftOffer | null }[];
   projects: readonly { id: string; title: string | null }[];
@@ -268,6 +271,7 @@ export function TeamOffersReceived({
                 <TeamOfferTerms
                   offerId={offer.offerId}
                   offerStatus={offer.status}
+                  workCountry={workCountry}
                   canAgree
                   openSignal={openTerms[offer.offerId] ?? 0}
                   onShown={(version) => setShownVersion((s) => ({ ...s, [offer.offerId]: version }))}

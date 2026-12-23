@@ -2096,6 +2096,7 @@
       "label": "Aktīvie vai pabeigtie projekti",
       "active": "Aktīvie",
       "archived": "Pabeigtie",
+      "responsible": "Mana atbildība",
       "empty": "Pabeigtu projektu vēl nav.",
       "partial": "Rāda jaunākos {shown} no {total}.",
       "range": "Rāda {from}–{to} no {total}.",
@@ -3186,6 +3187,7 @@
     }
   },
   "marketplace": {
+    "experienceCta": "Aprakstīt pieredzi",
     "acceptedNextNotYet": "Pakalpojumu pieprasījumiem vēl nevar nosūtīt piedāvājumu pircējam, sekot darba gaitai vai sagatavot darba pārskatu.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
