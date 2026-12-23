@@ -4627,10 +4627,10 @@ export function classifyIntent(text: string): IntentMatch {
     return { intent: "hours-report-schedule", score: 14, matched: ["hours-report-schedule"] };
   }
 
-  // HOUSING LOOKED FOR (FN-6.22) — read from the sentence's shape, because the
+  // HOUSING LOOKED FOR (FN-6.22) — read by a closed list of words, because the
   // same words stand beside a worker need ("5 suvirintojų, būstas
-  // suteikiamas") and a job search ("darbo su būstu"). A sentence that asks for
-  // anything besides housing is not read there and goes through the rules below.
+  // suteikiamas") and a job search ("darbo su būstu"). A sentence with any word
+  // outside the list is not read there and goes through the rules below.
   const housing = readHousingRequest(text);
   if (housing) {
     const match: IntentMatch = { intent: "find-housing", score: 14, matched: ["find-housing"] };

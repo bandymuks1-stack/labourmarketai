@@ -6,6 +6,12 @@ import { describe, expect, it } from "vitest";
 import { rowsForSeeker } from "@/lib/marketplace/federation-model";
 import { marketCategoryPath } from "@/lib/marketplace/market-model";
 import { familyOfIntent, readPublicEntry } from "@/lib/marketing/public-entry";
+import {
+  OCCUPATION_STEM_SOURCE,
+  SV_OCCUPATION_STEM_SOURCE,
+  SV_TRADE_STEM_SOURCE,
+  TRADE_STEM_SOURCE,
+} from "@/lib/structuring/role-label";
 
 import { readHousingRequest } from "./housing-request";
 import { classifyIntent } from "./intent-router";
@@ -15,87 +21,69 @@ import { INTENT_REGISTRY } from "./intent-registry";
  * HOUSING BY CHAT (register row 6.22, vision §8). "Būstas brigadai" scored 2 on
  * `need-workers` through the word "brigad" and "Ieškome būsto 5 darbuotojams"
  * 4, so a company looking for beds was shown the hiring form; "Reikia kambario
- * Osle" was not understood at all. What is LOOKED FOR decides: housing as the
- * object opens the market search, housing mentioned beside a worker need or a
- * job search leaves them alone, whatever stands before the "and".
+ * Osle" was not understood at all. The reader knows a CLOSED list of words: a
+ * message that names housing and nothing outside the list opens the market
+ * search, one word outside it leaves the message to the route it had.
  */
 describe("housing looked for opens the housing search", () => {
   it.each([
+    // the same five requests in the seven languages
+    "Būstas brigadai", "Ieškome būsto 5 darbuotojams", "Reikia kambario Osle", "Reikia buto šeimai Kaune", "Reikia būsto 2 mėnesiams",
+    "Housing for my crew", "We are looking for housing for 5 workers", "I need a room in Oslo", "We need a flat for a family in Kaunas", "We need housing for 2 months",
+    "Жильё для бригады", "Ищем жильё для 5 рабочих", "Нужна комната в Осло", "Нужна квартира для семьи в Вильнюсе", "Нужно жильё на 2 месяца",
+    "Huisvesting voor mijn ploeg", "Wij hebben huisvesting nodig voor 5 werknemers", "Ik heb een kamer nodig in Oslo", "Wij zoeken een appartement voor een gezin in Kaunas", "Wij zoeken huisvesting voor 2 maanden",
+    "Unterkunft für mein Team", "Wir suchen Unterkunft für 5 Arbeiter", "Ich brauche ein Zimmer in Oslo", "Wir brauchen eine Wohnung für eine Familie in Kaunas", "Wir brauchen eine Unterkunft für 2 Monate",
+    "Zakwaterowanie dla brygady", "Szukamy zakwaterowania dla 5 pracowników", "Potrzebuję pokoju w Oslo", "Szukamy mieszkania dla rodziny w Wilnie", "Potrzebujemy zakwaterowania na 2 miesiące",
+    "Boende för mitt arbetslag", "Vi söker boende för 5 arbetare", "Jag behöver ett rum i Oslo", "Vi behöver en lägenhet för en familj i Kaunas", "Vi behöver boende i 2 månader",
     // lt
-    "Būstas brigadai",
     "bustas brigadai",
     "Reikia būsto",
-    "reikia kambario Osle",
     "Reikia pigaus kambario netoli Oslo",
     "Ieškau 2 kambarių buto Kaune",
+    "Reikia dviejų kambarių buto Vilniuje",
     "Noriu išsinuomoti butą Kaune",
     "Mums reikia būsto brigadai",
+    "Mūsų brigadai reikia būsto",
     "5 darbuotojams reikia būsto",
-    "Ieškome būsto 5 darbuotojams Osle",
-    "Reikia būsto 12 suvirintojų Hamburge",
-    "Reikia būsto suvirintojams ir dažytojams",
-    "Reikia būsto 2 mėnesiams",
+    "Reikia 5 lovų brigadai Osle",
     "Kambario reikia Osle",
     "Rask nakvynę darbininkams",
     "Parodyk būsto skelbimus",
     "Ar yra laisvų kambarių Roterdame?",
     "Kur gyventi Osle?",
     "Labas, reikia kambario Osle nuo kovo 1 d.",
-    "Mums taip pat reikia būsto brigadai",
-    "Man ir žmonai reikia kambario Osle",
-    "Reikia būsto suvirintojams, dažytojams ir plytelių klojėjams",
     "Reikia buto arba kambario Osle",
-    "Reikia būsto brigadai ir skubiai",
-    "Ieškau kambario arti darbo",
     // en
-    "Housing for my crew",
     "Accommodation for 5 workers in Hamburg",
-    "I need a room in Oslo",
-    "We need housing for 2 months",
     "Our crew needs housing in Oslo",
     "I want to rent an apartment",
     "Where can we stay in Oslo?",
-    "We also need housing for our crew",
     "We need housing for our crew in Oslo from 1 March",
-    "My wife and I need a flat in Oslo",
+    "We need housing in the UK for 3 workers",
+    "We need 3 rooms in Bergen for 6 people",
     "I need a room or a flat in Oslo",
-    "I need a room near my work",
+    "I need a room in Stavanger",
     // ru
-    "Жильё для бригады",
-    "Нужна комната в Осло",
-    "Ищем жильё для 5 сварщиков",
     "Хочу снять квартиру",
-    "Ищу комнату рядом с работой",
     "Где можно остановиться в Осло?",
-    "Нужна квартира или комната в Осло",
+    "Нужна квартира или комната в Осло с 1 марта",
     // nl
-    "Huisvesting voor mijn ploeg",
     "Ik zoek een kamer in Rotterdam",
-    "Wij hebben huisvesting nodig voor 5 werknemers",
     "Ik wil een kamer huren in Rotterdam",
     "Waar kunnen we slapen in Rotterdam?",
     "Ik zoek een kamer of appartement in Rotterdam",
     // de
-    "Unterkunft für mein Team",
-    "Unterkunft für 5 Schweißer gesucht",
-    "Zimmer für Monteure in Hamburg",
-    "Ich brauche ein Zimmer in Oslo",
     "Ich möchte eine Wohnung in Hamburg mieten",
     "Wo kann ich in Oslo wohnen?",
     "Wir brauchen eine Wohnung in Hamburg ab 1. März",
+    "Ich bin auf der Suche nach einem Zimmer in Hamburg",
     // pl
-    "Zakwaterowanie dla brygady",
     "Szukamy zakwaterowania dla pracowników",
-    "Potrzebuję pokoju w Oslo",
-    "Mieszkanie dla 5 spawaczy",
     "Gdzie możemy nocować w Oslo?",
-    "Szukam mieszkania lub pokoju w Oslo",
+    "Szukam mieszkania lub pokoju w Oslo od 1 marca",
     // sv
-    "Boende för mitt arbetslag",
-    "Jag behöver ett rum i Oslo",
     "Vi söker boende för våra anställda",
     "Var kan vi bo i Oslo?",
-    "Jag och min fru söker en lägenhet i Oslo",
   ])("%s", (sentence) => {
     expect(classifyIntent(sentence).intent).toBe("find-housing");
   });
@@ -163,6 +151,58 @@ describe("a worker need that mentions housing stays a worker need", () => {
     "We need housing for 5 welders and 3 painters",
     "Wir brauchen Unterkunft für 5 Schweißer und 3 Maler",
     "Ищем жильё для 5 сварщиков и 3 маляров",
+    // the worker is for the crew, the housing is not all that is asked for
+    "Reikia būsto ir virėjo brigadai",
+    "Reikia būsto Osle ir virėjo brigadai",
+    "Reikia būsto ir vairuotojo brigadai",
+    "Reikia būsto, taip pat virėjo brigadai",
+    "Ieškome būsto ir virėjo komandai",
+    "Reikia būsto ir vertėjo darbuotojams",
+    "Reikia buto ir buhalterio įmonei",
+    "Reikia buto ir slaugės šeimai",
+    // a job that has to do with housing
+    "Reikia apgyvendinimo vadybininko darbuotojams",
+    "Reikia bendrabučio valytojo darbuotojams",
+    "Reikalinga butų nuomos vadybininkė",
+    "Skubiai reikalinga butų nuomos vadybininkė Vilniuje",
+    "Ieškome butų nuomos vadybininkę",
+    "Ieškome butų nuomos vadybininko",
+    "Reikalinga vadybininkė butų nuomai",
+    "Butų nuomai reikalinga vadybininkė",
+    "Reikalinga bendrabučio vadybininkė Kaune",
+    "Reikalinga apgyvendinimo vadybininkė",
+    "Reikalinga apgyvendinimo specialistė",
+    "Ieškome apgyvendinimo specialistę",
+    "Reikalinga butų dizainerė",
+    "Ieškome buto Kaune ir vadybininkę",
+    "Ieškome būsto brigadai ir slaugę",
+    // an occupation is outside the list even where the housing is for it
+    "Reikia būsto 12 suvirintojų",
+    "Reikia būsto 12 suvirintojų Hamburge",
+    "We need housing for 5 welders",
+    "Ищем жильё для 5 сварщиков",
+    "Wir brauchen Unterkunft für 5 Schweißer",
+    "Wij zoeken huisvesting voor 5 lassers",
+    "Szukamy mieszkania dla 5 spawaczy",
+    "Vi söker boende för 5 svetsare",
+    // generic people who are not said to be the ones the housing is for
+    "Reikia būsto ir 5 darbuotojai",
+    "Reikia būsto, 5 darbuotojai",
+    "Reikia būsto 5 darbuotojų",
+    "Reikia būsto ir 5 brigadai",
+    "We need housing and 5 workers",
+    "We need housing, 5 workers",
+    "We need workers and housing",
+    "Need people, housing in Oslo",
+    "We are looking for 5 workers in Oslo house",
+    "We need 5 for housing in Oslo",
+    "We need 5 for our crew housing",
+    "We are seeking for 5 workers, housing in Oslo",
+    "Нужны 5 человек, жильё в Осло",
+    "Wir suchen 5 Arbeiter Unterkunft",
+    "Wij hebben kamers, 5 arbeiders nodig",
+    "Szukamy 5 pracowników mieszkanie",
+    "Vi söker personal boende",
     // with whom is not where, when or for whom
     "We need housing with welders",
     "We need a hotel in Oslo with cleaners",
@@ -200,6 +240,8 @@ describe("housing said beside something else leaves that route alone", () => {
     ["Ищу квартиру под отделку", "find-work"],
     ["Ищу дом для отделки", "find-work"],
     ["I need housing with internship", "opportunities"],
+    ["Ieškau kambario arti darbo", "find-work"],
+    ["Ищу комнату рядом с работой", "find-work"],
     ["Reikia buto remonto", "need-service"],
     ["Нужен ремонт квартиры", "need-service"],
     ["Need someone to clean my apartment", "need-service"],
@@ -259,10 +301,39 @@ describe("housing said beside something else leaves that route alone", () => {
     "Rooms for workers from 800 eur",
     "Zimmer für Monteure ab 20 Euro",
     "Kambariai darbuotojams nuo 300 eurų",
-    // a number after a joiner, whatever it counts: missed, and cheap
+    "Reikia būsto? Turime kambarių",
+    "Reikia būsto? Nuomojame butus",
+    "I have a room for workers",
+    "Wij hebben kamers voor arbeiders",
+    "Mam pokój dla pracowników",
+    "Vi har rum för arbetare",
+    // a job that has to do with housing
+    "Reikalinga bendrabučio komendantė",
+    "Reikalinga bendrabučio šeimininkė",
+    "Reikalinga bendrabučio vadovė",
+    "We need staff for our hotel",
+    "We need constructor housing",
+    // a word outside the list: missed, and cheap
     "Reikia būsto Osle, 4 žmonės",
-    "Нужна квартира или комната в Осло с 1 марта",
-    "Szukam mieszkania lub pokoju w Oslo od 1 marca",
+    "Man ir žmonai reikia kambario Osle",
+    "Reikia būsto suvirintojams ir dažytojams",
+    "My wife and I need a flat in Oslo",
+    "I need a room near my work",
+    "I need a cheap room in Oslo under 500 euros",
+    "Нужна комната в Гамбурге",
+    "Zimmer für Monteure in Hamburg",
+    "Mieszkanie dla 5 spawaczy",
+    "Reikia namo brigadai prie Oslo",
+    "Reikia būsto brigadai ir skubiai",
+    "Mums taip pat reikia būsto brigadai",
+    "We also need housing for our crew",
+    "We need two apartments in Oslo from January to March",
+    "We need accommodation for our crew and for my family",
+    "Ищу жильё для бригады 5 человек",
+    "Jag och min fru söker en lägenhet i Oslo",
+    "Unterkunft für 5 Schweißer gesucht",
+    // how long, and nobody asks
+    "Unterkunft für 3 Wochen",
     "Vi söker boende för 2 månader och 5 svetsare",
     "Szukamy mieszkania na 2 miesiące i 5 spawaczy",
     // a bed is furniture until a place, a person or a number is said
@@ -273,47 +344,104 @@ describe("housing said beside something else leaves that route alone", () => {
 });
 
 /**
- * The rule itself, in every active language: housing for somebody, joined to
- * workers or to a job in any order and by any joiner, is never the housing
- * search. The words are combined here, so a joiner added to one language is
- * tried with every sentence of that language.
+ * THE CLOSED LIST, in every active language: a plain request with ONE word
+ * outside the list is not a request for housing, wherever that word stands. An
+ * occupation is always outside it, and the shared lists of occupations are the
+ * ones the rest of the product reads.
+ */
+describe("one unknown word and the message keeps its route", () => {
+  /** Every stem of a shared list, as plain text: the first way each one may be written. */
+  const stemsOf = (source: string) =>
+    source
+      .split(/\|(?![^(]*\))/u)
+      .map((stem) =>
+        stem
+          .replace(/\(\?<!\w+\)|\\b/gu, "")
+          .replace(/\\s\+/gu, " ")
+          .replace(/\((?:\?:)?([^|)]*)[^)]*\)\??/gu, "$1")
+          .replace(/\[(.)[^\]]*\]/gu, "$1"),
+      );
+  const OCCUPATIONS = [TRADE_STEM_SOURCE, SV_TRADE_STEM_SOURCE, OCCUPATION_STEM_SOURCE, SV_OCCUPATION_STEM_SOURCE].flatMap(stemsOf);
+
+  /** A request before and after the unknown word, and the word for whom before it. */
+  const PLAIN = {
+    lt: { request: ["Reikia būsto", "Reikia kambario Osle", "Būstas brigadai", "Reikia būsto 2 mėnesiams"], whom: "", unknown: ["ir", "su", "turime", "darbo", "remontui", "virėjo", "slaugę", "vadybininkė", "kelneriui", "xyzė"] },
+    en: { request: ["We need housing", "I need a room in Oslo", "Housing for our crew", "We need housing for 2 months"], whom: "for", unknown: ["and", "with", "have", "work", "tiling", "cook", "nurse", "waiters", "xyz"] },
+    ru: { request: ["Нужно жильё", "Нужна комната в Осло", "Жильё для бригады", "Нужно жильё на 2 месяца"], whom: "для", unknown: ["и", "есть", "работу", "отделку", "повара", "няня", "официанта", "абв"] },
+    nl: { request: ["Wij zoeken huisvesting", "Ik zoek een kamer in Oslo", "Huisvesting voor onze ploeg", "Wij zoeken huisvesting voor 2 maanden"], whom: "voor", unknown: ["en", "met", "werk", "schilderwerk", "kok", "ober", "xyz"] },
+    de: { request: ["Wir brauchen Unterkunft", "Ich brauche ein Zimmer in Oslo", "Unterkunft für unser Team", "Wir brauchen Unterkunft für 2 Monate"], whom: "für", unknown: ["und", "mit", "haben", "Arbeit", "Umbau", "Koch", "Kellner", "xyz"] },
+    pl: { request: ["Szukamy mieszkania", "Szukam pokoju w Oslo", "Mieszkanie dla ekipy", "Szukamy mieszkania na 2 miesiące"], whom: "dla", unknown: ["i", "z", "mam", "pracy", "wykończenia", "kucharza", "kelnera", "xyz"] },
+    sv: { request: ["Vi söker boende", "Jag söker ett rum i Oslo", "Boende för vårt lag", "Vi söker boende i 2 månader"], whom: "för", unknown: ["och", "med", "har", "jobb", "takläggning", "kock", "servitör", "xyz"] },
+  };
+
+  it("reads the shared lists whole", () => {
+    expect(OCCUPATIONS.length).toBeGreaterThan(200);
+    expect(OCCUPATIONS).toEqual(expect.arrayContaining(["suvirin", "welder", "сварщик", "kelner", "steel fixer", "svetsar", "vadybinink", "ekonom"]));
+    expect(OCCUPATIONS.filter((stem) => !/^[\p{L} ]+$/u.test(stem))).toEqual([]);
+  });
+
+  it.each(Object.entries(PLAIN))("%s", (_language, { request, whom, unknown }) => {
+    const taken: string[] = [];
+    for (const plain of request) {
+      expect(readHousingRequest(plain), plain).not.toBeNull();
+      const words = plain.split(" ");
+      for (const word of [...unknown, ...OCCUPATIONS]) {
+        const said = [`${plain} ${whom} ${word}`, `${plain} 5 ${word}`, `${plain} ${whom} 5 ${word}`, `${plain}, ${word}`];
+        for (let at = 0; at <= words.length; at += 1) said.push([...words.slice(0, at), word, ...words.slice(at)].join(" "));
+        taken.push(...said.filter((sentence) => readHousingRequest(sentence)));
+      }
+    }
+    expect(taken).toEqual([]);
+  });
+
+  it("answers a long run of known words at once", () => {
+    const started = performance.now();
+    expect(readHousingRequest(`${"may 1 for a ".repeat(18)}housing need x`)).toBeNull();
+    expect(readHousingRequest(`need housing ${"may 1 for a ".repeat(18)}5`)).toBeNull();
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});
+
+/**
+ * Housing for somebody, joined to workers or to a job in any order and by any
+ * joiner, is never the housing search.
  */
 describe("one request, or not this one", () => {
   const SPOKEN = {
     lt: {
-      housing: ["Reikia būsto brigadai", "Ieškome būsto 5 darbuotojams Osle", "Būstas brigadai", "Reikia buto dviems žmonėms", "Reikia būsto 2 mėnesiams", "Ieškome būsto 5 suvirintojams"],
+      housing: ["Reikia būsto brigadai", "Ieškome būsto 5 darbuotojams Osle", "Būstas brigadai", "Reikia buto dviem žmonėms", "Reikia būsto 2 mėnesiams"],
       join: [" ir ", ", ", " bei ", ", ir taip pat ", " taip pat ", " ir dar ", ". ", "/", " (", " + ", " "],
-      also: ["reikia 5 suvirintojų", "3 dažytojų", "suvirintojų", "iki 5 suvirintojų", "samdome dažytojus", "darbo", "ieškau darbo Osle"],
+      also: ["reikia 5 suvirintojų", "virėjo brigadai", "slaugę", "vadybininkė", "5 darbuotojai", "3 dažytojų", "suvirintojų", "iki 5 suvirintojų", "samdome dažytojus", "darbo", "ieškau darbo Osle"],
     },
     en: {
       housing: ["We need housing for our crew", "Housing for our crew", "I need a flat for my family", "Accommodation needed for 5 workers", "We need housing for 2 months"],
       join: [" and ", ", ", ", and also ", " also ", " as well as ", " plus ", ". ", "/", " (", " & ", " "],
-      also: ["we need 5 welders", "looking for 3 painters", "welders", "up to 5 welders", "we are hiring", "work", "a job in Oslo"],
+      also: ["we need 5 welders", "5 workers", "a cook for the crew", "looking for 3 painters", "welders", "up to 5 welders", "we are hiring", "work", "a job in Oslo"],
     },
     ru: {
-      housing: ["Нужно жильё для бригады", "Жильё для бригады", "Ищу комнату для себя", "Ищем жильё рабочим", "Нужно жильё на 2 месяца", "Ищем жильё для 5 сварщиков"],
+      housing: ["Нужно жильё для бригады", "Жильё для бригады", "Ищу комнату для себя", "Ищем жильё рабочим", "Нужно жильё на 2 месяца", "Ищем жильё для 5 рабочих"],
       join: [" и ", ", ", ", а также ", " также ", " и ещё ", ". ", "/", " (", " + ", " "],
-      also: ["нужны 5 сварщиков", "5 сварщиков", "от 5 сварщиков", "требуются маляры", "работу", "ищу работу в Осло"],
+      also: ["нужны 5 сварщиков", "5 рабочих", "повара для бригады", "5 сварщиков", "от 5 сварщиков", "требуются маляры", "работу", "ищу работу в Осло"],
     },
     nl: {
-      housing: ["Wij zoeken huisvesting voor onze ploeg", "Huisvesting voor mijn ploeg", "Wij hebben huisvesting nodig voor ons team", "Huisvesting voor 3 weken", "Wij zoeken huisvesting voor 5 lassers"],
+      housing: ["Wij zoeken huisvesting voor onze ploeg", "Huisvesting voor mijn ploeg", "Wij hebben huisvesting nodig voor ons team", "Wij zoeken huisvesting voor 3 weken", "Wij zoeken huisvesting voor 5 werknemers"],
       join: [" en ", ", ", ", en ook ", " ook ", " evenals ", ". ", "/", " (", " + ", " "],
-      also: ["zoeken 5 lassers", "5 lassers", "lassers", "tot 5 lassers", "werk", "een baan in Rotterdam"],
+      also: ["zoeken 5 lassers", "5 werknemers", "een kok voor de ploeg", "5 lassers", "lassers", "tot 5 lassers", "werk", "een baan in Rotterdam"],
     },
     de: {
-      housing: ["Wir brauchen Unterkunft für unser Team", "Unterkunft für mein Team", "Wir möchten eine Wohnung in Hamburg mieten", "Unterkunft für 3 Wochen", "Wir brauchen Unterkunft für 5 Schweißer"],
+      housing: ["Wir brauchen Unterkunft für unser Team", "Unterkunft für mein Team", "Wir möchten eine Wohnung in Hamburg mieten", "Wir brauchen Unterkunft für 3 Wochen", "Wir brauchen Unterkunft für 5 Arbeiter"],
       join: [" und ", ", ", ", und auch ", " auch ", " sowie ", ". ", "/", " (", " + ", " "],
-      also: ["suchen 2 Schweißer", "2 Schweißer", "Schweißer", "bis zu 5 Schweißer", "Arbeit", "einen Job in Hamburg"],
+      also: ["suchen 2 Schweißer", "5 Arbeiter", "einen Koch für das Team", "2 Schweißer", "Schweißer", "bis zu 5 Schweißer", "Arbeit", "einen Job in Hamburg"],
     },
     pl: {
-      housing: ["Szukamy mieszkania dla ekipy", "Zakwaterowanie dla brygady", "Szukam mieszkania dla rodziny", "Szukamy mieszkania na 2 miesiące", "Mieszkanie dla 5 spawaczy"],
+      housing: ["Szukamy mieszkania dla ekipy", "Zakwaterowanie dla brygady", "Szukam mieszkania dla rodziny", "Szukamy mieszkania na 2 miesiące", "Mieszkanie dla 5 pracowników"],
       join: [" i ", ", ", ", a także ", " także ", " oraz ", ". ", "/", " (", " + ", " "],
-      also: ["potrzebujemy 3 spawaczy", "3 spawaczy", "spawaczy", "do 5 spawaczy", "szukamy 5 malarzy", "pracy", "szukam pracy w Oslo"],
+      also: ["potrzebujemy 3 spawaczy", "5 pracowników", "kucharza dla ekipy", "3 spawaczy", "spawaczy", "do 5 spawaczy", "szukamy 5 malarzy", "pracy", "szukam pracy w Oslo"],
     },
     sv: {
-      housing: ["Vi söker boende för vårt lag", "Boende för mitt arbetslag", "Jag söker en lägenhet för min familj", "Boende för 3 veckor", "Vi söker boende för 5 svetsare"],
+      housing: ["Vi söker boende för vårt lag", "Boende för mitt arbetslag", "Jag söker en lägenhet för min familj", "Vi söker boende för 3 veckor", "Vi söker boende för 5 arbetare"],
       join: [" och ", ", ", ", och även ", " också ", " samt ", ". ", "/", " (", " + ", " "],
-      also: ["behöver 5 svetsare", "5 svetsare", "svetsare", "upp till 5 svetsare", "jobb", "ett jobb i Oslo"],
+      also: ["behöver 5 svetsare", "5 arbetare", "en kock för laget", "5 svetsare", "svetsare", "upp till 5 svetsare", "jobb", "ett jobb i Oslo"],
     },
   };
 
@@ -332,11 +460,13 @@ describe("one request, or not this one", () => {
     expect(taken).toEqual([]);
   });
 
-  it("a count does not carry the next one, and people without a count still may follow", () => {
+  it("a second count needs its own word for whom", () => {
+    expect(readHousingRequest("We need accommodation for 5 workers and 3 people")).toBeNull();
     expect(readHousingRequest("We need accommodation for 5 welders and 3 painters")).toBeNull();
     expect(readHousingRequest("We need accommodation for our crew and 3 painters")).toBeNull();
     expect(readHousingRequest("Нужно жильё для 5 рабочих и 3 маляра")).toBeNull();
-    expect(readHousingRequest("We need accommodation for our crew and for my family")).not.toBeNull();
+    expect(readHousingRequest("Нужно жильё для 5 рабочих, 3 человека")).toBeNull();
+    expect(readHousingRequest("We need accommodation for our crew, for 5 people")).not.toBeNull();
   });
 });
 
@@ -344,19 +474,19 @@ describe("one request, or not this one", () => {
  *  without an account keeps the company card at sign-up. */
 describe("who asks, for a visitor without an account", () => {
   it.each([
-    "Būstas brigadai", "Ieškome būsto 5 darbuotojams", "Reikia būsto 12 suvirintojų Hamburge",
+    "Būstas brigadai", "Ieškome būsto 5 darbuotojams",
     "Housing for my crew", "We need accommodation for 5 workers",
-    "Жильё для бригады", "Ищем жильё для 5 сварщиков",
+    "Жильё для бригады", "Ищем жильё для 5 рабочих",
     "Huisvesting voor mijn ploeg", "Wij hebben huisvesting nodig voor 5 werknemers",
-    "Unterkunft für mein Team", "Zimmer für Monteure in Hamburg",
-    "Zakwaterowanie dla brygady", "Mieszkanie dla 5 spawaczy",
+    "Unterkunft für mein Team", "Zimmer für Arbeiter in Hamburg",
+    "Zakwaterowanie dla brygady", "Mieszkanie dla 5 pracowników",
     "Boende för mitt arbetslag", "Vi söker boende för våra anställda",
   ])("%s → the company card", (sentence) => {
     expect(readPublicEntry(sentence)).toMatchObject({ kind: "recognised", intent: "find-housing", family: "hire" });
   });
 
   it.each([
-    "Reikia kambario Osle", "Reikia buto šeimai", "I need a flat for my family", "Ищу комнату рядом с работой",
+    "Reikia kambario Osle", "Reikia buto šeimai", "I need a flat for my family", "Ищу комнату для себя",
     "Ik zoek een kamer in Rotterdam", "Ich brauche ein Zimmer in Oslo", "Potrzebuję pokoju w Oslo", "Jag behöver ett rum i Oslo",
   ])("%s → the person card", (sentence) => {
     expect(readPublicEntry(sentence)).toMatchObject({ kind: "recognised", intent: "find-housing", family: "work" });

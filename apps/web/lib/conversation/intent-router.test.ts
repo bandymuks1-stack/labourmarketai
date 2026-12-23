@@ -760,9 +760,9 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
   "find-housing": {
     lt: "Būstas brigadai",
     en: "I need a room in Oslo",
-    ru: "Ищем жильё для 5 сварщиков",
+    ru: "Ищем жильё для 5 рабочих",
     nl: "Ik zoek een kamer in Rotterdam",
-    de: "Unterkunft für 5 Schweißer gesucht",
+    de: "Unterkunft für 5 Arbeiter gesucht",
     pl: "Szukamy zakwaterowania dla pracowników",
     sv: "Vi söker boende för våra anställda",
   },
