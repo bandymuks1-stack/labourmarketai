@@ -220,6 +220,63 @@ export const SCOPED_OWNER_WAIVERS = [
   },
 
   {
+    id: "public-jobs-one-url-per-ad",
+    axioms: ["A-01"],
+    /**
+     * OWNER TASK, 2026-12-23, verbatim (given in the "Nonstop Group darbų auditas" session, for
+     * labourmarket.ai and nonstopgroup.eu):
+     *   "Patikrinkite robots.txt, sitemap, canonical, hreflang, struktūrinius duomenis, CDN ir
+     *    botų prieigos apribojimus. … Atlikite faktinius pataisymus …"
+     *
+     * #4213 gives every imported ad one indexable address (IDX-21): the page metadata names one
+     * canonical and the jobs sitemap lists it. It adds no surface, no finding and no visible
+     * change. A NEW record, first among the jobs records: the gate honours only records
+     * unchanged on the base, and `decideWaiver` answers from the first record that names a
+     * finding. Same axiom, codes, surfaces and files as the records below, because each of them
+     * guards the same files and a PR touching one of those files must answer for every finding
+     * they name; one PR.
+     */
+    scope:
+      "The public job board /jobs, /jobs/[id] and the public vacancy card, for PR #4213 only (one indexable address per imported ad, IDX-21)",
+    pullRequests: [4213],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/jobs",
+      "/jobs/[id]",
+      "components/marketing/public-vacancy-card.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/page.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/[id]/page.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/jobs" },
+      { code: "not_reflected_on_map", file: "/jobs" },
+      { code: "not_ai_controlled", file: "/jobs" },
+      { code: "requires_leaving_workspace", file: "/jobs" },
+      { code: "requires_new_page", file: "/jobs" },
+      { code: "world_state_cannot_control_it", file: "/jobs" },
+      { code: "not_world_state_driven", file: "/jobs/[id]" },
+      { code: "not_reflected_on_map", file: "/jobs/[id]" },
+      { code: "not_ai_controlled", file: "/jobs/[id]" },
+      { code: "requires_leaving_workspace", file: "/jobs/[id]" },
+      { code: "requires_new_page", file: "/jobs/[id]" },
+      { code: "world_state_cannot_control_it", file: "/jobs/[id]" },
+      { code: "not_world_state_driven", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_reflected_on_map", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_ai_controlled", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_leaving_workspace", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_new_page", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "world_state_cannot_control_it", file: "components/marketing/public-vacancy-card.tsx" },
+    ],
+    reason:
+      "A pre-authentication public acquisition route cannot satisfy questions that presuppose an authenticated workspace. #4213 only changes which address search engines are told to prefer; this record excuses the same six answers on the same three surfaces for that one PR and nothing else.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-12-23",
+    owner:
+      "Takes effect only by the owner's approval of this record's exact PR head — one PR, eighteen named findings; no other authority.",
+  },
+
+  {
     id: "public-jobs-behaviour-not-notes",
     axioms: ["A-01"],
     /**
