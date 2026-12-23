@@ -14176,7 +14176,7 @@
       },
       "sectionTitle": "Europese arbeidsmarktcontext",
       "sectionIntro": "Officiële Eurostat-aggregaten voor de EU en geselecteerde Europese markten.",
-      "asOf": "Eurostat-publicatie van {date}.",
+      "asOf": "Eurostat-publicatie van {date}",
       "dataBasis": "Officieel Eurostat-aggregaat (bron: Eurostat)",
       "whyVisible": "Getoond als officiële Europese arbeidsmarktcontext.",
       "headline": {

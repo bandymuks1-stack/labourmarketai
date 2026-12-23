@@ -31,6 +31,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
     const { inserted, duplicates, failed } = result;
     const ok = failed.length === 0;
+    // The cron log keeps only the status, so name the datasets here (codes only).
+    if (!ok) console.error("[cron/eurostat-import] failed:", JSON.stringify(failed));
     return NextResponse.json({ ok, inserted, duplicates, failed }, { status: ok ? 200 : 503 });
   } catch (error) {
     console.error("[cron/eurostat-import]", error instanceof Error ? error.message.slice(0, 200) : "failed");

@@ -233,5 +233,5 @@ it("no locale file claims that the figures never refresh", () => {
     .filter(([, asOf]) => asOf !== undefined);
   expect(carrying.length).toBeGreaterThan(0);
   // Nothing after the date: that is where the claim stood.
-  for (const [file, asOf] of carrying) expect(asOf, file).toMatch(/\{date\}\.$/);
+  for (const [file, asOf] of carrying) expect(asOf, file).toMatch(/\{date\}$/);
 });

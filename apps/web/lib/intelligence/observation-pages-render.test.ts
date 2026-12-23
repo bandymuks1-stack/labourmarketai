@@ -88,8 +88,8 @@ describe("the Eurostat cards", () => {
     ];
     expect(await sources()).toEqual([
       "lfsi_emp_q",
-      "une_rt_m · Eurostat publication of 22 December 2026.",
-      "ei_lmjv_q_r2 · Eurostat publication of 20 March 2026.",
+      "une_rt_m · Eurostat publication of 22 December 2026",
+      "ei_lmjv_q_r2 · Eurostat publication of 20 March 2026",
       "lc_lci_r2_q",
     ]);
   });

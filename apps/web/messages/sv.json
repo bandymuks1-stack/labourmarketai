@@ -14176,7 +14176,7 @@
       },
       "sectionTitle": "Europeisk arbetsmarknadskontext",
       "sectionIntro": "Officiella aggregat från Eurostat för EU och utvalda europeiska marknader.",
-      "asOf": "Eurostats publicering från {date}.",
+      "asOf": "Eurostats publicering från {date}",
       "dataBasis": "Officiellt aggregat från Eurostat (källa: Eurostat)",
       "whyVisible": "Visas som officiell europeisk arbetsmarknadskontext.",
       "headline": {
