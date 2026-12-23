@@ -1127,6 +1127,7 @@
     "ctaStartFree": "Sākt bez maksas savā organizācijas kontā",
     "ctaCreateAccount": "Izveidot kontu",
     "ctaOrder": "Pasūtīt {plan}",
+    "ctaInvoice": "Maksāt pēc rēķina",
     "ctaSubscribe": "Aktivizēt savā organizācijas kontā",
     "priceState": {
       "owner_confirmed": "Cenas ir apstiprinātas. Šajā lapā nekas netiek iekasēts."

@@ -5928,6 +5928,7 @@
     "ctaStartFree": "Start free in your organization account",
     "ctaCreateAccount": "Create an account",
     "ctaOrder": "Order {plan}",
+    "ctaInvoice": "Pay by invoice",
     "ctaSubscribe": "Activate in your organization account",
     "faqClosed": [
       "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: START, BUSINESS and PREMIUM are paid; BUSINESS and PREMIUM give a larger scale, and PREMIUM adds priority support. Agency tools, for offering workers to your clients, are included in every plan, Free included, with no client limit.",
@@ -9652,7 +9653,7 @@
     },
     "readiness": {
       "draft_pricing": "No price here is final and nothing can be bought yet.",
-      "owner_confirmed": "The paid plans cannot be bought until online payment opens."
+      "owner_confirmed": "Online payment is not open yet."
     },
     "featuresLabel": "Includes",
     "limitValue": "up to {count} once paid plans start",
@@ -11630,7 +11631,8 @@
       "successLive": "Checkout completed. The subscription state below syncs from the payment provider's signature-verified confirmation and can take a moment to appear.",
       "syncing": "Syncing with the payment provider — your subscription will appear here in a moment. Nothing needs to be ordered again."
     },
-    "disabled": "Payments are not enabled. Nothing is purchasable here and no payment method is needed.",
+    "disabled": "Online payment is not open and no payment method is needed.",
+    "ownerOrders": "The organization's owner or administrator orders the plan.",
     "none": "No subscription on this account.",
     "planLabel": "Plan",
     "statusLabel": "Status",
@@ -11709,8 +11711,8 @@
   },
   "accountPlan": {
     "title": "Your plan",
-    "freePilot": "Free pilot — everything currently available in the product is free for you.",
-    "prepared": "Paid plans cannot be bought yet. Payments are not enabled and no payment method is needed.",
+    "freePilot": "You are on the free plan.",
+    "prepared": "Choose a paid plan on the pricing page and send an order request.",
     "pricingLink": "See what is free and what will be paid"
   },
   "privacyConsent": {
@@ -21769,7 +21771,13 @@
     "vatUnavailable": "We could not verify the saved VAT number. It is unchanged. Please try again later.",
     "vatCorrection": "Contact the seller to correct your billing details.",
     "pendingDowngrade": "A lower plan is already scheduled. To cancel that change, choose to keep your current plan first. Then you can order a different one.",
-    "scheduleUnknown": "This scheduled change could not be updated safely. Check your subscription or contact the seller."
+    "scheduleUnknown": "This scheduled change could not be updated safely. Check your subscription or contact the seller.",
+    "vatUnconfirmed": "VIES did not confirm this VAT number. Check it and try again, or continue without it: the usual VAT rules then apply.",
+    "vatContinue": "Continue without the VAT number",
+    "liveNotEnabled": "Online payment is not open right now. Nothing was charged.",
+    "subscriptionExists": "This organization already has a plan. Refresh the page to see it.",
+    "termsStale": "The Paid Services Terms have changed. Refresh the page and accept the new version.",
+    "billingTaxChanged": "A payment with other billing details is already open. You can finish it, or it will expire within {minutes} minutes; after that you can order with these details."
   },
   "cvMarketReach": {
     "title": "Where your work is asked for",
