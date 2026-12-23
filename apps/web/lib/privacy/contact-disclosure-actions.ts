@@ -282,6 +282,9 @@ async function readSharedDetails(
     asAny(supabase).rpc("get_disclosed_contact_details_v1", args),
     asAny(supabase).rpc("list_disclosed_external_profiles_v1", args),
   ]);
+  // The code only: the message could carry an id.
+  if (contact.error) console.error("[privacy] granted contact details read failed:", contact.error.code);
+  if (links.error) console.error("[privacy] granted links read failed:", links.error.code);
   const row = !contact.error && Array.isArray(contact.data) ? contact.data[0] : null;
   return {
     fullName: textOrNull(row?.full_name),
