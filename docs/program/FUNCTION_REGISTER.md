@@ -1227,7 +1227,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 9.22 | Env schema validation | LIVE_VERIFIED | — | zod env validation at load; deploy 39952179926 health=healthy, build 431385cf; rollback on unhealthy | yes | open security/permission item — details kept out of the public repository (owner rule) |
 | 9.23 | Security-definer governance | LIVE_VERIFIED | 2026-10-23 | prod 10-23: anon SECURITY DEFINER set = allowlist 9/9; PUBLIC exec 0/589 | yes | 3 functions mutable search_path (RED R-2) |
 | 9.24 | Security incident handling | LIVE_VERIFIED | — | live headers HSTS preload, CSP report-only, XFO DENY, nosniff, Referrer/Permissions-Policy; monitor issues + health probe + onRequestError + client-errors | yes | CSP has no report-uri |
-| 9.25 | CodeQL / dependency alerts | FAIL | 2026-11-01 | 2026-11-01: triaged, details in the private record; earlier: #2879, #2880, #2881 merged | no | open security/permission item — details kept out of the public repository (owner rule) |
+| 9.25 | CodeQL / dependency alerts | FAIL | 2026-12-23 | 2026-12-23, NOT live yet: Next.js moves to the 15.5.31 security release and the fixed versions of every package that `pnpm audit` named are in the lockfile (`pnpm audit`: no known vulnerabilities); the GitHub alert count is still to be read; earlier: #4177, #4058 merged; 2026-11-01: triaged, details in the private record; earlier: #2879, #2880, #2881 merged | no | open security/permission item — details kept out of the public repository (owner rule) |
 
 ## MCP & AI agents
 
