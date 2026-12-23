@@ -17028,9 +17028,18 @@
       "not_found": "Timeseddel ikke fundet.",
       "limit_reached": "For mange åbne timesedler — indsend eller ryd op i de eksisterende først.",
       "error": "Noget gik galt. Intet blev gemt.",
-      "schedule_saved": "Tidsplanen er gemt."
+      "schedule_saved": "Tidsplanen er gemt.",
+      "unconfirmed": "Det vides ikke, om tidsplanen blev gemt. Tjek den under timesedlerne."
     },
     "taskAmbiguous": "{count} opgaver tilknyttet — timer ikke henført til én",
+    "rules": {
+      "title": "Automatiseringer",
+      "lastRun": "Seneste kørsel: {date} ({zone})",
+      "disabled": "Deaktiveret",
+      "savedSearch": "Gemt søgning",
+      "accessEnded": "Du har ikke længere adgang til denne organisation.",
+      "turnOff": "Deaktiver"
+    },
     "schedule": {
       "title": "Automatiske timesedler",
       "consent": "Send mit registrerede arbejde fra den foregående dag, syv dage eller kalendermåned til det valgte godkendelsesforløb. Arbejde godkendes ikke automatisk.",

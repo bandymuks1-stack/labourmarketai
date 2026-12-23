@@ -17489,9 +17489,18 @@
       "not_found": "Stundenzettel nicht gefunden.",
       "limit_reached": "Zu viele offene Stundenzettel — reichen Sie bestehende zuerst ein oder räumen Sie sie auf.",
       "error": "Etwas ist schiefgelaufen. Nichts wurde gespeichert.",
-      "schedule_saved": "Zeitplan gespeichert."
+      "schedule_saved": "Zeitplan gespeichert.",
+      "unconfirmed": "Es ist nicht bekannt, ob der Zeitplan gespeichert wurde. Prüfen Sie ihn bei den Stundenzetteln."
     },
     "taskAmbiguous": "{count} Aufgaben verknüpft — Stunden keiner einzelnen zugeordnet",
+    "rules": {
+      "title": "Automatisierungen",
+      "lastRun": "Zuletzt ausgeführt: {date} ({zone})",
+      "disabled": "Deaktiviert",
+      "savedSearch": "Gespeicherte Suche",
+      "accessEnded": "Sie haben keinen Zugriff mehr auf diese Organisation.",
+      "turnOff": "Deaktivieren"
+    },
     "schedule": {
       "title": "Automatische Stundennachweise",
       "consent": "Meine erfasste Arbeit des Vortags, der letzten sieben Tage oder des vorherigen Kalendermonats an den gewählten Freigabeprozess senden. Arbeit wird nicht automatisch genehmigt.",
