@@ -15,7 +15,9 @@
  * ternary or a cast. A few older versions the app no longer names stay pinned.
  * `apps/web/lib/guards/secdef-local-reset-reproducibility.test.ts` asserts
  * every entry has an explicit `authenticated` EXECUTE grant in the migrations,
- * and that no such name is missing here. It cannot see a name assembled from
+ * and that no such name is missing here. It checks that a grant was written, not
+ * the final state: some older versions were later revoked and stay here because
+ * the app still names them as a fallback. It cannot see a name assembled from
  * parts, so always write the full name. An RPC only the server's service role
  * may execute (erasure, delivery retries, ledgers) does not belong here.
  *
