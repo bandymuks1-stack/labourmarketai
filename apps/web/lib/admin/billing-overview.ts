@@ -63,7 +63,7 @@ export async function getAdminBillingOverview(): Promise<AdminBillingOverview> {
   const blockers: string[] = [];
   if (!cfg.paymentsEnabled) blockers.push("payments_disabled");
   if (cfg.state === "stripe_live_blocked") blockers.push("live_blocked_by_guard");
-  if (!cfg.hasTestSecret) blockers.push("missing_test_secret");
+  if (cfg.state !== "stripe_live" && !cfg.hasTestSecret) blockers.push("missing_test_secret");
   if (!cfg.hasWebhookSecret) blockers.push("missing_webhook_secret");
 
   const base: AdminBillingOverview = {

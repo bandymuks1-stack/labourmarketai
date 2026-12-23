@@ -45,6 +45,10 @@ export interface PaidTermsConsentLabels {
   vatCorrection: string;
   pendingDowngrade: string;
   scheduleUnknown: string;
+  vatUnconfirmed: string;
+  vatContinue: string;
+  /** Refusals with their own sentence (checkoutRefusalSentence). */
+  refusals: Readonly<Partial<Record<string, string>>>;
 }
 
 /**
@@ -62,7 +66,7 @@ export const CHECKOUT_OPEN_BY_COLLEAGUE_FALLBACK =
 /** The sentence shown for a refusal reason, or null for the generic error line. */
 export function checkoutRefusalSentence(
   reason: string | null,
-  labels: { openForOtherPlan?: string; openByColleague?: string },
+  labels: { openForOtherPlan?: string; openByColleague?: string; refusals?: PaidTermsConsentLabels["refusals"] },
 ): string | null {
   if (reason === "checkout_open_for_other_plan") {
     return labels.openForOtherPlan ?? CHECKOUT_OPEN_FOR_OTHER_PLAN_FALLBACK;
@@ -70,7 +74,7 @@ export function checkoutRefusalSentence(
   if (reason === "checkout_open_by_colleague") {
     return labels.openByColleague ?? CHECKOUT_OPEN_BY_COLLEAGUE_FALLBACK;
   }
-  return null;
+  return (reason && labels.refusals?.[reason]) || null;
 }
 
 export function TestCheckoutButton({
@@ -92,13 +96,15 @@ export function TestCheckoutButton({
   const [replace, setReplace] = useState(false);
   const sending = useRef(false);
   const ready = termsAccepted && businessBuyer && (!priorState || replace);
+  const refusal = checkoutRefusalSentence(error, { ...labels, refusals: consent.refusals });
   function invalidate() {
     setError(null);
     setPriorState(null);
     setReplace(false);
   }
 
-  function start(form: HTMLFormElement) {
+  function start(form: HTMLFormElement | null, continueUnconfirmedVat = false) {
+    if (!form) return;
     if (pending || sending.current || !ready || !form.reportValidity()) return;
     const values = new FormData(form);
     const field = (name: string) => String(values.get(name) ?? "").trim();
@@ -112,6 +118,7 @@ export function TestCheckoutButton({
       },
       vatNumber: field("vatNumber"),
       ...confirmedRemoval,
+      ...(continueUnconfirmedVat ? { continueUnconfirmedVat: true } : {}),
     } : confirmedRemoval;
     if (includeVat && billingTax && "address" in billingTax && (!billingTax.address.line1 || !billingTax.address.country || !billingTax.vatNumber)) {
       setError("billing_tax_invalid");
@@ -229,16 +236,30 @@ export function TestCheckoutButton({
           {consent.required}
         </span>
       ) : null}
-      {error && checkoutRefusalSentence(error, labels) ? (
+      {error === "billing_tax_vat_unconfirmed" ? (
+        // Nothing was opened yet: the order button checks the number again.
+        <div role="alert" className="grid gap-2 text-sm text-state-warning" data-testid={`checkout-vat-unconfirmed-${planKey}`}>
+          {consent.vatUnconfirmed}
+          <button
+            type="button"
+            disabled={pending || !ready}
+            onClick={(event) => start(event.currentTarget.form, true)}
+            className="min-h-11 rounded-md border border-current px-3 py-1.5 font-medium disabled:opacity-50"
+            data-testid={`checkout-vat-continue-${planKey}`}
+          >
+            {consent.vatContinue}
+          </button>
+        </div>
+      ) : refusal ? (
         <span className="text-meta text-state-warning" role="status" data-testid={`test-checkout-refusal-${planKey}`}>
-          {checkoutRefusalSentence(error, labels)}
+          {refusal}
         </span>
       ) : error ? (
         <span role="alert" className="text-sm text-state-warning">
           {error === "billing_tax_verification_unavailable" ? consent.vatUnavailable :
             (error === "billing_tax_correction_required" || error === "billing_tax_profile_review") ? (
               <>{consent.vatCorrection} <a className="underline" href="mailto:info@labourmarket.ai">info@labourmarket.ai</a></>
-            ) : error === "billing_tax_changed" ? consent.checkoutError : error.startsWith("billing_tax_") ? consent.vatError : consent.checkoutError}
+            ) : error.startsWith("billing_tax_") ? consent.vatError : consent.checkoutError}
         </span>
       ) : null}
     </form>

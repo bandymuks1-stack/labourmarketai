@@ -5911,6 +5911,7 @@
     "ctaStartFree": "Pradėti nemokamai organizacijos paskyroje",
     "ctaCreateAccount": "Sukurti paskyrą",
     "ctaOrder": "Užsakyti {plan}",
+    "ctaInvoice": "Mokėti pagal sąskaitą",
     "ctaSubscribe": "Aktyvuoti organizacijos paskyroje",
     "faqClosed": [
       "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: START, BUSINESS ir PREMIUM yra mokami, BUSINESS ir PREMIUM suteikia didesnį mastą, o PREMIUM dar suteikia prioritetinę pagalbą. Agentūros įrankiai darbuotojams siūlyti savo klientams įtraukti į kiekvieną planą, taip pat ir nemokamą, be klientų skaičiaus ribos.",
@@ -9635,7 +9636,7 @@
     },
     "readiness": {
       "draft_pricing": "Nė viena kaina čia nėra galutinė ir nieko dar negalima nusipirkti.",
-      "owner_confirmed": "Mokamų planų įsigyti negalima, kol neatidarytas mokėjimas internetu."
+      "owner_confirmed": "Mokėjimas internetu dar neatidarytas."
     },
     "featuresLabel": "Apima",
     "limitValue": "iki {count}, kai prasidės mokami planai",
@@ -11613,7 +11614,8 @@
       "successLive": "Apmokėjimas užbaigtas. Prenumeratos būsena žemiau sinchronizuojama iš parašu patvirtinto mokėjimų teikėjo patvirtinimo ir gali atsirasti ne iš karto.",
       "syncing": "Sinchronizuojama su mokėjimų teikėju — prenumerata čia atsiras po akimirkos. Užsakyti dar kartą nereikia."
     },
-    "disabled": "Mokėjimai neįjungti. Čia nieko negalima nusipirkti ir mokėjimo priemonės nereikia.",
+    "disabled": "Mokėjimas internetu neatidarytas, mokėjimo priemonės nereikia.",
+    "ownerOrders": "Planą užsako organizacijos savininkas arba administratorius.",
     "none": "Šioje paskyroje prenumeratos nėra.",
     "planLabel": "Planas",
     "statusLabel": "Būsena",
@@ -11692,8 +11694,8 @@
   },
   "accountPlan": {
     "title": "Jūsų planas",
-    "freePilot": "Nemokamas pilotas — viskas, kas šiuo metu prieinama produkte, jums nemokama.",
-    "prepared": "Mokamų planų dar negalima įsigyti. Mokėjimai neįjungti, mokėjimo būdo pridėti nereikia.",
+    "freePilot": "Naudojate nemokamą planą.",
+    "prepared": "Mokamą planą pasirinkite kainų puslapyje ir išsiųskite užsakymo užklausą.",
     "pricingLink": "Kas nemokama ir kas bus mokama"
   },
   "privacyConsent": {
@@ -21752,7 +21754,13 @@
     "vatUnavailable": "Nepavyko patikrinti išsaugoto PVM kodo. Bandykite vėliau. Kodas nepakeistas.",
     "vatCorrection": "Dėl sąskaitos duomenų patikslinimo susisiekite su pardavėju.",
     "pendingDowngrade": "Jau suplanuotas perėjimas į pigesnį planą. Jei norite jį atšaukti, pirmiausia pasirinkite išlaikyti dabartinį planą. Po to galėsite užsakyti kitą.",
-    "scheduleUnknown": "Suplanuoto pakeitimo saugiai pakeisti nepavyko. Pasitikrinkite prenumeratą arba susisiekite su pardavėju."
+    "scheduleUnknown": "Suplanuoto pakeitimo saugiai pakeisti nepavyko. Pasitikrinkite prenumeratą arba susisiekite su pardavėju.",
+    "vatUnconfirmed": "VIES šio PVM kodo nepatvirtino. Patikrinkite jį ir bandykite dar kartą arba tęskite be kodo: tada taikomos įprastos PVM taisyklės.",
+    "vatContinue": "Tęsti be PVM kodo",
+    "liveNotEnabled": "Mokėjimas internetu šiuo metu neatidarytas. Niekas nenuskaičiuota.",
+    "subscriptionExists": "Ši organizacija jau turi planą. Atnaujinkite puslapį, kad jį pamatytumėte.",
+    "termsStale": "Mokamų paslaugų sąlygos pasikeitė. Atnaujinkite puslapį ir sutikite su nauja versija.",
+    "billingTaxChanged": "Jau atidarytas mokėjimas su kitais sąskaitos duomenimis. Užbaikite jį arba bandykite su šiais duomenimis ne vėliau kaip po {minutes} min."
   },
   "cvMarketReach": {
     "title": "Kur ieškoma jūsų darbo",

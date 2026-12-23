@@ -4,6 +4,7 @@ import { EU_COUNTRIES } from "@/lib/billing/sale-record-core";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { CHECKOUT_WINDOW_MINUTES } from "@/lib/billing/checkout-operations-core";
 import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 import { isPaidTermsPublished } from "@/lib/legal/paid-terms";
 import type { PaidTermsConsentLabels } from "@/components/marketing/test-checkout-button";
@@ -41,5 +42,13 @@ export async function paidTermsConsentLabels(): Promise<PaidTermsConsentLabels> 
     vatCorrection: t("vatCorrection"),
     pendingDowngrade: t("pendingDowngrade"),
     scheduleUnknown: t("scheduleUnknown"),
+    vatUnconfirmed: t("vatUnconfirmed"),
+    vatContinue: t("vatContinue"),
+    refusals: {
+      live_not_enabled: t("liveNotEnabled"),
+      subscription_exists: t("subscriptionExists"),
+      terms_version_stale: t("termsStale"),
+      billing_tax_changed: t("billingTaxChanged", { minutes: CHECKOUT_WINDOW_MINUTES }),
+    },
   };
 }

@@ -603,6 +603,23 @@ describe("the switch to the organization's own customer (20261209210000)", () =>
     expect(createSession).not.toHaveBeenCalled();
   });
 
+  it("a VAT number that was not confirmed is said before any session; going on is the buyer's own choice", async () => {
+    const billingTax = { address: { country: "PL", line1: "Example street" }, vatNumber: "PLTESTONLY" };
+    const prepare = vi.fn(async (input: { stopOnUnconfirmedVat?: boolean }) => input.stopOnUnconfirmedVat
+      ? { ok: false as const, reason: "billing_tax_vat_unconfirmed" as const }
+      : { ok: true as const, binding: taxableBinding });
+    const provider = await vi.mocked(getBillingProvider).getMockImplementation()!();
+    vi.mocked(getBillingProvider).mockResolvedValue({ ...provider, prepareOrganizationCheckoutTax: prepare });
+    const told = await post({ planKey: "company_pilot", billingTax });
+    expect(told.status).toBe(409);
+    expect(await told.json()).toEqual({ ok: false, reason: "billing_tax_vat_unconfirmed", testMode: false });
+    expect(createSession).not.toHaveBeenCalled();
+    expect(markCheckoutOperationFailed).toHaveBeenCalledWith(OP.id, "billing_tax_vat_unconfirmed");
+    const goesOn = await post({ planKey: "company_pilot", billingTax: { ...billingTax, continueUnconfirmedVat: true } });
+    expect(await goesOn.json()).toMatchObject({ ok: true });
+    expect(createSession).toHaveBeenCalledOnce();
+  });
+
   it.each(["checkout_unavailable", "billing_tax_verification_unavailable"] as const)("preserves a payable URL on an inconclusive %s tax read", async (reason) => {
     const provider = await vi.mocked(getBillingProvider).getMockImplementation()!();
     vi.mocked(getBillingProvider).mockResolvedValue({ ...provider, prepareOrganizationCheckoutTax: async () => ({ ok: false, reason }) });
