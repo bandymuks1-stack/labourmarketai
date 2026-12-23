@@ -33,10 +33,10 @@ vi.mock("@/lib/i18n/navigation", async () => {
       href,
       children,
       ...props
-    }: { href: string | { pathname: string; query: { serviceRequest: string }; hash: string }; children: ReactNode }) => {
+    }: { href: string | { pathname: string; query: Record<string, string>; hash?: string }; children: ReactNode }) => {
       const path = typeof href === "string"
         ? href
-        : `${href.pathname}?serviceRequest=${href.query.serviceRequest}#${href.hash}`;
+        : `${href.pathname}?${new URLSearchParams(href.query)}${href.hash ? `#${href.hash}` : ""}`;
       return createElement("a", { href: `/lt${path}`, ...props }, children);
     },
   };
@@ -200,6 +200,15 @@ describe("the service request card", () => {
     expect(markup.match(/data-testid="marketplace-incoming-proposal-cta"/g)).toHaveLength(1);
     expect(markup).toContain(`/lt/dashboard/commercial?serviceRequest=${requestId}#proposals-panel`);
     expect(markup).toContain("marketplace-incoming-message-cta");
+  });
+
+  it("opens the one experience form for an accepted request, on both sides (6.23)", () => {
+    const markup = renderCard(null, "accepted");
+    const href = `/lt/dashboard?result=experiences&amp;full=1&amp;interaction=concluded_service_request%3A${requestId}`;
+    expect(markup.split(href)).toHaveLength(3);
+    expect(markup).toContain('data-testid="marketplace-outgoing-experience-cta"');
+    expect(markup).toContain('data-testid="marketplace-incoming-experience-cta"');
+    expect(renderCard(null, "sent")).not.toContain("marketplace-incoming-experience-cta");
   });
 
   it("hides the proposal action before the migration and for requests awaiting acceptance", () => {

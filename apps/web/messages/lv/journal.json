@@ -166,7 +166,7 @@
     "pageTitle": "Balss ievade",
     "pageIntro": "Pastāstiet par savu darba dienu — jūs pārskatīsiet un izlabosiet tekstu, pirms kaut kas tiks saglabāts.",
     "backToJournal": "Atpakaļ uz dienasgrāmatu",
-    "unavailable": "Balss transkripcija vēl nav pieejama — ierakstīšana pagaidām ir atspējota. Ierakstu vienmēr varat uzrakstīt kā tekstu.",
+    "unavailable": "Šī pārlūkprogramma neatbalsta diktēšanu. Atveriet šo lapu citā pārlūkprogrammā, piemēram, Chrome vai Safari, vai uzrakstiet ierakstu kā tekstu.",
     "disclosureTitle": "Pirms ierakstīšanas",
     "disclosureProcessing": "Jūsu ieraksts tiek nosūtīts uz LabourMarket.ai kontrolētu apstrādes serveri, lai to pārvērstu tekstā. Trešo pušu balss pakalpojumi netiek izmantoti.",
     "disclosureWhy": "Tas tiek izmantots tikai zemāk redzamā teksta izveidei — nekam citam.",
@@ -185,7 +185,8 @@
     "cancel": "Atcelt",
     "processing": "Ieraksts tiek transkribēts — tas var aizņemt minūti…",
     "reviewTitle": "Pārskatiet tekstu",
-    "reviewHint": "Lūk, ko mēs dzirdējām. Izlabojiet neprecizitātes — teksts kļūs par dienasgrāmatas ierakstu tikai tad, kad pats to tur saglabāsiet.",
+    "reviewHint": "Šis ir atpazītais teksts. Izlabojiet neprecizitātes.",
+    "reviewHintJournal": "Teksts kļūs par dienasgrāmatas ierakstu tikai tad, kad pats to tur saglabāsiet.",
     "useInJournal": "Izmantot dienasgrāmatas ierakstā",
     "discard": "Atmest un ierakstīt no jauna",
     "errors": {

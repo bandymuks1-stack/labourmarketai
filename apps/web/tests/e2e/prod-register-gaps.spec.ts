@@ -1,9 +1,12 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { clickUntilVisible } from "./click-until-visible";
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 import { isSyntheticFixtureLabel } from "../../lib/qa/synthetic-fixture";
+import { moduleGroupsFor } from "../../lib/journal/journal-module-fields";
 import { storedAnalytics } from "./first-visit-consent";
+import { bearerOf, qaApi, subOf } from "./prod-qa-api";
 
 /**
  * REGISTER GAPS — production proof for function-register rows that had no
@@ -90,10 +93,27 @@ import { storedAnalytics } from "./first-visit-consent";
  *               from the same state. Who has NO account is owner decision
  *               ARCH-5 and is not walked.
  *
+ * The three steps below never skip: what they cannot prove FAILS by name.
+ *
+ *   E-1 (2.17)  the ESCO search: on the profile's skills block the QA worker
+ *               types a Lithuanian prefix, gets Lithuanian suggestions, picks
+ *               one and leaves without saving; a fresh load shows nothing kept.
+ *   G-5 (10.7)  the conversation's model half: the QA worker types a sentence
+ *               the rule-based router cannot read; the model proposes one
+ *               existing action and the chat answers it. Reads only.
+ *   E-2 (2.36)  the ONE journal adapts its fields to the person's profession
+ *               (owner decisions 2026-09-11 and 2026-12-05; separate journals
+ *               per profession are superseded). The full composer shows the
+ *               module fields the worker's linked profession composes; ONE
+ *               QA-SYNTHETIC entry is saved with one of them filled, read back
+ *               after a fresh load, and removed through the journal's own
+ *               delete control (again in afterAll when the step stopped
+ *               half-way). It needs no template and activates none.
+ *
  * Synthetic data only: the waitlist address is a reserved example.com
- * address tagged with this run id, J-2 (2.36)'s one entry belongs to the
- * synthetic QA worker, and J-2 (2.37) touches only one QA-SYNTHETIC record
- * linked to that worker; no real person's data is read or written.
+ * address tagged with this run id, J-2 (2.36)'s and E-2's one entry each
+ * belong to a synthetic QA worker, and J-2 (2.37) touches only one QA-SYNTHETIC
+ * record linked to that worker; no real person's data is read or written.
  *
  * ── J-2 (2.37) SEEDING (owner / coordinator, once; NOT done by this walk or by agents)
  *
@@ -529,4 +549,246 @@ test("J-2 (2.37). the QA worker contests the QA-SYNTHETIC record linked to them,
   } finally {
     await ctx.close();
   }
+});
+
+// ═══════════════════════════════════════ 2.17 ESCO search (E-1)
+
+/** Only a Lithuanian label starts like this ("naudoti …"), so the answers prove the language too. */
+const ESCO_PREFIX = "naud";
+
+test("E-1 (2.17). the skill field suggests ESCO skills in Lithuanian, one can be picked, and leaving saves nothing", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "worker");
+  const section = page.getByRole("main").getByTestId("skill-clarify-section");
+  const field = section.getByTestId("esco-typeahead-skill");
+  const items = section.getByTestId("candidate-skill-item");
+  const open = async () => {
+    await page.goto("/lt/dashboard/profile?tab=skills#candidate-skills");
+    await expect(field, "the profile's skills block carries the ESCO search").toBeVisible({ timeout: 60_000 });
+    await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+  };
+  await open();
+  const kept = await items.count();
+
+  const list = section.getByTestId("skill-clarify-form").getByRole("listbox");
+  // Typed before the field hydrated, the search never starts: type until it answers.
+  await expect(async () => {
+    await field.fill("");
+    await field.fill(ESCO_PREFIX);
+    await expect(list).toBeVisible({ timeout: 8_000 });
+  }, "typing a prefix opens the suggestions").toPass({ timeout: 60_000 });
+  const labels = (await list.getByRole("button").allInnerTexts()).map((l) => l.trim());
+  expect(labels.length, "the search answered with suggestions").toBeGreaterThan(0);
+  expect(labels.filter((l) => !l.toLowerCase().startsWith(ESCO_PREFIX)), "every suggestion is a Lithuanian label with that prefix").toEqual([]);
+  const picked = labels[0]!;
+  await list.getByRole("button", { name: picked, exact: true }).first().click();
+  await expect(field, "the picked skill is in the field").toHaveValue(picked);
+
+  await page.goto("/lt/dashboard/profile");
+  await open();
+  await expect(field, "the unsaved pick is gone after leaving").toHaveValue("");
+  await expect(items, "nothing was saved").toHaveCount(kept);
+  console.log(`[esco] ${labels.length} suggestion(s) for "${ESCO_PREFIX}"; picked one, saved nothing`);
+  await ctx.close();
+});
+
+// ═══════════════════════════════════════ 10.7 conversation intent LLM (G-5)
+
+/**
+ * A sentence the deterministic layer cannot read, but whose meaning is one of
+ * the product's existing read-only intents (what to study next: the learning
+ * compass). Checked against the real router when this step was written:
+ * `classifyIntent` → unknown, `understand` → none, and the redaction keeps it
+ * sendable. No name, number or contact.
+ */
+const MODEL_SENTENCE = "Kokių kursų man reikia toliau?";
+
+test("G-5 (10.7). a sentence the rule-based router cannot read reaches the model half, and the chat answers the action it proposed", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "worker");
+  // The worker's PERSONAL space: the chat answers the person.
+  await page.goto("/lt/dashboard");
+  const chip = page.getByTestId("workspace-chip").first();
+  await expect(chip).toBeVisible({ timeout: 30_000 });
+  if (!(await chip.innerText()).includes("Asmeninė erdvė")) {
+    await chip.getByRole("button").first().click();
+    await page.getByTestId("workspace-chip-menu").locator('[data-testid^="workspace-option-"]', { hasText: "Asmeninė erdvė" }).first().click();
+    await expect(chip).toContainText("Asmeninė erdvė", { timeout: 30_000 });
+    await page.goto("/lt/dashboard");
+  }
+  const main = page.getByRole("main");
+  const composer = main.getByTestId("composer-input");
+  await expect(composer).toBeVisible({ timeout: 60_000 });
+  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+
+  // The proposer is a server action; its request carries this exact sentence
+  // as `{ sentence, locale, identity }`. Nothing else is read from it.
+  const proposal = page
+    .waitForResponse(
+      (r) => {
+        const req = r.request();
+        const body = req.postData() ?? "";
+        return req.method() === "POST" && !!req.headers()["next-action"] && body.includes(MODEL_SENTENCE) && body.includes('"identity"');
+      },
+      { timeout: 60_000 },
+    )
+    .then(async (r) => ({ status: r.status(), body: await r.text() }))
+    .catch(() => null);
+  await composer.fill(MODEL_SENTENCE);
+  await main.getByTestId("composer-send").click();
+  await expect(main.getByTestId("msg-user").filter({ hasText: MODEL_SENTENCE }).last(), "the sentence is in the conversation").toBeVisible({ timeout: 30_000 });
+  const answer = await proposal;
+  expect(answer, "10.7 NOT PROVEN: the model half was not asked (the rule-based router now reads this sentence, or the call never answered)").not.toBeNull();
+  expect(answer!.status, "the model half answered").toBe(200);
+  // The answer is the typed Understanding, re-validated server-side.
+  const kind = /"kind":"(intent|plan|reference|question|clarification|unsupported)"/.exec(answer!.body)?.[1] ?? "?";
+  const intent = /"intent":"([a-z-]+)"/.exec(answer!.body)?.[1] ?? "-";
+  const reason = /"reason":"([a-z_]+)"/.exec(answer!.body)?.[1] ?? "-";
+  console.log(`[intent-llm] model answer kind=${kind} intent=${intent} reason=${reason}`);
+  expect(["intent", "plan"], `10.7 NOT PROVEN: the model half proposed no action (kind ${kind}, reason ${reason})`).toContain(kind);
+  expect(["learning-compass", "skill-gap"], `10.7 NOT PROVEN: the sentence asks what to learn next, the model half read it as "${intent}"`).toContain(intent);
+  expect(answer!.body, "the proposal is the model half's own").toContain('"source":"model"');
+
+  // THE UI: the proposed action's own answer follows the sentence, and it is
+  // not the "not understood / assistant unavailable / failed" fallback.
+  const reply = async () => ((await main.getByTestId("conversation-thread").innerText()).split(MODEL_SENTENCE).pop() ?? "").trim();
+  await expect(main.getByTestId("chat-typing"), "the answer finished").toHaveCount(0, { timeout: 60_000 });
+  await expect.poll(async () => (await reply()).length, { message: "the chat answers the proposed action", timeout: 30_000 }).toBeGreaterThan(10);
+  expect(await reply(), "the proposed action was answered, not refused").not.toMatch(/nesupratau|Išplėstinis asistentas|įvyko klaida/i);
+  // The stored run of THIS proposal is not asserted: it is attributed to the
+  // surface, never to the person or the sentence (lib/conversation/llm-proposal.ts).
+  await ctx.close();
+});
+
+// ═══════════════════════════════════════ 2.36 the profession's journal fields (E-2)
+
+type ModuleGroups = ReturnType<typeof moduleGroupsFor>;
+
+/**
+ * The fields a synthetic worker's PRIMARY profession composes, read with that
+ * worker's own token (own rows and the public ESCO catalogue) and the
+ * product's own pure composer. Empty: no primary profession, or one the
+ * catalogue does not link. The composer uses the primary one unless the entry
+ * names another direction.
+ */
+async function professionFields(slot: string): Promise<ModuleGroups> {
+  const token = bearerOf(slot);
+  const read = async <T,>(path: `/rest/v1/${string}`): Promise<T[]> => {
+    const res = await qaApi(path, token);
+    expect(res.status, `${slot}: ${path.split("?")[0]} answered`).toBe(200);
+    return (await res.json()) as T[];
+  };
+  const [worker] = await read<{ id: string }>(`/rest/v1/workers?select=id&profile_id=eq.${encodeURIComponent(subOf(token))}`);
+  if (!worker) return [];
+  const [primary] = await read<{ professions: { esco_uri: string | null } | null }>(
+    `/rest/v1/worker_professions?select=professions(esco_uri)&worker_id=eq.${encodeURIComponent(worker.id)}&is_primary=eq.true&limit=1`,
+  );
+  const uri = primary?.professions?.esco_uri;
+  if (!uri) return [];
+  const [occupation] = await read<{ isco_group: string | null }>(
+    `/rest/v1/esco_occupations?select=isco_group&esco_uri=eq.${encodeURIComponent(uri)}&limit=1`,
+  );
+  return moduleGroupsFor({ iscoGroups: [occupation?.isco_group ?? null] });
+}
+
+/** E-2's entry while it may still be in the journal; set BEFORE the save, null once removed. */
+let moduleEntry: { slot: string; marker: string; saved: boolean } | null = null;
+
+/** Removes the entry carrying `marker` through the journal's own two-step delete; false when no card carries it. */
+async function removeOwnEntry(page: Page, marker: string): Promise<boolean> {
+  const main = page.getByRole("main");
+  await page.goto("/lt/dashboard/journal");
+  const card = main.locator('[data-testid^="journal-entry-card-"]', { hasText: marker }).first();
+  if (!(await card.waitFor({ state: "visible", timeout: 30_000 }).then(() => true).catch(() => false))) return false;
+  const id = ((await card.getAttribute("data-testid")) ?? "").replace("journal-entry-card-", "");
+  const yes = main.getByTestId(`journal-entry-delete-${id}-yes`);
+  const del = main.getByTestId(`journal-entry-delete-${id}`);
+  await clickUntilVisible(del, yes, {
+    what: "the delete question",
+    prepare: async () => {
+      // The control sits behind the entry's own "more" disclosure.
+      if (!(await del.isVisible())) await main.getByTestId(`journal-entry-more-${id}`).locator("summary").first().click();
+    },
+  });
+  await yes.click();
+  await expect(main.getByTestId(`journal-entry-deleted-${id}`), "the synthetic entry was removed").toBeVisible({ timeout: 30_000 });
+  return true;
+}
+
+test.afterAll(async ({ browser }) => {
+  test.setTimeout(120_000);
+  if (!moduleEntry) return;
+  const { slot, marker, saved } = moduleEntry;
+  const { ctx, page } = await as(browser, slot);
+  try {
+    const removed = await removeOwnEntry(page, marker);
+    if (saved) expect(removed, `cleanup: the saved entry ${marker} was found and removed`).toBe(true);
+    console.log(`[module-fields] cleanup: ${removed ? "the entry was removed" : "no entry of this run is in the journal"}`);
+    moduleEntry = null;
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("E-2 (2.36). the journal shows the fields of the worker's own profession; an entry keeps one of them and is removed", async ({ browser }) => {
+  let slot = "";
+  let groups: ModuleGroups = [];
+  for (const candidate of ["worker", "worker2"]) {
+    groups = await professionFields(candidate);
+    console.log(`[module-fields] ${candidate}: ${groups.map((g) => g.moduleId).join(", ") || "no linked primary profession"}`);
+    if (groups.length > 0) {
+      slot = candidate;
+      break;
+    }
+  }
+  expect(
+    slot,
+    "2.36 NOT PROVEN: no synthetic worker's primary profession is linked to ESCO; choose a linked one (for example a welder) in that worker's profile once, then run again",
+  ).not.toBe("");
+
+  const { ctx, page } = await as(browser, slot);
+  const main = page.getByRole("main");
+  await page.goto("/lt/dashboard/journal?compose=full");
+  const composer = main.getByTestId("journal-compose-full");
+  await expect(composer, "the full composer is open").toBeVisible({ timeout: 30_000 });
+  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+  const more = main.getByTestId("journal-more-options");
+  await more.locator(":scope > summary").click();
+  await expect(more, "the disclosure opened").toHaveAttribute("open", "");
+  // The work-context and project questions sit inside the disclosure.
+  await answerComposerQuestions(page);
+  for (const g of groups) {
+    const group = main.getByTestId(`journal-module-fields-${g.moduleId}`);
+    await expect(group, `the profession's "${g.moduleId}" group is shown`).toBeVisible({ timeout: 30_000 });
+    for (const field of g.slugs) await expect(group.getByTestId(`journal-module-fields-${field}`)).toBeVisible();
+  }
+
+  // Before any write: this browser refused analytics, so nothing below reaches the product funnel.
+  const consent = (await storedAnalytics(page)).consent;
+  expect(consent && JSON.parse(consent).choice, "the walk's browser refused analytics before any write").toBe("refused");
+
+  // No duration is stated: an unconfirmed duration opens a review step first.
+  const marker = `${RUN}-${process.env.GITHUB_RUN_ATTEMPT ?? "1"}-E2`;
+  const value = `QA-SYNTHETIC ${marker} laukas`;
+  const slug = groups[0]!.slugs[0]!;
+  const text = composer.locator("textarea").first();
+  await text.fill(`QA-SYNTHETIC ${marker}: sutvarkiau darbo vietą`);
+  const input = main.getByTestId(`journal-module-fields-${slug}`);
+  await input.fill(value);
+  await expect(input, "the field keeps what was typed").toHaveValue(value);
+  moduleEntry = { slot, marker, saved: false };
+  await main.getByTestId("journal-save-entry").first().click();
+  await expect(main.getByTestId("journal-saved-banner"), "the entry was saved").toBeVisible({ timeout: 60_000 });
+  moduleEntry.saved = true;
+  expect((await storedAnalytics(page)).analytics, "no analytics item exists after the save: no funnel event was sent").toEqual([]);
+
+  // Read back from the server: the stored field is on the entry's own card.
+  await page.goto("/lt/dashboard/journal");
+  const card = main.locator('[data-testid^="journal-entry-card-"]', { hasText: `${marker}: sutvarkiau` }).first();
+  await expect(card, "the saved entry is in the worker's journal").toBeVisible({ timeout: 30_000 });
+  const id = ((await card.getAttribute("data-testid")) ?? "").replace("journal-entry-card-", "");
+  await expect(main.getByTestId(`journal-entry-module-fields-${id}`), "the entry carries the profession's field").toContainText(value);
+
+  expect(await removeOwnEntry(page, marker), "the synthetic entry was found to be removed").toBe(true);
+  moduleEntry = null;
+  console.log(`[module-fields] ${slot}: ${groups.length} group(s) shown, field ${slug} saved, read back, entry removed`);
+  await ctx.close();
 });

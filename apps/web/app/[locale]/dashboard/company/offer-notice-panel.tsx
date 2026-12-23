@@ -73,7 +73,7 @@ export async function OfferNoticePanel({
         ? (await listManagedProjects()).filter((project) => project.status !== "completed")
         : [];
       content = <TeamOffersReceived requestId={requestId} demandTitle={name}
-        offers={[{ offer: result.offer, match: null }]} projects={projects} needOpen={result.needOpen} linkNeed />;
+        offers={[{ offer: result.offer, match: null }]} projects={projects} needOpen={result.needOpen} workCountry={result.country} linkNeed />;
     }
     if (result.kind === "candidate") {
       const { offer } = result;
@@ -124,7 +124,7 @@ export async function OfferNoticePanel({
     content = result.kind === "sent-team" && offerId && (result.status === "offered" || result.status === "accepted") ? (
       <div className="flex flex-col gap-3">
         {row}
-        <TeamOfferTerms offerId={offerId} offerStatus={result.status} canAgree />
+        <TeamOfferTerms offerId={offerId} offerStatus={result.status} workCountry={summary?.country ?? null} canAgree />
         <OfferProgressPanel offerId={offerId} side="supplier" />
       </div>
     ) : row;

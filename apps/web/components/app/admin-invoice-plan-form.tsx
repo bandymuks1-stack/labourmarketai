@@ -43,7 +43,8 @@ export function AdminInvoicePlanForm({
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   const held = organizations.find((o) => o.id === organizationId && o.planKey);
-  const heldPlan = held ? (plans.find((p) => p.key === held.planKey)?.name ?? null) : null;
+  const planName = (key: string | null) => plans.find((p) => p.key === key)?.name ?? null;
+  const heldPlan = held ? planName(held.planKey) : null;
 
   function save(end: boolean) {
     setResult(null);
@@ -81,7 +82,8 @@ export function AdminInvoicePlanForm({
             <option value="" />
             {organizations.map((o) => (
               <option key={o.id} value={o.id}>
-                {o.name}
+                {/* Plan and end date in the list: what to renew is seen without opening each one. */}
+                {[o.name, planName(o.planKey), o.validUntil?.slice(0, 10)].filter(Boolean).join(" · ")}
               </option>
             ))}
           </select>

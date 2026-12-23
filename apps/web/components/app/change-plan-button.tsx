@@ -7,6 +7,7 @@ import { SAVE_TIMEOUT_MS } from "@/lib/async/with-timeout";
 import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 import {
   PaidTermsConsentFields,
+  checkoutRefusalSentence,
   type PaidTermsConsentLabels,
 } from "@/components/marketing/test-checkout-button";
 
@@ -111,7 +112,8 @@ export function ChangePlanButton({
             error === "billing_tax_correction_required" && consent ? (
               <>{consent.vatCorrection} <a className="underline" href="mailto:info@labourmarket.ai">info@labourmarket.ai</a></>
             ) : error === "pending_downgrade_requires_keep" && consent ? consent.pendingDowngrade :
-            error === "plan_schedule_unrecognized" && consent ? consent.scheduleUnknown : (consent?.changeError ?? labels.error)}
+            error === "plan_schedule_unrecognized" && consent ? consent.scheduleUnknown :
+            (error === "live_not_enabled" || error === "terms_version_stale") && consent ? checkoutRefusalSentence(error, consent) : (consent?.changeError ?? labels.error)}
         </span>
       ) : null}
     </div>

@@ -195,6 +195,8 @@ describe("B. organization plan checkout is unchanged (regression)", () => {
         automatic_tax: { enabled: true },
         billing_address_collection: "required",
         tax_id_collection: { enabled: false },
+        // Terms v4 5.5: the company name is required at payment.
+        name_collection: { business: { enabled: true, optional: false } },
         customer_update: { address: "auto", name: "auto" },
         custom_text: { submit: { message: "LabourMarket.ai START plan" } },
         metadata: stamped,
@@ -206,7 +208,7 @@ describe("B. organization plan checkout is unchanged (regression)", () => {
     // toHaveBeenCalledWith ignores key order but not extra keys; pin both.
     expect(Object.keys(stripeSdk.sessionsCreate.mock.calls[0][0]).sort()).toEqual([
       "automatic_tax", "billing_address_collection", "cancel_url", "client_reference_id", "custom_text", "customer",
-      "customer_email", "customer_update", "expires_at", "line_items", "metadata", "mode",
+      "customer_email", "customer_update", "expires_at", "line_items", "metadata", "mode", "name_collection",
       "subscription_data", "success_url", "tax_id_collection",
     ]);
   });
@@ -261,6 +263,7 @@ describe("C. a one-time purchase is a payment-mode session", () => {
     await createStripeProvider().createCheckoutSession({ ...input, mode: "subscription" });
     const params = stripeSdk.sessionsCreate.mock.calls[0][0];
     expect(params.mode).toBe("subscription");
+    expect(params).not.toHaveProperty("name_collection"); // a person has no company name
     expect(params).not.toHaveProperty("tax_id_collection");
     expect(params.subscription_data).toEqual({ metadata: params.metadata });
   });

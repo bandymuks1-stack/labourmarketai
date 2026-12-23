@@ -914,7 +914,7 @@
     "voiceStart": "Sök med rösten",
     "voiceStop": "Stoppa röstinmatning",
     "voiceListening": "Lyssnar... säg vad du letar efter – texten visas i sökfältet.",
-    "voiceConsentText": "Diktering i sökrutan använder webbläsarens inbyggda taligenkänning. Beroende på webbläsare (till exempel Chrome eller Safari) skickas ljudet till webbläsarleverantörens taltjänst, inte till LabourMarket.ai. Vi sparar ingenting. Använd röstjournalen för ljud som behandlas på LabourMarket.ais egen server.",
+    "voiceConsentText": "Diktering använder webbläsarens inbyggda taligenkänning. Beroende på webbläsare (till exempel Chrome eller Safari) skickas ljudet till webbläsarleverantörens taltjänst, inte till LabourMarket.ai. Vi tar inte emot och sparar inte ljudet.",
     "voiceConsentAllow": "Fortsätt med webbläsarens diktering",
     "voiceConsentCancel": "Inte nu",
     "voiceFailed": "Dikteringen stoppades – webbläsaren kunde inte använda mikrofonen eller taltjänsten."
@@ -1029,6 +1029,23 @@
         "from": "Från",
         "to": "Till",
         "failed": "Timmarna kunde inte läsas in. Försök igen.",
+        "act": {
+          "download": "Ladda ner godkännandeprotokoll",
+          "empty": "Din organisation har inga bekräftade timmar under perioden som kan tas med i protokollet.",
+          "title": "Godkännandeprotokoll för utfört arbete",
+          "contractor": "Utförare",
+          "customer": "Beställare",
+          "period": "Tidsperiod",
+          "people": "Antal arbetstagare",
+          "total": "Totalt",
+          "leftOut": "Ingår inte i detta protokoll",
+          "unconfirmed": "Ej bekräftade timmar",
+          "otherConfirmed": "Andra bekräftade timmar i projektet",
+          "withoutDuration": "Poster utan tidsangivelse",
+          "name": "Namn och befattning",
+          "signature": "Underskrift",
+          "signedOn": "Datum"
+        },
         "file": {
           "columns": {
             "worker": "Arbetstagare",
@@ -5911,6 +5928,7 @@
     "ctaStartFree": "Kom igång gratis i ditt organisationskonto",
     "ctaCreateAccount": "Skapa konto",
     "ctaOrder": "Beställ {plan}",
+    "ctaInvoice": "Betala mot faktura",
     "ctaSubscribe": "Aktivera i ditt organisationskonto",
     "faqClosed": [
       "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: START, BUSINESS och PREMIUM är betalda; BUSINESS och PREMIUM ger större omfattning, och PREMIUM lägger till prioriterad support. Byråverktygen för att erbjuda arbetstagare till era kunder ingår i varje plan, även Gratis, utan kundgräns.",
@@ -6695,6 +6713,7 @@
       "label": "Aktiva eller avslutade projekt",
       "active": "Aktiva",
       "archived": "Avslutade",
+      "responsible": "Mitt ansvar",
       "empty": "Inga avslutade projekt ännu.",
       "partial": "Visar de senaste {shown} av {total}.",
       "range": "Visar {from}–{to} av {total}.",
@@ -7161,6 +7180,7 @@
     "decline": "Avböj",
     "withdraw": "Dra tillbaka",
     "messageCta": "Skicka ett meddelande",
+    "experienceCta": "Beskriv upplevelsen",
     "acceptedNextNotYet": "Att skicka ett erbjudande till köparen, följa arbetet och en arbetsrapport finns ännu inte för tjänsteförfrågningar.",
     "errorGeneric": "Något gick fel. Försök igen.",
     "duplicate": "Du har redan en öppen förfrågan om den här tjänsten.",
@@ -9635,7 +9655,7 @@
     },
     "readiness": {
       "draft_pricing": "Inget pris här är slutgiltigt och inget kan köpas ännu.",
-      "owner_confirmed": "De betalda planerna kan inte köpas förrän onlinebetalning öppnar."
+      "owner_confirmed": "Onlinebetalning är inte öppen ännu."
     },
     "featuresLabel": "Ingår",
     "limitValue": "upp till {count} när betalda planer startar",
@@ -11613,7 +11633,8 @@
       "successLive": "Kassan slutfördes. Abonnemangsstatusen nedan synkas från betalleverantörens signaturverifierade bekräftelse och kan dröja en stund innan den visas.",
       "syncing": "Synkar med betalleverantören – ditt abonnemang visas här om en stund. Du behöver inte beställa något igen."
     },
-    "disabled": "Betalningar är inte aktiverade. Inget går att köpa här och ingen betalningsmetod behövs.",
+    "disabled": "Onlinebetalning är inte öppen och ingen betalningsmetod behövs.",
+    "ownerOrders": "Organisationens ägare eller administratör beställer planen.",
     "none": "Inget abonnemang på det här kontot.",
     "planLabel": "Plan",
     "statusLabel": "Status",
@@ -11692,8 +11713,8 @@
   },
   "accountPlan": {
     "title": "Din plan",
-    "freePilot": "Gratis pilot – allt som för närvarande finns i produkten är gratis för dig.",
-    "prepared": "Betalplanerna går inte att köpa än. Betalningar är inte aktiverade och ingen betalningsmetod behövs.",
+    "freePilot": "Du använder gratisplanen.",
+    "prepared": "Välj en betalplan på prissidan och skicka en beställningsförfrågan.",
     "pricingLink": "Se vad som är gratis och vad som kommer att kosta"
   },
   "privacyConsent": {
@@ -20506,6 +20527,7 @@
       "propose": "Skicka villkor",
       "proposed": "Version {version} har skickats.",
       "place": "Arbetsplats",
+      "countryRequirements": "{country}: krav för arbete",
       "placePlaceholder": "t.ex. Vilnius, Žirmūnų g. 1, kundens plats",
       "confirm": "Bekräfta version {version}",
       "confirmedMine": "Bekräftat. Väntar på den andra parten.",
@@ -21752,7 +21774,13 @@
     "vatUnavailable": "Det sparade momsnumret kunde inte kontrolleras. Det är oförändrat. Försök igen senare.",
     "vatCorrection": "Kontakta säljaren för att rätta faktureringsuppgifterna.",
     "pendingDowngrade": "Ett billigare abonnemang är redan inplanerat. Om du vill avbryta bytet väljer du först att behålla det nuvarande abonnemanget. Därefter kan du beställa ett annat.",
-    "scheduleUnknown": "Den planerade ändringen kunde inte uppdateras säkert. Kontrollera abonnemanget eller kontakta säljaren."
+    "scheduleUnknown": "Den planerade ändringen kunde inte uppdateras säkert. Kontrollera abonnemanget eller kontakta säljaren.",
+    "vatUnconfirmed": "VIES bekräftade inte VAT-numret. Kontrollera det och försök igen, eller fortsätt utan numret: då gäller vanliga momsregler.",
+    "vatContinue": "Fortsätt utan VAT-nummer",
+    "liveNotEnabled": "Onlinebetalning är inte öppen just nu. Inget har debiterats.",
+    "subscriptionExists": "Organisationen har redan en plan. Ladda om sidan för att se den.",
+    "termsStale": "Villkoren för betaltjänster har ändrats. Ladda om sidan och godkänn den nya versionen.",
+    "billingTaxChanged": "En betalning med andra faktureringsuppgifter är redan öppen. Du kan slutföra den, annars upphör den inom {minutes} minuter; därefter kan du beställa med de här uppgifterna."
   },
   "cvMarketReach": {
     "title": "Var ditt arbete efterfrågas",
