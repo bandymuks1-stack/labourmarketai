@@ -95,7 +95,7 @@ const LT: Words = {
   sendLast: "(is|nu)?siusk(ite)?|(is|nu)?siusti|pateik(ite|ti)?",
   my: "(mano|savo)",
   report:
-    "(valandu (ataskait(a|os)|suvestin(e|es))|darbo (laiko )?ataskait(a|os))",
+    "((darbo )?valandu (ataskait(a|os)|suvestin(e|es))|darbo (laiko )?ataskait(a|os))",
   sheet: "(((valandu|darbo( laiko)?) )?(ziniarast(i|is)|ziniarascio)|tabel(i|is|io))",
   hours: "(darbo )?valand(as|os|u)",
   plain: "ataskait(a|os)",
