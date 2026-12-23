@@ -2,22 +2,16 @@
 
 **Purpose.** This is everything the owner needs to submit LabourMarket.ai to Google Play, the App Store, the ChatGPT plugin directory and the Claude connector directory.
 - What an agent can prepare is prepared here or in code.
-- What only the owner can do is listed in §6, one line each.
+- What only the owner can do is listed once: the store steps in §0.1, everything else in §6.
 
 **Builds on (does not replace):**
 - [`DISTRIBUTION_SURFACE_READINESS_2026-09-14.md`](DISTRIBUTION_SURFACE_READINESS_2026-09-14.md) — §4 ChatGPT, §5 Claude.
 - [`../mobile/STORE_RELEASE_READINESS_2026-09-13.md`](../mobile/STORE_RELEASE_READINESS_2026-09-13.md) and [`../mobile/MOBILE_STATUS_2026-10-14.md`](../mobile/MOBILE_STATUS_2026-10-14.md).
 - [`../integrations/CHATGPT_MCP_CLIENT_V1.md`](../integrations/CHATGPT_MCP_CLIENT_V1.md) and [`../integrations/LLM_INTEGRATION_COVERAGE_V1.md`](../integrations/LLM_INTEGRATION_COVERAGE_V1.md).
 
-The older store-asset packs (`mobile-store-assets-*-v1.md`, `mobile-store-readiness-v2.md`) were written for a PWA/TWA wrapper. They describe screens the **native** app does not have, such as bookings and CV export. **Do not submit their listing text.** §2 and §3 replace it.
+The older store-asset packs (`mobile-store-assets-*-v1.md`, `mobile-store-readiness-v2.md`) were written for a PWA/TWA wrapper. They describe functions the **native** app does not have, such as CV export. **Do not submit their listing text.** §2 and §3 replace it.
 
-**Scope update 2026-11-02.** The native app has grown since 10-14:
-- work-journal correction (#2916);
-- messages (#2928);
-- in-app notifications (#2929);
-- the person's projects (#2941).
-
-These sit next to the jobs, opportunities, post-a-need and availability screens already on `main`. §1, §2 and §3 below are updated to that scope. **Nothing has been submitted or published. No store account, EAS project or signing key was created.** Those stay owner actions (§6).
+**Scope update 2026-12-23.** §0–§3 and §6 are checked line by line against `apps/mobile` on `main` @`f7de7f677`. New since the 2026-11-02 update: the Offers screen, the calendar, leave and absence, the organization screens and Swedish (7 languages). Two data-safety answers changed (§2.1). **Nothing has been submitted or published. No signed store build, EAS project id or signing key exists in the repository.** §4, §5, §7 and §8 keep their own dates.
 
 ---
 
@@ -25,14 +19,18 @@ These sit next to the jobs, opportunities, post-a-need and availability screens 
 
 **Goal:** a signed build in the hands of internal testers on both stores. A public release comes after (§6 items 8–10).
 
-**Build route chosen: EAS Build + EAS Submit**, started by hand from GitHub Actions (`eas-release.yml`). The GitHub Actions signed build was rejected, for four reasons:
+**Android can be tried today, without a store account.** Every push to `main` that touches the app runs the workflow **Android** (`.github/workflows/android.yml`). Its job "Build internal test APK" uploads the artifact **`labourmarket-android-internal-<commit sha>`**:
+- It is a release APK with the production public configuration. It installs on Android 7 or newer when "install unknown apps" is allowed.
+- Get it from GitHub → Actions → Android → the latest green run on `main` → Artifacts. It is kept for 14 days; the next change to the app makes a new one. Do not start the workflow by hand only for the APK: a hand-started run also walks a synthetic account through production.
+- Last checked build: run 51299124225 of 2026-12-23, both jobs green.
+- It is signed with the debug key, so Google Play refuses it. It serves for the first look and for finding faults **before** the closed test. The closed test itself (O-10) needs the signed AAB from EAS (O-6). A person who installed this APK removes it before installing the app from Play, because the signing keys differ.
+
+**Build route chosen: EAS Build**, started by hand from GitHub Actions (`eas-release.yml`). The upload to each store is a manual owner step. The GitHub Actions signed build was rejected, for four reasons:
 
 - **No Mac.** The owner works on Windows. EAS builds iOS on Expo's macOS machines and creates the distribution certificate and provisioning profile itself. A GitHub macOS runner would need them made by hand first.
 - **Fewest secrets in GitHub.** The signing material (iOS certificate + profile, Android upload keystore) and the store keys (App Store Connect API key, Play service account) stay in the owner's Expo account. GitHub holds ONE secret, `EXPO_TOKEN`. The repository is public. The GitHub route would put five or more signing secrets beside it and need renewal by hand.
 - **Cost 0 €.** The repository already pins EAS profiles (`apps/mobile/eas.json`, guarded by `mobile-release-config.test.ts`). The Expo free plan has a monthly build quota and a slower queue; check expo.dev/pricing before relying on a number. The store fees below are unavoidable on either route.
 - **A fallback stays.** `android.yml` already builds a release AAB with Gradle. If the EAS quota ever blocks a release, the same job can sign with an upload key, at the cost of one keystore secret. That stays an owner decision.
-
-> **Pending prerequisite.** `eas-release.yml` is not on `main` yet: it is PR #3217, not merged. Until it lands there is no "EAS release build" entry under Actions. Use the manual path instead: from the owner's terminal, `cd apps/mobile && npx eas-cli@latest build -p ios --profile production` (and `-p android`), then `npx eas-cli@latest submit -p ios --profile production` (and `-p android`, after the first manual Play upload, O-7). §0.2 describes the workflow once #3217 is merged.
 
 ### 0.1 Owner steps, in order (the parts only the owner can do)
 
@@ -41,30 +39,29 @@ These sit next to the jobs, opportunities, post-a-need and availability screens 
 | O-1 | **Apple Developer Program** | Enrol at developer.apple.com, as an individual or an organization. An organization needs a D-U-N-S number; an individual is the faster route. | 99 USD/year; individual about 1–2 days, organization longer |
 | O-2 | **App Store Connect record** | New app, bundle id `ai.labourmarket.app`, name "LabourMarket.ai", primary language. Then create an **App Store Connect API key** (Users and Access → Integrations, App Manager role) and upload it to EAS: `eas credentials` → iOS → App Store Connect API key. | minutes |
 | O-3 | **Google Play Console** | Choose the account type deliberately. **Personal:** before production access, a closed test must run with at least **12 testers opted in for 14 days in a row**. Internal testing is open immediately. **Organization:** no such rule, but it needs a D-U-N-S number and organization verification. | 25 USD once |
-| O-4 | **Expo account + `eas init`** | Create a free account at expo.dev. Run `cd apps/mobile && npx eas-cli@latest login && npx eas-cli@latest init`. This writes `extra.eas.projectId` (and `owner`) into `app.json`; the agent then commits that public id. Create an access token (expo.dev → Access tokens) and store it as the GitHub secret `EXPO_TOKEN`. | minutes, 0 € |
+| O-4 | **Expo account + `eas init`** | Create a free account at expo.dev. Run `cd apps/mobile && npx eas-cli@latest login && npx eas-cli@latest init`. This writes `extra.eas.projectId` (and `owner`) into `app.json`; the agent then commits that public id. **It is not in `app.json` today.** The `store-release` GitHub environment (owner as required reviewer, `main` only, `EXPO_TOKEN` as its secret) is already set up, as recorded on 2026-11-18. | minutes, 0 € |
 | O-5 | **Public build configuration in EAS** | The app bundle needs the three public values, as plain-text EAS variables in the `production` environment: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (the publishable anon key, the same as `vars.PROD_QA_ANON_KEY`) and `EXPO_PUBLIC_API_BASE_URL=https://labourmarket.ai`. Set them with `eas env:create --environment production --visibility plaintext`. **Never** set the service-role key; client-core refuses it at runtime anyway. | minutes |
-| O-6 | **Signing** | Run the first build interactively from the owner's own terminal, so EAS can create and store the credentials: `eas build -p ios --profile production` (Apple ID sign-in, then EAS creates the certificate + profile) and `eas build -p android --profile production` (EAS generates the upload keystore). On Play, keep **Play App Signing** on (it is mandatory for new apps). Google then holds the app-signing key and EAS holds the upload key. | one build each |
-| O-7 | **First Play upload is manual** | The Play API cannot create an app's first release. Upload the first AAB by hand under Testing → Internal testing. After that, `eas submit -p android` works with a Play **service account** JSON uploaded to EAS (`eas credentials` → Android → Google Service Account). | once |
+| O-6 | **Permission for the first build, and signing** | The first signed build runs only after the owner gives a separate permission for it. The owner runs it from their own terminal, so EAS can create and store the credentials: `eas build -p ios --profile production` (Apple ID sign-in, then EAS creates the certificate + profile) and `eas build -p android --profile production` (EAS generates the upload keystore). `eas-release.yml` runs non-interactively, so it cannot do this first step. On Play, keep **Play App Signing** on (it is mandatory for new apps). Google then holds the app-signing key and EAS holds the upload key. | one build each |
+| O-7 | **First Play upload is manual** | The Play API cannot create an app's first release. Upload the first AAB by hand under Testing → Internal testing. Later builds are uploaded by hand too, or from the owner's terminal with `eas submit -p android`, which needs a Play **service account** JSON in EAS (`eas credentials` → Android → Google Service Account). | once |
 | O-8 | **App Links + Universal Links** | Set `ANDROID_CERT_FINGERPRINTS` on the production web deploy to the **Play App Signing** SHA-256 (Play Console → App integrity), and also the upload key's SHA-256 if testers sideload. Set `APPLE_TEAM_ID`. Until then `/.well-known/assetlinks.json` and `apple-app-site-association` return 404, by design. | minutes |
-| O-9 | **Reviewer / tester account** | ONE synthetic worker account with a password, at least one confirmed journal entry and one workspace (§6 item 4). Its credentials go only into the store consoles' review fields and the `production-qa` secret `MOBILE_QA_PASSWORD`, never into the repo or a PR. | minutes |
-| O-10 | **Testers** | TestFlight **internal**: up to 100 App Store Connect users, no Beta App Review. Play **internal testing**: up to 100 e-mail addresses on a list. | minutes |
+| O-9 | **Reviewer / tester account** | ONE synthetic account with a password, at least one confirmed journal entry and an organization workspace, so the reviewer can also open the organization screens (Today hides them in a personal workspace). Its credentials go only into the store consoles' review fields, never into the repo or a PR. **It must not be the synthetic account of the signed-in CI journeys:** each of those runs replaces that account's password (`mobile-qa-credential.mjs`), and a reviewer would be locked out. No `MOBILE_QA_PASSWORD` secret is needed any more. | minutes |
+| O-10 | **Testers** | Before the store: the internal APK above. TestFlight **internal**: up to 100 App Store Connect users, no Beta App Review. Play **internal testing**: up to 100 e-mail addresses on a list. Play **closed test** (personal account, O-3): the signed AAB, 12 testers, 14 days. | minutes; closed test 14 days |
 
 ### 0.2 What then runs without the owner, and what never does
 
-_Applies only after PR #3217 (`eas-release.yml`) is merged; until then use the manual path in §0._
-
-- **GitHub → Actions → "EAS release build" → Run workflow** (platform: ios / android / all). It builds signed packages on EAS.
-- **Upload is off by default.** The workflow's `submit` input defaults to `false`. Setting it to `true` uploads to **TestFlight / Play internal testing only**: the `production` submit profile names no release track or review, and promotion to production stays a click in each console.
+- **GitHub → Actions → "EAS release build" → Run workflow** (platform: ios / android / all). It builds signed packages on EAS. It runs from `main` only.
+- **It never uploads.** The workflow has no upload option and reads no store key. Putting a build into TestFlight or the Play Console, and every promotion to production, is an owner step in the console.
 - **No secret: no build.** Without `EXPO_TOKEN` or `extra.eas.projectId` the workflow **skips cleanly**. It exits 0 and says which value is missing in its summary. Nothing in the repository becomes a key.
-- **Every run is the owner's decision.** The job runs in the `store-release` GitHub environment. Add the owner as its required reviewer (Settings → Environments), so no agent-started run can build or upload without the owner's click.
+- **Every run is the owner's decision.** The job runs in the `store-release` GitHub environment (O-4), so a run an agent starts waits for the owner's click.
 
-### 0.3 Known gaps a reviewer may raise (status 2026-11-11)
+### 0.3 Known gaps a reviewer may raise (status 2026-12-23)
 
 | Gap | Risk | Status |
 |---|---|---|
-| Account deletion is a link to the web, not an in-app action | Apple 5.1.1(v): deletion must be **initiated in the app**. A link is accepted only when it goes straight to the deletion step. | The capability is not exposed through `/api/mcp`: the request exists only as a web server action calling `submit_privacy_request_v1`. Making it reachable from the app needs a new MCP capability. That is a privacy decision for the owner, so it is held. |
+| The Apple privacy manifest declares fewer types than the app collects: **Health** (an absence of type "Sickness") and **Product Interaction** (usage events) are missing in `ios.privacyManifests` | Apple 5.1.1 / 5.1.2: the label, the manifest and the app must match | **Code change needed before the first iOS upload**: `app.json` and its guard, in their own PR. The Play form has no manifest; §2.1 already gives the true answers. |
+| No way to report or block a person inside Messages | Apple 1.2 and Play's user-generated-content policy ask for a report path, a block function and published contact details | Not in the app. Contact details are there (Settings → support e-mail). Owner decision whether to add it before the public release. |
+| Account deletion is a link to the web, not an in-app action | Apple 5.1.1(v): deletion must be **initiated in the app**. A link is accepted only when it goes straight to the deletion step. | Settings opens the account's Privacy page on the website, which asks for a web sign-in first. The request is not exposed through `/api/mcp`. Making it reachable from the app needs a new MCP capability. That is a privacy decision for the owner, so it is held. |
 | No push notifications | none for review | options in §8, nothing added |
-| No offers screen | none for review | proposed separately; client reuse only |
 
 ---
 
@@ -75,41 +72,45 @@ Expo / React Native app `apps/mobile`, id `ai.labourmarket.app`, version 0.1.0. 
 | Screen | What a person does |
 |---|---|
 | Sign in / Create account | E-mail + password. "Forgot your password?" opens the web recovery flow. Register shows terms + privacy links. |
-| Today | This week's own work figures and the latest journal entries. |
-| Work journal | Their own entries, newest first. |
+| Today | Their own work figures for today and the last 7 days, the latest journal entries, and the way to every other screen. The organization screens appear only in an organization workspace. |
+| Work journal | Their own latest entries, newest first (up to 20). |
 | Log work | Date, site, notes → draft → confirm (two steps; nothing is saved until confirmed). |
 | Correct an entry | Change a confirmed entry: draft → before/after preview → confirm. The earlier version is kept as superseded, never overwritten. |
-| Messages | Their own in-app conversations. Open a thread and reply. A reply is drafted, previewed and only then sent (draft → confirm). |
+| Messages | Their own in-app conversations. Open a thread and reply. A reply is drafted, previewed and only then sent (draft → confirm). A new conversation is started on the website. |
 | Notifications | Their own in-app notifications, read when the screen is opened. Mark one or all as read. Some open the matching web page. **No push.** |
+| My calendar | One list of their planned work, approved leave and deadlines. Read-only; it does not read the phone's own calendar. The full calendar opens on the website. |
 | My projects | The projects they are assigned to: active or ended, what is still needed from them, and the latest instruction (answered in Messages). The full project page (stages, documents, team) is on the website. |
 | Jobs | Search the public vacancy board (the same anonymous view as the website). A job's full page opens on the website. |
-| Opportunities | Open opportunities. Tell the other side they are interested (draft → confirm). |
-| Post a need | For the organization they act for: describe a need → draft → confirm. |
+| Offers | Proposed starts and invitations addressed to them. Accept or decline a start; accept an invitation (prepare → confirm). |
+| Opportunities | Open opportunities. Tell the other side they are interested, with an optional note (draft → confirm). |
+| Leave & absence | Ask for leave or another absence (annual leave, sickness, unpaid, training, other) with an optional note; cancel a request. A manager approves or rejects their people's requests. |
 | Who is free | The workspace's availability (committed is not unavailable), the same read as the web planning page. |
-| Profile | Name, roles, skills inferred from their own journal (Living CV read). |
-| Settings | Language (6), workspace switch, privacy / deletion / terms / support links, sign out. |
+| Post a need | Describe a need → draft → confirm; close or reopen it. |
+| Organization screens | Find anonymous candidates, shortlist them and propose a booking; proposals sent; review of people's recorded work; invite a worker; staffing agencies and their offers; for an agency, its clients and its own people; programmes, cohorts and learners. |
+| Profile | Name, e-mail, skills inferred from their own journal (Living CV read), and their own work history, education and languages, with a form to add each. |
+| Settings | Language (**7**: Lithuanian, English, Russian, Dutch, German, Polish, Swedish), workspace switch, their roles, privacy / deletion / terms / support links, sign out. |
 
 **Not in the native app:**
-- calendar, AI chat, marketplace;
-- push notifications, camera, offline queue;
-- Google / Apple sign-in.
+- editing in the calendar, AI chat, marketplace, CV export;
+- push notifications, camera, photos, offline queue (an unsent journal entry or need is kept on the phone for up to 12 hours, nothing is sent later by itself);
+- Google / Apple sign-in, payments.
 
 These are on the website (`labourmarket.ai`), which the app links to where relevant. The listing must not promise them. Apple guideline 2.3 and Play's misleading-claims policy both reject that.
 
-**Facts read from the BUILT Android artifact** (`android.yml`, PR #2371 run 38601317810):
+**Facts read from the BUILT Android artifact** (`android.yml`, run 51299124225 on `main`, 2026-12-23):
 
 | Fact | Value |
 |---|---|
 | minSdk / targetSdk | 24 / **36** (Play floor since 2026-08-31: 36) |
-| AAB | builds (43.6 MB, debug-signed proof — the store build is signed by EAS / the owner's upload key) |
-| Permissions | INTERNET, VIBRATE; SYSTEM_ALERT_WINDOW, USE_BIOMETRIC, USE_FINGERPRINT come from library templates and are unused — being blocked (follow-up PR) |
+| AAB | builds (43.8 MB, debug-signed proof — the store build is signed by EAS / the owner's upload key) |
+| Permissions | INTERNET, VIBRATE. Storage, SYSTEM_ALERT_WINDOW, USE_BIOMETRIC and USE_FINGERPRINT are blocked in `app.json`, and CI refuses a build that asks for them or for camera, microphone, location, contacts, photos or the advertising id |
 | Emulator proof | launch, failed sign-in shown honestly, airplane-mode sign-in shows "could not reach the server" |
 
 **iOS:**
 - `ios.yml` proves a simulator Release build and the same journey.
 - `ITSAppUsesNonExemptEncryption = false` (HTTPS only).
 - iPhone-only (`supportsTablet: false`) until the screens are checked on iPad.
-- Privacy manifest declares Email, Name, User ID, Other user content: linked, not tracking.
+- Privacy manifest declares Email, Name, User ID, Other user content, Emails or text messages: linked, not tracking. Two types are missing (§0.3).
 
 ---
 
@@ -127,65 +128,81 @@ These are on the website (`labourmarket.ai`), which the app links to where relev
 > LabourMarket.ai keeps a record of the work you actually do.
 >
 > • Log a day of work in a few taps — date, site and what you did. You review it and confirm it before it is saved.
-> • See your week at a glance: days worked and your latest entries.
-> • Your work journal: every entry you have confirmed, newest first.
-> • Your profile shows the skills your own entries point to — a living CV built from real work, not only from what you declare.
+> • See today and your last 7 days at a glance: hours, days worked and your latest entries.
+> • Your work journal: your latest entries, newest first.
+> • Your profile shows the skills your own entries point to — a living CV built from real work, not only from what you declare. Add your past jobs, education and languages.
 > • Made a mistake? Correct an entry. You see the before and after and confirm the change; the earlier version is kept.
 > • Messages: read your conversations and reply. You see your reply before it is sent.
 > • Notifications: what happened for you, in the app. Mark them read once you have seen them.
+> • My calendar: planned work, approved leave and deadlines in one list.
 > • My projects: where you are assigned, what is still needed from you, and the latest instruction.
+> • Offers: accept or decline a proposed start, and accept invitations.
 > • Search jobs, see opportunities and tell an employer you are interested.
-> • Switch between the workspaces you belong to, in six languages (English, Lithuanian, Russian, Dutch, German, Polish).
+> • Ask for leave and see the answer.
+> • For organizations: post a need, see matching candidates without their names, propose a booking, review recorded work and leave requests.
+> • Switch between the workspaces you belong to, in seven languages (English, Lithuanian, Russian, Dutch, German, Polish, Swedish).
 >
 > Your data is closed by default: other people see nothing unless you allow it. You can download your data and request account deletion at any time.
 >
-> More of the platform — full project pages, the calendar and the marketplace — is available at labourmarket.ai.
+> More of the platform — full project pages, the full calendar and the marketplace — is available at labourmarket.ai.
 
 **Full description (LT):**
 
 > LabourMarket.ai saugo įrašus apie darbą, kurį tikrai atlieki.
 >
 > • Užfiksuok darbo dieną keliais paspaudimais — data, objektas ir ką darei. Prieš išsaugant peržiūri ir patvirtini.
-> • Matyk savo savaitę iš karto: dirbtas dienas ir naujausius įrašus.
-> • Tavo darbo žurnalas: visi patvirtinti įrašai, naujausi viršuje.
-> • Profilis rodo įgūdžius, į kuriuos rodo tavo pačių įrašai — gyvas CV iš tikro darbo, ne vien iš deklaracijų.
+> • Matyk šią dieną ir paskutines 7 dienas iš karto: valandas, dirbtas dienas ir naujausius įrašus.
+> • Tavo darbo žurnalas: naujausi tavo įrašai, naujausi viršuje.
+> • Profilis rodo įgūdžius, į kuriuos rodo tavo pačių įrašai — gyvas CV iš tikro darbo, ne vien iš deklaracijų. Pridėk ankstesnius darbus, mokslą ir kalbas.
 > • Suklydai? Pataisyk įrašą. Matai, kas buvo ir kas bus, ir patvirtini pakeitimą; ankstesnė versija išlieka.
 > • Žinutės: skaityk savo pokalbius ir atsakyk. Atsakymą matai prieš jį išsiunčiant.
 > • Pranešimai: kas tau nutiko, tiesiai programėlėje. Pažymėk perskaitytais, kai juos pamatai.
+> • Mano kalendorius: suplanuotas darbas, patvirtintos atostogos ir terminai viename sąraše.
 > • Mano projektai: kur esi priskirtas, ko dar reikia iš tavęs ir naujausias nurodymas.
+> • Pasiūlymai: priimk arba atmesk siūlomą darbo pradžią, priimk kvietimus.
 > • Ieškok darbo, matyk galimybes ir pranešk darbdaviui, kad tau įdomu.
-> • Perjunk darbo erdves, kurioms priklausai; šešios kalbos.
+> • Prašyk atostogų ir matyk atsakymą.
+> • Organizacijoms: paskelbk poreikį, matyk tinkamus kandidatus be vardų, siūlyk darbo pradžią, peržiūrėk užfiksuotą darbą ir atostogų prašymus.
+> • Perjunk darbo erdves, kurioms priklausai; septynios kalbos (lietuvių, anglų, rusų, nyderlandų, vokiečių, lenkų, švedų).
 >
 > Tavo duomenys uždari pagal nutylėjimą: kiti nemato nieko, kol pats neleidi. Savo duomenis gali atsisiųsti ir paprašyti ištrinti paskyrą bet kada.
 >
-> Daugiau platformos galimybių — visi projektų puslapiai, kalendorius ir prekyvietė — svetainėje labourmarket.ai.
+> Daugiau platformos galimybių — visi projektų puslapiai, visas kalendorius ir prekyvietė — svetainėje labourmarket.ai.
 
 **URLs:**
 - Privacy policy: `https://labourmarket.ai/en/legal/privacy`
-- **Account deletion (Data safety → "delete account URL"):** `https://labourmarket.ai/en/legal/data-deletion`. It is public and needs no sign-in. The page names both paths: e-mail, and the signed-in request at account → Privacy. The signed-in request is backed by `submit_privacy_request_v1`, which is live in production.
+- **Account deletion (Data safety → "delete account URL"):** `https://labourmarket.ai/en/legal/data-deletion`. It is public and needs no sign-in. The page names both paths: e-mail, and the signed-in request at account → Privacy. The signed-in request is confirmed after signing in again; 30 days later the system deletes the account, and until then the person can cancel.
 - Support / contact: `https://labourmarket.ai/en/legal/legal-notice` + `info@labourmarket.ai`.
 
 ### 2.1 Data safety form — answers derived from the code
 
+_Checked against the code on 2026-12-23. Two answers changed since the 2026-11-02 version: **Health info** and **App interactions** are now "collected"._
+
 | Question | Answer | Basis |
 |---|---|---|
 | Does the app collect or share user data? | Collects; **does not share** with third parties for their own purposes | No analytics/ads SDK (`mobile-release-config.test.ts` dependency pin) |
-| Data encrypted in transit? | Yes | HTTPS only; client-core refuses a non-https Supabase URL |
+| Data encrypted in transit? | Yes | HTTPS only; client-core refuses a non-https Supabase URL and the store build sets an https API address |
 | Can users request deletion? | Yes — URL above | public page + in-account request |
-| Personal info → Email address | Collected, required, App functionality + Account management | sign-in |
-| Personal info → Name | Collected, optional, App functionality | profile |
+| Personal info → Email address | Collected, required, App functionality + Account management. Includes the address of **another person** when an organization invites a worker, a client or a learner | sign-in; `company.invite-worker`, `agency.invite-client`, `company.invite-learner` |
+| Personal info → Name | Collected, optional, App functionality. Includes a learner's name when the institution types it | profile; learner invitation |
 | Personal info → User IDs | Collected, required, App functionality | account id |
-| App activity → Other user-generated content | Collected, required for the journal, App functionality | journal notes, site name, date |
-| Messages → Other in-app messages | Collected (the replies a person sends), App functionality. Delivered only to the conversation's participants | `message.send_confirm` (#2928) |
-| Location | **Not collected** by the app (a typed site name is user content, not device location) | no location permission (CI refuses one) |
-| Photos, files, contacts, audio, health, financial | Not collected | no such permission or module |
+| **Health and fitness → Health info** | **Collected, optional, App functionality**. A person may choose the absence type "Sickness" and add a note; their manager sees the request | Leave & absence screen, `absence.request_*` |
+| **App activity → App interactions** | **Collected, required, Analytics + App functionality.** Some actions made in the app (a message sent, an interest, a need, a shortlist, a booking, an accepted invitation) also write a usage event with the account id on our own server. No event is sent to a third party | `lib/telemetry/server-funnel.ts` → `pilot_events` |
+| App activity → Other user-generated content | Collected, required for the journal, App functionality | journal notes, site name, date; work history, education, languages; needs; absence dates; programme and cohort names |
+| Messages → Other in-app messages | Collected (replies, and the notes sent with an interest, a booking proposal or an agency's candidate), App functionality. Delivered only to the people they are addressed to | `message.send_confirm` (#2928); the note fields |
+| App activity → In-app search history | Not collected: the job search words are used for the answer and not stored with the person | `jobs.search` reads nothing about the caller and writes nothing |
+| Location | **Not collected** by the app (a typed site name or country is user content, not device location) | no location permission (CI refuses one) |
+| Photos, files, contacts, calendar, audio, financial | Not collected (My calendar shows the platform's own agenda, not the phone's calendar) | no such permission or module |
 | Crash logs / diagnostics | Not collected | no crash SDK |
+| Device or other IDs | Not collected | no push token, no advertising id |
 
-**Note:** the platform itself (website) sends message and vacancy text to Google's Gemini API for translation and chat-intent suggestion. This is disclosed in the privacy policy (PR #2372). The **native app** sends its own text only to LabourMarket.ai: journal entries, corrections, message replies, a need, an interest. A message sent from the app is the same platform message the website may then translate for its reader, as already disclosed. If the owner later enables an AI feature reachable from the app, this form must be updated first.
+**If the owner does not want to declare Health info,** the "Sickness" type would first have to leave the phone app. The answer follows the app, never the other way round.
 
-**Content rating (IARC):** no violence, sexual content, gambling or drugs. **Users can now communicate:** since #2928 the app reads and replies to the platform's in-app messages, so the questionnaire's "users can interact / exchange messages" answer is **yes**. Messages go only between people already in a conversation on the platform; there is no open chat and no search for strangers.
+**Note:** the **native app** sends its text only to LabourMarket.ai. The privacy policy says that Google's Gemini API receives only public market statistics today, and that translating messages and job ads is prepared but not in use. The website's code can translate a message for its reader through Gemini: the owner's grant for it is recorded (`data-egress.ts`), and it works only while the server setting that confirms the paid tier is on. **Before submitting, check that setting.** If it is on, the privacy policy must say so first, because a message sent from the app is the same message.
 
-**Review / test account:** required (the app is login-gated). §6 item 4.
+**Content rating (IARC):** no violence, sexual content, gambling or drugs. **Users can communicate:** the answer to "users can interact / exchange messages" is **yes**. The app replies in existing conversations, and it sends notes to people who are not in a conversation yet: with an interest, a booking proposal or an invitation. There is no public feed and no open chat. An organization searches candidates only against its own need, and sees them without name and contact.
+
+**Review / test account:** required (the app is login-gated). §0.1 O-9.
 
 ---
 
@@ -197,16 +214,16 @@ These are on the website (`labourmarket.ai`), which the app links to where relev
 - **Keywords:** `work log,timesheet,work journal,cv,skills,construction,labour,jobs,profile,hours`
 - **Description:** same text as Play §2 (EN).
 - **Support URL:** `https://labourmarket.ai/en/legal/legal-notice`. **Privacy URL:** `/en/legal/privacy`.
-- **App Privacy (nutrition label):** Data Linked to You: Contact Info (Email), Identifiers (User ID), User Content (Other; and Emails or Text Messages, which are the in-app replies a person sends, #2928), Name.
-  - **Code gap to close before submitting:** on `main`, `ios.privacyManifests` in `app.json` declares Email, Name, User ID and Other User Content only. It lacks `NSPrivacyCollectedDataTypeEmailsOrTextMessages`. Add it in code (with its guard) first; the label and the manifest must match. **Data Used to Track You: none.** This must match `ios.privacyManifests` in `app.json`; the guard pins that.
+- **App Privacy (nutrition label):** Data Linked to You: Contact Info (Email, Name), Identifiers (User ID), User Content (Other; Emails or Text Messages), **Health & Fitness (Health)** and **Usage Data (Product Interaction)**. The reasons are in §2.1. **Data Used to Track You: none.**
+  - **The label must match `ios.privacyManifests` in `app.json`.** The manifest declares the first five types; Health and Product Interaction are the open code gap in §0.3. The guard pins the five.
 - **Export compliance:** declared in the binary (`ITSAppUsesNonExemptEncryption = false`).
 - **Sign in with Apple:** not required (guideline 4.8 applies only when a third-party login is offered; the app offers e-mail + password only).
 - **Account deletion (5.1.1(v)):**
   - Settings → "How account deletion works" opens the public deletion page.
   - Settings → "Privacy, your data and deleting your account" opens the in-account request.
-  - Deletion is a reviewed request, answered within one month. Apple accepts request-based deletion when the process is explained.
-  - **Review note to paste:** "Account deletion: Settings → 'Privacy, your data and deleting your account' (opens the web account page, sign in with the same credentials) or Settings → 'How account deletion works' (public page, no sign-in). Deletion is processed by a person within one month; the request is recorded immediately."
-- **Minimum functionality (4.2):** the app is a focused work client (journal and corrections, messages, notifications, projects, jobs), not a web wrapper. Screens are native, and data comes through the MCP API. State this in the review notes.
+  - The request is recorded at once and confirmed after signing in again. 30 days after confirmation the system deletes the account by itself; until then it can be cancelled. A request that touches data kept by law or other people's data is reviewed, with an answer within one month.
+  - **Review note to paste:** "Account deletion: Settings → 'Privacy, your data and deleting your account' (opens the web account page, sign in with the same credentials, choose account deletion and confirm it) or Settings → 'How account deletion works' (public page, no sign-in). The account is deleted automatically 30 days after confirmation; until then the user can cancel."
+- **Minimum functionality (4.2):** the app is a focused work client (journal and corrections, messages, notifications, calendar, projects, offers, jobs, leave), not a web wrapper. Screens are native, and data comes through the MCP API. State this in the review notes.
 
 ---
 
@@ -315,24 +332,28 @@ Submission goes through `claude.ai/directory/manage`. New listings start as **Co
 
 ---
 
-## 6. Owner-only actions (the complete short list)
+## 6. Owner-only actions outside the store steps
+
+The store steps (accounts, `eas init`, first build, signing, testers) are listed once, in §0.1. The item numbers below stay, because other documents refer to them.
 
 | # | Action | Unblocks | Why only the owner |
 |---|---|---|---|
 | 1 | Decide #2362 historical dates: A) 58 records ≤1 month, B) all 165 after confirming labels were never updated after spring 2023, C) hold — analysis on the PR | historical dates | owner's knowledge of how the files were made |
-| 2 | Google Play Console account + upload key / Play App Signing; then set `ANDROID_CERT_FINGERPRINTS` on production | Play, App Links | account, identity, payment |
-| 3 | Apple Developer Program + App Store Connect record; then set `APPLE_TEAM_ID` | App Store, TestFlight, Universal Links | account, identity, payment |
-| 4 | Create ONE synthetic review account with a password (e.g. the QA worker identity) and store it as the `production-qa` environment secret `MOBILE_QA_PASSWORD` | Play + Apple + ChatGPT + Claude reviewer access; signed-in mobile CI journey | an agent may not create credentials |
-| 5 | `eas init` (EAS project id), `EXPO_TOKEN`, EAS public variables, first interactive build: §0.1 O-4…O-7; or a local signed build with the upload key | the uploadable AAB / IPA | signing keys |
+| 2 | §0.1 O-3, O-6…O-8 (Android) | Play, App Links | see §0.1 |
+| 3 | §0.1 O-1, O-2, O-6, O-8 (iOS) | App Store, TestFlight, Universal Links | see §0.1 |
+| 4 | §0.1 O-9: the synthetic review account. The ChatGPT and Claude reviews (§4.2, §5) need one too | Play + Apple + ChatGPT + Claude reviewer access | an agent may not create credentials |
+| 5 | §0.1 O-4…O-7 | the uploadable AAB / IPA | see §0.1 |
 | 6 | OpenAI Platform: verify the organization/publisher identity, create the app draft, copy the domain token into `OPENAI_APPS_CHALLENGE_TOKEN`, provide the reviewer account (#4), legal sign-off (#8), icon and developer-mode screenshots, then submit with the §4.3 cases on `/api/mcp/chatgpt`. Follow §4.2, and only after the owner's final OK | ChatGPT directory | account, identity |
 | 7 | Claude: open `claude.ai/directory/manage`, add the custom connector once to test OAuth, submit with §5 | Claude directory | account |
-| 8 | Lawyer-reviewed privacy policy / terms (remove the pending banner), retention periods | Claude + ChatGPT review, GDPR | legal sign-off |
-| 9 | Approve the §2/§3 listing text, the icon and the 18+/17+ rating; take real signed-in screenshots on a phone | store listings | product voice, visual approval |
-| 10 | Play Console: a new personal developer account must run a closed test with 12 testers for 14 days before production | Play production | Google policy for personal accounts |
+| 8 | Lawyer-reviewed privacy policy / terms, retention periods, and the two wording points in the checklist §3.2 (the "pending legal review" banner is gone from the legal pages) | Claude + ChatGPT review, GDPR | legal sign-off |
+| 9 | Approve the §2/§3 listing text, the data answers (§2.1, §3), the icon and the 18+/17+ rating; take real signed-in screenshots on a phone | store listings | product voice, visual approval |
+| 10 | §0.1 O-3, O-10: the closed test for a personal Play account | Play production | Google policy for personal accounts |
 
 ---
 
 ## 7. Acceptance table — 2026-10-14 (evidence, not intent)
+
+_A dated record; it stays as written. The current state is in §0–§3 and §6._
 
 **Production walks**, `prod-qa-walk.yml` on main (synthetic cast, real production):
 - **Green:** role-routes, journal-confirm, calendar-planning, marketplace, agency-chain, living-cv-growth, mcp-chain, mcp-agents, mobile-surfaces, chat-confirm-once.
