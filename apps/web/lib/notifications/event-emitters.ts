@@ -3091,14 +3091,18 @@ export async function emitJobAlertNotificationsForCron(): Promise<JobAlertCronRe
  *
  * THE RECIPIENT IS A FACT THE WRITE PATH HANDS IN, resolved under the
  * CALLER's own session from the offer's own rows - never from request input,
- * never with the admin client. service_role holds no grant on
- * customer_requests, team_demand_offers or agency_candidate_offers (the
- * 2026-09-17 demand-interest lesson), and none is added:
+ * never with the admin client, with ONE exception, the answered candidate
+ * offer below. service_role holds no grant on customer_requests or
+ * team_demand_offers (the 2026-09-17 demand-interest lesson), and none is added:
  *   - candidate offer received: the agency reads its offer row's request and
  *     that request's owner through the share policy it already holds
  *     (customer_requests_select_agency_share);
- *   - candidate offer answered: the client reads the offer's `created_by`
- *     (agency_candidate_offers_select admits the client company);
+ *   - candidate offer answered: the write path hands in no recipient.
+ *     `emitCandidateOfferAnsweredNotification` resolves the proposer itself:
+ *     20261210121000 closes the offer's `created_by` to signed-in users and
+ *     grants service_role four columns of the row (id, created_by, decided_by,
+ *     decided_at). Before that migration the caller's session is the one that
+ *     answers. Never read `created_by` in a write path: after it, that read fails;
  *   - team offer, both directions: the counterpart comes from the gated
  *     SECURITY DEFINER `team_offer_counterpart_v1`, a separate owner-gated
  *     migration. Until it exists the recipient is unresolved and nothing is
@@ -3129,7 +3133,7 @@ export interface OfferNotificationFacts {
   readonly kind: OfferNotificationKind;
   /** The offer row's id - the entity, and so the dedupe key. */
   readonly offerId: string;
-  /** Resolved by the write path under the caller's session (see above).
+  /** Resolved as described above, never taken from request input.
    *  Null = unresolved: nothing is sent and the miss is named. */
   readonly recipientProfileId: string | null;
   /** auth.uid() of the person who made the offer or answered it. */

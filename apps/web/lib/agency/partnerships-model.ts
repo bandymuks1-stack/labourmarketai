@@ -4,6 +4,8 @@
  * this module only names the refusals and shapes the rows the reads return.
  */
 
+import { parseTypedNumber } from "@/lib/numbers/number-text";
+
 /** Every refusal the partnership functions raise, and the two the app adds. */
 export const PARTNERSHIP_ERROR_CODES = [
   "not_owner",
@@ -165,12 +167,11 @@ export function commissionLedgerFromResult(value: unknown, companyId: string) {
 
 /** The share a partner may be offered: (0, 100), at most two decimals. */
 export function parseSharePercent(raw: string): number | null {
-  // Checked on the written decimal, never by float arithmetic (16.67 * 100 is
-  // not 1667 in binary floating point): the database stores numeric(5, 2).
-  const s = raw.replace(",", ".").trim();
-  if (!/^\d{1,2}(\.\d{1,2})?$/.test(s)) return null;
-  const n = Number(s);
-  return n > 0 && n < 100 ? n : null;
+  // The one reader the form's NumberInput uses, so the server accepts exactly
+  // what the field accepted. It counts the decimals on the written text, never
+  // by float arithmetic: the database stores numeric(5, 2).
+  const n = parseTypedNumber(raw, 2);
+  return n !== null && n > 0 && n < 100 ? n : null;
 }
 
 /** Totals per currency of what is DUE (placed rows only) — never adds currencies together. */

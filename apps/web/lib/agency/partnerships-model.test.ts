@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { fitsNumberRule } from "@/lib/numbers/number-text";
+
 import {
   commissionFromRow,
   dueByCurrency,
@@ -38,7 +40,15 @@ describe("agency partnerships — the share the lead offers", () => {
   });
   it("accepts every two-decimal share the database stores, without float error (16.67, 19.99)", () => {
     for (const s of ["16.67", "19.99", "33.33", "0.29", "99.99", "57.7"]) expect(parseSharePercent(s), s).toBe(Number(s));
-    for (const s of ["-1", "1e1", "12.", ".5", "", " ", "100.00"]) expect(parseSharePercent(s), JSON.stringify(s)).toBeNull();
+    for (const s of ["-1", "1e1", "", " ", "100.00"]) expect(parseSharePercent(s), JSON.stringify(s)).toBeNull();
+  });
+  it("accepts what the form's number field accepts: a decimal sign first or last", () => {
+    for (const [s, n] of [[",5", 0.5], [".5", 0.5], ["12.", 12]] as const) {
+      // The same rule the field checks (agency-partnerships-section.tsx).
+      expect(fitsNumberRule(s, { decimals: 2, min: 0.01, max: 99.99 }), s).toBe(true);
+      expect(parseSharePercent(s), s).toBe(n);
+    }
+    for (const s of [",0", ",", ",005", "1,250", "99,995"]) expect(parseSharePercent(s), s).toBeNull();
   });
 });
 
