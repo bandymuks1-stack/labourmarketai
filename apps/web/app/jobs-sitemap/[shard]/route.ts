@@ -17,15 +17,14 @@
  * `app/sitemap.ts` emits every curated marketing path once per active locale,
  * because those pages ARE translated. A job page is not: the title, occupation
  * and category come from the publisher as `title_raw` and render identically in
- * all five locales — only the surrounding chrome is localized. Emitting five
- * locale variants of each ad would advertise ~196,000 near-duplicate pages that
- * differ only in boilerplate, which is the duplicate-content pattern rather
- * than internationalization.
+ * every locale — only the surrounding chrome is localized. Offering every
+ * locale variant is the duplicate-content pattern rather than
+ * internationalization.
  *
- * So each job appears ONCE at the default locale, carrying reciprocal hreflang
- * alternates for every active locale plus x-default. That is precisely what
- * hreflang exists for: it declares the localized variants without asking the
- * crawler to treat each as a separate document.
+ * So each job appears ONCE, at JOB_CANONICAL_LOCALE, with no hreflang set, and
+ * the job page names the same URL as canonical in every locale (IDX-21). Until
+ * 2026-12-23 each ad declared seven alternates and Google held 223,000 job
+ * URLs for about 54,000 ads.
  *
  * <lastmod> is the publisher's `published_at` and never an ingestion timestamp
  * — see the migration header for the production measurement behind that.
@@ -35,15 +34,12 @@ import {
   readCachedSitemapShard,
   type CachedSitemapShard,
 } from "@/lib/vacancy-store/public-vacancy-sitemap-cache";
-import { localizedUrl, hreflangAlternates } from "@/lib/seo/metadata";
-import { defaultLocale } from "@/lib/i18n/config";
+import { JOB_CANONICAL_LOCALE, localizedUrl } from "@/lib/seo/metadata";
 
 // Cached in lib/vacancy-store/public-vacancy-sitemap-cache.ts (one hour per
 // shard, misses serialized). The route itself renders per request from that
 // cache and is never prerendered at build time, so a build never queries the DB.
 export const dynamic = "force-dynamic";
-
-const XHTML = "http://www.w3.org/1999/xhtml";
 
 function esc(s: string): string {
   return s
@@ -55,7 +51,7 @@ function esc(s: string): string {
 
 function emptySitemap(): Response {
   return xml(
-    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="${XHTML}"></urlset>`,
+    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>`,
   );
 }
 
@@ -98,22 +94,15 @@ export async function GET(
 
   const urls = page.entries
     .map((entry) => {
-      const path = `/jobs/${entry.id}`;
-      const loc = localizedUrl(defaultLocale, path);
-      const links = Object.entries(hreflangAlternates(path))
-        .map(
-          ([lang, href]) =>
-            `<xhtml:link rel="alternate" hreflang="${esc(lang)}" href="${esc(href)}"/>`,
-        )
-        .join("");
+      const loc = localizedUrl(JOB_CANONICAL_LOCALE, `/jobs/${entry.id}`);
       const lastmod = entry.lastModified
         ? `<lastmod>${esc(new Date(entry.lastModified).toISOString())}</lastmod>`
         : "";
-      return `<url><loc>${esc(loc)}</loc>${lastmod}${links}</url>`;
+      return `<url><loc>${esc(loc)}</loc>${lastmod}</url>`;
     })
     .join("");
 
   return xml(
-    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="${XHTML}">${urls}</urlset>`,
+    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`,
   );
 }

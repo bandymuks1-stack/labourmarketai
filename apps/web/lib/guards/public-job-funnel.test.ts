@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
+import { buildPageMetadata, JOB_CANONICAL_LOCALE } from "@/lib/seo/metadata";
 
 /**
  * PUBLIC JOB FUNNEL GUARD.
@@ -89,19 +91,31 @@ describe("the anonymous surface is unchanged by the unlock", () => {
     expect(meta).not.toContain("auth.getUser");
   });
 
-  it("the head declares the same localized variants the jobs sitemap declares", () => {
+  it("the head names the one URL per ad that the jobs sitemap lists (IDX-21)", () => {
     const meta = page.slice(
       page.indexOf("export async function generateMetadata"),
       page.indexOf("type L = Record"),
     );
     const sitemap = read("app/jobs-sitemap/[shard]/route.ts");
-    // ONE helper for both sources — a job is one entity in every locale.
-    expect(sitemap).toContain("hreflangAlternates(path)");
-    // Through the ONE public-page builder (2026-10-10: it also brings the
-    // share image and brand suffix), which declares `hreflangAlternates(path)`.
+    // ONE constant for both sources: the ad's text is the same in every locale.
+    expect(sitemap).toContain("localizedUrl(JOB_CANONICAL_LOCALE, `/jobs/${entry.id}`)");
+    expect(sitemap).not.toContain("hreflang=");
+    // Through the ONE public-page builder (share image, brand suffix).
     expect(meta).toContain("buildPageMetadata({");
     expect(meta).toContain("path: `/jobs/${id}`");
-    expect(read("lib/seo/metadata.ts")).toContain("languages: hreflangAlternates(path)");
+    expect(meta).toContain("canonicalLocale: JOB_CANONICAL_LOCALE");
+  });
+
+  it("every locale of a job page has the same canonical and no hreflang; other pages keep theirs", () => {
+    for (const locale of activeLocales) {
+      const job = buildPageMetadata({ locale, path: "/jobs/x", canonicalLocale: JOB_CANONICAL_LOCALE });
+      expect(job.alternates?.canonical).toBe("https://labourmarket.ai/en/jobs/x");
+      expect(job.alternates?.languages).toBeUndefined();
+      expect(job.robots).toEqual({ index: true, follow: true });
+      const board = buildPageMetadata({ locale, path: "/jobs" });
+      expect(board.alternates?.canonical).toBe(`https://labourmarket.ai/${locale}/jobs`);
+      expect(Object.keys(board.alternates?.languages ?? {})).toHaveLength(activeLocales.length + 1);
+    }
   });
 
   it("the member reader is never called at module or metadata scope", () => {

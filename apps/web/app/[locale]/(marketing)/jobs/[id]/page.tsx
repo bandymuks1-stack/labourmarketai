@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PlacePrecision } from "@/components/app/work-world/primitives";
 import { notFound } from "next/navigation";
-import { buildPageMetadata } from "@/lib/seo/metadata";
+import { buildPageMetadata, JOB_CANONICAL_LOCALE } from "@/lib/seo/metadata";
 import { vacancyFactChips } from "@/components/marketing/public-vacancy-card";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
@@ -122,14 +122,16 @@ export async function generateMetadata({
     PUBLIC_JOB_GENERIC_TITLE[active],
   );
 
-  // The ONE public-page metadata builder: brand suffix, canonical, the SAME
-  // hreflang variants the jobs sitemap declares (`hreflangAlternates` inside
-  // it — GEO/AEO P0, 2026-09-29), the per-locale share image and Twitter card.
+  // The ONE public-page metadata builder: brand suffix, canonical, the
+  // per-locale share image and Twitter card. The ad's text is the publisher's
+  // and the same in every locale, so all locales name ONE canonical, the URL
+  // the jobs sitemap lists (IDX-21).
   // Before this the job page alone had no share image and no brand suffix
   // (public audit 2026-10-10).
   return buildPageMetadata({
     locale: active,
     path: `/jobs/${id}`,
+    canonicalLocale: JOB_CANONICAL_LOCALE,
     title,
     // Distinct per ad (2026-11-09 indexing audit): built only from what a
     // signed-out reader already sees on this page — the anonymous preview.

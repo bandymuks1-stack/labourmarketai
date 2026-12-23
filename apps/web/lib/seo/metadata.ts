@@ -706,7 +706,22 @@ export type PageMetaInput = {
   title?: string;
   /** Optional page-specific description. */
   description?: string;
+  /**
+   * The ONE locale a search engine should index when the page's content is the
+   * same in every locale (an imported job ad: only the chrome is translated).
+   * The canonical names that locale and no hreflang set is declared, because
+   * hreflang is for variants that are each indexable.
+   */
+  canonicalLocale?: ActiveLocale;
 };
+
+/**
+ * The indexed locale of an imported job page. English, the site's x-default.
+ * Search Console, 2026-12-18: 84,200 pages indexed and 139,000 not, of which
+ * 22,135 "duplicate, Google chose another canonical", while each ad offered
+ * seven self-canonical URLs. Used by the page and by the jobs sitemap.
+ */
+export const JOB_CANONICAL_LOCALE: ActiveLocale = "en";
 
 /**
  * Build a complete, SEO-correct Metadata object for a public page:
@@ -718,6 +733,7 @@ export function buildPageMetadata({
   path = "",
   title,
   description,
+  canonicalLocale,
 }: PageMetaInput): Metadata {
   const active = resolveActiveLocale(locale);
   const brand = BRAND_SEO[active];
@@ -740,8 +756,8 @@ export function buildPageMetadata({
     title: resolvedTitle,
     description: resolvedDescription,
     alternates: {
-      canonical: url,
-      languages: hreflangAlternates(path),
+      canonical: canonicalLocale ? localizedUrl(canonicalLocale, path) : url,
+      ...(canonicalLocale ? {} : { languages: hreflangAlternates(path) }),
     },
     robots: { index: true, follow: true },
     openGraph: {
