@@ -13979,6 +13979,7 @@
       "empty": "Der Beobachtungsspeicher ist aktiviert, enthält aber noch keine Zeilen.",
       "readError": "Der Beobachtungsspeicher konnte nicht gelesen werden. Prüfen Sie die Serverprotokolle.",
       "unknownValue": "unbekannt",
+      "superseded": "Ersetzt am {at}",
       "field": {
         "id": "Beobachtungs-ID",
         "hash": "Inhalts-Hash",
@@ -14196,7 +14197,7 @@
       },
       "sectionTitle": "Europäischer Arbeitsmarktkontext",
       "sectionIntro": "Offizielle Eurostat-Aggregate für die EU und ausgewählte europäische Märkte.",
-      "asOf": "Eurostat-Veröffentlichung vom {date} — diese Zahlen aktualisieren sich hier nicht von selbst.",
+      "asOf": "Eurostat-Veröffentlichung vom {date}",
       "dataBasis": "Offizielles Eurostat-Aggregat (Quelle: Eurostat)",
       "whyVisible": "Angezeigt als offizieller europäischer Arbeitsmarktkontext.",
       "headline": {
@@ -17488,9 +17489,18 @@
       "not_found": "Stundenzettel nicht gefunden.",
       "limit_reached": "Zu viele offene Stundenzettel — reichen Sie bestehende zuerst ein oder räumen Sie sie auf.",
       "error": "Etwas ist schiefgelaufen. Nichts wurde gespeichert.",
-      "schedule_saved": "Zeitplan gespeichert."
+      "schedule_saved": "Zeitplan gespeichert.",
+      "unconfirmed": "Es ist nicht bekannt, ob der Zeitplan gespeichert wurde. Prüfen Sie ihn bei den Stundenzetteln."
     },
     "taskAmbiguous": "{count} Aufgaben verknüpft — Stunden keiner einzelnen zugeordnet",
+    "rules": {
+      "title": "Automatisierungen",
+      "lastRun": "Zuletzt ausgeführt: {date} ({zone})",
+      "disabled": "Deaktiviert",
+      "savedSearch": "Gespeicherte Suche",
+      "accessEnded": "Sie haben keinen Zugriff mehr auf diese Organisation.",
+      "turnOff": "Deaktivieren"
+    },
     "schedule": {
       "title": "Automatische Stundennachweise",
       "consent": "Meine erfasste Arbeit des Vortags, der letzten sieben Tage oder des vorherigen Kalendermonats an den gewählten Freigabeprozess senden. Arbeit wird nicht automatisch genehmigt.",

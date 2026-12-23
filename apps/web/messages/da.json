@@ -13518,6 +13518,7 @@
       "empty": "Observationslageret er aktiveret, men indeholder endnu ingen rækker.",
       "readError": "Observationslageret kunne ikke læses. Tjek serverloggene.",
       "unknownValue": "ukendt",
+      "superseded": "Erstattet {at}",
       "field": {
         "id": "Observations-ID",
         "hash": "Indholdshash",
@@ -13735,7 +13736,7 @@
       },
       "sectionTitle": "Europæisk arbejdsmarkedskontekst",
       "sectionIntro": "Officielle aggregater fra Eurostat for EU og udvalgte europæiske markeder.",
-      "asOf": "Eurostat-offentliggørelse fra {date} — disse tal opdateres ikke af sig selv her.",
+      "asOf": "Eurostat-offentliggørelse fra {date}",
       "dataBasis": "Officielt aggregat fra Eurostat (kilde: Eurostat)",
       "whyVisible": "Vises som officiel europæisk arbejdsmarkedskontekst.",
       "headline": {
@@ -17027,9 +17028,18 @@
       "not_found": "Timeseddel ikke fundet.",
       "limit_reached": "For mange åbne timesedler — indsend eller ryd op i de eksisterende først.",
       "error": "Noget gik galt. Intet blev gemt.",
-      "schedule_saved": "Tidsplanen er gemt."
+      "schedule_saved": "Tidsplanen er gemt.",
+      "unconfirmed": "Det vides ikke, om tidsplanen blev gemt. Tjek den under timesedlerne."
     },
     "taskAmbiguous": "{count} opgaver tilknyttet — timer ikke henført til én",
+    "rules": {
+      "title": "Automatiseringer",
+      "lastRun": "Seneste kørsel: {date} ({zone})",
+      "disabled": "Deaktiveret",
+      "savedSearch": "Gemt søgning",
+      "accessEnded": "Du har ikke længere adgang til denne organisation.",
+      "turnOff": "Deaktiver"
+    },
     "schedule": {
       "title": "Automatiske timesedler",
       "consent": "Send mit registrerede arbejde fra den foregående dag, syv dage eller kalendermåned til det valgte godkendelsesforløb. Arbejde godkendes ikke automatisk.",

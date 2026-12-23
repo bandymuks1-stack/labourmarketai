@@ -6,10 +6,11 @@
  * locally and fails the CI webpack build.
  */
 
-/** Whether a translation can run now; the note is the off state, in words. */
+/** Whether a translation can run now; the note is the off state, in words.
+ *  No note: translation is on, but not from this ad's language. */
 export type TranslationAvailabilityV1 =
   | { readonly on: true }
-  | { readonly on: false; readonly note: string };
+  | { readonly on: false; readonly note: string | null };
 
 /** Why no rendering — never a technical enum on screen; the surface maps it. */
 export type TranslateVacancyUnavailableReason =

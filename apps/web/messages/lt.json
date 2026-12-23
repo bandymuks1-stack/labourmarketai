@@ -13979,6 +13979,7 @@
       "empty": "Stebėjimų saugykla įjungta, bet įrašų dar nėra.",
       "readError": "Stebėjimų saugyklos nepavyko perskaityti. Patikrinkite serverio žurnalus.",
       "unknownValue": "nežinoma",
+      "superseded": "Pakeista: {at}",
       "field": {
         "id": "Stebėjimo ID",
         "hash": "Turinio maiša",
@@ -14196,7 +14197,7 @@
       },
       "sectionTitle": "Europos darbo rinkos kontekstas",
       "sectionIntro": "Oficialūs Eurostato agregatai ES ir pasirinktoms Europos rinkoms.",
-      "asOf": "Eurostato publikacija: {date} — šie rodikliai čia patys neatsinaujina.",
+      "asOf": "Eurostato publikacija: {date}",
       "dataBasis": "Oficialus Eurostato agregatas (šaltinis: Eurostatas)",
       "whyVisible": "Rodoma kaip oficialus Europos darbo rinkos kontekstas.",
       "headline": {
@@ -17488,9 +17489,18 @@
       "not_found": "Žiniaraštis nerastas.",
       "limit_reached": "Per daug atvirų žiniaraščių — pirmiausia pateikite arba sutvarkykite esamus.",
       "error": "Įvyko klaida. Niekas nebuvo išsaugota.",
-      "schedule_saved": "Ataskaitų grafikas išsaugotas."
+      "schedule_saved": "Ataskaitų grafikas išsaugotas.",
+      "unconfirmed": "Nežinoma, ar grafikas išsaugotas. Patikrinkite jį žiniaraščių skiltyje."
     },
     "taskAmbiguous": "susietos {count} užduotys — valandos nepriskirtos vienai",
+    "rules": {
+      "title": "Automatizacijos",
+      "lastRun": "Paskutinis vykdymas: {date} ({zone})",
+      "disabled": "Išjungta",
+      "savedSearch": "Išsaugota paieška",
+      "accessEnded": "Prieigos prie šios organizacijos nebeturite.",
+      "turnOff": "Išjungti"
+    },
     "schedule": {
       "title": "Automatinės darbo ataskaitos",
       "consent": "Pateikti mano užregistruotus ankstesnės dienos, septynių dienų arba kalendorinio mėnesio darbus pasirinktiems tvirtintojams. Darbai automatiškai netvirtinami.",

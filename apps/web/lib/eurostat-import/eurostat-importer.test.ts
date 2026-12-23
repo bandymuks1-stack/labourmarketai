@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { EUROSTAT_IMPORT_BOUNDS } from "@/lib/intelligence/eurostat-source-v1";
 import { runEurostatImport } from "./eurostat-importer";
 
 /** une_rt_m-shaped body for ONE requested geo × two months = 2 cells,
@@ -38,11 +39,13 @@ function enable() {
 describe("runEurostatImport — eurostat is activated; dry-run accepts but never persists", () => {
   it("fetches, parses and validates candidates as ACCEPTED (source active), persisting nothing in dry-run", async () => {
     enable();
+    const requestedAt: number[] = [];
     // Fresh Response per call, filtered to the requested geo (as the real
     // API does). A Response body can only be read once.
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation((url: string) => {
+        requestedAt.push(performance.now());
         const geo = new URL(url).searchParams.get("geo") ?? "EU27_2020";
         return Promise.resolve(
           new Response(uneBodyForGeo(geo), {
@@ -64,6 +67,10 @@ describe("runEurostatImport — eurostat is activated; dry-run accepts but never
     });
 
     expect(res.operational).toBe(true);
+    // the recorded minimum spacing between two requests (timer slack allowed)
+    expect(requestedAt[1] - requestedAt[0]).toBeGreaterThanOrEqual(
+      EUROSTAT_IMPORT_BOUNDS.minRequestSpacingMs - 50,
+    );
     // 2 geos × 2 months = 4 candidate cells; eurostat is active → all accepted
     expect(res.acceptedObservations.length).toBe(4);
     expect(res.validAfterActivation).toBe(0);

@@ -3657,6 +3657,7 @@
       "empty": "Vaatluste hoidla on lubatud, kuid ridu veel pole.",
       "readError": "Vaatluste hoidlat ei õnnestunud lugeda. Kontrollige serveri logisid.",
       "unknownValue": "teadmata",
+      "superseded": "Asendatud {at}",
       "field": {
         "id": "Vaatluse ID",
         "hash": "Sisu räsi",
@@ -6269,9 +6270,18 @@
       "not_found": "[EN] Timesheet not found.",
       "limit_reached": "[EN] Too many open timesheets — submit or remove existing ones first.",
       "error": "[EN] Something went wrong. Nothing was saved.",
-      "schedule_saved": "Aruannete ajakava salvestatud."
+      "schedule_saved": "Aruannete ajakava salvestatud.",
+      "unconfirmed": "Ei ole teada, kas ajakava salvestati. Kontrollige seda tööajaaruannete juures."
     },
     "taskAmbiguous": "seotud {count} ülesannet — tunde ei omistata ühele",
+    "rules": {
+      "title": "Automatiseerimised",
+      "lastRun": "Viimane käivitus: {date} ({zone})",
+      "disabled": "Välja lülitatud",
+      "savedSearch": "Salvestatud otsing",
+      "accessEnded": "Teil ei ole enam juurdepääsu sellele organisatsioonile.",
+      "turnOff": "Lülita välja"
+    },
     "schedule": {
       "title": "Automaatsed tööajaaruanded",
       "consent": "Esita minu eelmise päeva, seitsme päeva või kalendrikuu registreeritud töö valitud kinnitusringile. Tööd ei kinnitata automaatselt.",
