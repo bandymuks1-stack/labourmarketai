@@ -77,8 +77,8 @@ whole response if any pinned dimension drifted from the query
 (`dimension_drift`) — a value that does not mean what the metric means is
 never imported. Revisions: a corrected Eurostat value with the same identity
 and period but a new value produces a NEW observation with a new
-`content_hash`; the old row is superseded via `valid_to` (append-preferred,
-service-role update only). History is never overwritten. The existing
+`content_hash`; the writer then closes the earlier row via `valid_to`
+(append-preferred, service-role update only), so each figure has one current row. History is never overwritten. The existing
 observation model represents this without a schema change.
 
 ## 6. Status flags (never silently discarded)
@@ -152,7 +152,7 @@ reviewable, non-activating change. Activation is a deliberate follow-up:
    `intelligence-boundary` guard's external-off expectation to carve out
    eurostat while keeping every other external source pinned off. (Dual gate:
    both DB and code, or validation refuses.)
-3. Owner sets Vercel env `EUROSTAT_SOURCE_ENABLED=on` (and leaves
+3. Owner sets `EUROSTAT_SOURCE_ENABLED=on` in the VPS env (`lm-env-set.sh`) (and leaves
    `EUROSTAT_KILL_SWITCH` unset). Deploy.
 4. Owner runs one bounded import (below).
 
@@ -162,13 +162,27 @@ reviewable, non-activating change. Activation is a deliberate follow-up:
 `validateObservationCandidate` (same pipeline as the sandbox) →
 `buildImportSession`/`buildImportReport` → service-role writer. The writer
 routes through `validateExternalImport` (refuses unless eurostat is
-confirmed+on) and inserts idempotently on the unique `content_hash`. No
-scheduler, no recurring job, no automatic second run, no full backfill.
+confirmed+on) and inserts idempotently on the unique `content_hash`. No full
+backfill.
+
+### Weekly refresh
+
+`GET /api/cron/eurostat-import` (`CRON_SECRET`) runs the same importer and
+writer with fixed inputs from `eurostat-refresh.ts`: the four datasets, the
+EU-27 aggregate (the one geography the product shows), the latest 12 periods.
+That is four requests, inside the recorded limits. The line is in
+`ops/vps/labourmarket.cron` (Thursdays 12:23 UTC); it runs only after the owner
+installs the bundle with `lm-cron-install.sh`, and writes only while
+`EUROSTAT_SOURCE_ENABLED=on`. `cron.log` shows 200 when all four datasets
+brought figures and 503 otherwise (the reason is in the response body).
+
+The country rows of the first import (2026-07-15) are not refreshed: no screen
+shows them except the admin inspector, which prints their date.
 
 ## 12. Rollback and kill switch
 
 - **Kill switch** (`eurostat-kill-switch.ts`): `EUROSTAT_KILL_SWITCH=on`
-  (env, no redeploy) or `EUROSTAT_SOURCE_ENABLED` unset immediately stops new
+  (env, applied on container restart) or `EUROSTAT_SOURCE_ENABLED` unset immediately stops new
   requests → new sessions → new writes, in that order. It never deletes
   evidence. Tested (`eurostat-kill-switch.test.ts`).
 - **Rollback** (provenance-scoped): each session's `rollbackRef` is

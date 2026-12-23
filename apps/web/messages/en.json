@@ -14175,7 +14175,7 @@
       },
       "sectionTitle": "European labour-market context",
       "sectionIntro": "Official Eurostat aggregates for the EU and selected European markets.",
-      "asOf": "Eurostat publication of {date} — these figures do not refresh here on their own.",
+      "asOf": "Eurostat publication of {date}.",
       "dataBasis": "Official Eurostat aggregate (source: Eurostat)",
       "whyVisible": "Shown as official European labour-market context.",
       "headline": {

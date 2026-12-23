@@ -14175,7 +14175,7 @@
       },
       "sectionTitle": "Europejski kontekst rynku pracy",
       "sectionIntro": "Oficjalne zbiorcze dane Eurostatu dla UE i wybranych rynków europejskich.",
-      "asOf": "Publikacja Eurostatu z {date} — te dane nie odświeżają się tutaj samoczynnie.",
+      "asOf": "Publikacja Eurostatu z {date}.",
       "dataBasis": "Oficjalne dane zbiorcze Eurostatu (źródło: Eurostat)",
       "whyVisible": "Pokazywane jako oficjalny europejski kontekst rynku pracy.",
       "headline": {

@@ -171,8 +171,16 @@ export async function runEurostatImport(
   // caller passes an unexpectedly large geo list.
   const capBudget = { remaining: EUROSTAT_IMPORT_BOUNDS.maxAcceptedPerSession };
 
+  let requested = false;
   for (const dataset of datasets) {
     for (const geo of geos) {
+      // Sequential requests with the recorded minimum spacing.
+      if (requested && runOverNetwork) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, EUROSTAT_IMPORT_BOUNDS.minRequestSpacingMs),
+        );
+      }
+      requested = true;
       const outcome = await importOneDatasetGeo({
         dataset,
         geo,

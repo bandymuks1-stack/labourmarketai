@@ -122,7 +122,7 @@ pair tokens) stay OFF until the owner re-supplies or regenerates them (§6).
 
 1. **Cron:** `sh /root/lm-prod/bin/lm-cron-install.sh --dry-run`, then without the flag (installs
    `cron.d/labourmarket`: weekly-digest, commercial-handoffs, job-alerts, privacy-erasure,
-   forecast-recompute, timesheet-reports; billing-recovery only while payments are on, see
+   forecast-recompute, timesheet-reports, eurostat-import; billing-recovery only while payments are on, see
    [the payment steps](../human-gates/payments-price-table-gate.md) step 6). Rollback: `--remove`.
    First copy the current `ops/vps/labourmarket.cron` and `ops/vps/lm-cron.sh` into
    `/root/lm-prod/bin`. The forecast switch-on plan and its proof are in
