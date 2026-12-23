@@ -146,9 +146,21 @@ test("2. the contractor finds the open need under What we offer and offers its c
   s.offer = sql<{ id: string }>(`select id from public.team_demand_offers where request_id = ${lit(s.need)} order by offered_at desc limit 1`)[0]!.id;
 });
 
-test("3. the client says a preliminary yes", async () => {
-  await co.goto(`${B}/en/dashboard/company/scouting?request=${s.need}`); await co.waitForLoadState("networkidle").catch(() => {});
-  await co.getByTestId(`team-offer-accept-${s.offer}`).click();
+test("3. the client says a preliminary yes, pressing twice before the page's scripts arrive", async () => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const chunks = "**/_next/static/chunks/**";
+  await co.route(chunks, async (route) => { await held; await route.continue().catch(() => {}); });
+  await co.goto(`${B}/en/dashboard/company/scouting?request=${s.need}`, { waitUntil: "commit" });
+  const accept = co.getByTestId(`team-offer-accept-${s.offer}`);
+  await expect(accept).toBeVisible({ timeout: 30_000 });
+  await accept.evaluate((button: HTMLElement) => { button.click(); setTimeout(() => button.click(), 150); });
+  // One answer, recorded and said with no script loaded at all.
+  await expect(co.getByTestId(`team-offer-received-${s.offer}`).getByRole("status").filter({ hasText: /agreed in principle/i })).toBeVisible({ timeout: 30_000 });
+  const answers = sql<{ n: number }>(`select count(*)::int as n from public.audit_logs where entity_id = ${lit(s.offer)} and action = 'team_demand_offer_accepted_v1'`)[0]!.n;
+  expect(answers, "a double press is one answer").toBe(1);
+  release();
+  await co.unroute(chunks);
   await expect(co.getByTestId(`offer-progress-${s.offer}`)).toBeVisible({ timeout: 30_000 });
   await co.getByTestId(`team-offer-received-${s.offer}`).scrollIntoViewIfNeeded();
   await shot(co, "c3-client-after-yes");
