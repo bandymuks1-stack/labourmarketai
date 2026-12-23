@@ -6,8 +6,9 @@ import { readWebhookEvent } from "@/lib/billing/subscription-store";
  * The RECORD of a consumer's withdrawal (FN-7.31): one row of the billing event
  * ledger (`payment_webhook_events`) per contract, like the invoice sale
  * reviews. It stays `processed: false` until the money is settled AND the
- * receipt has gone out; the billing reconciliation reports every such row to an
- * operator, with the reason in its `error` column.
+ * receipt has gone out; the billing reconciliation reports such a row to an
+ * operator, with the reason in its `error` column, while it is among the newest
+ * 200 events it reads.
  */
 export const WITHDRAWAL_EVENT_TYPE = "internal.consumer_withdrawal";
 

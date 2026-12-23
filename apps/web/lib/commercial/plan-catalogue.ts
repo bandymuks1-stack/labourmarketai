@@ -634,7 +634,9 @@ export type PersonAddOnBlocker =
    *  it triggers. Built (/api/billing/withdraw): always the full amount. Left:
    *  the owner's and the lawyer's confirmation of that refund rule, "Refunds"
    *  and "Invoices" *Write* on the live key, the `refund.failed` event on the
-   *  webhook, and a walk in Stripe test mode. */
+   *  webhook, no second order of the add-on while its withdrawal is open, the
+   *  reconciliation reading open withdrawals whatever their age, and a walk in
+   *  Stripe test mode. */
   | "consumer_withdrawal_function"
   /** `AI_PROVIDER_MODE=live` with an owner-approved provider (AI is off today). */
   | "ai_runtime_live"
