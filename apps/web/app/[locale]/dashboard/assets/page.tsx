@@ -46,10 +46,11 @@ export default async function AssetsPage({
   // The layout already read this row through the ONE request-cached reader;
   // re-reading it here was one more serial round trip per page view.
   const { profile } = await getSessionProfile();
-  // The manager side follows the ACTIVE workspace, not the stored role alone
+  // The manager side follows the ACTIVE workspace, not the stored role
   // (`workToolsManagerSide`, the one predicate of the three work-tool pages):
   // a manager who joined by invitation holds no `company` role and used to get
-  // the worker view of their own company here.
+  // the worker view of their own company here. Standing in an organization they
+  // do not manage, a person sees the assets issued to them and no registry.
   const workspace = await getWorkspaceContext();
   const side = workToolsManagerSide(profile?.active_role, workspace);
   const isManager = side.isManager;

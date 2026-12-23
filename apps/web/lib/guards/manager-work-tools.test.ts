@@ -264,6 +264,12 @@ describe("the manager side is ONE predicate on all three pages", () => {
     expect(src).toContain("activeOrganizationId={workspace.activeWorkspaceId}");
   });
 
+  it("leave: the page and the bell ask the account-wide side of the predicate, like the queue they show", () => {
+    expect(page("absences")).toContain("workToolsManagerSide(profile?.active_role, workspace).reviewsLeave");
+    const bell = readFileSync(join(WEB, "lib", "leave", "absences.ts"), "utf8");
+    expect(bell).toContain("workToolsManagerSide(profile?.active_role, workspace).reviewsLeave");
+  });
+
   it("a project's asset opens the registry of the project's organization, never another one's", () => {
     // The registry shows one organization, so a bare link from a project of B
     // opened while standing in A would land on A's registry without the row.

@@ -268,14 +268,18 @@ function activeOrganizationWorkspace(ctx: ActiveWorkspaceLike): WorkspaceInfo | 
   );
 }
 
-/** Stored participation roles that have always opened the manager side of the
- *  work tools, whichever workspace is active. */
+/** Stored participation roles that open the manager side of the work tools
+ *  where no organization is active, and the leave review everywhere. */
 export const WORK_TOOLS_MANAGER_ROLES = ["company", "agency"] as const;
 
 export interface WorkToolsManagerSide {
-  /** Show the manager side: the asset registry, the leave review, the
-   *  instruction composer. */
+  /** Show the manager side of the ACTIVE organization: the asset registry and
+   *  the instruction composer. */
   readonly isManager: boolean;
+  /** Show the leave review. ACCOUNT-WIDE, like the queue it opens: a leave
+   *  request carries no organization, so whoever manages any listed
+   *  organization reviews it from every workspace. */
+  readonly reviewsLeave: boolean;
   /** The server-resolved ACTIVE organization, or null in the personal
    *  workspace. A manager read that has an organization key is scoped to it
    *  when it is not null (decision 0024). */
@@ -292,13 +296,16 @@ export interface WorkToolsManagerSide {
  * THE manager side of the work tools (assets, leave, instructions) — ONE
  * predicate for the three pages and the leave review count (FN-3.26).
  *
- * A person is on the manager side when their stored role is company / agency
- * (as before), OR when they manage the ACTIVE organization the way the
- * database's `manages_organization` admits: an active operating membership
- * (owner, admin, manager, external_manager) or an active managing engagement
- * (owner, manager, external_manager). The second arm is the one the pages
- * lacked: `membership_accept_v1` grants no `company` role, so an invited
- * manager got the worker view of the company they manage.
+ * Standing in an organization, a person is on the manager side when they
+ * manage THAT organization the way the database's `manages_organization`
+ * admits: an active operating membership (owner, admin, manager,
+ * external_manager) or an active managing engagement (owner, manager,
+ * external_manager). The stored role is not asked there: an invited manager
+ * holds no `company` role (`membership_accept_v1` grants none) and used to get
+ * the worker view of the company they manage, and a `company` role standing in
+ * an organization they only work for has no registry or people to run there.
+ * In the personal workspace the stored company / agency role decides, as
+ * before.
  *
  * `canOperate` alone is NOT that set. The workspace list keeps one row per
  * organization, so a governance `member` who also holds a managing engagement
@@ -314,10 +321,10 @@ export function workToolsManagerSide(
 ): WorkToolsManagerSide {
   const active = activeOrganizationWorkspace(ctx);
   const managesActiveOrganization = reviewAuthorityForWorkspace(active);
+  const managerRole = (WORK_TOOLS_MANAGER_ROLES as readonly string[]).includes(activeRole ?? "");
   return {
-    isManager:
-      (WORK_TOOLS_MANAGER_ROLES as readonly string[]).includes(activeRole ?? "") ||
-      managesActiveOrganization,
+    isManager: active ? managesActiveOrganization : managerRole,
+    reviewsLeave: managerRole || ctx.workspaces.some(reviewAuthorityForWorkspace),
     organizationId: active?.id ?? null,
     managesActiveOrganization,
     governsActiveOrganization: authorityForWorkspace(active).canGovern,

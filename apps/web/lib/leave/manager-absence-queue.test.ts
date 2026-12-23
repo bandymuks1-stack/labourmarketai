@@ -137,10 +137,19 @@ describe("the bell counts for the same people the page shows the queue to", () =
     await expect(getManagerPendingAbsences()).resolves.toMatchObject({ applied: true, pending: [{ id: detail.id }] });
   });
 
+  it("the count is account-wide like the queue: a manager standing elsewhere still gets it", async () => {
+    const managed = { id: ORG, name: "Organizacija A", kind: "organization", accentIndex: 0, governanceRole: "manager" };
+    const worksFor = { id: "org-b", name: "Organizacija B", kind: "organization", accentIndex: 0, relationship: "employee" };
+    for (const activeWorkspaceId of ["personal", "org-b"]) {
+      db.workspace.mockResolvedValue(standingIn(null, { workspaces: [personal, managed, worksFor], activeWorkspaceId }));
+      await expect(getPendingAbsenceReviewCount(), activeWorkspaceId).resolves.toBe(1);
+    }
+  });
+
   it.each([
     ["a plain member", standingIn({ governanceRole: "member", relationship: "other" })],
     ["an employee", standingIn({ relationship: "employee" })],
-    ["a manager standing in the personal workspace", standingIn(null)],
+    ["a person with no organization, in the personal workspace", standingIn(null)],
   ])("%s is never asked to review, and the queue is not read for them", async (_who, workspace) => {
     db.workspace.mockResolvedValue(workspace);
     await expect(getPendingAbsenceReviewCount()).resolves.toBe(0);

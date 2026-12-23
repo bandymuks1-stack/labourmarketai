@@ -50,9 +50,9 @@ export function isAbsenceType(v: unknown): v is AbsenceType {
 /**
  * Stored roles whose holder can be asked to REVIEW someone else's absence —
  * the ROLE arm of the one manager-side predicate (`workToolsManagerSide`),
- * which the absences page and the notification spine both ask. A person who
- * manages the active organization without one of these roles is admitted by
- * that predicate's workspace arm, not here.
+ * which the absences page and the notification spine both ask
+ * (`reviewsLeave`). A person who manages an organization without one of these
+ * roles is admitted by that predicate's workspace arm, not here.
  */
 export const ABSENCE_MANAGER_ROLES = WORK_TOOLS_MANAGER_ROLES;
 

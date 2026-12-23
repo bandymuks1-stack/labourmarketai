@@ -242,9 +242,11 @@ function managerQueueReadError(code?: string): ManagerAbsencesData {
  * only on the manager side, but the spine loads every count for every role in
  * one pass, so without this gate a worker's bell would carry a review row the
  * page would never show them. The gate is THE page's own predicate
- * (`workToolsManagerSide`): a company / agency role, or a person who manages
- * the active organization. The role arm alone left an invited manager with a
- * queue on the page and a bell that stayed at zero.
+ * (`workToolsManagerSide(...).reviewsLeave`): a company / agency role, or a
+ * person who manages any organization in their list, whichever workspace is
+ * active. The queue is account-wide, so its gate is too: gated on the active
+ * workspace, a manager standing in their personal workspace had a bell that
+ * stayed at zero while a request waited for them.
  *
  * A missing count does not produce a badge. Keep unreadable distinct from
  * the genuine zero for a person who never reviews: a workspace that could not
@@ -267,7 +269,7 @@ export async function getPendingAbsenceReviewCount(): Promise<number | null> {
     } catch {
       return null;
     }
-    if (!workToolsManagerSide(profile?.active_role, workspace).isManager) {
+    if (!workToolsManagerSide(profile?.active_role, workspace).reviewsLeave) {
       return workspace.membershipsComplete === false ? null : 0;
     }
   }

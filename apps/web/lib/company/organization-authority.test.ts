@@ -369,11 +369,12 @@ describe("the manager side of the work tools — ONE predicate (assets, leave, i
     activeWorkspaceId: active,
   });
 
-  it("a company / agency stored role is on the manager side in any workspace, as before", () => {
+  it("a company / agency stored role is on the manager side of the personal workspace, as before", () => {
     expect([...WORK_TOOLS_MANAGER_ROLES]).toEqual(["company", "agency"]);
     for (const role of ["company", "agency"]) {
       expect(workToolsManagerSide(role, standingIn(PERSONAL_WORKSPACE_ID))).toEqual({
         isManager: true,
+        reviewsLeave: true,
         organizationId: null,
         managesActiveOrganization: false,
         governsActiveOrganization: false,
@@ -385,6 +386,7 @@ describe("the manager side of the work tools — ONE predicate (assets, leave, i
     for (const governanceRole of ["manager", "external_manager"]) {
       expect(workToolsManagerSide("worker", standingIn(ORG_A, org(ORG_A, { governanceRole })))).toEqual({
         isManager: true,
+        reviewsLeave: true,
         organizationId: ORG_A,
         managesActiveOrganization: true,
         governsActiveOrganization: false,
@@ -413,6 +415,7 @@ describe("the manager side of the work tools — ONE predicate (assets, leave, i
     expect(reviewAuthorityForWorkspace(row)).toBe(true);
     expect(workToolsManagerSide("worker", standingIn(ORG_A, row))).toEqual({
       isManager: true,
+      reviewsLeave: true,
       organizationId: ORG_A,
       managesActiveOrganization: true,
       governsActiveOrganization: false,
@@ -435,6 +438,7 @@ describe("the manager side of the work tools — ONE predicate (assets, leave, i
     ]) {
       expect(workToolsManagerSide("worker", standingIn(ORG_A, row))).toEqual({
         isManager: false,
+        reviewsLeave: false,
         organizationId: ORG_A,
         managesActiveOrganization: false,
         governsActiveOrganization: false,
@@ -459,6 +463,30 @@ describe("the manager side of the work tools — ONE predicate (assets, leave, i
       organizationId: null,
     });
     expect(workToolsManagerSide(undefined, { workspaces: [], activeWorkspaceId: ORG_A }).isManager).toBe(false);
+  });
+
+  it("a company role standing in an organization it does not manage is on that organization's worker side", () => {
+    // They manage B: B's registry is one switch away, and A has none for them.
+    const memberOfA = org(ORG_A, { governanceRole: "member" });
+    const employeeOfA = org(ORG_A, { relationship: "employee" });
+    for (const row of [memberOfA, employeeOfA]) {
+      expect(workToolsManagerSide("company", standingIn(ORG_A, row, org(ORG_B, { relationship: "owner" })))).toMatchObject({
+        isManager: false,
+        reviewsLeave: true,
+        organizationId: ORG_A,
+      });
+    }
+  });
+
+  it("the leave review is account-wide: managing ANY listed organization opens it from every workspace", () => {
+    const managesB = org(ORG_B, { governanceRole: "manager" });
+    const memberOfA = org(ORG_A, { governanceRole: "member" });
+    for (const ctx of [standingIn(PERSONAL_WORKSPACE_ID, managesB), standingIn(ORG_A, memberOfA, managesB)]) {
+      expect(workToolsManagerSide("worker", ctx)).toMatchObject({ isManager: false, reviewsLeave: true });
+    }
+    // NEGATIVE: working for organizations is not managing one.
+    expect(workToolsManagerSide("worker", standingIn(ORG_A, memberOfA, org(ORG_B, { relationship: "employee" }))).reviewsLeave).toBe(false);
+    expect(workToolsManagerSide("worker", standingIn(PERSONAL_WORKSPACE_ID)).reviewsLeave).toBe(false);
   });
 
   it("a manager of A and B is scoped to the one they stand in", () => {

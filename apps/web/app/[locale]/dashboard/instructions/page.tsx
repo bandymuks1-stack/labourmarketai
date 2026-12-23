@@ -16,7 +16,12 @@ import {
   listProjectAssignedWorkers,
   mergeInstructionRecipients,
 } from "@/lib/instructions/instructions";
-import { INSTRUCTION_ATTENTION_ANCHOR, INSTRUCTION_ATTENTION_HREF, instructionRecordHref } from "@/lib/instructions/instruction-destinations";
+import {
+  INSTRUCTION_ATTENTION_ANCHOR,
+  INSTRUCTION_ATTENTION_HREF,
+  INSTRUCTION_RECEIVED_HREF,
+  instructionRecordHref,
+} from "@/lib/instructions/instruction-destinations";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { listManagedProjects } from "@/lib/projects/projects";
 import { loadOwnProjectAsks } from "@/lib/projects/worker-project-access";
@@ -53,7 +58,8 @@ const LEDGER_PROJECT_LIMIT = 5;
 /**
  * Work instructions (slice work-instructions-v1) — the multilingual instruction
  * channel. Role-aware:
- *   - manager/foreman (company/agency): "Nurodymas darbuotojui" composer.
+ *   - manager/foreman: "Nurodymas darbuotojui" composer; a manager who also
+ *     receives instructions has them one tab away (`?view=received`).
  *   - worker: "Mano nurodymai" — instructions addressed to them, original always
  *     preserved + honest translation state + clarification reply.
  *
@@ -73,6 +79,7 @@ export default async function InstructionsPage({
   const instructionId = isUuid(instruction) ? instruction.toLowerCase() : null;
   const attention = !exact && view === "attention";
   const focused = exact || attention;
+  const received = !exact && view === "received";
   setRequestLocale(locale);
   const t = await getTranslations("instructions");
 
@@ -88,7 +95,7 @@ export default async function InstructionsPage({
   // The layout already read this row through the ONE request-cached reader;
   // re-reading it here was one more serial round trip per page view.
   const { profile } = await getSessionProfile();
-  // The manager side follows the ACTIVE workspace, not the stored role alone
+  // The manager side follows the ACTIVE workspace, not the stored role
   // (`workToolsManagerSide`, the one predicate of the three work-tool pages):
   // a manager who joined by invitation holds no `company` role and used to get
   // the worker view of their own company here.
@@ -97,18 +104,27 @@ export default async function InstructionsPage({
 
   const Header = focused ? (
     <PageTitle>{attention ? t("attention.title") : t("workerTitle")}</PageTitle>
+  ) : isManager && received ? (
+    <SentReceivedHeader active="received" />
   ) : (
     <header className="flex flex-col gap-1">
       <PageTitle>{isManager ? t("managerTitle") : t("workerTitle")}</PageTitle>
     </header>
   );
 
-  if (isManager && !focused) {
-    // Both reads are bound to the organization the manager stands in: a
-    // manager of two organizations composes for this one, never for the other.
-    const [roster, projects] = await Promise.all([
+  if (isManager && !focused && !received) {
+    // Both composer reads are bound to the organization the manager stands in:
+    // a manager of two organizations composes for this one, never the other.
+    // Managing never hides what the same person was asked to do: their own
+    // instructions get a tab when there are any, or when the read failed
+    // (unknown is not none; the tab then says so and offers a retry).
+    const [roster, projects, hasReceived] = await Promise.all([
       listInstructionRoster(side),
       listManagedProjects({ organizationId: side.organizationId }),
+      listWorkerInstructions({ strict: true }).then(
+        (r) => r.kind === "ok" && r.instructions.length > 0,
+        () => true,
+      ),
     ]);
     // A direct hire is on a project, not on the roster: reachable there only.
     const workers = mergeInstructionRecipients(
@@ -133,7 +149,7 @@ export default async function InstructionsPage({
     };
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-6">
-        {Header}
+        {hasReceived ? <SentReceivedHeader active="sent" /> : Header}
         <ManagerInstructionComposer
           workers={workers}
           projects={projects}
@@ -151,7 +167,7 @@ export default async function InstructionsPage({
       ? instructionId
         ? listWorkerInstructions({ instructionId, strict: true })
         : Promise.resolve({ kind: "ok" as const, instructions: [] })
-      : listWorkerInstructions()
+      : listWorkerInstructions({ strict: received })
   ).catch(() => ({ kind: "read-failed" as const }));
   if (listed.kind === "read-failed") {
     const retry = await getTranslations("homeRegions");
@@ -276,5 +292,39 @@ export default async function InstructionsPage({
         </ul>
       )}
     </div>
+  );
+}
+
+/** One block per screen (decision 0034): what the manager sends and what the
+ *  same person received each have their own address. */
+async function SentReceivedHeader({ active }: { active: "sent" | "received" }) {
+  const t = await getTranslations("instructions");
+  const title = (await getTranslations("conversation.chat"))("chipInstructions");
+  return (
+    <header className="flex flex-col gap-4">
+      <PageTitle>{title}</PageTitle>
+      <nav aria-label={title} data-testid="instructions-tabs" className="flex flex-wrap gap-2">
+        {(
+          [
+            ["sent", "/dashboard/instructions", t("managerTitle")],
+            ["received", INSTRUCTION_RECEIVED_HREF, t("workerTitle")],
+          ] as const
+        ).map(([id, href, label]) => (
+          <Link
+            key={id}
+            href={href as "/dashboard"}
+            aria-current={active === id ? "page" : undefined}
+            data-testid={`instructions-tab-${id}`}
+            className={
+              active === id
+                ? "inline-flex min-h-11 items-center rounded-full border border-brand-blue bg-ink-800 px-4 text-sm font-semibold text-text-primary"
+                : "inline-flex min-h-11 items-center rounded-full border border-ink-600 bg-ink-800/50 px-4 text-sm font-medium text-text-secondary hover:border-ink-500 hover:text-text-primary"
+            }
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </header>
   );
 }
