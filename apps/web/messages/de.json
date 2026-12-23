@@ -17470,6 +17470,12 @@
       "schedule_saved": "Zeitplan gespeichert."
     },
     "taskAmbiguous": "{count} Aufgaben verknüpft — Stunden keiner einzelnen zugeordnet",
+    "rules": {
+      "title": "Automatisierungen",
+      "lastRun": "Zuletzt ausgeführt: {date} ({zone})",
+      "disabled": "Deaktiviert",
+      "savedSearch": "Gespeicherte Suche"
+    },
     "schedule": {
       "title": "Automatische Stundennachweise",
       "consent": "Meine erfasste Arbeit des Vortags, der letzten sieben Tage oder des vorherigen Kalendermonats an den gewählten Freigabeprozess senden. Arbeit wird nicht automatisch genehmigt.",

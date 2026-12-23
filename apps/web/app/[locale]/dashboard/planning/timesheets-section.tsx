@@ -1,4 +1,6 @@
-import { formatScheduledDelivery } from "@/lib/time/display";
+import { AutomationsList } from "@/components/app/automations-list";
+import { weekdayName } from "@/lib/time/display";
+import { getMySavedSearches } from "@/lib/opportunities/saved-searches";
 import { getTimesheetSchedules } from "@/lib/timesheets/timesheet-schedules";
 import { saveTimesheetScheduleAction } from "@/lib/timesheets/timesheet-schedule-actions";
 import { getTranslations } from "next-intl/server";
@@ -136,10 +138,11 @@ export async function TimesheetsSection({
     );
   }
 
-  const [workDay, workspace, scheduling] = await Promise.all([
+  const [workDay, workspace, scheduling, savedSearches] = await Promise.all([
     viewerWorkToday(),
     getWorkspaceContext(),
     getTimesheetSchedules(overview.orgOptions.map((o) => o.organizationId)),
+    getMySavedSearches(),
   ]);
   const defaultPeriod = currentMonthPeriod(workDay.todayIso);
   // Prefer the displayed organization only if the existing reader allows it.
@@ -331,6 +334,17 @@ export async function TimesheetsSection({
           <p className="text-xs text-text-muted">{t("mine.noOrganizations")}</p>
         )}
 
+        <AutomationsList
+          t={t}
+          locale={locale}
+          schedules={scheduling.schedules}
+          schedulesAvailable={scheduling.available}
+          organizationNames={
+            new Map(overview.orgOptions.map((o) => [o.organizationId, o.name]))
+          }
+          searches={savedSearches.searches}
+        />
+
         <details
           className="rounded-md border border-ink-600 p-3"
           data-testid="timesheet-schedule-settings"
@@ -410,10 +424,7 @@ export async function TimesheetsSection({
                         >
                           {[1, 2, 3, 4, 5, 6, 7].map((day) => (
                             <option key={day} value={day}>
-                              {new Intl.DateTimeFormat(locale, {
-                                weekday: "long",
-                                timeZone: "UTC",
-                              }).format(new Date(Date.UTC(2026, 0, 4 + day)))}
+                              {weekdayName(day, locale)}
                             </option>
                           ))}
                         </Select>
@@ -469,22 +480,6 @@ export async function TimesheetsSection({
                       {templates.length === 0 ? (
                         <p className="w-full text-xs text-text-muted">
                           {t("noTemplateNote")}
-                        </p>
-                      ) : null}
-                      {saved?.enabled ? (
-                        <p className="w-full text-xs text-text-muted">
-                          {t("schedule.next", {
-                            date: formatScheduledDelivery(saved.next_run_at, locale, saved.time_zone) ?? "",
-                            zone: saved.time_zone,
-                          })}
-                        </p>
-                      ) : null}
-                      {saved?.last_outcome ? (
-                        <p
-                          role="status"
-                          className="w-full text-xs text-text-secondary"
-                        >
-                          {t("schedule.outcome." + saved.last_outcome)}
                         </p>
                       ) : null}
                     </form>

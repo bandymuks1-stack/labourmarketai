@@ -17470,6 +17470,12 @@
       "schedule_saved": "Timesheet schedule saved."
     },
     "taskAmbiguous": "{count} tasks linked — hours not attributed to one",
+    "rules": {
+      "title": "Automations",
+      "lastRun": "Last run: {date} ({zone})",
+      "disabled": "Turned off",
+      "savedSearch": "Saved search"
+    },
     "schedule": {
       "title": "Automatic timesheets",
       "consent": "Submit my recorded work for the preceding day, seven days or calendar month to the selected approval flow. No work is approved automatically.",

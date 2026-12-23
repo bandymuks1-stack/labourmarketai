@@ -1,0 +1,94 @@
+import type { getTranslations } from "next-intl/server";
+
+import { Link } from "@/lib/i18n/navigation";
+import { savedSearchHref, type SavedSearch } from "@/lib/opportunities/saved-search-model";
+import { formatScheduledDelivery, weekdayName } from "@/lib/time/display";
+import type { TimesheetSchedule } from "@/lib/timesheets/timesheet-schedules";
+
+/**
+ * THE PERSON'S OWN RULES in one list: report schedules and saved searches.
+ *
+ * Only what each store records is said. A report schedule keeps its next run,
+ * last run and last result; a saved search keeps only whether it notifies.
+ * Each rule is changed where it always was: the schedule in the form below,
+ * the search on the opportunities page.
+ */
+export function AutomationsList({
+  t,
+  locale,
+  schedules,
+  schedulesAvailable,
+  organizationNames,
+  searches,
+}: {
+  t: Awaited<ReturnType<typeof getTranslations<"timesheets">>>;
+  locale: string;
+  schedules: readonly TimesheetSchedule[];
+  schedulesAvailable: boolean;
+  organizationNames: ReadonlyMap<string, string | null>;
+  searches: readonly SavedSearch[];
+}) {
+  if (schedules.length === 0 && searches.length === 0) return null;
+
+  const state = (on: boolean) => (
+    <span
+      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-meta ${
+        on ? "border-state-success/50 text-state-success" : "border-ink-500 text-text-muted"
+      }`}
+    >
+      {on ? t("schedule.enabled") : t("rules.disabled")}
+    </span>
+  );
+  const row = "flex flex-col gap-1 rounded-md border border-ink-600 p-3 text-xs text-text-secondary";
+
+  return (
+    <div className="flex flex-col gap-2" data-testid="automations">
+      <h3 className="text-sm font-semibold text-text-primary">{t("rules.title")}</h3>
+      {schedulesAvailable ? null : (
+        <p role="status" className="text-xs text-text-muted">
+          {t("readError")}
+        </p>
+      )}
+      <ul className="flex flex-col gap-2">
+        {schedules.map((s) => {
+          const next = s.enabled ? formatScheduledDelivery(s.next_run_at, locale, s.time_zone) : null;
+          const last = s.last_run_at ? formatScheduledDelivery(s.last_run_at, locale, s.time_zone) : null;
+          return (
+            <li key={s.id} className={row} data-testid="automation-schedule">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="min-w-0 break-words text-sm font-semibold text-text-primary">
+                  {t("schedule.title")} · {organizationNames.get(s.organization_id) ?? t("create.unnamedOrganization")}
+                </span>
+                {state(s.enabled)}
+              </div>
+              <span>
+                {[
+                  t(`schedule.${s.frequency}`),
+                  ...(s.frequency === "weekly" ? [weekdayName(s.weekday, locale)] : []),
+                  s.local_time.slice(0, 5),
+                ].join(" · ")}
+              </span>
+              {next ? <span>{t("schedule.next", { date: next, zone: s.time_zone })}</span> : null}
+              {last ? <span>{t("rules.lastRun", { date: last, zone: s.time_zone })}</span> : null}
+              {s.last_outcome ? <span>{t(`schedule.outcome.${s.last_outcome}`)}</span> : null}
+            </li>
+          );
+        })}
+        {searches.map((s) => (
+          <li key={s.id} className={row} data-testid="automation-search">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-text-primary">{t("rules.savedSearch")}</span>
+              <Link
+                href={savedSearchHref("/dashboard/opportunities", s.criteria) as "/dashboard"}
+                className="inline-flex min-h-11 min-w-0 items-center break-words text-sm text-brand-blue underline-offset-2 hover:underline"
+              >
+                {s.label}
+              </Link>
+              {state(s.notify)}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

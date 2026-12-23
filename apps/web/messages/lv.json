@@ -6269,6 +6269,12 @@
       "schedule_saved": "Atskaišu grafiks saglabāts."
     },
     "taskAmbiguous": "saistīti {count} uzdevumi — stundas nav attiecinātas uz vienu",
+    "rules": {
+      "title": "Automatizācijas",
+      "lastRun": "Pēdējā izpilde: {date} ({zone})",
+      "disabled": "Izslēgts",
+      "savedSearch": "Saglabāta meklēšana"
+    },
     "schedule": {
       "title": "Automātiskas darba laika atskaites",
       "consent": "Iesniegt manu reģistrēto darbu par iepriekšējo dienu, septiņām dienām vai kalendāro mēnesi izvēlētajai apstiprināšanas plūsmai. Darbs netiek apstiprināts automātiski.",

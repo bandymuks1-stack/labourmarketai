@@ -17009,6 +17009,12 @@
       "schedule_saved": "Tidsplanen er gemt."
     },
     "taskAmbiguous": "{count} opgaver tilknyttet — timer ikke henført til én",
+    "rules": {
+      "title": "Automatiseringer",
+      "lastRun": "Seneste kørsel: {date} ({zone})",
+      "disabled": "Deaktiveret",
+      "savedSearch": "Gemt søgning"
+    },
     "schedule": {
       "title": "Automatiske timesedler",
       "consent": "Send mit registrerede arbejde fra den foregående dag, syv dage eller kalendermåned til det valgte godkendelsesforløb. Arbejde godkendes ikke automatisk.",

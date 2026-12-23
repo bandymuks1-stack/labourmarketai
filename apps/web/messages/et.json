@@ -6269,6 +6269,12 @@
       "schedule_saved": "Aruannete ajakava salvestatud."
     },
     "taskAmbiguous": "seotud {count} ülesannet — tunde ei omistata ühele",
+    "rules": {
+      "title": "Automatiseerimised",
+      "lastRun": "Viimane käivitus: {date} ({zone})",
+      "disabled": "Välja lülitatud",
+      "savedSearch": "Salvestatud otsing"
+    },
     "schedule": {
       "title": "Automaatsed tööajaaruanded",
       "consent": "Esita minu eelmise päeva, seitsme päeva või kalendrikuu registreeritud töö valitud kinnitusringile. Tööd ei kinnitata automaatselt.",

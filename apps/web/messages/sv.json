@@ -17470,6 +17470,12 @@
       "schedule_saved": "Schemat har sparats."
     },
     "taskAmbiguous": "{count} uppgifter kopplade — timmarna är inte hänförda till en enskild uppgift",
+    "rules": {
+      "title": "Automatiseringar",
+      "lastRun": "Senaste körning: {date} ({zone})",
+      "disabled": "Inaktiverat",
+      "savedSearch": "Sparad sökning"
+    },
     "schedule": {
       "title": "Automatiska tidrapporter",
       "consent": "Skicka mitt registrerade arbete från föregående dag, sju dagar eller kalendermånad till valt godkännandeflöde. Arbete godkänns inte automatiskt.",

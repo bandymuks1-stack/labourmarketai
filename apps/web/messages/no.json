@@ -6269,6 +6269,12 @@
       "schedule_saved": "Tidsplanen er lagret."
     },
     "taskAmbiguous": "{count} oppgaver koblet — timer ikke tilordnet én",
+    "rules": {
+      "title": "Automatiseringer",
+      "lastRun": "Siste kjøring: {date} ({zone})",
+      "disabled": "Deaktivert",
+      "savedSearch": "Lagret søk"
+    },
     "schedule": {
       "title": "Automatiske timelister",
       "consent": "Send mitt registrerte arbeid fra forrige dag, sju dager eller kalendermåned til valgt godkjenningsflyt. Arbeid godkjennes ikke automatisk.",

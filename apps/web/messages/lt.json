@@ -17470,6 +17470,12 @@
       "schedule_saved": "Ataskaitų grafikas išsaugotas."
     },
     "taskAmbiguous": "susietos {count} užduotys — valandos nepriskirtos vienai",
+    "rules": {
+      "title": "Automatizacijos",
+      "lastRun": "Paskutinis vykdymas: {date} ({zone})",
+      "disabled": "Išjungta",
+      "savedSearch": "Išsaugota paieška"
+    },
     "schedule": {
       "title": "Automatinės darbo ataskaitos",
       "consent": "Pateikti mano užregistruotus ankstesnės dienos, septynių dienų arba kalendorinio mėnesio darbus pasirinktiems tvirtintojams. Darbai automatiškai netvirtinami.",

@@ -41,6 +41,7 @@ import { UNICODE_WORD_BOUNDARY } from "@/lib/structuring/unicode-word-boundary";
 import { looksSwedish } from "@/lib/structuring/looks-swedish";
 import { SV_WORD_NUMBER_SOURCE, WORD_NUMBER_SOURCE } from "@/lib/structuring/word-numbers";
 import { CAPABILITY_DOOR_PATTERNS, CAPABILITY_DOOR_WEIGHT } from "./capability-doors";
+import { HOURS_REPORT_SCHEDULE_SOURCE, SV_HOURS_REPORT_SCHEDULE_SOURCE } from "./hours-report-statement";
 import { HELP_TOPICS } from "./product-help-topics";
 import { mapPlaceAndMonthSaid } from "./map-request";
 
@@ -132,6 +133,7 @@ export type ConversationIntent =
   // ── §9 chat-first coverage: whole domains that EXIST in the product but
   //    could only be reached by knowing their URL. Route-class, one `link:`
   //    chip each, never a second view inside the chat. ─────────────────────
+  | "hours-report-schedule" // "kiekvieną penktadienį siųsk mano valandų ataskaitą" — own recurring report
   | "hours-import" // "įkelk tabelį" — the historical timesheet import surface
   | "work-hours" // "atidaryk darbo valandas" — the daily hours screen
   | "absences" // "kiek atostogų dienų man liko?" — leave & absence
@@ -1954,6 +1956,13 @@ const RULES: IntentRule[] = [
         8,
       ),
     ],
+  },
+  {
+    // THE PERSON'S OWN RECURRING REPORT (vision §12: automations by
+    // conversation) — a repetition, a send verb and the hours document said
+    // together. It outweighs every rule that reads only one of the three.
+    intent: "hours-report-schedule",
+    patterns: [p(HOURS_REPORT_SCHEDULE_SOURCE, 14), sv(SV_HOURS_REPORT_SCHEDULE_SOURCE, 14)],
   },
   {
     // The timesheet document area — the period hour documents under

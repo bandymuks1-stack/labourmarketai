@@ -112,6 +112,7 @@ export type IntentHandlerId =
   | "adminApprovals"
   | "adminRequests"
   | "timesheets"
+  | "hoursReportSchedule"
   | "timesheetImport"
   | "workHours"
   | "absences"
@@ -326,6 +327,10 @@ export const INTENT_REGISTRY: Readonly<Record<RoutedIntent, IntentDescriptor>> =
   // The timesheet document area of the planning page — a `link:` chip to the
   // one canonical #timesheets anchor, same rule as the admin areas.
   timesheets: { domain: "time", access: "route", handler: "timesheets", ownTyping: false },
+  // "Every Friday send my hours report" — the card over the ONE schedule write
+  // (`saveTimesheetSchedule`). `write`: the card's button can save; the
+  // sentence never does. Its own typing cue: the organizations are read first.
+  "hours-report-schedule": { domain: "time", access: "write", handler: "hoursReportSchedule", ownTyping: true },
   // ── §9 chat-first coverage: whole domains that EXISTED and shipped, but
   //    that only a URL could reach. Every one is route-class on purpose — the
   //    canonical screen already renders the domain, so the chat answers with

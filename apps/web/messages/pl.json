@@ -17470,6 +17470,12 @@
       "schedule_saved": "Harmonogram zapisany."
     },
     "taskAmbiguous": "powiązane zadania: {count} — godziny nieprzypisane do jednego",
+    "rules": {
+      "title": "Automatyzacje",
+      "lastRun": "Ostatnie uruchomienie: {date} ({zone})",
+      "disabled": "Wyłączone",
+      "savedSearch": "Zapisane wyszukiwanie"
+    },
     "schedule": {
       "title": "Automatyczne ewidencje czasu",
       "consent": "Przekazuj moją zarejestrowaną pracę z poprzedniego dnia, siedmiu dni lub miesiąca kalendarzowego do wybranego procesu zatwierdzania. Praca nie jest zatwierdzana automatycznie.",

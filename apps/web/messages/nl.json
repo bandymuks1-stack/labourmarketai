@@ -17470,6 +17470,12 @@
       "schedule_saved": "Planning opgeslagen."
     },
     "taskAmbiguous": "{count} taken gekoppeld — uren niet aan één toegewezen",
+    "rules": {
+      "title": "Automatiseringen",
+      "lastRun": "Laatst uitgevoerd: {date} ({zone})",
+      "disabled": "Uitgeschakeld",
+      "savedSearch": "Opgeslagen zoekopdracht"
+    },
     "schedule": {
       "title": "Automatische urenstaten",
       "consent": "Dien mijn geregistreerde werk van de vorige dag, zeven dagen of kalendermaand in via de gekozen goedkeuringsprocedure. Werk wordt niet automatisch goedgekeurd.",
