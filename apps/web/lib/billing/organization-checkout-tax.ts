@@ -16,10 +16,12 @@ const billingFields = z.object({
   vatNumber: shortText(32).optional(),
   replaceSavedTaxIds: z.literal(true).optional(),
   priorStateToken: stateToken.optional(),
+  /** The buyer was told that VIES did not confirm the typed number and goes on. */
+  continueUnconfirmedVat: z.literal(true).optional(),
 }).strict();
 const confirmSavedTax = z.object({
   replaceSavedTaxIds: z.literal(true), priorStateToken: stateToken,
-  address: z.never().optional(), vatNumber: z.never().optional(),
+  address: z.never().optional(), vatNumber: z.never().optional(), continueUnconfirmedVat: z.never().optional(),
 }).strict();
 export const organizationBillingTaxSchema = z.union([billingFields, confirmSavedTax]);
 
@@ -38,9 +40,11 @@ export type TaxPreparation =
   | { ok: true; binding: TaxBinding; confirmCurrent?: () => Promise<boolean> }
   | { ok: false; reason: "billing_tax_confirmation_required"; priorStateToken: string }
   | { ok: false; reason: "billing_tax_profile_review" | "billing_tax_address_conflict" | "billing_tax_changed" | "billing_tax_verification_unavailable"
-    | "billing_tax_correction_required" | "checkout_unavailable" };
+    | "billing_tax_correction_required" | "billing_tax_vat_unconfirmed" | "checkout_unavailable" };
 export type PrepareTaxInput = {
   customerId: string; organizationId: string; operationId: string; readOnly: boolean; billingTax?: BillingTaxInput; forUpgrade?: true;
+  /** Checkout: a typed number VIES did not confirm stops here, before any write, instead of being dropped. */
+  stopOnUnconfirmedVat?: boolean;
 };
 /** Infrastructure implementations must read the one owned customer and every attached tax ID. */
 export type TaxGateway = {
@@ -106,6 +110,7 @@ export async function prepareOrganizationTax(input: PrepareTaxInput, gateway: Ta
       ? { ok: false, reason: "billing_tax_correction_required" } : review;
   }
   const accepted = candidate && (country === SELLER_COUNTRY || check === "valid") ? candidate.value : null;
+  if (desired && !accepted && !saved && input.stopOnUnconfirmedVat) return { ok: false, reason: "billing_tax_vat_unconfirmed" };
   const remove = Boolean(saved && check === "invalid");
   const prior = snapshot(input, state);
   if (remove) {
