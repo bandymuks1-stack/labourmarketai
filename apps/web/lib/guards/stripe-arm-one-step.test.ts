@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { VIP_ORGANIZATIONS } from "@/lib/billing/vip-organizations";
+
 /**
  * ops/vps/lm-stripe-arm.sh does the owner's whole server step in one run: the
  * customer portal in Stripe, the publishable key, the env and the repair cron.
@@ -35,6 +37,18 @@ function portal(over: Record<string, unknown> = {}, features: Record<string, Rec
     },
   };
 }
+/** A Stripe price as the three plans need it; `over` breaks one fact. */
+function price(id: string, cents: number, over: Record<string, unknown> = {}) {
+  writeFileSync(join(dir, `${id}.json`), JSON.stringify({
+    id, object: "price", active: true, livemode: true, currency: "eur", unit_amount: cents, tax_behavior: "exclusive",
+    recurring: { interval: "month", interval_count: 1 }, ...over,
+  }));
+}
+function prices(over: Record<string, unknown> = {}) {
+  price("price_start", 9500, over);
+  price("price_business", 49500, over);
+  price("price_premium", 99500, over);
+}
 const DEFAULT_PORTAL = portal({ id: "bpc_default", is_default: true, metadata: {} });
 
 let dir: string;
@@ -56,10 +70,14 @@ beforeEach(() => {
   symlinkSync("releases/abc123", root("current"));
   release("process.env.STRIPE_PUBLISHABLE_KEY;/^pk_live_/");
   for (const f of ["lm-stripe-arm.sh", "lm-env-set.sh", "lm-cron-install.sh", "labourmarket.cron"]) copyFileSync(join(VPS, f), root("bin", f));
-  writeFileSync(root("bin/lm-prod-run.sh"), `echo "restart $1" >> "${dir}/calls"\n[ ! -f "${dir}/restart-fails" ]\n`);
+  writeFileSync(root("bin/lm-prod-run.sh"), `prod_lock() { :; }\nprod_lock "$D"\necho "restart $1" >> "${dir}/calls"\n[ ! -f "${dir}/restart-fails" ]\n`);
   writeFileSync(root("bin/lm-cron.sh"), `echo "cron $1" >> "${dir}/calls"\necho run > "${root("cron.log")}"\n[ ! -f "${dir}/recovery-fails" ]\n`);
   // Stripe: argv and stdin are recorded apart; anything else is the local app.
   stub("curl", `case "$*" in
+  *api.stripe.com/v1/prices/*)
+    printf '%s\\n' "$*" >> "${dir}/argv"; cat >> "${dir}/stdin"; for u; do :; done
+    if [ -f "${dir}/price-code" ]; then printf '{"error":{"message":"%s"}}\\n%s' "${SK}" "$(cat "${dir}/price-code")"
+    else cat "${dir}/\${u##*/}.json"; printf '\\n200'; fi;;
   *api.stripe.com*)
     printf '%s\\n' "$*" >> "${dir}/argv"; cat >> "${dir}/stdin"
     [ ! -f "${dir}/code" ] || { printf '{"error":{"message":"%s"}}\\n%s' "${SK}" "$(cat "${dir}/code")"; exit 0; }
@@ -73,6 +91,7 @@ esac`);
   stub("docker", "echo healthy");
   stub("stty", ":");
   stub("sleep", ":");
+  prices();
   list([DEFAULT_PORTAL]);
   writeFileSync(join(dir, "created.json"), JSON.stringify(portal()));
   setEnv(BASE_ENV);
@@ -198,7 +217,8 @@ describe.skipIf(process.platform === "win32")("live: one command does the whole 
       [at(1, live("sk", 'FIX"TURE')), "does not belong to a key"],
       [at(0, "ALL_ORGANIZATIONS"), "name the pilot organization id(s)"],
       [at(0, "11111111-2222"), "must be full ids"],
-      [at(0, `${ORG}, ${ORG}`), "must be full ids"],
+      [at(0, `${ORG} ${ORG}`), "must be full ids"],
+      [at(0, `${ORG};${ORG}`), "must be full ids"],
       [at(3, `${WH} x`), "the webhook signing secret contains a space"],
       [at(5, "price_a b"), "a price id contains a space"],
     ] as const) {
@@ -211,6 +231,7 @@ describe.skipIf(process.platform === "win32")("live: one command does the whole 
     expect(old.code).toBe(1);
     expect(old.out).toContain("cannot read the publishable key");
     expect(calls()).toEqual([]);
+    expect(read(join(dir, "argv")), "Stripe was not asked").toBe("");
     expectUntouched(before);
     release(`"${PK}"`); // the old way: built into the release
     expect(run("live", at(2, "")).code).toBe(0);
@@ -280,6 +301,146 @@ describe.skipIf(process.platform === "win32")("live: one command does the whole 
       raw("created.json", text);
       refuse(`create ${text}`);
     }
+  });
+});
+
+describe.skipIf(process.platform === "win32")("live: the prices are read in Stripe before the first write", () => {
+  it("a price the app would refuse stops the run and names the reason; the portal is not touched", () => {
+    const before = env();
+    for (const [id, cents, over, reason] of [
+      ["price_start", 9500, { active: false }, "the START price price_start cannot be used: it is not active"],
+      ["price_start", 9500, { livemode: false }, "it is not a live price"],
+      ["price_business", 49500, { currency: "usd" }, "the BUSINESS price price_business cannot be used: its currency is not EUR"],
+      ["price_start", 9900, {}, "its amount is 9900 cents, not 9500"],
+      ["price_premium", 49500, {}, "its amount is 49500 cents, not 99500"],
+      ["price_premium", 99500, { recurring: { interval: "year", interval_count: 1 } }, "it is not charged once a month"],
+      ["price_premium", 99500, { recurring: { interval: "month", interval_count: 3 } }, "it is not charged once a month"],
+      ["price_start", 9500, { recurring: null }, "it is not charged once a month"],
+      ["price_start", 9500, { tax_behavior: "inclusive" }, "its tax behaviour is inclusive, not exclusive"],
+      ["price_start", 9500, { tax_behavior: "unspecified" }, "its tax behaviour is unspecified, not exclusive"],
+    ] as const) {
+      prices();
+      price(id, cents, over);
+      const res = run("live", ANSWERS);
+      expect(res.code, reason).toBe(1);
+      expect(res.out).toMatch(/^STOP: /m);
+      expect(res.out).toContain(reason);
+      expect(calls(), "no portal call, no restart").toEqual([]);
+      expectUntouched(before);
+    }
+  });
+
+  it("swapped prices stop; a price kept with Enter is read as well", () => {
+    const swapped = run("live", [...ANSWERS.slice(0, 4), "price_premium", "price_business", "price_start"]);
+    expect(swapped.code).toBe(1);
+    expect(swapped.out).toContain("its amount is 99500 cents, not 9500");
+    expect(run("live", ANSWERS).code).toBe(0);
+    price("price_start", 9900);
+    list([DEFAULT_PORTAL, portal()]);
+    const before = env();
+    const kept = run("live", ANSWERS.map(() => ""));
+    expect(kept.code).toBe(1);
+    expect(kept.out).toContain("its amount is 9900 cents, not 9500");
+    expect(env()).toBe(before);
+  });
+
+  it("a plan that is not sold has no price to read", () => {
+    expect(run("live", [...ANSWERS.slice(0, 5), "", ""]).code).toBe(0);
+    expect(read(join(dir, "argv"))).toContain("/v1/prices/price_start");
+    expect(read(join(dir, "argv"))).not.toMatch(/prices\/(price_business|price_premium|\s)/);
+  });
+
+  it("a key that may not read prices, an unknown price and an unreadable answer stop here", () => {
+    const before = env();
+    for (const [code, message] of [
+      ["403", "Prices: Read"], ["401", "does not accept this secret key"],
+      ["404", "Stripe does not know the START price price_start"], ["500", "HTTP 500 for the START price"],
+    ] as const) {
+      writeFileSync(join(dir, "price-code"), code);
+      const res = run("live", ANSWERS);
+      expect(res.code).toBe(1);
+      expect(res.out).toContain(message);
+      expectUntouched(before);
+    }
+    rmSync(join(dir, "price-code"));
+    for (const text of ["", "null", "{}", "<html>"]) {
+      writeFileSync(join(dir, "price_start.json"), text);
+      const res = run("live", ANSWERS);
+      expect(res.code).toBe(1);
+      expect(res.out).toContain("the answer of Stripe about the START price price_start could not be read");
+      expectUntouched(before);
+    }
+  });
+});
+
+describe.skipIf(process.platform === "win32")("live: who may pay", () => {
+  const OTHER = "22222222-3333-4444-8555-666666666666";
+  const withOrganizations = (answer: string) => run("live", [answer, ...ANSWERS.slice(1)]);
+
+  it("refuses exactly the permanent VIP organizations, typed, in a list, in capitals or kept", () => {
+    const before = env();
+    const vip = VIP_ORGANIZATIONS.map((o) => o.organizationId.toLowerCase());
+    const listed = /^VIP_IDS="([^"]+)"$/m.exec(read(join(VPS, "lm-stripe-arm.sh")))?.[1]?.split(" ");
+    expect(listed?.sort()).toEqual([...vip].sort());
+    for (const id of vip) {
+      for (const answer of [id, id.toUpperCase(), `${ORG},${id}`]) {
+        const res = withOrganizations(answer);
+        expect(res.code, answer).toBe(1);
+        expect(res.out).toContain(`STOP: ${id} is a permanent VIP organization`);
+        expect(res.out).toContain("never pays");
+        expectUntouched(before);
+      }
+      setEnv([...BASE_ENV, `BILLING_PILOT_ORGANIZATION_IDS=${id}`]);
+      expect(withOrganizations("").out).toContain("permanent VIP organization");
+      setEnv(BASE_ENV);
+    }
+  });
+
+  it("spaces and tabs in the answer do not matter, and the final list is shown before it is saved", () => {
+    const res = withOrganizations(` ${ORG} ,\t${OTHER} `);
+    expect(res.code, res.out).toBe(0);
+    expect(env()).toContain(`BILLING_PILOT_ORGANIZATION_IDS=${ORG},${OTHER}\n`);
+    const shown = res.out.indexOf(`organizations that may pay: ${ORG},${OTHER}`);
+    expect(shown).toBeGreaterThan(0);
+    expect(shown).toBeLessThan(res.out.indexOf("BILLING_PILOT_ORGANIZATION_IDS: set"));
+  });
+
+  it("Enter keeps ALL_ORGANIZATIONS after the public launch; without it Enter names nobody", () => {
+    expect(withOrganizations("").out).toContain("STOP: name the pilot organization id(s)");
+    setEnv([...BASE_ENV, "BILLING_PILOT_ORGANIZATION_IDS=ALL_ORGANIZATIONS"]);
+    const res = withOrganizations("");
+    expect(res.code, res.out).toBe(0);
+    expect(res.out).toContain("organizations that may pay: ALL_ORGANIZATIONS");
+    expect(env()).toContain("BILLING_PILOT_ORGANIZATION_IDS=ALL_ORGANIZATIONS\n");
+  });
+
+  it("prints no restart reminder per setting; lm-env-set.sh alone still does", () => {
+    expect(run("live", ANSWERS).out).not.toContain("not restarted");
+    const alone = spawnSync("sh", [root("bin/lm-env-set.sh"), "OTHER"], { encoding: "utf8", input: "x", env: { ...process.env, LM_ROOT: root() } });
+    expect(alone.stdout).toContain("not restarted: run lm-prod-run.sh");
+    expect(alone.status).toBe(0);
+  });
+
+  it.each(["INT", "HUP"])("%s at a hidden question turns the terminal echo back on and changes nothing", (signal) => {
+    const before = env();
+    stub("stty", `echo "$1" >> "${dir}/stty"; [ "$1" != -echo ] || kill -s ${signal} 0`);
+    // Its own process group, so the signal reaches nothing else.
+    const r = spawnSync("setsid", ["-w", "sh", root("bin/lm-stripe-arm.sh"), "live"], {
+      encoding: "utf8", input: `${ORG}\n`,
+      env: { ...process.env, PATH: `${join(dir, "stub")}:${process.env.PATH}`, LM_ROOT: root(), CRON_DST: join(dir, "cron.d") },
+    });
+    expect(r.status).not.toBe(0);
+    expect(read(join(dir, "stty")).trim().split("\n")).toEqual(["-echo", "echo"]);
+    expect(r.stdout + r.stderr).toContain("STOP: interrupted. Nothing was changed on this server.");
+    expectUntouched(before);
+  });
+
+  it("an lm-prod-run.sh without the shared lock stops arming before anything is asked", () => {
+    writeFileSync(root("bin/lm-prod-run.sh"), "echo old\n");
+    const res = run("live", ANSWERS);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain("lm-prod-run.sh is missing or older");
+    expect(res.out).not.toContain("Pilot organization id(s)");
   });
 });
 
@@ -394,6 +555,7 @@ describe.skipIf(process.platform === "win32")("test never runs on a live server 
 
   it("a server without any sign of live can still be armed in test mode", () => {
     list([portal({ livemode: false })]);
+    prices({ livemode: false });
     expect(run("test", TEST_ANSWERS).code).toBe(0);
     expect(env()).toContain("STRIPE_MODE=test");
     expect(env()).not.toContain("STRIPE_PUBLISHABLE_KEY=");
@@ -403,6 +565,6 @@ describe.skipIf(process.platform === "win32")("test never runs on a live server 
 it("the owner's command fetches every file the script needs", () => {
   const gate = readFileSync(join(VPS, "../../docs/human-gates/payments-price-table-gate.md"), "utf8");
   const files = /F="([^"]+)"/.exec(gate)?.[1]?.split(" ") ?? [];
-  expect(files).toEqual(["labourmarket.cron", "lm-cron-install.sh", "lm-env-set.sh", "lm-stripe-arm.sh"]);
+  expect(files).toEqual(["labourmarket.cron", "lm-cron-install.sh", "lm-deploy-receive.sh", "lm-env-set.sh", "lm-prod-run.sh", "lm-stripe-arm.sh"]);
   expect(gate).toContain("&& sh /root/lm-prod/bin/lm-stripe-arm.sh live");
 });

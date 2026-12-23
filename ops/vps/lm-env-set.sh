@@ -4,6 +4,7 @@
 #   printf '%s' "$VALUE" | sh lm-env-set.sh NAME            # value on stdin (from a file, a setter, `read -s`)
 #   sh lm-env-set.sh NAME --from-file /path/to/file         # first line of a 600 file; the file is shredded after
 #   sh lm-env-set.sh NAME --unset                            # remove the variable
+#   LM_RESTART_FOLLOWS=1 (lm-stripe-arm.sh sets it): the caller restarts once at the end, so no reminder is printed.
 #   add --restart to recreate the container afterwards (lm-prod-run.sh <current sha>); otherwise restart later.
 # Known enum variables are validated against apps/web/lib/env.ts so a typo can never take production down
 # (the 2026-07-22 incident: an empty BILLING_PROVIDER failed every deploy for 19 h).
@@ -49,4 +50,15 @@ grep -v "^$NAME=" "$ENVF" > "$ENVF.new" || true
 sort -o "$ENVF.new" "$ENVF.new"; chmod 600 "$ENVF.new"; mv "$ENVF.new" "$ENVF"
 echo "$NAME: $([ "$MODE" = unset ] && echo removed || echo "set (len=${#VALUE})"); backup=$BAK; lines=$(wc -l < "$ENVF")"
 ls -1t "$ROOT"/env.bak-* 2>/dev/null | tail -n +11 | xargs -r rm -f
-if [ "$RESTART" = 1 ]; then CUR=$(readlink "$ROOT/current" | sed 's#.*/##'); sh "$ROOT/bin/lm-prod-run.sh" "$CUR"; sleep 15; echo "health=$(docker inspect --format '{{.State.Health.Status}}' labourmarket-prod)"; else echo "not restarted: run lm-prod-run.sh <current sha> to apply"; fi
+# >>> prod lock (the same lines in lm-prod-run.sh, lm-deploy-receive.sh, lm-stripe-arm.sh, lm-env-set.sh)
+# One deploy or restart at a time. The lock belongs to the process (flock), so a killed run leaves none behind.
+# A script that holds it hands it to lm-prod-run.sh as file descriptor 9; that call does not wait for itself.
+prod_lock() { # $1 = the root folder
+  command -v flock >/dev/null || { echo "warning: flock is missing; deploys and restarts are not kept apart" >&2; return 0; }
+  if [ "${LM_PROD_LOCK:-}" = 9 ] && flock -n 9 2>/dev/null; then return 0; fi
+  exec 9>>"$1/.prod.lock"
+  flock -n 9 || { echo "another deploy or restart is running; waiting for it (up to 10 minutes)" >&2; flock -w 600 9; } || return 1
+  LM_PROD_LOCK=9; export LM_PROD_LOCK
+}
+# <<< prod lock
+if [ "$RESTART" = 1 ]; then prod_lock "$ROOT" || { echo "STOP: saved, but not restarted: another deploy or restart is still running"; exit 1; }; CUR=$(readlink "$ROOT/current" | sed 's#.*/##'); sh "$ROOT/bin/lm-prod-run.sh" "$CUR"; sleep 15; echo "health=$(docker inspect --format '{{.State.Health.Status}}' labourmarket-prod)"; elif [ -z "${LM_RESTART_FOLLOWS:-}" ]; then echo "not restarted: run lm-prod-run.sh <current sha> to apply"; fi

@@ -32,6 +32,13 @@
 # key set is complete, so `live` asks for it and stores it as STRIPE_PUBLISHABLE_KEY; no GitHub
 # variable and no redeploy. A key built into the release (the old way) still counts.
 #
+# PRICES: before anything is changed, here or in Stripe, each price is read with the same key and must be active, in the
+# right mode, EUR, once a month, VAT excluded and exactly the figure below. The app checks the same before every order
+# (checkout-price-check-core.ts); plan-catalogue-consistency.test.ts keeps the figures equal to the approved ones.
+#
+# WHO NEVER PAYS: the permanent VIP organizations (apps/web/lib/billing/vip-organizations.ts; a guard keeps both lists
+# equal) are refused. ALL_ORGANIZATIONS cannot be typed here, but Enter keeps it once the public launch has set it.
+#
 # CUSTOMER PORTAL: before anything is changed here, the one portal configuration the app accepts
 # (metadata labourmarket_portal=organization_vat_v1) is looked up in Stripe with the typed secret key
 # and created if it is missing. The key goes to curl on stdin, never in argv.
@@ -44,6 +51,8 @@ BIN="$(cd "$(dirname "$0")" && pwd)"
 SET="$BIN/lm-env-set.sh"
 CRON="$BIN/lm-cron-install.sh"
 ROOT="${LM_ROOT:-/root/lm-prod}"   # overridden only by the test
+VIP_IDS="20b2c802-c624-43c0-b368-8fa6c1fbeae3 19f47e78-7bd1-4120-9937-603dba769f8a"
+export LM_RESTART_FOLLOWS=1   # lm-env-set.sh: no restart reminder per variable, this script restarts at the end
 MODE="${1:?usage: lm-stripe-arm.sh test|live|off|pilot-pass-off|restore [FILE]}"
 [ -f "$SET" ] || { echo "STOP: $SET missing"; exit 1; }
 # Only arming needs the newer validations; switching off and restoring must always work.
@@ -53,13 +62,26 @@ case "$MODE" in test|live)
   grep -q '[^_]STRIPE_PUBLISHABLE_KEY' "$SET" || { echo "STOP: $SET is older than the publishable key validation; update it first"; exit 1; }
   grep -q -e --billing "$CRON" 2>/dev/null || { echo "STOP: $CRON is missing or older than this script; update it first"; exit 1; }
   grep -q '^#PAYMENTS-ON .* billing-recovery$' "$BIN/labourmarket.cron" 2>/dev/null || { echo "STOP: $BIN/labourmarket.cron is missing or older than this script; update it first"; exit 1; }
+  grep -q '^prod_lock "\$D"' "$BIN/lm-prod-run.sh" 2>/dev/null || { echo "STOP: $BIN/lm-prod-run.sh is missing or older than this script; update it first"; exit 1; }
   command -v jq >/dev/null || { echo "STOP: jq is missing on this server"; exit 1; }
 ;; esac
 
 ENVF="$ROOT/env"
 put() { printf '%s' "$2" | sh "$SET" "$1"; }
 cur() { sed -n "s/^$1=//p" "$ENVF" | head -n1; }   # value stays in a shell variable, never printed
+# >>> prod lock (the same lines in lm-prod-run.sh, lm-deploy-receive.sh, lm-stripe-arm.sh, lm-env-set.sh)
+# One deploy or restart at a time. The lock belongs to the process (flock), so a killed run leaves none behind.
+# A script that holds it hands it to lm-prod-run.sh as file descriptor 9; that call does not wait for itself.
+prod_lock() { # $1 = the root folder
+  command -v flock >/dev/null || { echo "warning: flock is missing; deploys and restarts are not kept apart" >&2; return 0; }
+  if [ "${LM_PROD_LOCK:-}" = 9 ] && flock -n 9 2>/dev/null; then return 0; fi
+  exec 9>>"$1/.prod.lock"
+  flock -n 9 || { echo "another deploy or restart is running; waiting for it (up to 10 minutes)" >&2; flock -w 600 9; } || return 1
+  LM_PROD_LOCK=9; export LM_PROD_LOCK
+}
+# <<< prod lock
 restart() {
+  prod_lock "$ROOT" || return 1   # before "current" is read: a deploy that just ended must not be undone
   CUR=$(readlink "$ROOT/current" | sed 's#.*/##')
   sh "$BIN/lm-prod-run.sh" "$CUR" || return 1
   sleep 20
@@ -143,7 +165,8 @@ put_optional() {
   else put "$1" "$2"; fi
 }
 
-# One Stripe call: the key on stdin (curl -K -), the answer in $BODY, never printed.
+# One Stripe call: the key on stdin (curl -K -), the answer in $BODY, never printed. $WHAT is asked for; the key must
+# be allowed to $NEED.
 PORTAL=https://api.stripe.com/v1/billing_portal/configurations
 stripe() {
   R=$(printf 'user = "%s:"\n' "$SK" | curl -sS -K - --max-time 30 -w '\n%{http_code}' "$@") || { echo "STOP: Stripe could not be reached. Nothing was changed on this server; run this again."; exit 1; }
@@ -151,12 +174,13 @@ stripe() {
   case "$CODE" in
     200) ;;
     401) echo "STOP: Stripe does not accept this secret key. Nothing was changed on this server."; exit 1;;
-    403) echo "STOP: this restricted key may not manage the customer portal (it needs 'Customer portal: Write'). Nothing was changed on this server."; exit 1;;
-    *) echo "STOP: Stripe answered HTTP $CODE for the customer portal. Nothing was changed on this server."; exit 1;;
+    403) echo "STOP: this restricted key may not $NEED. Nothing was changed on this server."; exit 1;;
+    404) echo "STOP: Stripe does not know $WHAT with this key (another account, or not a live id). Nothing was changed on this server."; exit 1;;
+    *) echo "STOP: Stripe answered HTTP $CODE for $WHAT. Nothing was changed on this server."; exit 1;;
   esac
 }
-unreadable() { echo "STOP: the answer of Stripe about the customer portal could not be read. Nothing was changed on this server; run this again." >&2; exit 1; }
-q() { printf '%s\n' "$BODY" | jq -r --argjson live "$([ "$MODE" = live ] && echo true || echo false)" "$1" 2>/dev/null || unreadable; }
+unreadable() { echo "STOP: the answer of Stripe about $WHAT could not be read. Nothing was changed on this server; run this again." >&2; exit 1; }
+q() { printf '%s\n' "$BODY" | jq -r --argjson live "$([ "$MODE" = live ] && echo true || echo false)" --argjson cents "${CENTS:-0}" "$1" 2>/dev/null || unreadable; }
 shape() { printf '%s\n' "$BODY" | jq -e "$1" >/dev/null 2>&1 || unreadable; }   # an empty or incomplete answer stops here
 CONFIG='type == "object" and (.id | type == "string" and . != "") and (.login_page.enabled | type == "boolean")'
 MARKED='.metadata.labourmarket_portal == "organization_vat_v1"'
@@ -171,6 +195,7 @@ USABLE='(.active == true and .is_default == false and .livemode == $live and has
     and .subscription_cancel.proration_behavior == "none"
     and .invoice_history.enabled == true and .payment_method_update.enabled == true))'
 portal() {
+  WHAT="the customer portal"; NEED="manage the customer portal (it needs 'Customer portal: Write')"
   stripe -G "$PORTAL" -d active=true -d limit=100
   shape "type == \"object\" and (.data | type == \"array\") and (.has_more | type == \"boolean\") and all(.data[]; $CONFIG)"
   LOGIN=$(q '[.data[] | select(.login_page.enabled != false)] | length')
@@ -199,6 +224,27 @@ portal() {
   [ "$OK" = true ] || { echo "STOP: the customer portal configuration marked organization_vat_v1 has other settings than the app accepts. Nothing was changed on this server. Tell the agent."; exit 1; }
   echo "customer portal: $DONE"
 }
+# The same facts as compareCheckoutPrice in apps/web/lib/billing/checkout-price-check-core.ts, plus the mode.
+check_price() { # $1 plan, $2 EUR a month, $3 the price id (empty = the plan is not sold)
+  [ -n "$3" ] || return 0
+  WHAT="the $1 price $3"; NEED="read prices (it needs 'Prices: Read')"; CENTS=$(($2 * 100))
+  stripe "https://api.stripe.com/v1/prices/$3"
+  shape 'type == "object" and .object == "price"'
+  BAD=$(q '[(if .active == true then empty else "it is not active" end),
+    (if .livemode == $live then empty else "it is not a \(if $live then "live" else "test" end) price" end),
+    (if .currency == "eur" then empty else "its currency is not EUR" end),
+    (if .unit_amount == $cents then empty else "its amount is \(.unit_amount) cents, not \($cents)" end),
+    (if .recurring.interval == "month" and .recurring.interval_count == 1 then empty else "it is not charged once a month" end),
+    (if .tax_behavior == "exclusive" then empty else "its tax behaviour is \(.tax_behavior), not exclusive" end)] | join("; ")')
+  [ -z "$BAD" ] || { echo "STOP: $WHAT cannot be used: $BAD. Nothing was changed on this server. Take the right price id in Stripe, then run this again."; exit 1; }
+  echo "$1 price: checked (EUR $2 a month, VAT excluded)"
+}
+# Ctrl-C or a lost connection: the terminal shows typing again, and the state left behind is named.
+interrupted() {
+  if [ "$SAVED" = 1 ]; then echo "STOP: interrupted after the settings began to be saved. Run this again to finish (Enter keeps a saved value)."
+  else echo "STOP: interrupted. Nothing was changed on this server."; fi 2>/dev/null || true
+  exit "$1"
+}
 plain_key() { case "$1" in *[!A-Za-z0-9_]*) return 1;; esac; }   # no space, quote or other pasted character
 
 case "$MODE" in
@@ -209,12 +255,21 @@ case "$MODE" in
     put BILLING_PILOT_PASS_ENABLED false
     ;;
   test|live)
+    SAVED=0
+    trap 'stty echo 2>/dev/null || true' EXIT; trap 'interrupted 130' INT; trap 'interrupted 129' HUP
     printf 'Pilot organization id(s), comma-separated (owner-confirmed; Enter keeps the current list): ' >&2
     IFS= read -r PILOT
-    [ -n "$PILOT" ] || { PILOT=$(cur BILLING_PILOT_ORGANIZATION_IDS); echo "pilot: keeping the current list" >&2; }
-    case "$PILOT" in ""|ALL_ORGANIZATIONS) echo "STOP: name the pilot organization id(s); the public launch is not this script"; exit 1;; esac
+    PILOT=$(printf '%s' "$PILOT" | tr -d ' \t\r'); LAUNCHED=0
+    [ -n "$PILOT" ] || {
+      PILOT=$(cur BILLING_PILOT_ORGANIZATION_IDS); echo "pilot: keeping the current list" >&2
+      [ "$MODE:$PILOT" != live:ALL_ORGANIZATIONS ] || LAUNCHED=1
+    }
+    [ "$LAUNCHED" = 1 ] || case "$PILOT" in ""|ALL_ORGANIZATIONS) echo "STOP: name the pilot organization id(s); the public launch is not this script"; exit 1;; esac
     U='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
-    printf '%s' "$PILOT" | grep -qiE "^$U(,$U)*\$" || { echo "STOP: the organization id(s) must be full ids (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx), separated by commas without spaces"; exit 1; }
+    [ "$LAUNCHED" = 1 ] || printf '%s' "$PILOT" | grep -qiE "^$U(,$U)*\$" || { echo "STOP: the organization id(s) must be full ids (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx), separated by commas"; exit 1; }
+    for ID in $VIP_IDS; do
+      case "$(printf '%s' "$PILOT" | tr 'A-F' 'a-f')" in *"$ID"*) echo "STOP: $ID is a permanent VIP organization: it has the highest plan at EUR 0 and never pays. Name an organization that can pay."; exit 1;; esac
+    done
     if baked_live; then BAKED=live; else BAKED=none-or-test; fi
     # The typed key only works in a release that reads STRIPE_PUBLISHABLE_KEY.
     if [ "$MODE" = live ] && [ "$BAKED" != live ] && ! grep -rEq '(^|[^_])STRIPE_PUBLISHABLE_KEY' "$BUILD/apps/web/.next" 2>/dev/null; then
@@ -258,8 +313,14 @@ case "$MODE" in
     for PAIR in "$PRICE:$BUSINESS" "$PRICE:$PREMIUM" "$BUSINESS:$PREMIUM"; do
       case "$PAIR" in :*) ;; *) [ "${PAIR%%:*}" != "${PAIR#*:}" ] || { echo "STOP: two plans have the same price id"; exit 1; };; esac
     done
-    # 0. the customer portal in Stripe: a STOP here leaves the env file as it was
+    # 0. the prices, then the customer portal in Stripe: a STOP here leaves the env file as it was
+    check_price START 95 "$PRICE"
+    check_price BUSINESS 495 "$BUSINESS"
+    check_price PREMIUM 995 "$PREMIUM"
+    prod_lock "$ROOT" || { echo "STOP: another deploy or restart is still running. Nothing was changed on this server; run this again later."; exit 1; }
     portal
+    echo "organizations that may pay: $PILOT"
+    SAVED=1
     # 1. the pilot first: from here on, nobody else can ever see billing
     put BILLING_PILOT_ORGANIZATION_IDS "$PILOT"
     [ "$KEPT_SK" = 1 ] && echo "STRIPE_SECRET_KEY: kept" || put STRIPE_SECRET_KEY "$SK"
