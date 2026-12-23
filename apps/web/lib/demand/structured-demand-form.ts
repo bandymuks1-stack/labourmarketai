@@ -234,11 +234,9 @@ export function payRule(s: AdvancedDemandFormState, name: "compMax" | "guarantee
   return name === "compMax" ? { ...MONEY, min: stated } : { ...MONEY, max: stated };
 }
 
-/** The date fields, and the last day each one can hold ("20266-01-01" is not a
- *  date the schema reads). The latest start and the end are not before the
- *  earliest start. */
+/** The date fields ("20266-01-01" is not a date the schema reads). The latest
+ *  start and the end are not before the earliest start. */
 const DEMAND_DATE_FIELDS = ["startEarliest", "startLatest", "endDate", "applicationDeadline"] as const;
-export const LAST_DEMAND_DATE = "9999-12-31";
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function datesFit(s: AdvancedDemandFormState): boolean {

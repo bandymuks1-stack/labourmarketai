@@ -5,6 +5,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { CvOrganizationHistory } from "@/components/app/cv/cv-organization-history";
 import { JournalWorkIntelligence } from "@/components/app/journal-work-intelligence";
 import type { HistoricalPersonProfile } from "@/lib/organization-evidence/company-person-read";
+import { personRecordsHref } from "@/lib/organization-evidence/person-history-summary";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /**
@@ -71,6 +72,7 @@ export async function HistoricalPersonProfileBlock({
             unitName: catalogueName(tUnits),
             contextLabel: () => "",
             primaryProfessionSlug: null,
+            orgRecordsHref: personRecordsHref(personId, organizationId ?? grantOrganizationId, null),
             periodHref: (key) =>
               workspaceHref(`/dashboard/company/people/${personId}?period=${key}#work-intelligence`, organizationId ?? grantOrganizationId),
           }}

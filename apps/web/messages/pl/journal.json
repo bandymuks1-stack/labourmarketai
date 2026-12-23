@@ -869,6 +869,7 @@
     "sessionExpired": "Sesja wygasła. Proszę zalogować się ponownie.",
     "noWorkerProfile": "Nie udało się otworzyć Państwa zapisu osobistego, dlatego nie można teraz zapisać pracy. Proszę spróbować później, a jeśli nic się nie zmieni, napisać do pomocy.",
     "engagementRequired": "Proszę wybrać kontekst pracy (organizację lub projekt), do którego należy ten wpis.",
+    "engagementEnded": "Ta współpraca się zakończyła. Pracy wykonanej po jej ostatnim dniu nie można tu zapisać.",
     "projectNotAssignable": "Wybrany projekt nie jest Państwu przypisany lub należy do innej organizacji. Proszę wybrać projekt z listy.",
     "notesRequired": "Proszę opisać, co Państwo robili — wolny tekst jest podstawą tego wpisu.",
     "workDateRequired": "Proszę wybrać dzień, w którym wykonano tę pracę.",

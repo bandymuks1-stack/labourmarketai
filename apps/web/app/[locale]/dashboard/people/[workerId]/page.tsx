@@ -622,6 +622,7 @@ export default async function PersonPage({
                 noDuration: (count) => tIntel("org.emptyNoHours", { count }),
                 untimed: (n) => tTeamView("untimed", { n }),
                 dayUnits: (days) => tIntel("plusDayUnits", { days }),
+                daysOnly: (n) => tTeamView("daysNoTimes", { n }),
                 byYear: tCard("byYear"),
                 byKind: tCard("byKind"),
                 undated: tCard("undated"),
@@ -821,6 +822,12 @@ export default async function PersonPage({
             contextLabel: (id) =>
               (id ? engagementLabels.get(id) : null) ?? t("workTitle"),
             primaryProfessionSlug: null,
+            // The imported records are listed further down this page; a
+            // timesheet line has no list here, so a ledger of those alone stays plain.
+            orgRecordsHref:
+              orgWorkIntelligence.organizationPeriodRecords?.length || orgWorkIntelligence.organizationContextRecords?.length
+                ? `/dashboard/people/${workerId}#person-history`
+                : null,
             periodHref: (key) =>
               `/dashboard/people/${workerId}?period=${key}#work-intelligence`,
           }}

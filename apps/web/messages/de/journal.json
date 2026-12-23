@@ -869,6 +869,7 @@
     "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
     "noWorkerProfile": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann derzeit keine Arbeit erfasst werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
     "engagementRequired": "Wählen Sie den Arbeitskontext (Organisation oder Projekt), zu dem dieser Eintrag gehört.",
+    "engagementEnded": "Dieses Arbeitsverhältnis ist beendet. Arbeit nach dem letzten Tag kann hier nicht erfasst werden.",
     "projectNotAssignable": "Das gewählte Projekt ist Ihnen nicht zugeordnet oder gehört zu einer anderen Organisation. Wählen Sie ein Projekt aus der Liste.",
     "notesRequired": "Beschreiben Sie, was Sie gearbeitet haben — der Freitext ist der Kern dieses Eintrags.",
     "workDateRequired": "Wählen Sie den Tag, an dem diese Arbeit erledigt wurde.",

@@ -48,12 +48,16 @@ export async function JournalCalendar({
   /** The journal holds no entry at all: the list's own empty state says so
    *  (with the action), so the calendar does not repeat it underneath. */
   quietWhenEmpty = false,
+  /** The person's own records could not be read: no day and no period is
+   *  called empty (SEP-7); the list below says the read failed. */
+  recordsUnknown = false,
 }: {
   grid: JournalCalendarGrid;
   locale: ActiveLocale;
   selected: string | null;
   carry?: Readonly<Record<string, string>>;
   quietWhenEmpty?: boolean;
+  recordsUnknown?: boolean;
 }) {
   const t = await getTranslations("journal.calendar");
   // The day whose week / fortnight / month the hours export covers.
@@ -239,7 +243,9 @@ export async function JournalCalendar({
               data-reported-minutes={cell.reportedMinutes}
               aria-current={cell.isSelected ? "date" : undefined}
               aria-label={`${
-                cell.entryCount === 0
+                recordsUnknown
+                  ? dayTitle
+                  : cell.entryCount === 0
                   ? t("dayEmpty", { day: dayTitle })
                   : `${t("dayWithRecords", { day: dayTitle, count: cell.entryCount })}${
                       cell.totalMinutes > 0
@@ -327,7 +333,7 @@ export async function JournalCalendar({
       {/* What this period actually holds — the honest sum of the cells above.
           Left out only when the journal has no entry at all and the page's
           one empty state already says so (owner P0 2026-11-23). */}
-      {quietWhenEmpty && grid.recordedDays === 0 && grid.reportedDays === 0 ? null : (
+      {recordsUnknown ? null : quietWhenEmpty && grid.recordedDays === 0 && grid.reportedDays === 0 ? null : (
       <p
         className="text-meta leading-relaxed text-text-muted"
         data-testid="journal-calendar-summary"

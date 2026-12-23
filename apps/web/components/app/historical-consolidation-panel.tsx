@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { hoursKnown } from "@/components/app/work-in-numbers/format";
 import { Card } from "@/components/ui/Card";
 import { createClient } from "@/lib/supabase/server";
 import { HistoricalConsolidationApplyForm } from "@/components/app/historical-consolidation-apply-form";
@@ -49,7 +50,7 @@ export async function HistoricalConsolidationPanel({
                   <span className="ml-2 font-mono text-meta uppercase tracking-label text-text-muted">{g.basis}</span>
                 </span>
                 <span className="font-mono text-meta text-text-muted">
-                  {t("counts", { rows: g.fragmentIds.length + 1, records: g.records, hours: g.hours })}
+                  {t("counts", { rows: g.fragmentIds.length + 1, records: g.records, hours: hoursKnown({ hours: g.hours, entries: g.records }) ? g.hours : "—" })}
                 </span>
               </span>
               {g.level === "B" ? (

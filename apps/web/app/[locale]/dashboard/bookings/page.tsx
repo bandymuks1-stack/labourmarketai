@@ -7,6 +7,7 @@ import {
   listMyPendingIncomingBookings,
   type BookingRow,
 } from "@/lib/booking/booking-actions";
+import { bookingNeedHrefs } from "@/lib/booking/booking-need-links";
 import { openBookingConversationAction } from "@/lib/booking/booking-conversation";
 import { BookingRespondButtons } from "@/components/app/booking-respond-buttons";
 import { BookingWithdrawButton } from "@/components/app/booking-withdraw-button";
@@ -113,6 +114,9 @@ export default async function BookingsPage({
     </Notice>;
   }
 
+  // A title that cannot be resolved stays plain words; it never costs the list.
+  const needHrefs = result.kind === "ok" ? await bookingNeedHrefs(result).catch(() => new Map<string, string>()) : new Map<string, string>();
+
   return (
     <div className="flex flex-col gap-6" data-testid="bookings-page">
       {/* The existing receipt advances to the current time across all
@@ -175,6 +179,7 @@ export default async function BookingsPage({
             t={t}
             direction="incoming"
             nowIso={nowIso}
+            needHrefs={needHrefs}
             renderActions={(row) =>
               row.status === "proposed" ? (
                 <BookingRespondButtons
@@ -226,6 +231,7 @@ export default async function BookingsPage({
             t={t}
             direction="outgoing"
             nowIso={nowIso}
+            needHrefs={needHrefs}
             renderManage={(row) =>
               canRescheduleProposal(row.status) ? (
                 // Owner lifecycle controls (P2-PR6): change dates / set a
@@ -440,6 +446,7 @@ function Section({
   t,
   direction,
   nowIso,
+  needHrefs,
   renderActions,
   renderManage,
 }: {
@@ -451,6 +458,8 @@ function Section({
   /** incoming = the worker decides; outgoing = the company proposed. */
   direction: "incoming" | "outgoing";
   nowIso: string;
+  /** Booking id → the need it was proposed for, when this viewer may open it. */
+  needHrefs: ReadonlyMap<string, string>;
   renderActions: (row: BookingRow) => React.ReactNode;
   /** Optional secondary lifecycle controls rendered full-width under the
    *  row (owner-side reschedule/deadline, P2-PR6 — outgoing list only). */
@@ -482,6 +491,8 @@ function Section({
               nowIso,
             );
             const manage = renderManage?.(row);
+            const needHref = needHrefs.get(row.id);
+            const role = row.roleText?.trim() ? row.roleText : t("noRole");
             return (
               <li
                 key={row.id}
@@ -497,7 +508,18 @@ function Section({
                       organization's public name (owner decision 2026-09-28) —
                       never an id or contact detail. */}
                   <span className="text-sm font-medium text-text-primary">
-                    {row.roleText?.trim() ? row.roleText : t("noRole")}
+                    {needHref ? (
+                      <Link
+                        href={needHref as "/dashboard"}
+                        className="inline-flex min-h-11 items-center rounded-control underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                        data-testid="booking-role-need"
+                        prefetch={false}
+                      >
+                        {role}
+                      </Link>
+                    ) : (
+                      role
+                    )}
                   </span>
                   {!row.isOwner && row.proposerName ? (
                     <span className="text-xs text-text-secondary" data-testid="booking-proposer">

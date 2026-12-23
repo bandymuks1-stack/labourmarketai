@@ -1015,10 +1015,10 @@
         "link": "Открыть финансовые записи"
       },
       "journal": {
-        "title": "Рабочий журнал (последние семь дней)",
-        "recorded": "Зафиксированные записи",
+        "title": "Рабочий журнал",
+        "recorded": "Зафиксированные записи (последние семь дней)",
         "awaitingReview": "Ожидает проверки (все даты)",
-        "confirmed": "Подтверждено",
+        "confirmed": "Подтверждено (последние семь дней)",
         "link": "Открыть отчёт журнала"
       },
       "league": {
@@ -1066,12 +1066,13 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# запись внесена} few {# записи внесены} many {# записей внесено} other {# записи внесено}} там, где подтверждение работы не включено, — они не ждут проверки.",
       "title": "Отчёт рабочего журнала",
-      "intro": "Рабочее время и записи по каждому участнику за фиксированное календарное окно — из записей этой организации. Только часы, количества и даты — без текста записей, без оценок.",
+      "intro": "Рабочее время и записи по каждому участнику за выбранный период — из записей этой организации. Только часы, количества и даты — без текста записей, без оценок.",
       "windowLabel": "Окно отчёта",
       "window": {
         "today": "Сегодня",
         "week": "Последние семь дней",
-        "month": "Последние тридцать дней"
+        "month": "Последние тридцать дней",
+        "all": "Всё время"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Для этого отчёта нужен контекст организации. Переключитесь в пространство вашей компании.",
@@ -8733,6 +8734,7 @@
     "uploadFirst": "Загрузить файл",
     "expiresOn": "действует до {date}",
     "ackProgress": "{done}/{total} подтверждено",
+    "ackFormerMember": "Бывший участник",
     "assign": {
       "assigneeLabel": "Попросить подтвердить:",
       "requiredByLabel": "до",
@@ -15988,7 +15990,7 @@
       "pulseTitle": "Что происходит",
       "pulseToday": "Записей сегодня",
       "pulseEvidence": "Подтверждения",
-      "pulseEvidenceValue": "{entries, plural, one {# запись} few {# записи} many {# записей} other {# записей}} · {photos, plural, one {# фото} other {# фото}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# запись} few {# записи} many {# записей} other {# записей}}</list> · <gallery>{photos, plural, one {# фото} other {# фото}}</gallery>",
       "pulseTasks": "Задачи",
       "pulseTasksValue": "{open} открытых · {overdue} просрочено",
       "pulseReadiness": "Готовность",
@@ -16704,6 +16706,7 @@
       "wiSkillNoEntries": "{period}: ни одна запись не связана с этим навыком.",
       "chipSkillEntries": "Записи с навыком «{skill}»",
       "wiActivityHours": "{activity}: {hours} ч из {total} ч записанной работы ({period}), {entries, plural, one {# запись} few {# записи} many {# записей} other {# записей}}; последний раз {day}.",
+      "wiSubjectNothing": "{subject}: {period} ничего не записано.",
       "wiSubjectNone": "{subject}: {period} ничего не записано — всего записано {total} ч из {entries, plural, one {# записи} few {# записей} many {# записей} other {# записей}}.",
       "wiSkillsNone": "{period}: записано {total} ч из {entries, plural, one {# записи} few {# записей} many {# записей} other {# записей}}, но ни один час пока не отнесён к навыку — свяжите навыки с записями, и они будут посчитаны.",
       "wiSkillsIntro": "{period}: к навыкам отнесено {attributed} ч из {total} ч записанной работы ({entries, plural, one {# запись} few {# записи} many {# записей} other {# записей}}). Чаще всего:",

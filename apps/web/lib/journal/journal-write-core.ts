@@ -1079,30 +1079,35 @@ export async function createJournalEntryCore(
   // has two or more ACTIVE projects in this entry's organization is not
   // saved: the caller must ask which (or "not project work"). One project is
   // auto-attributed by the database, none asks nothing.
-  if (projectChoice.kind === "absent") {
-    const { data: ctxOrg, error: ctxOrgError } = await supabase
-      .from("engagement_contexts")
-      .select("organization_id")
-      .eq("id", engagementId)
-      .maybeSingle();
-    // Unread, the rule cannot be applied: refused and said (decision 0022).
-    if (ctxOrgError) {
+  const { data: ctx, error: ctxOrgError } = await supabase
+    .from("engagement_contexts")
+    .select("organization_id, status, ended_at")
+    .eq("id", engagementId)
+    .maybeSingle();
+  // Unread, neither rule can be applied: refused and said (decision 0022).
+  if (ctxOrgError) {
+    return { ok: false, code: "projects_unreadable", message: t("projectsUnreadable") };
+  }
+  // Work done after a relationship ended never lands on it (principle P5: an
+  // ended context is no place for new activity). A day up to and including its
+  // last one happened there and may still be written down late, as the database
+  // allows. An entry that names no day is today's; an end without a date is
+  // before any day.
+  const workDay = workDate || new Date().toISOString().slice(0, 10);
+  const afterTheEnd = ctx?.status === "ended" && !(ctx.ended_at && workDay <= ctx.ended_at.slice(0, 10));
+  if (projectChoice.kind === "absent" && ctx && !afterTheEnd) {
+    const byOrg = await readActiveProjectsByOrg(supabase, worker.id);
+    if (byOrg === null) {
       return { ok: false, code: "projects_unreadable", message: t("projectsUnreadable") };
     }
-    if (ctxOrg) {
-      const byOrg = await readActiveProjectsByOrg(supabase, worker.id);
-      if (byOrg === null) {
-        return { ok: false, code: "projects_unreadable", message: t("projectsUnreadable") };
-      }
-      const projects = projectsForContext(byOrg, ctxOrg.organization_id);
-      if (projectPromptFor(projects) === "ask") {
-        return {
-          ok: false,
-          code: "project_required",
-          message: t("projectAmbiguous"),
-          projects,
-        };
-      }
+    const projects = projectsForContext(byOrg, ctx.organization_id);
+    if (projectPromptFor(projects) === "ask") {
+      return {
+        ok: false,
+        code: "project_required",
+        message: t("projectAmbiguous"),
+        projects,
+      };
     }
   }
 
@@ -1156,6 +1161,11 @@ export async function createJournalEntryCore(
         duplicateOf,
       ),
     };
+  }
+
+  // Only now: the retry of an entry saved before the end is that entry.
+  if (afterTheEnd) {
+    return { ok: false, code: "engagement_required", message: t("engagementEnded") };
   }
 
   const { data: rpcEntryId, error: rpcErr } = (await (

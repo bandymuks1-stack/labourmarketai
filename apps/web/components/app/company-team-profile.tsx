@@ -14,6 +14,8 @@ import {
 } from "@/components/app/premium/grammar";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { journalReportHref } from "@/lib/journal/journal-report-href";
+import { historyPeopleHref } from "@/lib/organization-evidence/company-work-history";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
 import {
   ORGANIZATION_LIVING_TABS,
@@ -238,18 +240,25 @@ function IdentityCard({ name }: { readonly name: string }) {
   );
 }
 
+/** The whole figure is the target; only its label is read as the link. */
+const FIGURE_DOOR =
+  "underline-offset-4 after:absolute after:inset-0 after:rounded-md after:content-[''] hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-blue";
+
 /** The fact strip: the organization's headline figures, each from a real source. */
 function FactStrip({
   living,
   t,
   num,
+  hrefs,
 }: {
   readonly living: OrganizationLivingRecord;
   readonly t: CompanyTeamTranslate;
   readonly num: (n: number) => string;
+  /** Where each figure's own records are. */
+  readonly hrefs: Readonly<Record<"hours" | "projects", string>>;
 }) {
   // The team has its own panel, and the recorded years their own card.
-  const figures = living.figures.filter((figure) => figure.key === "hours" || figure.key === "projects");
+  const figures = living.figures.flatMap((f) => (f.key === "hours" || f.key === "projects" ? [{ ...f, href: hrefs[f.key] }] : []));
   if (figures.length === 0) return null;
   return (
     <dl
@@ -257,11 +266,13 @@ function FactStrip({
       className="flex min-w-0 flex-wrap items-baseline gap-x-6 gap-y-2"
     >
       {figures.map((f) => (
-        <div key={f.key} className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1" data-figure={f.key}>
-          <dd className="font-display text-xl font-semibold leading-tight tabular-nums text-text-primary">
+        <div key={f.key} className="group relative flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1" data-figure={f.key}>
+          <dd className="font-display text-xl font-semibold leading-tight tabular-nums text-text-primary group-hover:text-brand-blue">
             {num(f.value)}
           </dd>
-          <dt className="text-meta text-text-muted">{t(`${LIVING}.figures.${f.key}`, { count: f.value })}</dt>
+          <dt className="text-meta text-text-muted">
+            <a href={f.href} className={FIGURE_DOOR}>{t(`${LIVING}.figures.${f.key}`, { count: f.value })}</a>
+          </dt>
         </div>
       ))}
     </dl>
@@ -481,10 +492,19 @@ function OrganizationLivingCv({
   };
   const available = ORGANIZATION_LIVING_TABS.filter((k) => has[k]);
   const tab = has[requested] ? requested : "overview";
+  // The two ledgers stay apart (owner §19): the organization's own records open
+  // in its history, its people's journal entries in the journal report.
+  const historyHref = workspaceHref("/dashboard/company/history#company-work-history-places", organizationId);
+  const peopleHref =
+    (living.historyDetail?.business?.totals.people ?? 0) > 0
+      ? historyPeopleHref(organizationId)
+      : journalReportHref({ organizationId, window: "all" });
   const teamFigures = [
-    living.rosterSize !== null ? { key: "team" as const, value: living.rosterSize } : null,
-    living.peopleWorked !== null ? { key: "people" as const, value: living.peopleWorked } : null,
-  ].filter((f): f is { key: "team" | "people"; value: number } => f !== null);
+    living.rosterSize !== null
+      ? { key: "team" as const, value: living.rosterSize, href: workspaceHref("/dashboard/company/people", organizationId) }
+      : null,
+    living.peopleWorked !== null ? { key: "people" as const, value: living.peopleWorked, href: peopleHref } : null,
+  ].filter((f): f is { key: "team" | "people"; value: number; href: string } => f !== null);
 
   return (
     <section data-testid="org-living-cv" aria-label={hero.name} className="flex w-full min-w-0 flex-col gap-6">
@@ -510,7 +530,7 @@ function OrganizationLivingCv({
               {about}
             </p>
           ) : null}
-          <FactStrip living={living} t={t} num={num} />
+          <FactStrip living={living} t={t} num={num} hrefs={{ hours: `/${locale}${historyHref}`, projects: tabHref.projects }} />
           <OrganizationLivingActivity
             historyDetail={living.historyDetail}
             locale={locale}
@@ -622,6 +642,11 @@ function OrganizationLivingCv({
                     source={t(`${LIVING}.confirmedSource`)}
                     level="confirmed"
                     testId="org-living-confirmed"
+                    href={
+                      exp.confirmedHours > 0
+                        ? journalReportHref({ organizationId, window: "all", confirmed: true })
+                        : exp.pendingHours ? journalReportHref({ organizationId, window: "all" }) : null
+                    }
                   />
                 ) : null}
                 {!history && exp.recordedHours !== null ? (
@@ -631,6 +656,7 @@ function OrganizationLivingCv({
                     source={t(`${LIVING}.recordedSource`)}
                     level="recorded"
                     testId="org-living-recorded"
+                    href={exp.recordedHours > 0 ? historyHref : null}
                   />
                 ) : null}
               </FigurePair>
@@ -664,11 +690,13 @@ function OrganizationLivingCv({
           {teamFigures.length > 0 ? (
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border-subtle bg-border-subtle sm:max-w-md" data-testid="org-living-team-figures">
               {teamFigures.map((f) => (
-                <div key={f.key} className="flex min-w-0 flex-col gap-1 bg-surface-1 px-4 py-3.5" data-figure={f.key}>
+                <div key={f.key} className="relative flex min-w-0 flex-col gap-1 bg-surface-1 px-4 py-3.5" data-figure={f.key}>
                   <dd className="whitespace-nowrap font-display text-[clamp(1.5rem,5.5vw,2.1rem)] font-bold leading-none tracking-[-0.03em] text-text-primary [font-feature-settings:'tnum']">
                     {num(f.value)}
                   </dd>
-                  <dt className="text-meta text-text-muted">{t(`${LIVING}.figures.${f.key}`, { count: f.value })}</dt>
+                  <dt className="text-meta text-text-muted">
+                    <a href={`/${locale}${f.href}`} className={FIGURE_DOOR}>{t(`${LIVING}.figures.${f.key}`, { count: f.value })}</a>
+                  </dt>
                 </div>
               ))}
             </dl>

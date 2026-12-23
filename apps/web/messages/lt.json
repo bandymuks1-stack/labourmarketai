@@ -1015,10 +1015,10 @@
         "link": "Atidaryti finansų įrašus"
       },
       "journal": {
-        "title": "Darbo žurnalas (paskutinės septynios dienos)",
-        "recorded": "Užfiksuoti įrašai",
+        "title": "Darbo žurnalas",
+        "recorded": "Užfiksuoti įrašai (paskutinės septynios dienos)",
         "awaitingReview": "Laukia peržiūros (visos datos)",
-        "confirmed": "Patvirtinta",
+        "confirmed": "Patvirtinta (paskutinės septynios dienos)",
         "link": "Atverti žurnalo ataskaitą"
       },
       "league": {
@@ -1066,12 +1066,13 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# įrašas} few {# įrašai} other {# įrašų}} užfiksuota kontekstuose, kuriuose darbo patvirtinimas neįjungtas – jie nelaukia peržiūros.",
       "title": "Darbo žurnalo ataskaita",
-      "intro": "Darbo laikas ir užfiksuoti įrašai pagal narį per pasirinktą kalendorinį langą – iš šios organizacijos įrašų. Tik valandos, skaičiai ir datos – be įrašų teksto, be vertinimų.",
+      "intro": "Darbo laikas ir užfiksuoti įrašai pagal narį per pasirinktą laikotarpį – iš šios organizacijos įrašų. Tik valandos, skaičiai ir datos – be įrašų teksto, be vertinimų.",
       "windowLabel": "Ataskaitos langas",
       "window": {
         "today": "Šiandien",
         "week": "Paskutinės septynios dienos",
-        "month": "Paskutinės trisdešimt dienų"
+        "month": "Paskutinės trisdešimt dienų",
+        "all": "Visas laikas"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Šiai ataskaitai reikia organizacijos konteksto. Perjunkite į savo įmonės erdvę.",
@@ -8733,6 +8734,7 @@
     "uploadFirst": "Įkelti failą",
     "expiresOn": "galioja iki {date}",
     "ackProgress": "{done}/{total} patvirtinta",
+    "ackFormerMember": "Buvęs narys",
     "assign": {
       "assigneeLabel": "Prašyti patvirtinti:",
       "requiredByLabel": "iki",
@@ -15988,7 +15990,7 @@
       "pulseTitle": "Kas vyksta",
       "pulseToday": "Šiandien įrašų",
       "pulseEvidence": "Įrodymai",
-      "pulseEvidenceValue": "{entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}} · {photos, plural, one {# nuotrauka} few {# nuotraukos} other {# nuotraukų}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}}</list> · <gallery>{photos, plural, one {# nuotrauka} few {# nuotraukos} other {# nuotraukų}}</gallery>",
       "pulseTasks": "Užduotys",
       "pulseTasksValue": "{open} atvirų · {overdue} vėluoja",
       "pulseReadiness": "Pasirengimas",
@@ -16704,7 +16706,8 @@
       "wiSkillNoEntries": "{period}: nė vienas įrašas nesusietas su šiuo įgūdžiu.",
       "chipSkillEntries": "Įrašai su įgūdžiu „{skill}“",
       "wiActivityHours": "{activity}: {hours} val. iš {total} val. užfiksuoto darbo ({period}), {entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}}; paskutinį kartą {day}.",
-      "wiSubjectNone": "{subject}: {period} nieko užfiksuota — iš viso užfiksuota {total} val. iš {entries, plural, one {# įrašo} few {# įrašų} other {# įrašų}}.",
+      "wiSubjectNothing": "{subject}: {period} nieko neužfiksuota.",
+      "wiSubjectNone": "{subject}: {period} nieko neužfiksuota — iš viso užfiksuota {total} val. iš {entries, plural, one {# įrašo} few {# įrašų} other {# įrašų}}.",
       "wiSkillsNone": "{period}: užfiksuota {total} val. iš {entries, plural, one {# įrašo} few {# įrašų} other {# įrašų}}, bet nė viena valanda dar nepriskirta įgūdžiui — susiekite įgūdžius su įrašais, ir jos bus suskaičiuotos.",
       "wiSkillsIntro": "{period}: įgūdžiams priskirta {attributed} val. iš {total} val. užfiksuoto darbo ({entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}}). Daugiausia naudota:",
       "wiSkillLine": "— {skill}: {hours} val. ({pct} iš {attributed} val. priskirtų), patvirtinta {confirmed} val.; dalyvauta dar {shared} val.",

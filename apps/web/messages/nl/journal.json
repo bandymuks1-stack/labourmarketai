@@ -869,6 +869,7 @@
     "sessionExpired": "Uw sessie is verlopen. Log opnieuw in.",
     "noWorkerProfile": "Uw persoonlijke gegevens konden niet worden geopend, dus er kan nu geen werk worden vastgelegd. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "engagementRequired": "Kies de werkcontext (organisatie of project) waar deze registratie bij hoort.",
+    "engagementEnded": "Deze werkrelatie is beëindigd. Werk van na de laatste dag kan hier niet worden vastgelegd.",
     "projectNotAssignable": "Het gekozen project is niet aan u toegewezen of hoort bij een andere organisatie. Kies een project uit de lijst.",
     "notesRequired": "Beschrijf wat u heeft gedaan — de vrije tekst vormt de kern van deze registratie.",
     "workDateRequired": "Kies de dag waarop dit werk is gedaan.",

@@ -51,7 +51,6 @@ import type { RequirementPriorityKey, RequirementTier } from "@/lib/demand/struc
 import {
   DEDUCTION_AMOUNT_RULE,
   DEMAND_NUMBER_FIELDS,
-  LAST_DEMAND_DATE,
   payRule,
 } from "@/lib/demand/structured-demand-form";
 import type {
@@ -211,7 +210,6 @@ function DateField({
         type="date"
         value={value}
         min={min || undefined}
-        max={LAST_DEMAND_DATE}
         onChange={(e) => onValue(e.target.value)}
         data-testid={testId}
       />

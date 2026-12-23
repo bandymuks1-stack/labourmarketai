@@ -6,6 +6,7 @@ import { useRouter } from "@/lib/i18n/navigation";
 import type { EvidenceImportActionState } from "@/lib/organization-evidence/import-actions";
 import { RenderedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
+import { LAST_MONTH } from "@/lib/time/last-date";
 
 /**
  * The interactive shells of the evidence-import workspace.
@@ -948,7 +949,7 @@ export function EvidenceTimeSemanticsForm({
                 pattern="[0-9]{4}-[0-9]{2}"
                 value={periodStart}
                 onChange={(e) => setPeriodStart(e.target.value)}
-                max={periodEnd || undefined}
+                max={periodEnd || LAST_MONTH}
                 required={periodEnd !== ""}
                 className={field}
                 data-testid="evidence-time-period-start"
@@ -964,6 +965,7 @@ export function EvidenceTimeSemanticsForm({
                 onChange={(e) => setPeriodEnd(e.target.value)}
                 min={periodStart || undefined}
                 required={periodStart !== ""}
+                max={LAST_MONTH}
                 className={field}
                 data-testid="evidence-time-period-end"
               />

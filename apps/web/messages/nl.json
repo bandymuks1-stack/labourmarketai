@@ -1015,10 +1015,10 @@
         "link": "Open financiële registraties"
       },
       "journal": {
-        "title": "Werkjournaal (laatste zeven dagen)",
-        "recorded": "Vastgelegde registraties",
+        "title": "Werkjournaal",
+        "recorded": "Vastgelegde registraties (laatste zeven dagen)",
         "awaitingReview": "Wacht op beoordeling (alle datums)",
-        "confirmed": "Bevestigd",
+        "confirmed": "Bevestigd (laatste zeven dagen)",
         "link": "Journaalrapport openen"
       },
       "league": {
@@ -1066,12 +1066,13 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# registratie is} other {# registraties zijn}} vastgelegd waar werkbevestiging niet is ingeschakeld - ze wachten niet op beoordeling.",
       "title": "Werkjournaalrapport",
-      "intro": "Werktijd en vastgelegde registraties per lid over een vast kalendervenster – uit de eigen gegevens van deze organisatie. Alleen uren, aantallen en datums – geen tekst van registraties, geen beoordeling.",
+      "intro": "Werktijd en vastgelegde registraties per lid over de gekozen periode – uit de eigen gegevens van deze organisatie. Alleen uren, aantallen en datums – geen tekst van registraties, geen beoordeling.",
       "windowLabel": "Rapportvenster",
       "window": {
         "today": "Vandaag",
         "week": "Laatste zeven dagen",
-        "month": "Laatste dertig dagen"
+        "month": "Laatste dertig dagen",
+        "all": "Volledige periode"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Dit rapport heeft een organisatiecontext nodig. Schakel naar de werkruimte van uw bedrijf.",
@@ -8733,6 +8734,7 @@
     "uploadFirst": "Bestand uploaden",
     "expiresOn": "geldig tot {date}",
     "ackProgress": "{done}/{total} bevestigd",
+    "ackFormerMember": "Voormalig lid",
     "assign": {
       "assigneeLabel": "Vragen te bevestigen:",
       "requiredByLabel": "vóór",
@@ -15988,7 +15990,7 @@
       "pulseTitle": "Wat er gebeurt",
       "pulseToday": "Vandaag vastgelegd",
       "pulseEvidence": "Bewijs",
-      "pulseEvidenceValue": "{entries, plural, one {# vermelding} other {# vermeldingen}} · {photos, plural, one {# foto} other {# foto's}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# vermelding} other {# vermeldingen}}</list> · <gallery>{photos, plural, one {# foto} other {# foto's}}</gallery>",
       "pulseTasks": "Taken",
       "pulseTasksValue": "{open} open · {overdue} te laat",
       "pulseReadiness": "Gereedheid",
@@ -16704,6 +16706,7 @@
       "wiSkillNoEntries": "{period}: geen registratie is aan deze vaardigheid gekoppeld.",
       "chipSkillEntries": "Registraties met {skill}",
       "wiActivityHours": "{activity}: {hours} u van {total} u geregistreerd werk ({period}), {entries, plural, one {# registratie} other {# registraties}}; laatst op {day}.",
+      "wiSubjectNothing": "{subject}: {period} niets onder geregistreerd.",
       "wiSubjectNone": "{subject}: {period} niets onder geregistreerd — in totaal {total} u geregistreerd over {entries, plural, one {# registratie} other {# registraties}}.",
       "wiSkillsNone": "{period}: {total} u geregistreerd over {entries, plural, one {# registratie} other {# registraties}}, maar nog geen uur is aan een vaardigheid toegewezen — koppel vaardigheden aan uw registraties en ze worden geteld.",
       "wiSkillsIntro": "{period}: {attributed} u toegewezen aan vaardigheden van {total} u geregistreerd werk ({entries, plural, one {# registratie} other {# registraties}}). Meest gebruikt:",

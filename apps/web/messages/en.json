@@ -1015,10 +1015,10 @@
         "link": "Open finance records"
       },
       "journal": {
-        "title": "Work journal (last seven days)",
-        "recorded": "Entries recorded",
+        "title": "Work journal",
+        "recorded": "Entries recorded (last seven days)",
         "awaitingReview": "Awaiting review (all dates)",
-        "confirmed": "Confirmed",
+        "confirmed": "Confirmed (last seven days)",
         "link": "Open the journal report"
       },
       "league": {
@@ -1066,12 +1066,13 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# entry is} other {# entries are}} recorded where the organization has not turned on work confirmation - not awaiting review.",
       "title": "Work journal report",
-      "intro": "Work time and recorded entries per member over a fixed calendar window, from this organisation's own records. Hours, counts and dates only — no entry text, no rating.",
+      "intro": "Work time and recorded entries per member for the chosen period, from this organisation's own records. Hours, counts and dates only — no entry text, no rating.",
       "windowLabel": "Report window",
       "window": {
         "today": "Today",
         "week": "Last seven days",
-        "month": "Last thirty days"
+        "month": "Last thirty days",
+        "all": "All time"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "This report needs an organisation context. Switch to your company workspace to see it.",
@@ -8733,6 +8734,7 @@
     "uploadFirst": "Upload file",
     "expiresOn": "valid until {date}",
     "ackProgress": "{done}/{total} confirmed",
+    "ackFormerMember": "Former member",
     "assign": {
       "assigneeLabel": "Ask to confirm:",
       "requiredByLabel": "by",
@@ -15988,7 +15990,7 @@
       "pulseTitle": "What is happening",
       "pulseToday": "Entries today",
       "pulseEvidence": "Evidence",
-      "pulseEvidenceValue": "{entries, plural, one {# entry} other {# entries}} · {photos, plural, one {# photo} other {# photos}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# entry} other {# entries}}</list> · <gallery>{photos, plural, one {# photo} other {# photos}}</gallery>",
       "pulseTasks": "Tasks",
       "pulseTasksValue": "{open} open · {overdue} overdue",
       "pulseReadiness": "Readiness",
@@ -16704,6 +16706,7 @@
       "wiSkillNoEntries": "{period}: no entry is linked to this skill.",
       "chipSkillEntries": "Entries with {skill}",
       "wiActivityHours": "{activity}: {hours} h out of {total} h recorded ({period}), {entries, plural, one {# entry} other {# entries}}; last on {day}.",
+      "wiSubjectNothing": "{subject}: nothing recorded under it {period}.",
       "wiSubjectNone": "{subject}: nothing recorded under it {period} — {total} h recorded in total across {entries, plural, one {# entry} other {# entries}}.",
       "wiSkillsNone": "{period}: {total} h recorded across {entries, plural, one {# entry} other {# entries}}, but no hour is attributed to a skill yet — link skills to your entries and they will be counted.",
       "wiSkillsIntro": "{period}: {attributed} h attributed to skills out of {total} h recorded ({entries, plural, one {# entry} other {# entries}}). Most used:",

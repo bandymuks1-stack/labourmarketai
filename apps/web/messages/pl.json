@@ -1015,10 +1015,10 @@
         "link": "Otwórz zapisy finansowe"
       },
       "journal": {
-        "title": "Dziennik pracy (ostatnie siedem dni)",
-        "recorded": "Zarejestrowane wpisy",
+        "title": "Dziennik pracy",
+        "recorded": "Zarejestrowane wpisy (ostatnie siedem dni)",
         "awaitingReview": "Oczekujące na przegląd (wszystkie daty)",
-        "confirmed": "Potwierdzone",
+        "confirmed": "Potwierdzone (ostatnie siedem dni)",
         "link": "Otwórz raport dziennika"
       },
       "league": {
@@ -1066,12 +1066,13 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# wpis zapisano} few {# wpisy zapisano} many {# wpisów zapisano} other {# wpisu zapisano}} tam, gdzie potwierdzanie pracy nie jest włączone — nie czekają na przegląd.",
       "title": "Raport dziennika pracy",
-      "intro": "Czas pracy i zarejestrowane wpisy dla każdego członka w ustalonym oknie kalendarzowym, na podstawie własnych danych tej organizacji. Tylko godziny, liczby i daty — bez treści wpisów, bez ocen.",
+      "intro": "Czas pracy i zarejestrowane wpisy dla każdego członka w wybranym okresie, na podstawie własnych danych tej organizacji. Tylko godziny, liczby i daty — bez treści wpisów, bez ocen.",
       "windowLabel": "Okres raportu",
       "window": {
         "today": "Dzisiaj",
         "week": "Ostatnie siedem dni",
-        "month": "Ostatnie trzydzieści dni"
+        "month": "Ostatnie trzydzieści dni",
+        "all": "Cały okres"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Ten raport wymaga kontekstu organizacji. Proszę przełączyć się na przestrzeń roboczą swojej firmy, aby go zobaczyć.",
@@ -8733,6 +8734,7 @@
     "uploadFirst": "Prześlij plik",
     "expiresOn": "ważne do {date}",
     "ackProgress": "{done}/{total} potwierdzonych",
+    "ackFormerMember": "Były członek",
     "assign": {
       "assigneeLabel": "Poproś o potwierdzenie:",
       "requiredByLabel": "do",
@@ -15988,7 +15990,7 @@
       "pulseTitle": "Co się dzieje",
       "pulseToday": "Wpisy dzisiaj",
       "pulseEvidence": "Dowody",
-      "pulseEvidenceValue": "{entries, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}} · {photos, plural, one {# zdjęcie} few {# zdjęcia} many {# zdjęć} other {# zdjęcia}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}</list> · <gallery>{photos, plural, one {# zdjęcie} few {# zdjęcia} many {# zdjęć} other {# zdjęcia}}</gallery>",
       "pulseTasks": "Zadania",
       "pulseTasksValue": "{open} otwartych · {overdue} po terminie",
       "pulseReadiness": "Gotowość",
@@ -16704,6 +16706,7 @@
       "wiSkillNoEntries": "{period}: żaden wpis nie jest powiązany z tą umiejętnością.",
       "chipSkillEntries": "Wpisy z umiejętnością {skill}",
       "wiActivityHours": "{activity}: {hours} godz. z {total} godz. zarejestrowanych ({period}), {entries, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}; ostatnio {day}.",
+      "wiSubjectNothing": "{subject}: nic nie zarejestrowano pod tym {period}.",
       "wiSubjectNone": "{subject}: nic nie zarejestrowano pod tym {period} — łącznie zarejestrowano {total} godz. w {entries, plural, one {# wpisie} few {# wpisach} many {# wpisach} other {# wpisu}}.",
       "wiSkillsNone": "{period}: zarejestrowano {total} godz. w {entries, plural, one {# wpisie} few {# wpisach} many {# wpisach} other {# wpisu}}, ale żadna godzina nie jest jeszcze przypisana do umiejętności — proszę powiązać umiejętności ze swoimi wpisami, a zostaną policzone.",
       "wiSkillsIntro": "{period}: {attributed} godz. przypisanych do umiejętności z {total} godz. zarejestrowanych ({entries, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}). Najczęściej używane:",
