@@ -2545,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Rolių koordinavimas",
-        "coordinationBody": "Meistro, brigadininko ir vadovo rolės dar neįjungtos. Komandas sudarote šiame puslapyje.",
+        "coordinationBody": "Meistro, brigadininko ir vadovo rolės su atskiromis teisėmis dar neįjungtos. Komandas sudarote šiame puslapyje.",
         "coordinationNextAction": "Pakvieskite darbuotojus žemiau ir kiekvienam priskirkite operacinę rolę.",
         "inviteEmailLabel": "El. pašto adresas",
         "inviteEmailPlaceholder": "pvz. jonas@example.com",
@@ -7027,6 +7027,7 @@
       "assignmentActive": "Aktyvus priskyrimas",
       "assignmentEnded": "Priskyrimas užbaigtas",
       "viaTeam": "per komandą {team}",
+      "role": "Jūsų vaidmuo: {role}",
       "projectRestricted": "Projekto informacija šiuo metu jums nepasiekiama. Jūsų priskyrimas išlieka matomas.",
       "journalCta": "Pildyti darbo žurnalą",
       "chatCta": "Susisiekti",
@@ -7830,6 +7831,7 @@
       "title": "Komandų struktūra",
       "scopeNote": "Rodo jūsų valdomas komandas ir aktyvius įmonės žmones.",
       "kindTeam": "komanda",
+      "lead": "Komandos vadovas",
       "teamEmpty": "Narių dar nėra.",
       "company": "Įmonė",
       "teamsCount": "{count, plural, one {komanda} few {komandos} other {komandų}}",
@@ -7850,6 +7852,11 @@
       "done": "Pašalinta iš komandos.",
       "notAllowed": "Šio nario pašalinti negalite.",
       "failed": "Pašalinti nepavyko. Bandykite dar kartą."
+    },
+    "memberRole": {
+      "label": "{name}: vaidmuo komandoje",
+      "member": "Narys",
+      "failed": "Nepavyko išsaugoti. Bandykite dar kartą."
     }
   },
   "teamEnquiries": {
@@ -21345,6 +21352,10 @@
     "due": "iki {date}",
     "overdue": "vėluoja",
     "responsible": "Atsakingas už etapą: {stage}",
+    "role": "Vaidmuo projekte",
+    "roleSave": "Išsaugoti",
+    "roleSaved": "Išsaugota",
+    "roleFailed": "Nepavyko išsaugoti. Bandykite dar kartą.",
     "close": "Uždaryti",
     "recordedHere": "Įrašyta šiame projekte",
     "confirmed": "Patvirtinta {value}",

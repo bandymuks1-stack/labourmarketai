@@ -1,13 +1,18 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useState, useTransition, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 
 import { MessageButton } from "@/components/app/message-button";
+import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
 import { Link } from "@/lib/i18n/navigation";
+import { setProjectPersonRoleAction } from "@/lib/projects/actions";
 import type { ReadinessStatus } from "@/lib/projects/operations-derive";
-import type { TeamViewPerson, TeamViewTask } from "@/lib/projects/team-view-model";
+import type { ProjectPersonRole, TeamViewPerson, TeamViewTask } from "@/lib/projects/team-view-model";
 import { useTeamWords } from "./team-words";
 
 /** Tasks named in the panel; the rest is counted behind the project's list. */
@@ -41,8 +46,57 @@ export function TeamTaskLink({ task }: { readonly task: TeamViewTask }) {
   );
 }
 
+/** The person's role on this project, in the manager's words. The person sees
+ *  it on their own project page; it gives no rights. Empty = none stated. */
+function ProjectRoleField({ value }: { readonly value: ProjectPersonRole }) {
+  const { t } = useTeamWords();
+  const workspaceId = useDisplayedWorkspaceId();
+  const id = useId();
+  const [role, setRole] = useState(value.role ?? "");
+  const [pending, startTransition] = useTransition();
+  const [answer, setAnswer] = useState<"saved" | "failed" | null>(null);
+  return (
+    <form
+      className="flex flex-col gap-1"
+      data-testid="team-person-role"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setAnswer(null);
+        startTransition(async () => {
+          const res = await setProjectPersonRoleAction(value.assignmentId, role, workspaceId);
+          setAnswer(res.ok ? "saved" : "failed");
+        });
+      }}
+    >
+      <Label htmlFor={id}>{t("role")}</Label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          id={id}
+          value={role}
+          maxLength={80}
+          autoComplete="off"
+          onChange={(e) => {
+            setRole(e.target.value);
+            setAnswer(null);
+          }}
+          className="w-64 max-w-full"
+        />
+        <Button type="submit" variant="secondary" disabled={pending}>
+          {t("roleSave")}
+        </Button>
+        {answer ? (
+          <span role="status" className={answer === "saved" ? "text-meta text-state-success" : "text-meta text-state-warning"}>
+            {t(answer === "saved" ? "roleSaved" : "roleFailed")}
+          </span>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
 /** WHAT THIS MANAGER MAY ALREADY READ about one person on this project, in one
- *  compact panel under the card. Facts only; nothing is written here. */
+ *  compact panel under the card. The one thing written here is the person's
+ *  role on this project (`ProjectRoleField`). */
 export function TeamPersonPanel({
   id,
   person,
@@ -89,6 +143,8 @@ export function TeamPersonPanel({
           <X className="size-4" aria-hidden />
         </button>
       </header>
+
+      {person.projectRole ? <ProjectRoleField value={person.projectRole} /> : null}
 
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Fact label={t("recordedHere")} testId="team-person-recorded">

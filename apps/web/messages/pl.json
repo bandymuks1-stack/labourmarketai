@@ -2545,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Koordynacja ról",
-        "coordinationBody": "Role brygadzisty, majstra i kierownika nie są jeszcze włączone. Zespoły tworzą Państwo na tej stronie.",
+        "coordinationBody": "Role brygadzisty, majstra i kierownika z osobnymi uprawnieniami nie są jeszcze włączone. Zespoły tworzą Państwo na tej stronie.",
         "coordinationNextAction": "Mogą Państwo zaprosić pracowników poniżej i przypisać każdemu rolę operacyjną.",
         "inviteEmailLabel": "Adres e-mail",
         "inviteEmailPlaceholder": "np. jan@example.com",
@@ -7027,6 +7027,7 @@
       "assignmentActive": "Aktywne przypisanie",
       "assignmentEnded": "Przypisanie zakończone",
       "viaTeam": "przez zespół {team}",
+      "role": "Państwa rola: {role}",
       "projectRestricted": "Szczegóły projektu są obecnie niedostępne. Państwa przypisanie pozostaje widoczne.",
       "journalCta": "Dodaj wpis do dziennika",
       "chatCta": "Napisz wiadomość",
@@ -7830,6 +7831,7 @@
       "title": "Struktura zespołów",
       "scopeNote": "Pokazuje zespoły, którymi zarządzasz, i aktywne osoby w firmie.",
       "kindTeam": "zespół",
+      "lead": "Kierownik zespołu",
       "teamEmpty": "Brak członków.",
       "company": "Firma",
       "teamsCount": "{count, plural, one {zespół} few {zespoły} many {zespołów} other {zespołu}}",
@@ -7850,6 +7852,11 @@
       "done": "Usunięto z zespołu.",
       "notAllowed": "Nie mogą Państwo usunąć tego członka.",
       "failed": "Nie udało się usunąć. Spróbuj ponownie."
+    },
+    "memberRole": {
+      "label": "{name}: rola w zespole",
+      "member": "Członek",
+      "failed": "Nie udało się zapisać. Proszę spróbować ponownie."
     }
   },
   "teamEnquiries": {
@@ -21345,6 +21352,10 @@
     "due": "do {date}",
     "overdue": "po terminie",
     "responsible": "Odpowiada za etap: {stage}",
+    "role": "Rola w projekcie",
+    "roleSave": "Zapisz",
+    "roleSaved": "Zapisano",
+    "roleFailed": "Nie udało się zapisać. Proszę spróbować ponownie.",
     "close": "Zamknij",
     "recordedHere": "Zapisane w tym projekcie",
     "confirmed": "Potwierdzone {value}",

@@ -17,9 +17,10 @@ import {
   createTeamAction,
   disbandTeamAction,
   inviteWorkerToTeamAction,
+  setTeamMemberRoleAction,
 } from "@/lib/company/team-brigade-actions";
 import { endOrgMembership } from "@/lib/operations/org-membership";
-import type { DisbandedTeam, TeamBrigade } from "@/lib/company/team-brigades";
+import type { DisbandedTeam, TeamBrigade, TeamMemberRole } from "@/lib/company/team-brigades";
 import { TeamDetailsForm } from "@/components/app/team-details-form";
 import { TeamEnquiryInbox } from "@/components/app/team-enquiry-inbox";
 import { TeamAssignForm } from "@/components/app/team-assign-form";
@@ -69,6 +70,7 @@ export function TeamBrigadesPanel({
   invitationsApplied,
   detailsApplied,
   enquiriesApplied,
+  rolesApplied = false,
   projects = [],
   disbanded = [],
   workerIdByProfile = {},
@@ -81,6 +83,8 @@ export function TeamBrigadesPanel({
   invitationsApplied: boolean;
   detailsApplied: boolean;
   enquiriesApplied: boolean;
+  /** Member roles are in the database and were read; else no choice is shown. */
+  rolesApplied?: boolean;
   /** WRK-6 — the projects the caller manages, for assigning a whole team. */
   projects?: readonly { id: string; title: string | null }[];
   /** Members whose own page this viewer can open. */
@@ -164,6 +168,34 @@ export function TeamBrigadesPanel({
       else if (res.outcome === "needs_migration") setMsg(t("outcome.needsMigration"));
       else if (res.outcome === "not_found") setMsg(t("disband.notFound"));
       else setMsg(t("disband.failed"));
+      router.refresh();
+    });
+  }
+
+  /** One lead per team: naming a new one makes the previous lead a member. */
+  function setRole(teamId: string, engagementId: string, role: TeamMemberRole) {
+    setMsg(null);
+    startTransition(async () => {
+      const res = await setTeamMemberRoleAction(engagementId, role, expectedWorkspaceId);
+      if (res.outcome !== "set" && res.outcome !== "unchanged") setMsg(t("memberRole.failed"));
+      else
+        setAnswered({
+          replaces: teams,
+          teams: shownTeams.map((team) =>
+            team.id !== teamId
+              ? team
+              : {
+                  ...team,
+                  members: team.members.map((m) =>
+                    m.engagementId === engagementId
+                      ? { ...m, teamRole: role }
+                      : role === "lead" && m.teamRole === "lead"
+                        ? { ...m, teamRole: "member" as const }
+                        : m,
+                  ),
+                },
+          ),
+        });
       router.refresh();
     });
   }
@@ -287,6 +319,19 @@ export function TeamBrigadesPanel({
                           {t("provenance.direct")}
                         </span>
                       )}
+                      {rolesApplied ? (
+                        <Select
+                          value={m.teamRole ?? "member"}
+                          onChange={(e) => setRole(team.id, m.engagementId, e.target.value === "lead" ? "lead" : "member")}
+                          disabled={pending}
+                          aria-label={t("memberRole.label", { name: m.name })}
+                          className="min-h-11 w-auto"
+                          data-testid={`team-member-role-${m.engagementId}`}
+                        >
+                          <option value="member">{t("memberRole.member")}</option>
+                          <option value="lead">{t("structure.lead")}</option>
+                        </Select>
+                      ) : null}
                       {/* Remove ONE member (the team stays). The same canonical
                           membership end the organization's member list uses;
                           the database decides who may. Two steps, in place. */}

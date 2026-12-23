@@ -59,6 +59,30 @@ describe("the team view's reads", () => {
   });
 });
 
+describe("the role on the project", () => {
+  const database = (roles: { data: unknown; error: unknown }) =>
+    vi.mocked(createClient).mockResolvedValue({
+      from: (table: string) =>
+        table === "project_worker_assignments"
+          ? { select: () => ({ eq: () => ({ eq: async () => roles }) }) }
+          : { select: () => ({ in: async () => ({ data: [{ id: "w1" }], error: null }) }) },
+    } as never);
+  beforeEach(() => vi.mocked(callerManagesProject).mockResolvedValue(true));
+
+  it("comes with the person's own assignment", async () => {
+    database({ data: [{ id: "a1", worker_id: "w1", project_role: "Meistras" }, { id: "a2", worker_id: "w2", project_role: null }], error: null });
+    const people = await loadProjectTeamPeople(P, "o1", ["w1", "w2"], stages);
+    expect(people?.roles?.get("w1")).toEqual({ assignmentId: "a1", role: "Meistras" });
+    expect(people?.roles?.get("w2")).toEqual({ assignmentId: "a2", role: null });
+  });
+  it("a database without the column hides the roles and nothing else", async () => {
+    database({ data: null, error: { code: "42703" } });
+    const people = await loadProjectTeamPeople(P, "o1", ["w1"], stages);
+    expect(people?.roles).toBeNull();
+    expect([...(people?.openable ?? [])]).toEqual(["w1"]);
+  });
+});
+
 describe("bounded reads behind the view", () => {
   beforeEach(() => vi.mocked(callerManagesProject).mockResolvedValue(true));
 

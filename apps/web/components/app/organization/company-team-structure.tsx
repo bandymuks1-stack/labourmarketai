@@ -52,6 +52,7 @@ export async function CompanyTeamStructure({
     children: team.members.map((m) => ({
       id: `team-${team.id}-${m.profileId}`,
       label: <PersonName name={m.name} workerId={workerIdByProfile[m.profileId]} />,
+      ...(m.teamRole === "lead" ? { meta: t("lead") } : {}),
     })),
   }));
   const nodes: StructureNode[] = [
