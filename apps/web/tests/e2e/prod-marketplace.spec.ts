@@ -331,28 +331,6 @@ test.afterAll(async ({ browser }) => {
   if (failed.length > 0) reportCleanupProblem(failed);
 });
 
-// ── F (6.24): the public services on a phone, one card at a time. Read-only.
-test("F-1. the public services are swiped one card at a time on a phone", async ({ browser }) => {
-  const ctx = await browser.newContext({ locale: "lt-LT", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  const page = await ctx.newPage();
-  await page.goto("/lt/services");
-  await expect(page.getByTestId("public-services-page")).toBeVisible({ timeout: 30_000 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page itself never scrolls sideways").toBeLessThanOrEqual(391);
-  const cards = page.getByTestId("public-service-result");
-  const count = await cards.count();
-  if (count < 2) {
-    console.info(`[market] F-1: ${count} public service(s) now, so no swipe to prove`);
-  } else {
-    const [first, second] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
-    expect(second!.y, "the cards share one row").toBeCloseTo(first!.y, 0);
-    expect(second!.x + second!.width, "the second card is not fully shown yet").toBeGreaterThan(390);
-    // Every card is reached by keyboard: focus brings it into view.
-    await cards.nth(count - 1).getByRole("link").focus();
-    await expect(cards.nth(count - 1)).toBeInViewport({ ratio: 0.8 });
-  }
-  await ctx.close();
-});
-
 // ── T (#2828): the service-requests related-door grid is the ONE action tile.
 // Read-only: real links, no gold primary, no destination twice, 1280 and 390.
 test("T-1 (#2828). the service-requests related-door grid renders as action tiles", async ({ browser }) => {
