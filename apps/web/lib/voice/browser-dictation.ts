@@ -117,8 +117,8 @@ function setDictationConsent(accepted: boolean): void {
 /**
  * All recognised segments as one text. Some Android browsers repeat the whole
  * phrase so far in every new segment and give the unfinished ones no
- * confidence; such a segment is dropped when the next one begins with it. Two
- * segments the browser is sure of are two things the person said: both stay.
+ * confidence; such a segment is dropped when the next one begins with it. A
+ * segment the browser is sure of is something the person said: it stays.
  */
 export function joinRecognitionResults(results: RecognitionResults): string {
   const kept: { text: string; sure: boolean }[] = [];
@@ -129,7 +129,7 @@ export function joinRecognitionResults(results: RecognitionResults): string {
     const previous = kept[kept.length - 1];
     if (
       previous !== undefined &&
-      !(previous.sure && sure) &&
+      !previous.sure &&
       `${text} `.toLowerCase().startsWith(`${previous.text} `.toLowerCase())
     )
       kept.pop();

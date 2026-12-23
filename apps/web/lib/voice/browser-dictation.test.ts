@@ -37,7 +37,7 @@ describe("browser dictation", () => {
     );
   });
 
-  it("keeps two phrases the browser is sure of, though the second begins like the first", () => {
+  it("keeps a phrase the browser is sure of, though the next one begins like it", () => {
     const sure = (transcript: string, confidence: number) => [
       { transcript, confidence },
     ];
@@ -45,6 +45,12 @@ describe("browser dictation", () => {
       joinRecognitionResults([
         sure("I checked it", 0.9),
         sure("I checked it again", 0.8),
+      ]),
+    ).toBe("I checked it I checked it again");
+    expect(
+      joinRecognitionResults([
+        sure("I checked it", 0.9),
+        sure("I checked it again", 0),
       ]),
     ).toBe("I checked it I checked it again");
     // The unfinished segments of a repeating browser carry no confidence.
