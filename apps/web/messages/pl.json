@@ -13979,6 +13979,7 @@
       "empty": "Magazyn obserwacji jest włączony, ale nie zawiera jeszcze wierszy.",
       "readError": "Nie udało się odczytać magazynu obserwacji. Proszę sprawdzić logi serwera.",
       "unknownValue": "nieznane",
+      "superseded": "Zastąpiono: {at}",
       "field": {
         "id": "ID obserwacji",
         "hash": "Hash treści",
@@ -14196,7 +14197,7 @@
       },
       "sectionTitle": "Europejski kontekst rynku pracy",
       "sectionIntro": "Oficjalne zbiorcze dane Eurostatu dla UE i wybranych rynków europejskich.",
-      "asOf": "Publikacja Eurostatu z {date} — te dane nie odświeżają się tutaj samoczynnie.",
+      "asOf": "Publikacja Eurostatu z {date}",
       "dataBasis": "Oficjalne dane zbiorcze Eurostatu (źródło: Eurostat)",
       "whyVisible": "Pokazywane jako oficjalny europejski kontekst rynku pracy.",
       "headline": {

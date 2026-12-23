@@ -13979,6 +13979,7 @@
       "empty": "Der Beobachtungsspeicher ist aktiviert, enthält aber noch keine Zeilen.",
       "readError": "Der Beobachtungsspeicher konnte nicht gelesen werden. Prüfen Sie die Serverprotokolle.",
       "unknownValue": "unbekannt",
+      "superseded": "Ersetzt am {at}",
       "field": {
         "id": "Beobachtungs-ID",
         "hash": "Inhalts-Hash",
@@ -14196,7 +14197,7 @@
       },
       "sectionTitle": "Europäischer Arbeitsmarktkontext",
       "sectionIntro": "Offizielle Eurostat-Aggregate für die EU und ausgewählte europäische Märkte.",
-      "asOf": "Eurostat-Veröffentlichung vom {date} — diese Zahlen aktualisieren sich hier nicht von selbst.",
+      "asOf": "Eurostat-Veröffentlichung vom {date}",
       "dataBasis": "Offizielles Eurostat-Aggregat (Quelle: Eurostat)",
       "whyVisible": "Angezeigt als offizieller europäischer Arbeitsmarktkontext.",
       "headline": {

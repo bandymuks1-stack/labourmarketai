@@ -127,7 +127,8 @@ const OBSERVATIONS_READ_LIMIT = 200;
 /**
  * Read market_intelligence_observations — NOT YET APPLIED (gated migration).
  * Missing table (42P01/PGRST205) → honest "needs-migration". RLS is expected
- * to expose only privacy_class = 'public_aggregate' rows to viewers.
+ * to expose only privacy_class = 'public_aggregate' rows to viewers. The
+ * newest publication comes first, so the row limit cuts the oldest.
  */
 export async function getIntelligenceObservations(
   filter: ObservationFilter = {},
@@ -136,6 +137,8 @@ export async function getIntelligenceObservations(
   let q = asAny(supabase)
     .from("market_intelligence_observations")
     .select("*")
+    .order("captured_at", { ascending: false })
+    .order("window_start", { ascending: false })
     .limit(Math.min(filter.limit ?? OBSERVATIONS_READ_LIMIT, OBSERVATIONS_READ_LIMIT));
   if (filter.subjectKind) q = q.eq("subject_kind", filter.subjectKind);
   if (filter.subjectId) q = q.eq("subject_id", filter.subjectId);

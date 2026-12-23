@@ -13979,6 +13979,7 @@
       "empty": "Stebėjimų saugykla įjungta, bet įrašų dar nėra.",
       "readError": "Stebėjimų saugyklos nepavyko perskaityti. Patikrinkite serverio žurnalus.",
       "unknownValue": "nežinoma",
+      "superseded": "Pakeista: {at}",
       "field": {
         "id": "Stebėjimo ID",
         "hash": "Turinio maiša",
@@ -14196,7 +14197,7 @@
       },
       "sectionTitle": "Europos darbo rinkos kontekstas",
       "sectionIntro": "Oficialūs Eurostato agregatai ES ir pasirinktoms Europos rinkoms.",
-      "asOf": "Eurostato publikacija: {date} — šie rodikliai čia patys neatsinaujina.",
+      "asOf": "Eurostato publikacija: {date}",
       "dataBasis": "Oficialus Eurostato agregatas (šaltinis: Eurostatas)",
       "whyVisible": "Rodoma kaip oficialus Europos darbo rinkos kontekstas.",
       "headline": {

@@ -13979,6 +13979,7 @@
       "empty": "The observations store is enabled but contains no rows yet.",
       "readError": "The observations store could not be read. Check the server logs.",
       "unknownValue": "unknown",
+      "superseded": "Superseded {at}",
       "field": {
         "id": "Observation ID",
         "hash": "Content hash",
@@ -14196,7 +14197,7 @@
       },
       "sectionTitle": "European labour-market context",
       "sectionIntro": "Official Eurostat aggregates for the EU and selected European markets.",
-      "asOf": "Eurostat publication of {date} — these figures do not refresh here on their own.",
+      "asOf": "Eurostat publication of {date}",
       "dataBasis": "Official Eurostat aggregate (source: Eurostat)",
       "whyVisible": "Shown as official European labour-market context.",
       "headline": {

@@ -13979,6 +13979,7 @@
       "empty": "Observationslagret är aktiverat men innehåller inga rader ännu.",
       "readError": "Observationslagret kunde inte läsas. Kontrollera serverloggarna.",
       "unknownValue": "okänt",
+      "superseded": "Ersatt {at}",
       "field": {
         "id": "Observations-ID",
         "hash": "Innehållets kontrollsumma",
@@ -14196,7 +14197,7 @@
       },
       "sectionTitle": "Europeisk arbetsmarknadskontext",
       "sectionIntro": "Officiella aggregat från Eurostat för EU och utvalda europeiska marknader.",
-      "asOf": "Eurostats publicering från {date} – de här siffrorna uppdateras inte av sig själva här.",
+      "asOf": "Eurostats publicering från {date}",
       "dataBasis": "Officiellt aggregat från Eurostat (källa: Eurostat)",
       "whyVisible": "Visas som officiell europeisk arbetsmarknadskontext.",
       "headline": {

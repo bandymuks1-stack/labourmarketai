@@ -3657,6 +3657,7 @@
       "empty": "Observasjonslageret er aktivert, men inneholder ingen rader ennå.",
       "readError": "Observasjonslageret kunne ikke leses. Sjekk serverloggene.",
       "unknownValue": "ukjent",
+      "superseded": "Erstattet {at}",
       "field": {
         "id": "Observasjons-ID",
         "hash": "Innholdshash",
