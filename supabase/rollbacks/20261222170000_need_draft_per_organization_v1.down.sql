@@ -15,7 +15,7 @@ begin
     select e.sig, e.want, p.prosecdef, p.proconfig,
            md5(regexp_replace(p.prosrc, '\s+', '', 'g')) as have
       from (values
-        ('public.save_demand_draft(text,text,jsonb,text)', '04b75c69bda62d8831ac7c9bd63edb33'),
+        ('public.save_demand_draft(text,text,jsonb,text)', '612a567ba9e47586a93eebacdb138875'),
         ('public.save_demand_draft_v2(text,text,jsonb,text,uuid)', '183535dcd5edaee22965a1afecedc521')
       ) as e(sig, want)
       left join pg_proc p on p.oid = to_regprocedure(e.sig)

@@ -92,7 +92,8 @@ begin
   -- A draft that belongs to an organization is never written from here.
   select id into v_id from public.customer_requests
    where profile_id = uid and kind = p_kind and status = 'draft'
-     and organization_id is null limit 1;
+     and organization_id is null limit 1
+   for update;
 
   if v_id is not null then
     update public.customer_requests

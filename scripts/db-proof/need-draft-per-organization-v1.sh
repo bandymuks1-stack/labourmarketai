@@ -146,6 +146,10 @@ su "delete from customer_requests" >/dev/null
 printf "begin; set role authenticated; set request.uid='%s'; select save_demand_draft_v2('company_request','First','{}','en','%s'); select pg_sleep(2); commit;\n" "$P" "$B" | $PSQL -f - >/dev/null 2>&1 & FIRST=$!
 sleep 1; save "$P" "$B" "Second" >/dev/null; wait $FIRST
 check "two saves at once leave one draft" "1" "$(su "select count(*) from customer_requests")"
+su "delete from customer_requests" >/dev/null; save "$P" "" "Personal" >/dev/null
+printf "begin; set role authenticated; set request.uid='%s'; select save_demand_draft_v2('company_request','For B','{\"capabilities\":\"For B\"}','en','%s'); select pg_sleep(2); commit;\n" "$P" "$B" | $PSQL -f - >/dev/null 2>&1 & FIRST=$!
+sleep 1; as "$P" "select save_demand_draft('company_request','Through v1','{\"capabilities\":\"v1\"}','en');" >/dev/null; wait $FIRST
+check "v1 waiting while B takes the personal draft never writes into B's" "-:Through v1:v1 b:For B:For B" "$(drafts)"
 
 echo; echo "== 4. rollback ================================================================"
 reset; save "$P" "$B" "Need of B" >/dev/null; BEFORE="$(drafts)"
