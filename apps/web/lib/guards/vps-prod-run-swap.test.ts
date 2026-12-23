@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -171,6 +171,8 @@ describe.skipIf(process.platform === "win32")("lm-prod-run.sh: the swap", () => 
   it("cut off before nginx was told and the new one died: the old one keeps serving", () => {
     container("labourmarket-prod-next", 3201, NEXT, "exited");
     writeFileSync(join(dir, "upstream.inc"), "proxy_pass http://127.0.0.1:3201;\n");
+    rmSync(root("current"), { force: true });
+    symlinkSync(`releases/${NEXT}`, root("current"));
     expect(site()).toBe(OLD);
     // A new release that cannot start must not cost the old one.
     stub("curl", readFileSync(join(dir, "stub", "curl"), "utf8").replace("printf 200", `case "$(cat "$o/mount")" in *${NEW}) printf 503;; *) printf 200;; esac`));
@@ -180,6 +182,7 @@ describe.skipIf(process.platform === "win32")("lm-prod-run.sh: the swap", () => 
     expect(site()).toBe(OLD);
     expect(containers()).toEqual(["labourmarket-prod"]);
     expect(read(root("active-port"))).toBe("3200");
+    expect(readlinkSync(root("current")), "a restart starts the release that serves").toBe(`releases/${OLD}`);
     expect(run(NEXT).code).toBe(0);
     expectServing(NEXT);
   });

@@ -110,6 +110,9 @@ if [ "$(port_of labourmarket-prod-next)" = "$CUR_PORT" ] && [ "$(port_of labourm
   printf 'proxy_pass http://127.0.0.1:%s;\n' "$NEW_PORT" > "$INC.new" && mv "$INC.new" "$INC"
   if ! nginx -t >/dev/null 2>&1 || ! nginx -s reload; then say "nginx reload failed; nothing was removed"; exit 1; fi
   echo "$NEW_PORT" > "$D/active-port"
+  # "current" may already name the dead release; the next restart must start the one that serves.
+  LIVE=$(docker inspect --format '{{range .Mounts}}{{.Source}}{{end}}' labourmarket-prod | sed 's#.*/##')
+  [ -z "$LIVE" ] || ln -sfn "releases/$LIVE" "$D/current"
   trap - HUP INT PIPE
   t=$CUR_PORT; CUR_PORT=$NEW_PORT; NEW_PORT=$t
 elif [ "$(port_of labourmarket-prod-next)" = "$CUR_PORT" ]; then

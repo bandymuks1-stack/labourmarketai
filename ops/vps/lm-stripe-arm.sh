@@ -1,6 +1,6 @@
 #!/bin/sh
-# Arm or disarm Stripe billing on the production VPS for the PILOT organizations only
-# (owner 2026-10-21). OWNER-RUN, interactive. Every secret is read with the echo off and
+# Arm or disarm Stripe billing on the production VPS for the named organizations, or for every
+# organization (owner 2026-10-21, 2026-12-23). OWNER-RUN, interactive. Every secret is read with the echo off and
 # handed to lm-env-set.sh on stdin: it never appears in argv, the shell history, a log,
 # chat, a file or GitHub.
 #
@@ -14,8 +14,8 @@
 #
 # KEEP WHAT IS THERE (owner 2026-10-21): at every prompt, Enter keeps the value already in
 # /root/lm-prod/env when it is valid for the mode being armed (secret key prefix; webhook
-# secret and prices only when STRIPE_MODE already equals that mode, because neither carries
-# its mode in its own text). Nothing is re-typed, nothing new is created in Stripe.
+# secret only when STRIPE_MODE already equals that mode, because it does not carry its mode in
+# its own text). Nothing is re-typed. The price ids are never asked for: they are found in Stripe.
 #
 # SNAPSHOT + RESTORE: every arm/off run first copies the whole env file to
 # /root/lm-prod/env.prearm-<UTC> (600). lm-env-set.sh prunes its per-change env.bak-* to the
@@ -32,12 +32,16 @@
 # key set is complete, so `live` asks for it and stores it as STRIPE_PUBLISHABLE_KEY; no GitHub
 # variable and no redeploy. A key built into the release (the old way) still counts.
 #
-# PRICES: before anything is changed, here or in Stripe, each price is read with the same key and must be active, in the
-# right mode, EUR, once a month, VAT excluded and exactly the figure below. The app checks the same before every order
-# (checkout-price-check-core.ts); plan-catalogue-consistency.test.ts keeps the figures equal to the approved ones.
+# PRICES: before anything is changed, here or in Stripe, the price of each plan is found with the same key: active, in
+# the right mode, EUR, once a month, VAT excluded and exactly the figure below. The app checks the same before every
+# order (checkout-price-check-core.ts); plan-catalogue-consistency.test.ts keeps the figures equal to the approved ones.
 #
 # WHO NEVER PAYS: the permanent VIP organizations (apps/web/lib/billing/vip-organizations.ts; a guard keeps both lists
-# equal) are refused. ALL_ORGANIZATIONS cannot be typed here, but Enter keeps it once the public launch has set it.
+# equal) are refused, and the app refuses their orders under ALL_ORGANIZATIONS too.
+#
+# PUBLIC SALE: ALL_ORGANIZATIONS as the answer (live only) lets every other organization order. BILLING_SALES_OPENED_AT
+# is then set to this moment and kept while the sale is on: organizations created before it keep everything they have
+# (owner 2026-12-09).
 #
 # CUSTOMER PORTAL: before anything is changed here, the one portal configuration the app accepts
 # (metadata labourmarket_portal=organization_vat_v1) is looked up in Stripe with the typed secret key
@@ -59,6 +63,7 @@ MODE="${1:?usage: lm-stripe-arm.sh test|live|off|pilot-pass-off|restore [FILE]}"
 case "$MODE" in test|live)
   grep -q STRIPE_PRICE_COMPANY_PREMIUM "$SET" || { echo "STOP: $SET is older than the BUSINESS / PREMIUM price validation; update it first"; exit 1; }
   grep -q BILLING_PILOT_ORGANIZATION_IDS "$SET" || { echo "STOP: $SET is older than the pilot validation; update it first"; exit 1; }
+  grep -q BILLING_SALES_OPENED_AT "$SET" || { echo "STOP: $SET is older than the public sale validation; update it first"; exit 1; }
   grep -q '[^_]STRIPE_PUBLISHABLE_KEY' "$SET" || { echo "STOP: $SET is older than the publishable key validation; update it first"; exit 1; }
   grep -q -e --billing "$CRON" 2>/dev/null || { echo "STOP: $CRON is missing or older than this script; update it first"; exit 1; }
   grep -q '^#PAYMENTS-ON .* billing-recovery$' "$BIN/labourmarket.cron" 2>/dev/null || { echo "STOP: $BIN/labourmarket.cron is missing or older than this script; update it first"; exit 1; }
@@ -146,17 +151,6 @@ secret() { # $1 prompt → the value on stdout; echo off while typing
   printf '%s: ' "$1" >&2; stty -echo; IFS= read -r v; stty echo; printf '\n' >&2; printf '%s' "$v"
 }
 
-# $1 plan  $2 EUR  $3 variable → the price id on stdout, empty = the plan stays unsold. Enter keeps
-# the current id only when STRIPE_MODE already equals the mode being armed (a price id does not
-# carry its mode), otherwise it leaves the plan unset.
-optional_price() {
-  KEEP=""; [ "$OLDMODE" != "$MODE" ] || KEEP=$(cur "$3")
-  printf 'Stripe %s price id of %s EUR %s/month, VAT excluded (price_...; Enter %s): ' "$MODE" "$1" "$2" \
-    "$([ -n "$KEEP" ] && echo 'keeps the current one' || echo 'leaves the plan not sold')" >&2
-  IFS= read -r v || v=""
-  [ -n "$v" ] || v="$KEEP"
-  case "$v" in ""|price_*) printf '%s' "$v";; *) return 1;; esac
-}
 # Write a price slot, or remove a leftover one (for example the other mode's id).
 put_optional() {
   if [ -z "$2" ]; then
@@ -180,7 +174,7 @@ stripe() {
   esac
 }
 unreadable() { echo "STOP: the answer of Stripe about $WHAT could not be read. Nothing was changed on this server; run this again." >&2; exit 1; }
-q() { printf '%s\n' "$BODY" | jq -r --argjson live "$([ "$MODE" = live ] && echo true || echo false)" --argjson cents "${CENTS:-0}" "$1" 2>/dev/null || unreadable; }
+q() { printf '%s\n' "$BODY" | jq -r --argjson live "$([ "$MODE" = live ] && echo true || echo false)" --argjson cents "${CENTS:-0}" --arg product "${PRODUCT:-}" "$1" 2>/dev/null || unreadable; }
 shape() { printf '%s\n' "$BODY" | jq -e "$1" >/dev/null 2>&1 || unreadable; }   # an empty or incomplete answer stops here
 CONFIG='type == "object" and (.id | type == "string" and . != "") and (.login_page.enabled | type == "boolean")'
 MARKED='.metadata.labourmarket_portal == "organization_vat_v1"'
@@ -225,19 +219,29 @@ portal() {
   echo "customer portal: $DONE"
 }
 # The same facts as compareCheckoutPrice in apps/web/lib/billing/checkout-price-check-core.ts, plus the mode.
-check_price() { # $1 plan, $2 EUR a month, $3 the price id (empty = the plan is not sold)
-  [ -n "$3" ] || return 0
-  WHAT="the $1 price $3"; NEED="read prices (it needs 'Prices: Read')"; CENTS=$(($2 * 100))
-  stripe "https://api.stripe.com/v1/prices/$3"
-  shape 'type == "object" and .object == "price"'
-  BAD=$(q '[(if .active == true then empty else "it is not active" end),
+prices() {
+  WHAT="the prices"; NEED="read prices (it needs 'Prices: Read')"
+  stripe -G https://api.stripe.com/v1/prices -d active=true -d type=recurring -d limit=100
+  shape 'type == "object" and (.has_more | type == "boolean") and (.data | type == "array") and all(.data[]; .object == "price" and (.id | type == "string"))'
+  [ "$(q '.has_more == false')" = true ] || { echo "STOP: Stripe has more than 100 active recurring prices. Nothing was changed on this server. Tell the agent."; exit 1; }
+}
+find_price() { # $1 plan, $2 EUR a month, $3 variable: FOUND = the price id, empty = Stripe has no price for the plan
+  WHAT="the prices"; CENTS=$(($2 * 100)); KEEP=$(cur "$3")
+  SAME=$(q '.data[] | select(.unit_amount == $cents and ($product == "" or .product == $product) and (.id | startswith("price_"))) | [.id, ([(if .active == true then empty else "it is not active" end),
     (if .livemode == $live then empty else "it is not a \(if $live then "live" else "test" end) price" end),
     (if .currency == "eur" then empty else "its currency is not EUR" end),
-    (if .unit_amount == $cents then empty else "its amount is \(.unit_amount) cents, not \($cents)" end),
     (if .recurring.interval == "month" and .recurring.interval_count == 1 then empty else "it is not charged once a month" end),
-    (if .tax_behavior == "exclusive" then empty else "its tax behaviour is \(.tax_behavior), not exclusive" end)] | join("; ")')
-  [ -z "$BAD" ] || { echo "STOP: $WHAT cannot be used: $BAD. Nothing was changed on this server. Take the right price id in Stripe, then run this again."; exit 1; }
-  echo "$1 price: checked (EUR $2 a month, VAT excluded)"
+    (if .tax_behavior == "exclusive" then empty else "its tax behaviour is \(.tax_behavior), not exclusive" end)] | join("; "))] | join(" ")')
+  FOUND=$(printf '%s\n' "$SAME" | sed -n 's/^\(price_[A-Za-z0-9_]*\) $/\1/p')
+  case "$FOUND" in
+    "") [ -z "$SAME" ] || { echo "STOP: the $1 price in Stripe cannot be used: $SAME. Nothing was changed on this server. Add a price of EUR $2 a month, VAT excluded, to the product in Stripe, then run this again."; exit 1; }
+      echo "$1: the product in Stripe has no active price of EUR $2 a month; the plan is not sold"; return 0;;
+    *"
+"*) printf '%s\n' "$FOUND" | grep -qxF -e "$KEEP" && FOUND=$KEEP || { echo "STOP: Stripe has several active $1 prices of EUR $2 a month: $(printf '%s' "$FOUND" | tr '\n' ' '). Nothing was changed on this server. Archive the extra ones in Stripe, then run this again."; exit 1; };;
+  esac
+  # The plans are prices of ONE product: the others are looked for only on the product of START.
+  [ -n "${PRODUCT:-}" ] || PRODUCT=$(q ".data[] | select(.id == \"$FOUND\") | .product")
+  echo "$1 price: $FOUND (EUR $2 a month, VAT excluded)"
 }
 # Ctrl-C or a lost connection: the terminal shows typing again, and the state left behind is named.
 interrupted() {
@@ -257,18 +261,16 @@ case "$MODE" in
   test|live)
     SAVED=0
     trap 'stty echo 2>/dev/null || true' EXIT; trap 'interrupted 130' INT; trap 'interrupted 129' HUP
-    printf 'Pilot organization id(s), comma-separated (owner-confirmed; Enter keeps the current list): ' >&2
+    printf 'Who may pay: ALL_ORGANIZATIONS, or organization id(s) separated by commas (Enter keeps the current answer): ' >&2
     IFS= read -r PILOT
-    PILOT=$(printf '%s' "$PILOT" | tr -d ' \t\r'); LAUNCHED=0
-    [ -n "$PILOT" ] || {
-      PILOT=$(cur BILLING_PILOT_ORGANIZATION_IDS); echo "pilot: keeping the current list" >&2
-      [ "$MODE:$PILOT" != live:ALL_ORGANIZATIONS ] || LAUNCHED=1
-    }
-    [ "$LAUNCHED" = 1 ] || case "$PILOT" in ""|ALL_ORGANIZATIONS) echo "STOP: name the pilot organization id(s); the public launch is not this script"; exit 1;; esac
+    PILOT=$(printf '%s' "$PILOT" | tr -d ' \t\r'); EVERYONE=0; OPENED=""
+    [ -n "$PILOT" ] || { PILOT=$(cur BILLING_PILOT_ORGANIZATION_IDS); echo "who may pay: keeping the current answer" >&2; }
+    [ "$MODE:$PILOT" != live:ALL_ORGANIZATIONS ] || EVERYONE=1
+    [ "$EVERYONE" = 1 ] || case "$PILOT" in ""|ALL_ORGANIZATIONS) echo "STOP: say who may pay: organization id(s)$([ "$MODE" = test ] || echo ', or ALL_ORGANIZATIONS')"; exit 1;; esac
     U='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
-    [ "$LAUNCHED" = 1 ] || printf '%s' "$PILOT" | grep -qiE "^$U(,$U)*\$" || { echo "STOP: the organization id(s) must be full ids (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx), separated by commas"; exit 1; }
+    [ "$EVERYONE" = 1 ] || printf '%s' "$PILOT" | grep -qiE "^$U(,$U)*\$" || { echo "STOP: the organization id(s) must be full ids (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx), separated by commas"; exit 1; }
     for ID in $VIP_IDS; do
-      case "$(printf '%s' "$PILOT" | tr 'A-F' 'a-f')" in *"$ID"*) echo "STOP: $ID is a permanent VIP organization: it has the highest plan at EUR 0 and never pays. Name an organization that can pay."; exit 1;; esac
+      case "$(printf '%s' "$PILOT" | tr 'A-F' 'a-f')" in *"$ID"*) echo "STOP: $ID is a permanent VIP organization: it has the highest plan at EUR 0 and never pays. Name an organization that can pay$([ "$MODE" = test ] || echo ', or type ALL_ORGANIZATIONS')."; exit 1;; esac
     done
     if baked_live; then BAKED=live; else BAKED=none-or-test; fi
     # The typed key only works in a release that reads STRIPE_PUBLISHABLE_KEY.
@@ -298,35 +300,27 @@ case "$MODE" in
     else KEPT_WH=0; fi
     case "$WH" in "$WPFX"*) ;; *) echo "STOP: no valid webhook signing secret ($WPFX...)"; exit 1;; esac
     plain_key "$WH" || { echo "STOP: the webhook signing secret contains a space or another character that does not belong to it"; exit 1; }
-    printf 'Stripe %s price id of START EUR 95/month, VAT excluded (price_...; Enter keeps the current one): ' "$MODE" >&2
-    IFS= read -r PRICE
-    if [ -z "$PRICE" ]; then
-      [ "$OLDMODE" = "$MODE" ] || { echo "STOP: the current price was set for STRIPE_MODE=${OLDMODE:-unset}, not $MODE; type the $MODE one"; exit 1; }
-      PRICE=$(cur STRIPE_PRICE_COMPANY_PILOT); KEPT_PRICE=1
-    else KEPT_PRICE=0; fi
-    case "$PRICE" in price_*) ;; *) echo "STOP: no valid price id (price_...)"; exit 1;; esac
-    # BUSINESS / PREMIUM are optional: an empty slot means the plan is not sold yet.
-    BUSINESS=$(optional_price BUSINESS 495 STRIPE_PRICE_COMPANY_BUSINESS) || { echo "STOP: no valid BUSINESS price id (price_...)"; exit 1; }
-    PREMIUM=$(optional_price PREMIUM 995 STRIPE_PRICE_COMPANY_PREMIUM) || { echo "STOP: no valid PREMIUM price id (price_...)"; exit 1; }
-    plain_key "$PRICE$BUSINESS$PREMIUM" || { echo "STOP: a price id contains a space or another character that does not belong to it"; exit 1; }
-    # Two plans on one price would charge one of them the other's figure.
-    for PAIR in "$PRICE:$BUSINESS" "$PRICE:$PREMIUM" "$BUSINESS:$PREMIUM"; do
-      case "$PAIR" in :*) ;; *) [ "${PAIR%%:*}" != "${PAIR#*:}" ] || { echo "STOP: two plans have the same price id"; exit 1; };; esac
-    done
     # 0. the prices, then the customer portal in Stripe: a STOP here leaves the env file as it was
-    check_price START 95 "$PRICE"
-    check_price BUSINESS 495 "$BUSINESS"
-    check_price PREMIUM 995 "$PREMIUM"
+    prices
+    find_price START 95 STRIPE_PRICE_COMPANY_PILOT; PRICE=$FOUND
+    [ -n "$PRICE" ] || { echo "STOP: without the START price nothing can be sold. Nothing was changed on this server. Add the price in Stripe (EUR 95 a month, VAT excluded), then run this again."; exit 1; }
+    find_price BUSINESS 495 STRIPE_PRICE_COMPANY_BUSINESS; BUSINESS=$FOUND
+    find_price PREMIUM 995 STRIPE_PRICE_COMPANY_PREMIUM; PREMIUM=$FOUND
     prod_lock "$ROOT" || { echo "STOP: another deploy or restart is still running. Nothing was changed on this server; run this again later."; exit 1; }
     portal
     echo "organizations that may pay: $PILOT"
     SAVED=1
-    # 1. the pilot first: from here on, nobody else can ever see billing
+    # 1. who may pay comes first: from here on, nobody else can ever see billing
+    if [ "$EVERYONE" = 1 ]; then
+      # Kept only while the sale is on: a moment saved while it was off would count organizations created since as new.
+      [ "$(cur BILLING_PILOT_ORGANIZATION_IDS):$(cur PAYMENTS_ENABLED)" != ALL_ORGANIZATIONS:true ] || OPENED=$(cur BILLING_SALES_OPENED_AT)
+      [ -n "$OPENED" ] && echo "BILLING_SALES_OPENED_AT: kept" || put BILLING_SALES_OPENED_AT "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    fi
     put BILLING_PILOT_ORGANIZATION_IDS "$PILOT"
     [ "$KEPT_SK" = 1 ] && echo "STRIPE_SECRET_KEY: kept" || put STRIPE_SECRET_KEY "$SK"
     if [ "$KEPT_PK" = 0 ]; then put STRIPE_PUBLISHABLE_KEY "$PK"; elif [ -n "$PK" ]; then echo "STRIPE_PUBLISHABLE_KEY: kept"; fi
     [ "$KEPT_WH" = 1 ] && echo "STRIPE_WEBHOOK_SECRET: kept" || put STRIPE_WEBHOOK_SECRET "$WH"
-    [ "$KEPT_PRICE" = 1 ] && echo "STRIPE_PRICE_COMPANY_PILOT: kept" || put STRIPE_PRICE_COMPANY_PILOT "$PRICE"
+    put_optional STRIPE_PRICE_COMPANY_PILOT "$PRICE"
     put_optional STRIPE_PRICE_COMPANY_BUSINESS "$BUSINESS"
     put_optional STRIPE_PRICE_COMPANY_PREMIUM "$PREMIUM"
     SK=""; WH=""
