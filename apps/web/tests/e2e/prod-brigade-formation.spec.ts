@@ -1263,16 +1263,25 @@ test.afterAll(async () => {
     const text = (await res.text()).trim().slice(0, 80);
     if (!res.ok || !done.test(text)) failures.push(`${fn}: ${res.status} ${text}`);
   };
-  if (alfaOrgId && needId) {
-    for (const o of (await companyOffers()).filter((r) => r.status === "offered" || r.status === "accepted")) {
-      await undo("owner", "withdraw_team_demand_offer_v1", { p_offer_id: o.offer_id }, /^"(already_)?withdrawn"$/);
+  // Each half runs whatever happened to the other.
+  try {
+    if (teamTestId && gamaProjectId) {
+      const rows = await teamRows(teamTestId.replace("team-brigade-", ""), [gamaProjectId], "manager");
+      for (const r of rows.filter((x) => x.ended_at === null)) {
+        await undo("manager", "end_team_assignment_v1", { p_assignment_id: r.id, p_reason: `QA-SYNTHETIC ${RUN} walk cleanup` }, /^"(already_)?ended"$/);
+      }
     }
+  } catch (e) {
+    failures.push(`assignment cleanup: ${String(e).slice(0, 160)}`);
   }
-  if (teamTestId && gamaProjectId) {
-    const rows = await teamRows(teamTestId.replace("team-brigade-", ""), [gamaProjectId], "manager");
-    for (const r of rows.filter((x) => x.ended_at === null)) {
-      await undo("manager", "end_team_assignment_v1", { p_assignment_id: r.id, p_reason: `QA-SYNTHETIC ${RUN} walk cleanup` }, /^"(already_)?ended"$/);
+  try {
+    if (alfaOrgId && needId) {
+      for (const o of (await companyOffers()).filter((r) => r.status === "offered" || r.status === "accepted")) {
+        await undo("owner", "withdraw_team_demand_offer_v1", { p_offer_id: o.offer_id }, /^"(already_)?withdrawn"$/);
+      }
     }
+  } catch (e) {
+    failures.push(`offer cleanup: ${String(e).slice(0, 160)}`);
   }
   if (failures.length > 0) throw new Error(`company offer cleanup failed: ${failures.join("; ")}`);
 });
