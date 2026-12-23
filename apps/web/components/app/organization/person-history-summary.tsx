@@ -5,6 +5,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { topWorkDescriptions } from "@/lib/organization-evidence/company-work-history";
 import { SemanticIcon } from "@/components/app/semantic-icon";
+import { hoursKnown } from "@/components/app/work-in-numbers/format";
 import { formatUtcDate } from "@/lib/time/display";
 import { personRecordsHref, type PersonHistorySummary, type PersonRecordFilter } from "@/lib/organization-evidence/person-history-summary";
 import type { PersonCompetencySignalsRead } from "@/lib/organization-evidence/competency-signals-read";
@@ -53,7 +54,11 @@ export async function PersonHistorySummaryBlock({
         <Stat concept="object" value={String(summary.liveRecords)} label={t("stats.records")} href={recordsHref(null)} />
         {/* Day hours only: a period total is its own figure (below), never
             added in — the same figure each place line states. */}
-        <Stat concept="time" value={hoursText(summary.dayHours, summary.liveRecords)} label={t("stats.hours")} href={recordsHref(null)} />
+        {hoursKnown({ hours: summary.dayHours, entries: summary.liveRecords }) ? (
+          <Stat concept="time" value={`${nf(summary.dayHours)} h`} label={t("stats.hours")} href={recordsHref(null)} />
+        ) : (
+          <Stat concept="time" value="—" label={t("stats.hours")} href={recordsHref(null)} />
+        )}
         <Stat concept="calendar" value={when ?? "—"} label={t("stats.period")} />
       </div>
       <div className="flex flex-col gap-1 text-meta leading-relaxed text-text-muted">
