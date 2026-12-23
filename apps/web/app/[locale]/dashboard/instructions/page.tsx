@@ -43,6 +43,8 @@ import {
 import { PageTitle } from "@/components/app/premium/page-title";
 import { HomeRetry } from "@/components/app/home/home-retry";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/instructions");
@@ -74,13 +76,19 @@ export default async function InstructionsPage({
   searchParams?: Promise<{ view?: string | string[]; instruction?: string | string[] }>;
 }) {
   const { locale } = await params;
+  setRequestLocale(locale);
+  // A project's link to the composer names the organization whose people it
+  // lists; the person's own instructions name none and pass (their address is
+  // personal, lib/instructions/instruction-destinations.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/instructions", searchParams);
+  if (linkGate) return linkGate;
+  const currentOrg = await pageWorkspaceOf(searchParams);
   const { view, instruction } = (await searchParams) ?? {};
   const exact = instruction !== undefined;
   const instructionId = isUuid(instruction) ? instruction.toLowerCase() : null;
   const attention = !exact && view === "attention";
   const focused = exact || attention;
   const received = !exact && view === "received";
-  setRequestLocale(locale);
   const t = await getTranslations("instructions");
 
   const supabase = await createClient();
@@ -105,7 +113,7 @@ export default async function InstructionsPage({
   const Header = focused ? (
     <PageTitle>{attention ? t("attention.title") : t("workerTitle")}</PageTitle>
   ) : isManager && received ? (
-    <SentReceivedHeader active="received" />
+    <SentReceivedHeader active="received" currentOrg={currentOrg} />
   ) : (
     <header className="flex flex-col gap-1">
       <PageTitle>{isManager ? t("managerTitle") : t("workerTitle")}</PageTitle>
@@ -149,7 +157,7 @@ export default async function InstructionsPage({
     };
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-6">
-        {hasReceived ? <SentReceivedHeader active="sent" /> : Header}
+        {hasReceived ? <SentReceivedHeader active="sent" currentOrg={currentOrg} /> : Header}
         <ManagerInstructionComposer
           workers={workers}
           projects={projects}
@@ -297,7 +305,7 @@ export default async function InstructionsPage({
 
 /** One block per screen (decision 0034): what the manager sends and what the
  *  same person received each have their own address. */
-async function SentReceivedHeader({ active }: { active: "sent" | "received" }) {
+async function SentReceivedHeader({ active, currentOrg }: { active: "sent" | "received"; currentOrg: string | null }) {
   const t = await getTranslations("instructions");
   const title = (await getTranslations("conversation.chat"))("chipInstructions");
   return (
@@ -306,7 +314,7 @@ async function SentReceivedHeader({ active }: { active: "sent" | "received" }) {
       <nav aria-label={title} data-testid="instructions-tabs" className="flex flex-wrap gap-2">
         {(
           [
-            ["sent", "/dashboard/instructions", t("managerTitle")],
+            ["sent", keepWorkspaceParam("/dashboard/instructions", currentOrg), t("managerTitle")],
             ["received", INSTRUCTION_RECEIVED_HREF, t("workerTitle")],
           ] as const
         ).map(([id, href, label]) => (

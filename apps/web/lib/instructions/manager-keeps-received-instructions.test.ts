@@ -11,6 +11,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
  * (decision 0034: each block has its own address), and the opening brief's
  * chip opens that address. The pages are RENDERED here, for the person who
  * manages one organization and works for another.
+ *
+ * The composer lists one organization's projects and people, so a project's
+ * links to it name the project's organization, and the page offers the switch
+ * when another workspace is active. The personal addresses name none.
  */
 
 const state = vi.hoisted(() => ({
@@ -21,7 +25,13 @@ const state = vi.hoisted(() => ({
   registryReads: [] as unknown[],
 }));
 
-vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`redirect ${to}`); } }));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => { throw new Error(`redirect ${to}`); },
+  useRouter: () => ({ refresh: () => undefined }),
+}));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => createElement("a", { href, ...rest }, children),
+}));
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => undefined,
   getTranslations: async (ns?: string) => (key: string) => (ns ? `${ns}.${key}` : key),
@@ -30,7 +40,13 @@ vi.mock("@/lib/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => createElement("a", { href, ...rest }, children),
 }));
 vi.mock("@/lib/navigation/dashboard-metadata", () => ({ dashboardPageMetadata: () => async () => ({}) }));
-vi.mock("@/lib/navigation/workspace-link-gate", () => ({ workspaceLinkGate: async () => null }));
+// The destination gate is the real one; only its words and its button are not.
+vi.mock("@/lib/navigation/workspace-notice-labels", () => ({ workspaceNoticeLabels: async () => ({}) }));
+vi.mock("@/components/app/organization/workspace-changed-notice", () => ({
+  WorkspaceChangedNotice: ({ state: said, organizationId }: { state: string; organizationId?: string }) =>
+    createElement("section", { "data-testid": `workspace-${said}`, "data-org": organizationId }),
+}));
+vi.mock("@/lib/projects/operations-actions", () => ({}));
 vi.mock("@/lib/auth/session-profile", () => ({
   getSessionProfile: async () => ({ profile: { active_role: state.activeRole }, profileRead: "ok" }),
 }));
@@ -73,6 +89,8 @@ vi.mock("@/components/app/assets-panel", () => ({
   AssetsRegistry: () => createElement("section", { "data-testid": "assets-registry" }),
   MyAssignedAssetsPanel: () => createElement("section", { "data-testid": "my-assets" }),
 }));
+
+import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
 
 const ORG_A = "org-a";
 const ORG_B = "org-b";
@@ -121,7 +139,8 @@ describe("instructions — an invited manager keeps what they were asked to do",
     const page = await instructions({ view: "received" });
     expect(page).toContain(instruction.originalText);
     expect(page).not.toContain('data-testid="manager-instruction-composer"');
-    expect(page).toMatch(/<a href="\/dashboard\/instructions"[^>]*>instructions\.managerTitle<\/a>/);
+    // The way back names the organization this page rendered for.
+    expect(page).toMatch(/<a href="\/dashboard\/instructions\?org=org-a"[^>]*>instructions\.managerTitle<\/a>/);
   });
 
   it("a manager who received nothing sees the composer alone", async () => {
@@ -151,6 +170,75 @@ describe("instructions — an invited manager keeps what they were asked to do",
     const page = await instructions();
     expect(page).toContain(instruction.originalText);
     expect(page).not.toContain('data-testid="manager-instruction-composer"');
+  });
+});
+
+describe("instructions — a project's link opens the composer of the project's own organization", () => {
+  /** The project operations board of `organizationId`, as the page renders it. */
+  async function boardLinks(organizationId: string, workspaces: { id: string; kind: string }[]): Promise<string[]> {
+    const words: unknown = new Proxy({}, { get: (_t, key) => (key === "statusLabels" || typeof key === "symbol" ? {} : nested(String(key))) });
+    const worker = {
+      workerId: "w1", workerProfileId: "p1", name: "Darbuotojas Nr. 1", assignedAt: "2031-05-01", journalEntries: 0, declaredSkills: 0,
+      confirmedSkills: 0, openReviewItems: 0, lastActivity: null, ready: false, missing: [], needsFollowUp: false, readinessUnknown: false,
+      operationalStatus: null, readinessItems: [], docsMissing: 0, docsToAgree: 0, docsReceived: 0, docsChecked: 0, docsBlocked: 0,
+    };
+    const { ProjectOperationsBoard } = await import("@/components/app/project-operations-board");
+    const page = await html(createElement(ProjectOperationsBoard, {
+      ops: {
+        project: { id: "project-b", title: "Projektas B", city: null, country: null, startDate: null, endDate: null, status: "live" },
+        workers: [worker],
+        counters: { totalAssigned: 1, instructionsSent: 2, byOperationalStatus: {} },
+      },
+      labels: words,
+      locale: "lt",
+      csvHref: "#",
+      projectId: "project-b",
+      workspaceId: rowWorkspaceOf(organizationId, workspaces),
+    } as never));
+    return [...page.matchAll(/href="([^"]*\/dashboard\/instructions[^"]*)"/g)].map((m) => m[1]!);
+  }
+  /** A label group: every member reads as its own name. */
+  const nested = (key: string): unknown =>
+    ["checklist", "counters2", "filters", "readinessLabels"].includes(key)
+      ? new Proxy({}, { get: (_t, inner) => (typeof inner === "symbol" ? undefined : String(inner)) })
+      : key;
+
+  it("all three links of B's project name B while the person stands in A, and the page offers the switch", async () => {
+    Object.assign(state, { activeRole: "company", workspace: standingIn(ORG_A, manages(ORG_A), manages(ORG_B)), received: [instruction] });
+    const links = await boardLinks(ORG_B, [PERSONAL, manages(ORG_A), manages(ORG_B)]);
+    expect(links).toEqual(Array(3).fill(`/lt/dashboard/instructions?org=${ORG_B}`));
+    const page = await instructions({ org: ORG_B });
+    expect(page).toContain(`data-testid="workspace-changed" data-org="${ORG_B}"`);
+    expect(page).not.toContain('data-testid="manager-instruction-composer"');
+  });
+
+  it("the same for a person who only works for A, and from the personal workspace: the switch, never the worker page", async () => {
+    for (const workspace of [standingIn(ORG_A, worksFor(ORG_A), manages(ORG_B)), standingIn("personal", manages(ORG_B))]) {
+      Object.assign(state, { workspace });
+      const page = await instructions({ org: ORG_B });
+      expect(page).toContain(`data-testid="workspace-changed" data-org="${ORG_B}"`);
+      expect(page).not.toContain("instructions.worker.empty");
+    }
+  });
+
+  it("standing in B, the same link is B's composer", async () => {
+    state.workspace = standingIn(ORG_B, worksFor(ORG_A), manages(ORG_B));
+    expect(await instructions({ org: ORG_B })).toContain('data-testid="manager-instruction-composer"');
+  });
+
+  it("a project of an organization that is not one of the person's workspaces keeps its links bare", async () => {
+    expect(await boardLinks("org-elsewhere", [PERSONAL, manages(ORG_A)])).toEqual(Array(3).fill("/lt/dashboard/instructions"));
+  });
+
+  it("the person's own instructions never ask for a switch, even at an address that names an organization", async () => {
+    state.workspace = standingIn(ORG_A, manages(ORG_A), manages(ORG_B));
+    state.received = [instruction];
+    const addresses: Record<string, string>[] = [{ view: "received" }, { view: "attention" }, { instruction: "0a1b2c3d-0000-4000-8000-00000000ffff" }];
+    for (const search of addresses) {
+      const page = await instructions({ ...search, org: ORG_B });
+      expect(page).toContain(instruction.originalText);
+      expect(page).not.toContain('data-testid="workspace-changed"');
+    }
   });
 });
 

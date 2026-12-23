@@ -81,7 +81,13 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { getAssetsOverview } from "@/lib/assets/assets";
 import { workToolsManagerSide } from "@/lib/company/organization-authority";
+import {
+  INSTRUCTION_ATTENTION_HREF,
+  INSTRUCTION_RECEIVED_HREF,
+  instructionRecordHref,
+} from "@/lib/instructions/instruction-destinations";
 import { listInstructionRoster } from "@/lib/instructions/instructions";
+import { isOrganizationScopedDestination } from "@/lib/navigation/workspace-href";
 
 const ORG_A = "org-a";
 const ORG_B = "org-b";
@@ -274,9 +280,85 @@ describe("the manager side is ONE predicate on all three pages", () => {
     // The registry shows one organization, so a bare link from a project of B
     // opened while standing in A would land on A's registry without the row.
     const src = page("projects/[id]/operations");
-    expect(src).toContain("rowWorkspaceOf(projectOrgId, (await getWorkspaceContext()).workspaces)");
-    expect(src.match(/keepWorkspaceParam\([^\n]*\/dashboard\/assets[^\n]*, assetsOrg\)/g)).toHaveLength(2);
+    expect(src).toContain("const projectWorkspace = rowWorkspaceOf(projectOrgId, (await getWorkspaceContext()).workspaces);");
+    expect(src.match(/keepWorkspaceParam\([^\n]*\/dashboard\/assets[^\n]*, projectWorkspace\)/g)).toHaveLength(2);
     expect(src.match(/\/dashboard\/assets"? as "\/dashboard"/g)).toBeNull();
+    // Its three links to the composer are the board's, bound the same way.
+    expect(src).toContain("workspaceId={projectWorkspace}");
+  });
+});
+
+/**
+ * EVERY LINK TO THE THREE PAGES, and why each opens the right side. A new link
+ * fails here until it is listed, because a bare link to a page that shows one
+ * organization opens the active one's, whichever organization it was made for.
+ */
+describe("every link to Instructions, Assets and Leave is known, and says whose page it opens", () => {
+  const files = (dir: string): string[] =>
+    readdirSync(join(WEB, dir), { withFileTypes: true }).flatMap((e) => {
+      const at = `${dir}/${e.name}`;
+      if (e.isDirectory()) return at === "lib/guards" ? [] : files(at);
+      return /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [at] : [];
+    });
+  const PATH = /(?<=["'`:}])\/dashboard\/(?:instructions|assets|absences)(?![\w-])[^"'`\s]*/g;
+  const found = new Map(
+    ["app", "components", "lib"].flatMap(files).flatMap((f) => {
+      const src = readFileSync(join(WEB, f), "utf8");
+      const links = [...src.matchAll(PATH)].filter(
+        // A page naming itself to its title or to the gate, and the classifier's
+        // own comparison, are not links.
+        (m) => !/(?:dashboardPageMetadata\(|workspaceLinkGate\(|pathname === )$/.test(src.slice(0, m.index! - 1)),
+      );
+      return links.length ? [[f, links.map((m) => ({ href: m[0], before: src.slice(src.lastIndexOf("\n", m.index!) + 1, m.index!) }))] as const] : [];
+    }),
+  );
+  const list = (names: readonly string[]) =>
+    Object.fromEntries(names.map((f) => [f, (found.get(f) ?? []).map((l) => l.href)]));
+
+  /** Shows one organization: named by the link, through the one helper. */
+  const BOUND = {
+    "app/[locale]/dashboard/instructions/page.tsx": ["/dashboard/instructions"],
+    "app/[locale]/dashboard/projects/[id]/operations/page.tsx": ["/dashboard/assets#asset-${a.assetId}", "/dashboard/assets", "/dashboard/assets"],
+    "components/app/project-operations-board.tsx": ["/dashboard/instructions", "/dashboard/instructions", "/dashboard/instructions"],
+  };
+  /** A menu address: it means the workspace the person stands in when they open it. */
+  const MENU = {
+    "lib/dashboard/dashboard-module-registry.ts": ["/dashboard/assets", "/dashboard/absences"],
+    "lib/navigation/command-registry.ts": ["/dashboard/assets", "/dashboard/absences"],
+  };
+  /** Leave is account-wide on both sides (`reviewsLeave`), so its links name nothing. */
+  const ACCOUNT_WIDE = {
+    "app/[locale]/dashboard/absences/page.tsx": ["/dashboard/absences"],
+    "components/app/conversation/chat/conversation-chat.tsx": Array(4).fill("/dashboard/absences"),
+    "components/app/conversation/leave-request-action.tsx": ["/dashboard/absences"],
+    "lib/company/organization-today-view-model.ts": ["/dashboard/absences?view=pending#pending-absence-reviews"],
+    "lib/conversation/opening-brief.ts": ["/dashboard/absences", "/dashboard/absences"],
+    "lib/notifications/events.ts": ["/dashboard/absences", "/dashboard/absences?absence=${id}"],
+    "lib/notifications/spine-signals.ts": ["/dashboard/absences?view=pending#pending-absence-reviews"],
+    "lib/planning/organization-today-links.ts": ["/dashboard/absences#pending-absence-reviews"],
+    "lib/planning/planning-model.ts": ["/dashboard/absences"],
+  };
+  /** The one home of the personal instruction addresses. */
+  const PERSONAL = { "lib/instructions/instruction-destinations.ts": ["/dashboard/instructions"] };
+
+  it("there is no other link", () => {
+    const known = { ...BOUND, ...MENU, ...ACCOUNT_WIDE, ...PERSONAL };
+    expect([...found.keys()].sort()).toEqual(Object.keys(known).sort());
+    expect(list(Object.keys(known))).toEqual(known);
+  });
+
+  it("a link to the composer or the registry goes through keepWorkspaceParam", () => {
+    for (const file of Object.keys(BOUND)) {
+      for (const link of found.get(file)!) expect(link.before, `${file} ${link.href}`).toContain("keepWorkspaceParam(");
+    }
+  });
+
+  it("the personal instruction addresses are personal, the composer and the registry are the organization's, leave is neither", () => {
+    for (const personal of [INSTRUCTION_RECEIVED_HREF, INSTRUCTION_ATTENTION_HREF, instructionRecordHref("abc")]) {
+      expect(isOrganizationScopedDestination(personal), personal).toBe(false);
+    }
+    for (const links of Object.values(BOUND)) for (const href of links) expect(isOrganizationScopedDestination(href), href).toBe(true);
+    for (const links of Object.values(ACCOUNT_WIDE)) for (const href of links) expect(isOrganizationScopedDestination(href), href).toBe(false);
   });
 });
 

@@ -23,6 +23,7 @@ import { ToggleChip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { playerInitials } from "@/lib/identity/player-identity";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 
 /**
  * Project worker operations board (slices pilot-ops-launch-v1 +
@@ -473,11 +474,13 @@ function WorkerCard({
   labels,
   locale,
   projectId,
+  workspaceId,
 }: {
   worker: WorkerOps;
   labels: OperationsBoardLabels;
   locale: string;
   projectId: string;
+  workspaceId: string | null;
 }) {
   const missingLabel = (code: string) =>
     code === "name"
@@ -621,7 +624,7 @@ function WorkerCard({
         <Link href={personHref} className="text-brand-cyan hover:underline">
           {labels.playerCardLink}
         </Link>
-        <Link href={`/${locale}/dashboard/instructions`} className="text-brand-cyan hover:underline">
+        <Link href={keepWorkspaceParam(`/${locale}/dashboard/instructions`, workspaceId)} className="text-brand-cyan hover:underline">
           {labels.instructionLink}
         </Link>
         <Link href={`${personHref}#person-skills`} className="text-brand-cyan hover:underline">
@@ -638,12 +641,16 @@ export function ProjectOperationsBoard({
   locale,
   csvHref,
   projectId,
+  workspaceId,
 }: {
   ops: ProjectOperations;
   labels: OperationsBoardLabels;
   locale: string;
   csvHref: string;
   projectId: string;
+  /** The project's own organization, when it is one of the person's
+   *  workspaces: the instruction composer shows one organization at a time. */
+  workspaceId: string | null;
 }) {
   const { project, workers, counters } = ops;
   const location = [project.city, project.country].filter(Boolean).join(", ");
@@ -790,7 +797,7 @@ export function ProjectOperationsBoard({
             value={counters.instructionsSent}
             label={labels.instructionsSent}
             openHint={labels.counterOpenHint}
-            href={`/${locale}/dashboard/instructions`}
+            href={keepWorkspaceParam(`/${locale}/dashboard/instructions`, workspaceId)}
           />
         </div>
       </section>
@@ -808,7 +815,7 @@ export function ProjectOperationsBoard({
             {labels.assignAction}
           </Link>
           <Link
-            href={`/${locale}/dashboard/instructions`}
+            href={keepWorkspaceParam(`/${locale}/dashboard/instructions`, workspaceId)}
             className="rounded-md border border-ink-600 px-3 py-1.5 text-xs font-medium text-text-secondary hover:border-brand-cyan hover:text-text-primary"
             data-testid="ops-instructions-link"
           >
@@ -907,6 +914,7 @@ export function ProjectOperationsBoard({
                 labels={labels}
                 locale={locale}
                 projectId={projectId}
+                workspaceId={workspaceId}
               />
             ))}
           </div>
