@@ -3089,7 +3089,7 @@ The three files on main that had no production ledger row at this reading were a
 - Text sent: the file without the outer `begin`/`commit`; `set local lock_timeout` kept. The first try stopped on that lock timeout and changed nothing. Never re-apply by repository filename.
 - Before and after: no stored figure was converted; compared by checksum.
 - Read-back: the three functions and their grants equal the file.
-- Stored figures without a unit keep their old meaning and are not guessed. Data corrections and counts are in the private record.
+- Stored figures without a unit keep their old meaning and are not guessed.
 - Rollback: not run.
 
 ## 2026-12-23 — need draft per organization, team lead and project role (#4202)
