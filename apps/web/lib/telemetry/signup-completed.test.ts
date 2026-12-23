@@ -865,7 +865,9 @@ describe("migration 20261208190000 (database half of exactly-once)", () => {
     // The server decides these three itself, and the organization keys are
     // never taken from a caller (Codex P2); every other app key is the SQL list.
     const decided = ["surface", "preview_host", "deploy_env"];
-    expect([...SIGNUP_COMPLETED_DROPPED_KEYS].sort()).toEqual(["billing_subject", "org_role", "organization_id", "utm_term"]);
+    expect([...SIGNUP_COMPLETED_DROPPED_KEYS].sort()).toEqual([
+      "billing_subject", "need_country", "need_profession", "org_role", "organization_id", "utm_term",
+    ]);
     expect(sqlKeys).toEqual(
       appKeys.filter((k) => !decided.includes(k!) && !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k!)).sort(),
     );

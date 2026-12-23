@@ -76,6 +76,7 @@ export interface CompanyNeedFormLabels {
   readonly aiNone: string;
   readonly statusInvalid: string;
   readonly statusError: string;
+  readonly moreDetails: string;
   readonly changeLanguageQuestion: string;
   readonly changeLanguageDiscard: string;
   readonly changeLanguageCancel: string;
@@ -124,6 +125,10 @@ export function CompanyNeedForm({
   const entryRef = useRef("");
   const entryInputRef = useRef<HTMLInputElement>(null);
   const prefilledValues = useRef(new Map<string, string>());
+  const moreRef = useRef<HTMLDetailsElement>(null);
+  // The two catalogue codes of the sent need, for the conversion event only:
+  // React empties the form before the result arrives.
+  const sentNeedRef = useRef<{ need_country?: string; need_profession?: string }>({});
 
   // Optional bounded prefill from query params (calculator bridge v1) — only
   // fields the server action already accepts, validated by the adapter and
@@ -156,6 +161,8 @@ export function CompanyNeedForm({
     setIf("country", prefill.country, [""]);
     setIf("profession", prefill.profession, [""]);
     setIf("expected_duration", prefill.expectedDuration, [""]);
+    // A value the person did not type is never left out of sight.
+    if (prefill.expectedDuration && moreRef.current) moreRef.current.open = true;
     setIf("description", prefill.description, [""]);
     entryRef.current = prefill.entry ?? "";
     if (entryInputRef.current) entryInputRef.current.value = entryRef.current;
@@ -205,6 +212,11 @@ export function CompanyNeedForm({
     if (stampRef.current && shownAt.current > 0) stampRef.current.value = String(shownAt.current);
     if (entryInputRef.current) entryInputRef.current.value = entryRef.current;
     const form = formRef.current;
+    const picked = (name: string) => {
+      const el = form?.elements.namedItem(name);
+      return el instanceof HTMLSelectElement && el.value ? el.value : undefined;
+    };
+    sentNeedRef.current = { need_country: picked("country"), need_profession: picked("profession") };
     typedRef.current = form
       ? Array.from(form.elements).flatMap((el) => {
           if (el instanceof HTMLInputElement) {
@@ -265,6 +277,7 @@ export function CompanyNeedForm({
         role_context: "company",
         entity_type: "company_request",
         success: true,
+        ...sentNeedRef.current,
         ...getFirstTouchAttribution(),
       });
     }
@@ -353,56 +366,17 @@ export function CompanyNeedForm({
           </label>
         </div>
 
-        <label className={LABEL}>
-          <span className="text-text-secondary">{labels.cityRegion}</span>
-          <input type="text" name="city_region" maxLength={160} className={FIELD} />
-          <span className={HELP}>{labels.cityRegionHelp}</span>
-        </label>
-
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className={LABEL}>
+            <span className="text-text-secondary">{labels.cityRegion}</span>
+            <input type="text" name="city_region" maxLength={160} className={FIELD} />
+            <span className={HELP}>{labels.cityRegionHelp}</span>
+          </label>
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.startDate}</span>
             <input type="date" name="start_date" max={LAST_DATE} className={FIELD} />
           </label>
-          <label className={LABEL}>
-            <span className="text-text-secondary">{labels.urgency}</span>
-            <select name="urgency" defaultValue="flexible" className={FIELD}>
-              <option value="asap">{labels.urgencyAsap}</option>
-              <option value="weeks">{labels.urgencyWeeks}</option>
-              <option value="flexible">{labels.urgencyFlexible}</option>
-            </select>
-          </label>
         </div>
-
-        <label className={LABEL}>
-          <span className="text-text-secondary">{labels.expectedDuration}</span>
-          <input type="text" name="expected_duration" maxLength={120} className={FIELD} />
-          <span className={HELP}>{labels.expectedDurationHelp}</span>
-        </label>
-
-        <label className={LABEL}>
-          <span className="text-text-secondary">{labels.accommodation}</span>
-          <select name="accommodation" defaultValue="not_provided" className={FIELD}>
-            <option value="provided_free">{labels.accFree}</option>
-            <option value="provided_paid">{labels.accPaid}</option>
-            <option value="provided_deducted">{labels.accDeducted}</option>
-            <option value="not_provided">{labels.accNone}</option>
-          </select>
-        </label>
-
-        <label className={LABEL}>
-          <span className="text-text-secondary">{labels.transport}</span>
-          <select name="transport_provided" defaultValue="no" className={FIELD}>
-            <option value="yes">{labels.transportYes}</option>
-            <option value="no">{labels.transportNo}</option>
-          </select>
-        </label>
-
-        <label className={LABEL}>
-          <span className="text-text-secondary">{labels.languages}</span>
-          <input type="text" name="languages" maxLength={120} placeholder="en, nl" className={FIELD} />
-          <span className={HELP}>{labels.languagesHelp}</span>
-        </label>
 
         <label className={LABEL}>
           <span className="text-text-secondary">{labels.engagement}</span>
@@ -418,6 +392,54 @@ export function CompanyNeedForm({
           <textarea name="description" required rows={4} maxLength={8000} className={FIELD} />
           <span className={HELP}>{labels.descriptionHelp}</span>
         </label>
+
+        {/* Useful once a person answers, never needed to send: closed by default,
+            so the first screen asks only who, what, where and when. */}
+        <details ref={moreRef} className="flex flex-col" data-testid="company-need-more">
+          <summary className="min-h-11 cursor-pointer content-center text-sm text-text-secondary hover:text-text-primary">
+            {labels.moreDetails}
+          </summary>
+          <div className="flex flex-col gap-4 pt-2">
+            <label className={LABEL}>
+              <span className="text-text-secondary">{labels.urgency}</span>
+              <select name="urgency" defaultValue="flexible" className={FIELD}>
+                <option value="asap">{labels.urgencyAsap}</option>
+                <option value="weeks">{labels.urgencyWeeks}</option>
+                <option value="flexible">{labels.urgencyFlexible}</option>
+              </select>
+            </label>
+
+            <label className={LABEL}>
+              <span className="text-text-secondary">{labels.expectedDuration}</span>
+              <input type="text" name="expected_duration" maxLength={120} className={FIELD} />
+              <span className={HELP}>{labels.expectedDurationHelp}</span>
+            </label>
+
+            <label className={LABEL}>
+              <span className="text-text-secondary">{labels.accommodation}</span>
+              <select name="accommodation" defaultValue="not_provided" className={FIELD}>
+                <option value="provided_free">{labels.accFree}</option>
+                <option value="provided_paid">{labels.accPaid}</option>
+                <option value="provided_deducted">{labels.accDeducted}</option>
+                <option value="not_provided">{labels.accNone}</option>
+              </select>
+            </label>
+
+            <label className={LABEL}>
+              <span className="text-text-secondary">{labels.transport}</span>
+              <select name="transport_provided" defaultValue="no" className={FIELD}>
+                <option value="yes">{labels.transportYes}</option>
+                <option value="no">{labels.transportNo}</option>
+              </select>
+            </label>
+
+            <label className={LABEL}>
+              <span className="text-text-secondary">{labels.languages}</span>
+              <input type="text" name="languages" maxLength={120} placeholder="en, nl" className={FIELD} />
+              <span className={HELP}>{labels.languagesHelp}</span>
+            </label>
+          </div>
+        </details>
 
         <div className="flex flex-col gap-1">
           <p className="text-xs leading-relaxed text-text-muted" data-testid="company-need-honest-note">{honestNote}</p>
