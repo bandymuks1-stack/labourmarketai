@@ -40,11 +40,17 @@ async function bookingNotificationFacts(
   bookingId: string,
 ): Promise<BookingNotificationFacts> {
   try {
-    const { data } = await asAny(supabase)
+    const raw = await asAny(supabase)
       .from("booking_requests")
       .select("owner_id, worker_id, start_date, location_country")
       .eq("id", bookingId)
       .maybeSingle();
+    // A masked employer has no raw row. Its session can still confirm the
+    // booking and employer. Only the private delivery service finds the worker.
+    const { data } = !raw.error && !raw.data
+      ? await asAny(supabase).from("booking_register_v1")
+          .select("owner_id, start_date, location_country").eq("id", bookingId).maybeSingle()
+      : raw;
     const row = (data ?? null) as {
       owner_id?: string | null;
       worker_id?: string | null;

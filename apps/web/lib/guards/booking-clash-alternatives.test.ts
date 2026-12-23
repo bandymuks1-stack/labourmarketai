@@ -286,7 +286,7 @@ describe("the calendar marks the booking that blocked the offer (?focus=)", () =
   });
 
   it("the server returns the clashing booking id and both doors pass it on", () => {
-    expect(ACTIONS).toContain('.select("id, start_date, expected_end_date")');
+    expect(ACTIONS).toContain('.select("id, request_id, start_date, expected_end_date")');
     expect(ACTIONS).toContain("clashBookingId: clash.bookingId");
     expect(EXECUTORS).toContain("clashBookingId: r.clashBookingId");
     expect(BUTTONS).toContain("bookingClashCalendarHref(startDate, state.clashFrom, state.clashBookingId)");
