@@ -319,6 +319,8 @@ export async function AccountBillingSection({
   const ordersClosed = managesBilling && !termsOpen && !syncing;
   const paymentClosed = managesBilling && termsOpen && !switchOn && !syncing &&
     !hasSubscription && ent.source !== "manual_override" && !subscriptionBlocksCheckout(status);
+  // The way that is open then: the order by request, paid by invoice.
+  const tOrderRequest = paymentClosed ? await getTranslations("accountPlan") : null;
   // A member who may not order is told who does, only while there is a plan to order.
   const ownerOrders =
     workspace.subject?.type === "organization" &&
@@ -561,7 +563,7 @@ export async function AccountBillingSection({
 
           {paymentClosed ? (
             <p className="text-sm text-text-secondary" data-testid="account-billing-payment-closed">
-              {t("disabled")}
+              {t("disabled")} {tOrderRequest?.("prepared")}
             </p>
           ) : null}
 
@@ -624,8 +626,10 @@ export async function AccountBillingSection({
         </div>
       )}
 
+      {/* Paid by invoice outside Stripe: "payments are off" and "no payment account"
+          would contradict the plan above. Card invoices it already has stay listed. */}
       <AccountBillingInvoices
-        result={invoices}
+        result={invoicePlan && (invoices?.state === "billing_off" || invoices?.state === "no_customer") ? null : invoices}
         locale={await getLocale()}
         labels={{
           title: t("invoices.title"),

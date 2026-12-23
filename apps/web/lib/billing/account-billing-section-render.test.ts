@@ -329,6 +329,7 @@ describe("the order buttons follow the owner's live switch", () => {
       const html = await render(null);
       expect(html).not.toContain('data-testid="account-billing-order"');
       expect(html).toContain('data-testid="account-billing-payment-closed"');
+      expect(html, "the order by request is named").toContain(scoped(locale, "accountPlan")("prepared"));
       // Not the sentence about unpublished terms: they are published here.
       expect(html).not.toContain("account-billing-orders-closed");
       expect(html).not.toContain("MISSING:");
@@ -384,6 +385,22 @@ describe("a plan paid by invoice while billing is off", () => {
       expect(html).toContain("BUSINESS");
       expect(html).toContain("2027");
       expect(html).not.toContain(scoped("en", "accountBilling")("disabled"));
+    }
+  });
+
+  it("no invoice block says that payments are off or that no payment account exists; card invoices stay", async () => {
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_pilot", active: true, currentPeriodEnd: "2027-12-31T23:59:59.000Z" };
+    try {
+      for (const result of [{ state: "billing_off" }, { state: "no_customer" }]) {
+        invoiceRead.result = result;
+        expect(await render(null), result.state).not.toContain('data-testid="account-billing-invoices"');
+      }
+      for (const result of [{ state: "list", invoices: [], incomplete: false }, { state: "unknown" }]) {
+        invoiceRead.result = result;
+        expect(await render(null), result.state).toContain('data-testid="account-billing-invoices"');
+      }
+    } finally {
+      invoiceRead.result = { state: "not_authorized" };
     }
   });
 });
