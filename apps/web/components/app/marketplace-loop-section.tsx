@@ -25,6 +25,7 @@ import {
 } from "@/lib/identity/player-identity";
 import { buildPlayerCardMinimum } from "@/lib/identity/player-card-minimum";
 import { PARTNERSHIP_CATEGORY } from "@/lib/services/service-offerings-shared";
+import { serializeInteractionToken } from "@/lib/trust/experience-interaction-token";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { EmptyState } from "./empty-state";
@@ -94,6 +95,8 @@ export type MarketplaceLabels = {
   /** Accepted rows are never a dead end — the next step is the conversation
    *  (audit PR4: "the loop dies at acceptance"). */
   messageCta: string;
+  /** Opens the ONE experience form for this accepted request (6.23). */
+  experienceCta: string;
   /** Honest line under an accepted request: agreeing terms together, the
    *  execution and a shared work report are not built for this lane yet
    *  (owner P0 2026-11-23: unbuilt steps say so plainly). */
@@ -295,17 +298,36 @@ export function MarketplaceLoopSection({
   // conversation; the granting fact is re-verified server-side by the action.
   const MessageCta = ({ requestId, testId }: { requestId: string; testId: string }) => (
     <div className="flex flex-col gap-1.5">
-      <form action={openServiceRequestConversationAction}>
-        <input type="hidden" name="requestId" value={requestId} />
-        <input type="hidden" name="locale" value={locale} />
-        <button
-          type="submit"
-          data-testid={testId}
-          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-brand-blue/40 px-3 py-1.5 text-xs text-brand-blue transition-colors hover:border-brand-blue disabled:opacity-50"
+      <div className="flex flex-wrap items-center gap-2">
+        <form action={openServiceRequestConversationAction}>
+          <input type="hidden" name="requestId" value={requestId} />
+          <input type="hidden" name="locale" value={locale} />
+          <button
+            type="submit"
+            data-testid={testId}
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-brand-blue/40 px-3 py-1.5 text-xs text-brand-blue transition-colors hover:border-brand-blue disabled:opacity-50"
+          >
+            <MessageSquare className="h-3 w-3" /> {labels.messageCta}
+          </button>
+        </form>
+        {/* The server decides who may describe it, and says so when it
+            already was (lib/trust/experience-entry.ts). */}
+        <Link
+          href={{
+            pathname: "/dashboard",
+            query: {
+              result: "experiences",
+              full: "1",
+              interaction: serializeInteractionToken("concluded_service_request", requestId),
+            },
+          }}
+          prefetch={false}
+          className={buttonLinkClassName("secondary", "sm")}
+          data-testid={testId.replace("message-cta", "experience-cta")}
         >
-          <MessageSquare className="h-3 w-3" /> {labels.messageCta}
-        </button>
-      </form>
+          {labels.experienceCta}
+        </Link>
+      </div>
       <p className="text-xs text-text-muted" data-testid={`${testId}-next-not-yet`}>
         {labels.acceptedNextNotYet}
       </p>
