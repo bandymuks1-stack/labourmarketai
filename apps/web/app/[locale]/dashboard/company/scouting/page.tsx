@@ -1441,6 +1441,7 @@ async function ScoutingNeed({
                                   requestRowId={contactRequests.byWorker[h.workerId]?.requestRowId ?? null}
                                   currentStatus={contactRequests.byWorker[h.workerId]?.status ?? null}
                                   disclosureGranted={contactRequests.byWorker[h.workerId]?.disclosureGranted ?? false}
+                                  shared={contactRequests.byWorker[h.workerId]?.shared ?? null}
                                   modelApplied={contactRequests.applied}
                                   labels={{
                                     button: t("contactRequest.button"), sending: t("contactRequest.sending"),
@@ -1975,8 +1976,8 @@ async function ScoutingNeed({
                         />
                       ) : null}
                       {/* Contact-detail ASK (Wagon 1): the worker alone
-                          answers on their privacy screen; a grant never
-                          shows contact data here — server-enforced. */}
+                          answers on their privacy screen; only a live
+                          grant shows its values here, read from the ledger. */}
                       <RequestContactDetailsButton
                         locale={locale}
                         requestId={result.demand.id}
@@ -1991,6 +1992,7 @@ async function ScoutingNeed({
                           contactRequests.byWorker[c.workerId]?.disclosureGranted ??
                           false
                         }
+                        shared={contactRequests.byWorker[c.workerId]?.shared ?? null}
                         modelApplied={contactRequests.applied}
                         labels={{
                           button: t("contactRequest.button"),

@@ -8,6 +8,7 @@ import {
   withdrawContactDisclosureAction,
 } from "@/lib/privacy/contact-disclosure-actions";
 import type { ContactDisclosureStatus } from "@/lib/privacy/contact-disclosure-shared";
+import type { SharedDetails } from "@/lib/privacy/contact-disclosure-actions";
 import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 import { Button } from "@/components/ui/Button";
 
@@ -15,8 +16,7 @@ import { Button } from "@/components/ui/Button";
  * Company "request contact details" on a scouting candidate (Wagon 1, shared
  * contact/consent contract).
  *
- * Sends only the safe requestId + workerId; the worker's identity/contact
- * never reaches this component. The ask covers ONLY the data-minimised
+ * Sends only the safe requestId + workerId. The ask covers ONLY the data-minimised
  * default field set (name, phone, email) and the WORKER alone answers on
  * their privacy screen — in TWO separate decisions: accepting the ask, and
  * separately granting the disclosure. Honest states only:
@@ -25,8 +25,8 @@ import { Button } from "@/components/ui/Button";
  *     alone never means contact data;
  *   - the draft-gated data model being unapplied renders the "prepared, not
  *     enabled" note;
- *   - a granted disclosure shows the granted state — never contact data
- *     (disclosure execution stays server-enforced elsewhere).
+ *   - a granted disclosure shows the granted state and, under it, only the
+ *     values that grant covers; the server reads them live from the ledger.
  *
  * WITHDRAW (2026-09-14, owner decision 3). An OPEN ask — and only an open one —
  * can be taken back. The employer could ask for a person's contact details and
@@ -42,6 +42,7 @@ export function RequestContactDetailsButton({
   requestRowId,
   currentStatus,
   disclosureGranted,
+  shared = null,
   modelApplied,
   labels,
 }: {
@@ -54,6 +55,9 @@ export function RequestContactDetailsButton({
   currentStatus: ContactDisclosureStatus | null;
   /** The SEPARATE consent-ledger grant state (live-verified server-side). */
   disclosureGranted: boolean;
+  /** What the worker granted this organization for this need, re-checked against the
+   *  consent ledger on every server render. */
+  shared?: SharedDetails | null;
   /** False while the draft migration is not applied — show the honest note. */
   modelApplied: boolean;
   labels: {
@@ -170,17 +174,50 @@ export function RequestContactDetailsButton({
     );
   }
   if (effectiveStatus === "accepted") {
+    const details = disclosureGranted ? shared : null;
+    const link =
+      "block min-h-11 truncate py-3 text-meta text-brand-blue underline-offset-2 hover:underline";
     return (
-      <p
-        className={`text-meta font-medium ${
-          disclosureGranted ? "text-state-success" : "text-text-secondary"
-        }`}
-        data-testid={`contact-request-status-${workerId}`}
-        data-status="accepted"
-        data-disclosure-granted={disclosureGranted ? "true" : "false"}
-      >
-        {disclosureGranted ? labels.granted : labels.accepted}
-      </p>
+      <div className="flex min-w-0 flex-col">
+        <p
+          className={`text-meta font-medium ${
+            disclosureGranted ? "text-state-success" : "text-text-secondary"
+          }`}
+          data-testid={`contact-request-status-${workerId}`}
+          data-status="accepted"
+          data-disclosure-granted={disclosureGranted ? "true" : "false"}
+        >
+          {disclosureGranted ? labels.granted : labels.accepted}
+        </p>
+        {details ? (
+          <div className="min-w-0" data-testid={`contact-request-shared-${workerId}`}>
+            {details.fullName ? (
+              <p className="mt-1 text-sm font-medium text-text-primary">{details.fullName}</p>
+            ) : null}
+            {details.phone ? (
+              <a href={`tel:${details.phone.replace(/[^\d+]/g, "")}`} className={link}>
+                {details.phone}
+              </a>
+            ) : null}
+            {details.email ? (
+              <a href={`mailto:${details.email}`} className={link}>
+                {details.email}
+              </a>
+            ) : null}
+            {details.links.map((l) => (
+              <a
+                key={l.id}
+                href={l.url}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className={link}
+              >
+                {l.url.replace(/^https:\/\//, "")}
+              </a>
+            ))}
+          </div>
+        ) : null}
+      </div>
     );
   }
 

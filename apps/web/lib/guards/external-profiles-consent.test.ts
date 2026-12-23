@@ -37,6 +37,15 @@ import { describe, expect, it } from "vitest";
  * bounded snapshot/profile inputs. The parent's assertions stay exactly as they
  * were — it remains recorded architecture, and P5/P7 stay deferred rather than
  * quietly declared implemented.
+ *
+ * EXTENDED 2026-12-23 (owner approvals 2026-11-30 and 2026-12-08, #2471). §(i) pins the ONE employer path that now exists, and it is
+ * not a table policy: 20261223090000_external_profile_disclosure_v1 adds a
+ * SECURITY DEFINER read that returns a worker's links only to the organization
+ * named in that worker's live per-need disclosure grant with the
+ * `external_profiles` field, and only links the worker marked shareable and
+ * still connected. The table's RLS, discovery and every assertion above stay
+ * unchanged — "(b) no employer read path" still holds for the table and for the
+ * external-profile modules; the ledger-gated read lives in the disclosure module.
  */
 
 const APP = join(__dirname, "..", "..");
@@ -467,5 +476,128 @@ describe("(h) external profiles are accounted for by the privacy surfaces", () =
     expect(splitNoComments).toMatch(
       /worker_id\s+uuid not null references public\.workers\(id\) on delete cascade/,
     );
+  });
+});
+
+// ── (i) the ONE employer path: the per-organization disclosure ledger ───────
+//
+// A link reaches a company only through list_disclosed_external_profiles_v1, and
+// the granted name, phone and e-mail only through get_disclosed_contact_details_v1.
+// Both re-check the consent ledger on every read. Nothing here widens a table's
+// policy or discovery.
+
+const DISCLOSURE = join(
+  ROOT,
+  "supabase",
+  "migrations",
+  "20261223090000_external_profile_disclosure_v1.sql",
+);
+const DISCLOSURE_ROLLBACK = join(
+  ROOT,
+  "supabase",
+  "rollbacks",
+  "20261223090000_external_profile_disclosure_v1.down.sql",
+);
+
+describe("(i) external links reach a company only through a live per-need grant", () => {
+  const disclosureSql = readFileSync(DISCLOSURE, "utf8");
+  const code = disclosureSql.replace(/--[^\n]*/g, "");
+  const readFn =
+    code.split("function public.list_disclosed_external_profiles_v1")[1]?.split("$$;")[0] ?? "";
+
+  const contactFn =
+    code.split("function public.get_disclosed_contact_details_v1")[1]?.split("$$;")[0] ?? "";
+
+  it("is a RED, human-gated migration with a rollback that removes the read", () => {
+    expect(disclosureSql).toMatch(/^--\s*@human-gate-approved/m);
+    const down = readFileSync(DISCLOSURE_ROLLBACK, "utf8");
+    expect(down).toMatch(/drop function if exists public\.list_disclosed_external_profiles_v1/);
+    expect(down).toMatch(/drop function if exists public\.set_external_profile_visibility_v1/);
+    expect(down).toMatch(/drop function if exists public\.get_disclosed_contact_details_v1/);
+  });
+
+  it("the replaced functions keep refusing a withdrawn worker; only the whitelist and the count change", () => {
+    const live = readFileSync(
+      join(ROOT, "supabase", "migrations", "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql"),
+      "utf8",
+    );
+    const text = (sql: string, fn: string) => {
+      const at = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${fn}(`);
+      return sql.slice(at, sql.indexOf("$function$\n;\n", at));
+    };
+    for (const fn of ["grant_employer_data_disclosure", "propose_contact_disclosure_request_v1"]) {
+      const next = text(disclosureSql, fn);
+      expect(next, fn).toContain("'worker_unavailable'");
+      expect(
+        next
+          .replace("v_count > 8", "v_count > 7")
+          .replace("capped at 8.", "capped at 7.")
+          .replace("'salary_expectation',\n                       'external_profiles')", "'salary_expectation')"),
+        fn,
+      ).toBe(text(live, fn));
+      expect(text(readFileSync(DISCLOSURE_ROLLBACK, "utf8"), fn), fn).toBe(text(live, fn));
+    }
+  });
+
+  it("adds no policy or grant on the table, and never touches discovery", () => {
+    expect(code).not.toMatch(/create policy/);
+    expect(code).not.toMatch(/grant[^;]*on public\.worker_external_profiles/);
+    expect(code).not.toMatch(/worker_profile_discoverable|list_open_supply_for_employers|is_employer/);
+  });
+
+  it("the read re-checks the ledger: latest event, granted, current version, the field", () => {
+    expect(readFn).toMatch(/manages_organization\(o\.id\)/);
+    expect(readFn).toMatch(/order by e\.created_at desc, e\.seq desc/);
+    expect(readFn).toMatch(/v_latest\.action <> 'granted'/);
+    expect(readFn).toMatch(/consent_text_version is distinct from/);
+    expect(readFn).toMatch(/selected_fields \? 'external_profiles'/);
+  });
+
+  it("the contact read makes the same checks and returns only the granted fields", () => {
+    const checks = (fn: string) =>
+      fn
+        .slice(fn.indexOf("uid uuid"), fn.indexOf("return query"))
+        .replace(/or not \(v_latest\.selected_fields[^\n]*/, "")
+        .trim();
+    expect(checks(contactFn)).toBe(checks(readFn));
+    expect(contactFn).toMatch(/selected_fields \?\| array\['full_name', 'phone', 'email'\]/);
+    for (const f of ["full_name", "phone", "email"]) {
+      expect(contactFn).toContain(
+        `case when v_latest.selected_fields ? '${f}' then nullif(btrim(p.${f}), '') end`,
+      );
+    }
+    expect(code).toMatch(
+      /revoke all on function public\.get_disclosed_contact_details_v1\(uuid, uuid, uuid\) from anon/,
+    );
+  });
+
+  it("the read returns only links the worker marked shareable and still connected", () => {
+    expect(readFn).toMatch(/ep\.visibility = 'employers'/);
+    expect(readFn).toMatch(/ep\.disconnected_at is null/);
+    expect(readFn).toMatch(/select ep\.id, ep\.platform, ep\.url/);
+    expect(readFn).not.toMatch(/imported_snapshot/);
+    expect(code).toMatch(
+      /revoke all on function public\.list_disclosed_external_profiles_v1\(uuid, uuid, uuid\) from anon/,
+    );
+  });
+
+  it("the employer read lives in the disclosure module, never in the external-profile modules", () => {
+    const actions = read("lib/privacy/contact-disclosure-actions.ts");
+    expect(actions).toMatch(/"list_disclosed_external_profiles_v1"/);
+    expect(actions).toMatch(/"get_disclosed_contact_details_v1"/);
+    for (const f of CONSUMER_FILES) {
+      expect(read(f), f).not.toMatch(/list_disclosed_external_profiles_v1/);
+    }
+  });
+
+  it("the worker's opt-in at grant time is per request and unchecked by default", () => {
+    const component = read("components/app/contact-disclosure-requests.tsx");
+    expect(component).toMatch(/useState<Record<string, boolean>>\(\{\}\)/);
+    expect(component).toMatch(/includeExternalProfiles: includeLinks\[id\] === true/);
+    const actions = read("lib/privacy/contact-disclosure-actions.ts");
+    const grantFn =
+      actions.split("export async function grantContactDisclosureAction")[1]?.split("\nexport ")[0] ?? "";
+    expect(grantFn).toMatch(/input\.includeExternalProfiles === true/);
+    expect(grantFn).toMatch(/\.eq\("visibility", "employers"\)/);
   });
 });
