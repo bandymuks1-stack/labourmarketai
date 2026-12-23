@@ -32,34 +32,13 @@ Where the truth lives (no second source): the FIGURE only in `public.plans.price
 
 Two facts first. The first real LIVE payment succeeded on 2026-10-23 (EUR 1 pilot pass, one-time; webhook and pilot plan confirmed). A monthly subscription has not yet been paid live. Production is never switched to Stripe TEST mode (owner decision), so there is no TEST pass on production in this list; an isolated TEST walk runs outside production.
 
-Only the owner does steps 1 to 5, 7 to 10 and 12. An agent never runs the switch of step 7.
+**Done:** steps 1 to 3 (the owner confirmed them on 2026-12-22; no agent has checked them in Stripe) and step 4. **Left for the owner:** steps 5 and 6 (one answer in the database, one command on the server), the first real payment in step 7, and later the public launch in step 9. An agent never runs the switch of step 5.
 
 1. **Stripe Dashboard (LIVE mode on)** → Products → the ONE existing LabourMarket.ai product (owner decision: no duplicate products). It carries three prices: START **€95.00**, BUSINESS **€495.00**, PREMIUM **€995.00**, each recurring **per month**, currency EUR, tax behaviour *exclusive* (a price left "unspecified" or "inclusive" is refused by the app). Give the product a plan-neutral name, because Stripe prints it on every invoice line; the app names the bought plan beside the pay button at checkout and in the subscription description. Copy the three **price ids** (`price_…`). Verify: three active monthly prices on one product. The START price exists since 2026-11-29.
 2. **Stripe → Settings → Tax**: confirm the Lithuanian VAT registration and the origin address (EU B2B reverse charge). Without a registration Stripe adds 0 VAT and says nothing. Verify: Tax status *Active* and Lithuania listed under *Registrations*.
 3. **Stripe → Developers → Webhooks** (LIVE): endpoint `https://labourmarket.ai/api/billing/webhook`; events `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.created` (the VAT check of a renewal before it is charged), `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed`, `invoice.upcoming`, `customer.tax_id.updated`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Copy the **signing secret** (`whsec_…`). Verify: endpoint status *Enabled*.
-4. **Customer portal.** The app opens the portal for an organization only with its own configuration, marked `labourmarket_portal=organization_vat_v1`; the default configuration of the Dashboard is refused, because it may let a customer change the VAT number unchecked. In Stripe → Settings → Billing → Customer portal keep the login link off. Then create the configuration once, in a terminal of the owner (it asks for the live secret key and does not show it):
-
-   ```sh
-   printf 'Stripe live secret key: '; stty -echo; IFS= read -r SK; stty echo; echo
-   printf 'user = "%s:"\n' "$SK" | curl -sS -K - https://api.stripe.com/v1/billing_portal/configurations \
-     -d 'metadata[labourmarket_portal]=organization_vat_v1' \
-     -d 'login_page[enabled]=false' \
-     -d 'features[customer_update][enabled]=true' \
-     -d 'features[customer_update][allowed_updates][]=email' \
-     -d 'features[customer_update][allowed_updates][]=name' \
-     -d 'features[invoice_history][enabled]=true' \
-     -d 'features[payment_method_update][enabled]=true' \
-     -d 'features[subscription_update][enabled]=false' \
-     -d 'features[subscription_cancel][enabled]=true' \
-     -d 'features[subscription_cancel][mode]=at_period_end' \
-     -d 'features[subscription_cancel][proration_behavior]=none'
-   unset SK
-   ```
-
-   Verify: the answer shows `"active": true`, `"is_default": false`, `"livemode": true`. Run it once: two marked configurations are refused as well. Without it a paying company cannot open the portal, so it cannot cancel there or change its card.
-5. **Live publishable key:** GitHub → repository *variable* `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` = `pk_live_…`, then one normal deploy (the value is built into the release). Verify: step 8 stops by itself if the running release has no live key.
-6. **PR #2441:** the owner approves its exact head and it is merged. Then its two migrations are applied through Supabase MCP `apply_migration`, in this order: `20261221230000_live_payments_owner_switch_v1`, `20261221231000_organization_invoice_plan_v1`. Neither switches anything on. From the merge until step 7 every new live checkout answers `live_not_enabled`; the webhook, the portal (with the configuration of step 4) and existing subscriptions keep working.
-7. **The owner's second act, in the Supabase SQL editor** (the function runs for the database owner only; no app user, admin page or API key can call it). The profile id is an administrator's own, the reason is 10 to 500 characters:
+4. **The owner's switch in the database exists (done 2026-12-22):** #2441 is merged and its two migrations are applied (`20261221230000_live_payments_owner_switch_v1`, `20261221231000_organization_invoice_plan_v1`). The switch is off: until step 5 every new live checkout answers `live_not_enabled`; the webhook, the portal and existing subscriptions keep working.
+5. **The owner's second act, in the Supabase SQL editor** (the function runs for the database owner only; no app user, admin page or API key can call it). The profile id is an administrator's own, the reason is 10 to 500 characters:
 
    ```sql
    select public.live_payments_owner_switch_v1(
@@ -67,20 +46,31 @@ Only the owner does steps 1 to 5, 7 to 10 and 12. An agent never runs the switch
    ```
 
    The answer is `on` (or `unchanged` if it was on already). Verify (read-only): `select enabled, updated_by, updated_at from public.lmc_settings where key = 'live_payments_enabled';` and one `audit_logs` row `live_payments_switched`. The same call with `false` switches new live checkouts off again.
-8. **Arm the server for the first named company:** `sh /root/lm-prod/bin/lm-stripe-arm.sh live`. It asks for the organization id(s) that may pay, the live secret key, the signing secret of step 3 and the price ids of step 1, and it sets `PAYMENTS_ENABLED`, `BILLING_PROVIDER`, `STRIPE_MODE`, `STRIPE_LIVE_ACTIVATION` and `BILLING_PILOT_ORGANIZATION_IDS` itself. Values are typed at its prompts only, never into chat, a file or a PR. Billing is on ONLY for the named organizations; every other workspace and every public page behaves as with billing off. Leave `STRIPE_PRICE_WORKER_PLUS` / `STRIPE_PRICE_AGENCY_PILOT` unset.
-9. **Schedule the repair of missed payment events:** copy the current `ops/vps/labourmarket.cron`, `lm-cron-install.sh` and `lm-env-set.sh` into `/root/lm-prod/bin`, then
+6. **Arm the server for the first named company, one command on the server as root.** The scripts on the server are not updated by a deploy, so the command first fetches the current ones from this repository and then starts the switch-on. The agent hands it over with `<commit>` filled in: the full id of the merged commit on `main`, never of a branch or an open PR. The release that runs must be that commit or a newer one.
 
    ```sh
-   printf true | sh /root/lm-prod/bin/lm-env-set.sh BILLING_RECOVERY_ENABLED --restart
-   sh /root/lm-prod/bin/lm-cron-install.sh --dry-run
-   sh /root/lm-prod/bin/lm-cron-install.sh
+   sh -ec 'cd /root/lm-prod/bin; F="labourmarket.cron lm-cron-install.sh lm-env-set.sh lm-stripe-arm.sh"
+   for f in $F; do curl -fsSL -o "$f.new" "https://raw.githubusercontent.com/bandymuks1-stack/labourmarketai/<commit>/ops/vps/$f"; done
+   for f in $F; do install -m 700 "$f.new" "$f"; rm "$f.new"; done' && sh /root/lm-prod/bin/lm-stripe-arm.sh live
    ```
 
-   Verify: the output says `billing-recovery: scheduled (payments are on)`. While payments are off the script leaves that line out. After `lm-stripe-arm.sh off` run `lm-cron-install.sh` again and the line is gone.
-10. **The first real subscription:** the owner of the named company signs in → `/dashboard/account` → "Activate the START plan" → Stripe Checkout → pays with a real card. Verify (agent, read-only): `payment_webhook_events` (signed, processed), a `billing_subscriptions` row `active` with `test_mode=false` bound to the organization, the account page shows the plan, the Customer Portal opens, and the checkout page and the invoice show which plan was bought and the 21% VAT line.
-11. **If the payment is refunded, also cancel the subscription** in Stripe (Customers → the subscription → Cancel → *Immediately*). A refund alone is only recorded: the plan stays on and the card is charged again next month. Verify: `charge.refunded` recorded and the `billing_subscriptions` row `cancelled`.
-12. **Public launch only, a separate owner act:** set `BILLING_PILOT_ORGANIZATION_IDS=ALL_ORGANIZATIONS` and, at that same instant, `BILLING_SALES_OPENED_AT` (UTC, for example `YYYY-MM-DDTHH:MM:SSZ`), never an earlier one. Until then it is unset and the FREE limit of one active position applies to nobody; organizations created before that instant never get it (owner decision 2026-12-09). `lm-stripe-arm.sh` refuses this value; use `lm-env-set.sh`. Verify: `/pricing` offers the plans.
+   It asks, one after the other, for:
+   - the id(s) of the organization(s) that may pay;
+   - the live secret key (`sk_live_…`) and the live publishable key (`pk_live_…`), both under Stripe → Developers → API keys;
+   - the signing secret of step 3 (`whsec_…`);
+   - the three price ids of step 1.
 
-A company that pays by invoice and bank transfer needs none of steps 1 to 5 and 7 to 12: after step 6 an administrator gives it the plan under "Plan paid by invoice" on `/dashboard/admin/billing` ([runbook](../launch/manual-paid-launch-runbook.md) §3).
+   Keys are not shown while typed. Type them only there, never into chat, a file or a PR. Enter keeps a value the server already has. The script then does the rest itself:
+   - **Customer portal:** it finds the one configuration the app accepts, marked `labourmarket_portal=organization_vat_v1`, or creates it. The customer can change the e-mail, the name and the card, see invoices and cancel at the end of the period, but not the plan or the VAT number. Keep the login link off (Stripe → Settings → Billing → Customer portal); the script stops if it is on, if two configurations carry the mark, or if the marked one has other settings.
+   - **Publishable key:** stored on the server. The browser never uses it, so no GitHub variable and no extra deploy are needed.
+   - **Settings:** `PAYMENTS_ENABLED`, `BILLING_PROVIDER`, `STRIPE_MODE`, `STRIPE_LIVE_ACTIVATION`, `BILLING_PILOT_ORGANIZATION_IDS` and `BILLING_RECOVERY_ENABLED`, then one restart.
+   - **Repair of missed payment events:** scheduled every 30 minutes. No other scheduled job is touched.
 
-**Switching off.** New live checkouts only: step 7 with `false`. Billing as a whole: `sh /root/lm-prod/bin/lm-stripe-arm.sh off`. No data migration is involved. Neither cancels a subscription in Stripe: a customer who already pays keeps being charged until the subscription is cancelled there.
+   A line that begins with `STOP:` says what is missing. If it stops before the settings are written, the server is unchanged; running the command again is always safe. If it says that billing is on but the repair is not working yet, or that the app was not restarted, send that line to the agent (it holds no key). Verify: `customer portal: created` (or `found, kept`), `billing-recovery: scheduled (payments are on)`, `health=healthy` (or `health=starting`, which turns healthy within a minute) and the last line `billing live: done`. Billing is on ONLY for the named organizations; every other workspace and every public page behaves as with billing off. Leave `STRIPE_PRICE_WORKER_PLUS` / `STRIPE_PRICE_AGENCY_PILOT` unset.
+7. **The first real subscription:** the owner of the named company signs in → `/dashboard/account` → "Activate the START plan" → Stripe Checkout → pays with a real card. Verify (agent, read-only): `payment_webhook_events` (signed, processed), a `billing_subscriptions` row `active` with `test_mode=false` bound to the organization, the account page shows the plan, the Customer Portal opens, and the checkout page and the invoice show which plan was bought and the 21% VAT line.
+8. **If the payment is refunded, also cancel the subscription** in Stripe (Customers → the subscription → Cancel → *Immediately*). A refund alone is only recorded: the plan stays on and the card is charged again next month. Verify: `charge.refunded` recorded and the `billing_subscriptions` row `cancelled`.
+9. **Public launch only, a separate owner act:** set `BILLING_PILOT_ORGANIZATION_IDS=ALL_ORGANIZATIONS` and, at that same instant, `BILLING_SALES_OPENED_AT` (UTC, for example `YYYY-MM-DDTHH:MM:SSZ`), never an earlier one. Until then it is unset and the FREE limit of one active position applies to nobody; organizations created before that instant never get it (owner decision 2026-12-09). `lm-stripe-arm.sh` refuses this value; use `lm-env-set.sh`. Verify: `/pricing` offers the plans.
+
+A company that pays by invoice and bank transfer needs none of steps 1 to 3 and 5 to 9: an administrator gives it the plan under "Plan paid by invoice" on `/dashboard/admin/billing` ([runbook](../launch/manual-paid-launch-runbook.md) §3).
+
+**Switching off.** New live checkouts only: step 5 with `false`. Billing as a whole: `sh /root/lm-prod/bin/lm-stripe-arm.sh off`; it also takes the repair of missed payment events out of the schedule. No data migration is involved. Neither cancels a subscription in Stripe: a customer who already pays keeps being charged until the subscription is cancelled there.
