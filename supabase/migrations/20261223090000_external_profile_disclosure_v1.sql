@@ -12,9 +12,12 @@
 --   worker: marking it shareable (set_external_profile_visibility_v1) and including the links in the
 --   grant (`external_profiles`, consent text v3). The grant covers the links as they were at that
 --   moment: one marked shareable, or changed, later is not returned until the worker grants again.
---   The organization reads the granted values through the two read functions in 6 and 7. Each one
---   re-checks the ledger on every read; nothing is copied to the employer side, so a withdrawal, a
---   link made private again or a disconnect closes access at once.
+--   The organization reads the granted values through the two read functions in 7 and 8. Each one
+--   re-checks the ledger and the worker's raised hand on every read; nothing is copied to the
+--   employer side, so a withdrawn grant, a withdrawn interest in the need, a link made private again
+--   or a disconnect closes access at once.
+--   What is delivered is recorded in personal_data_disclosures in the same transaction: category
+--   names only, once per grant. No record, no data.
 --
 -- WHAT CHANGES
 --   1. set_external_profile_visibility_v1: the worker's own per-link choice.
@@ -23,7 +26,8 @@
 --      whitelist (+ external_profiles) and the field count (7 -> 8) changed.
 --   4. personal_data_disclosures: the category CHECK goes from 7 to 8 (widening only).
 --   5. privacy_consent_purposes: employer_data_disclosure is pinned to text v3.
---   6. list_disclosed_external_profiles_v1, 7. get_disclosed_contact_details_v1: the employer reads.
+--   6. Two internal helpers, executable by no app role: the one gate and the one ledger write.
+--   7. list_disclosed_external_profiles_v1, 8. get_disclosed_contact_details_v1: the employer reads.
 --
 -- WHAT DOES NOT CHANGE
 --   - RLS of worker_external_profiles, profiles and workers: no policy, no table grant.
@@ -372,7 +376,103 @@ update public.privacy_consent_purposes
  where purpose = 'employer_data_disclosure'
    and current_version = '2026-07-11.v2';
 
--- 6. The only employer read of external profile links.
+-- 6. Internal: the one gate and the one ledger write of both employer reads.
+--    The live grant the caller may read under, or null. Locks: the raised hand FOR SHARE (as the
+--    grant does), then the worker's profile row, which every new consent event of that worker also
+--    needs. So a withdrawal is seen here, or waits and stamps the row written below
+--    (withdraw_employer_data_disclosure sets revoked_access_at), and two first reads run in turn.
+create or replace function public.need_disclosure_grant_for_caller_v1(
+  p_worker_id uuid,
+  p_organization_id uuid,
+  p_request_id uuid
+)
+returns public.privacy_consent_events
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  v_profile uuid;
+  v_interest text;
+  v_latest public.privacy_consent_events;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  -- The caller must act for the recipient organization named in the grant.
+  if not exists (
+    select 1 from public.organizations o
+     where o.id = p_organization_id
+       and (o.owner_profile_id = uid or public.manages_organization(o.id))
+  ) then
+    return null;
+  end if;
+  -- The rule of grant_employer_data_disclosure: a withdrawn hand refuses, no hand does not.
+  select lower(btrim(s.status)) into v_interest
+    from public.demand_interest_signals s
+   where s.request_id = p_request_id
+     and s.worker_id = p_worker_id
+     for share of s;
+  if v_interest = 'withdrawn' then
+    return null;
+  end if;
+  select p.id into v_profile
+    from public.workers w
+    join public.profiles p on p.id = w.profile_id
+   where w.id = p_worker_id
+     for update of p;
+  -- Latest-wins, exactly like has_employer_data_disclosure: a later withdrawal closes access.
+  select e.* into v_latest
+    from public.privacy_consent_events e
+   where e.user_id = v_profile
+     and e.purpose = 'employer_data_disclosure'
+     and e.recipient_organization_id = p_organization_id
+     and e.context_type = 'company_need'
+     and e.context_id = p_request_id
+   order by e.created_at desc, e.seq desc
+   limit 1;
+  if v_latest.id is null
+     or v_latest.action <> 'granted'
+     or v_latest.consent_text_version is distinct from
+        (select p.current_version from public.privacy_consent_purposes p
+          where p.purpose = 'employer_data_disclosure')
+  then
+    return null;
+  end if;
+  return v_latest;
+end;
+$$;
+revoke all on function public.need_disclosure_grant_for_caller_v1(uuid, uuid, uuid) from public, anon, authenticated;
+
+--    Records the categories this grant has not delivered here before; nothing new, no row.
+create or replace function public.record_need_disclosure_delivery_v1(
+  p_grant public.privacy_consent_events,
+  p_delivered text[]
+)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  insert into public.personal_data_disclosures
+    (worker_user_id, recipient_organization_id, context_type, context_id,
+     consent_event_id, data_categories, disclosed_by, delivery_method)
+  select (p_grant).user_id, (p_grant).recipient_organization_id, (p_grant).context_type,
+         (p_grant).context_id, (p_grant).id, fresh.categories, auth.uid(), 'company_need_page'
+    from (select array_agg(c order by c) as categories
+            from unnest(p_delivered) c
+           where c is not null
+             and not exists (
+               select 1 from public.personal_data_disclosures d
+                where d.consent_event_id = (p_grant).id
+                  and d.delivery_method = 'company_need_page'
+                  and c = any (d.data_categories))) fresh
+   where fresh.categories is not null
+$$;
+revoke all on function public.record_need_disclosure_delivery_v1(public.privacy_consent_events, text[]) from public, anon, authenticated;
+
+-- 7. The only employer read of external profile links.
 create or replace function public.list_disclosed_external_profiles_v1(
   p_worker_id uuid,
   p_organization_id uuid,
@@ -380,69 +480,34 @@ create or replace function public.list_disclosed_external_profiles_v1(
 )
 returns table (id uuid, platform text, url text)
 language plpgsql
-stable
 security definer
 set search_path = public
 as $$
 declare
-  uid uuid := auth.uid();
-  v_profile uuid;
-  v_latest public.privacy_consent_events;
+  v_grant public.privacy_consent_events :=
+    public.need_disclosure_grant_for_caller_v1(p_worker_id, p_organization_id, p_request_id);
 begin
-  if uid is null then
-    raise exception 'Not authenticated' using errcode = '42501';
-  end if;
-  if p_worker_id is null or p_organization_id is null or p_request_id is null then
-    return;
-  end if;
-  -- The caller must act for the recipient organization named in the grant.
-  if not exists (
-    select 1 from public.organizations o
-     where o.id = p_organization_id
-       and (o.owner_profile_id = uid or public.manages_organization(o.id))
-  ) then
-    return;
-  end if;
-  select w.profile_id into v_profile from public.workers w where w.id = p_worker_id;
-  if v_profile is null then
-    return;
-  end if;
-  -- Latest-wins, exactly like has_employer_data_disclosure: a later withdrawal closes access.
-  select e.* into v_latest
-    from public.privacy_consent_events e
-   where e.user_id = v_profile
-     and e.purpose = 'employer_data_disclosure'
-     and e.recipient_organization_id = p_organization_id
-     and e.context_type = 'company_need'
-     and e.context_id = p_request_id
-   order by e.created_at desc, e.seq desc
-   limit 1;
-  if v_latest.id is null
-     or v_latest.action <> 'granted'
-     or v_latest.consent_text_version is distinct from
-        (select p.current_version from public.privacy_consent_purposes p
-          where p.purpose = 'employer_data_disclosure')
-     or not (v_latest.selected_fields ? 'external_profiles')
-  then
-    return;
-  end if;
   return query
     select ep.id, ep.platform, ep.url
       from public.worker_external_profiles ep
-     where ep.worker_id = p_worker_id
+     where v_grant.selected_fields ? 'external_profiles'
+       and ep.worker_id = p_worker_id
        and ep.visibility = 'employers'
        and ep.disconnected_at is null
        -- Every writer (save, visibility, disconnect) stamps updated_at, so a link marked shareable or
        -- changed after the grant waits for the worker's next grant.
-       and ep.updated_at <= v_latest.created_at
+       and ep.updated_at <= v_grant.created_at
      order by ep.connected_at, ep.id;
+  if found then
+    perform public.record_need_disclosure_delivery_v1(v_grant, array['external_profiles']);
+  end if;
 end;
 $$;
 revoke all on function public.list_disclosed_external_profiles_v1(uuid, uuid, uuid) from public;
 revoke all on function public.list_disclosed_external_profiles_v1(uuid, uuid, uuid) from anon;
 grant execute on function public.list_disclosed_external_profiles_v1(uuid, uuid, uuid) to authenticated;
 
--- 7. The only employer read of the granted name, phone and e-mail. The same checks as 6.
+-- 8. The only employer read of the granted name, phone and e-mail.
 create or replace function public.get_disclosed_contact_details_v1(
   p_worker_id uuid,
   p_organization_id uuid,
@@ -450,59 +515,28 @@ create or replace function public.get_disclosed_contact_details_v1(
 )
 returns table (full_name text, phone text, email text)
 language plpgsql
-stable
 security definer
 set search_path = public
 as $$
 declare
-  uid uuid := auth.uid();
-  v_profile uuid;
-  v_latest public.privacy_consent_events;
+  v_grant public.privacy_consent_events :=
+    public.need_disclosure_grant_for_caller_v1(p_worker_id, p_organization_id, p_request_id);
 begin
-  if uid is null then
-    raise exception 'Not authenticated' using errcode = '42501';
-  end if;
-  if p_worker_id is null or p_organization_id is null or p_request_id is null then
+  -- Only the fields the worker granted; a value they never entered stays null and is not recorded.
+  select case when v_grant.selected_fields ? 'full_name' then nullif(btrim(p.full_name), '') end,
+         case when v_grant.selected_fields ? 'phone' then nullif(btrim(p.phone), '') end,
+         case when v_grant.selected_fields ? 'email' then nullif(btrim(p.email), '') end
+    into full_name, phone, email
+    from public.profiles p
+   where p.id = v_grant.user_id;
+  if num_nonnulls(full_name, phone, email) = 0 then
     return;
   end if;
-  -- The caller must act for the recipient organization named in the grant.
-  if not exists (
-    select 1 from public.organizations o
-     where o.id = p_organization_id
-       and (o.owner_profile_id = uid or public.manages_organization(o.id))
-  ) then
-    return;
-  end if;
-  select w.profile_id into v_profile from public.workers w where w.id = p_worker_id;
-  if v_profile is null then
-    return;
-  end if;
-  -- Latest-wins, exactly like has_employer_data_disclosure: a later withdrawal closes access.
-  select e.* into v_latest
-    from public.privacy_consent_events e
-   where e.user_id = v_profile
-     and e.purpose = 'employer_data_disclosure'
-     and e.recipient_organization_id = p_organization_id
-     and e.context_type = 'company_need'
-     and e.context_id = p_request_id
-   order by e.created_at desc, e.seq desc
-   limit 1;
-  if v_latest.id is null
-     or v_latest.action <> 'granted'
-     or v_latest.consent_text_version is distinct from
-        (select p.current_version from public.privacy_consent_purposes p
-          where p.purpose = 'employer_data_disclosure')
-     or not (v_latest.selected_fields ?| array['full_name', 'phone', 'email'])
-  then
-    return;
-  end if;
-  -- Only the fields the worker granted; a value they never entered stays null.
-  return query
-    select case when v_latest.selected_fields ? 'full_name' then nullif(btrim(p.full_name), '') end,
-           case when v_latest.selected_fields ? 'phone' then nullif(btrim(p.phone), '') end,
-           case when v_latest.selected_fields ? 'email' then nullif(btrim(p.email), '') end
-      from public.profiles p
-     where p.id = v_profile;
+  perform public.record_need_disclosure_delivery_v1(v_grant, array[
+    case when full_name is not null then 'full_name' end,
+    case when phone is not null then 'phone' end,
+    case when email is not null then 'email' end]);
+  return next;
 end;
 $$;
 revoke all on function public.get_disclosed_contact_details_v1(uuid, uuid, uuid) from public;
@@ -539,6 +573,15 @@ begin
   ] loop
     if has_function_privilege('anon', v_fn, 'EXECUTE') then
       raise exception '% is executable by anon; nothing is kept', v_fn;
+    end if;
+  end loop;
+  foreach v_fn in array array[
+    'public.need_disclosure_grant_for_caller_v1(uuid,uuid,uuid)',
+    'public.record_need_disclosure_delivery_v1(public.privacy_consent_events,text[])'
+  ] loop
+    if has_function_privilege('anon', v_fn, 'EXECUTE')
+       or has_function_privilege('authenticated', v_fn, 'EXECUTE') then
+      raise exception '% is internal but executable by an app role; nothing is kept', v_fn;
     end if;
   end loop;
 end

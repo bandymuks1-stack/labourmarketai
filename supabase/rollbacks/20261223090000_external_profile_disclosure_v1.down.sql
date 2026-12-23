@@ -1,11 +1,12 @@
 -- @human-gate-approved
 -- RISK ACKNOWLEDGEMENT, NOT AN APPROVAL (see the forward migration).
 -- ROLLBACK of 20261223090000_external_profile_disclosure_v1
--- Removes the three new functions and restores, byte for byte, the 20261210091000 bodies of
+-- Removes the five new functions and restores, byte for byte, the 20261210091000 bodies of
 -- grant_employer_data_disclosure and propose_contact_disclosure_request_v1 (the refusal of a worker
 -- who withdrew stays), the 7-category CHECK and the v2 consent pin.
 -- Consent events recorded under v3 stay in the append-only ledger and no longer count, so access
 -- closes. Links marked 'employers' keep the saved value; with no reader it exposes nothing.
+-- Delivery rows already written stay in the append-only ledger: they are the person's record.
 -- Refuses to overwrite a later revision, and while a disclosure row records 8 categories.
 -- The app must go back to consent text v2 in the same step: the grant function refuses any other.
 
@@ -32,6 +33,8 @@ $guard$;
 
 drop function if exists public.get_disclosed_contact_details_v1(uuid, uuid, uuid);
 drop function if exists public.list_disclosed_external_profiles_v1(uuid, uuid, uuid);
+drop function if exists public.record_need_disclosure_delivery_v1(public.privacy_consent_events, text[]);
+drop function if exists public.need_disclosure_grant_for_caller_v1(uuid, uuid, uuid);
 drop function if exists public.set_external_profile_visibility_v1(uuid, text);
 
 CREATE OR REPLACE FUNCTION public.grant_employer_data_disclosure(p_version text, p_hash text, p_locale text, p_source text, p_recipient_organization_id uuid, p_context_type text, p_context_id uuid, p_selected_fields jsonb)

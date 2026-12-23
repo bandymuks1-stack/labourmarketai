@@ -502,11 +502,11 @@ const DISCLOSURE_ROLLBACK = join(
 describe("(i) external links reach a company only through a live per-need grant", () => {
   const disclosureSql = readFileSync(DISCLOSURE, "utf8");
   const code = disclosureSql.replace(/--[^\n]*/g, "");
-  const readFn =
-    code.split("function public.list_disclosed_external_profiles_v1")[1]?.split("$$;")[0] ?? "";
-
-  const contactFn =
-    code.split("function public.get_disclosed_contact_details_v1")[1]?.split("$$;")[0] ?? "";
+  const body = (fn: string) => code.split(`function public.${fn}`)[1]?.split("$$;")[0] ?? "";
+  const gateFn = body("need_disclosure_grant_for_caller_v1");
+  const recordFn = body("record_need_disclosure_delivery_v1");
+  const readFn = body("list_disclosed_external_profiles_v1");
+  const contactFn = body("get_disclosed_contact_details_v1");
 
   it("is a RED, human-gated migration with a rollback that removes the read", () => {
     expect(disclosureSql).toMatch(/^--\s*@human-gate-approved/m);
@@ -545,25 +545,26 @@ describe("(i) external links reach a company only through a live per-need grant"
     expect(code).not.toMatch(/worker_profile_discoverable|list_open_supply_for_employers|is_employer/);
   });
 
-  it("the read re-checks the ledger: latest event, granted, current version, the field", () => {
-    expect(readFn).toMatch(/manages_organization\(o\.id\)/);
-    expect(readFn).toMatch(/order by e\.created_at desc, e\.seq desc/);
-    expect(readFn).toMatch(/v_latest\.action <> 'granted'/);
-    expect(readFn).toMatch(/consent_text_version is distinct from/);
-    expect(readFn).toMatch(/selected_fields \? 'external_profiles'/);
+  it("both reads pass the one gate, which re-checks the hand and the ledger every time", () => {
+    for (const fn of [readFn, contactFn]) {
+      expect(fn).toMatch(
+        /v_grant public\.privacy_consent_events :=\s+public\.need_disclosure_grant_for_caller_v1\(p_worker_id, p_organization_id, p_request_id\);/,
+      );
+    }
+    expect(gateFn).toMatch(/manages_organization\(o\.id\)/);
+    // The rule of grant_employer_data_disclosure: withdrawn refuses, no raised hand does not.
+    expect(gateFn).toMatch(/lower\(btrim\(s\.status\)\) into v_interest[\s\S]*?for share of s;\s+if v_interest = 'withdrawn' then\s+return null;/);
+    expect(gateFn).toMatch(/for update of p;/);
+    expect(gateFn).toMatch(/order by e\.created_at desc, e\.seq desc/);
+    expect(gateFn).toMatch(/v_latest\.action <> 'granted'/);
+    expect(gateFn).toMatch(/consent_text_version is distinct from/);
+    expect(readFn).toMatch(/v_grant\.selected_fields \? 'external_profiles'/);
   });
 
-  it("the contact read makes the same checks and returns only the granted fields", () => {
-    const checks = (fn: string) =>
-      fn
-        .slice(fn.indexOf("uid uuid"), fn.indexOf("return query"))
-        .replace(/or not \(v_latest\.selected_fields[^\n]*/, "")
-        .trim();
-    expect(checks(contactFn)).toBe(checks(readFn));
-    expect(contactFn).toMatch(/selected_fields \?\| array\['full_name', 'phone', 'email'\]/);
+  it("the contact read returns only the granted fields", () => {
     for (const f of ["full_name", "phone", "email"]) {
       expect(contactFn).toContain(
-        `case when v_latest.selected_fields ? '${f}' then nullif(btrim(p.${f}), '') end`,
+        `case when v_grant.selected_fields ? '${f}' then nullif(btrim(p.${f}), '') end`,
       );
     }
     expect(code).toMatch(
@@ -571,11 +572,31 @@ describe("(i) external links reach a company only through a live per-need grant"
     );
   });
 
+  it("what is delivered is recorded in the same call, by category name, through one internal write", () => {
+    expect(readFn).toMatch(/if found then\s+perform public\.record_need_disclosure_delivery_v1\(v_grant, array\['external_profiles'\]\);/);
+    expect(contactFn).toMatch(/perform public\.record_need_disclosure_delivery_v1\(v_grant, array\[[\s\S]*?\]\);\s+return next;/);
+    for (const f of ["full_name", "phone", "email"]) {
+      expect(contactFn).toContain(`case when ${f} is not null then '${f}' end`);
+    }
+    for (const fn of [gateFn, recordFn, readFn, contactFn]) expect(fn).not.toMatch(/\bstable\b|exception\s+when/i);
+    expect(recordFn).toMatch(/auth\.uid\(\), 'company_need_page'/);
+    expect(recordFn).toMatch(/d\.consent_event_id = \(p_grant\)\.id/);
+    expect(code.match(/insert into public\.personal_data_disclosures/g)).toHaveLength(1);
+    for (const sig of [
+      "need_disclosure_grant_for_caller_v1(uuid, uuid, uuid)",
+      "record_need_disclosure_delivery_v1(public.privacy_consent_events, text[])",
+    ]) {
+      expect(code).toContain(`revoke all on function public.${sig} from public, anon, authenticated;`);
+      expect(code).not.toContain(`grant execute on function public.${sig}`);
+      expect(readFileSync(DISCLOSURE_ROLLBACK, "utf8")).toContain(`drop function if exists public.${sig};`);
+    }
+  });
+
   it("the read returns only links the worker marked shareable and still connected", () => {
     expect(readFn).toMatch(/ep\.visibility = 'employers'/);
     expect(readFn).toMatch(/ep\.disconnected_at is null/);
     // A link marked shareable or changed after the grant waits for the next one.
-    expect(readFn).toMatch(/ep\.updated_at <= v_latest\.created_at/);
+    expect(readFn).toMatch(/ep\.updated_at <= v_grant\.created_at/);
     expect(readFn).toMatch(/select ep\.id, ep\.platform, ep\.url/);
     expect(readFn).not.toMatch(/imported_snapshot/);
     expect(code).toMatch(

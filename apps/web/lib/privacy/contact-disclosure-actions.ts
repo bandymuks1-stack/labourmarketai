@@ -44,9 +44,10 @@ import { readWorkerProfileIds } from "@/lib/visibility/discoverable-workers";
  *
  * A granted disclosure reaches the employer through ONE read here,
  * readSharedDetails: two database functions that re-check the consent ledger
- * on every call (20261223090000) and return only the granted fields. Nothing
- * is stored on the employer side and this module never selects a contact
- * column itself, so a withdrawal closes access at the next read.
+ * and the worker's raised hand on every call (20261223090000), return only the
+ * granted fields and record what they delivered in personal_data_disclosures.
+ * Nothing is stored on the employer side and this module never selects a
+ * contact column itself, so a withdrawal closes access at the next read.
  *
  * HONEST DEGRADATION: the ask table/RPCs (migration 20260716120000) were
  * APPLIED — read from the production ledger 2026-09-14 as version
@@ -264,7 +265,8 @@ const textOrNull = (v: unknown): string | null =>
   typeof v === "string" && v.trim() ? v.trim() : null;
 
 /** The only employer read of granted details. Both functions re-check the ledger (latest event,
- *  current consent version, the granted fields); any failure leaves its own part empty. */
+ *  current consent version, the granted fields) and refuse after a withdrawn interest; any failure,
+ *  including a delivery that could not be recorded, leaves its own part empty. */
 async function readSharedDetails(
   supabase: SupabaseClient,
   workerId: string,

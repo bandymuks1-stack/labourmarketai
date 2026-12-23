@@ -46,7 +46,10 @@ version is reproducible from this file's git history + the hash.
   link marked shareable or changed after the grant is not returned until the
   worker grants again.
 - The granted name, phone and e-mail are read the same way, through
-  `get_disclosed_contact_details_v1`.
+  `get_disclosed_contact_details_v1`. Neither returns anything while the
+  worker's interest in the need is withdrawn.
+- The first delivery of each category under a grant is recorded in
+  `personal_data_disclosures` in the same transaction (category names only).
 - Wording approved by the owner 2026-12-08 (#2471).
 - Ledger state at bump: the migration refuses to run while a live v2 grant
   exists, so no person's permission is ended by the new text.

@@ -58,6 +58,15 @@ withdraw() { as "$1" "select r->>'ok' from public.withdraw_employer_data_disclos
 contact() { as "$1" "select full_name, phone, email from public.get_disclosed_contact_details_v1('$2', '$3', '$4')"; }
 links() { as "$1" "select platform || ' ' || url from public.list_disclosed_external_profiles_v1('$2', '$3', '$4')"; }
 ask() { as "$1" "select coalesce(r->>'error', r->>'status') from public.propose_contact_disclosure_request_v1('$2', '$3', '$4', '$5') r"; }
+rows() { # the delivery ledger of one worker, in order: by whom, what, revoked or not
+  su "select string_agg(case d.disclosed_by when '$C' then 'owner' when '$CM' then 'manager' else 'other' end || ' ' || array_to_string(d.data_categories, ',')
+      || case when d.revoked_access_at is null then '' else ' revoked' end, ' | ' order by e.seq, d.disclosed_at, d.data_categories)
+      from personal_data_disclosures d join privacy_consent_events e on e.id = d.consent_event_id where d.worker_user_id = '$1'"; }
+clear_rows() { su "alter table personal_data_disclosures disable trigger user; delete from personal_data_disclosures; alter table personal_data_disclosures enable trigger user" >/dev/null; }
+hand() { su "update demand_interest_signals set status='$1' where request_id='$N' and worker_id='$WID'" >/dev/null; }
+held() { # the same as `as`, with the transaction kept open for a second
+  printf 'begin;\nset local role authenticated;\nset local request.jwt.claim.sub = %s;\n%s;\nselect pg_sleep(1);\ncommit;\n' "'$1'" "$2" | $PSQL >/dev/null 2>&1
+}
 ALL8='["full_name","phone","email","cv_document","preferred_locations","availability_details","salary_expectation","external_profiles"]'
 PERSON='Rasa Bandymė|+000 000|rasa@example.test'
 
@@ -67,6 +76,9 @@ for f in 20260711130000_privacy_consent_and_disclosure_v1 20260711150000_privacy
          20260711170000_privacy_consent_text_v2_controller_identity 20260716120000_contact_disclosure_requests_v1 \
          20260914210000_external_profiles_v1 20260920173000_privacy_consent_locale_pl_hash_repin_v1 \
          20260922140000_privacy_consent_rpc_locale_pl_v1; do file "$M/$f.sql"; done
+# The ledger's erasure columns and shape rule, as the live executor migration writes them.
+awk '/^alter table public.personal_data_disclosures/{p=1} /^-- /{p=0} p' "$M/20261019140000_privacy_erasure_executor_v3.sql" > "$TMP/erasure.sql"
+file "$TMP/erasure.sql"
 { fn_text grant_employer_data_disclosure; fn_text propose_contact_disclosure_request_v1; } > "$TMP/live.sql"
 file "$TMP/live.sql"
 su "insert into profiles values
@@ -137,6 +149,9 @@ check "the same company for another worker reads nothing" "" "$(contact $C $W2ID
 check "the links table itself stays closed to the company" 0 "$(as $C 'select count(*) from worker_external_profiles')"
 check "the profile row itself stays closed to the company" 0 "$(as $C "select count(*) from profiles where id='$W'")"
 check "a caller with no session is refused" "ERROR:  42501" "$(contact '' $WID $OA $N)"
+for f in "need_disclosure_grant_for_caller_v1(uuid,uuid,uuid)" "record_need_disclosure_delivery_v1(privacy_consent_events,text[])"; do
+  check "no app role has EXECUTE on ${f%%(*}" "f|f" "$(su "select has_function_privilege('anon','public.$f','execute'), has_function_privilege('authenticated','public.$f','execute')")"
+done
 for f in "get_disclosed_contact_details_v1(uuid,uuid,uuid)" "list_disclosed_external_profiles_v1(uuid,uuid,uuid)" "set_external_profile_visibility_v1(uuid,text)"; do
   check "anon has no EXECUTE on ${f%%(*}" f "$(su "select has_function_privilege('anon','public.$f','execute')")"
 done
@@ -172,17 +187,76 @@ check "the worker withdraws the grant" true "$(withdraw $W $OA $N)"
 check "withdrawn: no contact, no link" "" "$(contact $C $WID $OA $N)$(links $C $WID $OA $N)"
 check "the other worker's grant is untouched" "Kitas Žmogus||kitas@example.test" "$(contact $C $W2ID $OA $N)"
 
-echo; echo "== 6. rollback ================================================================"
+echo; echo "== 6. a withdrawn interest in the need closes the reads ======================="
+GIT="github https://github.com/example-a"
+su "alter table worker_external_profiles disable trigger user; update worker_external_profiles set visibility = 'private' where platform = 'portfolio'; alter table worker_external_profiles enable trigger user" >/dev/null
+clear_rows
 grant $W "$V3" $OA $N "$ALL8" >/dev/null
+hand ' Withdrawn '
+check "a direct call after the withdrawal returns no contact" "" "$(contact $C $WID $OA $N)$(contact $CM $WID $OA $N)"
+check "  and no link" "" "$(links $C $WID $OA $N)$(links $CM $WID $OA $N)"
+check "  and writes nothing" "" "$(rows $W)"
+hand interested
+check "the hand raised again opens both under the same grant" "$PERSON$GIT" "$(contact $C $WID $OA $N)$(links $C $WID $OA $N)"
+su "delete from demand_interest_signals" >/dev/null
+check "a worker who never raised a hand is not refused, as in the grant" "$PERSON$GIT" "$(contact $C $WID $OA $N)$(links $C $WID $OA $N)"
+su "insert into demand_interest_signals values ('$N','$WID','interested')" >/dev/null
+(printf "begin;\nupdate demand_interest_signals set status='withdrawn' where worker_id='$WID';\nselect pg_sleep(1);\ncommit;\n" | $PSQL >/dev/null 2>&1) & sleep 0.4
+check "a read during the withdrawal waits for it and returns nothing" "" "$(contact $C $WID $OA $N)"; wait
+hand interested
+
+echo; echo "== 7. every delivery is on the person's ledger, once per grant ================"
+clear_rows
+check "a stranger and another company write nothing" "" "$(contact $X $WID $OA $N)$(links $X $WID $OA $N)$(contact $D $WID $OA $N)$(rows $W)"
+check "a need with nothing granted writes nothing" "" "$(contact $C $WID $OA $N2)$(links $C $WID $OA $N2)$(rows $W)"
+contact $C $WID $OA $N >/dev/null
+check "the first contact read writes one row with what it delivered" "owner email,full_name,phone" "$(rows $W)"
+check "  under the grant, for that company and need, from the need page" 1 "$(su "select count(*) from personal_data_disclosures where consent_event_id = (select id from privacy_consent_events where user_id='$W' and purpose='employer_data_disclosure' order by seq desc limit 1) and recipient_organization_id='$OA' and context_type='company_need' and context_id='$N' and delivery_method='company_need_page' and document_ids is null and metadata is null")"
+links $C $WID $OA $N >/dev/null
+check "the first links read writes its own row" "owner email,full_name,phone | owner external_profiles" "$(rows $W)"
+BEFORE="$(rows $W)"
+contact $C $WID $OA $N >/dev/null; links $C $WID $OA $N >/dev/null; contact $CM $WID $OA $N >/dev/null
+check "later reads write none" "$BEFORE" "$(rows $W)"
+check "no value or link is on the ledger" 0 "$(su "select count(*) from personal_data_disclosures d where d::text ~* 'rasa|example|github|000 000'")"
+check "the person reads their own rows, the company reads none" "2 0" "$(as $W 'select count(*) from personal_data_disclosures') $(as $C 'select count(*) from personal_data_disclosures')"
+check "the worker withdraws the grant: both rows are stamped" "true owner email,full_name,phone revoked | owner external_profiles revoked" "$(withdraw $W $OA $N) $(rows $W)"
+clear_rows
+grant $W "$V3" $OA $N '["full_name","phone"]' >/dev/null; contact $C $WID $OA $N >/dev/null
+grant $W "$V3" $OA $N '["phone"]' >/dev/null; contact $CM $WID $OA $N >/dev/null
+check "a new grant writes a new row, for a field given before too" "owner full_name,phone | manager phone" "$(rows $W)"
+check "a phone never entered is not recorded" "owner email,full_name" "$(contact $C $W2ID $OA $N >/dev/null; rows $W2)"
+su "update profiles set phone = '+000 222' where id = '$W2'" >/dev/null
+check "  entered later, it alone is recorded when it is delivered" "owner email,full_name | manager phone" "$(contact $CM $W2ID $OA $N >/dev/null; rows $W2)"
+su "update profiles set phone = null where id = '$W2'" >/dev/null
+grant $W2 "$V3" $OA $N '["phone"]' >/dev/null
+check "  and alone and empty it returns and writes nothing" "owner email,full_name | manager phone" "$(contact $C $W2ID $OA $N; rows $W2)"
+clear_rows
+grant $W "$V3" $OA $N "$ALL8" >/dev/null
+su "alter table personal_data_disclosures add constraint proof_no_row check (false) not valid" >/dev/null
+check "when the row cannot be written, nothing is returned" "ERROR:  23514ERROR:  23514" "$(contact $C $WID $OA $N)$(links $C $WID $OA $N)"
+su "alter table personal_data_disclosures drop constraint proof_no_row" >/dev/null
+READ="select * from public.get_disclosed_contact_details_v1('$WID', '$OA', '$N')"
+held $C "$READ" & sleep 0.4; held $CM "$READ" & wait
+check "two first reads at the same time write one row" "owner email,full_name,phone" "$(rows $W)"
+clear_rows
+held $C "$READ" & sleep 0.4; withdraw $W $OA $N >/dev/null; wait
+check "a withdrawal during the first read stamps its row" "owner email,full_name,phone revoked" "$(rows $W)"
+
+echo; echo "== 8. rollback ================================================================"
+grant $W "$V3" $OA $N "$ALL8" >/dev/null
+contact $C $WID $OA $N >/dev/null
 su "insert into personal_data_disclosures (worker_user_id, recipient_organization_id, context_type, context_id, consent_event_id, data_categories, disclosed_by, delivery_method)
  select '$W','$OA','company_need','$N', id, array(select jsonb_array_elements_text('$ALL8'::jsonb)), '$C', 'proof' from privacy_consent_events where user_id='$W' order by seq desc limit 1" >/dev/null
 check "refused while a delivery row records 8 categories" "rollback refused" "$(refused "$R/$NAME.down.sql" 'rollback refused')"
-su "alter table personal_data_disclosures disable trigger user; delete from personal_data_disclosures; alter table personal_data_disclosures enable trigger user" >/dev/null
+su "alter table personal_data_disclosures disable trigger user; delete from personal_data_disclosures where delivery_method = 'proof'; alter table personal_data_disclosures enable trigger user" >/dev/null
+BEFORE="$(rows $W)"
 file "$R/$NAME.down.sql"
+check "it runs with delivery rows on the ledger and keeps them" "owner email,full_name,phone revoked | owner email,full_name,phone" "$(rows $W)"
+check "  exactly as they were" "$BEFORE" "$(rows $W)"
 check "the grant function is the 20261210091000 body again" 6572422eabd1f46ae6eff89a474cdd7a "$(md5fn "$GRANT_SIG")"
 check "the ask function is the 20261210091000 body again" 162c13979375e4c2bde5a0128a141f97 "$(md5fn "$ASK_SIG")"
 check "grants are as before" "$ACL_BEFORE" "$(su "$ACL")"
-check "the three new functions are gone" 0 "$(su "select count(*) from pg_proc where proname in ('list_disclosed_external_profiles_v1','get_disclosed_contact_details_v1','set_external_profile_visibility_v1')")"
+check "the five new functions are gone" 0 "$(su "select count(*) from pg_proc where proname in ('list_disclosed_external_profiles_v1','get_disclosed_contact_details_v1','set_external_profile_visibility_v1','need_disclosure_grant_for_caller_v1','record_need_disclosure_delivery_v1')")"
 check "the consent pin is v2 again" "2026-07-11.v2|6f57d9167a63" "$(su "select current_version, left(current_text_hash,12) from privacy_consent_purposes where purpose='employer_data_disclosure'")"
 check "the category CHECK is 7 again" t "$(su "select pg_get_constraintdef(oid) like '%<= 7%' from pg_constraint where conname='personal_data_disclosures_data_categories_check'")"
 check "a v3 grant no longer counts" f "$(su "select has_employer_data_disclosure('$W','$OA','company_need','$N')")"
