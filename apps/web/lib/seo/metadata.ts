@@ -707,8 +707,8 @@ export type PageMetaInput = {
   /** Optional page-specific description. */
   description?: string;
   /**
-   * The ONE locale a search engine should index when the page's content is the
-   * same in every locale (an imported job ad: only the chrome is translated).
+   * The ONE locale a search engine should index when only the chrome and, for
+   * a catalogue profession, its name differ between locales (an imported job ad).
    * The canonical names that locale and no hreflang set is declared, because
    * hreflang is for variants that are each indexable.
    */
@@ -722,6 +722,13 @@ export type PageMetaInput = {
  * seven self-canonical URLs. Used by the page and by the jobs sitemap.
  */
 export const JOB_CANONICAL_LOCALE: ActiveLocale = "en";
+
+/** `/{locale}/jobs/{id}`: the pages above. next-intl adds a `Link` header with
+ *  every locale as hreflang to each localized response; the middleware removes
+ *  it here, or the header would contradict the one canonical. */
+export function isImportedJobPath(pathname: string): boolean {
+  return /^\/[a-z]{2}\/jobs\/[^/]+\/?$/.test(pathname);
+}
 
 /**
  * Build a complete, SEO-correct Metadata object for a public page:

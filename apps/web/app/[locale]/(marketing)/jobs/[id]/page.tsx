@@ -123,9 +123,9 @@ export async function generateMetadata({
   );
 
   // The ONE public-page metadata builder: brand suffix, canonical, the
-  // per-locale share image and Twitter card. The ad's text is the publisher's
-  // and the same in every locale, so all locales name ONE canonical, the URL
-  // the jobs sitemap lists (IDX-21).
+  // per-locale share image and Twitter card. Between locales only the
+  // chrome and a catalogue profession's name differ, so all locales name ONE
+  // canonical, the URL the jobs sitemap lists (IDX-21).
   // Before this the job page alone had no share image and no brand suffix
   // (public audit 2026-10-10).
   return buildPageMetadata({

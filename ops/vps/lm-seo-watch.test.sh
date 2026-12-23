@@ -24,6 +24,7 @@ B=https://labourmarket.ai
 code=200; loc=""
 page() {
   hl=""; for l in lt en ru nl de pl x-default; do hl="$hl<link rel=\"alternate\" hrefLang=\"$l\" href=\"$U\"/>"; done
+  case "$U" in "$B"/en/jobs/*) [ "${BREAK:-}" = jobhreflang ] || hl="";; esac
   [ "${BREAK:-}" = hreflang ] && hl=""
   c="$U"; [ "${BREAK:-}" = canonical ] && c="$B/"
   r="index, follow"; [ "${BREAK:-}" = noindex ] && r="noindex"
@@ -74,7 +75,7 @@ reset
 expect "one-line job index with one shard: a problem" "$(ONELINE=1 run shards)" 1
 expect "one-line job index with one shard: says jobs_shards:1" "$(grep -c 'jobs_shards:1' "$T/out")" 1
 
-for b in canonical noindex hreflang private shards shard500 root dashboard oauth status; do
+for b in canonical noindex hreflang jobhreflang private shards shard500 root dashboard oauth status; do
   reset
   expect "$b: a problem" "$(run "$b")" 1
   expect "$b: one alert" "$(mails)" 1
