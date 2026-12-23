@@ -30,6 +30,9 @@ describe("account surface states payment readiness honestly", () => {
     expect(page).toMatch(/\{!billingLive && !holdsPlan && \(\s*<FeatureNote testId="account-payment-readiness">/);
     expect(page).toMatch(/\{!billingLive && \(holdsPlan \? null :/);
     expect(page).toMatch(/const holdsPlan = entitlements\?\.active === true/);
+    // The way to order is said only to a person who may order for an organization.
+    expect(page).toMatch(/\{mayOrderPlan \? \(\s*<p[^>]*>\s*\{tRoot\("accountPlan\.prepared"\)\}/);
+    expect(page).toMatch(/const mayOrderPlan = billingWorkspace\?\.type === "organization" && billingContext\.billingAuthority;/);
   });
   it("the admin billing page says live is blocked only while it is", () => {
     const page = read("app/[locale]/dashboard/admin/billing/page.tsx");

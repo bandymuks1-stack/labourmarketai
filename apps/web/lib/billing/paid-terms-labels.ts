@@ -48,7 +48,7 @@ export async function paidTermsConsentLabels(): Promise<PaidTermsConsentLabels> 
       live_not_enabled: t("liveNotEnabled"),
       subscription_exists: t("subscriptionExists"),
       terms_version_stale: t("termsStale"),
-      billing_tax_changed: t("billingTaxChanged", { minutes: CHECKOUT_WINDOW_MINUTES }),
+      billing_tax_payment_open: t("billingTaxChanged", { minutes: CHECKOUT_WINDOW_MINUTES }),
     },
   };
 }

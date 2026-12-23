@@ -39,7 +39,7 @@ export type TaxBinding = { digest: string; useSavedAddress: boolean; treatment: 
 export type TaxPreparation =
   | { ok: true; binding: TaxBinding; confirmCurrent?: () => Promise<boolean> }
   | { ok: false; reason: "billing_tax_confirmation_required"; priorStateToken: string }
-  | { ok: false; reason: "billing_tax_profile_review" | "billing_tax_address_conflict" | "billing_tax_changed" | "billing_tax_verification_unavailable"
+  | { ok: false; reason: "billing_tax_profile_review" | "billing_tax_address_conflict" | "billing_tax_changed" | "billing_tax_payment_open" | "billing_tax_verification_unavailable"
     | "billing_tax_correction_required" | "billing_tax_vat_unconfirmed" | "checkout_unavailable" };
 export type PrepareTaxInput = {
   customerId: string; organizationId: string; operationId: string; readOnly: boolean; billingTax?: BillingTaxInput; forUpgrade?: true;
@@ -123,7 +123,8 @@ export async function prepareOrganizationTax(input: PrepareTaxInput, gateway: Ta
   }
   const add = Boolean(accepted && !saved);
   const changeAddress = Boolean(addressUpdate && hash(addressKey(state.address)) !== hash(addressKey(address)));
-  if (input.readOnly && (add || remove || changeAddress)) return { ok: false, reason: "billing_tax_changed" };
+  // Another payment already holds the saved details: the buyer finishes it or waits until it expires.
+  if (input.readOnly && (add || remove || changeAddress)) return { ok: false, reason: "billing_tax_payment_open" };
   let final = state;
   if (add || remove || changeAddress) {
     if (snapshot(input, await gateway.read()) !== prior) return { ok: false, reason: "billing_tax_changed" };

@@ -29,7 +29,8 @@
  *   - a platform admin outside an organization → the fair-use cap;
  *   - a plan figure with an UNREADABLE count → refused (fail closed: a paid
  *     limit that cannot be checked is not a limit); without a plan figure the
- *     fair-use policy stays fail-open, as it was.
+ *     fair-use policy stays fail-open, as it was, and so does a plan paid by
+ *     invoice while billing is not enforced.
  *
  * Over the allowance after a downgrade: nothing is deleted or hidden. Only a
  * NEW upload that would pass the allowance is refused.
@@ -66,7 +67,7 @@ export function storageGbOfTier(tier: PlanCapTier): number {
 export interface StorageAllowance {
   /** The ceiling in bytes. */
   readonly capBytes: number;
-  /** True when the ceiling is the plan's figure (not the fair-use cap). */
+  /** True when the ceiling is an ENFORCED plan figure: a count that cannot be read then refuses. */
   readonly fromPlan: boolean;
   /** The ladder tier the figure belongs to; null for the fair-use cap. */
   readonly tier: PlanCapTier | null;
@@ -89,7 +90,7 @@ export function storageAllowance(
   if (gb === null) return fairUse;
   if (!ctx.enforced && gb * BYTES_PER_GB <= fairUseCapBytes) return fairUse;
   const tier = PLAN_CAP_TIER_ORDER.find((t) => storageGbOfTier(t) === gb) ?? null;
-  return { capBytes: gb * BYTES_PER_GB, fromPlan: true, tier };
+  return { capBytes: gb * BYTES_PER_GB, fromPlan: ctx.enforced, tier };
 }
 
 export type StorageGate =

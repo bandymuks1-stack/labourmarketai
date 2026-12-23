@@ -21760,7 +21760,7 @@
     "liveNotEnabled": "Onlinebetalning är inte öppen just nu. Inget har debiterats.",
     "subscriptionExists": "Organisationen har redan en plan. Ladda om sidan för att se den.",
     "termsStale": "Villkoren för betaltjänster har ändrats. Ladda om sidan och godkänn den nya versionen.",
-    "billingTaxChanged": "En betalning med andra faktureringsuppgifter är redan öppen. Slutför den, eller försök igen med de här uppgifterna inom högst {minutes} minuter."
+    "billingTaxChanged": "En betalning med andra faktureringsuppgifter är redan öppen. Du kan slutföra den, annars upphör den inom {minutes} minuter; därefter kan du beställa med de här uppgifterna."
   },
   "cvMarketReach": {
     "title": "Var ditt arbete efterfrågas",

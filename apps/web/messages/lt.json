@@ -21760,7 +21760,7 @@
     "liveNotEnabled": "Mokėjimas internetu šiuo metu neatidarytas. Niekas nenuskaičiuota.",
     "subscriptionExists": "Ši organizacija jau turi planą. Atnaujinkite puslapį, kad jį pamatytumėte.",
     "termsStale": "Mokamų paslaugų sąlygos pasikeitė. Atnaujinkite puslapį ir sutikite su nauja versija.",
-    "billingTaxChanged": "Jau atidarytas mokėjimas su kitais sąskaitos duomenimis. Užbaikite jį arba bandykite su šiais duomenimis ne vėliau kaip po {minutes} min."
+    "billingTaxChanged": "Jau atidarytas mokėjimas su kitais sąskaitos duomenimis. Galite jį užbaigti, arba jis nustos galioti per {minutes} min.; tada galėsite užsakyti su šiais duomenimis."
   },
   "cvMarketReach": {
     "title": "Kur ieškoma jūsų darbo",

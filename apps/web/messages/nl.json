@@ -21760,7 +21760,7 @@
     "liveNotEnabled": "Online betalen is op dit moment niet open. Er is niets afgeschreven.",
     "subscriptionExists": "Deze organisatie heeft al een plan. Vernieuw de pagina om het te zien.",
     "termsStale": "De voorwaarden voor betaalde diensten zijn gewijzigd. Vernieuw de pagina en accepteer de nieuwe versie.",
-    "billingTaxChanged": "Er staat al een betaling met andere factuurgegevens open. Rond die af, of probeer het binnen maximaal {minutes} minuten opnieuw met deze gegevens."
+    "billingTaxChanged": "Er staat al een betaling met andere factuurgegevens open. U kunt die afronden, anders verloopt die binnen {minutes} minuten; daarna kunt u met deze gegevens bestellen."
   },
   "cvMarketReach": {
     "title": "Waar uw werk gevraagd wordt",

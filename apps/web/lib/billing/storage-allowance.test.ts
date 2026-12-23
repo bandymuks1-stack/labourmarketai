@@ -77,8 +77,14 @@ describe("storageAllowance (pure)", () => {
         subscriptionPlanKey: null, subscriptionStatus: null, manualOverridePlanKey: plan,
       });
     it("gives the storage that was bought", () => {
-      expect(storageAllowance(invoice("company_pilot"), FAIR, true)).toEqual({ capBytes: 5 * GB, fromPlan: true, tier: "start" });
-      expect(storageAllowance(invoice("company_premium"), FAIR, true)).toEqual({ capBytes: 150 * GB, fromPlan: true, tier: "premium" });
+      expect(storageAllowance(invoice("company_pilot"), FAIR, true)).toEqual({ capBytes: 5 * GB, fromPlan: false, tier: "start" });
+      expect(storageAllowance(invoice("company_premium"), FAIR, true)).toEqual({ capBytes: 150 * GB, fromPlan: false, tier: "premium" });
+    });
+    it("a count that cannot be read refuses only while billing is enforced", () => {
+      const upload = (on: boolean) =>
+        decideStorage({ allowance: storageAllowance(invoice("company_pilot", on), FAIR, true), usedBytes: null, incomingBytes: 1 }).allowed;
+      expect(upload(false)).toBe(true);
+      expect(upload(true)).toBe(false);
     });
     it("never less than the cap a free organization has", () => {
       expect(storageAllowance(invoice("company_pilot"), 9 * GB, true)).toEqual({ capBytes: 9 * GB, fromPlan: false, tier: null });

@@ -192,7 +192,10 @@ export default async function AccountPage({
 
   // Live billing is configured → the "payments not active yet" copy would
   // contradict the real order control below. Same gate as /pricing.
-  const billingWorkspace = (await resolveBillingSubject()).subject;
+  const billingContext = await resolveBillingSubject();
+  const billingWorkspace = billingContext.subject;
+  // Paid plans are for organizations, ordered by a person with billing authority.
+  const mayOrderPlan = billingWorkspace?.type === "organization" && billingContext.billingAuthority;
   // The link named an organization (`?org=`): the plan below is shown ONLY
   // when the resolved billing subject IS that organization. Otherwise (another
   // workspace is active, or the named one is active but the caller no longer
@@ -315,9 +318,11 @@ export default async function AccountPage({
               <p className="mt-2 text-sm text-text-primary">
                 {tRoot("accountPlan.freePilot")}
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-                {tRoot("accountPlan.prepared")}
-              </p>
+              {mayOrderPlan ? (
+                <p className="mt-2 text-xs leading-relaxed text-text-secondary">
+                  {tRoot("accountPlan.prepared")}
+                </p>
+              ) : null}
               <p className="mt-2 text-meta text-text-muted">
                 {tRoot(`planBoundary.readiness.${PRICING_READINESS_STATE}`)}
               </p>

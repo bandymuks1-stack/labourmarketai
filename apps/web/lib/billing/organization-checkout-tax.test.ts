@@ -33,7 +33,7 @@ describe("organization tax before hosted checkout", () => {
     const savedOnly = await prepareOrganizationTax({ ...order, billingTax: { address: addr } }, gateway, lookup);
     expect(savedOnly).toMatchObject({ ok: true, binding: { digest: first.binding.digest } });
     const moved = await prepareOrganizationTax({ ...order, readOnly: true, billingTax: { ...order.billingTax, address: { ...addr, city: "Elsewhere" } } }, gateway, lookup);
-    expect(moved).toEqual({ ok: false, reason: "billing_tax_changed" });
+    expect(moved).toEqual({ ok: false, reason: "billing_tax_payment_open" });
     expect(events).toEqual(["attach"]);
   });
   it.each(["invalid", "unavailable"] as const)("keeps %s VAT checks taxable without attaching the unqualified ID", async (verdict) => {

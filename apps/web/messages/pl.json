@@ -21760,7 +21760,7 @@
     "liveNotEnabled": "Płatność online nie jest teraz otwarta. Niczego nie pobrano.",
     "subscriptionExists": "Ta organizacja ma już plan. Proszę odświeżyć stronę, aby go zobaczyć.",
     "termsStale": "Warunki usług płatnych uległy zmianie. Proszę odświeżyć stronę i zaakceptować nową wersję.",
-    "billingTaxChanged": "Płatność z innymi danymi do faktury jest już otwarta. Proszę ją dokończyć albo spróbować ponownie z tymi danymi najpóźniej za {minutes} min."
+    "billingTaxChanged": "Płatność z innymi danymi do faktury jest już otwarta. Można ją dokończyć albo wygaśnie w ciągu {minutes} minut; potem można zamówić z tymi danymi."
   },
   "cvMarketReach": {
     "title": "Gdzie jest popyt na tę pracę",

@@ -21760,7 +21760,7 @@
     "liveNotEnabled": "Online payment is not open right now. Nothing was charged.",
     "subscriptionExists": "This organization already has a plan. Refresh the page to see it.",
     "termsStale": "The Paid Services Terms have changed. Refresh the page and accept the new version.",
-    "billingTaxChanged": "A payment with other billing details is already open. Finish it, or try again with these details in up to {minutes} minutes."
+    "billingTaxChanged": "A payment with other billing details is already open. You can finish it, or it will expire within {minutes} minutes; after that you can order with these details."
   },
   "cvMarketReach": {
     "title": "Where your work is asked for",

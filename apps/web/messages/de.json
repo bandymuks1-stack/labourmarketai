@@ -21760,7 +21760,7 @@
     "liveNotEnabled": "Die Online-Zahlung ist derzeit nicht geöffnet. Es wurde nichts abgebucht.",
     "subscriptionExists": "Diese Organisation hat bereits einen Plan. Laden Sie die Seite neu, um ihn zu sehen.",
     "termsStale": "Die Bedingungen für bezahlte Dienste wurden geändert. Laden Sie die Seite neu und akzeptieren Sie die neue Version.",
-    "billingTaxChanged": "Eine Zahlung mit anderen Rechnungsdaten ist bereits offen. Schließen Sie sie ab oder versuchen Sie es in spätestens {minutes} Minuten mit diesen Daten erneut."
+    "billingTaxChanged": "Eine Zahlung mit anderen Rechnungsdaten ist bereits offen. Sie können sie abschließen, sonst läuft sie innerhalb von {minutes} Minuten ab; danach können Sie mit diesen Daten bestellen."
   },
   "cvMarketReach": {
     "title": "Wo Ihre Arbeit gefragt ist",

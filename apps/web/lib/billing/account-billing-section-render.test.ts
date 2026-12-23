@@ -334,7 +334,13 @@ describe("the order buttons follow the owner's live switch", () => {
       expect(html).not.toContain("MISSING:");
       state.ent = { ...state.ent, source: "subscription", subscriptionStatus: "active", effectivePlanKey: "company_pilot", active: true };
       offer.orderable = ["company_pilot", "company_business"];
-      expect(await render(null)).not.toContain("account-billing-change-plan");
+      // A payer is never told that no payment method is needed, least of all with a card to fix.
+      for (const [subscriptionStatus, active] of [["unpaid", false], ["past_due", true], ["active", true]] as const) {
+        state.ent = { ...state.ent, source: active ? "subscription" : "free", subscriptionStatus, grace: subscriptionStatus === "past_due", active };
+        const paying = await render(null);
+        expect(paying, subscriptionStatus).not.toContain("account-billing-change-plan");
+        expect(paying, subscriptionStatus).not.toContain("account-billing-payment-closed");
+      }
     } finally {
       liveSwitch.on = true;
     }
@@ -386,7 +392,7 @@ describe("a refused order says why (checkoutRefusalSentence)", () => {
   it.each(activeLocales)("%s: four refusals and the unconfirmed VAT number each have their own sentence", async (locale) => {
     state.locale = locale;
     const labels = await paidTermsConsentLabels();
-    const own = ["live_not_enabled", "subscription_exists", "terms_version_stale", "billing_tax_changed"]
+    const own = ["live_not_enabled", "subscription_exists", "terms_version_stale", "billing_tax_payment_open"]
       .map((reason) => checkoutRefusalSentence(reason, labels));
     const all = [...own, labels.vatUnconfirmed, labels.vatContinue, labels.checkoutError];
     expect(new Set(all).size).toBe(all.length);
@@ -395,6 +401,12 @@ describe("a refused order says why (checkoutRefusalSentence)", () => {
       expect(s).not.toMatch(/MISSING:|\{|^\[EN\]/);
     }
     expect(own[3]).toContain("45");
+    // The same promise as the other open payment: it expires, and only THEN can one order.
+    const open = scoped(locale, "billingTest")("openForOtherPlan", { minutes: "45" });
+    const middle = open.slice(open.indexOf(".") + 1, open.indexOf(";") + 1).trim();
+    expect(middle).toContain("45");
+    expect(own[3]).toContain(middle);
+    expect(checkoutRefusalSentence("billing_tax_changed", labels), "no payment is open then: a retry may work").toBeNull();
     expect(checkoutRefusalSentence("price_mismatch", labels)).toBeNull();
   });
 });

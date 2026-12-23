@@ -21374,7 +21374,7 @@
     "liveNotEnabled": "Onlinebetaling er ikke åben lige nu. Der er ikke trukket noget.",
     "subscriptionExists": "Organisationen har allerede et abonnement. Opdater siden for at se det.",
     "termsStale": "Vilkårene for betalte tjenester er ændret. Opdater siden, og acceptér den nye version.",
-    "billingTaxChanged": "En betaling med andre faktureringsoplysninger er allerede åben. Gør den færdig, eller prøv igen med disse oplysninger om højst {minutes} minutter."
+    "billingTaxChanged": "En betaling med andre faktureringsoplysninger er allerede åben. Du kan gøre den færdig, ellers udløber den inden for {minutes} minutter; derefter kan du bestille med disse oplysninger."
   },
   "leagues": {
     "person": {
