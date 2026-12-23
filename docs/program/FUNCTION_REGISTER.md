@@ -62,7 +62,7 @@ Changes on 2026-11-30 (production `2f5acb92`): **13.16 NOT_VERIFIED → LIVE_VER
 
 Changes on 2026-11-30 (correction): **10.8 NOT_VERIFIED → BLOCKED.** #3871 read the AI rows as "runs completed"; production records show no CV run reached the provider (detail in the private record). Working functions stay 204.
 
-Changes on 2026-12-23: **3.37, 3.38, 3.40 NOT_IMPLEMENTED → BLOCKED**: decided 2026-11-30 (item 12), code ready, migration not applied; they wait for the owner's approval of the exact head. The dated totals and tables below are not recalculated.
+Changes on 2026-12-23: **3.37, 3.38, 3.40 NOT_IMPLEMENTED → BLOCKED**: decided 2026-11-30 (item 12), code ready, migration not applied; they wait for the owner's approval of the exact head. **5.20 NOT_IMPLEMENTED → NOT_VERIFIED**: partly built (row evidence). The dated totals and tables below are not recalculated.
 
 Changes on 2026-12-22: **7.28 FAIL → LIVE_VERIFIED**: the paid B2B terms are public in production and the owner approved the text in chat the same day (row evidence). The dated totals and tables below are not recalculated.
 
@@ -534,7 +534,7 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | 10.20 | Vacancy retention | FAIL | `INFRA` | vacancy retention purge fails closed on a permission item | dry run 39936626534; details in the private record | Coordinator: private record |
 | 13.1 | VPS hosting + auto-deploy | LIVE_VERIFIED | — | verified 2026-11-30 (deploys and post-deploy checks 2026-11-23…30) | — | — |
 | 13.9 | Supabase GitHub integration | BLOCKED | `INFRA` | Supabase GitHub integration: owner setting | register row | Coordinator: private record |
-| 5.20 | User-defined automations | FAIL | `OPTIONAL_OR_UNPLANNED` | user-defined automations: a vision item, not built, no core journey needs it | vision §12/§19 | None now. Owner schedules it if wanted |
+| 5.20 | User-defined automations | NOT_VERIFIED | `OPTIONAL_OR_UNPLANNED` | partly built: a person's own hours-report schedule (timesheets page and chat) and one list of their rules; run history and other rule kinds are not built | vision §12/§19 | Coordinator: production walk, then the owner-gated migration for run history and the first missing kind |
 | 5.21 | SMS / WhatsApp channels | BLOCKED | `OPTIONAL_OR_UNPLANNED` | SMS / WhatsApp: a later channel that needs a paid provider | vision §11 | None now. Owner schedules it if wanted |
 | 6.12 | Cross-border deals | BLOCKED | `OPTIONAL_OR_UNPLANNED` | cross-border deals module: not built; 6.6 contracts + 6.11 readiness may suffice (owner to say) | registry NOT_BUILT | None now. Owner schedules it if wanted |
 | 6.13 | Orders goods purchase | BLOCKED | `OPTIONAL_OR_UNPLANNED` | goods purchase orders: not built; only organization plans take payments | registry NOT_BUILT | None now. Owner schedules it if wanted |
@@ -1113,7 +1113,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 5.17 | Support conversations | LIVE_VERIFIED | 2026-11-01 | prod walk search-support-privacy 41283989921 2026-11-01 on 38bfb9d93 (20 green, 2 planned skips) S-1; earlier: search-support-privacy run 40215640433 10-25 (20 green, 2 planned skips): S-[volume withheld] opens a support conversation, finds it in own inbox | yes |  |
 | 5.18 | Global dashboard search | LIVE_VERIFIED | 2026-11-01 | prod walk search-support-privacy 41283989921 2026-11-01 on 38bfb9d93 (20 green, 2 planned skips) S-2; earlier: search-support-privacy run 40215640433 10-25 (20 green, 2 planned skips): S-2 global dashboard search finds the conversation and opens it | yes |  |
 | 5.19 | Inbox report view | LIVE_VERIFIED | 2026-11-01 | prod walk search-support-privacy 41283989921 2026-11-01 on 38bfb9d93 (20 green, 2 planned skips) S-5; earlier: search-support-privacy run 40215640433 10-25 (20 green, 2 planned skips): S-5 company review inbox + printable report | yes |  |
-| 5.20 | User-defined automations | NOT_IMPLEMENTED | 2026-11-01 | vision §12, §19 item 7 | no | build |
+| 5.20 | User-defined automations | NOT_VERIFIED | 2026-12-23 | vision §12, §19 item 7. Built: own hours-report schedule (#3837, walk 46053302501), set from the timesheets page or by a chat sentence with a card over the same write; one list of the person's report schedules and saved searches with next run, last run and last result. Not built: run history, other rule kinds | partly: the schedule is, the chat card and the list are not | walk the chat card and the list; then `automations` and `automation_runs` (owner-gated migration) |
 | 5.21 | SMS / WhatsApp channels | NOT_IMPLEMENTED | 2026-11-01 | vision §11 (marked later) | no | owner: paid channel provider (separate approval) |
 
 ## Marketplace

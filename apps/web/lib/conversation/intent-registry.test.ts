@@ -141,7 +141,9 @@ describe("the intent registry is the enumerable routing contract", () => {
     // 97 -> 98: capability-door (owner order 2026-12-19) - "atšauk mano
     // atostogas", "sustabdyk projektą Alfa": the reviewed doors to existing
     // actions, each behind its own prepare step and the confirmation card.
-    expect(entries.length).toBe(98);
+    // 98 -> 99: hours-report-schedule (vision §12, row 5.20) - "every Friday
+    // send my hours report": the card over the ONE schedule write.
+    expect(entries.length).toBe(99);
     expect(Object.keys(INTENT_REGISTRY)).not.toContain("unknown");
   });
 
@@ -184,6 +186,8 @@ describe("the intent registry is the enumerable routing contract", () => {
       // legal text, never by the sentence. NOT route: a route intent may only
       // hand over a chip, and this door can persist.
       "employer-visibility",
+      // "every Friday send my hours report" — the schedule card; its button saves.
+      "hours-report-schedule",
       "invite-candidate",
       "invite-client",
       // Owner contract 2026-09-04 §15 — the institution's commands by

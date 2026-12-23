@@ -205,7 +205,10 @@ async function translateOnce(
     // No configured provider may receive a message body right now (grant
     // suspended / only external providers): the gate would refuse every
     // message of this read. Decline with zero ledger IO (audit 2026-10-16).
-    if (!(await aiTaskServableNow("translate_message"))) {
+    // The same answer for a language the only engine does not have, and while
+    // an engine that just timed out rests.
+    const languages = { source: m.original_language, target: viewerLocale };
+    if (!(await aiTaskServableNow("translate_message", languages))) {
       return { ok: false, reason: "declined" };
     }
     const outcome = await runAiAgent(
@@ -320,18 +323,25 @@ export async function resolveViewerTexts(
   // A few at a time: a thread of forty foreign messages must not open forty
   // vendor calls at once.
   const CONCURRENCY = 4;
+  // A refusal is about the LANGUAGE pair: an engine without Georgian may still
+  // serve the Lithuanian message below it.
+  const declined = new Set<string | null>();
+  const languageOf = (m: TranslatableMessage) => m.original_language ?? null;
   for (let i = 0; i < uncached.length; i += CONCURRENCY) {
     const batch = uncached.slice(i, i + CONCURRENCY);
-    const results = await Promise.all(batch.map((m) => translateOne(m, viewerLocale)));
+    const results = await Promise.all(
+      batch.map((m): Promise<TranslateResult> =>
+        declined.has(languageOf(m))
+          ? Promise.resolve({ ok: false, reason: "declined" })
+          : translateOne(m, viewerLocale),
+      ),
+    );
     batch.forEach((m, j) => {
       const r = results[j];
       out.set(m.id, r.ok ? original(m, r.value) : original(m, null, r.reason));
+      // The gate said no once; it will say no to the rest of this language too.
+      if (!r.ok && r.reason === "declined") declined.add(languageOf(m));
     });
-    // The gate said no once; it will say no to the rest of this read too.
-    if (results.every((r) => !r.ok && r.reason === "declined")) {
-      for (const m of uncached.slice(i + CONCURRENCY)) out.set(m.id, original(m, null, "declined"));
-      break;
-    }
   }
   return out;
 }

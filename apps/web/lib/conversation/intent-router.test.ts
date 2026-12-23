@@ -829,6 +829,15 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     pl: "Otwórz moją ewidencję czasu pracy",
     sv: "Öppna min tidrapport",
   },
+  "hours-report-schedule": {
+    lt: "Kiekvieną penktadienį siųsk mano valandų ataskaitą",
+    en: "Every Friday send my hours report",
+    ru: "Каждую пятницу отправляй мой отчёт о работе",
+    nl: "Stuur elke vrijdag mijn urenstaat",
+    de: "Schicke jeden Freitag meinen Stundenzettel",
+    pl: "Co piątek wysyłaj moją ewidencję czasu pracy",
+    sv: "Skicka min tidrapport varje fredag",
+  },
   "hours-import": {
     lt: "Įkelk tabelį",
     en: "Import a timesheet",

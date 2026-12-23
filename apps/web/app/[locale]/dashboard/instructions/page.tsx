@@ -4,6 +4,7 @@ import { Link } from "@/lib/i18n/navigation";
 
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
+import type { ViewerText } from "@/lib/communication/translation";
 import { resolveViewerTexts } from "@/lib/communication/translation-read";
 import { readCommunicationLocale, viewerLocaleFor } from "@/lib/i18n/communication-locale";
 import {
@@ -165,27 +166,24 @@ export default async function InstructionsPage({
   // status stays 'unavailable' and the original shows — honestly.
   // COMM-1: "this worker's language" is the one they chose to READ messages
   // in (profiles.communication_locale), else the page's UI locale as before.
-  const read: typeof listed =
-    !focused && listed.kind === "ok"
-      ? await (async () => {
-          const communicationLocale = await readCommunicationLocale(supabase, user.id);
-          const viewerLocale = viewerLocaleFor(communicationLocale, locale);
-          const texts = await resolveViewerTexts(
-            listed.instructions.map((i) => ({ id: i.id, body: i.originalText, original_language: i.originalLanguage })),
-            viewerLocale,
-            user.id,
-          );
-          return {
-            kind: "ok" as const,
-            instructions: listed.instructions.map((i) => {
-              const vt = texts.get(i.id);
-              return vt && vt.kind === "translated"
-                ? { ...i, translatedText: vt.text, translationStatus: "available" as const }
-                : i;
-            }),
-          };
-        })()
-      : listed;
+  // NOT awaited, like the thread page: every card is readable in its original
+  // at once and its translation follows, so a slow engine never holds the page.
+  const read = listed;
+  let viewerTexts: Promise<ReadonlyMap<string, ViewerText>> | null = null;
+  if (!focused && listed.kind === "ok") {
+    const communicationLocale = await readCommunicationLocale(supabase, user.id);
+    const viewerLocale = viewerLocaleFor(communicationLocale, locale);
+    viewerTexts = resolveViewerTexts(
+      listed.instructions.map((i) => ({ id: i.id, body: i.originalText, original_language: i.originalLanguage })),
+      viewerLocale,
+      user.id,
+    ).catch(() => new Map<string, ViewerText>());
+  }
+  const translationOf = (id: string): Promise<string | null> | undefined =>
+    viewerTexts?.then((texts) => {
+      const vt = texts.get(id);
+      return vt?.kind === "translated" ? vt.text : null;
+    });
   // §11/§12 — what each instruction's project still needs from THIS person,
   // the SAME domain read the chat's "mano projektai" renders (visual parity).
   const asks =
@@ -256,7 +254,7 @@ export default async function InstructionsPage({
         <ul className="flex flex-col gap-3">
           {read.instructions.map((ins) => (
             <li key={ins.id} id={`instruction-${ins.id}`} className="flex scroll-mt-20 flex-col gap-2">
-              <WorkerInstructionCard instruction={ins} labels={cardLabels} />
+              <WorkerInstructionCard instruction={ins} translation={translationOf(ins.id)} labels={cardLabels} />
               {focused && <Link href={`/dashboard/communication/${ins.conversationId}`} className="inline-flex min-h-11 w-fit items-center text-sm text-brand-blue hover:underline">
                 {t("card.clarifyViewThread")}
               </Link>}

@@ -13987,6 +13987,7 @@
       "empty": "De observatie-opslag is ingeschakeld, maar bevat nog geen rijen.",
       "readError": "De observatie-opslag kon niet worden gelezen. Controleer de serverlogs.",
       "unknownValue": "onbekend",
+      "superseded": "Vervangen op {at}",
       "field": {
         "id": "Observatie-ID",
         "hash": "Inhoudshash",
@@ -14204,7 +14205,7 @@
       },
       "sectionTitle": "Europese arbeidsmarktcontext",
       "sectionIntro": "Officiële Eurostat-aggregaten voor de EU en geselecteerde Europese markten.",
-      "asOf": "Eurostat-publicatie van {date} — deze cijfers worden hier niet vanzelf ververst.",
+      "asOf": "Eurostat-publicatie van {date}",
       "dataBasis": "Officieel Eurostat-aggregaat (bron: Eurostat)",
       "whyVisible": "Getoond als officiële Europese arbeidsmarktcontext.",
       "headline": {
@@ -17496,9 +17497,18 @@
       "not_found": "Urenstaat niet gevonden.",
       "limit_reached": "Te veel open urenstaten — dien eerst bestaande in of ruim ze op.",
       "error": "Er is iets misgegaan. Er is niets opgeslagen.",
-      "schedule_saved": "Planning opgeslagen."
+      "schedule_saved": "Planning opgeslagen.",
+      "unconfirmed": "Het is niet bekend of de planning is opgeslagen. Controleer dit bij uw urenstaten."
     },
     "taskAmbiguous": "{count} taken gekoppeld — uren niet aan één toegewezen",
+    "rules": {
+      "title": "Automatiseringen",
+      "lastRun": "Laatst uitgevoerd: {date} ({zone})",
+      "disabled": "Uitgeschakeld",
+      "savedSearch": "Opgeslagen zoekopdracht",
+      "accessEnded": "U hebt geen toegang meer tot deze organisatie.",
+      "turnOff": "Uitschakelen"
+    },
     "schedule": {
       "title": "Automatische urenstaten",
       "consent": "Dien mijn geregistreerde werk van de vorige dag, zeven dagen of kalendermaand in via de gekozen goedkeuringsprocedure. Werk wordt niet automatisch goedgekeurd.",

@@ -221,3 +221,10 @@ export function formatScheduledDelivery(value: DateInput, locale: string, timeZo
     return new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "medium", timeStyle: "short", timeZone }).format(date);
   } catch { return null; }
 }
+
+/** The weekday's own name; `day` is ISO, 1 = Monday. */
+export function weekdayName(day: number, locale: string): string {
+  return new Intl.DateTimeFormat(dateLocale(locale), { weekday: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(2026, 0, 4 + day)),
+  );
+}

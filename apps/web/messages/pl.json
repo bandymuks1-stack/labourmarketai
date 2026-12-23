@@ -13987,6 +13987,7 @@
       "empty": "Magazyn obserwacji jest włączony, ale nie zawiera jeszcze wierszy.",
       "readError": "Nie udało się odczytać magazynu obserwacji. Proszę sprawdzić logi serwera.",
       "unknownValue": "nieznane",
+      "superseded": "Zastąpiono: {at}",
       "field": {
         "id": "ID obserwacji",
         "hash": "Hash treści",
@@ -14204,7 +14205,7 @@
       },
       "sectionTitle": "Europejski kontekst rynku pracy",
       "sectionIntro": "Oficjalne zbiorcze dane Eurostatu dla UE i wybranych rynków europejskich.",
-      "asOf": "Publikacja Eurostatu z {date} — te dane nie odświeżają się tutaj samoczynnie.",
+      "asOf": "Publikacja Eurostatu z {date}",
       "dataBasis": "Oficjalne dane zbiorcze Eurostatu (źródło: Eurostat)",
       "whyVisible": "Pokazywane jako oficjalny europejski kontekst rynku pracy.",
       "headline": {
@@ -17496,9 +17497,18 @@
       "not_found": "Karty nie znaleziono.",
       "limit_reached": "Za dużo otwartych kart — najpierw proszę wysłać lub uporządkować istniejące.",
       "error": "Coś poszło nie tak. Nic nie zostało zapisane.",
-      "schedule_saved": "Harmonogram zapisany."
+      "schedule_saved": "Harmonogram zapisany.",
+      "unconfirmed": "Nie wiadomo, czy harmonogram został zapisany. Proszę to sprawdzić w kartach czasu pracy."
     },
     "taskAmbiguous": "powiązane zadania: {count} — godziny nieprzypisane do jednego",
+    "rules": {
+      "title": "Automatyzacje",
+      "lastRun": "Ostatnie uruchomienie: {date} ({zone})",
+      "disabled": "Wyłączone",
+      "savedSearch": "Zapisane wyszukiwanie",
+      "accessEnded": "Nie mają już Państwo dostępu do tej organizacji.",
+      "turnOff": "Wyłącz"
+    },
     "schedule": {
       "title": "Automatyczne ewidencje czasu",
       "consent": "Przekazuj moją zarejestrowaną pracę z poprzedniego dnia, siedmiu dni lub miesiąca kalendarzowego do wybranego procesu zatwierdzania. Praca nie jest zatwierdzana automatycznie.",

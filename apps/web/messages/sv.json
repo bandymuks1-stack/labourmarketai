@@ -13987,6 +13987,7 @@
       "empty": "Observationslagret är aktiverat men innehåller inga rader ännu.",
       "readError": "Observationslagret kunde inte läsas. Kontrollera serverloggarna.",
       "unknownValue": "okänt",
+      "superseded": "Ersatt {at}",
       "field": {
         "id": "Observations-ID",
         "hash": "Innehållets kontrollsumma",
@@ -14204,7 +14205,7 @@
       },
       "sectionTitle": "Europeisk arbetsmarknadskontext",
       "sectionIntro": "Officiella aggregat från Eurostat för EU och utvalda europeiska marknader.",
-      "asOf": "Eurostats publicering från {date} – de här siffrorna uppdateras inte av sig själva här.",
+      "asOf": "Eurostats publicering från {date}",
       "dataBasis": "Officiellt aggregat från Eurostat (källa: Eurostat)",
       "whyVisible": "Visas som officiell europeisk arbetsmarknadskontext.",
       "headline": {
@@ -17496,9 +17497,18 @@
       "not_found": "Tidrapporten hittades inte.",
       "limit_reached": "För många öppna tidrapporter — lämna in eller ta bort befintliga först.",
       "error": "Något gick fel. Inget sparades.",
-      "schedule_saved": "Schemat har sparats."
+      "schedule_saved": "Schemat har sparats.",
+      "unconfirmed": "Det är okänt om schemat har sparats. Kontrollera det bland tidrapporterna."
     },
     "taskAmbiguous": "{count} uppgifter kopplade — timmarna är inte hänförda till en enskild uppgift",
+    "rules": {
+      "title": "Automatiseringar",
+      "lastRun": "Senaste körning: {date} ({zone})",
+      "disabled": "Inaktiverat",
+      "savedSearch": "Sparad sökning",
+      "accessEnded": "Du har inte längre åtkomst till den här organisationen.",
+      "turnOff": "Inaktivera"
+    },
     "schedule": {
       "title": "Automatiska tidrapporter",
       "consent": "Skicka mitt registrerade arbete från föregående dag, sju dagar eller kalendermånad till valt godkännandeflöde. Arbete godkänns inte automatiskt.",
