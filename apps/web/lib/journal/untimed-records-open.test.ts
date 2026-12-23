@@ -47,7 +47,7 @@ describe("records without a stated time", () => {
     expect(html.match(/<p[ >]/g)).toHaveLength(1);
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(html).toMatch(/href="[^"]*review=untimed[^"]*"[^>]*data-entries="4"/);
-    expect(html.replace(/<[^>]+>/g, "")).toBe("Last 30 days: 4 records without a duration — add the hours");
+    expect([...html.matchAll(/>([^<]+)</g)].map((m) => m[1]).join("")).toBe("Last 30 days: 4 records without a duration — add the hours");
     // Part of it timed, or recorded in days: the figures stay.
     expect(lead({ dayUnits: 2, entriesWithoutDuration: 3 }).match(/<p[ >]/g)).toHaveLength(3);
   });

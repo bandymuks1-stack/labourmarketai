@@ -358,7 +358,7 @@ describe("the confirmed hours open the records they are made of", () => {
     const page = (await html({ tab: "experience" }, cv)) + (await html({ tab: "overview" }, cv));
     expect(page).toContain("Journal entries: 3");
     expect(page).toContain("Journal entries: 3 (2031-05).");
-    expect(page.replace(/<[^>]+>/g, "")).not.toMatch(/(^|[^\d.,])0 h\b/);
+    expect([...page.matchAll(/>([^<]+)</g)].map((m) => m[1]).join("")).not.toMatch(/(^|[^\d.,])0 h\b/);
   });
 
   it("each part of the hours breakdown opens the records it is made of", async () => {

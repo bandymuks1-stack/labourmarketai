@@ -711,7 +711,7 @@ describe("11 · coverage semantics: shares name their base, hours never vanish",
     // nothing (one project, one person) is read in their place
     expect(windowReport.match(/\.from\("journal_entries"\)/g)).toHaveLength(1);
     expect(windowReport).toMatch(
-      /const liveEntries = \(ofContexts: readonly string\[\] = contextIds\) => \{(?:\s*\/\/[^\n]*)*\s*let q = asAny\(supabase\)\s*\.from\("journal_entries"\)\s*\.select\(select\)\s*\.in\("engagement_context_id", ofContexts\)/,
+      /const liveEntries = \(ofContexts: readonly string\[\] = contextIds\) => \{\s*(?:\/\/[^\n]*\n\s*)*let q = asAny\(supabase\)\s*\.from\("journal_entries"\)\s*\.select\(select\)\s*\.in\("engagement_context_id", ofContexts\)/,
     );
     expect(windowReport).toMatch(/if \(contextIds\.length === 0\) \{/);
     expect(windowReport).not.toMatch(/service_role|createAdminClient|createServiceClient/);
