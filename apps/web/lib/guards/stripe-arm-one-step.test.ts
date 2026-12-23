@@ -40,7 +40,7 @@ function portal(over: Record<string, unknown> = {}, features: Record<string, Rec
 /** The active recurring prices Stripe lists; a key of `over` replaces the facts of that price, null takes it out. */
 type Price = Record<string, unknown>;
 const price = (id: string, cents: number, over: Price = {}): Price => ({
-  id, object: "price", active: true, livemode: true, currency: "eur", unit_amount: cents, tax_behavior: "exclusive",
+  id, object: "price", product: "prod_lm", active: true, livemode: true, currency: "eur", unit_amount: cents, tax_behavior: "exclusive",
   recurring: { interval: "month", interval_count: 1 }, ...over,
 });
 function prices(over: Record<string, Price | null> = {}, more: Price[] = [], hasMore = false) {
@@ -330,7 +330,7 @@ describe.skipIf(process.platform === "win32")("live: the prices are found in Str
 
   it("an old price saved on the server gives way to the approved one; other prices do not matter", () => {
     setEnv([...BASE_ENV, "STRIPE_MODE=live", "STRIPE_PRICE_COMPANY_PILOT=price_old"]);
-    prices({}, [price("price_old", 9900), price("price_year", 9500, { recurring: { interval: "year", interval_count: 1 } }), price("price_tiers", 0, { unit_amount: null })]);
+    prices({}, [price("price_old", 9900), price("price_year", 9500, { recurring: { interval: "year", interval_count: 1 } }), price("price_tiers", 0, { unit_amount: null }), price("plan_old", 9500)]);
     const res = run("live", ANSWERS);
     expect(res.code, res.out).toBe(0);
     expect(res.out).toContain("START price: price_start (EUR 95 a month, VAT excluded)");
@@ -351,10 +351,11 @@ describe.skipIf(process.platform === "win32")("live: the prices are found in Str
 
   it("a plan without a price in Stripe is not sold, also when an old id was saved", () => {
     setEnv([...BASE_ENV, "STRIPE_PRICE_COMPANY_PREMIUM=price_gone"]);
-    prices({ price_business: null, price_premium: null });
+    // The same figure on another product of the account is not this plan.
+    prices({ price_business: null, price_premium: null }, [price("price_other", 49500, { product: "prod_other" })]);
     const res = run("live", ANSWERS);
     expect(res.code, res.out).toBe(0);
-    expect(res.out).toContain("PREMIUM: Stripe has no active price of EUR 995 a month; the plan is not sold");
+    expect(res.out).toContain("PREMIUM: the product in Stripe has no active price of EUR 995 a month; the plan is not sold");
     expect(env()).not.toMatch(/STRIPE_PRICE_COMPANY_(BUSINESS|PREMIUM)/);
   });
 

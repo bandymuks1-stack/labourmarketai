@@ -174,7 +174,7 @@ stripe() {
   esac
 }
 unreadable() { echo "STOP: the answer of Stripe about $WHAT could not be read. Nothing was changed on this server; run this again." >&2; exit 1; }
-q() { printf '%s\n' "$BODY" | jq -r --argjson live "$([ "$MODE" = live ] && echo true || echo false)" --argjson cents "${CENTS:-0}" "$1" 2>/dev/null || unreadable; }
+q() { printf '%s\n' "$BODY" | jq -r --argjson live "$([ "$MODE" = live ] && echo true || echo false)" --argjson cents "${CENTS:-0}" --arg product "${PRODUCT:-}" "$1" 2>/dev/null || unreadable; }
 shape() { printf '%s\n' "$BODY" | jq -e "$1" >/dev/null 2>&1 || unreadable; }   # an empty or incomplete answer stops here
 CONFIG='type == "object" and (.id | type == "string" and . != "") and (.login_page.enabled | type == "boolean")'
 MARKED='.metadata.labourmarket_portal == "organization_vat_v1"'
@@ -222,12 +222,12 @@ portal() {
 prices() {
   WHAT="the prices"; NEED="read prices (it needs 'Prices: Read')"
   stripe -G https://api.stripe.com/v1/prices -d active=true -d type=recurring -d limit=100
-  shape 'type == "object" and (.has_more | type == "boolean") and (.data | type == "array") and all(.data[]; .object == "price" and (.id | type == "string" and startswith("price_")))'
+  shape 'type == "object" and (.has_more | type == "boolean") and (.data | type == "array") and all(.data[]; .object == "price" and (.id | type == "string"))'
   [ "$(q '.has_more == false')" = true ] || { echo "STOP: Stripe has more than 100 active recurring prices. Nothing was changed on this server. Tell the agent."; exit 1; }
 }
 find_price() { # $1 plan, $2 EUR a month, $3 variable: FOUND = the price id, empty = Stripe has no price for the plan
   WHAT="the prices"; CENTS=$(($2 * 100)); KEEP=$(cur "$3")
-  SAME=$(q '.data[] | select(.unit_amount == $cents) | [.id, ([(if .active == true then empty else "it is not active" end),
+  SAME=$(q '.data[] | select(.unit_amount == $cents and ($product == "" or .product == $product) and (.id | startswith("price_"))) | [.id, ([(if .active == true then empty else "it is not active" end),
     (if .livemode == $live then empty else "it is not a \(if $live then "live" else "test" end) price" end),
     (if .currency == "eur" then empty else "its currency is not EUR" end),
     (if .recurring.interval == "month" and .recurring.interval_count == 1 then empty else "it is not charged once a month" end),
@@ -235,10 +235,12 @@ find_price() { # $1 plan, $2 EUR a month, $3 variable: FOUND = the price id, emp
   FOUND=$(printf '%s\n' "$SAME" | sed -n 's/^\(price_[A-Za-z0-9_]*\) $/\1/p')
   case "$FOUND" in
     "") [ -z "$SAME" ] || { echo "STOP: the $1 price in Stripe cannot be used: $SAME. Nothing was changed on this server. Add a price of EUR $2 a month, VAT excluded, to the product in Stripe, then run this again."; exit 1; }
-      echo "$1: Stripe has no active price of EUR $2 a month; the plan is not sold"; return 0;;
+      echo "$1: the product in Stripe has no active price of EUR $2 a month; the plan is not sold"; return 0;;
     *"
 "*) printf '%s\n' "$FOUND" | grep -qxF -e "$KEEP" && FOUND=$KEEP || { echo "STOP: Stripe has several active $1 prices of EUR $2 a month: $(printf '%s' "$FOUND" | tr '\n' ' '). Nothing was changed on this server. Archive the extra ones in Stripe, then run this again."; exit 1; };;
   esac
+  # The plans are prices of ONE product: the others are looked for only on the product of START.
+  [ -n "${PRODUCT:-}" ] || PRODUCT=$(q ".data[] | select(.id == \"$FOUND\") | .product")
   echo "$1 price: $FOUND (EUR $2 a month, VAT excluded)"
 }
 # Ctrl-C or a lost connection: the terminal shows typing again, and the state left behind is named.
@@ -268,7 +270,7 @@ case "$MODE" in
     U='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
     [ "$EVERYONE" = 1 ] || printf '%s' "$PILOT" | grep -qiE "^$U(,$U)*\$" || { echo "STOP: the organization id(s) must be full ids (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx), separated by commas"; exit 1; }
     for ID in $VIP_IDS; do
-      case "$(printf '%s' "$PILOT" | tr 'A-F' 'a-f')" in *"$ID"*) echo "STOP: $ID is a permanent VIP organization: it has the highest plan at EUR 0 and never pays. Name an organization that can pay."; exit 1;; esac
+      case "$(printf '%s' "$PILOT" | tr 'A-F' 'a-f')" in *"$ID"*) echo "STOP: $ID is a permanent VIP organization: it has the highest plan at EUR 0 and never pays. Name an organization that can pay$([ "$MODE" = test ] || echo ', or type ALL_ORGANIZATIONS')."; exit 1;; esac
     done
     if baked_live; then BAKED=live; else BAKED=none-or-test; fi
     # The typed key only works in a release that reads STRIPE_PUBLISHABLE_KEY.
