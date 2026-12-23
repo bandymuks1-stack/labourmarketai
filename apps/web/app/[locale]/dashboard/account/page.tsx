@@ -26,6 +26,7 @@ import { PRICING_READINESS_STATE } from "@/lib/billing/readiness";
 import { isStripeActive } from "@/lib/billing/config-core";
 import { getBillingConfigFor } from "@/lib/billing/config";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
+import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
 import { wouldBillForOrganization } from "@/lib/company/would-bill-for-organization";
 import { readOpenNeedsUsage } from "@/lib/billing/open-needs-usage-read";
 import { accountPlanNotice } from "@/lib/navigation/account-plan-view";
@@ -191,7 +192,10 @@ export default async function AccountPage({
 
   // Live billing is configured → the "payments not active yet" copy would
   // contradict the real order control below. Same gate as /pricing.
-  const billingWorkspace = (await resolveBillingSubject()).subject;
+  const billingContext = await resolveBillingSubject();
+  const billingWorkspace = billingContext.subject;
+  // Paid plans are for organizations, ordered by a person with billing authority.
+  const mayOrderPlan = billingWorkspace?.type === "organization" && billingContext.billingAuthority;
   // The link named an organization (`?org=`): the plan below is shown ONLY
   // when the resolved billing subject IS that organization. Otherwise (another
   // workspace is active, or the named one is active but the caller no longer
@@ -241,6 +245,10 @@ export default async function AccountPage({
   const billingLive = isStripeActive(
     getBillingConfigFor(billingWorkspace?.type === "organization" ? billingWorkspace.id : null),
   );
+  // Billing off does not mean "no plan": a plan paid by invoice (or a VIP one)
+  // is in force, and the closed-state words below are for an account without one.
+  const entitlements = !billingLive && !planElsewhere ? await getEffectiveEntitlements() : undefined;
+  const holdsPlan = entitlements?.active === true && entitlements.source !== "admin";
 
   return (
     <div className="flex flex-col gap-5">
@@ -284,15 +292,15 @@ export default async function AccountPage({
         {planElsewhere ? null : (<>
         {/* Honest payment readiness — payments are not active yet (billing
             disabled). No pay-now, no subscription-active, no paid unlock. */}
-        {!billingLive && (
+        {!billingLive && !holdsPlan && (
           <FeatureNote testId="account-payment-readiness">
             {tRoot("featureNotes.paymentReadiness")}
           </FeatureNote>
         )}
 
-        {/* Your plan — billing readiness status (CR train WAGON 4). Settings-
-            appropriate honest section reusing the WAGON 2 pattern: free pilot,
-            paid plans prepared-not-purchasable, no payment method needed. The
+        {/* Your plan — billing readiness status (CR train WAGON 4): without a
+            plan, the free plan and the same way to a paid one as /pricing says
+            (an order request while online payment is closed). The
             readiness line reuses the guarded owner-editable state copy from
             planBoundary (single source — no drifting duplicate). */}
         <section
@@ -303,16 +311,18 @@ export default async function AccountPage({
           <p className="font-mono text-meta uppercase tracking-label text-text-muted">
             {tRoot("accountPlan.title")}
           </p>
-          {!billingLive && (
+          {!billingLive && (holdsPlan ? null :
             <>
-              {/* "Everything is free" is true only while billing is off; with
-                  live billing the plan state below is the truth. */}
+              {/* True only while billing is off and no plan is held; otherwise
+                  the plan state below is the truth. */}
               <p className="mt-2 text-sm text-text-primary">
                 {tRoot("accountPlan.freePilot")}
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-                {tRoot("accountPlan.prepared")}
-              </p>
+              {mayOrderPlan ? (
+                <p className="mt-2 text-xs leading-relaxed text-text-secondary">
+                  {tRoot("accountPlan.prepared")}
+                </p>
+              ) : null}
               <p className="mt-2 text-meta text-text-muted">
                 {tRoot(`planBoundary.readiness.${PRICING_READINESS_STATE}`)}
               </p>

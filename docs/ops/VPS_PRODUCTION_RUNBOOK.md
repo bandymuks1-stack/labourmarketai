@@ -43,6 +43,9 @@ the manual way: build in a Linux container, `scp` the tgz, `sh lm-prod-run.sh <s
 
 Rollback: `ssh lmdeploy@vps "rollback <previous-sha>"` or on the VPS
 `sh /root/lm-prod/bin/lm-prod-run.sh <previous-sha>` (releases are kept, newest 3).
+Deploy, rollback, `lm-stripe-arm.sh` and `lm-env-set.sh --restart` wait for each other (one lock).
+If a swap was cut off, run `lm-prod-run.sh` again: it finishes that swap first. Never remove
+`labourmarket-prod-next` by hand; it can be the live container.
 nginx rollback: `sh /root/lm-prod/bin/lm-cutover.sh rollback` (restores the legacy vhost from the
 backup dir; only useful if the legacy :3000 app ever returns). Full pre-cutover copy of
 `/etc/nginx`: `/root/nginx-etc-before-cutover-20261017T164853Z.tgz`.
@@ -112,7 +115,7 @@ pair tokens) stay OFF until the owner re-supplies or regenerates them (§6).
 | E-mail invitations + notifications (`INVITE_EMAIL_PROVIDER=smtp` over `LM_SMTP_*`, the info@ mailbox) | OFF until `LM_SMTP_PASS` is set — invites work by link | owner sets the mailbox password with `lm-env-set.sh` (§9.2) |
 | Supabase auth e-mails | Supabase built-in SMTP (rate-limited) | custom SMTP = owner decision |
 | AI (free-first provider chain: Cloudflare Workers AI → Mistral → Groq; Gemini only on a billed key) | **OFF** (`AI_PROVIDER_MODE=disabled`; every `ai_runs` row since 10-19 has `provider = 'disabled'`, monitor signal `ai-runtime-disabled`) | owner creates free keys + GO (§9.3) |
-| Stripe payments | OFF (`PAYMENTS_ENABLED=false`) — pricing shows the honest off state | the owner runs `lm-stripe-arm.sh live` and types the live secret key, the publishable key, the webhook secret and the price ids at its prompts; no rebuild is needed. **A refund must also cancel the subscription in Stripe**: a refund alone leaves the plan on and the card is charged again next month. Steps in order: [payment gate](../human-gates/payments-price-table-gate.md) G-8 |
+| Stripe payments | OFF (`PAYMENTS_ENABLED=false`) — pricing shows the honest off state | the owner runs `lm-stripe-arm.sh live` and types the live secret key, the publishable key, the webhook secret and the price ids at its prompts; it checks the prices in Stripe first, and no rebuild is needed. **A refund must also cancel the subscription in Stripe**: a refund alone leaves the plan on and the card is charged again next month. Steps in order: [payment gate](../human-gates/payments-price-table-gate.md) G-8 |
 | Telegram owner alerts | OFF | owner re-enters the bot token + chat id (§9.6); the Agentai OS bridge has no endpoint |
 | Nonstop handoff + referral | OFF (no tokens on either side) | new token pair, both sides (separate approval) |
 | Supply feed bearer | OFF (401) | new bearer, handed to the consumer |
