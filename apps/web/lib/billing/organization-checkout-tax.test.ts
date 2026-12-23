@@ -33,7 +33,7 @@ describe("organization tax before hosted checkout", () => {
     const savedOnly = await prepareOrganizationTax({ ...order, billingTax: { address: addr } }, gateway, lookup);
     expect(savedOnly).toMatchObject({ ok: true, binding: { digest: first.binding.digest } });
     const moved = await prepareOrganizationTax({ ...order, readOnly: true, billingTax: { ...order.billingTax, address: { ...addr, city: "Elsewhere" } } }, gateway, lookup);
-    expect(moved).toEqual({ ok: false, reason: "billing_tax_changed" });
+    expect(moved).toEqual({ ok: false, reason: "billing_tax_payment_open" });
     expect(events).toEqual(["attach"]);
   });
   it.each(["invalid", "unavailable"] as const)("keeps %s VAT checks taxable without attaching the unqualified ID", async (verdict) => {
@@ -41,6 +41,25 @@ describe("organization tax before hosted checkout", () => {
     const result = await prepareOrganizationTax({ ...input, billingTax: { address: addr, vatNumber: vat } }, gateway, async () => verdict);
     expect(result).toMatchObject({ ok: true, binding: { treatment: "taxable", checkedAt: null } });
     expect(events).toEqual([]);
+  });
+  it.each(["invalid", "unavailable"] as const)("at checkout a typed number VIES answers %s stops before any write; the buyer may go on without it", async (verdict) => {
+    const moved = { ...addr, line1: "New street" };
+    const { gateway, events } = fixture();
+    const order = { ...input, stopOnUnconfirmedVat: true, billingTax: { address: moved, vatNumber: vat } };
+    expect(await prepareOrganizationTax(order, gateway, async () => verdict)).toEqual({ ok: false, reason: "billing_tax_vat_unconfirmed" });
+    expect(events).toEqual([]);
+    expect(await prepareOrganizationTax({ ...order, stopOnUnconfirmedVat: false }, gateway, async () => verdict))
+      .toMatchObject({ ok: true, binding: { treatment: "taxable" } });
+    expect(events).toEqual(["address"]);
+  });
+  it("a confirmed, domestic or absent number is never stopped", async () => {
+    const lookup = vi.fn(async () => "valid" as const);
+    const stop = { ...input, stopOnUnconfirmedVat: true };
+    expect((await prepareOrganizationTax({ ...stop, billingTax: { address: addr, vatNumber: vat } }, fixture().gateway, lookup)).ok).toBe(true);
+    expect((await prepareOrganizationTax({ ...stop, billingTax: { address: { ...addr, country: "LT" }, vatNumber: "LTTESTONLY" } }, fixture({ address: null, shipping: null, exemption: "none", taxIds: [] }).gateway, async () => "unavailable")).ok).toBe(true);
+    expect((await prepareOrganizationTax(stop, fixture().gateway, lookup)).ok).toBe(true);
+    expect(organizationBillingTaxSchema.safeParse({ address: addr, vatNumber: vat, continueUnconfirmedVat: true }).success).toBe(true);
+    expect(organizationBillingTaxSchema.safeParse({ address: addr, vatNumber: vat, continueUnconfirmedVat: false }).success).toBe(false);
   });
   it("keeps the normal no-ID hosted taxable order and preserves a domestic invoice ID", async () => {
     const plain = fixture({ address: null, exemption: "none", shipping: null, taxIds: [] });

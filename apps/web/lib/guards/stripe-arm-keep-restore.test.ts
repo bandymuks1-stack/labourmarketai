@@ -11,30 +11,20 @@ const SRC = readFileSync(join(__dirname, "..", "..", "..", "..", "ops", "vps", "
 const ENV_SET = readFileSync(join(__dirname, "..", "..", "..", "..", "ops", "vps", "lm-env-set.sh"), "utf8");
 
 describe("the three sold plans", () => {
-  it("prompts name the approved figures, never the former EUR 99", () => {
-    expect(SRC).toContain("START EUR 95/month");
-    expect(SRC).toContain("optional_price BUSINESS 495 STRIPE_PRICE_COMPANY_BUSINESS");
-    expect(SRC).toContain("optional_price PREMIUM 995 STRIPE_PRICE_COMPANY_PREMIUM");
-    expect(SRC).not.toMatch(/EUR 99\b/);
-  });
-
-  it("an optional price is kept only in the same mode, is price_..., and an empty one is unset", () => {
-    expect(SRC).toMatch(/\[ "\$OLDMODE" != "\$MODE" \] \|\| KEEP=\$\(cur "\$3"\)/);
-    expect(SRC).toMatch(/""\|price_\*\) printf '%s' "\$v";; \*\) return 1/);
+  it("the prices are found in Stripe by the approved figures, never typed, before the first write", () => {
+    const firstPut = SRC.indexOf('put BILLING_PILOT_ORGANIZATION_IDS "$PILOT"');
+    for (const [plan, eur, slot] of [["START", 95, "PILOT"], ["BUSINESS", 495, "BUSINESS"], ["PREMIUM", 995, "PREMIUM"]]) {
+      const at = SRC.indexOf(`find_price ${plan} ${eur} STRIPE_PRICE_COMPANY_${slot};`);
+      expect(at, `${plan}`).toBeGreaterThan(0);
+      expect(at, `${plan}`).toBeLessThan(firstPut);
+    }
+    expect(SRC).not.toMatch(/read -r PRICE|EUR 99\b/);
     expect(SRC).toMatch(/sh "\$SET" "\$1" --unset/);
   });
 
-  it("the BUSINESS / PREMIUM checks and the same-price check run before the first write", () => {
-    const firstPut = SRC.indexOf('put BILLING_PILOT_ORGANIZATION_IDS "$PILOT"');
-    for (const check of ["STOP: no valid BUSINESS price id", "STOP: no valid PREMIUM price id", "STOP: two plans have the same price id"]) {
-      const at = SRC.indexOf(check);
-      expect(at, check).toBeGreaterThan(0);
-      expect(at, check).toBeLessThan(firstPut);
-    }
-  });
-
-  it("ALL_ORGANIZATIONS is still refused here, and lm-env-set.sh validates every price slot", () => {
-    expect(SRC).toContain('""|ALL_ORGANIZATIONS) echo "STOP: name the pilot organization id(s)');
+  it("ALL_ORGANIZATIONS is refused in test mode, and lm-env-set.sh validates every price slot", () => {
+    expect(SRC).toContain('[ "$MODE:$PILOT" != live:ALL_ORGANIZATIONS ] || EVERYONE=1');
+    expect(SRC).toContain('""|ALL_ORGANIZATIONS) echo "STOP: say who may pay');
     for (const slot of ["STRIPE_PRICE_COMPANY_PILOT", "STRIPE_PRICE_COMPANY_BUSINESS", "STRIPE_PRICE_COMPANY_PREMIUM"]) {
       expect(ENV_SET).toMatch(new RegExp(`\\b${slot}\\b[^)]*\\) case "\\$VALUE" in price_\\*`));
     }
@@ -67,7 +57,6 @@ describe("lm-stripe-arm.sh keeps, snapshots and restores", () => {
   it("Enter keeps only a value valid for the mode being armed", () => {
     expect(SRC).toMatch(/if \[ -z "\$SK" \]; then SK=\$\(cur STRIPE_SECRET_KEY\); KEPT_SK=1/);
     expect(SRC).toMatch(/\[ "\$OLDMODE" = "\$MODE" \] \|\| \{ echo "STOP: the current webhook secret/);
-    expect(SRC).toMatch(/\[ "\$OLDMODE" = "\$MODE" \] \|\| \{ echo "STOP: the current price/);
     expect(SRC).toContain('[ "$MODE" = live ] || case "$SK" in rk_live_*) echo "STOP: a live key in test mode"');
   });
 
