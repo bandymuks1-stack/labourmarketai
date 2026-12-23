@@ -47,6 +47,13 @@ describe("projectPageTeams", () => {
     expect(teams[0]?.name).toBe("Crew 4");
   });
 
+  it("names the company whose offer brought the crew, and none for a crew without one", () => {
+    const rows = [row({ id: "a1" }), row({ id: "a2", taskId: "k2" }), row({ id: "a3", teamOrgId: "t2" })];
+    const teams = projectPageTeams(rows, new Map([["a2", "Tiling Contractor"]]));
+    expect(teams.map((t) => t.company)).toEqual(["Tiling Contractor", null]);
+    expect(projectPageTeams(rows).map((t) => t.company)).toEqual([null, null]);
+  });
+
   it("a team with no members now is still a team on the project", () => {
     expect(projectPageTeams([row({})])[0]?.members).toEqual([]);
   });

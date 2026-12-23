@@ -252,6 +252,9 @@ test("5. the client confirms the same version, creates the project and the work 
   await co.waitForURL(/\/dashboard\/projects\/[0-9a-f-]{36}/, { timeout: 60_000 });
   s.project = co.url().match(/projects\/([0-9a-f-]{36})/)![1]!;
   await co.waitForLoadState("networkidle").catch(() => {});
+  // 3.42: the client sees its crew and the direct supplier that brought it.
+  await expect(co.getByTestId("stadium-team")).toContainText(CREW, { timeout: 30_000 });
+  await expect(co.getByTestId("stadium-team-company")).toHaveText(SUB_ORG);
   await shot(co, "c5-client-project");
   const a = sql<{ team_org_id: string }>(`select team_org_id from public.team_assignments where project_id = ${lit(s.project)} and ended_at is null`);
   expect(a.map((r) => r.team_org_id), "the CREW is on the project, not the company").toEqual([s.team]);
