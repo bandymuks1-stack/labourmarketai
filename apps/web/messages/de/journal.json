@@ -537,7 +537,7 @@
     "pageTitle": "Spracheintrag",
     "pageIntro": "Erzählen Sie von Ihrem Arbeitstag — Sie prüfen und korrigieren den Text, bevor etwas gespeichert wird.",
     "backToJournal": "Zurück zum Tagebuch",
-    "unavailable": "Die Sprachtranskription ist noch nicht verfügbar — die Aufnahme ist vorerst deaktiviert. Sie können Ihren Eintrag jederzeit als Text schreiben.",
+    "unavailable": "Dieser Browser unterstützt kein Diktieren. Öffnen Sie diese Seite in einem anderen Browser, z. B. Chrome oder Safari, oder schreiben Sie Ihren Eintrag als Text.",
     "disclosureTitle": "Vor der Aufnahme",
     "disclosureProcessing": "Ihre Aufnahme wird an einen von LabourMarket.ai kontrollierten Verarbeitungsserver gesendet, um in Text umgewandelt zu werden. Es wird kein Sprachdienst von Drittanbietern genutzt.",
     "disclosureWhy": "Sie wird nur zur Erstellung des folgenden Textes verwendet — für nichts anderes.",
@@ -556,7 +556,8 @@
     "cancel": "Abbrechen",
     "processing": "Ihre Aufnahme wird transkribiert — das kann eine Minute dauern…",
     "reviewTitle": "Text prüfen",
-    "reviewHint": "Das haben wir verstanden. Korrigieren Sie Ungenauigkeiten — der Text wird erst zum Tagebucheintrag, wenn Sie ihn dort selbst speichern.",
+    "reviewHint": "Das ist der erkannte Text. Korrigieren Sie Ungenauigkeiten.",
+    "reviewHintJournal": "Der Text wird erst zum Tagebucheintrag, wenn Sie ihn dort selbst speichern.",
     "useInJournal": "Im Tagebucheintrag verwenden",
     "discard": "Verwerfen und neu aufnehmen",
     "errors": {

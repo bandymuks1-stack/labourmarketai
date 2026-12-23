@@ -70,6 +70,35 @@ describe("storageAllowance (pure)", () => {
     });
   });
 
+  describe("a plan paid by invoice while billing is not enforced", () => {
+    const invoice = (plan: string, billingActive = false) =>
+      resolveEntitlements({
+        billingActive, isAdmin: false, audience: "company",
+        subscriptionPlanKey: null, subscriptionStatus: null, manualOverridePlanKey: plan,
+      });
+    it("gives the storage that was bought", () => {
+      expect(storageAllowance(invoice("company_pilot"), FAIR, true)).toEqual({ capBytes: 5 * GB, fromPlan: false, tier: "start" });
+      expect(storageAllowance(invoice("company_premium"), FAIR, true)).toEqual({ capBytes: 150 * GB, fromPlan: false, tier: "premium" });
+    });
+    it("a count that cannot be read refuses only while billing is enforced", () => {
+      const upload = (on: boolean) =>
+        decideStorage({ allowance: storageAllowance(invoice("company_pilot", on), FAIR, true), usedBytes: null, incomingBytes: 1 }).allowed;
+      expect(upload(false)).toBe(true);
+      expect(upload(true)).toBe(false);
+    });
+    it("never less than the cap a free organization has", () => {
+      expect(storageAllowance(invoice("company_pilot"), 9 * GB, true)).toEqual({ capBytes: 9 * GB, fromPlan: false, tier: null });
+      expect(storageAllowance(invoice("company_pilot", true), 9 * GB, true).capBytes).toBe(5 * GB);
+    });
+    it("enforces nothing else: the context itself stays permissive", () => {
+      expect(invoice("company_pilot").enforced).toBe(false);
+    });
+    it("a VIP or a card subscription keeps the fair-use cap there, as before", () => {
+      expect(storageAllowance(ctxFor(null, { billingActive: false, vip: true }), FAIR, true).fromPlan).toBe(false);
+      expect(storageAllowance(ctxFor("company_business", { billingActive: false }), FAIR, true).fromPlan).toBe(false);
+    });
+  });
+
   it("FREE carries no plan figure: the fair-use cap", () => {
     expect(storageAllowance(ctxFor(null), FAIR, true)).toEqual({ capBytes: FAIR, fromPlan: false, tier: null });
   });

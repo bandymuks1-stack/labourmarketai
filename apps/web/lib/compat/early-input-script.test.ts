@@ -20,7 +20,11 @@ type Field = Record<string, unknown> & { value: string; checked: boolean; reads:
 function page() {
   const onWindow: Record<string, Listener[]> = {};
   /** React holds back an event for a part it has not finished: it never gets to the element. */
-  const react = { holdsBack: false };
+  const react = {
+    holdsBack: false,
+    /** React attaching inside the event itself: after the script saw it, before the element does. */
+    during: null as null | (() => void),
+  };
   const w = {
     Map,
     Event: FakeEvent,
@@ -33,6 +37,8 @@ function page() {
     const event = new FakeEvent(type);
     event.target = el;
     for (const fn of onWindow[type] ?? []) fn(event);
+    react.during?.();
+    react.during = null;
     if (react.holdsBack) return;
     event.currentTarget = el;
     for (const fn of [...((el.listeners as Record<string, Listener[]>)[type] ?? [])]) fn(event);
@@ -83,7 +89,8 @@ function page() {
     Object.defineProperty(el, "value", {
       enumerable: false,
       get: () => ((el.reads as number)++, el.stored),
-      set: (v: string) => void (el.stored = v),
+      // A select shows nothing when code gives it a value it does not offer.
+      set: (v: string) => void (el.stored = !el.options || el.options.some((o: { value: string }) => o.value === v) ? v : ""),
     });
     Object.defineProperty(el, "checked", {
       enumerable: false,
@@ -151,6 +158,75 @@ describe("what a person fills in before React attaches", () => {
     wait();
     expect(text.stored).toBe("Crew");
     expect(text.heard).toEqual(["input:Crew"]);
+  });
+
+  /** What a select's component is told: React listens to "change" only. */
+  const changes = (el: Field) => el.heard.filter((h) => h.startsWith("change"));
+
+  it("React attaching inside the choice and writing its first value over it: the choice is what it is told", () => {
+    const p = page();
+    const select = p.field("SELECT", { options: options("", "p1") });
+    p.react.during = () => {
+      p.attach(select, { value: "" });
+      select.stored = "";
+    };
+    select.stored = "p1";
+    p.fire(select, "input");
+    expect(select.stored, "React has taken it back").toBe("");
+    p.fire(select, "change");
+    wait(5000);
+    expect(changes(select)).toEqual(["change:p1"]);
+    expect(select.stored).toBe("p1");
+  });
+
+  it("the same while the script tells React about a choice made earlier", () => {
+    const p = page();
+    const select = p.field("SELECT", { options: options("", "p1") });
+    p.choose(select, "p1");
+    p.attach(select, { value: "" });
+    p.react.during = () => void (select.stored = "");
+    wait(5000);
+    expect(changes(select)).toEqual(["change:p1"]);
+    expect(select.stored).toBe("p1");
+  });
+
+  it("what the component put there while attaching stays: a restored value, or options without the choice", () => {
+    const p = page();
+    const restored = p.field("SELECT", { options: options("", "p1", "p2") });
+    p.react.during = () => {
+      p.attach(restored, { value: "p2" });
+      restored.stored = "p2";
+    };
+    p.choose(restored, "p1");
+    wait(5000);
+    expect(restored.stored).toBe("p2");
+    expect(changes(restored)).not.toContain("change:p1");
+    const shorter = p.field("SELECT", { options: options("a", "p1") });
+    p.react.during = () => {
+      p.attach(shorter, { value: "a" });
+      shorter.options = options("a");
+      shorter.stored = "a";
+    };
+    p.choose(shorter, "p1");
+    wait(5000);
+    expect(shorter.stored).toBe("a");
+  });
+
+  it("the person's last choice counts, also back to the first one, and where a browser sends only change", () => {
+    const p = page();
+    const back = p.field("SELECT", { options: options("", "p1") });
+    p.choose(back, "p1");
+    p.choose(back, "");
+    p.attach(back, { value: "" });
+    const only = p.field("SELECT", { options: options("", "p1", "p2") });
+    for (const value of ["p1", "p2"]) {
+      only.stored = value;
+      p.fire(only, "change");
+    }
+    p.attach(only, { value: "" });
+    wait(5000);
+    expect([changes(back), back.stored]).toEqual([[], ""]);
+    expect([changes(only), only.stored]).toEqual([["change:p2"], "p2"]);
   });
 
   it("nothing newer is overwritten: a restored draft, or a value the component took itself", () => {

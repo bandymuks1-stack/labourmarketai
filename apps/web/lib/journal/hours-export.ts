@@ -32,6 +32,18 @@ export function isIsoDay(v: unknown): v is string {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
 }
 
+/** The period a download form asked for, in either order of its days; a missing
+ *  or invalid day falls back to `fallback`'s. */
+export function askedPeriod(
+  query: URLSearchParams,
+  fallback: { readonly start: string; readonly end: string },
+): { readonly start: string; readonly end: string } {
+  const from = query.get("from");
+  const to = query.get("to");
+  const days = [isIsoDay(from) ? from : fallback.start, isIsoDay(to) ? to : fallback.end].sort();
+  return { start: days[0]!, end: days[1]! };
+}
+
 function addDays(iso: string, n: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);

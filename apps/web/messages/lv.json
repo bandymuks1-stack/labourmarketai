@@ -1127,6 +1127,7 @@
     "ctaStartFree": "Sākt bez maksas savā organizācijas kontā",
     "ctaCreateAccount": "Izveidot kontu",
     "ctaOrder": "Pasūtīt {plan}",
+    "ctaInvoice": "Maksāt pēc rēķina",
     "ctaSubscribe": "Aktivizēt savā organizācijas kontā",
     "priceState": {
       "owner_confirmed": "Cenas ir apstiprinātas. Šajā lapā nekas netiek iekasēts."
@@ -2095,6 +2096,7 @@
       "label": "Aktīvie vai pabeigtie projekti",
       "active": "Aktīvie",
       "archived": "Pabeigtie",
+      "responsible": "Mana atbildība",
       "empty": "Pabeigtu projektu vēl nav.",
       "partial": "Rāda jaunākos {shown} no {total}.",
       "range": "Rāda {from}–{to} no {total}.",
@@ -3185,6 +3187,7 @@
     }
   },
   "marketplace": {
+    "experienceCta": "Aprakstīt pieredzi",
     "acceptedNextNotYet": "Pakalpojumu pieprasījumiem vēl nevar nosūtīt piedāvājumu pircējam, sekot darba gaitai vai sagatavot darba pārskatu.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
@@ -3654,6 +3657,7 @@
       "empty": "Novērojumu krātuve ir iespējota, bet rindu vēl nav.",
       "readError": "Novērojumu krātuvi neizdevās nolasīt. Pārbaudiet servera žurnālus.",
       "unknownValue": "nezināms",
+      "superseded": "Aizstāts: {at}",
       "field": {
         "id": "Novērojuma ID",
         "hash": "Satura jaucējkods",
@@ -9113,6 +9117,23 @@
         "from": "No",
         "to": "Līdz",
         "failed": "Stundas neizdevās nolasīt. Mēģiniet vēlreiz.",
+        "act": {
+          "download": "Lejupielādēt darbu pieņemšanas aktu",
+          "empty": "Jūsu organizācijai šajā periodā nav apstiprinātu stundu, ko varētu iekļaut aktā.",
+          "title": "Darbu pieņemšanas akts",
+          "contractor": "Izpildītājs",
+          "customer": "Pasūtītājs",
+          "period": "Periods",
+          "people": "Darbinieku skaits",
+          "total": "Kopā",
+          "leftOut": "Šajā aktā nav iekļauts",
+          "unconfirmed": "Neapstiprinātās stundas",
+          "otherConfirmed": "Citas apstiprinātās projekta stundas",
+          "withoutDuration": "Ieraksti bez ilguma",
+          "name": "Vārds, uzvārds, amats",
+          "signature": "Paraksts",
+          "signedOn": "Datums"
+        },
         "file": {
           "columns": {
             "worker": "Darbinieks",

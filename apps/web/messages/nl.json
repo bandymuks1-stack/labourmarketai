@@ -914,7 +914,7 @@
     "voiceStart": "Zoeken met spraak",
     "voiceStop": "Spraakinvoer stoppen",
     "voiceListening": "Luisteren... zeg wat u zoekt — de tekst verschijnt in het zoekveld.",
-    "voiceConsentText": "Dicteren in het zoekveld gebruikt de ingebouwde spraakherkenning van uw browser. Afhankelijk van uw browser (bijv. Chrome of Safari) wordt de audio naar de spraakdienst van die browserleverancier gestuurd, niet naar LabourMarket.ai. Wij slaan niets op. Gebruik het spraakjournaal voor audio die op de eigen server van LabourMarket.ai wordt verwerkt.",
+    "voiceConsentText": "Dicteren gebruikt de ingebouwde spraakherkenning van uw browser. Afhankelijk van uw browser (bijv. Chrome of Safari) wordt de audio naar de spraakdienst van die browserleverancier gestuurd, niet naar LabourMarket.ai. Wij ontvangen de audio niet en slaan die niet op.",
     "voiceConsentAllow": "Doorgaan met browserdictaat",
     "voiceConsentCancel": "Niet nu",
     "voiceFailed": "Dicteren gestopt - de browser kon de microfoon of spraakdienst niet gebruiken."
@@ -1029,6 +1029,23 @@
         "from": "Van",
         "to": "Tot en met",
         "failed": "De uren konden niet worden gelezen. Probeer het opnieuw.",
+        "act": {
+          "download": "Acceptatieformulier downloaden",
+          "empty": "Uw organisatie heeft in deze periode geen bevestigde uren die in het formulier kunnen worden opgenomen.",
+          "title": "Acceptatieformulier uitgevoerd werk",
+          "contractor": "Opdrachtnemer",
+          "customer": "Opdrachtgever",
+          "period": "Periode",
+          "people": "Aantal medewerkers",
+          "total": "Totaal",
+          "leftOut": "Niet opgenomen in dit formulier",
+          "unconfirmed": "Niet-bevestigde uren",
+          "otherConfirmed": "Andere bevestigde uren van het project",
+          "withoutDuration": "Vermeldingen zonder duur",
+          "name": "Naam en functie",
+          "signature": "Handtekening",
+          "signedOn": "Datum"
+        },
         "file": {
           "columns": {
             "worker": "Medewerker",
@@ -5911,6 +5928,7 @@
     "ctaStartFree": "Gratis starten in uw organisatieaccount",
     "ctaCreateAccount": "Account aanmaken",
     "ctaOrder": "{plan} bestellen",
+    "ctaInvoice": "Betalen op factuur",
     "ctaSubscribe": "Activeren in uw organisatieaccount",
     "faqClosed": [
       "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: START, BUSINESS en PREMIUM zijn betaald; BUSINESS en PREMIUM bieden een grotere schaal, en PREMIUM voegt prioriteitsondersteuning toe. De bureautools om werknemers aan uw klanten aan te bieden zitten in elk plan, ook in Gratis, zonder klantenlimiet.",
@@ -6695,6 +6713,7 @@
       "label": "Actieve of afgeronde projecten",
       "active": "Actief",
       "archived": "Afgerond",
+      "responsible": "Mijn verantwoordelijkheid",
       "empty": "Nog geen afgeronde projecten.",
       "partial": "De nieuwste {shown} van {total} worden getoond.",
       "range": "{from}–{to} van {total} getoond.",
@@ -7161,6 +7180,7 @@
     "decline": "Afwijzen",
     "withdraw": "Intrekken",
     "messageCta": "Stuur een bericht",
+    "experienceCta": "Ervaring beschrijven",
     "acceptedNextNotYet": "Een offerte naar de koper sturen, het werk volgen en een werkverslag zijn voor serviceaanvragen nog niet beschikbaar.",
     "errorGeneric": "Er is iets misgegaan. Probeer het opnieuw.",
     "duplicate": "U heeft al een openstaande aanvraag voor deze dienst.",
@@ -9635,7 +9655,7 @@
     },
     "readiness": {
       "draft_pricing": "Geen enkele prijs hier is definitief en er kan nog niets worden gekocht.",
-      "owner_confirmed": "De betaalde plannen kunnen niet worden gekocht totdat online betalen is geopend."
+      "owner_confirmed": "Online betalen is nog niet open."
     },
     "featuresLabel": "Omvat",
     "limitValue": "tot {count} zodra betaalde plannen starten",
@@ -11613,7 +11633,8 @@
       "successLive": "Checkout afgerond. De abonnementsstatus hieronder synchroniseert vanuit de door handtekening geverifieerde bevestiging van de betaalprovider en kan even duren.",
       "syncing": "Synchroniseren met de betaalprovider — uw abonnement verschijnt hier zo meteen. Opnieuw bestellen is niet nodig."
     },
-    "disabled": "Betalingen zijn niet ingeschakeld. Hier is niets te koop en er is geen betaalmethode nodig.",
+    "disabled": "Online betalen is niet open en er is geen betaalmethode nodig.",
+    "ownerOrders": "De eigenaar of beheerder van de organisatie bestelt het plan.",
     "none": "Geen abonnement op dit account.",
     "planLabel": "Abonnement",
     "statusLabel": "Huidige status",
@@ -11692,8 +11713,8 @@
   },
   "accountPlan": {
     "title": "Uw abonnement",
-    "freePilot": "Gratis pilot — alles wat momenteel in het product beschikbaar is, is gratis voor u.",
-    "prepared": "Betaalde abonnementen zijn nog niet te koop. Betalingen zijn niet ingeschakeld en er is geen betaalmethode nodig.",
+    "freePilot": "U gebruikt het gratis plan.",
+    "prepared": "Kies een betaald plan op de prijzenpagina en stuur een bestelaanvraag.",
     "pricingLink": "Bekijk wat gratis is en wat betaald zal worden"
   },
   "privacyConsent": {
@@ -13958,6 +13979,7 @@
       "empty": "De observatie-opslag is ingeschakeld, maar bevat nog geen rijen.",
       "readError": "De observatie-opslag kon niet worden gelezen. Controleer de serverlogs.",
       "unknownValue": "onbekend",
+      "superseded": "Vervangen op {at}",
       "field": {
         "id": "Observatie-ID",
         "hash": "Inhoudshash",
@@ -14175,7 +14197,7 @@
       },
       "sectionTitle": "Europese arbeidsmarktcontext",
       "sectionIntro": "Officiële Eurostat-aggregaten voor de EU en geselecteerde Europese markten.",
-      "asOf": "Eurostat-publicatie van {date} — deze cijfers worden hier niet vanzelf ververst.",
+      "asOf": "Eurostat-publicatie van {date}",
       "dataBasis": "Officieel Eurostat-aggregaat (bron: Eurostat)",
       "whyVisible": "Getoond als officiële Europese arbeidsmarktcontext.",
       "headline": {
@@ -20515,6 +20537,7 @@
       "propose": "Voorwaarden versturen",
       "proposed": "Versie {version} verstuurd.",
       "place": "Werklocatie",
+      "countryRequirements": "{country}: eisen voor werk",
       "placePlaceholder": "bijv. Vilnius, Žirmūnų g. 1, de locatie van de klant",
       "confirm": "Versie {version} bevestigen",
       "confirmedMine": "Bevestigd. Wachten op de andere partij.",
@@ -21761,7 +21784,13 @@
     "vatUnavailable": "Het opgeslagen btw-nummer kon niet worden gecontroleerd. Het is niet gewijzigd. Probeer het later opnieuw.",
     "vatCorrection": "Neem contact op met de verkoper om uw factuurgegevens te corrigeren.",
     "pendingDowngrade": "Er staat al een goedkoper abonnement gepland. Kies eerst voor behoud van uw huidige abonnement als u die wijziging wilt annuleren. Daarna kunt u een ander abonnement bestellen.",
-    "scheduleUnknown": "De geplande wijziging kon niet veilig worden aangepast. Controleer uw abonnement of neem contact op met de verkoper."
+    "scheduleUnknown": "De geplande wijziging kon niet veilig worden aangepast. Controleer uw abonnement of neem contact op met de verkoper.",
+    "vatUnconfirmed": "VIES heeft dit btw-nummer niet bevestigd. Controleer het en probeer het opnieuw, of ga verder zonder nummer: dan gelden de normale btw-regels.",
+    "vatContinue": "Doorgaan zonder btw-nummer",
+    "liveNotEnabled": "Online betalen is op dit moment niet open. Er is niets afgeschreven.",
+    "subscriptionExists": "Deze organisatie heeft al een plan. Vernieuw de pagina om het te zien.",
+    "termsStale": "De voorwaarden voor betaalde diensten zijn gewijzigd. Vernieuw de pagina en accepteer de nieuwe versie.",
+    "billingTaxChanged": "Er staat al een betaling met andere factuurgegevens open. U kunt die afronden, anders verloopt die binnen {minutes} minuten; daarna kunt u met deze gegevens bestellen."
   },
   "cvMarketReach": {
     "title": "Waar uw werk gevraagd wordt",

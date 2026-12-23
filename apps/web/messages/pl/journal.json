@@ -537,7 +537,7 @@
     "pageTitle": "Wpis głosowy",
     "pageIntro": "Proszę opowiedzieć o swoim dniu pracy — sprawdzą i poprawią Państwo tekst, zanim cokolwiek zostanie zapisane.",
     "backToJournal": "Powrót do dziennika",
-    "unavailable": "Transkrypcja głosu nie jest jeszcze dostępna — nagrywanie jest na razie wyłączone. Wpis zawsze mogą Państwo napisać tekstem.",
+    "unavailable": "Ta przeglądarka nie obsługuje dyktowania. Proszę otworzyć tę stronę w innej przeglądarce, np. Chrome lub Safari, albo napisać wpis jako tekst.",
     "disclosureTitle": "Przed nagraniem",
     "disclosureProcessing": "Państwa nagranie jest wysyłane na serwer przetwarzania kontrolowany przez LabourMarket.ai w celu zamiany na tekst. Nie są używane zewnętrzne usługi głosowe.",
     "disclosureWhy": "Nagranie służy wyłącznie do utworzenia poniższego tekstu — niczemu innemu.",
@@ -556,7 +556,8 @@
     "cancel": "Anuluj",
     "processing": "Trwa transkrypcja nagrania — może to potrwać minutę…",
     "reviewTitle": "Sprawdź tekst",
-    "reviewHint": "Oto co usłyszeliśmy. Proszę poprawić nieścisłości — tekst stanie się wpisem w dzienniku dopiero, gdy sami Państwo go tam zapiszą.",
+    "reviewHint": "Oto rozpoznany tekst. Proszę poprawić nieścisłości.",
+    "reviewHintJournal": "Tekst stanie się wpisem w dzienniku dopiero, gdy sami Państwo go tam zapiszą.",
     "useInJournal": "Użyj we wpisie dziennika",
     "discard": "Odrzuć i nagraj ponownie",
     "errors": {
