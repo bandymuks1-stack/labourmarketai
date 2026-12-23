@@ -168,6 +168,22 @@ describe.skipIf(process.platform === "win32")("lm-prod-run.sh: the swap", () => 
     expectServing(NEXT);
   });
 
+  it("cut off before nginx was told and the new one died: the old one keeps serving", () => {
+    container("labourmarket-prod-next", 3201, NEXT, "exited");
+    writeFileSync(join(dir, "upstream.inc"), "proxy_pass http://127.0.0.1:3201;\n");
+    expect(site()).toBe(OLD);
+    // A new release that cannot start must not cost the old one.
+    stub("curl", readFileSync(join(dir, "stub", "curl"), "utf8").replace("printf 200", `case "$(cat "$o/mount")" in *${NEW}) printf 503;; *) printf 200;; esac`));
+    const failed = run(NEW);
+    expect(failed.code).toBe(1);
+    expect(failed.out).toContain("undoing an interrupted swap");
+    expect(site()).toBe(OLD);
+    expect(containers()).toEqual(["labourmarket-prod"]);
+    expect(read(root("active-port"))).toBe("3200");
+    expect(run(NEXT).code).toBe(0);
+    expectServing(NEXT);
+  });
+
   it("a site that is already down comes back: the new release starts on the port that is free", () => {
     // What the old script left after an interrupted swap and a rerun: nginx on 3201, the only container on 3200.
     writeFileSync(join(dir, "upstream.inc"), "proxy_pass http://127.0.0.1:3201;\n");

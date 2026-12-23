@@ -60,7 +60,7 @@ Two facts first. The first real LIVE payment succeeded on 2026-10-23 (EUR 1 pilo
    - the signing secret of step 3 (`whsec_…`);
    - the three price ids of step 1.
 
-   A restricted key (`rk_live_…`) also needs *Prices: Read* and *Customer portal: Write*. Keys are not shown while typed. Type them only there, never into chat, a file or a PR. Enter keeps a value the server already has. The script then does the rest itself:
+   A restricted key (`rk_live_…`) needs *Write* on Checkout Sessions, Customers, Customer portal, Subscriptions and Subscription Schedules, and *Read* on Prices, Invoices, Charges, Payment Intents and Tax IDs. Keys are not shown while typed. Type them only there, never into chat, a file or a PR. Enter keeps a value the server already has. The script then does the rest itself:
    - **Prices:** before it changes anything, it reads each price in Stripe and stops unless it is active, live, EUR, monthly, tax-exclusive and exactly the figure of step 1.
    - **Customer portal:** it finds the one configuration the app accepts, marked `labourmarket_portal=organization_vat_v1`, or creates it. The customer can change the e-mail, the name and the card, see invoices and cancel at the end of the period, but not the plan or the VAT number. Keep the login link off (Stripe → Settings → Billing → Customer portal); the script stops if it is on, if two configurations carry the mark, or if the marked one has other settings.
    - **Publishable key:** stored on the server. The browser never uses it, so no GitHub variable and no extra deploy are needed.

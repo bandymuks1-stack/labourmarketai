@@ -95,7 +95,24 @@ case "$CUR_PORT" in 3200) NEW_PORT=3201;; 3201) NEW_PORT=3200;; *) CUR_PORT=3200
 
 # An interrupted swap: labourmarket-prod-next is the LIVE container. Finish that swap, never delete it.
 port_of() { docker inspect --format '{{(index (index .HostConfig.PortBindings "3000/tcp") 0).HostPort}}' "$1" 2>/dev/null || true; }
-if [ "$(port_of labourmarket-prod-next)" = "$CUR_PORT" ]; then
+answers() { # $1 = a local port; three tries
+  for t in 1 2 3; do
+    [ "$(curl -s -o /dev/null -m 5 -w '%{http_code}' -H 'Host: labourmarket.ai' -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$1/api/health" || true)" = "200" ] && return 0
+    sleep 2
+  done
+  return 1
+}
+if [ "$(port_of labourmarket-prod-next)" = "$CUR_PORT" ] && [ "$(port_of labourmarket-prod)" = "$NEW_PORT" ] \
+  && ! answers "$CUR_PORT" && answers "$NEW_PORT"; then
+  # It was cut off and the new one died, but the old one still answers: point nginx back at the old one.
+  say "undoing an interrupted swap: labourmarket-prod still serves $NEW_PORT"
+  trap '' HUP INT PIPE
+  printf 'proxy_pass http://127.0.0.1:%s;\n' "$NEW_PORT" > "$INC.new" && mv "$INC.new" "$INC"
+  if ! nginx -t >/dev/null 2>&1 || ! nginx -s reload; then say "nginx reload failed; nothing was removed"; exit 1; fi
+  echo "$NEW_PORT" > "$D/active-port"
+  trap - HUP INT PIPE
+  t=$CUR_PORT; CUR_PORT=$NEW_PORT; NEW_PORT=$t
+elif [ "$(port_of labourmarket-prod-next)" = "$CUR_PORT" ]; then
   say "finishing an interrupted swap: labourmarket-prod-next serves $CUR_PORT"
   LIVE=$(docker inspect --format '{{range .Mounts}}{{.Source}}{{end}}' labourmarket-prod-next | sed 's#.*/##')
   trap '' HUP INT PIPE
