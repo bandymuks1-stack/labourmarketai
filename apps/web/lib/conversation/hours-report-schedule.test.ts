@@ -256,6 +256,7 @@ describe("what the sentence says about the schedule", () => {
     ["Kiekvieną trečiadienį 8:30 siųsk mano valandų ataskaitą", { frequency: "weekly", weekday: 3, localTime: "08:30" }],
     // A time only as the language plainly says one.
     ["Kiekvieną penktadienį 17 val. siųsk mano valandų ataskaitą", { frequency: "weekly", weekday: 5, localTime: "17:00" }],
+    ["Kas penktadienį 17 val. siųsk mano darbo valandų ataskaitą", { frequency: "weekly", weekday: 5, localTime: "17:00" }],
     ["Penktadieniais 17 val. siųsk mano žiniaraštį", { frequency: "weekly", weekday: 5, localTime: "17:00" }],
     ["Kas penktadienį siųsk mano valandų ataskaitą 17 val.", { frequency: "weekly", weekday: 5, localTime: "17:00" }],
     ["Kiekvieną penktadienį 8 val. vakaro siųsk mano valandų ataskaitą", { frequency: "weekly", weekday: 5, localTime: "20:00" }],
