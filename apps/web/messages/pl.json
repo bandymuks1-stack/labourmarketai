@@ -1031,7 +1031,7 @@
         "failed": "Nie udało się odczytać godzin. Proszę spróbować ponownie.",
         "act": {
           "download": "Pobierz protokół odbioru prac",
-          "empty": "W tym okresie nie ma potwierdzonych godzin.",
+          "empty": "Państwa organizacja nie ma w tym okresie potwierdzonych godzin, które można ująć w protokole.",
           "title": "Protokół odbioru prac",
           "contractor": "Wykonawca",
           "customer": "Zamawiający",
@@ -1041,7 +1041,7 @@
           "leftOut": "Nieujęte w tym protokole",
           "unconfirmed": "Godziny niepotwierdzone",
           "otherConfirmed": "Inne potwierdzone godziny projektu",
-          "withoutDuration": "Potwierdzone wpisy bez czasu trwania",
+          "withoutDuration": "Wpisy bez czasu trwania",
           "name": "Imię, nazwisko i stanowisko",
           "signature": "Podpis",
           "signedOn": "Data"

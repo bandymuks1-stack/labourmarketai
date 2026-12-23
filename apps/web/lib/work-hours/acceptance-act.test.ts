@@ -12,11 +12,31 @@ vi.mock("server-only", () => ({}));
 let manages: boolean;
 let clients: { data: { name: string }[] | null; error: { code: string } | null };
 const readCrewHours = vi.fn();
-const readTeamHourRows = vi.fn();
+/** What the database holds: the tables under the caller's RLS, and the answer of
+ *  `project_team_journal_hour_rows_v1`. */
+type Row = Record<string, unknown>;
+let tables: Record<string, Row[]>;
+let teamDoor: { data: Row[] | null; error: { code: string } | null };
+let failing: string | null;
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: "manager" } } }) },
-    from: () => ({ select: () => ({ eq: () => ({ limit: async () => clients }) }) }),
+    rpc: async () => teamDoor,
+    from: (table: string) => {
+      const tests: ((r: Row) => boolean)[] = [];
+      const q: Record<string, unknown> = {};
+      const filter = (f: (r: Row) => boolean) => (tests.push(f), q);
+      for (const m of ["select", "order"]) q[m] = () => q;
+      q.eq = (c: string, v: unknown) => filter((r) => r[c] === v);
+      q.is = (c: string, v: unknown) => filter((r) => (r[c] ?? null) === v);
+      q.in = (c: string, v: unknown[]) => filter((r) => v.includes(r[c]));
+      q.limit = async () => clients;
+      q.range = async (from: number, to: number) =>
+        failing === table
+          ? { data: null, error: { code: "57014" } }
+          : { data: (tables[table] ?? []).filter((r) => tests.every((t) => t(r))).slice(from, to + 1), error: null };
+      return q;
+    },
   }),
 }));
 vi.mock("@/lib/projects/project-manage-authority", () => ({ callerManagesProject: async () => manages }));
@@ -24,16 +44,19 @@ vi.mock("@/lib/projects/operations", () => ({
   getProjectOperations: async (id: string) => ({ project: { id, title: "=Krantinė" }, workers: [] }),
 }));
 vi.mock("@/lib/projects/responsible", () => ({ getProjectManageFacts: async () => ({ organizationId: "org" }) }));
-vi.mock("@/lib/projects/project-hours", () => ({
-  TEAM_HOUR_ROWS_LIMIT: 3,
-  readTeamHourRows: () => readTeamHourRows(),
+vi.mock("@/lib/objects/objects", () => ({ listWorkObjectIdsForProject: async () => ({ kind: "ok", ids: [] }) }));
+vi.mock("@/lib/work-hours/crew-hours-read", async (original) => ({
+  ...(await original<typeof import("@/lib/work-hours/crew-hours-read")>()),
+  readCrewHours: (...a: unknown[]) => readCrewHours(...a),
 }));
-vi.mock("@/lib/work-hours/crew-hours-read", () => ({ readCrewHours: (...a: unknown[]) => readCrewHours(...a) }));
 vi.mock("@/lib/time/viewer-day", () => ({ viewerWorkToday: async () => ({ todayIso: "2026-12-21" }) }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (k: string) => k }));
 
 import { GET } from "@/app/[locale]/dashboard/projects/[id]/operations/report/route";
-import { buildAcceptanceAct } from "@/lib/work-hours/acceptance-act";
+import { deriveEntryWorkTime } from "@/lib/journal/work-time";
+import type { ReviewResult } from "@/lib/journal/review-status";
+import { getProjectHoursSideBySide } from "@/lib/projects/project-hours";
+import { buildAcceptanceAct, type TeamActEntry } from "@/lib/work-hours/acceptance-act";
 import type { CrewHoursRow } from "@/lib/work-hours/crew-hours";
 
 const row = (p: Partial<CrewHoursRow> = {}): CrewHoursRow => ({
@@ -48,7 +71,17 @@ const row = (p: Partial<CrewHoursRow> = {}): CrewHoursRow => ({
   confirmation: "approved",
   source: "company",
   notCounted: null,
+  recordIds: [],
   ...p,
+});
+const teamEntry = (hours: number | null, review: ReviewResult, recordIds: string[] = []): TeamActEntry => ({
+  review,
+  recordIds,
+  work: deriveEntryWorkTime({
+    entryId: "t",
+    createdAt: "2026-12-02T18:00:00Z",
+    metrics: hours === null ? [] : [{ metric_slug: "quantity", value_text: null, value_numeric: hours, unit_slug: "hours" }],
+  }),
 });
 const NONE = { hours: 0, dayUnits: 0 };
 const act = (...rows: CrewHoursRow[]) => buildAcceptanceAct("p1", rows, []);
@@ -99,6 +132,45 @@ describe("what the act counts", () => {
     expect(a.total).toEqual({ hours: 0, dayUnits: 1 });
     expect(a.leftOut.withoutDuration).toBe(1);
   });
+
+  it.each<[string, CrewHoursRow[], TeamActEntry[]]>([
+    ["unconfirmed", [row({ source: "journal", confirmation: "awaiting", hours: null })], []],
+    [
+      "confirmed, beside an unconfirmed company record",
+      [
+        row({ confirmation: "recorded", hours: 2 }),
+        row({ source: "journal", notCounted: "companyRecord", hours: null }),
+      ],
+      [],
+    ],
+    ["a team's, confirmed", [], [teamEntry(null, "approved")]],
+    ["a team's, unconfirmed", [], [teamEntry(null, "submitted")]],
+  ])("a left-out entry without a duration is said, not read as 0 h: %s", (_name, rows, team) => {
+    const a = buildAcceptanceAct("p1", [row({ day: "2026-12-05" }), ...rows], team);
+    expect(a.total.hours).toBe(8);
+    expect(a.leftOut.withoutDuration).toBe(1);
+  });
+
+  it("unread entries of other workspaces leave every figure of the left-out work unknown", () => {
+    expect(buildAcceptanceAct("p1", [row()], null).leftOut).toEqual({
+      unconfirmed: null,
+      otherConfirmed: null,
+      withoutDuration: null,
+    });
+  });
+
+  it("an entry the company's record points at is that record's work, on whatever day", () => {
+    const record = row({ day: "2026-12-02", recordIds: ["a1"] });
+    const entry = row({ source: "journal", site: "", notCounted: "companyRecord", recordIds: ["a1"] });
+    const both = act(record, entry);
+    expect(both.total.hours).toBe(8);
+    expect(both.leftOut).toEqual({ unconfirmed: NONE, otherConfirmed: NONE, withoutDuration: 0 });
+    expect(act(record, { ...entry, confirmation: "awaiting" }).leftOut.unconfirmed).toEqual(NONE);
+    expect(buildAcceptanceAct("p1", [record], [teamEntry(8, "approved", ["a1"])]).leftOut.otherConfirmed).toEqual(NONE);
+    // The record is not in this act (another period), or is not confirmed: said.
+    expect(act(row({ day: "2026-12-02" }), entry).leftOut.otherConfirmed?.hours).toBe(8);
+    expect(act({ ...record, confirmation: "recorded" }, entry).leftOut.otherConfirmed?.hours).toBe(8);
+  });
 });
 
 const ORG = "11111111-1111-4111-8111-111111111111";
@@ -106,19 +178,37 @@ const get = (query: string) =>
   GET(new Request(`https://internal:3000/lt/dashboard/projects/p1/operations/report?${query}`), {
     params: Promise.resolve({ locale: "lt", id: "p1" }),
   });
-const teamRow = (id: string, day: string, hours: number, approved: boolean) => ({
+const metricsOf = (day: string, hours: number) => [
+  { metric_slug: "work_date", value_text: day, value_numeric: null, unit_slug: null },
+  { metric_slug: "quantity", value_text: null, value_numeric: hours, unit_slug: "hours" },
+];
+const confirmation = (day: string) => ({
+  confirmation_scope: { action: "confirm" },
+  created_at: `${day}T19:00:00Z`,
+  confirmer_role: "manager",
+});
+/** A row of the team door: a team the caller does not manage. */
+const teamRow = (id: string, day: string, hours: number, approved: boolean): Row => ({
+  entry_key: id,
+  correction_of_key: null,
+  created_at: `${day}T18:00:00Z`,
+  context_key: "c",
+  confirmations: approved ? [{ ...confirmation(day), by_subject: false }] : [],
+  metrics: metricsOf(day, hours),
+});
+/** A journal entry on the project the caller reads directly: the door leaves a
+ *  team the caller manages to this read. */
+const entryRow = (id: string, day: string, hours: number, approved: boolean, p: Row = {}): Row => ({
   id,
-  worker_id: null,
+  project_id: "p1",
+  worker_id: "w9",
   created_at: `${day}T18:00:00Z`,
   correction_of: null,
-  subject: { profile_id: "subject" },
-  journal_entry_confirmations: approved
-    ? [{ confirmation_scope: { action: "confirm" }, created_at: `${day}T19:00:00Z`, confirmer_role: "manager", confirmer_id: "reviewer" }]
-    : [],
-  journal_entry_metrics: [
-    { metric_slug: "work_date", value_text: day, value_numeric: null, unit_slug: null },
-    { metric_slug: "quantity", value_text: null, value_numeric: hours, unit_slug: "hours" },
-  ],
+  engagement: { organization_id: "team", profile_id: "subject" },
+  subject: null,
+  journal_entry_confirmations: approved ? [{ ...confirmation(day), confirmer_id: "reviewer" }] : [],
+  journal_entry_metrics: metricsOf(day, hours),
+  ...p,
 });
 async function sheetOf(res: Response): Promise<unknown[][]> {
   const wb = new ExcelJS.Workbook();
@@ -132,7 +222,9 @@ beforeEach(() => {
   manages = true;
   clients = { data: [], error: null };
   readCrewHours.mockReset().mockResolvedValue({ status: "ok", organizationName: "Statyba, UAB", rows: [row()] });
-  readTeamHourRows.mockReset().mockResolvedValue([]);
+  tables = {};
+  teamDoor = { data: [], error: null };
+  failing = null;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -171,15 +263,65 @@ describe("GET operations/report?format=act", () => {
   });
 
   it("hours a team recorded in its own workspace are said, not added; unread ones are unknown", async () => {
-    readTeamHourRows.mockResolvedValue([
-      teamRow("t1", "2026-12-02", 6, true),
-      teamRow("t2", "2026-11-02", 5, true),
-    ]);
+    teamDoor.data = [teamRow("t1", "2026-12-02", 6, true), teamRow("t2", "2026-11-02", 5, true)];
     const rows = await sheetOf(await get("format=act"));
     expect(rows).toContainEqual(["act.total", "", "", 8, ""]);
     expect(rows).toContainEqual(["act.otherConfirmed", "", "", 6, ""]);
-    readTeamHourRows.mockResolvedValue(["2026-12-02", "2026-12-03", "2026-12-04"].map((d, i) => teamRow(`t${i}`, d, 1, false)));
-    expect(await sheetOf(await get("format=act"))).toContainEqual(["act.unconfirmed", "", "", "file.unknown"]);
+    teamDoor.data = Array.from({ length: 1000 }, (_, i) => teamRow(`t${i}`, "2026-12-02", 1, false));
+    const capped = await sheetOf(await get("format=act"));
+    expect(capped).toContainEqual(["act.unconfirmed", "", "", "file.unknown"]);
+    expect(capped).toContainEqual(["act.withoutDuration: file.unknown"]);
+  });
+
+  it("hours of a team the caller manages, which the team door leaves to the direct read, are said too", async () => {
+    tables.journal_entries = [
+      entryRow("t1", "2026-12-02", 40, true),
+      entryRow("t2", "2026-12-03", 3, false),
+      // Approved by the person who did the work: not a confirmation.
+      entryRow("t3", "2026-12-04", 2, true, { engagement: { organization_id: "team", profile_id: "reviewer" } }),
+      entryRow("t4", "2026-11-30", 9, true),
+      entryRow("t5", "2026-12-05", 7, true, { project_id: "p2" }),
+      // A confirmed entry and its correction are one piece of work.
+      entryRow("t6", "2026-12-06", 5, true),
+      entryRow("t7", "2026-12-06", 1, true, { correction_of: "t6" }),
+      // The organization's own entry is already in the hours file.
+      entryRow("o1", "2026-12-07", 8, true, { engagement: { organization_id: "org", profile_id: "subject" } }),
+    ];
+    const rows = await sheetOf(await get("format=act"));
+    expect(rows).toContainEqual(["act.total", "", "", 8, ""]);
+    expect(rows).toContainEqual(["act.otherConfirmed", "", "", 41, ""]);
+    expect(rows).toContainEqual(["act.unconfirmed", "", "", 5, ""]);
+    // The project page reads the same entries.
+    const page = await getProjectHoursSideBySide("p1", "2026-12-21");
+    expect(page.journaled).toMatchObject({ state: "measured", hours: 63, truncated: false });
+  });
+
+  it("a team entry past the page's first thousand is still said", async () => {
+    tables.journal_entries = [
+      ...Array.from({ length: 1000 }, (_, i) =>
+        entryRow(`o${i}`, "2026-10-01", 1, true, { engagement: { organization_id: "org", profile_id: "s" } }),
+      ),
+      entryRow("t1", "2026-12-02", 6, true),
+    ];
+    expect(await sheetOf(await get("format=act"))).toContainEqual(["act.otherConfirmed", "", "", 6, ""]);
+    expect((await getProjectHoursSideBySide("p1", "2026-12-21")).journaled).toMatchObject({ entries: 1000, truncated: true });
+  });
+
+  it("a team entry the company's confirmed record points at is not listed as left out", async () => {
+    readCrewHours.mockResolvedValue({ status: "ok", organizationName: "S", rows: [row({ recordIds: ["a1"] })] });
+    tables.journal_entries = [entryRow("t1", "2026-12-02", 8, true)];
+    tables.work_hour_allocations = [{ id: "a1", organization_id: "org", journal_entry_id: "t1", status: "recorded" }];
+    expect(JSON.stringify(await sheetOf(await get("format=act")))).not.toContain("act.leftOut");
+  });
+
+  it("the number of entries without a duration never stands in the hours column", async () => {
+    readCrewHours.mockResolvedValue({
+      status: "ok",
+      organizationName: "S",
+      rows: [row(), row({ day: "2026-12-02", hours: null })],
+    });
+    const line = (await sheetOf(await get("format=act"))).filter((r) => String(r[0]).startsWith("act.withoutDuration"));
+    expect(line).toEqual([["act.withoutDuration: 1"]]);
   });
 
   it("nothing confirmed or a failed read is no act: back to the form with the period", async () => {
@@ -197,11 +339,44 @@ describe("GET operations/report?format=act", () => {
     readCrewHours.mockResolvedValue({ status: "error" });
     expect(await back()).toBe(`${base}&act=error#ops-hours`);
     readCrewHours.mockResolvedValue({ status: "ok", organizationName: "S", rows: [row()] });
-    readTeamHourRows.mockResolvedValue(null);
+    teamDoor = { data: null, error: { code: "57014" } };
     expect(await back()).toBe(`${base}&act=error#ops-hours`);
-    readTeamHourRows.mockResolvedValue([]);
+    teamDoor = { data: [], error: null };
+    tables.journal_entries = [entryRow("t1", "2026-11-02", 8, true)];
+    for (failing of ["journal_entries", "work_hour_allocations"]) {
+      expect(await back()).toBe(`${base}&act=error#ops-hours`);
+    }
+    failing = null;
     clients = { data: null, error: { code: "57014" } };
     expect(await back()).toBe(`${base}&act=error#ops-hours`);
+  });
+});
+
+describe("only a team's hours are confirmed", () => {
+  it("there is no act", async () => {
+    readCrewHours.mockResolvedValue({ status: "ok", organizationName: "S", rows: [] });
+    tables.journal_entries = [entryRow("t1", "2026-12-02", 40, true)];
+    expect((await get("format=act")).headers.get("location")).toContain("act=empty");
+  });
+
+  // The project page shows "Confirmed: 40 h" right above this line, so it may
+  // speak only of the organization's own hours and of the act.
+  it.each([
+    ["lt", /^Jūsų organizacija .* įtraukti į aktą\.$/],
+    ["en", /^Your organization .* added to the act\.$/],
+    ["de", /^Ihre Organisation .* in das Protokoll aufgenommen werden können\.$/],
+    ["pl", /^Państwa organizacja .* ująć w protokole\.$/],
+    ["nl", /^Uw organisatie .* in het formulier kunnen worden opgenomen\.$/],
+    ["sv", /^Din organisation .* tas med i protokollet\.$/],
+    ["ru", /^У вашей организации .* включить в акт\.$/],
+    ["da", /^Din organisation .* medtages i protokollen\.$/],
+    ["no", /^Organisasjonen din .* tas med i protokollen\.$/],
+    ["et", /^Teie organisatsioonil .* akti lisada\.$/],
+    ["lv", /^Jūsu organizācijai .* iekļaut aktā\.$/],
+    ["uk", /^Ваша організація .* включити до акта\.$/],
+  ])("the line under the form stays true: %s", (locale, sentence) => {
+    const messages = JSON.parse(readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"));
+    expect(messages.reports.org.hours.act.empty).toMatch(sentence);
   });
 });
 

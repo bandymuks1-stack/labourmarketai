@@ -47,9 +47,10 @@ export type CrewTimesheet = {
 export type CrewHoursInput = {
   readonly allocations: readonly WorkHourAllocation[];
   readonly entries: readonly CrewJournalEntry[];
-  /** Entries a counted record of the organization points at: through any earlier
-   *  version of the entry, and also from a record dated outside the period. */
-  readonly recordedEntryIds: ReadonlySet<string>;
+  /** Entry id → the counted records of the organization that point at it: through
+   *  any earlier version of the entry, and also from a record dated outside the
+   *  period. */
+  readonly recordsOfEntries: ReadonlyMap<string, readonly string[]>;
   /** The organization's timesheets that touch the period: their decision is
    *  the confirmation of the lines they froze. */
   readonly timesheets: readonly CrewTimesheet[];
@@ -73,6 +74,9 @@ export type CrewHoursRow = {
   readonly confirmation: CrewConfirmation;
   readonly source: CrewHoursSource;
   readonly notCounted: CrewNotCounted | null;
+  /** The organization's own hour record: this row's, or those that point at
+   *  this row's journal entry. */
+  readonly recordIds: readonly string[];
 };
 
 type FrozenLine = { readonly value: number; readonly unit: string; readonly status: TimesheetStatus };
@@ -150,6 +154,7 @@ export function crewHoursRows(input: CrewHoursInput): CrewHoursRow[] {
       confirmation: allocationConfirmation(a, sheet),
       source: "company",
       notCounted: isCountedAllocation(a) ? null : "rejected",
+      recordIds: [a.id],
     };
   });
 
@@ -160,9 +165,9 @@ export function crewHoursRows(input: CrewHoursInput): CrewHoursRow[] {
       work.lines.map((l) => ({ key: l.lineKey, value: l.value, unit: l.unit })),
     );
     const confirmation = entryConfirmation(e, sheet);
+    const recordIds = input.recordsOfEntries.get(work.entryId) ?? [];
     const companyRecord =
-      companyDays.has(`${e.workerId}|${work.day}`) ||
-      input.recordedEntryIds.has(work.entryId);
+      companyDays.has(`${e.workerId}|${work.day}`) || recordIds.length > 0;
     rows.push({
       workerId: e.workerId,
       workerName: name(e.workerId),
@@ -176,6 +181,7 @@ export function crewHoursRows(input: CrewHoursInput): CrewHoursRow[] {
       source: "journal",
       notCounted:
         confirmation === "rejected" ? "rejected" : companyRecord ? "companyRecord" : null,
+      recordIds,
     });
   }
 

@@ -1031,7 +1031,7 @@
         "failed": "De uren konden niet worden gelezen. Probeer het opnieuw.",
         "act": {
           "download": "Acceptatieformulier downloaden",
-          "empty": "Er zijn geen bevestigde uren in deze periode.",
+          "empty": "Uw organisatie heeft in deze periode geen bevestigde uren die in het formulier kunnen worden opgenomen.",
           "title": "Acceptatieformulier uitgevoerd werk",
           "contractor": "Opdrachtnemer",
           "customer": "Opdrachtgever",
@@ -1041,7 +1041,7 @@
           "leftOut": "Niet opgenomen in dit formulier",
           "unconfirmed": "Niet-bevestigde uren",
           "otherConfirmed": "Andere bevestigde uren van het project",
-          "withoutDuration": "Bevestigde vermeldingen zonder duur",
+          "withoutDuration": "Vermeldingen zonder duur",
           "name": "Naam en functie",
           "signature": "Handtekening",
           "signedOn": "Datum"

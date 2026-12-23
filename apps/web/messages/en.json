@@ -1031,7 +1031,7 @@
         "failed": "The hours could not be read. Try again.",
         "act": {
           "download": "Download work acceptance act",
-          "empty": "There are no confirmed hours in this period.",
+          "empty": "Your organization has no confirmed hours in this period that can be added to the act.",
           "title": "Work acceptance act",
           "contractor": "Contractor",
           "customer": "Customer",
@@ -1041,7 +1041,7 @@
           "leftOut": "Not included in this act",
           "unconfirmed": "Hours not confirmed",
           "otherConfirmed": "Other confirmed hours of the project",
-          "withoutDuration": "Confirmed entries without a duration",
+          "withoutDuration": "Entries without a duration",
           "name": "Name and position",
           "signature": "Signature",
           "signedOn": "Date"

@@ -9106,7 +9106,7 @@
         "failed": "Stundas neizdevās nolasīt. Mēģiniet vēlreiz.",
         "act": {
           "download": "Lejupielādēt darbu pieņemšanas aktu",
-          "empty": "Šajā periodā nav apstiprinātu stundu.",
+          "empty": "Jūsu organizācijai šajā periodā nav apstiprinātu stundu, ko varētu iekļaut aktā.",
           "title": "Darbu pieņemšanas akts",
           "contractor": "Izpildītājs",
           "customer": "Pasūtītājs",
@@ -9116,7 +9116,7 @@
           "leftOut": "Šajā aktā nav iekļauts",
           "unconfirmed": "Neapstiprinātās stundas",
           "otherConfirmed": "Citas apstiprinātās projekta stundas",
-          "withoutDuration": "Apstiprināti ieraksti bez ilguma",
+          "withoutDuration": "Ieraksti bez ilguma",
           "name": "Vārds, uzvārds, amats",
           "signature": "Paraksts",
           "signedOn": "Datums"

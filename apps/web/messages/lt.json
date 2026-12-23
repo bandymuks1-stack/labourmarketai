@@ -1031,7 +1031,7 @@
         "failed": "Nepavyko nuskaityti valandų. Bandykite dar kartą.",
         "act": {
           "download": "Atsisiųsti darbų priėmimo aktą",
-          "empty": "Šiuo laikotarpiu patvirtintų valandų nėra.",
+          "empty": "Jūsų organizacija šiuo laikotarpiu neturi patvirtintų valandų, kurias būtų galima įtraukti į aktą.",
           "title": "Darbų priėmimo aktas",
           "contractor": "Vykdytojas",
           "customer": "Užsakovas",
@@ -1041,7 +1041,7 @@
           "leftOut": "Į šį aktą neįtraukta",
           "unconfirmed": "Nepatvirtintos valandos",
           "otherConfirmed": "Kitos patvirtintos projekto valandos",
-          "withoutDuration": "Patvirtinti įrašai be trukmės",
+          "withoutDuration": "Įrašai be trukmės",
           "name": "Vardas, pavardė, pareigos",
           "signature": "Parašas",
           "signedOn": "Data"

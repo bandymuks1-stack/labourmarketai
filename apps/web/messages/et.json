@@ -9106,7 +9106,7 @@
         "failed": "Tunde ei õnnestunud lugeda. Proovige uuesti.",
         "act": {
           "download": "Laadi alla tööde vastuvõtmise akt",
-          "empty": "Sellel perioodil ei ole kinnitatud tunde.",
+          "empty": "Teie organisatsioonil ei ole sellel perioodil kinnitatud tunde, mida saaks akti lisada.",
           "title": "Tööde vastuvõtmise akt",
           "contractor": "Töövõtja",
           "customer": "Tellija",
@@ -9116,7 +9116,7 @@
           "leftOut": "Selles aktis ei kajastu",
           "unconfirmed": "Kinnitamata tunnid",
           "otherConfirmed": "Projekti muud kinnitatud tunnid",
-          "withoutDuration": "Kinnitatud kirjed ilma kestuseta",
+          "withoutDuration": "Kirjed ilma kestuseta",
           "name": "Nimi ja ametikoht",
           "signature": "Allkiri",
           "signedOn": "Kuupäev"

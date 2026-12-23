@@ -9106,7 +9106,7 @@
         "failed": "Timene kunne ikke leses. Prøv igjen.",
         "act": {
           "download": "Last ned godkjenningsprotokoll",
-          "empty": "Det er ingen bekreftede timer i perioden.",
+          "empty": "Organisasjonen din har ingen bekreftede timer i perioden som kan tas med i protokollen.",
           "title": "Godkjenningsprotokoll for utført arbeid",
           "contractor": "Utførende",
           "customer": "Kunde",
@@ -9116,7 +9116,7 @@
           "leftOut": "Ikke tatt med i denne protokollen",
           "unconfirmed": "Ikke bekreftede timer",
           "otherConfirmed": "Andre bekreftede timer på prosjektet",
-          "withoutDuration": "Bekreftede oppføringer uten varighet",
+          "withoutDuration": "Oppføringer uten varighet",
           "name": "Navn og stilling",
           "signature": "Underskrift",
           "signedOn": "Dato"
