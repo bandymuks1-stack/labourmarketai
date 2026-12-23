@@ -6,7 +6,7 @@ import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { topWorkDescriptions } from "@/lib/organization-evidence/company-work-history";
 import { personRecordsHref, type PersonHistorySummary } from "@/lib/organization-evidence/person-history-summary";
 import type { PersonCompetencySignalsRead } from "@/lib/organization-evidence/competency-signals-read";
-import { nf, span } from "@/components/app/organization/company-work-history";
+import { hoursFigure, hoursText, span } from "@/components/app/organization/company-work-history";
 
 const FIGURE_LINK =
   "flex min-h-11 flex-col rounded-md transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
@@ -109,7 +109,7 @@ export async function CvComparison({
               <span className="text-meta text-text-muted">{t("living.days")}</span>
             </Link>
             <Link href={recordsHref} className={FIGURE_LINK} data-testid="cv-compare-hours">
-              <span className="font-mono text-2xl font-bold text-text-primary">{nf(history.dayHours)}</span>
+              <span className="font-mono text-2xl font-bold text-text-primary">{hoursFigure(history.dayHours, history.totalRecords)}</span>
               <span className="text-meta text-text-muted">{t("living.hours")}</span>
             </Link>
           </div>
@@ -129,7 +129,7 @@ export async function CvComparison({
                     {p.name ?? t("absent")}
                   </Link>
                   <span className="shrink-0 font-mono text-meta text-text-muted">
-                    {p.firstDate ? span(p.firstDate, p.lastDate, locale) : ""} · {nf(p.dayHours)} h
+                    {p.firstDate ? span(p.firstDate, p.lastDate, locale) : ""} · {hoursText(p.dayHours)}
                   </span>
                 </li>
               ))}

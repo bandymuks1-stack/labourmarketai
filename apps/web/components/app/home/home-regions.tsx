@@ -8,6 +8,7 @@ import { HomeRetry } from "@/components/app/home/home-retry";
 import { LevelMark } from "@/components/app/premium/grammar";
 import { StatusChip } from "@/components/app/status-chip";
 import { VerifyEmailPrompt } from "@/components/app/verify-email-prompt";
+import { hoursKnown, recordedHours, type Translate } from "@/components/app/work-in-numbers/format";
 import { WorkerInterestButton } from "@/components/app/worker-interest-button";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import {
@@ -436,6 +437,8 @@ export async function HomeRunningView({
   }
 
   const { work, projects, growth } = running;
+  const periodHours = (p: { readonly hours: number; readonly entries: number }) =>
+    `${work.kind === "known" && work.truncated && hoursKnown(p) ? "≥ " : ""}${recordedHours(p, locale, tRegion as unknown as Translate)}`;
   const growthShown = isTodayGrowthShown(growth);
   const growthText = (d: GrowthDirection): string => {
     switch (d.kind) {
@@ -474,14 +477,14 @@ export async function HomeRunningView({
                 // Nothing recorded today: the tile opens the recorder.
                 href={work.today.recordsHref ?? (work.today.entries === 0 ? "/dashboard/journal#journal-composer" : undefined)}
                 label={tRegion("today")}
-                figure={`${work.truncated ? "≥ " : ""}${tRegion("hours", { hours: fmtHours(work.today.hours) })}`}
+                figure={periodHours(work.today)}
                 note={work.today.entries === 0 ? tRegion("noEntriesToday") : tRegion("entries", { n: work.today.entries })}
               />
               <WorkTile
                 testid="today-work-week"
                 href={work.week.recordsHref}
                 label={tRegion("week")}
-                figure={`${work.truncated ? "≥ " : ""}${tRegion("hours", { hours: fmtHours(work.week.hours) })}`}
+                figure={periodHours(work.week)}
                 note={tRegion("entries", { n: work.week.entries })}
               />
             </div>

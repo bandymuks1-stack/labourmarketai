@@ -175,7 +175,7 @@ describe("person home — first value and today regions", () => {
     expect(src).not.toMatch(/tFocus\("(unlockAssistNote|learnBasis)"\)/);
     expect(src).not.toContain('t("work.truncated")');
     expect(src).toMatch(/<Lock aria-label=\{labels\.onlyYou\} role="img"/);
-    expect(src).toContain('{work.truncated ? "≥ " : ""}');
+    expect(src).toMatch(/work\.truncated && hoursKnown\(p\) \? "≥ " : ""/);
     goneFromCatalogues([
       "homeRegions.outside.unlockAssistNote",
       "homeRegions.outside.learnBasis",

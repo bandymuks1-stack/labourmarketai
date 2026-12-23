@@ -45,7 +45,8 @@ import { Suspense } from "react";
 import { CvMarketReach } from "@/components/app/cv/cv-market-reach";
 import { bestEvidencedProfession } from "@/lib/opportunities/adjacent-directions";
 import { CvSkillOverview, CvEvidenceMix, CvProjectCards, CvTimeline, type CvSkillOverviewRow, type CvEvidenceSlice } from "@/components/app/cv/cv-overview-analytics";
-import { confirmedHoursRows } from "@/lib/cv/confirmed-hours";
+import { hoursRowsInState } from "@/lib/cv/confirmed-hours";
+import { durationPendingPage } from "@/lib/cv/duration-pending-page";
 import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
 import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { ScreenLink } from "@/components/app/cv/screen-link";
@@ -69,6 +70,7 @@ import {
 import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
 import { WORK_CARD_EDITOR_HREF } from "@/lib/worker/editor-anchor";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
+import { workPeriodBounds } from "@/lib/journal/work-intelligence";
 import { RecognisedByBlock } from "@/components/app/recognised-by-block";
 import { WorkMilestones } from "@/components/app/work-milestones";
 import {
@@ -340,10 +342,17 @@ export default async function VerifiedCvPage({
   // (ScreenLink), so no private address reaches whoever receives the PDF.
   const ownLink =
     "underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
-  // Every record up to the viewer's own today.
-  const { todayIso } = await viewerWorkToday();
+  const pendingSpan = (p: { readonly from: string | null; readonly to: string | null }) =>
+    p.from && p.to && p.from !== p.to
+      ? `${formatUtcDate(p.from, locale)} – ${formatUtcDate(p.to, locale)}`
+      : p.from
+        ? (formatUtcDate(p.from, locale) ?? "")
+        : t("durationPendingUndated");
+  // Every record the all-time figures count, up to the same last day.
+  const { todayIso, horizonIso } = await viewerWorkToday();
+  const allTime = workPeriodBounds("all", todayIso, null, horizonIso);
   const allTimeRecordsHref = (review: "recorded" | "confirmed") =>
-    journalRecordReviewHref(review, { startIso: null, endIso: todayIso });
+    journalRecordReviewHref(review, allTime);
   const ownRowLink = `${CARD_LINK_CLASS} hover:text-brand-blue`;
   // The journal files an undated entry under the day it was saved.
   const confirmedRecordHref = (c: { readonly entryDate: string | null; readonly entrySavedDay?: string | null }) => {
@@ -412,7 +421,10 @@ export default async function VerifiedCvPage({
           : `${facts.firstMonth} – ${facts.lastMonth}`
         : null;
     factsSentences.push(
-      span
+      facts.hours <= 0
+        ? // Entries that state no hours: said as entries, never "0 h".
+          `${t("summary.journalEntries")}: ${facts.entries}${span ? ` (${span})` : ""}.`
+      : span
         ? t("facts.recordedSpan", {
             hours: fmtNum.format(roundHours(facts.hours)),
             count: facts.entries,
@@ -685,7 +697,9 @@ export default async function VerifiedCvPage({
               className="mt-1 text-xs text-text-secondary"
               data-testid="cv-history-recorded"
             >
-              {e.recorded.confirmedHours > 0
+              {e.recorded.hours <= 0
+                ? `${t("summary.journalEntries")}: ${e.recorded.entries}`
+                : e.recorded.confirmedHours > 0
                 ? t("history.recordedConfirmed", {
                     hours: fmtNum.format(roundHours(e.recorded.hours)),
                     confirmed: fmtNum.format(roundHours(e.recorded.confirmedHours)),
@@ -816,21 +830,27 @@ export default async function VerifiedCvPage({
       c.automatic ? tTier("autoConfirmQualifier") : null,
       c.selfConfirmed ? tTier("selfConfirmQualifier") : null,
     ].filter(Boolean).join(" · ");
-  // THE CONFIRMED HOURS, by the record that holds them: the person's journal
+  // THE HOURS IN ONE STATE, by the record that holds them: the person's journal
   // and the organizations' own records stay apart, each saying which it is.
-  const confirmedHours = confirmedHoursRows(experience).map(({ line: l, hours }) => {
+  const hoursRowsOf = (state: CvEvidenceSlice["key"]) => hoursRowsInState(experience, state).map(({ line: l, hours }) => {
     const journal = l.source === "journal";
-    const confirmations = journal
+    const confirmations = journal && state === "confirmed"
       ? cv.proof.filter((c) => c.engagementId === l.engagementContextId && (c.projectId ?? null) === l.projectId)
       : [];
     const job = l.engagementContextId ? cv.workHistory.find((e) => e.id === l.engagementContextId) : undefined;
-    const project = l.projectName ?? confirmations.find((c) => c.projectTitle)?.projectTitle ?? null;
+    const project = l.projectName ??
+      (journal ? cv.proof.find((c) => c.projectTitle && (c.projectId ?? null) === l.projectId && (l.projectId || confirmations.includes(c))) : undefined)?.projectTitle ?? null;
     const title =
       l.organizationName ??
       job?.orgName ??
       (l.engagementContextId && endedUnnamed.has(l.engagementContextId) ? tJournal("unnamedOrganization.ended") : null) ??
-      project ?? job?.title ?? l.place ?? l.label ?? tPremium("untitled");
+      project ?? job?.title ?? l.place ?? l.label ??
+      (journal && !l.engagementContextId ? tIntel("experience.personalRecords") : tPremium("untitled"));
     const span = [...new Set([formatUtcDate(l.from, locale), formatUtcDate(l.to, locale)])].filter(Boolean).join(" – ");
+    // Entries that an organization's period already counts are not in these
+    // hours, and the journal cannot leave them out: then the job is opened.
+    const partlyCounted = journal && experience?.lines.some((o) =>
+      o.source === "journal" && !o.counted && o.engagementContextId === l.engagementContextId && o.projectId === l.projectId);
     return {
       key: l.key,
       source: l.source,
@@ -847,9 +867,14 @@ export default async function VerifiedCvPage({
         confirmations.length > 0 && confirmations.every((c) => c.selfConfirmed) ? tTier("selfConfirmQualifier") : null,
         l.contested ? tOrgHist("contested") : null,
       ].filter(Boolean).join(" · "),
-      href: !journal && cv.organizationHistory?.length ? "/cv?tab=experience#cv-organization-history" : null,
+      href: !journal
+        ? cv.organizationHistory?.length ? "/cv?tab=experience#cv-organization-history" : null
+        : partlyCounted
+          ? job ? `/cv?tab=experience#cv-history-${job.id}` : null
+          : journalRecordReviewHref(state === "confirmed" ? "confirmed" : "actual", { ...allTime, work: l }),
     };
   });
+  const confirmedHours = hoursRowsOf("confirmed");
   // Only a project page that already serves this person becomes a link.
   const openableProjects = new Set(
     projectRecords.count > 0 ? (await listWorkerProjects()).map((p) => p.projectId) : [],
@@ -957,6 +982,7 @@ export default async function VerifiedCvPage({
         label: tPremium(`analytics.states.${key}`),
         hours: experience.ledger.byState[key],
         value: premiumHours(experience.ledger.byState[key]),
+        records: key === "confirmed" ? confirmedHours : hoursRowsOf(key),
       })) : [];
   const openPeriodNote = result.openRecordedPeriod ? t("organizationPeriodInProgress") : null;
   const evidenceScope = [
@@ -1067,7 +1093,7 @@ export default async function VerifiedCvPage({
     todayIso,
     stations: [
       ...earlierEntityStops.map((s) => {
-        journeyMeta[s.key] = [stopPeriod(s), s.hours !== null ? premiumHours(s.hours) : null].filter(Boolean).join(" · ");
+        journeyMeta[s.key] = [stopPeriod(s), s.hours ? premiumHours(s.hours) : null].filter(Boolean).join(" · ");
         return {
           key: s.key,
           title: s.name ?? tPremium("untitled"),
@@ -1109,7 +1135,7 @@ export default async function VerifiedCvPage({
         const rec = e.recorded && e.recorded.entries > 0 ? e.recorded : null;
         const key = `own:${e.id ?? i}`;
         const years = [yearOf(e.startedAt), e.current ? tJourney("now") : yearOf(e.endedAt)].filter(Boolean).join("–");
-        journeyMeta[key] = [years, rec ? premiumHours(rec.hours) : null].filter(Boolean).join(" · ");
+        journeyMeta[key] = [years, rec?.hours ? premiumHours(rec.hours) : null].filter(Boolean).join(" · ");
         return {
           key,
           ...heading,
@@ -1126,7 +1152,7 @@ export default async function VerifiedCvPage({
       ...(cv.organizationHistory ?? []).map((h) => {
         const key = `org:${h.key}`;
         const hours = h.dayHours ?? h.periodHours;
-        journeyMeta[key] = [[yearOf(h.from), yearOf(h.to)].filter(Boolean).join("–"), hours !== null ? premiumHours(hours) : null]
+        journeyMeta[key] = [[yearOf(h.from), yearOf(h.to)].filter(Boolean).join("–"), hours ? premiumHours(hours) : null]
           .filter(Boolean)
           .join(" · ");
         return {
@@ -1908,26 +1934,46 @@ export default async function VerifiedCvPage({
           {/* SEP-7: work an organization recorded with NO stated duration —
               the work is shown, its length "to be confirmed"; never 0 h and
               never in the total above. */}
-          {(cv.professionalExperience?.durationPending ?? []).map((p) => (
-            <p
+          {(cv.professionalExperience?.durationPending ?? []).map((p, group) => {
+            const listed = durationPendingPage(p.items ?? [], group, sp.pending);
+            return (
+            <details
               key={p.key}
+              id={`cv-duration-pending-${group}`}
+              open={listed.asked}
               className="text-meta text-text-muted"
               data-testid="cv-duration-pending"
               data-records={p.records}
             >
-              {t("durationPending", {
-                organization: p.organizationName ?? t("durationPendingUnnamed"),
-                records: p.records,
-                span:
-                  p.from && p.to && p.from !== p.to
-                    ? `${formatUtcDate(p.from, locale)} – ${formatUtcDate(p.to, locale)}`
-                    : p.from
-                      ? (formatUtcDate(p.from, locale) ?? "")
-                      : t("durationPendingUndated"),
-              })}
-              {p.periodLabel ? ` · ${p.periodLabel}` : ""}
-            </p>
-          ))}
+              <summary className="min-h-11 cursor-pointer content-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue print:min-h-0 print:list-none">
+                {t("durationPending", {
+                  organization: p.organizationName ?? t("durationPendingUnnamed"),
+                  records: p.records,
+                  span: pendingSpan(p),
+                })}
+                {p.periodLabel ? ` · ${p.periodLabel}` : ""}
+              </summary>
+              <ul className="flex flex-col gap-1 pb-2 pl-4 print:hidden">
+                {listed.rows.map((r) => (
+                  <li key={r.id} data-testid="cv-duration-pending-record">
+                    {[pendingSpan(r), r.project, r.place].filter(Boolean).join(" · ")}
+                  </li>
+                ))}
+                {listed.rest > 0 ? (
+                  <li>
+                    <a
+                      href={`${blockHref("experience")}&pending=${listed.nextParam}#cv-duration-pending-${group}`}
+                      className={`inline-flex min-h-11 items-center ${ownLink}`}
+                      data-testid="cv-duration-pending-more"
+                    >
+                      {tMilestones("more", { count: listed.rest })}
+                    </a>
+                  </li>
+                ) : null}
+              </ul>
+            </details>
+            );
+          })}
           {/* The organization's own hour records (owner §19) — the second
               ledger, named beside the journal figure and added to nothing:
               an hour record proves attendance, not a skill. Shown only when

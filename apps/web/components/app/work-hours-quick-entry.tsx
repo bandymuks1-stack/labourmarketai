@@ -22,6 +22,7 @@ import { UnconnectedPeopleNotice } from "@/components/app/unconnected-people";
 import { Link as LocaleLink } from "@/lib/i18n/navigation";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * QUICK ENTRY — built for a site manager entering a whole crew on a phone.
@@ -211,6 +212,7 @@ export function WorkHoursQuickEntry({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
+            max={LAST_DATE}
             className="min-h-12 rounded-md border border-border-subtle bg-surface-1 px-3 text-base"
           />
         </label>

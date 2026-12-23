@@ -30,6 +30,8 @@ export type PersonCardBackLabels = {
   readonly untimed: (entries: number) => string;
   /** Work recorded in days, kept apart from the hours. */
   readonly dayUnits: (days: string) => string;
+  /** Work recorded in days when no hours stand before it. */
+  readonly daysOnly: (days: number) => string;
   readonly byYear: string;
   readonly byKind: string;
   readonly undated: string;
@@ -113,8 +115,9 @@ export function PersonCardBack({
   const journal = record.journal;
   const untimed = journal?.entriesWithoutDuration ?? 0;
   const dayUnits = journal?.dayUnits ?? 0;
-  // Entries exist and none states hours or days: they are said instead of "0 h".
-  const onlyUntimed = (record.totals?.recordedHours ?? 0) === 0 && dayUnits === 0 && untimed > 0;
+  // Entries exist and none states hours: they are said instead of "0 h".
+  const noHours = (record.totals?.recordedHours ?? 0) === 0 && (dayUnits > 0 || untimed > 0);
+  const onlyUntimed = noHours && dayUnits === 0;
   const yearLabel = (y: PersonCardRecord["years"][number]) =>
     y.fromYear === null || y.toYear === null
       ? labels.undated
@@ -140,14 +143,14 @@ export function PersonCardBack({
         >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="flex flex-col gap-1 rounded-xl border border-ink-600 bg-surface-2/60 p-3">
-              {onlyUntimed ? null : (
+              {noHours ? null : (
                 <p className="text-sm text-text-primary" data-testid="person-card-recorded">
                   {labels.recorded(labels.hours(record.totals.recordedHours))}
                 </p>
               )}
               {dayUnits > 0 ? (
                 <p className="text-sm text-text-primary" data-testid="person-card-day-units">
-                  {labels.dayUnits(labels.hours(dayUnits))}
+                  {noHours ? labels.daysOnly(dayUnits) : labels.dayUnits(labels.hours(dayUnits))}
                 </p>
               ) : null}
               {journal && untimed > 0 ? (

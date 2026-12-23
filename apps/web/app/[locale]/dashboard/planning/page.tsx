@@ -58,6 +58,7 @@ import { planningFocusItemId, planningFocusNote } from "@/lib/booking/clash-cale
 import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
 import { linkedReadScopeOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 type PlanningPageProps = {
   params: Promise<{ locale: string }>;
@@ -726,6 +727,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
             type="date"
             name="date"
             defaultValue={anchor}
+            max={LAST_DATE}
             className="min-h-[2.75rem] rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-xs text-text-primary"
           />
           <button type="submit" className={`${CHIP_BASE} ${CHIP_IDLE}`}>
@@ -819,17 +821,17 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
                   </span>
                   {t("workload.plannedDays", { count: w.plannedDays })}
                 </Link>
-                {w.actualHours > 0 ? (
+                {w.actualHours !== 0 ? (
                   <Link
                     href={journalRecordReviewHref("recorded", { startIso: w.weekStart, endIso: w.weekEnd }) as "/dashboard"}
                     className={workloadLink}
                     data-testid={`planning-workload-actual-${w.weekStart}`}
                   >
-                    {t("workload.actualHours", { hours: w.actualHours })}
+                    {t("workload.actualHours", { hours: w.actualHours ?? "—" })}
                   </Link>
                 ) : (
                   <span data-testid={`planning-workload-actual-${w.weekStart}`}>
-                    {t("workload.actualHours", { hours: w.actualHours })}
+                    {t("workload.actualHours", { hours: w.actualHours ?? "—" })}
                   </span>
                 )}
               </li>

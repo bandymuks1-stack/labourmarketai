@@ -28,6 +28,7 @@ const labels: PersonCardBackLabels = {
   noDuration: (n) => `${n} be trukmės`,
   untimed: (n) => `${n} įrašai be trukmės`,
   dayUnits: (d) => `${d} d.`,
+  daysOnly: (d) => `${d} d.`,
   byYear: "Pagal metus",
   byKind: "Pagal darbo rūšį",
   undated: "Be datos",

@@ -154,6 +154,76 @@ beforeEach(() => {
   wiMock.mockImplementation(async (opts?: { focus?: WorkPeriodKey }) => model(opts?.focus ?? "all"));
 });
 
+describe("a window whose entries state no hours is never answered as 0 h", () => {
+  const untimed = (metrics: Row[], result?: WorkIntelligenceEntry["reviewResult"]) =>
+    wiMock.mockImplementation(async (opts?: { focus?: WorkPeriodKey }) =>
+      deriveWorkIntelligence({
+        todayIso: TODAY,
+        focus: opts?.focus ?? "all",
+        skills: [{ skillId: "s-prog", slug: "programming", verified: false, source: null }],
+        entries: [entry("e-untimed", "2026-09-09", metrics, ["s-prog"], result)],
+      }),
+    );
+  const ask = async (kind: Parameters<typeof runWorkIntelligenceQuestion>[1], q = "Kiek programavau?") => {
+    const r = await runWorkIntelligenceQuestion(q, kind);
+    return r.kind === "answer" ? r.text : r.kind;
+  };
+
+  it("entries without a duration", async () => {
+    untimed([]);
+    for (const kind of ["journal-skill", "journal-skills-top", "journal-activities-top", "journal-confirmed", "journal-growth"] as const) {
+      const text = await ask(kind);
+      expect(text, kind).not.toMatch(/"(?:total|hours|confirmed)":"0"/);
+      expect(text, kind).toMatch(/journalHoursNonePeriod|noAttributedHours/);
+    }
+  });
+
+  it("work recorded in days is said in days", async () => {
+    untimed([{ metric_slug: "quantity", value_text: null, value_numeric: 2, unit_slug: "days", source: "worker_input" }], "approved");
+    expect(await ask("journal-skills-top")).toContain('projectTeamView.daysNoTimes({"n":2})');
+    expect(await ask("journal-confirmed")).toContain('journal.intelligence.confirmedOfDays({"confirmed":"2","total":"2"})');
+  });
+});
+
+describe("the asked subject and a window without hours", () => {
+  const days: Row = { metric_slug: "quantity", value_text: null, value_numeric: 2, unit_slug: "days", source: "worker_input" };
+  const answerOf = async (q: string, kind: Parameters<typeof runWorkIntelligenceQuestion>[1], entries: WorkIntelligenceEntry[]) => {
+    wiMock.mockImplementation(async (opts?: { focus?: WorkPeriodKey }) =>
+      deriveWorkIntelligence({
+        todayIso: TODAY,
+        focus: opts?.focus ?? "all",
+        skills: [
+          { skillId: "s-prog", slug: "programming", verified: false, source: null },
+          { skillId: "s-tile", slug: "tiling", verified: false, source: null },
+        ],
+        entries,
+      }),
+    );
+    const r = await runWorkIntelligenceQuestion(q, kind);
+    return r.kind === "answer" ? r.text : r.kind;
+  };
+
+  it("nothing recorded under it is said first, then the entries without hours", async () => {
+    const untimed = [entry("e1", "2026-09-09", [], ["s-prog"])];
+    // A declared skill no entry backs, and a skill the person does not have.
+    for (const q of ["Where did I use tiling?", "Kiek suvirinau?"]) {
+      const lines = (await answerOf(q, "journal-skill", untimed)).split("\n");
+      expect(lines[0], q).toMatch(/^workspace\.ai\.wiSubjectNothing\(.*"subject":"/);
+      expect(lines[1], q).toContain("journalHoursNonePeriod");
+      expect(lines, q).toHaveLength(2);
+    }
+  });
+
+  it("an entry that states days is counted, not said to lack a duration", async () => {
+    const text = await answerOf("Kur galiu augti?", "journal-growth", [
+      entry("e1", "2026-09-09", [days], ["s-prog"]),
+      entry("e2", "2026-09-08", [], ["s-tile"]),
+    ]);
+    expect(text).toContain('skillNames.programming journal.intelligence.entriesCount({"count":1})');
+    expect(text).toMatch(/wiGrowthBasisSkillUntimed\(\{"skill":"(?:skillNames\.)?tiling","entries":1\}\)/);
+  });
+});
+
 describe("line 2 — 'Kiek programavau?' answers the ONE skill, naming window and denominator", () => {
   it("attributed hours of the recognised skill out of the total recorded, all time when no period is named", async () => {
     const r = await runWorkIntelligenceQuestion("Kiek programavau?", "journal-skill");

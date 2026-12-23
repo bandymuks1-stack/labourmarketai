@@ -1127,6 +1127,7 @@
     "ctaStartFree": "Start free in your organization account",
     "ctaCreateAccount": "Loo konto",
     "ctaOrder": "Telli {plan}",
+    "ctaInvoice": "Maksa arvega",
     "ctaSubscribe": "Aktiveeri organisatsiooni kontol",
     "priceState": {
       "owner_confirmed": "Hinnad on kinnitatud. Sellel lehel midagi ei võeta."
@@ -6111,6 +6112,7 @@
     "uploadFirst": "[EN] Upload file",
     "expiresOn": "[EN] valid until {date}",
     "ackProgress": "[EN] {done}/{total} confirmed",
+    "ackFormerMember": "[EN] Former member",
     "assign": {
       "assigneeLabel": "[EN] Ask to confirm:",
       "requiredByLabel": "[EN] by",

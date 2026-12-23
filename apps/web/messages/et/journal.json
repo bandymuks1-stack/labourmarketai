@@ -298,6 +298,7 @@
     "sessionExpired": "Seanss on aegunud. Palun logi uuesti sisse.",
     "noWorkerProfile": "Sinu isiklikku kirjet ei õnnestunud avada, seega ei saa tööd praegu kirja panna. Proovi hiljem uuesti või kirjuta kasutajatoele, kui midagi ei muutu.",
     "engagementRequired": "Vali töökontekst (organisatsioon või projekt), kuhu see sissekanne kuulub.",
+    "engagementEnded": "See töösuhe on lõppenud. Pärast selle viimast päeva tehtud tööd ei saa siia kirja panna.",
     "projectNotAssignable": "Valitud projekt pole sulle määratud või kuulub teisele organisatsioonile. Vali projekt nimekirjast.",
     "notesRequired": "Kirjelda, mida tegid — vaba tekst on sissekande alus.",
     "workDateRequired": "Vali päev, mil see töö tehti.",

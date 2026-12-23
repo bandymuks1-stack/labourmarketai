@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { hoursKnown } from "@/components/app/work-in-numbers/format";
 import { Link } from "@/lib/i18n/navigation";
 import { formatUtcDate } from "@/lib/time/display";
 import type { BusinessHistory, HistoryBucketTotals } from "@/lib/organization-evidence/business-history";
@@ -118,10 +119,12 @@ export async function BusinessHistoryOverview({
         ].join(" ")
       : null;
 
+  const hoursOf = (b: HistoryBucketTotals) =>
+    hoursKnown({ hours: b.hours, entries: b.records }) ? n.format(b.hours) : "—";
   const figures = (b: HistoryBucketTotals) =>
     t("figures", {
       records: n.format(b.records),
-      hours: n.format(b.hours),
+      hours: hoursOf(b),
       people: n.format(b.people),
       places: n.format(b.places),
     });
@@ -223,7 +226,7 @@ export async function BusinessHistoryOverview({
         {(
           [
             ["records", n.format(totals.records)],
-            ["hours", n.format(totals.hours)],
+            ["hours", hoursOf(totals)],
             ["people", n.format(totals.people)],
             ["places", n.format(totals.places)],
             ["span", spanText(totals, locale) ?? t("spanUnknown")],

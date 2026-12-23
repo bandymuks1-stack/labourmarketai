@@ -3,7 +3,7 @@ import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { historyPeopleHref } from "@/lib/organization-evidence/company-work-history";
 
 import { Card } from "@/components/ui/Card";
-import { Stat, nf, span } from "@/components/app/organization/company-work-history";
+import { Stat, hoursFigure, hoursText, span } from "@/components/app/organization/company-work-history";
 import { HistoryUndoMergeForm } from "@/components/app/organization/history-undo-merge-form";
 import { Link } from "@/lib/i18n/navigation";
 import { loadHistoryQuality } from "@/lib/organization-evidence/history-quality-read";
@@ -51,7 +51,7 @@ export async function HistoryQualitySection({ locale }: { locale: string }) {
           <div className="grid grid-cols-2 gap-2">
             <Stat concept="object" value={String(q.before.importedProjectRows)} label={t("m.projectRows")} />
             <Stat concept="calendar" value={String(q.before.records)} label={t("m.records")} />
-            <Stat concept="time" value={`${nf(q.before.hours)} h`} label={t("m.hours")} />
+            <Stat concept="time" value={hoursText(q.before.hours, q.before.records)} label={t("m.hours")} />
             <Stat concept="person" value={String(q.before.people)} label={t("m.people")} />
           </div>
           <p className="text-meta text-text-muted">{t("before.note", { sources: q.before.sources })}</p>
@@ -61,12 +61,12 @@ export async function HistoryQualitySection({ locale }: { locale: string }) {
           <div className="grid grid-cols-2 gap-2">
             <Stat concept="object" value={String(q.after.realProjects)} label={t("m.realProjects")} href={workspaceHref("/dashboard/projects", load.organizationId)} />
             <Stat concept="calendar" value={String(q.after.records)} label={t("m.records")} href={workspaceHref(RECORDS, load.organizationId)} />
-            <Stat concept="time" value={`${nf(q.after.hours)} h`} label={t("m.hours")} href={workspaceHref(RECORDS, load.organizationId)} />
+            <Stat concept="time" value={hoursText(q.after.hours, q.after.records)} label={t("m.hours")} href={workspaceHref(RECORDS, load.organizationId)} />
             <Stat concept="person" value={String(q.after.people)} label={t("m.people")} href={historyPeopleHref(load.organizationId)} />
           </div>
           <ul className="flex flex-col gap-0.5 text-meta text-text-secondary">
             <li data-testid="history-quality-merged">{t("after.merged", { rows: q.after.mergedRows })}</li>
-            <li>{t("after.onProject", { records: q.after.recordsOnAProject, hours: nf(q.after.hoursOnAProject) })}</li>
+            <li>{t("after.onProject", { records: q.after.recordsOnAProject, hours: hoursFigure(q.after.hoursOnAProject, q.after.recordsOnAProject) })}</li>
             <li>{t("after.peopleWithHistory", { people: q.after.peopleWithProjectHistory })}</li>
           </ul>
         </Card>
@@ -153,7 +153,7 @@ export async function HistoryQualitySection({ locale }: { locale: string }) {
                   {p.title ?? "—"} →
                 </Link>
                 <p className="text-meta text-text-secondary">
-                  {t("example.facts", { records: p.records, hours: nf(p.hours), people: p.people })}
+                  {t("example.facts", { records: p.records, hours: hoursFigure(p.hours, p.records), people: p.people })}
                   {p.firstDate ? ` · ${span(p.firstDate, p.lastDate, locale)}` : ""}
                 </p>
                 {p.certainty === "probable" ? <p className="text-meta text-state-warning">{t("example.probable")}</p> : null}
@@ -167,9 +167,9 @@ export async function HistoryQualitySection({ locale }: { locale: string }) {
       <section className="flex flex-col gap-2" data-testid="history-quality-unresolved">
         <h2 className="font-display text-xl font-semibold text-text-primary">{t("unresolved.title")}</h2>
         <ul className="flex flex-col gap-1 text-sm text-text-secondary">
-          <li>{t("unresolved.noObject", { records: q.after.unplaced.no_object.records, hours: nf(q.after.unplaced.no_object.hours) })}</li>
-          <li>{t("unresolved.multi", { records: q.after.unplaced.multiple_objects.records, hours: nf(q.after.unplaced.multiple_objects.hours) })}</li>
-          <li>{t("unresolved.single", { records: q.after.unplaced.single_unmatched.records, hours: nf(q.after.unplaced.single_unmatched.hours) })}</li>
+          <li>{t("unresolved.noObject", { records: q.after.unplaced.no_object.records, hours: hoursFigure(q.after.unplaced.no_object.hours, q.after.unplaced.no_object.records) })}</li>
+          <li>{t("unresolved.multi", { records: q.after.unplaced.multiple_objects.records, hours: hoursFigure(q.after.unplaced.multiple_objects.hours, q.after.unplaced.multiple_objects.records) })}</li>
+          <li>{t("unresolved.single", { records: q.after.unplaced.single_unmatched.records, hours: hoursFigure(q.after.unplaced.single_unmatched.hours, q.after.unplaced.single_unmatched.records) })}</li>
           <li data-testid="history-quality-date-conflicts">{t("unresolved.dates", { personDays: q.after.dateConflicts.personDays, records: q.after.dateConflicts.records })}</li>
         </ul>
       </section>
@@ -207,7 +207,7 @@ export async function HistoryQualitySection({ locale }: { locale: string }) {
                     )}
                   </td>
                   <td className="py-1 pr-3 text-right font-mono">{s.records}</td>
-                  <td className="py-1 pr-3 text-right font-mono">{nf(s.hours)}</td>
+                  <td className="py-1 pr-3 text-right font-mono">{hoursFigure(s.hours, s.records)}</td>
                   <td className="py-1 pr-3 text-right font-mono">{s.people}</td>
                   <td className="py-1 pr-3 text-right font-mono">{s.onAProject}</td>
                   <td className="py-1 text-right font-mono">{s.unplaced}</td>

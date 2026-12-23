@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Link } from "@/lib/i18n/navigation";
 import { peopleInRecords } from "@/lib/organization-evidence/company-work-history";
 import { isImportPlaceholderText, workDescription } from "@/lib/organization-evidence/import-placeholder-text";
-import { nf, span } from "@/components/app/organization/company-work-history";
+import { hoursText, nf, span } from "@/components/app/organization/company-work-history";
 import { EvidenceState, type EvidenceStanding } from "@/components/app/work-world/primitives";
 import { createClient } from "@/lib/supabase/server";
 import { formatHoursAsStated, recordWhen } from "@/lib/organization-evidence/period-provenance";
@@ -116,7 +116,7 @@ export async function ProjectHistoricalWork({
                     >
                       {displayPersonName(p.name) ?? t("personUnknown")} →
                     </Link>
-                    <span className="shrink-0 font-mono text-sm text-text-primary">{nf(p.dayHours)} h</span>
+                    <span className="shrink-0 font-mono text-sm text-text-primary">{hoursText(p.dayHours)}</span>
                   </span>
                   <span className="text-meta text-text-muted">
                     {p.firstDate ? span(p.firstDate, p.lastDate, locale) : null}

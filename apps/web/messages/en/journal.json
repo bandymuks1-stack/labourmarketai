@@ -869,6 +869,7 @@
     "sessionExpired": "Your session has expired. Please sign in again.",
     "noWorkerProfile": "Your personal record could not be opened, so work cannot be recorded right now. Try again later, or write to support if this does not change.",
     "engagementRequired": "Choose the work context (organization or project) this entry belongs to.",
+    "engagementEnded": "This job has ended. Work done after its last day cannot be recorded in it.",
     "projectNotAssignable": "The chosen project is not assigned to you or belongs to another organization. Pick a project from the list.",
     "notesRequired": "Describe what you worked on — the free text is the core of the entry.",
     "workDateRequired": "Choose the day this work was done.",

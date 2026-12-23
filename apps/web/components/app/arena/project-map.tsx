@@ -5,6 +5,7 @@ import { CalendarRange, MapPin, MessageSquare, Users } from "lucide-react";
 import type { ProjectMapCard } from "@/lib/projects/map";
 import type { ProjectProgress } from "@/lib/projects/progress-model";
 import { CountUp } from "@/components/app/today/count-up";
+import { hoursKnown } from "@/components/app/work-in-numbers/format";
 import {
   WORKSPACE_ACCENT_DOT,
   WORKSPACE_PERSONAL_DOT,
@@ -131,7 +132,9 @@ export async function ProjectMap({
                   <span className="text-xs text-text-secondary">
                     {t("documented.facts", {
                       days: p.documentedPeriod.recordedDays,
-                      hours: num.format(p.documentedPeriod.dayHours),
+                      hours: hoursKnown({ hours: p.documentedPeriod.dayHours, entries: p.documentedPeriod.recordedDays })
+                        ? num.format(p.documentedPeriod.dayHours)
+                        : "—",
                       people: p.documentedPeriod.people,
                     })}
                     {p.documentedPeriod.periodRecords > 0

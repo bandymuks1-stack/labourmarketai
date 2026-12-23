@@ -1015,10 +1015,10 @@
         "link": "Åbn økonomiregistreringer"
       },
       "journal": {
-        "title": "Arbejdsjournal (seneste syv dage)",
-        "recorded": "Registrerede journalposter",
+        "title": "Arbejdsjournal",
+        "recorded": "Registrerede journalposter (seneste syv dage)",
         "awaitingReview": "Afventer gennemgang (alle datoer)",
-        "confirmed": "Bekræftet",
+        "confirmed": "Bekræftet (seneste syv dage)",
         "link": "Åbn journalrapporten"
       },
       "league": {
@@ -1066,12 +1066,13 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# journalpost er} other {# journalposter er}} registreret, hvor organisationen ikke har slået arbejdsbekræftelse til - afventer ikke gennemgang.",
       "title": "Rapport over arbejdsjournal",
-      "intro": "Arbejdstid og registrerede journalposter pr. medlem i en fast kalenderperiode, ud fra denne organisations egne registreringer. Kun timer, antal og datoer — ingen tekst fra journalposter, ingen vurdering.",
+      "intro": "Arbejdstid og registrerede journalposter pr. medlem i den valgte periode, ud fra denne organisations egne registreringer. Kun timer, antal og datoer — ingen tekst fra journalposter, ingen vurdering.",
       "windowLabel": "Rapportperiode",
       "window": {
         "today": "I dag",
         "week": "Seneste syv dage",
-        "month": "Seneste tredive dage"
+        "month": "Seneste tredive dage",
+        "all": "Hele perioden"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Denne rapport kræver en organisationskontekst. Skift til dit virksomhedsområde for at se den.",
@@ -5905,6 +5906,7 @@
     "ctaStartFree": "Start gratis på din organisationskonto",
     "ctaCreateAccount": "Opret konto",
     "ctaOrder": "Bestil {plan}",
+    "ctaInvoice": "Betal med faktura",
     "ctaSubscribe": "Aktivér i din organisationskonto",
     "faqClosed": [
       "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Planerne adskiller sig i omfang: START, BUSINESS og PREMIUM er betalte; BUSINESS og PREMIUM giver et større omfang, og PREMIUM tilføjer prioriteret support. Bureauværktøjerne til at tilbyde medarbejdere til jeres kunder indgår i alle planer, også Gratis, uden kundegrænse.",
@@ -8272,6 +8274,7 @@
     "uploadFirst": "Upload fil",
     "expiresOn": "gyldig til {date}",
     "ackProgress": "{done}/{total} bekræftet",
+    "ackFormerMember": "Tidligere medlem",
     "assign": {
       "assigneeLabel": "Bed om bekræftelse:",
       "requiredByLabel": "senest",
@@ -9172,7 +9175,7 @@
     },
     "readiness": {
       "draft_pricing": "Ingen pris her er endelig, og intet kan købes endnu.",
-      "owner_confirmed": "De betalte abonnementer kan ikke købes, før onlinebetaling åbner."
+      "owner_confirmed": "Onlinebetaling er ikke åben endnu."
     },
     "featuresLabel": "Inkluderer",
     "limitValue": "op til {count}, når betalte abonnementer starter",
@@ -11150,7 +11153,8 @@
       "successLive": "Betalingen er gennemført. Abonnementsstatussen nedenfor synkroniseres fra betalingsudbyderens signaturverificerede bekræftelse og kan tage et øjeblik om at blive vist.",
       "syncing": "Synkroniserer med betalingsudbyderen — dit abonnement vises her om et øjeblik. Du behøver ikke bestille noget igen."
     },
-    "disabled": "Betalinger er ikke aktiveret. Intet kan købes her, og der kræves ingen betalingsmetode.",
+    "disabled": "Onlinebetaling er ikke åben, og der kræves ingen betalingsmetode.",
+    "ownerOrders": "Organisationens ejer eller administrator bestiller abonnementet.",
     "none": "Intet abonnement på denne konto.",
     "planLabel": "Abonnement",
     "statusLabel": "Status",
@@ -11229,8 +11233,8 @@
   },
   "accountPlan": {
     "title": "Dit abonnement",
-    "freePilot": "Gratis pilot — alt, der i øjeblikket er tilgængeligt i produktet, er gratis for dig.",
-    "prepared": "Betalte abonnementer kan endnu ikke købes. Betalinger er ikke aktiveret, og der kræves ingen betalingsmetode.",
+    "freePilot": "Du bruger det gratis abonnement.",
+    "prepared": "Vælg et betalt abonnement på prissiden, og send en bestillingsforespørgsel.",
     "pricingLink": "Se, hvad der er gratis, og hvad der bliver betalt"
   },
   "privacyConsent": {
@@ -15527,7 +15531,7 @@
       "pulseTitle": "Hvad der sker",
       "pulseToday": "Journalposter i dag",
       "pulseEvidence": "Dokumentation",
-      "pulseEvidenceValue": "{entries, plural, one {# journalpost} other {# journalposter}} · {photos, plural, one {# foto} other {# fotos}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# journalpost} other {# journalposter}}</list> · <gallery>{photos, plural, one {# foto} other {# fotos}}</gallery>",
       "pulseTasks": "Opgaver",
       "pulseTasksValue": "{open} åbne · {overdue} forsinkede",
       "pulseReadiness": "Parathed",
@@ -16243,6 +16247,7 @@
       "wiSkillNoEntries": "{period}: ingen journalpost er knyttet til denne færdighed.",
       "chipSkillEntries": "Journalposter med {skill}",
       "wiActivityHours": "{activity}: {hours} t ud af {total} t registreret ({period}), {entries, plural, one {# journalpost} other {# journalposter}}; senest {day}.",
+      "wiSubjectNothing": "{subject}: intet registreret herunder {period}.",
       "wiSubjectNone": "{subject}: intet registreret herunder {period} — {total} t registreret i alt fordelt på {entries, plural, one {# journalpost} other {# journalposter}}.",
       "wiSkillsNone": "{period}: {total} t registreret fordelt på {entries, plural, one {# journalpost} other {# journalposter}}, men ingen time er endnu tilskrevet en færdighed — knyt færdigheder til dine journalposter, så tælles de.",
       "wiSkillsIntro": "{period}: {attributed} t tilskrevet færdigheder ud af {total} t registreret ({entries, plural, one {# journalpost} other {# journalposter}}). Mest brugt:",
@@ -21363,7 +21368,13 @@
     "vatUnavailable": "Det gemte momsnummer kunne ikke kontrolleres. Det er uændret. Prøv igen senere.",
     "vatCorrection": "Kontakt sælgeren for at rette faktureringsoplysningerne.",
     "pendingDowngrade": "Et billigere abonnement er allerede planlagt. Hvis du vil annullere skiftet, skal du først vælge at beholde dit nuværende abonnement. Derefter kan du bestille et andet.",
-    "scheduleUnknown": "Den planlagte ændring kunne ikke opdateres sikkert. Kontrollér abonnementet, eller kontakt sælgeren."
+    "scheduleUnknown": "Den planlagte ændring kunne ikke opdateres sikkert. Kontrollér abonnementet, eller kontakt sælgeren.",
+    "vatUnconfirmed": "VIES bekræftede ikke momsnummeret. Kontrollér det, og prøv igen, eller fortsæt uden nummeret: så gælder de almindelige momsregler.",
+    "vatContinue": "Fortsæt uden momsnummer",
+    "liveNotEnabled": "Onlinebetaling er ikke åben lige nu. Der er ikke trukket noget.",
+    "subscriptionExists": "Organisationen har allerede et abonnement. Opdater siden for at se det.",
+    "termsStale": "Vilkårene for betalte tjenester er ændret. Opdater siden, og acceptér den nye version.",
+    "billingTaxChanged": "En betaling med andre faktureringsoplysninger er allerede åben. Du kan gøre den færdig, ellers udløber den inden for {minutes} minutter; derefter kan du bestille med disse oplysninger."
   },
   "leagues": {
     "person": {

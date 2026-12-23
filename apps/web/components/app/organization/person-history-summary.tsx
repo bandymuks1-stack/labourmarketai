@@ -5,10 +5,11 @@ import { Link } from "@/lib/i18n/navigation";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { topWorkDescriptions } from "@/lib/organization-evidence/company-work-history";
 import { SemanticIcon } from "@/components/app/semantic-icon";
+import { hoursKnown } from "@/components/app/work-in-numbers/format";
 import { formatUtcDate } from "@/lib/time/display";
 import { personRecordsHref, type PersonHistorySummary, type PersonRecordFilter } from "@/lib/organization-evidence/person-history-summary";
 import type { PersonCompetencySignalsRead } from "@/lib/organization-evidence/competency-signals-read";
-import { Stat, nf, span } from "@/components/app/organization/company-work-history";
+import { Stat, hoursText, nf, span } from "@/components/app/organization/company-work-history";
 
 const RECORDS_LINK =
   "inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
@@ -53,7 +54,11 @@ export async function PersonHistorySummaryBlock({
         <Stat concept="object" value={String(summary.liveRecords)} label={t("stats.records")} href={recordsHref(null)} />
         {/* Day hours only: a period total is its own figure (below), never
             added in — the same figure each place line states. */}
-        <Stat concept="time" value={`${nf(summary.dayHours)} h`} label={t("stats.hours")} href={recordsHref(null)} />
+        {hoursKnown({ hours: summary.dayHours, entries: summary.liveRecords }) ? (
+          <Stat concept="time" value={`${nf(summary.dayHours)} h`} label={t("stats.hours")} href={recordsHref(null)} />
+        ) : (
+          <Stat concept="time" value="—" label={t("stats.hours")} href={recordsHref(null)} />
+        )}
         <Stat concept="calendar" value={when ?? "—"} label={t("stats.period")} />
       </div>
       <div className="flex flex-col gap-1 text-meta leading-relaxed text-text-muted">
@@ -113,11 +118,11 @@ export async function PersonHistorySummaryBlock({
                     <Link
                       href={recordsHref({ kind: "place", value: p.key })}
                       prefetch={false}
-                      aria-label={`${p.name ?? t("places.none")}: ${nf(p.dayHours)} h`}
+                      aria-label={`${p.name ?? t("places.none")}: ${hoursText(p.dayHours)}`}
                       className={`shrink-0 font-mono text-sm text-text-primary ${RECORDS_LINK}`}
                       data-testid="company-person-place-hours"
                     >
-                      {nf(p.dayHours)} h
+                      {hoursText(p.dayHours)}
                     </Link>
                   </span>
                   {p.periodHours > 0 ? (
@@ -159,7 +164,7 @@ export async function PersonHistorySummaryBlock({
               <li key={m.month}>
                 <Link href={recordsHref({ kind: "month", value: m.month })} prefetch={false} className={RECORDS_CHIP}>
                 {formatUtcDate(`${m.month}-01`, locale, { month: "short", year: "numeric" }) ?? m.month}
-                <span className="font-mono text-meta text-text-muted">{nf(m.hours)} h</span>
+                <span className="font-mono text-meta text-text-muted">{hoursText(m.hours)}</span>
                 </Link>
               </li>
             ))}

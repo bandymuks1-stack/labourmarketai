@@ -393,6 +393,7 @@ describe("the record face says entries without a duration in words, never as 0 h
       noDuration: (count) => tIntel("org.emptyNoHours", { count }),
       untimed: (n) => tTeamView("untimed", { n }),
       dayUnits: (days) => tIntel("plusDayUnits", { days }),
+      daysOnly: (n) => tTeamView("daysNoTimes", { n }),
       byYear: "",
       byKind: "",
       undated: "",
@@ -458,10 +459,11 @@ describe("the record face says entries without a duration in words, never as 0 h
       expect(textOf(html, "person-card-confirmed")).toBe(labels.confirmed("8"));
     });
 
-    it("work recorded only in days is said as days beside the hours, never turned into hours", () => {
+    it("work recorded only in days is said as days, never as 0 h and never turned into hours", () => {
       const html = render(locale, { ...base, journal: { entries: 2, entriesWithoutDuration: 0, dayUnits: 3 } });
-      expect(textOf(html, "person-card-recorded")).toBe(labels.recorded("0"));
-      expect(textOf(html, "person-card-day-units")).toBe(labels.dayUnits("3"));
+      expect(html).not.toContain('data-testid="person-card-recorded"');
+      expect(textOf(html, "person-card-day-units")).toBe(labels.daysOnly(3));
+      expect(textOf(html, "person-card-day-units")).toContain("3");
       expect(html).not.toContain('data-testid="person-card-untimed"');
     });
 

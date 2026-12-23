@@ -37,6 +37,7 @@ import {
   withdrawTeamOffer,
 } from "@/lib/company/team-offer";
 import {
+  acceptStep,
   normalizeTermsInput,
   offerCrewReference,
   projectTermsVersion,
@@ -49,6 +50,7 @@ import {
   type OfferTermsVersion,
   type OfferableDemand,
   type SentTeamOffer,
+  type TeamOfferAnswerState,
   type TeamOfferRefusal,
 } from "@/lib/market/team-offer-model";
 
@@ -154,12 +156,47 @@ export async function withdrawTeamOfferAction(input: { offerId: string }) {
   return result;
 }
 
-export async function respondToTeamOfferAction(input: {
+type TeamOfferAnswer = {
   offerId: string;
   decision: "accept" | "decline";
   /** The terms version on the screen the person agreed to (null = none). */
   expectedVersion?: number | null;
-}) {
+};
+
+/** The one answer to an offer: called with its values, or posted by the offer
+ *  card's form (which works before React attaches). */
+export async function respondToTeamOfferAction(input: TeamOfferAnswer): ReturnType<typeof answerTeamOffer>;
+export async function respondToTeamOfferAction(prev: TeamOfferAnswerState, form: FormData): Promise<TeamOfferAnswerState>;
+export async function respondToTeamOfferAction(input: TeamOfferAnswer | TeamOfferAnswerState, form?: FormData): Promise<TeamOfferAnswerState> {
+  if (!(form instanceof FormData)) return answerTeamOffer(input as TeamOfferAnswer);
+  const offerId = String(form.get("offerId") ?? "");
+  return { ...(await answerPostedOffer(offerId, form)), offerId };
+}
+
+async function answerPostedOffer(offerId: string, form: FormData): Promise<TeamOfferAnswerState> {
+  const shown = String(form.get("expectedVersion") ?? "");
+  const answer = {
+    offerId,
+    decision: String(form.get("decision") ?? "") as TeamOfferAnswer["decision"],
+    expectedVersion: shown ? Number(shown) : null,
+  };
+  const result = await answerTeamOffer(answer);
+  if (result.status !== "terms_changed") return result;
+  // Refused by the database: other terms are open than the ones on the screen.
+  // Read them only to say which, never to agree to them for the person.
+  const terms = await listOfferTerms(answer.offerId);
+  if (terms.status !== "ok") return result;
+  const step = acceptStep(terms.rows, answer.expectedVersion);
+  if (step.kind === "show") return { status: "terms_unread", version: step.version };
+  if (step.kind === "await") return { status: "terms_await_other_side" };
+  // No terms are open any more: a second press after the first was recorded.
+  // Safe with no version: open terms close only by a newer version (then that
+  // one is open, and the database refuses again) or by the offer being
+  // answered (then this reads "already"); they never just lapse.
+  return step.expectedVersion === null ? answerTeamOffer({ ...answer, expectedVersion: null }) : result;
+}
+
+async function answerTeamOffer(input: TeamOfferAnswer) {
   if (!UUID.test(input.offerId) || (input.decision !== "accept" && input.decision !== "decline")) return BAD;
   const v = input.expectedVersion;
   if (v !== undefined && v !== null && (!Number.isInteger(v) || v < 1)) return BAD;

@@ -8,6 +8,7 @@ import {
 import type { WorkCategoryOptionGroup } from "@/lib/taxonomy/work-categories";
 import { keepWorkerIntakeDraftField, readWorkerIntakeDraftFields } from "@/lib/staffing/worker-intake-draft";
 import { NumberInput, setFieldText } from "@/components/ui/NumberInput";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Worker intake form (Staffing Operating Model v1, PR10 UI). Posts the intake
@@ -191,7 +192,7 @@ export function WorkerIntakeForm({
 
         <label className={LABEL}>
           <span className="text-text-secondary">{labels.availableFrom}</span>
-          <input type="date" name="available_from" className={FIELD} />
+          <input type="date" name="available_from" max={LAST_DATE} className={FIELD} />
         </label>
 
         <label className={LABEL}>

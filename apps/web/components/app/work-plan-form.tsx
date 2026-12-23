@@ -15,6 +15,7 @@ import {
   type ShiftRepeatMode,
 } from "@/lib/planning/shift-pattern";
 import { NumberInput } from "@/components/ui/NumberInput";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /** Localized short weekday names, Monday first (ISO), from the platform —
  *  no copy to translate. 2024-01-01 was a Monday. */
@@ -225,11 +226,11 @@ export function WorkPlanForm({
       </label>
       <label className={field}>
         {labels.startDate}
-        <input type="date" name="start_date" required defaultValue={today} className={AUTH_INPUT_CLASS} data-testid="work-plan-start" />
+        <input type="date" name="start_date" required defaultValue={today} max={LAST_DATE} className={AUTH_INPUT_CLASS} data-testid="work-plan-start" />
       </label>
       <label className={field}>
         {labels.endDate}
-        <input type="date" name="end_date" className={AUTH_INPUT_CLASS} data-testid="work-plan-end" />
+        <input type="date" name="end_date" max={LAST_DATE} className={AUTH_INPUT_CLASS} data-testid="work-plan-end" />
       </label>
       <label className={field}>
         {labels.startTime}

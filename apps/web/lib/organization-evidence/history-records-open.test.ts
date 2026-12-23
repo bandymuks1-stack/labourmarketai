@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/i18n/navigation", () => ({ Link: () => null }));
+import { hoursFigure, hoursText } from "@/components/app/organization/company-work-history";
 
 import type { EvidenceRecordView } from "./import-core";
 import { buildBusinessHistory } from "./business-history";
@@ -42,6 +45,13 @@ const ids = (year: Parameters<typeof placesOfYear>[1]) =>
   placesOfYear(buildCompanyWorkHistory(records, []).places, year, ORG)
     .flatMap((p) => p.records.map((r) => r.id))
     .sort();
+
+describe("records that state no hours", () => {
+  it("are never shown as 0 h; nothing recorded is", () => {
+    expect([hoursFigure(0), hoursText(0), hoursText(0, 3)]).toEqual(["—", "—", "—"]);
+    expect([hoursFigure(0, 0), hoursText(0, 0), hoursText(8, 1)]).toEqual(["0", "0 h", "8 h"]);
+  });
+});
 
 describe("a year of the work history opens its own records", () => {
   it("holds exactly the records the year line counts", () => {

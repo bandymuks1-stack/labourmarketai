@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { mentionsOrganization } from "@/lib/journal/org-mention";
+import { WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
 import {
   resolveEngagementContext,
   type EngagementCandidate,
@@ -61,6 +62,7 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
 import { addCalendarDays } from "@/lib/time/local-day";
 import { quoteText } from "@/lib/i18n/quote";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 export type WorkLogLabels = {
   understood: string;
@@ -760,12 +762,11 @@ export function WorkerWorkLogFlow({
               : labels.notAuthed}
         </p>
         {phase.reason === "no-context" && (
-          // W3 rows 19/14: this pointed at /dashboard/advanced — a stale door
-          // into the dying second dashboard. The spaces hub is where a work
-          // context is actually established (per-space status + entry lanes),
-          // and the header's workspace switcher stays one tap away besides.
+          // The person's own work history: a current job stated there IS a
+          // work context. The spaces hub, where this pointed, opens company
+          // and buyer spaces only, so nothing there made recording possible.
           <Link
-            href="/dashboard/start"
+            href={WORK_EXPERIENCE_HREF as "/dashboard/profile"}
             className="mt-2 inline-flex min-h-11 items-center rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 text-support font-semibold text-brand-blue hover:bg-brand-blue/20"
           >
             {labels.noContextCta}
@@ -1153,6 +1154,7 @@ export function WorkerWorkLogFlow({
               clearError();
             }}
             data-testid="worklog-date"
+            max={LAST_DATE}
             className="min-h-11 w-full rounded border border-ink-500 bg-ink-800 px-2 py-1 text-support text-text-primary"
           />
         </Field>

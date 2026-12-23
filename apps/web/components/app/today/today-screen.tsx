@@ -16,6 +16,7 @@ import type { ActiveLocale } from "@/lib/i18n/config";
 import { Link } from "@/lib/i18n/navigation";
 import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { AreaSwitcher } from "@/components/app/area-switcher";
+import { fmtHours, hoursKnown } from "@/components/app/work-in-numbers/format";
 import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 import { TodayIdentity, TodayPortrait } from "@/components/app/today/today-identity";
 import { getWorkerCoreRow } from "@/lib/data/worker-core";
@@ -384,8 +385,9 @@ function InlinePending() {
  *  region streams (request-cached), so the header and the figures can never
  *  disagree. */
 async function TodayStateLine({ locale }: { locale: ActiveLocale }) {
-  const [t, wi] = await Promise.all([
+  const [t, tRegion, wi] = await Promise.all([
     getTranslations("todayScreen.home"),
+    getTranslations("homeRegions.running"),
     loadTodayWorkIntelligence(),
   ]);
   const state = deriveTodayState(wi);
@@ -398,10 +400,9 @@ async function TodayStateLine({ locale }: { locale: ActiveLocale }) {
         : null;
   const text =
     state.kind === "recorded"
-      ? t("state.recorded", {
-          entries: state.entries,
-          hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(state.hours),
-        })
+      ? hoursKnown(state)
+        ? t("state.recorded", { entries: state.entries, hours: fmtHours(state.hours, locale) })
+        : `${tRegion("today")}: ${tRegion("entries", { n: state.entries })}`
       : state.kind === "nothing"
         ? t("state.nothing")
         : t("state.unknown");

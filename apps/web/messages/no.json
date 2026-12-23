@@ -1127,6 +1127,7 @@
     "ctaStartFree": "Kom i gang gratis i organisasjonskontoen din",
     "ctaCreateAccount": "Opprett konto",
     "ctaOrder": "Bestill {plan}",
+    "ctaInvoice": "Betal med faktura",
     "ctaSubscribe": "Aktiver i organisasjonskontoen din",
     "priceState": {
       "owner_confirmed": "Prisene er bekreftet. Ingenting belastes på denne siden."
@@ -6111,6 +6112,7 @@
     "uploadFirst": "[EN] Upload file",
     "expiresOn": "[EN] valid until {date}",
     "ackProgress": "[EN] {done}/{total} confirmed",
+    "ackFormerMember": "[EN] Former member",
     "assign": {
       "assigneeLabel": "[EN] Ask to confirm:",
       "requiredByLabel": "[EN] by",

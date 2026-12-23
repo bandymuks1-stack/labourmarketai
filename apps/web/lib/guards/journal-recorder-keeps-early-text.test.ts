@@ -16,4 +16,10 @@ describe("the journal quick recorder", () => {
     expect(SRC).toMatch(/textRef\.current\?\.value/);
     expect(SRC).toMatch(/setText\(\(current\) => current \|\| early\)/);
   });
+
+  // Only React in a browser, in development, raises the missing-key warning this
+  // prevents: a server element that is still arriving is not marked as fixed.
+  it("holds the doors sent by the page in their own place", () => {
+    expect(SRC).toContain("<>{otherDoors}</>");
+  });
 });

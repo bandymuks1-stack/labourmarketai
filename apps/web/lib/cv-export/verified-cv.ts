@@ -1077,6 +1077,7 @@ export async function buildVerifiedCv(
           deriveProfessionalExperience({
             wi: workIntelligence,
             relationships: experienceRelationships,
+            pendingRecords: presentation === "own-screen",
             projectNames: new Map(
               [...projectNameById.entries()].flatMap(([id, name]) => (name ? [[id, name] as const] : [])),
             ),

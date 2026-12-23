@@ -869,6 +869,7 @@
     "sessionExpired": "Din session har gått ut. Logga in igen.",
     "noWorkerProfile": "Dina personliga uppgifter kunde inte öppnas, så arbete kan inte registreras just nu. Försök igen senare eller skriv till supporten om inget ändras.",
     "engagementRequired": "Välj det arbetssammanhang (organisation eller projekt) som denna post tillhör.",
+    "engagementEnded": "Det här arbetsförhållandet har upphört. Arbete som utförts efter den sista dagen kan inte registreras här.",
     "projectNotAssignable": "Det valda projektet är inte tilldelat dig eller tillhör en annan organisation. Välj ett projekt i listan.",
     "notesRequired": "Beskriv vad du arbetade med — fritexten är kärnan i posten.",
     "workDateRequired": "Välj den dag arbetet utfördes.",
