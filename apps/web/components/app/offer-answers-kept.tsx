@@ -1,9 +1,8 @@
 "use client";
 
-import { createContext, useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
-import { respondToTeamOfferAction } from "@/lib/company/team-offer-actions";
 import type { TeamOfferAnswerState } from "@/lib/market/team-offer-model";
 
 export const UNANSWERED: TeamOfferAnswerState = { status: "idle" };
@@ -21,15 +20,22 @@ export function useOfferAnswerWords() {
           : t(`refusal.${state.status}`);
 }
 
+/** The person is already on another control (the next offer's button). */
+const isElsewhere = (line: HTMLElement) => {
+  const at = document.activeElement;
+  return Boolean(at?.matches("a, button:enabled, input, select, textarea, summary") && !line.closest("li")?.contains(at));
+};
+
 /**
  * The one status line of an answer. Always in the page, so a screen reader
- * hears the text arrive, and it takes the focus the pressed button had.
+ * hears the text arrive, and it takes the focus the pressed button had, never
+ * the focus of a control the person has moved on to.
  */
 export function OfferAnswerStatus({ said, ok, answer }: { said: string | null; ok: boolean; answer: unknown }) {
   const line = useRef<HTMLParagraphElement>(null);
   const has = said !== null;
   useEffect(() => {
-    if (has) line.current?.focus();
+    if (has && line.current && !isElsewhere(line.current)) line.current.focus();
     // Once per answer, never for a re-render of the same one.
   }, [has, answer]);
   return (
@@ -45,44 +51,20 @@ export function OfferAnswerStatus({ said, ok, answer }: { said: string | null; o
   );
 }
 
+/** What a list whose answered offers LEAVE it gives its cards. */
 export type KeptOfferAnswers = {
-  /** The one answer form state every offer in the list posts to. */
-  readonly form: readonly [TeamOfferAnswerState, (form: FormData) => void, boolean];
+  /** The form a press before React attaches is posted with: the browser loads
+   *  the page again without that card, so the list keeps this answer. */
+  readonly posted: readonly [TeamOfferAnswerState, (form: FormData) => void];
+  /** This offer is being answered: its place in the list stays. */
+  readonly answering: (offerId: string) => void;
   /** An answer given elsewhere on the card (its terms box). */
-  readonly say: (offerId: string, text: string) => void;
+  readonly say: (offerId: string, ok: boolean, text: string) => void;
 };
 export const KeptOfferAnswersContext = createContext<KeptOfferAnswers | null>(null);
 
-/**
- * Around a list an answered offer LEAVES (the ones waiting for an answer): its
- * card goes in the very response that answers it, so the outcome is kept and
- * said here. While the card is still in the list, the card says it.
- */
-export function OfferAnswersKept({ names, children }: { names: Readonly<Record<string, string>>; children: ReactNode }) {
-  const words = useOfferAnswerWords();
-  const form = useActionState(respondToTeamOfferAction, UNANSWERED);
-  const [state] = form;
-  const [told, setTold] = useState<{ offerId: string; text: string } | null>(null);
-  // The names as first shown: the answered offer's own is gone by now.
-  const [firstNames] = useState(names);
-  useEffect(() => setTold(null), [state]);
-  const kept = useMemo<KeptOfferAnswers>(
-    () => ({ form, say: (offerId, text) => setTold({ offerId, text }) }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the tuple is new on every render, its parts are not
-    [form[0], form[1], form[2]],
-  );
-
-  const answered = told ?? (state.offerId ? { offerId: state.offerId, text: words(state) } : null);
-  const gone = answered && !(answered.offerId in names) ? answered : null;
-  const name = gone ? firstNames[gone.offerId] : null;
-  return (
-    <KeptOfferAnswersContext.Provider value={kept}>
-      <OfferAnswerStatus
-        said={gone?.text ? (name ? `${name}: ${gone.text}` : gone.text) : null}
-        ok={told !== null || state.status === "ok"}
-        answer={told ?? state}
-      />
-      {children}
-    </KeptOfferAnswersContext.Provider>
-  );
-}
+/** An answered offer that left the list; its card stays where it was. */
+export type LeftOffer = {
+  readonly height: number;
+  readonly told: { readonly ok: boolean; readonly text: string } | null;
+};

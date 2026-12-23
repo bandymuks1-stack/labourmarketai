@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * no DOM, so the component runs on a minimal set of hooks.
  */
 const said = vi.hoisted(() => vi.fn());
+const answering = vi.hoisted(() => vi.fn());
 const answer = vi.hoisted(() => vi.fn());
 const hooks = vi.hoisted(() => ({ cells: [] as unknown[], at: 0, effects: [] as (() => void)[] }));
 vi.mock("react", async (orig) => {
@@ -18,7 +19,7 @@ vi.mock("react", async (orig) => {
   return {
     ...(await orig<typeof import("react")>()),
     useId: () => "id",
-    useContext: () => ({ say: said }),
+    useContext: () => ({ answering, say: said }),
     useRef: (v: unknown) => hooks.cells[cell(() => ({ current: v }))],
     useState: (v: unknown) => {
       const i = cell(() => v);
@@ -200,7 +201,7 @@ describe("the terms box, mounted before the offer was accepted", () => {
   });
 });
 
-it("agreeing in the box is told to the list the offer leaves; a refusal is not", async () => {
+it("the list the offer leaves is told before it is answered, and then the answer", async () => {
   terms.mockResolvedValue({ status: "ok", versions: [{ version: 1, status: "proposed", mine: false, proposedSide: "supplier", rateText: "x" }] });
   toggle(render("offered"), true);
   await settle();
@@ -208,19 +209,24 @@ it("agreeing in the box is told to the list the offer leaves; a refusal is not",
   answer.mockResolvedValueOnce({ status: "terms_changed" });
   agree();
   await settle();
-  expect(said).not.toHaveBeenCalled();
+  expect(said).toHaveBeenLastCalledWith("o1", false, "terms_changed");
   answer.mockResolvedValueOnce({ status: "ok", outcome: "accepted" });
+  answering.mockClear();
   agree();
+  // The card goes in the very response: its place is kept before that.
+  expect(answering).toHaveBeenCalledWith("o1");
   await settle();
-  expect(said).toHaveBeenCalledWith("o1", "agreed");
+  expect(said).toHaveBeenLastCalledWith("o1", true, "agreed");
 });
 
 it("the answer's status line takes the focus once per answer, and none while nothing is said", () => {
   const focus = vi.fn();
+  const page = { activeElement: null as unknown };
+  vi.stubGlobal("document", page);
   const line = (saidText: string | null, answerState: unknown) => {
     hooks.at = 0;
     const el = OfferAnswerStatus({ said: saidText, ok: true, answer: answerState }) as unknown as { props: { ref: { current: unknown } } };
-    el.props.ref.current = { focus };
+    el.props.ref.current = { focus, closest: () => ({ contains: (at: unknown) => at === "own button" }) };
     for (const f of hooks.effects.splice(0)) f();
   };
   const [first, second] = [{}, {}];
@@ -231,4 +237,9 @@ it("the answer's status line takes the focus once per answer, and none while not
   expect(focus).toHaveBeenCalledTimes(1);
   line("Offer declined.", second);
   expect(focus).toHaveBeenCalledTimes(2);
+  // The person is already on the next offer's button: it keeps the focus.
+  page.activeElement = { matches: () => true };
+  line("Offer declined.", {});
+  expect(focus).toHaveBeenCalledTimes(2);
+  vi.unstubAllGlobals();
 });

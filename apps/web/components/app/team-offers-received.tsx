@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useContext, useEffect, useId, useState, useTransition } from "react";
+import { useActionState, useContext, useEffect, useId, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
@@ -13,11 +13,11 @@ import { handOffTeamOfferAction, respondToTeamOfferAction } from "@/lib/company/
 import { openTeamOfferConversationAction } from "@/lib/company/team-offer-conversation";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
-import { KeptOfferAnswersContext, OfferAnswerStatus, UNANSWERED, useOfferAnswerWords } from "@/components/app/offer-answers-kept";
+import { KeptOfferAnswersContext, OfferAnswerStatus, UNANSWERED, useOfferAnswerWords, type LeftOffer } from "@/components/app/offer-answers-kept";
 import { AssignedProjectLink } from "@/components/app/assigned-project-link";
 import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
 import { OfferCandidatesPanel } from "@/components/app/offer-candidates-panel";
-import type { OfferMatchView, ReceivedTeamOffer, TeamOfferRefusal } from "@/lib/market/team-offer-model";
+import type { OfferMatchView, ReceivedTeamOffer, TeamOfferAnswerState, TeamOfferRefusal } from "@/lib/market/team-offer-model";
 
 /**
  * E6 - the RECEIVING side of "a brigade offered itself against your need".
@@ -47,7 +47,8 @@ export function TeamOffersReceived({
   demandTitle?: string;
   /** The need's title, prefilled as the new project's name. */
   needTitle?: string | null;
-  offers: readonly { offer: ReceivedTeamOffer; match: OfferMatchView | null }[];
+  /** `left`: answered here and gone from the list the others are still in. */
+  offers: readonly { offer: ReceivedTeamOffer; match: OfferMatchView | null; left?: LeftOffer | null }[];
   projects: readonly { id: string; title: string | null }[];
   needOpen: boolean;
   /** The title opens the need: set where the offer is shown away from it. */
@@ -112,8 +113,11 @@ export function TeamOffersReceived({
         <p className="text-meta leading-relaxed text-text-muted">{t("received.privacy")}</p>
       </header>
       <ul className="flex flex-col gap-3">
-        {offers.map(({ offer, match }) => {
+        {offers.map(({ offer, match, left = null }) => {
           const m = msg[offer.offerId];
+          // One that left was answered: its facts and its answer stay, what it
+          // was waiting for does not.
+          const live = !left && (offer.status === "offered" || offer.status === "accepted" || offer.status === "assigned");
           const size =
             offer.deployableMin !== null || offer.deployableMax !== null
               ? t("received.deployable", { min: offer.deployableMin ?? "?", max: offer.deployableMax ?? "?" })
@@ -122,13 +126,16 @@ export function TeamOffersReceived({
             <li
               key={offer.offerId}
               className="flex flex-col gap-3 rounded-md border border-ink-600 bg-ink-800/30 p-3"
+              style={left ? { minHeight: left.height } : undefined}
               data-testid={`team-offer-received-${offer.offerId}`}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-display text-sm font-semibold text-text-primary">{offer.teamName}</span>
-                <span className="rounded-full border border-ink-500 bg-ink-800 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-muted">
-                  {t(`status.${offer.status}`)}
-                </span>
+                {left ? null : (
+                  <span className="rounded-full border border-ink-500 bg-ink-800 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-muted">
+                    {t(`status.${offer.status}`)}
+                  </span>
+                )}
                 {offer.offerKind === "organization" ? (
                   <span className="text-xs text-text-secondary" data-testid={`team-offer-kind-org-${offer.offerId}`}>
                     {t("received.kindOrganization")}
@@ -238,7 +245,7 @@ export function TeamOffersReceived({
                 </p>
               ) : null}
 
-              {offer.status === "offered" || offer.status === "accepted" || offer.status === "assigned" ? (
+              {live ? (
                 // The negotiation thread with the person who made the offer — the
                 // action re-proves this caller is the need's receiver server-side.
                 <form action={openTeamOfferConversationAction}>
@@ -257,7 +264,7 @@ export function TeamOffersReceived({
                 </form>
               ) : null}
 
-              {offer.status === "offered" || offer.status === "accepted" || offer.status === "assigned" ? (
+              {live ? (
                 <TeamOfferTerms
                   offerId={offer.offerId}
                   offerStatus={offer.status}
@@ -269,14 +276,15 @@ export function TeamOffersReceived({
 
               <OfferAnswer
                 offerId={offer.offerId}
-                open={offer.status === "offered"}
+                open={live && offer.status === "offered"}
                 needOpen={needOpen}
                 shownVersion={shownVersion[offer.offerId] ?? null}
                 onReadTerms={() => showTerms(offer.offerId)}
                 silent={Boolean(m)}
+                left={left}
               />
 
-              {offer.offerKind === "organization" && (offer.status === "offered" || offer.status === "accepted") ? (
+              {live && offer.offerKind === "organization" && (offer.status === "offered" || offer.status === "accepted") ? (
                 // Candidates the agency named: a pseudonym and facts; the
                 // client's choice proposes a booking to the worker.
                 <OfferCandidatesPanel offerId={offer.offerId} side="receiver" />
@@ -356,6 +364,8 @@ export function TeamOffersReceived({
   );
 }
 
+const neverChanges = () => () => {};
+
 /**
  * The answer to one offer. A form, so a press made before React attaches is
  * sent by the browser itself. It carries the terms version on the screen, or
@@ -369,6 +379,7 @@ function OfferAnswer({
   shownVersion,
   onReadTerms,
   silent,
+  left,
 }: {
   offerId: string;
   open: boolean;
@@ -378,25 +389,35 @@ function OfferAnswer({
   onReadTerms: () => void;
   /** A later step's message has replaced this one. */
   silent: boolean;
+  left: LeftOffer | null;
 }) {
   const t = useTranslations("teamDemandOffer");
   const words = useOfferAnswerWords();
-  // In a list an answered offer leaves, the list keeps the answer.
+  // Every offer answers on its own: one being sent never holds another back.
+  const [given, answer, pending] = useActionState(respondToTeamOfferAction, UNANSWERED);
+  // Before React attaches the browser posts the list's form instead, where an
+  // answered offer leaves the list: this card is not on the page that answers.
   const kept = useContext(KeptOfferAnswersContext);
-  const own = useActionState(respondToTeamOfferAction, UNANSWERED);
-  const [given, answer, pending] = kept?.form ?? own;
-  const state = kept && given.offerId !== offerId ? UNANSWERED : given;
+  const attached = useSyncExternalStore(neverChanges, () => true, () => false);
+  const posted = kept?.posted[0].offerId === offerId ? kept.posted[0] : UNANSWERED;
+  const state = given.status === "idle" ? posted : given;
   useEffect(() => {
     if (state.status === "terms_unread" || state.status === "terms_changed" || state.status === "terms_await_other_side") onReadTerms();
     // Once per answer; `onReadTerms` is per render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
-  const said = silent ? null : words(state);
+  // Its terms cannot be read any more once the offer has left.
+  const last: TeamOfferAnswerState = left && state.status.startsWith("terms_") ? { status: "offer_not_open" } : state;
+  const said = silent ? null : (left?.told?.text ?? words(last));
 
   return (
     <>
       {open ? (
-        <form action={answer} className="flex flex-wrap gap-2">
+        <form
+          action={attached || !kept ? answer : kept.posted[1]}
+          onSubmit={() => kept?.answering(offerId)}
+          className="flex flex-wrap gap-2"
+        >
           <input type="hidden" name="offerId" value={offerId} readOnly />
           <input type="hidden" name="expectedVersion" value={shownVersion ?? ""} readOnly />
           <Button
@@ -424,7 +445,11 @@ function OfferAnswer({
           </Button>
         </form>
       ) : null}
-      <OfferAnswerStatus said={said} ok={state.status === "ok" || state.status === "terms_unread"} answer={state} />
+      <OfferAnswerStatus
+        said={said}
+        ok={left?.told?.ok ?? (last.status === "ok" || last.status === "terms_unread")}
+        answer={left?.told ?? state}
+      />
     </>
   );
 }

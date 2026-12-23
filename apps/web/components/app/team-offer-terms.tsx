@@ -139,6 +139,8 @@ export function TeamOfferTerms({
 
   function agree() {
     setMsg(null);
+    // Where the answered offer leaves the list, this box leaves with it.
+    kept?.answering(offerId);
     startTransition(async () => {
       // Agree to the version ON THE SCREEN — a newer one refuses, and the
       // list reloads so the person sees what changed.
@@ -149,12 +151,12 @@ export function TeamOfferTerms({
       });
       if (r.status === "ok") {
         setMsg({ ok: true, text: t("agreed") });
-        // Where the answered offer leaves the list, this box leaves with it.
-        kept?.say(offerId, t("agreed"));
+        kept?.say(offerId, true, t("agreed"));
         await reload();
         router.refresh();
       } else {
         setMsg({ ok: false, text: refusal(r.status) });
+        kept?.say(offerId, false, refusal(r.status));
         if (r.status === "terms_changed") await reload();
       }
     });
