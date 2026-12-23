@@ -5911,6 +5911,7 @@
     "ctaStartFree": "Zacznij bezpłatnie na koncie organizacji",
     "ctaCreateAccount": "Utwórz konto",
     "ctaOrder": "Zamów {plan}",
+    "ctaInvoice": "Zapłać na podstawie faktury",
     "ctaSubscribe": "Aktywuj na koncie organizacji",
     "faqClosed": [
       "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: START, BUSINESS i PREMIUM są płatne; BUSINESS i PREMIUM dają większą skalę, a PREMIUM dodaje priorytetowe wsparcie. Narzędzia agencji do proponowania pracowników klientom są w każdym planie, także bezpłatnym, bez limitu klientów.",
@@ -9635,7 +9636,7 @@
     },
     "readiness": {
       "draft_pricing": "Żadna cena tutaj nie jest ostateczna i nic nie można jeszcze kupić.",
-      "owner_confirmed": "Płatnych planów nie można kupić, dopóki płatność online nie zostanie otwarta."
+      "owner_confirmed": "Płatność online nie jest jeszcze otwarta."
     },
     "featuresLabel": "Obejmuje",
     "limitValue": "do {count}, gdy ruszą płatne plany",
@@ -11613,7 +11614,8 @@
       "successLive": "Płatność zakończona. Stan subskrypcji poniżej synchronizuje się z potwierdzenia dostawcy płatności ze zweryfikowanym podpisem i może pojawić się z opóźnieniem.",
       "syncing": "Trwa synchronizacja z dostawcą płatności — subskrypcja pojawi się tutaj za chwilę. Nie trzeba zamawiać ponownie."
     },
-    "disabled": "Płatności nie są włączone. Nic tu nie można kupić i nie jest potrzebna żadna metoda płatności.",
+    "disabled": "Płatność online nie jest otwarta i nie jest potrzebna żadna metoda płatności.",
+    "ownerOrders": "Plan zamawia właściciel lub administrator organizacji.",
     "none": "Brak subskrypcji na tym koncie.",
     "planLabel": "Abonament",
     "statusLabel": "Stan",
@@ -11692,8 +11694,8 @@
   },
   "accountPlan": {
     "title": "Państwa plan",
-    "freePilot": "Bezpłatny pilotaż — wszystko, co obecnie dostępne w produkcie, jest dla Państwa bezpłatne.",
-    "prepared": "Płatnych planów nie można jeszcze kupić. Płatności nie są włączone i nie jest potrzebna żadna metoda płatności.",
+    "freePilot": "Korzystają Państwo z bezpłatnego planu.",
+    "prepared": "Proszę wybrać płatny plan na stronie cennika i wysłać zapytanie o zamówienie.",
     "pricingLink": "Zobacz, co jest bezpłatne, a co będzie płatne"
   },
   "privacyConsent": {
@@ -21752,7 +21754,13 @@
     "vatUnavailable": "Nie udało się sprawdzić zapisanego numeru VAT. Numer pozostał bez zmian. Spróbuj ponownie później.",
     "vatCorrection": "Aby poprawić dane do faktury, skontaktuj się ze sprzedawcą.",
     "pendingDowngrade": "Przejście na tańszy plan jest już zaplanowane. Aby je anulować, należy najpierw wybrać zachowanie obecnego planu. Następnie można zamówić inny.",
-    "scheduleUnknown": "Nie udało się bezpiecznie zmienić zaplanowanej operacji. Sprawdź subskrypcję lub skontaktuj się ze sprzedawcą."
+    "scheduleUnknown": "Nie udało się bezpiecznie zmienić zaplanowanej operacji. Sprawdź subskrypcję lub skontaktuj się ze sprzedawcą.",
+    "vatUnconfirmed": "VIES nie potwierdził tego numeru VAT. Proszę go sprawdzić i spróbować ponownie albo kontynuować bez numeru: wtedy obowiązują zwykłe zasady VAT.",
+    "vatContinue": "Kontynuuj bez numeru VAT",
+    "liveNotEnabled": "Płatność online nie jest teraz otwarta. Niczego nie pobrano.",
+    "subscriptionExists": "Ta organizacja ma już plan. Proszę odświeżyć stronę, aby go zobaczyć.",
+    "termsStale": "Warunki usług płatnych uległy zmianie. Proszę odświeżyć stronę i zaakceptować nową wersję.",
+    "billingTaxChanged": "Płatność z innymi danymi do faktury jest już otwarta. Można ją dokończyć albo wygaśnie w ciągu {minutes} minut; potem można zamówić z tymi danymi."
   },
   "cvMarketReach": {
     "title": "Gdzie jest popyt na tę pracę",
