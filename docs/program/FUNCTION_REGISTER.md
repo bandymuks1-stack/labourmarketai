@@ -62,9 +62,11 @@ Changes on 2026-11-30 (production `2f5acb92`): **13.16 NOT_VERIFIED → LIVE_VER
 
 Changes on 2026-11-30 (correction): **10.8 NOT_VERIFIED → BLOCKED.** #3871 read the AI rows as "runs completed"; production records show no CV run reached the provider (detail in the private record). Working functions stay 204.
 
-Changes on 2026-12-23: **3.37, 3.38, 3.40 NOT_IMPLEMENTED → BLOCKED**: decided 2026-11-30 (item 12), code ready, migration not applied; they wait for the owner's approval of the exact head. **5.20 NOT_IMPLEMENTED → NOT_VERIFIED**: partly built (row evidence). The dated totals and tables below are not recalculated.
+Changes on 2026-12-23: **5.20 NOT_IMPLEMENTED → NOT_VERIFIED**: partly built (row evidence). The dated totals and tables below are not recalculated.
 
 Changes on 2026-12-22: **7.28 FAIL → LIVE_VERIFIED**: the paid B2B terms are public in production and the owner approved the text in chat the same day (row evidence). The dated totals and tables below are not recalculated.
+
+Changes on 2026-12-23: **3.37, 3.38, 3.40 NOT_IMPLEMENTED → BLOCKED**: decided 2026-11-30 (item 12), code ready, migration not applied; they wait for the owner's approval of the exact head. The dated totals and tables below are not recalculated.
 
 Changes on 2026-11-29/30 (owner allowed this update separately from #3865; status metadata only, evidence detail in the private record): **11.8 → LIVE_VERIFIED**, **7.27 → LIVE_VERIFIED**, **13.1 → LIVE_VERIFIED**; **10.6, 10.7, 10.8 BLOCKED → NOT_VERIFIED** (the AI runtime is live; each needs a walk); 7.15 renamed to START with its references; 7.2 gains an isolated proof; 7.28 stays FAIL; 13.16 gains production facts. Working functions: 201 → 204.
 
