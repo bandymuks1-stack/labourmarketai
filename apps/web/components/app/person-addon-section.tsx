@@ -5,8 +5,8 @@ import { PersonAddOnWithdraw } from "@/components/app/person-addon-withdraw";
 import type { PersonAddOnAccount } from "@/lib/billing/person-addon-account";
 import { personAddOnName } from "@/lib/billing/person-addons-core";
 import { formatInvoiceAmount } from "@/lib/billing/org-invoices-core";
+import { sellerLines } from "@/lib/billing/seller-lines";
 import { getPersonAddOn } from "@/lib/commercial/plan-catalogue";
-import { PLATFORM_OPERATOR } from "@/lib/legal/entity-identity";
 import { dateLocale } from "@/lib/time/display";
 
 /**
@@ -18,7 +18,6 @@ export async function PersonAddOnSection({ account }: { account: PersonAddOnAcco
   const [t, locale] = await Promise.all([getTranslations("personAddOns"), getLocale()]);
   const nameOf = (labelKey: string) => personAddOnName(labelKey, (key) => t(key as never));
   const day = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "long", timeZone: "UTC" });
-  const { address } = PLATFORM_OPERATOR;
 
   return (
     <div className="mt-2 flex flex-col gap-3" data-testid="person-addons">
@@ -74,13 +73,7 @@ export async function PersonAddOnSection({ account }: { account: PersonAddOnAcco
             })),
             renews: t("renews"),
             seller: t("seller"),
-            sellerLines: [
-              PLATFORM_OPERATOR.name,
-              t("companyCode", { code: PLATFORM_OPERATOR.companyCode }),
-              t("vatCode", { code: PLATFORM_OPERATOR.vatCode }),
-              address.street, address.city, address.country,
-              PLATFORM_OPERATOR.businessEmail,
-            ],
+            sellerLines: sellerLines(t),
             termsLink: t("termsLink"),
             order: t("order"),
             error: t("error"),

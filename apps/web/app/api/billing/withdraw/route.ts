@@ -6,6 +6,7 @@ import { getPortalBillingConfig } from "@/lib/billing/config";
 import { listPersonAddOnContracts } from "@/lib/billing/person-addon-account";
 import { withdrawPersonAddOn, type WithdrawalReceipt } from "@/lib/billing/person-addon-withdrawal";
 import { personAddOnName } from "@/lib/billing/person-addons-core";
+import { sellerLines } from "@/lib/billing/seller-lines";
 import { getPersonAddOn } from "@/lib/commercial/plan-catalogue";
 import { guardedSendTransactionalEmail } from "@/lib/email/send-ledger-store";
 import { isActiveLocale } from "@/lib/i18n/config";
@@ -88,12 +89,14 @@ async function sendReceipt(input: {
         text: [
           t("withdraw.mailReceived", { addOn, at: `${at} UTC` }),
           t(OUTCOME[input.kind]),
+          `${t("seller")}: ${sellerLines(t).join(", ")}`,
           "LabourMarket.ai\ninfo@labourmarket.ai",
         ].join("\n\n"),
       },
       { kind: "transactional", recipientProfileId: input.profileId },
     );
-    if (sent.status === "sent" || sent.status === "logged") return true;
+    // "logged" (development and tests) means that no message left the machine.
+    if (sent.status === "sent") return true;
     console.warn("[billing/withdraw] receipt not delivered", { status: sent.status });
   } catch {
     console.warn("[billing/withdraw] receipt not delivered", { status: "thrown" });

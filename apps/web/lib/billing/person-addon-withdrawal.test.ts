@@ -47,6 +47,7 @@ vi.mock("next-intl/server", () => ({
 
 import { POST } from "@/app/api/billing/withdraw/route";
 import { reopenAfterFailedRefund } from "@/lib/billing/failed-refund";
+import { PLATFORM_OPERATOR } from "@/lib/legal/entity-identity";
 
 const CONTRACT = { id: "row-1", planKey: "person_ai_plus", providerSubscriptionId: "sub_1", providerCustomerId: "cus_1", statement: null };
 const DONE = { ok: true, refunded: true, receiptSent: true };
@@ -107,6 +108,7 @@ describe("POST /api/billing/withdraw", () => {
     expect(message.to).toBe("p@example.com");
     expect(message.text).toMatch(/lt:withdraw\.mailReceived .*2026.*12:00 UTC/);
     expect(message.text).toContain("lt:withdraw.done");
+    expect(message.text).toContain(`lt:seller: ${PLATFORM_OPERATOR.name}, lt:companyCode ${PLATFORM_OPERATOR.companyCode}, lt:vatCode ${PLATFORM_OPERATOR.vatCode}`);
     expect(message.text).not.toMatch(/sub_|cus_/);
     expect(await post()).toEqual([200, DONE]);
     expect(m.withdraw).toHaveBeenCalledTimes(1);
@@ -159,9 +161,12 @@ describe("POST /api/billing/withdraw", () => {
     expect(m.events.get(EVENT)).toMatchObject({ processed: false, error: "withdrawal_done: receipt_not_sent", payload: { refunded: true } });
     m.mail.mockResolvedValueOnce({ status: "failed", reason: "rate_limited" });
     expect((await post())[1]).toEqual({ ...DONE, receiptSent: false });
+    // "logged": the adapter wrote it to its log and nothing left the machine.
+    m.mail.mockResolvedValueOnce({ status: "logged" });
+    expect((await post())[1]).toEqual({ ...DONE, receiptSent: false });
     expect(await post()).toEqual([200, DONE]);
     expect(m.events.get(EVENT)).toMatchObject({ processed: true, error: null });
-    expect(m.mail).toHaveBeenCalledTimes(3);
+    expect(m.mail).toHaveBeenCalledTimes(4);
     // Only the receipt was missing: the money is not touched again.
     expect(m.withdraw).toHaveBeenCalledTimes(1);
   });
