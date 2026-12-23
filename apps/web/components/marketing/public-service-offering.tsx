@@ -15,7 +15,7 @@ export function PublicServiceOfferingCard({
   const country = offering.locationCountry ? countryDisplayName(offering.locationCountry, locale) : null;
   const facts = [offering.categorySlug, country, offering.remote ? remoteLabel : null];
   return (
-    <li className="min-w-0 border-b border-ink-500 py-4" data-testid="public-service-result">
+    <li className="min-w-0 border-ink-500 max-sm:shrink-0 max-sm:basis-[88%] max-sm:snap-start max-sm:snap-always max-sm:rounded-xl max-sm:border max-sm:p-4 max-sm:only:basis-full sm:border-b sm:py-4" data-testid="public-service-result">
       <h2 className="font-display text-lg font-semibold text-text-primary">
         <Link
           href={"/services/" + offering.id}
