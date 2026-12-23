@@ -40,7 +40,8 @@
 # equal) are refused, and the app refuses their orders under ALL_ORGANIZATIONS too.
 #
 # PUBLIC SALE: ALL_ORGANIZATIONS as the answer (live only) lets every other organization order. BILLING_SALES_OPENED_AT
-# is then set to this moment, once: organizations created before it keep everything they have (owner 2026-12-09).
+# is then set to this moment and kept while the sale is on: organizations created before it keep everything they have
+# (owner 2026-12-09).
 #
 # CUSTOMER PORTAL: before anything is changed here, the one portal configuration the app accepts
 # (metadata labourmarket_portal=organization_vat_v1) is looked up in Stripe with the typed secret key
@@ -309,8 +310,8 @@ case "$MODE" in
     SAVED=1
     # 1. who may pay comes first: from here on, nobody else can ever see billing
     if [ "$EVERYONE" = 1 ]; then
-      # Kept when the sale was opened before: a later moment would change who counts as an earlier customer.
-      [ "$(cur BILLING_PILOT_ORGANIZATION_IDS)" != ALL_ORGANIZATIONS ] || OPENED=$(cur BILLING_SALES_OPENED_AT)
+      # Kept only while the sale is on: a moment saved while it was off would count organizations created since as new.
+      [ "$(cur BILLING_PILOT_ORGANIZATION_IDS):$(cur PAYMENTS_ENABLED)" != ALL_ORGANIZATIONS:true ] || OPENED=$(cur BILLING_SALES_OPENED_AT)
       [ -n "$OPENED" ] && echo "BILLING_SALES_OPENED_AT: kept" || put BILLING_SALES_OPENED_AT "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     fi
     put BILLING_PILOT_ORGANIZATION_IDS "$PILOT"

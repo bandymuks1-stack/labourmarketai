@@ -334,6 +334,8 @@ describe("the order buttons follow the owner's live switch", () => {
       expect(html).not.toContain("MISSING:");
       state.ent = { ...state.ent, source: "subscription", subscriptionStatus: "active", effectivePlanKey: "company_pilot", active: true };
       offer.orderable = ["company_pilot", "company_business"];
+      state.ent = { ...state.ent, source: "unknown", subscriptionStatus: null, active: false };
+      expect(await render(null), "an unread subscription may be a payer's").not.toContain("account-billing-payment-closed");
       // A payer is never told that no payment method is needed, least of all with a card to fix.
       for (const [subscriptionStatus, active] of [["unpaid", false], ["past_due", true], ["active", true]] as const) {
         state.ent = { ...state.ent, source: active ? "subscription" : "free", subscriptionStatus, grace: subscriptionStatus === "past_due", active };

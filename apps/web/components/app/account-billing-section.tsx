@@ -318,7 +318,7 @@ export async function AccountBillingSection({
   // Said in plain words instead of silently missing buttons (OI-192).
   const ordersClosed = managesBilling && !termsOpen && !syncing;
   const paymentClosed = managesBilling && termsOpen && !switchOn && !syncing &&
-    !hasSubscription && ent.source !== "manual_override" && !subscriptionBlocksCheckout(status);
+    !hasSubscription && ent.source !== "manual_override" && ent.source !== "unknown" && !subscriptionBlocksCheckout(status);
   // A member who may not order is told who does, only while there is a plan to order.
   const ownerOrders =
     workspace.subject?.type === "organization" &&

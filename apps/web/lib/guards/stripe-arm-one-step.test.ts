@@ -415,7 +415,7 @@ describe.skipIf(process.platform === "win32")("live: who may pay", () => {
     expect(shown).toBeLessThan(res.out.indexOf("BILLING_PILOT_ORGANIZATION_IDS: set"));
   });
 
-  it("ALL_ORGANIZATIONS opens the sale to every organization from this moment, once", () => {
+  it("ALL_ORGANIZATIONS opens the sale to every organization from this moment", () => {
     const opened = () => /^BILLING_SALES_OPENED_AT=(.*)$/m.exec(env())?.[1] ?? "";
     // A leftover of a sale that never opened is not the moment of this one.
     setEnv([...BASE_ENV, `BILLING_PILOT_ORGANIZATION_IDS=${ORG}`, "BILLING_SALES_OPENED_AT=2026-01-01T00:00:00Z"]);
@@ -426,7 +426,11 @@ describe.skipIf(process.platform === "win32")("live: who may pay", () => {
     expect(env()).toContain("BILLING_PILOT_ORGANIZATION_IDS=ALL_ORGANIZATIONS\n");
     expect(Date.parse(opened())).toBeGreaterThanOrEqual(before);
     expect(Date.parse(opened())).toBeLessThanOrEqual(Date.now());
-    setEnv([...BASE_ENV, "BILLING_PILOT_ORGANIZATION_IDS=ALL_ORGANIZATIONS", "BILLING_SALES_OPENED_AT=2026-12-23T12:00:00Z"]);
+    const saved = ["BILLING_PILOT_ORGANIZATION_IDS=ALL_ORGANIZATIONS", "BILLING_SALES_OPENED_AT=2026-12-23T12:00:00Z"];
+    setEnv(["PAYMENTS_ENABLED=false", ...saved]);
+    expect(withOrganizations("").code).toBe(0);
+    expect(Date.parse(opened()), "an interrupted run or `off`: the sale opens now, not then").toBeGreaterThanOrEqual(before);
+    setEnv(["PAYMENTS_ENABLED=true", ...saved]);
     for (const answer of ["", "ALL_ORGANIZATIONS"]) {
       expect(withOrganizations(answer).code).toBe(0);
       expect(opened(), "a second run never moves the moment").toBe("2026-12-23T12:00:00Z");

@@ -259,7 +259,7 @@ export function TestCheckoutButton({
           {error === "billing_tax_verification_unavailable" ? consent.vatUnavailable :
             (error === "billing_tax_correction_required" || error === "billing_tax_profile_review") ? (
               <>{consent.vatCorrection} <a className="underline" href="mailto:info@labourmarket.ai">info@labourmarket.ai</a></>
-            ) : error.startsWith("billing_tax_") ? consent.vatError : consent.checkoutError}
+            ) : error.startsWith("billing_tax_") && error !== "billing_tax_changed" ? consent.vatError : consent.checkoutError}
         </span>
       ) : null}
     </form>
