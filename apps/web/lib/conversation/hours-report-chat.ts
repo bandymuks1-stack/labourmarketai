@@ -23,13 +23,8 @@ export type HoursReportOrganization = {
   readonly id: string;
   readonly name: string;
   readonly templates: ReadonlyArray<{ readonly id: string; readonly name: string }>;
-  readonly saved: {
-    readonly definitionId: string;
-    readonly frequency: "daily" | "weekly" | "monthly";
-    readonly weekday: number;
-    readonly localTime: string;
-    readonly timeZone: string;
-  } | null;
+  /** The recipients and time zone of the saved schedule. */
+  readonly saved: { readonly definitionId: string; readonly timeZone: string } | null;
 };
 
 export type HoursReportContext = {
@@ -54,7 +49,7 @@ export type HoursReportContext = {
       | "consent"
       | "save"
       | "noTemplate"
-      | "error",
+      | "unconfirmed",
       string
     >
   >;
@@ -89,9 +84,6 @@ export async function loadHoursReportChatAction(): Promise<
       saved: saved
         ? {
             definitionId: saved.definition_id,
-            frequency: saved.frequency,
-            weekday: saved.weekday,
-            localTime: saved.local_time.slice(0, 5),
             timeZone: saved.time_zone,
           }
         : null,
@@ -125,7 +117,7 @@ export async function loadHoursReportChatAction(): Promise<
       consent: t("schedule.consent"),
       save: t("schedule.save"),
       noTemplate: t("noTemplateNote"),
-      error: t("notice.error"),
+      unconfirmed: t("notice.unconfirmed"),
     },
   };
 }
@@ -151,9 +143,10 @@ export async function saveHoursReportFromChatAction(input: {
   });
   if (result !== "saved") return { ok: false, text: t(`notice.${result}`) };
 
-  // The next run is the stored one, read back; unread, it is not claimed.
-  const { schedules } = await getTimesheetSchedules([]);
-  const stored = schedules.find((s) => s.organization_id === input.organizationId && s.enabled);
+  // The next run is the stored one, read back; unread, it is not claimed. The
+  // schedule is saved by now, so a failed read never turns into a failed save.
+  const read = await getTimesheetSchedules([]).catch(() => null);
+  const stored = read?.schedules.find((s) => s.organization_id === input.organizationId && s.enabled);
   const next = stored ? formatScheduledDelivery(stored.next_run_at, await getLocale(), stored.time_zone) : null;
   return {
     ok: true,

@@ -20,7 +20,10 @@ export type TimesheetScheduleSaveResult =
   | "invalid"
   | "not_authorized"
   | "no_template"
-  | "error";
+  /** The database refused: nothing was saved. */
+  | "error"
+  /** No answer came back: it is not known whether it was saved. */
+  | "unconfirmed";
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,7 +68,8 @@ export async function saveTimesheetSchedule(
       p_enabled: enabled,
     },
   );
-  if (error) return "error";
+  // A database refusal carries its code; a lost connection carries none.
+  if (error) return error.code ? "error" : "unconfirmed";
   if (data !== "saved")
     return data === "no_template" || data === "invalid"
       ? data

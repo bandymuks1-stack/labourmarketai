@@ -26,6 +26,7 @@ import { HoursReportScheduleAction } from "@/components/app/conversation/hours-r
 import { loadHoursReportChatAction, saveHoursReportFromChatAction } from "./hours-report-chat";
 import { readHoursReportSchedule } from "./hours-report-statement";
 import { classifyIntent } from "./intent-router";
+import { readPublicEntry } from "@/lib/marketing/public-entry";
 
 const ORGS = [
   { organizationId: "org-a", name: "A", canGovern: false },
@@ -74,6 +75,50 @@ describe("which sentences open the schedule card", () => {
   ])("not: %s", (sentence) => {
     expect(classifyIntent(sentence).intent).not.toBe("hours-report-schedule");
   });
+
+  // The route each sentence had before this intent existed, and keeps.
+  it.each([
+    ["need-workers", "Need 3 welders, 40 hours a week, weekly pay, send CV"],
+    ["need-workers", "Need 2 forklift drivers for warehouse, 8 hours daily, send offers"],
+    ["need-workers", "Reikia dviejų elektrikų, 160 valandų, atlyginimas kas mėnesį, siųskite pasiūlymus"],
+    ["need-workers", "Suche 2 Schweißer, 40 Stunden, wöchentliche Zahlung, bitte Angebote senden"],
+    ["need-workers", "Looking for an automation engineer, 40 hours, send CV"],
+    ["log-work", "I worked 8 hours every day this week, please submit"],
+    ["log-work", "Šią savaitę kasdien dirbau 8 valandas, pateik"],
+    ["log-work", "Every day I pack and send parcels, 8 hours"],
+    ["log-work", "Codziennie wysyłam paczki, 8 godziny"],
+    ["log-work", "Every day I worked 8 hours, submit my hours"],
+    ["offers", "Siųsk man darbo pasiūlymus kas savaitę, 40 valandų"],
+    ["unknown", "Every Friday send John's hours"],
+    ["unknown", "Kas penktadienį siųsk Jono valandas"],
+    ["figures", "Every Friday send the company hours report"],
+    ["figures", "Every Friday send my company's hours report"],
+    ["figures", "Kas savaitę siųsk projekto Alfa darbo ataskaitą"],
+    ["unknown", "Every month send the client an invoice for my hours"],
+    ["cv-choose", "Send my CV and my hours every week"],
+    // One document, a habit told, a question, a report sent to oneself.
+    ["timesheets", "Send my weekly timesheet"],
+    ["timesheets", "Cancel my timesheet"],
+    ["unknown", "I send my hours every Friday"],
+    ["figures", "Do you send my hours report every Friday?"],
+    ["figures", "Every week send me my hours report"],
+  ])("%s keeps: %s", (intent, sentence) => {
+    expect(classifyIntent(sentence).intent).toBe(intent);
+  });
+
+  it.each([
+    "Need 2 forklift drivers for warehouse, 8 hours daily, send offers",
+    "Reikia dviejų elektrikų, 160 valandų, atlyginimas kas mėnesį, siųskite pasiūlymus",
+  ])("the public landing still reads an employer: %s", (sentence) => {
+    expect(readPublicEntry(sentence)).toMatchObject({ family: "hire" });
+  });
+
+  it("a long paste is read in linear time", () => {
+    const started = performance.now();
+    classifyIntent("send my hours, then stop until ".repeat(300));
+    classifyIntent("every friday send my work ".repeat(300));
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
 });
 
 describe("what the sentence says about the schedule", () => {
@@ -84,7 +129,31 @@ describe("what the sentence says about the schedule", () => {
     ["Каждый месяц отправляй мой табель", { frequency: "monthly", weekday: null, localTime: null }],
     ["Skicka min tidrapport varje fredag", { frequency: "weekly", weekday: 5, localTime: null }],
     ["Automatiškai siųsk mano valandas", { frequency: null, weekday: null, localTime: null }],
+    // The part of the day decides the hour.
+    ["Каждую пятницу в 5 вечера отправляй мой табель", { frequency: "weekly", weekday: 5, localTime: "17:00" }],
+    ["Каждую пятницу в 8 утра отправляй мой табель", { frequency: "weekly", weekday: 5, localTime: "08:00" }],
+    ["Every Friday afternoon at 5 send my hours report", { frequency: "weekly", weekday: 5, localTime: "17:00" }],
+    ["Every Friday at 5 p.m. send my hours report", { frequency: "weekly", weekday: 5, localTime: "17:00" }],
+    ["Kiekvieną penktadienį 6 vakaro siųsk mano valandų ataskaitą", { frequency: "weekly", weekday: 5, localTime: "18:00" }],
+    ["Schick jeden Freitag um 6 Uhr abends meinen Stundenzettel", { frequency: "weekly", weekday: 5, localTime: "18:00" }],
+    ["Stuur elke vrijdag om 5 uur 's middags mijn urenstaat", { frequency: "weekly", weekday: 5, localTime: "17:00" }],
+    ["Co piątek o 6 wieczorem wysyłaj moje godziny", { frequency: "weekly", weekday: 5, localTime: "18:00" }],
+    ["Varje fredag klockan 6 på kvällen skicka min tidrapport", { frequency: "weekly", weekday: 5, localTime: "18:00" }],
+    // Morning or evening was not said, and a greeting does not say it.
+    ["Every Friday at 5 send my hours report", { frequency: "weekly", weekday: 5, localTime: null }],
+    ["Good morning, every Friday at 5 send my hours report", { frequency: "weekly", weekday: 5, localTime: null }],
+    ["Jeden Freitag um halb 9 Uhr schick meinen Stundenzettel", { frequency: "weekly", weekday: 5, localTime: null }],
+    ["Every Friday at 8:00 or 17:00 send my hours report", { frequency: "weekly", weekday: 5, localTime: null }],
+    // A repetition the schedule cannot keep is not turned into another one.
+    ["Kas dvi savaites penktadieniais siųsk mano valandų ataskaitą", { frequency: null, weekday: null, localTime: null }],
+    ["Every Monday and Friday send my hours report", { frequency: null, weekday: null, localTime: null }],
+    ["Every weekday send my hours report", { frequency: null, weekday: null, localTime: null }],
+    ["Send my hours report on the last Friday of every month", { frequency: null, weekday: null, localTime: null }],
+    // Asking to send, although "don't" and "stop" are in the sentence.
+    ["Don't forget to send my hours report every Friday", { frequency: "weekly", weekday: 5, localTime: null }],
+    ["Send my hours report every Friday until I stop", { frequency: "weekly", weekday: 5, localTime: null }],
   ])("%s", (sentence, expected) => {
+    expect(classifyIntent(sentence).intent).toBe("hours-report-schedule");
     expect(readHoursReportSchedule(sentence)).toEqual({ stop: false, ...expected });
   });
 
@@ -93,7 +162,22 @@ describe("what the sentence says about the schedule", () => {
     "Don't send my hours report every Friday",
     "Не отправляй мой табель каждую пятницу",
     "Sluta skicka min tidrapport varje fredag",
+    // Without a repetition.
+    "Stop sending my hours report",
+    "Turn off my hours report",
+    "Nustok siųsti mano valandų ataskaitą",
+    "Sustabdyk mano valandų ataskaitos siuntimą",
+    "Nebesiųsk mano valandų ataskaitos",
+    "Перестань отправлять мой табель",
+    "Stop de verzending van mijn urenstaat",
+    "Schick meinen Stundenzettel nicht mehr",
+    "Przestań wysyłać moją ewidencję czasu pracy",
+    // Said another way.
+    "Perstok kas savaitę siųsti mano ataskaitą",
+    "Nebenoriu, kad kas savaitę būtų siunčiama mano valandų ataskaita",
+    "I no longer want to send my hours every week",
   ])("a request to switch it off is never read as a new schedule: %s", (sentence) => {
+    expect(classifyIntent(sentence).intent).toBe("hours-report-schedule");
     expect(readHoursReportSchedule(sentence).stop).toBe(true);
   });
 });
@@ -140,6 +224,29 @@ describe("the card", () => {
     expect(m.save).not.toHaveBeenCalled();
   });
 
+  it("never fills in a time or frequency that was not said, saved or not", async () => {
+    m.schedules.mockResolvedValue({
+      available: true, templates: [TEMPLATE_B],
+      schedules: [{
+        organization_id: "org-b", definition_id: "t-b", enabled: true, frequency: "monthly",
+        weekday: 3, local_time: "09:00:00", time_zone: "Europe/Riga",
+      }],
+    });
+    const button = (html: string) => html.match(/<button[^>]*conversation-hours-report-save[^>]*>/)?.[0] ?? "";
+
+    const unsaid = await card("Automatically send my hours report");
+    expect(unsaid).toContain('<option value="" selected="">—</option>');
+    expect(unsaid).not.toMatch(/value="(?:monthly|weekly|09:00)" selected|value="09:00"/);
+    expect(unsaid).toContain('value="Europe/Riga"');
+    expect(button(unsaid)).toContain('disabled=""');
+
+    // The day is still open: "every week" names none.
+    const weekly = await card("Every week at 17:00 send my hours report");
+    expect(weekly).toContain('<option value="0" selected="">—</option>');
+    expect(button(weekly)).toContain('disabled=""');
+    expect(button(await card("Every Friday at 17:00 send my hours report"))).not.toContain('disabled=""');
+  });
+
   it("the active organization without a published template: says so, and offers no save", async () => {
     m.active = "org-a";
     const html = await card("Every Friday send my hours report");
@@ -164,7 +271,17 @@ describe("the card's save", () => {
     expect(res).toEqual({ ok: true, text: "notice.schedule_saved schedule.next(25 Dec 2026, 17:00|Europe/Vilnius)" });
   });
 
-  it.each(["no_template", "not_authorized", "invalid", "error"])("%s is never said as saved", async (code) => {
+  it("stays saved when the stored schedule cannot be read back", async () => {
+    m.schedules.mockRejectedValue(new Error("connection lost"));
+    expect(await saveHoursReportFromChatAction(input)).toEqual({ ok: true, text: "notice.schedule_saved" });
+  });
+
+  it("the card's words for a lost answer do not claim that nothing was saved", async () => {
+    const ctx = await loadHoursReportChatAction();
+    expect(ctx.kind === "ok" && ctx.labels.unconfirmed).toBe("notice.unconfirmed");
+  });
+
+  it.each(["no_template", "not_authorized", "invalid", "error", "unconfirmed"])("%s is never said as saved", async (code) => {
     m.save.mockResolvedValue(code);
     expect(await saveHoursReportFromChatAction(input)).toEqual({ ok: false, text: `notice.${code}` });
   });

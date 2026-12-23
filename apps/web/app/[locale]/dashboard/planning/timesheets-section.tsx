@@ -342,6 +342,8 @@ export async function TimesheetsSection({
           organizationNames={
             new Map(overview.orgOptions.map((o) => [o.organizationId, o.name]))
           }
+          organizationsComplete={overview.orgOptionsComplete}
+          calendarOriginField={calendarOriginField}
           searches={savedSearches.searches}
         />
 

@@ -523,6 +523,7 @@ export const TIMESHEET_NOTICES = [
   "not_found",
   "limit_reached",
   "error",
+  "unconfirmed",
 ] as const;
 export type TimesheetNotice = (typeof TIMESHEET_NOTICES)[number];
 

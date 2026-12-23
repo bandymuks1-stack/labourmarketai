@@ -1,8 +1,11 @@
+import type { ReactNode } from "react";
 import type { getTranslations } from "next-intl/server";
 
+import { PendingButton } from "@/components/app/pending-submit";
 import { Link } from "@/lib/i18n/navigation";
 import { savedSearchHref, type SavedSearch } from "@/lib/opportunities/saved-search-model";
 import { formatScheduledDelivery, weekdayName } from "@/lib/time/display";
+import { saveTimesheetScheduleAction } from "@/lib/timesheets/timesheet-schedule-actions";
 import type { TimesheetSchedule } from "@/lib/timesheets/timesheet-schedules";
 
 /**
@@ -11,7 +14,8 @@ import type { TimesheetSchedule } from "@/lib/timesheets/timesheet-schedules";
  * Only what each store records is said. A report schedule keeps its next run,
  * last run and last result; a saved search keeps only whether it notifies.
  * Each rule is changed where it always was: the schedule in the form below,
- * the search on the opportunities page.
+ * the search on the opportunities page. The form lists only the person's
+ * active organizations, so a schedule for any other is switched off here.
  */
 export function AutomationsList({
   t,
@@ -19,13 +23,19 @@ export function AutomationsList({
   schedules,
   schedulesAvailable,
   organizationNames,
+  organizationsComplete,
+  calendarOriginField,
   searches,
 }: {
   t: Awaited<ReturnType<typeof getTranslations<"timesheets">>>;
   locale: string;
   schedules: readonly TimesheetSchedule[];
   schedulesAvailable: boolean;
+  /** The organizations the person belongs to now. */
   organizationNames: ReadonlyMap<string, string | null>;
+  /** `false` when that list was not read in full. */
+  organizationsComplete: boolean;
+  calendarOriginField: ReactNode;
   searches: readonly SavedSearch[];
 }) {
   if (schedules.length === 0 && searches.length === 0) return null;
@@ -51,13 +61,18 @@ export function AutomationsList({
       )}
       <ul className="flex flex-col gap-2">
         {schedules.map((s) => {
-          const next = s.enabled ? formatScheduledDelivery(s.next_run_at, locale, s.time_zone) : null;
+          const listed = organizationNames.has(s.organization_id);
+          // Only a full read of the memberships shows that access has ended.
+          const ended = !listed && organizationsComplete;
+          const next = s.enabled && !ended ? formatScheduledDelivery(s.next_run_at, locale, s.time_zone) : null;
           const last = s.last_run_at ? formatScheduledDelivery(s.last_run_at, locale, s.time_zone) : null;
           return (
             <li key={s.id} className={row} data-testid="automation-schedule">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="min-w-0 break-words text-sm font-semibold text-text-primary">
-                  {t("schedule.title")} · {organizationNames.get(s.organization_id) ?? t("create.unnamedOrganization")}
+                  {listed
+                    ? `${t("schedule.title")} · ${organizationNames.get(s.organization_id) ?? t("create.unnamedOrganization")}`
+                    : t("schedule.title")}
                 </span>
                 {state(s.enabled)}
               </div>
@@ -68,9 +83,22 @@ export function AutomationsList({
                   s.local_time.slice(0, 5),
                 ].join(" · ")}
               </span>
+              {ended ? <span>{t("rules.accessEnded")}</span> : null}
               {next ? <span>{t("schedule.next", { date: next, zone: s.time_zone })}</span> : null}
               {last ? <span>{t("rules.lastRun", { date: last, zone: s.time_zone })}</span> : null}
-              {s.last_outcome ? <span>{t(`schedule.outcome.${s.last_outcome}`)}</span> : null}
+              {s.last_outcome && !(ended && s.last_outcome === "not_allowed") ? (
+                <span>{t(`schedule.outcome.${s.last_outcome}`)}</span>
+              ) : null}
+              {s.enabled && !listed ? (
+                <form action={saveTimesheetScheduleAction}>
+                  <input type="hidden" name="locale" value={locale} />
+                  {calendarOriginField}
+                  <input type="hidden" name="organizationId" value={s.organization_id} />
+                  <PendingButton variant="pill" data-testid="automation-schedule-off">
+                    {t("rules.turnOff")}
+                  </PendingButton>
+                </form>
+              ) : null}
             </li>
           );
         })}

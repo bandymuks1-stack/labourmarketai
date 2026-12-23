@@ -10,8 +10,9 @@ import type { HoursReportDraft } from "@/lib/conversation/hours-report-statement
 /**
  * THE REPORT SCHEDULE THE SENTENCE ASKED FOR — check, change, save.
  *
- * What the sentence said is filled in; the rest is the person's saved setting
- * or the form's own default. The consent line, the recipients and the button
+ * How often, which day and at what time are filled in only when the sentence
+ * said them; otherwise the person chooses, and until then nothing can be
+ * saved. The recipients and time zone start from the saved schedule. The consent line, the recipients and the button
  * are the timesheets form's, and nothing is saved before the press.
  */
 
@@ -35,25 +36,34 @@ export function HoursReportScheduleAction({
     return {
       organizationId: org.id,
       definitionId: templates.find((d) => d.id === saved?.definitionId)?.id ?? templates[0]?.id ?? "",
-      frequency: draft.frequency ?? saved?.frequency ?? "weekly",
-      weekday: draft.weekday ?? saved?.weekday ?? 1,
-      localTime: draft.localTime ?? saved?.localTime ?? "09:00",
       timeZone: saved?.timeZone ?? context.timeZone,
     };
   };
-  const [form, setForm] = useState(() => settingsFor(context.defaultOrganizationId));
+  const [form, setForm] = useState(() => ({
+    ...settingsFor(context.defaultOrganizationId),
+    frequency: draft.frequency ?? "",
+    weekday: draft.weekday ?? 0,
+    localTime: draft.localTime ?? "",
+  }));
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [dismissed, setDismissed] = useState(false);
 
   const templates = organizations.find((o) => o.id === form.organizationId)?.templates ?? [];
   const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
 
+  const complete =
+    form.frequency !== "" &&
+    (form.frequency !== "weekly" || form.weekday > 0) &&
+    form.localTime !== "" &&
+    form.timeZone.trim() !== "";
+
   function save() {
     start(async () => {
       try {
-        setResult(await saveHoursReportFromChatAction(form));
+        // The weekday is stored with every frequency and used only weekly.
+        setResult(await saveHoursReportFromChatAction({ ...form, weekday: form.weekday || 1 }));
       } catch {
-        setResult({ ok: false, text: labels.error });
+        setResult({ ok: false, text: labels.unconfirmed });
       }
     });
   }
@@ -83,7 +93,7 @@ export function HoursReportScheduleAction({
             <select
               value={form.organizationId}
               disabled={pending}
-              onChange={(e) => setForm(settingsFor(e.target.value))}
+              onChange={(e) => set(settingsFor(e.target.value))}
               className={FIELD}
               data-testid="conversation-hours-report-organization"
             >
@@ -104,10 +114,11 @@ export function HoursReportScheduleAction({
               <select
                 value={form.frequency}
                 disabled={pending}
-                onChange={(e) => set({ frequency: e.target.value as (typeof FREQUENCIES)[number] })}
+                onChange={(e) => set({ frequency: e.target.value as typeof form.frequency })}
                 className={FIELD}
                 data-testid="conversation-hours-report-frequency"
               >
+                {form.frequency ? null : <option value="">—</option>}
                 {FREQUENCIES.map((f) => (
                   <option key={f} value={f}>
                     {labels[f]}
@@ -125,6 +136,7 @@ export function HoursReportScheduleAction({
                   className={FIELD}
                   data-testid="conversation-hours-report-weekday"
                 >
+                  {form.weekday ? null : <option value={0}>—</option>}
                   {context.weekdays.map((name, i) => (
                     <option key={name} value={i + 1}>
                       {name}
@@ -181,7 +193,7 @@ export function HoursReportScheduleAction({
           <ChatAction
             tone="primary"
             loading={pending}
-            disabled={!form.localTime || !form.timeZone.trim()}
+            disabled={!complete}
             onClick={save}
             testId="conversation-hours-report-save"
           >

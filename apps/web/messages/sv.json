@@ -17467,14 +17467,17 @@
       "not_found": "Tidrapporten hittades inte.",
       "limit_reached": "För många öppna tidrapporter — lämna in eller ta bort befintliga först.",
       "error": "Något gick fel. Inget sparades.",
-      "schedule_saved": "Schemat har sparats."
+      "schedule_saved": "Schemat har sparats.",
+      "unconfirmed": "Det är okänt om schemat har sparats. Kontrollera det bland tidrapporterna."
     },
     "taskAmbiguous": "{count} uppgifter kopplade — timmarna är inte hänförda till en enskild uppgift",
     "rules": {
       "title": "Automatiseringar",
       "lastRun": "Senaste körning: {date} ({zone})",
       "disabled": "Inaktiverat",
-      "savedSearch": "Sparad sökning"
+      "savedSearch": "Sparad sökning",
+      "accessEnded": "Du har inte längre åtkomst till den här organisationen.",
+      "turnOff": "Inaktivera"
     },
     "schedule": {
       "title": "Automatiska tidrapporter",

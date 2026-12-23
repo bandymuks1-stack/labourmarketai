@@ -17467,14 +17467,17 @@
       "not_found": "Žiniaraštis nerastas.",
       "limit_reached": "Per daug atvirų žiniaraščių — pirmiausia pateikite arba sutvarkykite esamus.",
       "error": "Įvyko klaida. Niekas nebuvo išsaugota.",
-      "schedule_saved": "Ataskaitų grafikas išsaugotas."
+      "schedule_saved": "Ataskaitų grafikas išsaugotas.",
+      "unconfirmed": "Nežinoma, ar grafikas išsaugotas. Patikrinkite jį žiniaraščių skiltyje."
     },
     "taskAmbiguous": "susietos {count} užduotys — valandos nepriskirtos vienai",
     "rules": {
       "title": "Automatizacijos",
       "lastRun": "Paskutinis vykdymas: {date} ({zone})",
       "disabled": "Išjungta",
-      "savedSearch": "Išsaugota paieška"
+      "savedSearch": "Išsaugota paieška",
+      "accessEnded": "Prieigos prie šios organizacijos nebeturite.",
+      "turnOff": "Išjungti"
     },
     "schedule": {
       "title": "Automatinės darbo ataskaitos",

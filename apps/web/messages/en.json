@@ -17467,14 +17467,17 @@
       "not_found": "Timesheet not found.",
       "limit_reached": "Too many open timesheets — submit or remove existing ones first.",
       "error": "Something went wrong. Nothing was saved.",
-      "schedule_saved": "Timesheet schedule saved."
+      "schedule_saved": "Timesheet schedule saved.",
+      "unconfirmed": "It is not known whether the schedule was saved. Check it in your timesheets."
     },
     "taskAmbiguous": "{count} tasks linked — hours not attributed to one",
     "rules": {
       "title": "Automations",
       "lastRun": "Last run: {date} ({zone})",
       "disabled": "Turned off",
-      "savedSearch": "Saved search"
+      "savedSearch": "Saved search",
+      "accessEnded": "You no longer have access to this organization.",
+      "turnOff": "Turn off"
     },
     "schedule": {
       "title": "Automatic timesheets",

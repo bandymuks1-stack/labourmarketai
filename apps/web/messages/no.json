@@ -6266,14 +6266,17 @@
       "not_found": "Timeliste ikke funnet.",
       "limit_reached": "For mange åpne timelister — send inn eller rydd opp i de eksisterende først.",
       "error": "Noe gikk galt. Ingenting ble lagret.",
-      "schedule_saved": "Tidsplanen er lagret."
+      "schedule_saved": "Tidsplanen er lagret.",
+      "unconfirmed": "Det er ukjent om tidsplanen ble lagret. Sjekk den under timelistene."
     },
     "taskAmbiguous": "{count} oppgaver koblet — timer ikke tilordnet én",
     "rules": {
       "title": "Automatiseringer",
       "lastRun": "Siste kjøring: {date} ({zone})",
       "disabled": "Deaktivert",
-      "savedSearch": "Lagret søk"
+      "savedSearch": "Lagret søk",
+      "accessEnded": "Du har ikke lenger tilgang til denne organisasjonen.",
+      "turnOff": "Deaktiver"
     },
     "schedule": {
       "title": "Automatiske timelister",
