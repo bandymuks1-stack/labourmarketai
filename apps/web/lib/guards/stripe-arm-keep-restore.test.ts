@@ -33,8 +33,9 @@ describe("the three sold plans", () => {
     }
   });
 
-  it("ALL_ORGANIZATIONS is still refused here, and lm-env-set.sh validates every price slot", () => {
-    expect(SRC).toContain('""|ALL_ORGANIZATIONS) echo "STOP: name the pilot organization id(s)');
+  it("ALL_ORGANIZATIONS is refused in test mode, and lm-env-set.sh validates every price slot", () => {
+    expect(SRC).toContain('[ "$MODE:$PILOT" != live:ALL_ORGANIZATIONS ] || EVERYONE=1');
+    expect(SRC).toContain('""|ALL_ORGANIZATIONS) echo "STOP: say who may pay');
     for (const slot of ["STRIPE_PRICE_COMPANY_PILOT", "STRIPE_PRICE_COMPANY_BUSINESS", "STRIPE_PRICE_COMPANY_PREMIUM"]) {
       expect(ENV_SET).toMatch(new RegExp(`\\b${slot}\\b[^)]*\\) case "\\$VALUE" in price_\\*`));
     }

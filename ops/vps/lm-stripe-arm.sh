@@ -1,6 +1,6 @@
 #!/bin/sh
-# Arm or disarm Stripe billing on the production VPS for the PILOT organizations only
-# (owner 2026-10-21). OWNER-RUN, interactive. Every secret is read with the echo off and
+# Arm or disarm Stripe billing on the production VPS for the named organizations, or for every
+# organization (owner 2026-10-21, 2026-12-23). OWNER-RUN, interactive. Every secret is read with the echo off and
 # handed to lm-env-set.sh on stdin: it never appears in argv, the shell history, a log,
 # chat, a file or GitHub.
 #
@@ -37,7 +37,10 @@
 # (checkout-price-check-core.ts); plan-catalogue-consistency.test.ts keeps the figures equal to the approved ones.
 #
 # WHO NEVER PAYS: the permanent VIP organizations (apps/web/lib/billing/vip-organizations.ts; a guard keeps both lists
-# equal) are refused. ALL_ORGANIZATIONS cannot be typed here, but Enter keeps it once the public launch has set it.
+# equal) are refused, and the app refuses their orders under ALL_ORGANIZATIONS too.
+#
+# PUBLIC SALE: ALL_ORGANIZATIONS as the answer (live only) lets every other organization order. BILLING_SALES_OPENED_AT
+# is then set to this moment, once: organizations created before it keep everything they have (owner 2026-12-09).
 #
 # CUSTOMER PORTAL: before anything is changed here, the one portal configuration the app accepts
 # (metadata labourmarket_portal=organization_vat_v1) is looked up in Stripe with the typed secret key
@@ -59,6 +62,7 @@ MODE="${1:?usage: lm-stripe-arm.sh test|live|off|pilot-pass-off|restore [FILE]}"
 case "$MODE" in test|live)
   grep -q STRIPE_PRICE_COMPANY_PREMIUM "$SET" || { echo "STOP: $SET is older than the BUSINESS / PREMIUM price validation; update it first"; exit 1; }
   grep -q BILLING_PILOT_ORGANIZATION_IDS "$SET" || { echo "STOP: $SET is older than the pilot validation; update it first"; exit 1; }
+  grep -q BILLING_SALES_OPENED_AT "$SET" || { echo "STOP: $SET is older than the public sale validation; update it first"; exit 1; }
   grep -q '[^_]STRIPE_PUBLISHABLE_KEY' "$SET" || { echo "STOP: $SET is older than the publishable key validation; update it first"; exit 1; }
   grep -q -e --billing "$CRON" 2>/dev/null || { echo "STOP: $CRON is missing or older than this script; update it first"; exit 1; }
   grep -q '^#PAYMENTS-ON .* billing-recovery$' "$BIN/labourmarket.cron" 2>/dev/null || { echo "STOP: $BIN/labourmarket.cron is missing or older than this script; update it first"; exit 1; }
@@ -257,16 +261,14 @@ case "$MODE" in
   test|live)
     SAVED=0
     trap 'stty echo 2>/dev/null || true' EXIT; trap 'interrupted 130' INT; trap 'interrupted 129' HUP
-    printf 'Pilot organization id(s), comma-separated (owner-confirmed; Enter keeps the current list): ' >&2
+    printf 'Who may pay: ALL_ORGANIZATIONS, or organization id(s) separated by commas (Enter keeps the current answer): ' >&2
     IFS= read -r PILOT
-    PILOT=$(printf '%s' "$PILOT" | tr -d ' \t\r'); LAUNCHED=0
-    [ -n "$PILOT" ] || {
-      PILOT=$(cur BILLING_PILOT_ORGANIZATION_IDS); echo "pilot: keeping the current list" >&2
-      [ "$MODE:$PILOT" != live:ALL_ORGANIZATIONS ] || LAUNCHED=1
-    }
-    [ "$LAUNCHED" = 1 ] || case "$PILOT" in ""|ALL_ORGANIZATIONS) echo "STOP: name the pilot organization id(s); the public launch is not this script"; exit 1;; esac
+    PILOT=$(printf '%s' "$PILOT" | tr -d ' \t\r'); EVERYONE=0; OPENED=""
+    [ -n "$PILOT" ] || { PILOT=$(cur BILLING_PILOT_ORGANIZATION_IDS); echo "who may pay: keeping the current answer" >&2; }
+    [ "$MODE:$PILOT" != live:ALL_ORGANIZATIONS ] || EVERYONE=1
+    [ "$EVERYONE" = 1 ] || case "$PILOT" in ""|ALL_ORGANIZATIONS) echo "STOP: say who may pay: organization id(s)$([ "$MODE" = test ] || echo ', or ALL_ORGANIZATIONS')"; exit 1;; esac
     U='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
-    [ "$LAUNCHED" = 1 ] || printf '%s' "$PILOT" | grep -qiE "^$U(,$U)*\$" || { echo "STOP: the organization id(s) must be full ids (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx), separated by commas"; exit 1; }
+    [ "$EVERYONE" = 1 ] || printf '%s' "$PILOT" | grep -qiE "^$U(,$U)*\$" || { echo "STOP: the organization id(s) must be full ids (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx), separated by commas"; exit 1; }
     for ID in $VIP_IDS; do
       case "$(printf '%s' "$PILOT" | tr 'A-F' 'a-f')" in *"$ID"*) echo "STOP: $ID is a permanent VIP organization: it has the highest plan at EUR 0 and never pays. Name an organization that can pay."; exit 1;; esac
     done
@@ -321,7 +323,12 @@ case "$MODE" in
     portal
     echo "organizations that may pay: $PILOT"
     SAVED=1
-    # 1. the pilot first: from here on, nobody else can ever see billing
+    # 1. who may pay comes first: from here on, nobody else can ever see billing
+    if [ "$EVERYONE" = 1 ]; then
+      # Kept when the sale was opened before: a later moment would change who counts as an earlier customer.
+      [ "$(cur BILLING_PILOT_ORGANIZATION_IDS)" != ALL_ORGANIZATIONS ] || OPENED=$(cur BILLING_SALES_OPENED_AT)
+      [ -n "$OPENED" ] && echo "BILLING_SALES_OPENED_AT: kept" || put BILLING_SALES_OPENED_AT "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    fi
     put BILLING_PILOT_ORGANIZATION_IDS "$PILOT"
     [ "$KEPT_SK" = 1 ] && echo "STRIPE_SECRET_KEY: kept" || put STRIPE_SECRET_KEY "$SK"
     if [ "$KEPT_PK" = 0 ]; then put STRIPE_PUBLISHABLE_KEY "$PK"; elif [ -n "$PK" ]; then echo "STRIPE_PUBLISHABLE_KEY: kept"; fi

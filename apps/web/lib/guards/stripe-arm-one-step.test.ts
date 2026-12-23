@@ -215,7 +215,8 @@ describe.skipIf(process.platform === "win32")("live: one command does the whole 
       [at(2, "pk_test_FIXTURE"), "not a live publishable key"],
       [at(2, live("sk", "FIXTURE")), "not a live publishable key"],
       [at(1, live("sk", 'FIX"TURE')), "does not belong to a key"],
-      [at(0, "ALL_ORGANIZATIONS"), "name the pilot organization id(s)"],
+      [at(0, "all_organizations"), "must be full ids"],
+      [at(0, `${ORG},ALL_ORGANIZATIONS`), "must be full ids"],
       [at(0, "11111111-2222"), "must be full ids"],
       [at(0, `${ORG} ${ORG}`), "must be full ids"],
       [at(0, `${ORG};${ORG}`), "must be full ids"],
@@ -405,13 +406,28 @@ describe.skipIf(process.platform === "win32")("live: who may pay", () => {
     expect(shown).toBeLessThan(res.out.indexOf("BILLING_PILOT_ORGANIZATION_IDS: set"));
   });
 
-  it("Enter keeps ALL_ORGANIZATIONS after the public launch; without it Enter names nobody", () => {
-    expect(withOrganizations("").out).toContain("STOP: name the pilot organization id(s)");
-    setEnv([...BASE_ENV, "BILLING_PILOT_ORGANIZATION_IDS=ALL_ORGANIZATIONS"]);
-    const res = withOrganizations("");
+  it("ALL_ORGANIZATIONS opens the sale to every organization from this moment, once", () => {
+    const opened = () => /^BILLING_SALES_OPENED_AT=(.*)$/m.exec(env())?.[1] ?? "";
+    // A leftover of a sale that never opened is not the moment of this one.
+    setEnv([...BASE_ENV, `BILLING_PILOT_ORGANIZATION_IDS=${ORG}`, "BILLING_SALES_OPENED_AT=2026-01-01T00:00:00Z"]);
+    const before = Math.floor(Date.now() / 1000) * 1000;
+    const res = withOrganizations("ALL_ORGANIZATIONS");
     expect(res.code, res.out).toBe(0);
     expect(res.out).toContain("organizations that may pay: ALL_ORGANIZATIONS");
     expect(env()).toContain("BILLING_PILOT_ORGANIZATION_IDS=ALL_ORGANIZATIONS\n");
+    expect(Date.parse(opened())).toBeGreaterThanOrEqual(before);
+    expect(Date.parse(opened())).toBeLessThanOrEqual(Date.now());
+    setEnv([...BASE_ENV, "BILLING_PILOT_ORGANIZATION_IDS=ALL_ORGANIZATIONS", "BILLING_SALES_OPENED_AT=2026-12-23T12:00:00Z"]);
+    for (const answer of ["", "ALL_ORGANIZATIONS"]) {
+      expect(withOrganizations(answer).code).toBe(0);
+      expect(opened(), "a second run never moves the moment").toBe("2026-12-23T12:00:00Z");
+    }
+  });
+
+  it("named organizations do not open the sale, and an empty answer without a saved one names nobody", () => {
+    expect(withOrganizations("").out).toContain("STOP: say who may pay");
+    expect(withOrganizations(ORG).code).toBe(0);
+    expect(env()).not.toContain("BILLING_SALES_OPENED_AT");
   });
 
   it("prints no restart reminder per setting; lm-env-set.sh alone still does", () => {
