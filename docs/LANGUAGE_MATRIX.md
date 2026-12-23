@@ -89,9 +89,11 @@ activation is a separate owner-approved change after review.
 
 **Update 2026-12-23 (Danish catalog complete, not active):** the legal texts
 are translated to Danish (AI translation, NOT reviewed by a lawyer) and checked
-against the current English and Lithuanian source, the last missing texts are
-filled, and `consent.banner.text` moves from the formal "De" to "du" like the
-rest of the catalog. The orphan `legal.draftNote`, read by no code, is removed
+against the current English source (against the Lithuanian too where a source
+had changed), and the last missing texts are filled. The Danish catalog no
+longer uses the formal "De/Dem/Deres": `consent.banner.text` and the 12 other
+texts that still had it now say "du/dig/din". No native speaker has checked the
+Danish yet. The orphan `legal.draftNote`, read by no code, is removed
 from `da et lv no`, the last catalogs that had it. `da` has every key of `en`
 (18,272 with the taxonomy files) and zero `[EN]` (ratchet 0). It is recorded in
 `CATALOGS_AWAITING_OWNER_VERIFICATION` and stays out of `activeLocales`:

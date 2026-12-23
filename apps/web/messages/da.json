@@ -2050,14 +2050,14 @@
     }
   },
   "companyMarketForYou": {
-    "title": "Markedet for Deres virksomhed",
-    "lead": "Hvad LabourMarket.ai bringer udefra: åbne ordrer fra andre organisationer, som De kan påtage Dem, og partnere, der tilbyder ydelser. Hver har ét næste skridt.",
+    "title": "Markedet for din virksomhed",
+    "lead": "Hvad LabourMarket.ai bringer udefra: åbne ordrer fra andre organisationer, som du kan påtage dig, og partnere, der tilbyder ydelser. Hver har ét næste skridt.",
     "orders": {
-      "heading": "Ordrer, De kan påtage Dem",
+      "heading": "Ordrer, du kan påtage dig",
       "unreadable": "Åbne ordrer kunne ikke læses lige nu.",
-      "empty": "Der er ingen åbne ordrer fra verificerede organisationer lige nu. Beskriv, hvad Deres virksomhed tilbyder, så ordregivere kan finde Dem.",
-      "summary": "{count, plural, =1 {1 åben ordre, De kan byde på.} other {# åbne ordrer, De kan byde på.}}",
-      "offered": "{count, plural, =1 {De har allerede budt på 1.} other {De har allerede budt på #.}}",
+      "empty": "Der er ingen åbne ordrer fra verificerede organisationer lige nu. Beskriv, hvad din virksomhed tilbyder, så ordregivere kan finde dig.",
+      "summary": "{count, plural, =1 {1 åben ordre, du kan byde på.} other {# åbne ordrer, du kan byde på.}}",
+      "offered": "{count, plural, =1 {Du har allerede budt på 1.} other {Du har allerede budt på #.}}",
       "people": "{count, plural, =1 {1 person} other {# personer}}",
       "anyRole": "Arbejde i enhver rolle",
       "offer": "Tilbyd vores virksomhed",
@@ -2067,7 +2067,7 @@
     "partners": {
       "heading": "Partnere, der tilbyder ydelser",
       "unreadable": "Ydelsestilbud kunne ikke læses lige nu.",
-      "empty": "Ingen partner har endnu offentliggjort en ydelse. Under forespørgsler og ydelser ser De det, når det sker.",
+      "empty": "Ingen partner har endnu offentliggjort en ydelse. Under forespørgsler og ydelser ser du det, når det sker.",
       "summary": "{count, plural, =1 {1 ydelse tilbudt af en partner.} other {# ydelser tilbudt af partnere.}}",
       "remote": "Fjernarbejde",
       "anyPlace": "Sted ikke angivet",
@@ -2264,11 +2264,11 @@
           "keySearch": "Søg i listen",
           "keyChoose": "Vælg et krav",
           "keyNoMatch": "Intet i listen passer til denne søgning. Prøv et andet ord.",
-          "keyCatalogueUnavailable": "Listen over krav kunne ikke indlæses lige nu. Skriv kravnøglen i stedet; intet registreres, før De indsender.",
+          "keyCatalogueUnavailable": "Listen over krav kunne ikke indlæses lige nu. Skriv kravnøglen i stedet; intet registreres, før du indsender.",
           "keyManual": "Indtast nøglen manuelt",
           "keyUseList": "Vælg fra listen",
           "keyManualHint": "Skriv nøglen præcis som den er registreret, fx en der ikke står på listen: små bogstaver, tal, - eller _.",
-          "keyListCapped": "Listen viser kun de første {count} poster. Hvis De ikke kan finde kravet, så indtast dets nøgle manuelt."
+          "keyListCapped": "Listen viser kun de første {count} poster. Hvis du ikke kan finde kravet, så indtast dets nøgle manuelt."
         },
         "requestFrom": "Anmoder om at deltage: {name}",
         "requestUnverified": "Navnet er indtastet af eleven — ikke kontrolleret af nogen.",
@@ -16534,8 +16534,8 @@
           "body": "En leder i arbejdsgiverens organisation bekræfter registreringerne. En kunde kan godkende arbejde, der er indsendt til kunden; det registreres særskilt. Bekræftet arbejde bliver dokumentation for din erfaring."
         },
         "s4": {
-          "title": "Deres data og privatliv",
-          "body": "Assistenten kommer med forslag; De træffer beslutningerne. De bestemmer, om arbejdsgivere kan finde Dem, og om Deres kontaktoplysninger deles. Arbejdsregistreringer kan ses af den organisation, De arbejder for."
+          "title": "Dine data og privatliv",
+          "body": "Assistenten kommer med forslag; du træffer beslutningerne. Du bestemmer, om arbejdsgivere kan finde dig, og om dine kontaktoplysninger deles. Arbejdsregistreringer kan ses af den organisation, du arbejder for."
         }
       }
     }
@@ -20822,7 +20822,7 @@
     "stateNotYetValid": "Anerkendt, endnu ikke gyldig",
     "validFrom": "fra {date}",
     "validUntil": "til {date}",
-    "seeOnCv": "Se det på Deres levende CV",
+    "seeOnCv": "Se det på dit levende CV",
     "seeWork": "Åbent arbejde for {profession}"
   },
   "recognisedBy": {
