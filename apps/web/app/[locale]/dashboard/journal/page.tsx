@@ -190,6 +190,7 @@ import { readOwnExperienceRelationships } from "@/lib/journal/professional-exper
 import { anyRecordedConfirmation, withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
 import { readOwnStandingConfirmedSkillIds } from "@/lib/evidence/skill-confirmation-standing-read";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { VoiceDoor } from "@/components/app/voice/voice-door";
 import { isVoiceTranscriptionConfigured } from "@/lib/voice/transcribe-action";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -435,8 +436,10 @@ export default async function JournalPage({
   ]);
   const worker = workerRow ? { id: workerRow.id } : null;
   // The voice door opens only onto a recorder that works (design audit
-  // 2026-12-21); a direct link still answers with the page's own message.
-  const voiceAvailable = await isVoiceTranscriptionConfigured();
+  // 2026-12-21): the speech server, or the browser's own dictation while no
+  // server is configured. A direct link still answers with the page's own
+  // message.
+  const voiceServiceConfigured = await isVoiceTranscriptionConfigured();
   const submitterName =
     ownProfile?.full_name ??
     (ownProfile?.email ? ownProfile.email.split("@")[0] : null);
@@ -1282,7 +1285,7 @@ export default async function JournalPage({
                 {t("logViaChatCta")} →
               </Link>
               {/* W5 slice 2: the voice surface keeps its door. */}
-              {voiceAvailable ? (
+              <VoiceDoor serviceConfigured={voiceServiceConfigured}>
                 <Link
                   href="/dashboard/journal/voice"
                   className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
@@ -1290,7 +1293,7 @@ export default async function JournalPage({
                 >
                   {t("logViaVoiceCta")} →
                 </Link>
-              ) : null}
+              </VoiceDoor>
               <Link
                 href={journalComposerHref(selectedDate, true) as "/dashboard"}
                 className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"

@@ -18,6 +18,7 @@ import { hasIndividualAssignment, readMoveSourceStanding } from "@/lib/projects/
 import { moveWorkerCore, type MoveWorkerResult } from "@/lib/projects/move-worker-core";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { hasOrganizationCapability } from "@/lib/company/role-capabilities";
+import { isUuid } from "@/lib/organization-evidence/evidence-media-model";
 import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 
 /**
@@ -290,6 +291,42 @@ export async function endAssignmentAction(
     return { ok: false, code: "error", message: error.message };
   }
   await notifyEngagementsEndedByAssignment(supabase, activeBefore);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export type SetProjectPersonRoleResult =
+  | { ok: true }
+  | { ok: false; code: "needs_migration" | "invalid" | "auth" | "not_found" | "error" };
+
+/** What a directly assigned person does on this project (row 3.40), through
+ *  the gated set_project_person_role_v1 RPC: `can_manage_project` decides.
+ *  The words are a label and give no rights; empty = none stated. */
+export async function setProjectPersonRoleAction(
+  assignmentId: string,
+  role: string,
+  expectedWorkspaceId?: string,
+): Promise<SetProjectPersonRoleResult> {
+  await refuseStaleWorkspace(expectedWorkspaceId);
+  if (!isUuid(assignmentId) || typeof role !== "string") return { ok: false, code: "invalid" };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, code: "auth" };
+
+  const { data, error } = await asAny(supabase).rpc("set_project_person_role_v1", {
+    p_assignment_id: assignmentId,
+    p_role: role,
+  });
+  if (error) {
+    if (migMissing(error.code) || error.code === "PGRST202") return { ok: false, code: "needs_migration" };
+    console.error("[projects] set role failed:", error.message);
+    return { ok: false, code: "error" };
+  }
+  if (data === "not_found") return { ok: false, code: "not_found" };
+  if (data === "invalid_role") return { ok: false, code: "invalid" };
+  if (data !== "set" && data !== "unchanged") return { ok: false, code: "error" };
   revalidatePath("/", "layout");
   return { ok: true };
 }

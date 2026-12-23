@@ -34,6 +34,8 @@ import {
  *   T-6  the company assigns the team to a project (one stored assignment);
  *   T-7  the project page shows the people, each person's position line, and
  *        WHICH team works there, by name;
+ *   T-5b / T-9  the team lead and a person's role on a project are stated,
+ *        kept across a reload, and shown to the person;
  *   T-14 another organization sees none of it (browser + its own RLS reads);
  *   T-14b the project page, its operations and its CSV answer by the right to
  *        the project: every role and active workspace of a manager, an
@@ -352,6 +354,44 @@ test("T-5. the company sees its team with the member who accepted, and both of i
   await co.setViewportSize({ width: 1280, height: 800 });
 });
 
+// ── T-5b ────────────────────────────────────────────────────────────────────
+
+test("T-5b. the owner names the member team lead; the choice survives a reload and the member sees it", async () => {
+  const [membership] = sql<{ id: string }>(
+    `select id from public.engagement_contexts
+      where organization_id = ${lit(s.teamId)} and profile_id = ${lit(s.w1Id)} and status = 'active'`,
+  );
+  expect(membership?.id, "T-4 made the person a member").toBeTruthy();
+  const stored = () =>
+    sql<{ team_role: string | null }>(
+      `select team_role from public.engagement_contexts where id = ${lit(membership!.id)}`,
+    )[0]?.team_role ?? null;
+  expect(stored(), "joining states no role").toBeNull();
+
+  const co = as(CO);
+  await co.goto(`${BASE}/en/dashboard/company/people`);
+  const role = co.getByRole("main").getByTestId(`team-member-role-${membership!.id}`);
+  // The page reveals streamed content after the load event: wait for the
+  // control itself before touching it.
+  await expect(role).toBeVisible({ timeout: 30_000 });
+  await expect(role, "nobody is named yet").toHaveValue("member");
+  await role.selectOption("lead");
+  await expect.poll(stored, { message: "the lead is stored", timeout: 30_000 }).toBe("lead");
+  await co.reload();
+  await expect(role).toBeVisible({ timeout: 30_000 });
+  await expect(role, "the choice is read back").toHaveValue("lead");
+
+  // The member finds the label beside their own membership of the team, and
+  // not beside their employment.
+  const w1 = as(W1);
+  await w1.goto(`${BASE}/en/dashboard/network`);
+  const own = w1.getByRole("main").getByTestId(`network-engagement-${membership!.id}`);
+  await expect(own).toBeVisible({ timeout: 30_000 });
+  await expect(own).toContainText(TEAM);
+  await expect(own.getByTestId("network-engagement-team-lead")).toHaveText("Team lead");
+  await expect(w1.getByRole("main").getByTestId("network-engagement-team-lead")).toHaveCount(1);
+});
+
 // ── T-6 / T-7 ───────────────────────────────────────────────────────────────
 
 test("T-6/T-7. the company assigns the team to a project; the project page names the team and its people", async () => {
@@ -457,7 +497,11 @@ test("T-6/T-7. the company assigns the team to a project; the project page names
     .locator("summary")
     .filter({ has: co.getByTestId("stadium-team") })
     .last();
+  // The page streams: its content is shown up to 300 ms after the load event, and focus() on a node
+  // that is not shown yet does nothing, so the key would be lost.
+  await expect(teamSummary).toBeVisible({ timeout: 30_000 });
   await teamSummary.focus();
+  await expect(teamSummary).toBeFocused();
   await co.keyboard.press("Enter");
   await expect(co.getByTestId("stadium-team-member"), "Enter closes the team").toBeHidden();
   await co.keyboard.press("Enter");
@@ -819,4 +863,74 @@ test("T-R. the owner removes ONE member: the team stays, the history stays, the 
   await expect(tree.getByTestId("stadium-team")).toContainText(TEAM);
   await expect(tree.getByTestId("stadium-team-member")).toHaveCount(0);
   await expect(co.getByTestId("stadium-field")).not.toContainText(W1_NAME);
+});
+
+// ── T-9 ─────────────────────────────────────────────────────────────────────
+
+test("T-9. the owner states a directly assigned person's role on the project; a reload keeps it and the person sees it", async () => {
+  expect(s.projectId, "T-6 created the project").toBeTruthy();
+  const ROLE = `Pastry station ${RUN}`;
+  const co = as(CO);
+
+  // The assign form offers the company's worker roster. Joining by the link in
+  // T-3 made the person an employee only, so the roster row is this walk's own
+  // fixture; the assignment itself goes through the product's form.
+  sqlExec(`insert into public.company_workers (company_id, worker_id, status)
+    select o.legacy_company_id, w.id, 'active' from public.organizations o, public.workers w
+     where o.id = ${lit(s.coOrgId)} and w.profile_id = ${lit(s.w2Id)}
+    on conflict (company_id, worker_id) do update set status = 'active'`);
+
+  // The person is put on the project one by one, not through a team.
+  await co.goto(`${BASE}/en/dashboard/projects`);
+  const assign = co.getByRole("main").getByTestId("project-assign");
+  await expect(assign).toBeVisible({ timeout: 60_000 });
+  await assign.getByTestId("assign-project-select").selectOption(s.projectId);
+  await assign.getByTestId("assign-worker-select").selectOption(s.w2Id);
+  await assign.getByTestId("assign-worker-submit").click();
+  const assignment = () =>
+    sql<{ worker_id: string; project_role: string | null }>(
+      `select a.worker_id, a.project_role from public.project_worker_assignments a
+         join public.workers w on w.id = a.worker_id
+        where a.project_id = ${lit(s.projectId)} and w.profile_id = ${lit(s.w2Id)} and a.status = 'active'`,
+    );
+  await expect
+    .poll(() => assignment().map((a) => a.project_role), { message: "assigned, with no role stated", timeout: 30_000 })
+    .toEqual([null]);
+  const workerId = assignment()[0]!.worker_id;
+
+  // The role is typed in the panel that opens under the person's card.
+  const field = co.getByRole("main").getByTestId("stadium-field");
+  const role = field.getByTestId("team-person-role");
+  const openPerson = async () => {
+    const card = field.getByTestId(`stadium-player-open-${workerId}`);
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    // Pressed again only while the card is still closed (a press that came
+    // before the page was ready).
+    await expect(async () => {
+      if ((await card.getAttribute("aria-expanded")) !== "true") await card.click();
+      await expect(role).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 30_000 });
+  };
+  await co.goto(`${BASE}/en/dashboard/projects/${s.projectId}`);
+  await openPerson();
+  await expect(role.getByLabel("Role on this project")).toHaveValue("");
+  await role.getByLabel("Role on this project").fill(ROLE);
+  await role.getByRole("button", { name: "Save" }).click();
+  await expect
+    .poll(() => assignment().map((a) => a.project_role), { message: "the role is stored", timeout: 30_000 })
+    .toEqual([ROLE]);
+
+  await co.reload();
+  await expect(field.getByTestId("stadium-player").filter({ hasText: W2_NAME }), "the card names the role").toContainText(
+    ROLE,
+    { timeout: 30_000 },
+  );
+  await openPerson();
+  await expect(role.getByLabel("Role on this project"), "the role is read back").toHaveValue(ROLE);
+
+  // The person reads it on their own view of the project.
+  const w2 = as(W2);
+  await w2.goto(`${BASE}/en/dashboard/projects/${s.projectId}`);
+  await expect(w2.getByRole("main").getByTestId("worker-project-view")).toBeVisible({ timeout: 30_000 });
+  await expect(w2.getByRole("main").getByTestId("worker-project-role")).toHaveText(`Your role: ${ROLE}`);
 });

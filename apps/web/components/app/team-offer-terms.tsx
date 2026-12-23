@@ -2,7 +2,8 @@
 
 import { useContext, useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
 import { KeptOfferAnswersContext } from "@/components/app/offer-answers-kept";
@@ -25,6 +26,8 @@ import {
   type TeamOfferRefusal,
   type TeamOfferStatus,
 } from "@/lib/market/team-offer-model";
+import { isSupportedCountry } from "@/lib/labour-market/country-evidence";
+import { countryDisplayName } from "@/lib/location/country-model";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
@@ -41,6 +44,7 @@ export function TeamOfferTerms({
   offerId,
   offerStatus,
   canAgree,
+  workCountry,
   openSignal = 0,
   onShown,
 }: {
@@ -51,6 +55,10 @@ export function TeamOfferTerms({
   offerStatus: TeamOfferStatus;
   /** This reader may agree to the OTHER side's open version. */
   canAgree: boolean;
+  /** The need's work country (ISO-2): what that country requires opens beside
+   *  the terms, where its page exists (/labour-market/[country]). Required:
+   *  a caller that does not know the country says null. */
+  workCountry: string | null;
   /** Raised by the caller to unfold the box and read the versions again. */
   openSignal?: number;
   /** The OTHER side's open version now on screen (null = none). */
@@ -61,6 +69,8 @@ export function TeamOfferTerms({
   const t = useTranslations("teamDemandOffer.terms");
   const tRefusal = useTranslations("teamDemandOffer.refusal");
   const tProgress = useTranslations("teamDemandOffer.progress");
+  const locale = useLocale();
+  const country = workCountry?.trim().toUpperCase() ?? "";
   const router = useRouter();
   const kept = useContext(KeptOfferAnswersContext);
   const uid = useId();
@@ -214,6 +224,14 @@ export function TeamOfferTerms({
       }}
     >
       <summary className="cursor-pointer text-xs font-medium text-text-secondary">{t("heading")}</summary>
+      {isSupportedCountry(country) ? (
+        // A new tab: a half-written proposal stays on this page.
+        <Link href={`/${locale}/labour-market/${country.toLowerCase()}`} target="_blank" rel="noopener noreferrer" prefetch={false}
+          className="inline-flex min-h-11 items-center text-xs font-medium text-brand-blue underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          data-testid={`team-offer-terms-country-${offerId}`}>
+          {t("countryRequirements", { country: countryDisplayName(country, locale) })}
+        </Link>
+      ) : null}
       <div className="flex flex-col gap-3 pt-3">
         {data === null ? (
           <p className="text-xs text-text-muted">{t("loading")}</p>

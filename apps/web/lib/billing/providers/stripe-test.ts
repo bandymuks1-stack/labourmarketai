@@ -533,6 +533,10 @@ export function createStripeProvider(): BillingProvider {
             // business checkout (no buyerType) keeps collecting it.
             ...(orgTax ? { tax_id_collection: { enabled: false } }
               : input.buyerType === "consumer" ? {} : { tax_id_collection: { enabled: true } }),
+            // Terms v4 5.5: an organization gives its company name at payment.
+            // Required (`optional` stays false), so the invoice names the company.
+            // Hosted page only; saved to the customer through customer_update.name.
+            ...(orgTax ? { name_collection: { business: { enabled: true, optional: false } } } : {}),
             ...(input.providerCustomerId
               ? { customer_update: { address: orgTax?.binding.useSavedAddress ? "never" : "auto", name: "auto" } }
               : {}),

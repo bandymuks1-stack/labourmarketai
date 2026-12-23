@@ -914,7 +914,7 @@
     "voiceStart": "Søg med stemmen",
     "voiceStop": "Stop stemmeinput",
     "voiceListening": "Lytter... sig, hvad du leder efter — teksten vises i søgefeltet.",
-    "voiceConsentText": "Diktering i søgefeltet bruger din browsers indbyggede talegenkendelse. Afhængigt af din browser (for eksempel Chrome eller Safari) sendes lyden til den browserleverandørs taletjeneste, ikke til LabourMarket.ai. Vi gemmer intet. Brug stemmejournalen til lyd, der behandles på LabourMarket.ai's egen server.",
+    "voiceConsentText": "Diktering bruger din browsers indbyggede talegenkendelse. Afhængigt af din browser (for eksempel Chrome eller Safari) sendes lyden til den browserleverandørs taletjeneste, ikke til LabourMarket.ai. Vi modtager og gemmer ikke lyden.",
     "voiceConsentAllow": "Fortsæt med browserdiktering",
     "voiceConsentCancel": "Ikke nu",
     "voiceFailed": "Dikteringen stoppede - browseren kunne ikke bruge mikrofonen eller taletjenesten."
@@ -1029,6 +1029,23 @@
         "from": "Fra",
         "to": "Til",
         "failed": "Timerne kunne ikke læses. Prøv igen.",
+        "act": {
+          "download": "Hent godkendelsesprotokol",
+          "empty": "Din organisation har ingen bekræftede timer i perioden, som kan medtages i protokollen.",
+          "title": "Godkendelsesprotokol for udført arbejde",
+          "contractor": "Udførende",
+          "customer": "Kunde",
+          "period": "Periode",
+          "people": "Antal arbejdstagere",
+          "total": "I alt",
+          "leftOut": "Ikke medtaget i denne protokol",
+          "unconfirmed": "Ikke bekræftede timer",
+          "otherConfirmed": "Andre bekræftede timer på projektet",
+          "withoutDuration": "Poster uden varighed",
+          "name": "Navn og stilling",
+          "signature": "Underskrift",
+          "signedOn": "Dato"
+        },
         "file": {
           "columns": {
             "worker": "Arbejdstager",
@@ -2528,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Rollekoordinering",
-        "coordinationBody": "Roller som formand, sjakbejs og leder er ikke aktiveret endnu. Teams sammensættes på denne side.",
+        "coordinationBody": "Roller som formand, sjakbejs og leder med egne rettigheder er ikke aktiveret endnu. Teams sammensættes på denne side.",
         "coordinationNextAction": "Invitér arbejdstagere nedenfor, og giv hver af dem en operationel rolle.",
         "inviteEmailLabel": "E-mailadresse",
         "inviteEmailPlaceholder": "f.eks. john@example.com",
@@ -5906,6 +5923,7 @@
     "ctaStartFree": "Start gratis på din organisationskonto",
     "ctaCreateAccount": "Opret konto",
     "ctaOrder": "Bestil {plan}",
+    "ctaInvoice": "Betal med faktura",
     "ctaSubscribe": "Aktivér i din organisationskonto",
     "faqClosed": [
       "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Planerne adskiller sig i omfang: START, BUSINESS og PREMIUM er betalte; BUSINESS og PREMIUM giver et større omfang, og PREMIUM tilføjer prioriteret support. Bureauværktøjerne til at tilbyde medarbejdere til jeres kunder indgår i alle planer, også Gratis, uden kundegrænse.",
@@ -6234,6 +6252,7 @@
       "label": "Aktive eller afsluttede projekter",
       "active": "Aktive",
       "archived": "Afsluttede",
+      "responsible": "Mit ansvar",
       "empty": "Ingen afsluttede projekter endnu.",
       "partial": "Viser de seneste {shown} af {total}.",
       "range": "Viser {from}–{to} af {total}.",
@@ -6547,6 +6566,7 @@
       "assignmentActive": "Aktiv tildeling",
       "assignmentEnded": "Tildeling afsluttet",
       "viaTeam": "via hold {team}",
+      "role": "Din rolle: {role}",
       "projectRestricted": "Projektdetaljer er ikke tilgængelige for dig lige nu. Din tildeling forbliver synlig.",
       "journalCta": "Skriv journalindlæg",
       "chatCta": "Send besked",
@@ -6700,6 +6720,7 @@
     "decline": "Afslå",
     "withdraw": "Træk tilbage",
     "messageCta": "Send en besked",
+    "experienceCta": "Beskriv erfaringen",
     "acceptedNextNotYet": "Ved anmodninger om serviceydelser er det endnu ikke muligt at sende et tilbud til køberen, følge arbejdets forløb eller udarbejde en arbejdsrapport.",
     "errorGeneric": "Noget gik galt. Prøv igen.",
     "duplicate": "Du har allerede en åben anmodning om denne serviceydelse.",
@@ -7349,6 +7370,7 @@
       "title": "Holdstruktur",
       "scopeNote": "Viser de hold, du leder, og virksomhedens aktive personer.",
       "kindTeam": "hold",
+      "lead": "Teamleder",
       "teamEmpty": "Ingen medlemmer endnu.",
       "company": "Virksomhed",
       "teamsCount": "{count, plural, one {hold} other {hold}}",
@@ -7369,6 +7391,11 @@
       "done": "Fjernet fra holdet.",
       "notAllowed": "Du kan ikke fjerne dette medlem.",
       "failed": "Kunne ikke fjerne. Prøv igen."
+    },
+    "memberRole": {
+      "label": "{name}: rolle på holdet",
+      "member": "Medlem",
+      "failed": "Kunne ikke gemme. Prøv igen."
     }
   },
   "teamEnquiries": {
@@ -9172,7 +9199,7 @@
     },
     "readiness": {
       "draft_pricing": "Ingen pris her er endelig, og intet kan købes endnu.",
-      "owner_confirmed": "De betalte abonnementer kan ikke købes, før onlinebetaling åbner."
+      "owner_confirmed": "Onlinebetaling er ikke åben endnu."
     },
     "featuresLabel": "Inkluderer",
     "limitValue": "op til {count}, når betalte abonnementer starter",
@@ -11150,7 +11177,8 @@
       "successLive": "Betalingen er gennemført. Abonnementsstatussen nedenfor synkroniseres fra betalingsudbyderens signaturverificerede bekræftelse og kan tage et øjeblik om at blive vist.",
       "syncing": "Synkroniserer med betalingsudbyderen — dit abonnement vises her om et øjeblik. Du behøver ikke bestille noget igen."
     },
-    "disabled": "Betalinger er ikke aktiveret. Intet kan købes her, og der kræves ingen betalingsmetode.",
+    "disabled": "Onlinebetaling er ikke åben, og der kræves ingen betalingsmetode.",
+    "ownerOrders": "Organisationens ejer eller administrator bestiller abonnementet.",
     "none": "Intet abonnement på denne konto.",
     "planLabel": "Abonnement",
     "statusLabel": "Status",
@@ -11229,8 +11257,8 @@
   },
   "accountPlan": {
     "title": "Dit abonnement",
-    "freePilot": "Gratis pilot — alt, der i øjeblikket er tilgængeligt i produktet, er gratis for dig.",
-    "prepared": "Betalte abonnementer kan endnu ikke købes. Betalinger er ikke aktiveret, og der kræves ingen betalingsmetode.",
+    "freePilot": "Du bruger det gratis abonnement.",
+    "prepared": "Vælg et betalt abonnement på prissiden, og send en bestillingsforespørgsel.",
     "pricingLink": "Se, hvad der er gratis, og hvad der bliver betalt"
   },
   "privacyConsent": {
@@ -20041,6 +20069,7 @@
       "propose": "Send vilkår",
       "proposed": "Version {version} er sendt.",
       "place": "Arbejdssted",
+      "countryRequirements": "{country}: krav til arbejde",
       "placePlaceholder": "f.eks. Vilnius, Žirmūnų g. 1, kundens arbejdsplads",
       "confirm": "Bekræft version {version}",
       "confirmedMine": "Bekræftet. Venter på den anden side.",
@@ -20848,6 +20877,10 @@
     "due": "senest {date}",
     "overdue": "forsinket",
     "responsible": "Ansvarlig for etapen: {stage}",
+    "role": "Rolle på projektet",
+    "roleSave": "Gem",
+    "roleSaved": "Gemt",
+    "roleFailed": "Kunne ikke gemme. Prøv igen.",
     "close": "Luk",
     "recordedHere": "Registreret på projektet",
     "confirmed": "Bekræftet {value}",
@@ -21364,7 +21397,13 @@
     "vatUnavailable": "Det gemte momsnummer kunne ikke kontrolleres. Det er uændret. Prøv igen senere.",
     "vatCorrection": "Kontakt sælgeren for at rette faktureringsoplysningerne.",
     "pendingDowngrade": "Et billigere abonnement er allerede planlagt. Hvis du vil annullere skiftet, skal du først vælge at beholde dit nuværende abonnement. Derefter kan du bestille et andet.",
-    "scheduleUnknown": "Den planlagte ændring kunne ikke opdateres sikkert. Kontrollér abonnementet, eller kontakt sælgeren."
+    "scheduleUnknown": "Den planlagte ændring kunne ikke opdateres sikkert. Kontrollér abonnementet, eller kontakt sælgeren.",
+    "vatUnconfirmed": "VIES bekræftede ikke momsnummeret. Kontrollér det, og prøv igen, eller fortsæt uden nummeret: så gælder de almindelige momsregler.",
+    "vatContinue": "Fortsæt uden momsnummer",
+    "liveNotEnabled": "Onlinebetaling er ikke åben lige nu. Der er ikke trukket noget.",
+    "subscriptionExists": "Organisationen har allerede et abonnement. Opdater siden for at se det.",
+    "termsStale": "Vilkårene for betalte tjenester er ændret. Opdater siden, og acceptér den nye version.",
+    "billingTaxChanged": "En betaling med andre faktureringsoplysninger er allerede åben. Du kan gøre den færdig, ellers udløber den inden for {minutes} minutter; derefter kan du bestille med disse oplysninger."
   },
   "leagues": {
     "person": {

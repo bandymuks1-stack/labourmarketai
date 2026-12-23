@@ -69,11 +69,16 @@ function rpc(supabase: DB, name: string, args: Record<string, unknown>) {
  *              read at all. */
 export type MemberProvenance = "invited" | "direct" | "unknown";
 
+/** A member's stated role in the team: a label that gives no rights. */
+export type TeamMemberRole = "lead" | "member";
+
 export type TeamMember = {
   readonly engagementId: string;
   readonly profileId: string;
   readonly name: string;
   readonly provenance: MemberProvenance;
+  /** Absent = no role stated, or the roles could not be read. */
+  readonly teamRole?: TeamMemberRole;
 };
 
 export type TeamCapabilitySkill = {
@@ -152,6 +157,9 @@ export type TeamBrigadesData =
       readonly detailsApplied: boolean;
       /** team_enquiries (20260716131000) readable. */
       readonly enquiriesApplied: boolean;
+      /** Member roles (20261223080000) were read. False = not applied or
+       *  unreadable: the role choice is then not offered. */
+      readonly rolesApplied?: boolean;
       /** Brigades this owner DISBANDED (archived, history kept), newest
        *  first. Empty when there are none or they could not be read. */
       readonly disbanded?: readonly DisbandedTeam[];
@@ -373,6 +381,27 @@ export async function readTeamDetails(
   return { applied: true, byTeam };
 }
 
+/** Stated member roles of the caller's teams (RLS: the members read's own
+ *  policy). A separate read, so that a database without the column (42703) or
+ *  a failed answer only hides the roles and never the members. */
+async function readTeamMemberRoles(
+  supabase: DB,
+  teamIds: readonly string[],
+): Promise<{ applied: boolean; byEngagement: ReadonlyMap<string, TeamMemberRole> }> {
+  const { data, error } = await asAny(supabase)
+    .from("engagement_contexts")
+    .select("id, team_role")
+    .in("organization_id", teamIds)
+    .eq("relationship_slug", "employee")
+    .eq("status", "active");
+  const byEngagement = new Map<string, TeamMemberRole>();
+  if (error || !Array.isArray(data)) return { applied: false, byEngagement };
+  for (const r of data as { id: string; team_role: string | null }[]) {
+    if (r.team_role === "lead" || r.team_role === "member") byEngagement.set(r.id, r.team_role);
+  }
+  return { applied: true, byEngagement };
+}
+
 /** Enquiry inbox for the caller's teams via the gated read model. */
 async function readTeamEnquiries(
   supabase: DB,
@@ -507,10 +536,11 @@ async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
   if (memberError || !Array.isArray(ecRows)) return unavailableTeamRead();
 
   // Trust Connect layers — each degrades independently and honestly.
-  const [ledger, details, enquiries] = await Promise.all([
+  const [ledger, details, enquiries, roles] = await Promise.all([
     readInvitationLedger(supabase, teamIds),
     readTeamDetails(supabase, teamIds),
     readTeamEnquiries(supabase),
+    readTeamMemberRoles(supabase, teamIds),
   ]);
 
   const membersByTeam = new Map<string, TeamMember[]>();
@@ -527,11 +557,13 @@ async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
       : ledger.acceptedByTeam.get(r.organization_id)?.has(r.profile_id)
         ? "invited"
         : "direct";
+    const teamRole = roles.byEngagement.get(r.id);
     list.push({
       engagementId: r.id,
       profileId: r.profile_id,
       name: profName(r.profiles),
       provenance,
+      ...(teamRole ? { teamRole } : {}),
     });
     membersByTeam.set(r.organization_id, list);
   }
@@ -689,6 +721,7 @@ async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
     invitationsApplied: ledger.applied,
     detailsApplied: details.applied,
     enquiriesApplied: enquiries.applied,
+    rolesApplied: roles.applied,
     disbanded,
   };
 }
@@ -818,4 +851,39 @@ export async function lookupLinkedWorkerEmail(
     | { profiles: unknown }
     | null;
   return w ? profEmail(w.profiles) : null;
+}
+
+export type SetTeamMemberRoleOutcome =
+  | "set"
+  | "unchanged"
+  | "invalid_role"
+  | "not_found"
+  | "needs_migration"
+  | "error";
+
+/** State one member's role through the gated set_team_member_role_v1 RPC: the
+ *  team's owner only, one lead per team (naming a new lead makes the previous
+ *  one a member). A label; the RPC changes no access. */
+export async function setTeamMemberRole(
+  engagementId: string,
+  role: TeamMemberRole,
+): Promise<{ outcome: SetTeamMemberRoleOutcome }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { outcome: "error" };
+  const { data, error } = await rpc(supabase, "set_team_member_role_v1", {
+    p_engagement_id: engagementId,
+    p_role: role,
+  });
+  if (error) {
+    if (error.code === RPC_NOT_FOUND_CODE || error.code === "PGRST202") return { outcome: "needs_migration" };
+    return { outcome: "error" };
+  }
+  const code = String(data ?? "");
+  if (code === "set" || code === "unchanged" || code === "invalid_role" || code === "not_found") {
+    return { outcome: code };
+  }
+  return { outcome: "error" };
 }

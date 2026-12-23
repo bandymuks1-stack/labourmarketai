@@ -60,7 +60,7 @@ export async function readReceivedOfferNotice(
     if (!requestId) return { kind: "missing" } as const;
 
     const { data: demand, error } = await db(client).from("customer_requests")
-      .select("title,status,kind,payload,profile_id")
+      .select("title,status,country,kind,payload,profile_id")
       .eq("id", requestId)
       .or(demandsOfWorkspaceFilter(user.id, employer.organizationId))
       .maybeSingle();
@@ -73,7 +73,7 @@ export async function readReceivedOfferNotice(
       if (result.status !== "ok") return { kind: "unavailable" } as const;
       const offer = result.rows.find((row) => row.offerId === offerId);
       return offer
-        ? { kind: "team", offer, title, needOpen: demand.status === "submitted" } as const
+        ? { kind: "team", offer, title, country: (demand.country as string | null) ?? null, needOpen: demand.status === "submitted" } as const
         : { kind: result.rows.length >= RECEIVER_TEAM_OFFER_LIMIT ? "unavailable" : "missing" } as const;
     }
 

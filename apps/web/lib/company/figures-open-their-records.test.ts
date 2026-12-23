@@ -2,9 +2,32 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
+type Row = Record<string, unknown>;
+const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[] }));
 
-import { needsBehindFigure } from "@/lib/company/org-demand-rollup";
+/** `customer_requests` that filters and limits in the order it is asked; every
+ *  other table is empty. */
+function table(name: string) {
+  let rows: Row[] = name === "customer_requests" ? db.rows : [];
+  const q = {
+    select: () => q,
+    order: () => q,
+    eq: (c: string, v: unknown) => ((rows = rows.filter((r) => r[c] === v)), q),
+    in: (c: string, v: unknown[]) => ((rows = rows.filter((r) => v.includes(r[c]))), q),
+    limit: (n: number) => ((rows = rows.slice(0, n)), q),
+    then: (done: (v: unknown) => unknown) => done({ data: rows, error: null }),
+  };
+  return q;
+}
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) }, from: table }),
+}));
+vi.mock("@/lib/company/employer-company-context", () => ({ requireEmployerCompany: async () => ({ ok: true, organizationId: "o1" }) }));
+
+import { DEMAND_READ_LIMIT, EMPLOYER_DEMAND_KINDS, listOwnCustomerRequests } from "@/lib/buyer/customer-requests";
+import { getOrgDemandRollup, needsBehindFigure } from "@/lib/company/org-demand-rollup";
 import { riskSignalHref } from "@/lib/company/company-home-field-model";
 import { journalWindowOfWorkers, type JournalWindowReport } from "@/lib/journal/journal-window-report";
 
@@ -89,13 +112,24 @@ describe("demand figures", () => {
     const rollup = read("lib/company/org-demand-rollup.ts");
     const tail = /\.order\("created_at", \{ ascending: false \}\)\s*\.limit\(DEMAND_READ_LIMIT\)/;
     expect(list.slice(list.indexOf("if (opts.behindRollup"))).toMatch(
-      new RegExp(`^if \\(opts\\.behindRollup && workspaceOrganizationId\\) \\{\\s*return query\\s*\\.eq\\("organization_id", workspaceOrganizationId\\)\\s*\\.in\\("kind", kinds\\)\\s*${tail.source}`),
+      new RegExp(`^if \\(opts\\.behindRollup && workspaceOrganizationId\\) \\{\\s*return query\\s*\\.eq\\("organization_id", workspaceOrganizationId\\)\\s*${tail.source}`),
     );
     expect(rollup).toMatch(new RegExp(`\\.select\\("id, status, payload, kind"\\)\\s*\\.eq\\("organization_id", orgId\\)\\s*${tail.source}`));
     expect(rollup).toContain("(EMPLOYER_DEMAND_KINDS as readonly (string | null)[]).includes(r.kind)");
     // Interest is people, as scouting shows them: every demand row of the organization.
     expect(rollup).toContain("const requestIds = demandRows.map((r) => r.id);");
     expect(read("app/[locale]/dashboard/company/needs/page.tsx")).toContain("listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS, { behindRollup: figure !== null })");
+  });
+
+  it("above the limit the list holds exactly the needs the figure counts", async () => {
+    // Newest first: 200 buyer requests stamped with the organization, then 600 needs.
+    db.rows = Array.from({ length: 800 }, (_, i) => ({ id: `r${i}`, organization_id: "o1", profile_id: "u1", kind: i < 200 ? "buyer_request" : "company_request", status: "submitted", title: "Need", payload: {}, created_at: "2026-12-01" }));
+    const rollup = await getOrgDemandRollup();
+    const list = await listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS, { behindRollup: true });
+    if (rollup.kind !== "ok" || list.kind !== "ok") throw new Error("not read");
+    expect(rollup.total).toBe(DEMAND_READ_LIMIT - 200);
+    expect(needsBehindFigure(list.rows, "total", "o1")).toHaveLength(rollup.total);
+    expect(list.rows).toHaveLength(rollup.total);
   });
 
   it("people shortlisted or interested across needs open nothing: no list holds them", () => {

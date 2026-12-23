@@ -57,6 +57,17 @@ export function projectPageTeams(rows: readonly TeamAssignmentRow[]): ProjectPag
   }));
 }
 
+/** The company whose offer brought this crew; null = none recorded.
+ *  `suppliers`: assignment id → company (lib/projects/project-companies.ts). */
+export function crewCompany(
+  rows: readonly TeamAssignmentRow[],
+  teamOrgId: string,
+  suppliers: ReadonlyMap<string, string>,
+): string | null {
+  const names = rows.flatMap((r) => (r.teamOrgId === teamOrgId ? (suppliers.get(r.id) ?? []) : []));
+  return [...new Set(names)].join(", ") || null;
+}
+
 /**
  * Which team(s) each person on the project belongs to, keyed by BOTH the
  * profile id and the worker id (a page row may carry either). A person in two
