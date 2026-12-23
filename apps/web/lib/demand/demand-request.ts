@@ -678,6 +678,8 @@ export async function getOwnLastDemandPrefill(
     .eq("kind", INTENT_KIND[intent])
     .eq("status", "draft")
     .or(workspace)
+    // The organization's own before one without an organization, as getDemandDraft.
+    .order("organization_id")
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();

@@ -317,10 +317,11 @@ async function visibleDrafts(
 
 /**
  * An empty draft of this kind for the save RPC to fill; its id, or null when
- * the person already has an open one. Asked only when none is visible.
+ * the person already has an open one. Asked when none is visible here.
  *
- * The database keeps ONE draft per person and kind, and the save RPC writes
- * into it whatever its organization. The draft may belong to an organization
+ * Until 20261222170000 is applied the database keeps ONE draft per person and
+ * kind, and the save RPC writes into it whatever its organization; with it,
+ * each organization has its own and nothing collides. The other draft may belong to an organization
  * the person has left: row security hides it from every read, but its managers
  * read it, rates and margin included. Only the unique index tells: a row
  * WITHOUT a kind never collides, and giving it the kind does, before anything
@@ -421,7 +422,6 @@ export async function saveDemandDraft(
       d.organization_id === null || d.organization_id === organizationId;
     const open = await visibleDrafts(supabase, user.id, type);
     if (!open.some(isHere)) {
-      if (open.length > 0) throw new DraftOfOtherOrganizationError();
       opened = await openEmptyDraft(supabase, user.id, type);
       // Two first saves at once: the other one's draft is here by now.
       if (opened === null && !(await visibleDrafts(supabase, user.id, type)).some(isHere)) {
@@ -455,6 +455,10 @@ export async function saveDemandDraft(
     if (opened) await emptyDraftAgain(supabase, user.id, opened);
     throw new Error(`save failed: ${error.message}`);
   }
+
+  // The save took this organization's own draft, opened meanwhile by another
+  // save: the row opened for this one stayed empty.
+  if (opened && data !== opened) await emptyDraftAgain(supabase, user.id, opened);
 
   // Global-access rule (2026-09-22): the draft's country lives on the SAME
   // column the submit path stamps and the prefill reads
