@@ -41,7 +41,7 @@ Voor deze items is geen toestemming nodig. Zonder deze items kan de dienst waaro
 | `sb-<project>-auth-token` (kan zijn opgesplitst in `.0`, `.1`, …) | cookie | zolang u ingelogd blijft; wordt automatisch vernieuwd [OWNER: maximale levensduur controleren] | houdt u ingelogd |
 | `sb-<project>-auth-token-code-verifier` | cookie | kort, alleen voor de inlogstap | beveiligt het inloggen met Google (PKCE) |
 | `lm_active_workspace` | cookie (niet leesbaar voor scripts van de pagina) | 180 dagen | onthoudt in welke werkruimte (persoonlijk of organisatie) u werkt |
-| `lmai:command-finder-speech-consent:v1` | lokale opslag | totdat u die wist | legt vast dat u de kennisgeving over spraakdictatie hebt geaccepteerd |
+| `lmai:browser-dictation-consent:browser-2026-12-23.v1` | lokale opslag | totdat u uw toestemming intrekt of de opslag wist | legt vast dat u de kennisgeving over spraakdictatie hebt geaccepteerd |
 | `lm.consent.analytics.v1` | lokale opslag | Keuze 365 dagen geldig | Bewaart de keuze en de datum om de keuze te respecteren. Na afloop vragen we opnieuw om een keuze. De opgeslagen gegevens worden dan niet automatisch gewist. |
 | `lm-chunk-reload` | sessieopslag | totdat het tabblad wordt gesloten | voorkomt dat de pagina na een update in een lus herlaadt |
 
@@ -91,7 +91,7 @@ We verwerken analysegegevens uit de browser alleen met uitdrukkelijke toestemmin
 ## 5. Diensten waarmee uw browser rechtstreeks contact opneemt
 
 - **OpenStreetMap-kaarttegels** (`tile.openstreetmap.org`). De marktkaart laadt haar kaartdelen van de servers van de OpenStreetMap Foundation. Uw browser stuurt uw IP-adres, browsergegevens en het kaartgebied dat u bekijkt. Er is geen cookie van ons bij betrokken. Het eigen privacybeleid van de OpenStreetMap Foundation is van toepassing.
-- **Spraakdictatie.** Als u in de opdrachtzoeker dictatie gebruikt, stuurt uw browser uw audio naar de spraakdienst van zijn maker (bijvoorbeeld Google voor Chrome, Apple voor Safari). Wij ontvangen de audio niet. Vóór het eerste gebruik ziet u een kennisgeving.
+- **Spraakdictatie.** Als u in de opdrachtzoeker, het spraakjournaal of de chat dictatie gebruikt, stuurt uw browser uw audio naar de spraakdienst van zijn maker (bijvoorbeeld Google voor Chrome, Apple voor Safari). Wij ontvangen de audio niet. Vóór het eerste gebruik ziet u een kennisgeving.
 - **Betaalpagina's.** Wanneer een organisatie betaalt, gelden op de pagina's van Stripe de eigen voorwaarden en cookies van Stripe. [OWNER: gehoste Checkout bevestigen]
 - **Lettertypen** worden vanaf onze eigen website geleverd. Er wordt geen verbinding gemaakt met Google Fonts.
 

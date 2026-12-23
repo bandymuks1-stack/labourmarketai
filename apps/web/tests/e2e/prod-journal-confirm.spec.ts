@@ -180,7 +180,8 @@ test("1b. the worker cannot write themselves in as the confirmer (EVID-2)", asyn
 
 test("1c. voice is offered in the journal and the chat alike, or in neither (COM-8, read-only)", async ({ browser }) => {
   // Voice is an input door, never a feature of its own: when the
-  // transcription service is configured, the journal's voice page offers the
+  // transcription service is configured, or this browser can dictate while
+  // none is, the journal's voice page offers the
   // recorder AND the chat composer shows the microphone; when it is not, both
   // say so honestly (the journal names the state, the chat shows no
   // microphone). One door must never claim what the other denies. Nothing is

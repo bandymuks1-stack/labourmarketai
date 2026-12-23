@@ -7,7 +7,7 @@ import ProjectsPage from "../../app/[locale]/dashboard/projects/page";
 
 vi.mock("server-only", () => ({}));
 
-type Row = { id: string; title: string; status: string | null; created_at: string; organization_id?: string; record_state?: "duplicate" };
+type Row = { id: string; title: string; status: string | null; created_at: string; organization_id?: string; responsible?: string; record_state?: "duplicate" };
 let rows: Row[] = [];
 /** When true, the WORKING (non-completed) bucket read fails. */
 let failWorking = false;
@@ -27,6 +27,7 @@ function builder() {
   let none = false;
   let noDuplicates = false;
   let org: string | null = null;
+  let responsible: string | null = null;
   const sortBy: (keyof Row)[] = [];
   const q: Record<string, unknown> = {};
   const result = () => {
@@ -37,6 +38,7 @@ function builder() {
     );
     if (view) r = r.filter((x) => view!(x.status));
     if (noDuplicates) r = r.filter((x) => x.record_state !== "duplicate");
+    if (responsible) r = r.filter((x) => x.responsible === responsible);
     if (org) r = r.filter((row) => (row.organization_id ?? "o1") === org);
     r = [...r].sort((a, b) => {
       for (const column of sortBy) {
@@ -54,7 +56,7 @@ function builder() {
         city: null,
         country: null,
         status: x.status,
-        responsible_profile_id: null,
+        responsible_profile_id: x.responsible ?? null,
         organization_id: x.organization_id ?? "o1",
         organizations: null,
       })),
@@ -67,6 +69,7 @@ function builder() {
   };
   q.eq = (col: string, v: string) => {
     if (col === "organization_id") org = v;
+    if (col === "responsible_profile_id") responsible = v;
     if (col === "status" && v === "completed") completed = true;
     else if (col === "status") view = (s) => s === v;
     if (col === "record_state") none = true; // duplicate marker lookup: nothing marked
@@ -392,5 +395,22 @@ describe("the project directory's assignment form", () => {
     expect(html).toContain('href="/dashboard/projects?status=live&amp;page=1&amp;org=o1"');
     expect(html).not.toContain("projects-active-next");
     expect(await renderDirectory("1", "all")).toContain("Showing 1–100 of 270.");
+  });
+
+  it("the projects that name the caller responsible are one view, active and finished together (3.41)", async () => {
+    seed(3, 4);
+    // Nobody named: the switch offers no empty view.
+    expect(await renderDirectory("1")).not.toContain("projects-view-responsible");
+    rows[0]!.responsible = "u1";
+    rows[1]!.responsible = "someone-else";
+    rows[4]!.responsible = "u1";
+    expect(await countManagedProjectView("responsible", "o1")).toBe(2);
+    expect((await listManagedProjects({ view: "responsible" })).map((p) => p.id).sort()).toEqual(["a0", "c0"]);
+    const offered = await renderDirectory("1");
+    expect(offered).toContain('href="/dashboard/projects?status=responsible&amp;org=o1"');
+    const open = await renderDirectory("1", "responsible");
+    expect(open).toMatch(/aria-current="page"[^>]*data-testid="projects-view-responsible"/);
+    expect(open).not.toMatch(/aria-current="page"[^>]*data-testid="projects-view-active"/);
+    expect(open).not.toContain("projects-status-filter");
   });
 });

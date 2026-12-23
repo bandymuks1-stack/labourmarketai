@@ -166,7 +166,7 @@
     "pageTitle": "Häälsisestus",
     "pageIntro": "Räägi oma tööpäevast — vaatad teksti üle ja parandad seda enne, kui midagi salvestatakse.",
     "backToJournal": "Tagasi päevikusse",
-    "unavailable": "Häältranskriptsioon pole veel saadaval — salvestamine on praegu välja lülitatud. Sissekande saad alati kirjutada tekstina.",
+    "unavailable": "See brauser ei toeta dikteerimist. Ava see leht teises brauseris, näiteks Chrome'is või Safaris, või kirjuta sissekanne tekstina.",
     "disclosureTitle": "Enne salvestamist",
     "disclosureProcessing": "Sinu salvestis saadetakse LabourMarket.ai hallatavasse töötlusserverisse, et muuta see tekstiks. Kolmandate osapoolte kõneteenuseid ei kasutata.",
     "disclosureWhy": "Seda kasutatakse ainult alloleva teksti loomiseks — mitte millekski muuks.",
@@ -185,7 +185,8 @@
     "cancel": "Tühista",
     "processing": "Salvestist transkribeeritakse — see võib võtta minuti…",
     "reviewTitle": "Vaata tekst üle",
-    "reviewHint": "Selle me kuulsime. Paranda ebatäpsused — tekst saab päevikusissekandeks alles siis, kui selle seal ise salvestad.",
+    "reviewHint": "See on tuvastatud tekst. Paranda ebatäpsused.",
+    "reviewHintJournal": "Tekst saab päevikusissekandeks alles siis, kui selle seal ise salvestad.",
     "useInJournal": "Kasuta päevikusissekandes",
     "discard": "Loobu ja salvesta uuesti",
     "errors": {

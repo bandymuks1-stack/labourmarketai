@@ -362,6 +362,10 @@ test("S-4. the requester sees the acceptance and its note, opens the thread and 
   const out = inMain(page).getByTestId("marketplace-outgoing-row").filter({ hasText: SERVICE }).first();
   await expect(out).toBeVisible({ timeout: 30_000 });
   await expect(out.getByTestId("marketplace-outgoing-note")).toContainText(say("tiekėjas: tinka"), { timeout: 30_000 });
+  // 6.23: the accepted request opens the one experience form for THIS request.
+  await expect(out.getByTestId("marketplace-outgoing-experience-cta")).toHaveAttribute(
+    "href", /\/dashboard\?result=experiences&full=1&interaction=concluded_service_request(:|%3A)[0-9a-f-]{36}$/,
+  );
   await out.getByTestId("marketplace-outgoing-message-cta").click();
   await page.waitForURL(/\/dashboard\/communication\/[0-9a-f-]{36}/, { timeout: 30_000 });
   serviceThread = new URL(page.url()).pathname;
