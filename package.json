@@ -39,7 +39,7 @@
       "supabase"
     ],
     "patchedDependencies": {
-      "next@15.5.29": "patches/next@15.5.29.patch"
+      "next@15.5.31": "patches/next@15.5.31.patch"
     },
     "overrides": {
       "browserslist@4": "^4.28.7",
