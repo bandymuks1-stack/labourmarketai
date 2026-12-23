@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const servable = vi.fn<() => Promise<boolean>>();
 const runAiAgent = vi.fn();
+const allowance = vi.fn(async () => ({ configured: true }));
 vi.mock("@/lib/ai/egress-precheck-server", () => ({ aiTaskServableNow: () => servable() }));
 vi.mock("@/lib/ai/run-agent-server", () => ({ runAiAgent }));
 vi.mock("next-intl/server", () => ({
@@ -13,6 +14,7 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/billing/effective-entitlements", () => ({ getEffectiveEntitlements: vi.fn() }));
 vi.mock("@/lib/vacancy-store/vacancy-read", () => ({ getPublicVacancyById: vi.fn() }));
+vi.mock("@/lib/vacancy-store/vacancy-translation-entitlement", () => ({ translationAllowance: () => allowance() }));
 vi.mock("@/lib/vacancy-store/vacancy-translation-read", () => ({ translateVacancyOnDemand: vi.fn() }));
 
 const { vacancyTranslationAvailabilityAction } = await import("./vacancy-translation-action");
@@ -41,6 +43,12 @@ describe("vacancyTranslationAvailabilityAction only asks", () => {
   it("a provider allowed: no note, the button stays", async () => {
     servable.mockResolvedValue(true);
     await expect(vacancyTranslationAvailabilityAction()).resolves.toEqual({ on: true });
+  });
+
+  it("a provider allowed but no quantity set for the plan: the off note, not a button that can only fail", async () => {
+    servable.mockResolvedValue(true);
+    allowance.mockResolvedValueOnce({ configured: false });
+    await expect(vacancyTranslationAvailabilityAction()).resolves.toEqual({ on: false, note: "note:notSwitchedOn" });
   });
 
   it("asking never runs a provider", async () => {

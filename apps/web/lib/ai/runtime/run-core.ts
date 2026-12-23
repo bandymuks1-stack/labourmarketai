@@ -44,13 +44,15 @@ import { egressPermitted, type AiEgressGrant } from "./data-egress";
 import { sensitivityForTask, type AiDataSensitivity } from "./data-sensitivity";
 import { openaiCompletionProvider } from "./providers/openai";
 import { geminiCompletionProvider } from "./providers/gemini";
-import { deeplCompletionProvider } from "./providers/deepl";
+import { deeplCompletionProvider, deeplConfigured } from "./providers/deepl";
 import {
   libretranslateCompletionProvider,
+  libretranslateConfigured,
   libretranslateEgressProfile,
 } from "./providers/libretranslate";
 import {
   cloudflareCompletionProvider,
+  cloudflareConfigured,
   cloudflareEgressProfile,
 } from "./providers/cloudflare";
 import { localCompletionProvider } from "./providers/local";
@@ -208,6 +210,10 @@ export interface ChainDispatchContext {
 export interface SecondaryTranslationProvider {
   readonly id: string;
   readonly adapter: AiCompletionProvider;
+  /** The tasks this engine's adapter really serves. */
+  readonly tasks: readonly AiTaskType[];
+  /** The same settings the adapter itself requires. Read by the pre-check. */
+  readonly configured: () => boolean;
   readonly profile: () => {
     readonly id: string;
     readonly locality: "local" | "cloud";
@@ -224,9 +230,9 @@ export interface SecondaryTranslationProvider {
  * and the ORIGINAL text is the final answer — the caller never sees an error.
  */
 export const SECONDARY_TRANSLATION_PROVIDERS: readonly SecondaryTranslationProvider[] = [
-  { id: "libretranslate", adapter: libretranslateCompletionProvider, profile: libretranslateEgressProfile },
-  { id: "cloudflare", adapter: cloudflareCompletionProvider, profile: cloudflareEgressProfile },
-  { id: "deepl", adapter: deeplCompletionProvider, profile: () => deeplEgressProfile() },
+  { id: "libretranslate", adapter: libretranslateCompletionProvider, profile: libretranslateEgressProfile, tasks: ["translate_message", "translate_vacancy"], configured: libretranslateConfigured },
+  { id: "cloudflare", adapter: cloudflareCompletionProvider, profile: cloudflareEgressProfile, tasks: ["translate_message"], configured: cloudflareConfigured },
+  { id: "deepl", adapter: deeplCompletionProvider, profile: () => deeplEgressProfile(), tasks: ["translate_message"], configured: deeplConfigured },
 ];
 
 /**
@@ -235,6 +241,10 @@ export const SECONDARY_TRANSLATION_PROVIDERS: readonly SecondaryTranslationProvi
  * not-configured, refused or failing provider falls through honestly to the
  * next one and finally to the LLM tier, and nothing is faked.
  *
+ * `failure` is the last engine that was really asked and did not answer. The
+ * chain path reports it when no chain provider is left, so an engine outage is
+ * never recorded as a privacy refusal.
+ *
  * DeepL was the only member until the multi-provider order (2026-10-01).
  */
 async function tryPreferredSecondary(
@@ -242,9 +252,10 @@ async function tryPreferredSecondary(
   cfg: AiRuntimeConfig,
   grants?: readonly AiEgressGrant[],
   secondaries: readonly SecondaryTranslationProvider[] = SECONDARY_TRANSLATION_PROVIDERS,
-): Promise<AiCompletionResult | null> {
+): Promise<{ served: AiCompletionResult | null; failure: AiCompletionResult | null }> {
+  let failure: AiCompletionResult | null = null;
   // The policy marker names a dedicated engine class, not one vendor.
-  if (!request.preferredProvider) return null;
+  if (!request.preferredProvider) return { served: null, failure };
   const allowPaid = paidProvidersAllowed();
   for (const secondary of secondaries) {
     // ZERO PAID API BUDGET: a metered engine (DeepL Pro) is skipped, a free
@@ -252,9 +263,9 @@ async function tryPreferredSecondary(
     if (blockedByZeroPaidBudget(secondary.profile().costClass, allowPaid)) continue;
     // Each secondary is an EXTERNAL provider (unless it declares itself local)
     // and this call sits ahead of the chain's candidate loop, so the chain's
-    // veto never saw it. Without this check the one task that prefers a
-    // dedicated engine — `translate_message`, the only SENSITIVE_FREE_TEXT task
-    // there is — would have a direct route off the platform.
+    // veto never saw it. Without this check the tasks that prefer a dedicated
+    // engine — `translate_message` and `translate_vacancy`, both
+    // SENSITIVE_FREE_TEXT — would have a direct route off the platform.
     const verdict = egressPermitted(
       secondary.profile(),
       sensitivityForRequest(request),
@@ -269,9 +280,13 @@ async function tryPreferredSecondary(
       // One provider's failure must never break the thread.
       continue;
     }
-    if (result.status === "ok") return result;
+    if (result.status === "ok") return { served: result, failure: null };
+    // `disabled` and `unsupported` mean the engine was never asked.
+    if (result.status === "error" && result.code !== "unsupported") {
+      failure = { ...result, provider: secondary.id };
+    }
   }
-  return null;
+  return { served: null, failure };
 }
 
 /** DeepL has no `AI_PROVIDER_PROFILES` row — it is a secondary, not a chain
@@ -371,8 +386,8 @@ export async function dispatchAiCompletion(
     if (!verdict.permitted) {
       return { status: "error", code: "unsupported", message: verdict.reason, provider: kind };
     }
-    const preferred = await tryPreferredSecondary(request, cfg);
-    if (preferred) return preferred;
+    const { served } = await tryPreferredSecondary(request, cfg);
+    if (served) return served;
     return selectCompletionProvider(kind).complete(request, cfg);
   }
 
@@ -394,7 +409,17 @@ export async function dispatchAiCompletion(
       message: outcome.reason,
     };
   }
+
+  // The dedicated engines come BEFORE the verdict on the chain: a self-hosted
+  // one may serve while no chain provider may (owner order 2026-12-23). A
+  // blocked route still runs nothing.
+  const { served, failure } = chain.decision.blocked
+    ? { served: null, failure: null }
+    : await tryPreferredSecondary(request, cfg, chain.grants, chain.secondaries);
+  if (served) return served;
+
   if (outcome.kind === "unavailable") {
+    if (failure) return failure;
     // Name every candidate and why it was passed over. This string is the
     // difference between "the AI is off" and "everything is down", which used
     // to be the same silence.
@@ -407,9 +432,6 @@ export async function dispatchAiCompletion(
       message: detail ? `${outcome.reason} — ${detail}` : outcome.reason,
     };
   }
-
-  const preferred = await tryPreferredSecondary(request, cfg, chain.grants, chain.secondaries);
-  if (preferred) return preferred;
 
   const clock = chain.now ?? Date.now;
   const ordered: ChainCandidate[] = [outcome.selected, ...outcome.remaining];

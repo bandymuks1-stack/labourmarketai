@@ -674,7 +674,9 @@ by `data-egress.ts` (Kimi / DeepSeek / NVIDIA trial / Meta API: excluded; DeepL
 Free, Mistral free mode, OpenRouter: PUBLIC only, whatever a grant says).
 
 **Translation** (`translate_message`): self-hosted LibreTranslate → Cloudflare
-m2m100 → DeepL → the LLM chain → the original. Message text is
+m2m100 → DeepL → the LLM chain → the original. Job ads (`translate_vacancy`):
+self-hosted LibreTranslate → the LLM chain → the original; no external provider
+holds a grant for them. Settings for the engine: `services/translate/README.md`. Message text is
 `SENSITIVE_FREE_TEXT`, so only a self-hosted engine (or a provider holding an
 owner grant) ever receives it; the original is stored and one tap away, and a
 rendering is labelled "Machine translation from …". A DeepL key ending `:fx`

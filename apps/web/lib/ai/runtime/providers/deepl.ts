@@ -37,6 +37,11 @@ function liveApiKey(): string | undefined {
   return process.env.DEEPL_API_KEY?.trim() || undefined;
 }
 
+/** The settings `complete` requires — for the availability pre-check. */
+export function deeplConfigured(): boolean {
+  return enabled() && liveApiKey() !== undefined;
+}
+
 /** Free-plan keys end in ":fx" and must call the free host. */
 function apiHost(key: string): string {
   return key.endsWith(":fx") ? "https://api-free.deepl.com" : "https://api.deepl.com";

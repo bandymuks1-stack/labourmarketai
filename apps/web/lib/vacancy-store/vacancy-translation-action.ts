@@ -6,6 +6,7 @@ import { aiTaskServableNow } from "@/lib/ai/egress-precheck-server";
 import { createClient } from "@/lib/supabase/server";
 import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
 import { getPublicVacancyById } from "@/lib/vacancy-store/vacancy-read";
+import { translationAllowance } from "@/lib/vacancy-store/vacancy-translation-entitlement";
 import { translateVacancyOnDemand } from "@/lib/vacancy-store/vacancy-translation-read";
 import type {
   TranslationAvailabilityV1,
@@ -19,9 +20,15 @@ import type {
  * in words. This ONLY ASKS the same egress pre-check the translation path uses:
  * it runs no provider, spends nothing and switches nothing on. A question that
  * fails to answer is off, never a button that may fail.
+ *
+ * The plan's quantity is part of the answer (2026-12-23): while the owner has set
+ * none, every request ends as `not_configured`, so a working engine alone is not
+ * a translation the reader can get.
  */
 export async function vacancyTranslationAvailabilityAction(): Promise<TranslationAvailabilityV1> {
-  const on = await aiTaskServableNow("translate_vacancy").catch(() => false);
+  const on = await aiTaskServableNow("translate_vacancy")
+    .then(async (servable) => servable && (await translationAllowance()).configured)
+    .catch(() => false);
   if (on) return { on: true };
   const t = await getTranslations("vacancySources.language");
   return { on: false, note: t("notSwitchedOn") };

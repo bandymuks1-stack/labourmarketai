@@ -32,6 +32,14 @@ function enabled(): boolean {
   return process.env.AI_CLOUDFLARE_ENABLED === "true";
 }
 
+/** The settings `complete` requires — for the availability pre-check. */
+export function cloudflareConfigured(): boolean {
+  return (
+    enabled() &&
+    Boolean(process.env.CLOUDFLARE_ACCOUNT_ID?.trim() && process.env.CLOUDFLARE_API_TOKEN?.trim())
+  );
+}
+
 /** What the data-egress gate must know. External, free tier. */
 export function cloudflareEgressProfile(): {
   readonly id: "cloudflare";
