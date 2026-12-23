@@ -614,6 +614,9 @@ describe("(i) external links reach a company only through a live per-need grant"
     const component = read("components/app/contact-disclosure-requests.tsx");
     expect(component).toMatch(/useState<Record<string, boolean>>\(\{\}\)/);
     expect(component).toMatch(/includeExternalProfiles: includeLinks\[id\] === true/);
+    // Withdrawing clears the tick, so granting again shares no link by itself.
+    const withdraw = component.slice(component.indexOf("function withdrawDisclosure"), component.indexOf("function grantDisclosure"));
+    expect(withdraw).toMatch(/res\.kind === "ok"\) setIncludeLinks\(\(prev\) => \(\{ \.\.\.prev, \[id\]: false \}\)\)/);
     const actions = read("lib/privacy/contact-disclosure-actions.ts");
     const grantFn =
       actions.split("export async function grantContactDisclosureAction")[1]?.split("\nexport ")[0] ?? "";

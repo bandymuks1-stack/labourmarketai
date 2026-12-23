@@ -139,6 +139,8 @@ export function ContactDisclosureRequests({
       const res = await withdrawContactDisclosureGrantAction({ locale, id });
       setPendingId(null);
       setGranted((prev) => ({ ...prev, [id]: res.kind === "ok" ? "withdrawn" : "error" }));
+      // Granting again starts from an unticked box.
+      if (res.kind === "ok") setIncludeLinks((prev) => ({ ...prev, [id]: false }));
     });
   }
 
