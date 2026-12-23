@@ -13958,6 +13958,7 @@
       "empty": "Magazyn obserwacji jest włączony, ale nie zawiera jeszcze wierszy.",
       "readError": "Nie udało się odczytać magazynu obserwacji. Proszę sprawdzić logi serwera.",
       "unknownValue": "nieznane",
+      "superseded": "Zastąpiono: {at}",
       "field": {
         "id": "ID obserwacji",
         "hash": "Hash treści",

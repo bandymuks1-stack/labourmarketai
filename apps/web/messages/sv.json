@@ -13958,6 +13958,7 @@
       "empty": "Observationslagret är aktiverat men innehåller inga rader ännu.",
       "readError": "Observationslagret kunde inte läsas. Kontrollera serverloggarna.",
       "unknownValue": "okänt",
+      "superseded": "Ersatt {at}",
       "field": {
         "id": "Observations-ID",
         "hash": "Innehållets kontrollsumma",

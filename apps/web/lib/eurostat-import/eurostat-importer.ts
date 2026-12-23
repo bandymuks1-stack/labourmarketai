@@ -77,6 +77,9 @@ export interface EurostatImportRequestV1 {
   readonly sessionId: string;
   readonly startedAtIso: string;
   readonly finishedAtIso: string;
+  /** Time budget for the requests — once aborted, every remaining dataset is
+   *  reported as `time_budget_spent`; what was accepted is still persisted. */
+  readonly signal?: AbortSignal;
   /** Content hashes already stored — duplicate detection input. */
   readonly knownContentHashes?: ReadonlySet<string>;
   /** REQUIRED for mode "persist": the service-role writer. Given the exact
@@ -175,7 +178,7 @@ export async function runEurostatImport(
   for (const dataset of datasets) {
     for (const geo of geos) {
       // Sequential requests with the recorded minimum spacing.
-      if (requested && runOverNetwork) {
+      if (requested && runOverNetwork && !req.signal?.aborted) {
         await new Promise((resolve) =>
           setTimeout(resolve, EUROSTAT_IMPORT_BOUNDS.minRequestSpacingMs),
         );
@@ -189,6 +192,7 @@ export async function runEurostatImport(
         runOverNetwork,
         seenHashes: context.knownContentHashes,
         capBudget,
+        signal: req.signal,
         onReason: (code) => tallyReason(reasonCounts, code),
       });
       outcomes.push(outcome.summary);
@@ -274,6 +278,7 @@ async function importOneDatasetGeo(args: {
   seenHashes: ReadonlySet<string>;
   /** Shared, mutable session accept budget (owner cap). */
   capBudget: { remaining: number };
+  signal: AbortSignal | undefined;
   onReason: (code: string) => void;
 }): Promise<{
   summary: EurostatDatasetOutcomeV1;
@@ -302,6 +307,7 @@ async function importOneDatasetGeo(args: {
     datasetCode: dataset.code,
     geo,
     lastTimePeriod: lastN,
+    signal: args.signal,
   });
   if (!fetched.ok) {
     args.onReason(`fetch_${fetched.errorCode}`);

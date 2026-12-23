@@ -3654,6 +3654,7 @@
       "empty": "Vaatluste hoidla on lubatud, kuid ridu veel pole.",
       "readError": "Vaatluste hoidlat ei õnnestunud lugeda. Kontrollige serveri logisid.",
       "unknownValue": "teadmata",
+      "superseded": "Asendatud {at}",
       "field": {
         "id": "Vaatluse ID",
         "hash": "Sisu räsi",

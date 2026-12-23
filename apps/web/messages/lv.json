@@ -3654,6 +3654,7 @@
       "empty": "Novērojumu krātuve ir iespējota, bet rindu vēl nav.",
       "readError": "Novērojumu krātuvi neizdevās nolasīt. Pārbaudiet servera žurnālus.",
       "unknownValue": "nezināms",
+      "superseded": "Aizstāts: {at}",
       "field": {
         "id": "Novērojuma ID",
         "hash": "Satura jaucējkods",

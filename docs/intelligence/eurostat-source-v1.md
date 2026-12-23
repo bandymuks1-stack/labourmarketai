@@ -174,7 +174,10 @@ That is four requests, inside the recorded limits. The line is in
 `ops/vps/labourmarket.cron` (Thursdays 12:23 UTC); it runs only after the owner
 installs the bundle with `lm-cron-install.sh`, and writes only while
 `EUROSTAT_SOURCE_ENABLED=on`. `cron.log` shows 200 when all four datasets
-brought figures and 503 otherwise (the reason is in the response body).
+brought figures and 503 otherwise (the reason is in the response body). When
+Eurostat hangs, the requests stop after 240 s (the datasets not brought are
+reported as failed, the rest is stored) and the whole run answers within 285 s,
+before the 300 s limit of `lm-cron.sh`.
 
 The country rows of the first import (2026-07-15) are not refreshed: no screen
 shows them except the admin inspector, which prints their date.

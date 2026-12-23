@@ -13958,6 +13958,7 @@
       "empty": "De observatie-opslag is ingeschakeld, maar bevat nog geen rijen.",
       "readError": "De observatie-opslag kon niet worden gelezen. Controleer de serverlogs.",
       "unknownValue": "onbekend",
+      "superseded": "Vervangen op {at}",
       "field": {
         "id": "Observatie-ID",
         "hash": "Inhoudshash",

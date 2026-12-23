@@ -19,6 +19,11 @@ import {
 
 const REFRESH_PERIODS = 12;
 
+/** lm-cron.sh gives the call 300 s and logs nothing when it runs out, so the
+ *  run ends itself earlier: the requests first, then the whole of it. */
+const REQUEST_BUDGET_MS = 240_000;
+const TOTAL_BUDGET_MS = 285_000;
+
 export type EurostatRefreshResult =
   | { readonly kind: "off"; readonly reason: string }
   | {
@@ -32,6 +37,29 @@ export type EurostatRefreshResult =
 export async function refreshEurostatObservations(
   nowMs: number,
 ): Promise<EurostatRefreshResult> {
+  const requests = new AbortController();
+  const requestTimer = setTimeout(() => requests.abort(), REQUEST_BUDGET_MS);
+  let totalTimer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      runRefresh(nowMs, requests.signal),
+      new Promise<never>((_, reject) => {
+        totalTimer = setTimeout(
+          () => reject(new Error("eurostat_time_budget_spent")),
+          TOTAL_BUDGET_MS,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(requestTimer);
+    clearTimeout(totalTimer);
+  }
+}
+
+async function runRefresh(
+  nowMs: number,
+  signal: AbortSignal,
+): Promise<EurostatRefreshResult> {
   const nowIso = new Date(nowMs).toISOString();
   const sessionId = `eurostat-refresh-${nowIso}`;
   const result = await runEurostatImport({
@@ -43,6 +71,7 @@ export async function refreshEurostatObservations(
     sessionId,
     startedAtIso: nowIso,
     finishedAtIso: nowIso,
+    signal,
     persist: async (rows) => {
       const written = await writeEurostatObservations(
         createAdminClient() as unknown as ObservationInsertClient,

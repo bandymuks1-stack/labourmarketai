@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,11 +10,13 @@ const db = vi.hoisted(() => ({
   inserted: [] as Record<string, unknown>[],
   closed: [] as Record<string, unknown>[],
   insertError: null as { code: string; message: string } | null,
+  hangs: false,
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: () => ({
       insert: async ([row]: Record<string, unknown>[]) => {
+        if (db.hangs) await new Promise(() => {});
         if (db.insertError) return { error: db.insertError };
         db.inserted.push(row);
         return { error: null };
@@ -74,6 +76,7 @@ beforeEach(() => {
   db.inserted = [];
   db.closed = [];
   db.insertError = null;
+  db.hangs = false;
   api.mockClear();
   vi.stubGlobal("fetch", api);
   vi.stubEnv("CRON_SECRET", SECRET);
@@ -142,6 +145,72 @@ describe("GET /api/cron/eurostat-import", () => {
   });
 });
 
+describe("the time budget of one run", () => {
+  /** curl's limit in lm-cron.sh; past it the cron log gets no line at all. */
+  const CALL_LIMIT_MS =
+    Number(readFileSync(join(__dirname, "../../../../ops/vps/lm-cron.sh"), "utf8").match(/--max-time (\d+)/)![1]) * 1000;
+  const until = (signal: AbortSignal) =>
+    new Promise<never>((_, reject) => {
+      if (signal.aborted) reject(signal.reason);
+      signal.addEventListener("abort", () => reject(signal.reason));
+    });
+  const stub = (hangs: (url: string) => boolean) =>
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      if (!hangs(url)) return answer(url);
+      // The headers arrive, the body never does.
+      const signal = init.signal!;
+      return Object.assign(new Response(null, { headers: { "content-type": "application/json" } }), {
+        arrayBuffer: () => until(signal),
+      });
+    }));
+  const answered = async () => {
+    let res: Response | undefined;
+    void call().then((r) => { res = r; });
+    await vi.advanceTimersByTimeAsync(CALL_LIMIT_MS - 10_000);
+    expect(res, "no answer before curl gives up").toBeDefined();
+    return res!;
+  };
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("answers before curl gives up when Eurostat hangs, and names every dataset", async () => {
+    stub(() => true);
+    const res = await answered();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      ok: false,
+      inserted: 0,
+      duplicates: 0,
+      failed: [
+        "lfsi_emp_q:timeout",
+        "une_rt_m:timeout",
+        "ei_lmjv_q_r2:time_budget_spent",
+        "lc_lci_r2_q:time_budget_spent",
+      ],
+    });
+  });
+
+  it("one hanging dataset costs only its own figures", async () => {
+    stub((url) => url.includes("/lfsi_emp_q?"));
+    const res = await answered();
+    expect(await res.json()).toEqual({ ok: false, inserted: 3, duplicates: 0, failed: ["lfsi_emp_q:timeout"] });
+  });
+
+  it("answers before curl gives up when the database hangs", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    stub(() => false);
+    db.hangs = true;
+    const res = await answered();
+    expect([res.status, await res.json()]).toEqual([503, { ok: false, reason: "unavailable" }]);
+    expect(log).toHaveBeenCalledWith("[cron/eurostat-import]", "eurostat_time_budget_spent");
+  });
+});
+
 describe("the VPS cron bundle", () => {
   const vps = (name: string) => readFileSync(join(__dirname, "../../../../ops/vps", name), "utf8");
 
@@ -156,9 +225,13 @@ describe("the VPS cron bundle", () => {
   });
 });
 
-it("the page states the publication date without claiming that the figures never refresh", () => {
-  for (const locale of ["da", "de", "en", "lt", "nl", "pl", "sv", "uk"]) {
-    const messages = JSON.parse(readFileSync(join(__dirname, `../../messages/${locale}.json`), "utf8"));
-    expect(messages.intelligence.eurostat.asOf, locale).toMatch(/\{date\}\.$/);
-  }
+it("no locale file claims that the figures never refresh", () => {
+  const dir = join(__dirname, "../../messages");
+  const carrying = readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => [f, JSON.parse(readFileSync(join(dir, f), "utf8")).intelligence?.eurostat?.asOf] as const)
+    .filter(([, asOf]) => asOf !== undefined);
+  expect(carrying.length).toBeGreaterThan(0);
+  // Nothing after the date: that is where the claim stood.
+  for (const [file, asOf] of carrying) expect(asOf, file).toMatch(/\{date\}\.$/);
 });

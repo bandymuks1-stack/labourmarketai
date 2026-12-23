@@ -13497,6 +13497,7 @@
       "empty": "Observationslageret er aktiveret, men indeholder endnu ingen rækker.",
       "readError": "Observationslageret kunne ikke læses. Tjek serverloggene.",
       "unknownValue": "ukendt",
+      "superseded": "Erstattet {at}",
       "field": {
         "id": "Observations-ID",
         "hash": "Indholdshash",

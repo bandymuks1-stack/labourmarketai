@@ -27,6 +27,7 @@ import {
   buildEurostatContextCards,
   EUROSTAT_ATTRIBUTION_CODE,
   EUROSTAT_KIND_DATASET,
+  EUROSTAT_KIND_METRIC,
 } from "@/lib/intelligence/trust-card-model";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -163,24 +164,23 @@ export default async function IntelligencePage({
     eurostatContext && eurostatContext.kind === "ok"
       ? eurostatContext.rows
       : null;
-  // AS-OF DATE (2026-09-23). The Eurostat rows are refreshed by the weekly
-  // eurostat-import cron route once it is installed, so the section states
-  // how current its figures are. `captured_at` is Eurostat's OFFICIAL
-  // PUBLICATION timestamp (`updated` in the JSON-stat body, mandatory —
-  // eurostat-jsonstat.ts), not the time the rows were inserted here; the copy
-  // therefore says "Eurostat publication of", never "imported". Derived from
-  // the real rows; nothing is rendered when there are none (the unavailable
-  // cards already say why).
-  const eurostatPublishedAtMs = (eurostatRows ?? [])
-    .map((r) => Date.parse(r.capturedAt))
-    .filter((ms) => Number.isFinite(ms))
-    .reduce((max, ms) => (ms > max ? ms : max), Number.NEGATIVE_INFINITY);
-  const eurostatAsOf = Number.isFinite(eurostatPublishedAtMs)
-    ? new Intl.DateTimeFormat(dateLocale(locale), {
-        dateStyle: "long",
-        timeZone: "UTC",
-      }).format(new Date(eurostatPublishedAtMs))
-    : null;
+  // AS-OF DATE (2026-09-23), stated per card: each Eurostat dataset has its own
+  // publication date. `captured_at` is Eurostat's OFFICIAL PUBLICATION timestamp
+  // (`updated` in the JSON-stat body, mandatory — eurostat-jsonstat.ts), not the
+  // time the rows were inserted here; the copy therefore says "Eurostat
+  // publication of", never "imported". No figure, no date.
+  const eurostatPublishedOn = (kind: keyof typeof EUROSTAT_KIND_METRIC) => {
+    const row = eurostatRows?.find(
+      (r) => r.metricKey === EUROSTAT_KIND_METRIC[kind],
+    );
+    const ms = row ? Date.parse(row.capturedAt) : Number.NaN;
+    return Number.isFinite(ms)
+      ? new Intl.DateTimeFormat(dateLocale(locale), {
+          dateStyle: "long",
+          timeZone: "UTC",
+        }).format(new Date(ms))
+      : null;
+  };
 
   return (
     <div className="flex flex-col gap-6" data-testid="intelligence-page">
@@ -255,26 +255,24 @@ export default async function IntelligencePage({
           <p className="text-xs leading-relaxed text-text-secondary">
             {t("eurostat.sectionIntro")}
           </p>
-          {eurostatAsOf ? (
-            <p
-              className="font-mono text-meta text-text-muted"
-              data-testid="intelligence-eurostat-as-of"
-            >
-              {t("eurostat.asOf", { date: eurostatAsOf })}
-            </p>
-          ) : null}
-          {buildEurostatContextCards(eurostatRows, Date.now()).map((card) => (
-            <div key={card.id} className="flex flex-col gap-1">
-              <TrustInsightCard card={card} locale={locale} />
-              <span className="pl-1 font-mono text-meta text-text-muted">
-                {
-                  EUROSTAT_KIND_DATASET[
-                    card.kind as keyof typeof EUROSTAT_KIND_DATASET
-                  ]
-                }
-              </span>
-            </div>
-          ))}
+          {buildEurostatContextCards(eurostatRows, Date.now()).map((card) => {
+            const kind = card.kind as keyof typeof EUROSTAT_KIND_DATASET;
+            const publishedOn = eurostatPublishedOn(kind);
+            return (
+              <div key={card.id} className="flex flex-col gap-1">
+                <TrustInsightCard card={card} locale={locale} />
+                <span
+                  className="pl-1 font-mono text-meta text-text-muted"
+                  data-testid={`intelligence-eurostat-source-${kind}`}
+                >
+                  {EUROSTAT_KIND_DATASET[kind]}
+                  {publishedOn
+                    ? ` · ${t("eurostat.asOf", { date: publishedOn })}`
+                    : null}
+                </span>
+              </div>
+            );
+          })}
           <p
             className="pt-1 text-meta leading-relaxed text-text-muted"
             data-testid="intelligence-eurostat-attribution"

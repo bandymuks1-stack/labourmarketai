@@ -13958,6 +13958,7 @@
       "empty": "Stebėjimų saugykla įjungta, bet įrašų dar nėra.",
       "readError": "Stebėjimų saugyklos nepavyko perskaityti. Patikrinkite serverio žurnalus.",
       "unknownValue": "nežinoma",
+      "superseded": "Pakeista: {at}",
       "field": {
         "id": "Stebėjimo ID",
         "hash": "Turinio maiša",

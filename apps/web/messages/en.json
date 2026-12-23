@@ -13958,6 +13958,7 @@
       "empty": "The observations store is enabled but contains no rows yet.",
       "readError": "The observations store could not be read. Check the server logs.",
       "unknownValue": "unknown",
+      "superseded": "Superseded {at}",
       "field": {
         "id": "Observation ID",
         "hash": "Content hash",
