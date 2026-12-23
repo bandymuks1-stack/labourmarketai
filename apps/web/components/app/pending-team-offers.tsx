@@ -82,7 +82,10 @@ function PendingList({ groups }: { groups: readonly PendingOfferGroup[] }) {
   const kept = useMemo<KeptOfferAnswers>(() => {
     const answering = (offerId: string) => {
       const card = list.current?.querySelector<HTMLElement>(`[data-testid="team-offer-received-${offerId}"]`);
-      setAnswered((a) => ({ ...a, [offerId]: { height: card?.offsetHeight ?? 0, told: null } }));
+      // Unfolded terms go with the answer; their room is not kept.
+      const terms = card?.querySelector<HTMLElement>(`[data-testid="team-offer-terms-${offerId}"]`);
+      const unfolded = terms?.matches("[open]") ? terms.offsetHeight - (terms.querySelector("summary")?.offsetHeight ?? 0) : 0;
+      setAnswered((a) => ({ ...a, [offerId]: { height: (card?.offsetHeight ?? 0) - unfolded, told: null } }));
     };
     const say = (offerId: string, ok: boolean, text: string) =>
       setAnswered((a) => ({ ...a, [offerId]: { height: a[offerId]?.height ?? 0, told: { ok, text } } }));

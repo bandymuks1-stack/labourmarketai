@@ -406,9 +406,10 @@ function OfferAnswer({
     // Once per answer; `onReadTerms` is per render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
-  // Its terms cannot be read any more once the offer has left.
-  const last: TeamOfferAnswerState = left && state.status.startsWith("terms_") ? { status: "offer_not_open" } : state;
-  const said = silent ? null : (left?.told?.text ?? words(last));
+  // A refusal asks for something that cannot be done once the offer has left.
+  const refused = left?.told ? !left.told.ok : !["idle", "ok", "demand_closed"].includes(state.status);
+  const last: TeamOfferAnswerState = left && refused ? { status: "offer_not_open" } : state;
+  const said = silent ? null : left?.told?.ok ? left.told.text : words(last);
 
   return (
     <>
@@ -447,7 +448,7 @@ function OfferAnswer({
       ) : null}
       <OfferAnswerStatus
         said={said}
-        ok={left?.told?.ok ?? (last.status === "ok" || last.status === "terms_unread")}
+        ok={left?.told?.ok || last.status === "ok" || last.status === "terms_unread"}
         answer={left?.told ?? state}
       />
     </>

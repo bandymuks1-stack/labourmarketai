@@ -89,6 +89,12 @@ describe("answering one of several offers", () => {
     expect(lines(left({ status: "idle" }, { ok: true, text: "Agreed." }))).toEqual(["Agreed."]);
     expect(lines(left({ status: "terms_unread", version: 2, offerId: "a1" }))).toEqual([refusal.offer_not_open]);
   });
+  it("one that left after a refusal says that it is no longer open, not the old refusal", () => {
+    expect(lines(left({ status: "idle" }, { ok: false, text: refusal.terms_changed }))).toEqual([refusal.offer_not_open]);
+    expect(lines(left({ status: "error", offerId: "a1" }))).toEqual([refusal.offer_not_open]);
+    // The closed need is still the reason.
+    expect(lines(left({ status: "demand_closed", offerId: "a1" }))).toEqual([refusal.demand_closed]);
+  });
 });
 
 describe("a press the browser itself sent, before React attached", () => {
