@@ -5911,6 +5911,7 @@
     "ctaStartFree": "Gratis starten in uw organisatieaccount",
     "ctaCreateAccount": "Account aanmaken",
     "ctaOrder": "{plan} bestellen",
+    "ctaInvoice": "Betalen op factuur",
     "ctaSubscribe": "Activeren in uw organisatieaccount",
     "faqClosed": [
       "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: START, BUSINESS en PREMIUM zijn betaald; BUSINESS en PREMIUM bieden een grotere schaal, en PREMIUM voegt prioriteitsondersteuning toe. De bureautools om werknemers aan uw klanten aan te bieden zitten in elk plan, ook in Gratis, zonder klantenlimiet.",
@@ -9637,7 +9638,7 @@
     },
     "readiness": {
       "draft_pricing": "Geen enkele prijs hier is definitief en er kan nog niets worden gekocht.",
-      "owner_confirmed": "De betaalde plannen kunnen niet worden gekocht totdat online betalen is geopend."
+      "owner_confirmed": "Online betalen is nog niet open."
     },
     "featuresLabel": "Omvat",
     "limitValue": "tot {count} zodra betaalde plannen starten",
@@ -11615,7 +11616,8 @@
       "successLive": "Checkout afgerond. De abonnementsstatus hieronder synchroniseert vanuit de door handtekening geverifieerde bevestiging van de betaalprovider en kan even duren.",
       "syncing": "Synchroniseren met de betaalprovider — uw abonnement verschijnt hier zo meteen. Opnieuw bestellen is niet nodig."
     },
-    "disabled": "Betalingen zijn niet ingeschakeld. Hier is niets te koop en er is geen betaalmethode nodig.",
+    "disabled": "Online betalen is niet open en er is geen betaalmethode nodig.",
+    "ownerOrders": "De eigenaar of beheerder van de organisatie bestelt het plan.",
     "none": "Geen abonnement op dit account.",
     "planLabel": "Abonnement",
     "statusLabel": "Huidige status",
@@ -11694,8 +11696,8 @@
   },
   "accountPlan": {
     "title": "Uw abonnement",
-    "freePilot": "Gratis pilot — alles wat momenteel in het product beschikbaar is, is gratis voor u.",
-    "prepared": "Betaalde abonnementen zijn nog niet te koop. Betalingen zijn niet ingeschakeld en er is geen betaalmethode nodig.",
+    "freePilot": "U gebruikt het gratis plan.",
+    "prepared": "Kies een betaald plan op de prijzenpagina en stuur een bestelaanvraag.",
     "pricingLink": "Bekijk wat gratis is en wat betaald zal worden"
   },
   "privacyConsent": {
@@ -21755,7 +21757,13 @@
     "vatUnavailable": "Het opgeslagen btw-nummer kon niet worden gecontroleerd. Het is niet gewijzigd. Probeer het later opnieuw.",
     "vatCorrection": "Neem contact op met de verkoper om uw factuurgegevens te corrigeren.",
     "pendingDowngrade": "Er staat al een goedkoper abonnement gepland. Kies eerst voor behoud van uw huidige abonnement als u die wijziging wilt annuleren. Daarna kunt u een ander abonnement bestellen.",
-    "scheduleUnknown": "De geplande wijziging kon niet veilig worden aangepast. Controleer uw abonnement of neem contact op met de verkoper."
+    "scheduleUnknown": "De geplande wijziging kon niet veilig worden aangepast. Controleer uw abonnement of neem contact op met de verkoper.",
+    "vatUnconfirmed": "VIES heeft dit btw-nummer niet bevestigd. Controleer het en probeer het opnieuw, of ga verder zonder nummer: dan gelden de normale btw-regels.",
+    "vatContinue": "Doorgaan zonder btw-nummer",
+    "liveNotEnabled": "Online betalen is op dit moment niet open. Er is niets afgeschreven.",
+    "subscriptionExists": "Deze organisatie heeft al een plan. Vernieuw de pagina om het te zien.",
+    "termsStale": "De voorwaarden voor betaalde diensten zijn gewijzigd. Vernieuw de pagina en accepteer de nieuwe versie.",
+    "billingTaxChanged": "Er staat al een betaling met andere factuurgegevens open. U kunt die afronden, anders verloopt die binnen {minutes} minuten; daarna kunt u met deze gegevens bestellen."
   },
   "cvMarketReach": {
     "title": "Waar uw werk gevraagd wordt",

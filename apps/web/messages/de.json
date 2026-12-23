@@ -5911,6 +5911,7 @@
     "ctaStartFree": "Kostenlos im Organisationskonto starten",
     "ctaCreateAccount": "Konto erstellen",
     "ctaOrder": "{plan} bestellen",
+    "ctaInvoice": "Auf Rechnung zahlen",
     "ctaSubscribe": "Im Organisationskonto aktivieren",
     "faqClosed": [
       "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: START, BUSINESS und PREMIUM sind bezahlt; BUSINESS und PREMIUM bieten einen größeren Umfang, und PREMIUM ergänzt priorisierten Support. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, sind in jedem Plan enthalten, auch im kostenlosen, ohne Kundengrenze.",
@@ -9637,7 +9638,7 @@
     },
     "readiness": {
       "draft_pricing": "Kein Preis hier ist endgültig, und es kann noch nichts gekauft werden.",
-      "owner_confirmed": "Die bezahlten Pläne können nicht gekauft werden, bis die Online-Zahlung geöffnet ist."
+      "owner_confirmed": "Die Online-Zahlung ist noch nicht geöffnet."
     },
     "featuresLabel": "Enthält",
     "limitValue": "bis zu {count}, sobald bezahlte Pläne starten",
@@ -11615,7 +11616,8 @@
       "successLive": "Checkout abgeschlossen. Der Abonnementstatus unten wird aus der signaturgeprüften Bestätigung des Zahlungsanbieters übernommen und kann einen Moment dauern.",
       "syncing": "Abgleich mit dem Zahlungsanbieter läuft — Ihr Abonnement erscheint hier in Kürze. Eine erneute Bestellung ist nicht nötig."
     },
-    "disabled": "Zahlungen sind nicht aktiviert. Hier ist nichts kaufbar und keine Zahlungsmethode nötig.",
+    "disabled": "Die Online-Zahlung ist nicht geöffnet, eine Zahlungsmethode ist nicht nötig.",
+    "ownerOrders": "Den Plan bestellt der Inhaber oder Administrator der Organisation.",
     "none": "Kein Abonnement auf diesem Konto.",
     "planLabel": "Tarif",
     "statusLabel": "Abostatus",
@@ -11694,8 +11696,8 @@
   },
   "accountPlan": {
     "title": "Ihr Plan",
-    "freePilot": "Kostenloses Pilotprogramm — alles, was derzeit im Produkt verfügbar ist, ist für Sie kostenlos.",
-    "prepared": "Bezahlte Pläne sind noch nicht kaufbar. Zahlungen sind nicht aktiviert und es wird keine Zahlungsmethode benötigt.",
+    "freePilot": "Sie nutzen den kostenlosen Plan.",
+    "prepared": "Wählen Sie auf der Preisseite einen bezahlten Plan und senden Sie eine Bestellanfrage.",
     "pricingLink": "Sehen Sie, was kostenlos ist und was kostenpflichtig sein wird"
   },
   "privacyConsent": {
@@ -21755,7 +21757,13 @@
     "vatUnavailable": "Die gespeicherte USt-IdNr. konnte nicht geprüft werden. Sie bleibt unverändert. Bitte versuchen Sie es später erneut.",
     "vatCorrection": "Bitte kontaktieren Sie den Verkäufer, um Ihre Rechnungsdaten zu korrigieren.",
     "pendingDowngrade": "Ein günstigerer Tarif ist bereits vorgemerkt. Um den Wechsel aufzuheben, wählen Sie zuerst, dass Sie Ihren aktuellen Tarif behalten. Danach können Sie einen anderen bestellen.",
-    "scheduleUnknown": "Die geplante Änderung konnte nicht sicher aktualisiert werden. Prüfen Sie Ihr Abonnement oder kontaktieren Sie den Verkäufer."
+    "scheduleUnknown": "Die geplante Änderung konnte nicht sicher aktualisiert werden. Prüfen Sie Ihr Abonnement oder kontaktieren Sie den Verkäufer.",
+    "vatUnconfirmed": "VIES hat diese USt-IdNr. nicht bestätigt. Prüfen Sie sie und versuchen Sie es erneut oder fahren Sie ohne sie fort: Dann gelten die üblichen Umsatzsteuerregeln.",
+    "vatContinue": "Ohne USt-IdNr. fortfahren",
+    "liveNotEnabled": "Die Online-Zahlung ist derzeit nicht geöffnet. Es wurde nichts abgebucht.",
+    "subscriptionExists": "Diese Organisation hat bereits einen Plan. Laden Sie die Seite neu, um ihn zu sehen.",
+    "termsStale": "Die Bedingungen für bezahlte Dienste wurden geändert. Laden Sie die Seite neu und akzeptieren Sie die neue Version.",
+    "billingTaxChanged": "Eine Zahlung mit anderen Rechnungsdaten ist bereits offen. Sie können sie abschließen, sonst läuft sie innerhalb von {minutes} Minuten ab; danach können Sie mit diesen Daten bestellen."
   },
   "cvMarketReach": {
     "title": "Wo Ihre Arbeit gefragt ist",

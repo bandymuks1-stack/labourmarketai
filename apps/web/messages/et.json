@@ -1127,6 +1127,7 @@
     "ctaStartFree": "Start free in your organization account",
     "ctaCreateAccount": "Loo konto",
     "ctaOrder": "Telli {plan}",
+    "ctaInvoice": "Maksa arvega",
     "ctaSubscribe": "Aktiveeri organisatsiooni kontol",
     "priceState": {
       "owner_confirmed": "Hinnad on kinnitatud. Sellel lehel midagi ei võeta."
