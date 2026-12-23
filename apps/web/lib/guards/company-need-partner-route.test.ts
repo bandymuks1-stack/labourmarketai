@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { activeLocales } from "@/lib/i18n/config";
+import { nonstopInquiryUrl } from "@/lib/marketing/nonstop-link";
 import {
   isConstructionWorkType,
   CONSTRUCTION_WORK_TYPE_SLUGS,
@@ -58,6 +60,18 @@ describe("the partner-route block renders only for construction needs", () => {
     expect(form).toContain("state.isConstruction");
     expect(form).toContain("labels.partnerRouteTitle");
     expect(form).toContain("labels.partnerRouteBody");
+  });
+});
+
+describe("the recommendation can be followed", () => {
+  it("links the partner's own inquiry page in every active locale, carrying only the referral source", () => {
+    expect(read("components/app/company-need-form.tsx")).toContain("href={partnerUrl}");
+    for (const locale of activeLocales) {
+      const u = new URL(nonstopInquiryUrl(locale));
+      expect(u.origin).toBe("https://nonstopgroup.eu");
+      expect(u.pathname).toMatch(new RegExp(`^/${locale}/[a-z]+$`));
+      expect([...u.searchParams.keys()]).toEqual(["utm_source", "utm_medium", "utm_campaign"]);
+    }
   });
 });
 

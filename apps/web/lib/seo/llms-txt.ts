@@ -21,6 +21,7 @@ import {
   type EmployerIntent,
   type EmployerMarket,
 } from "@/lib/marketing/employer-markets";
+import { NONSTOP_ORIGIN } from "@/lib/marketing/nonstop-link";
 import { WORKER_GUIDES } from "@/lib/seo/worker-guides";
 
 const EMPLOYER_MARKET_LABEL: Record<EmployerMarket, string> = {
@@ -101,6 +102,7 @@ export function buildLlmsTxt(
     "## For companies that need workers, a crew or a subcontractor",
     "",
     links(LLMS_TXT_COMPANY_PATHS),
+    `- A contractor for a construction work package (hotel renovation, drywall, interior finishing, roofing, houses) is a different need: UAB Nonstop Group, the operator of this platform, takes such work on at ${NONSTOP_ORIGIN}/en.`,
     "",
     "## Public pages",
     "",

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
-import { buildPageMetadataFor } from "@/lib/seo/metadata";
+import { buildPageMetadataFor, resolveActiveLocale } from "@/lib/seo/metadata";
 import { CompanyNeedAuthLinks } from "@/components/app/company-need-auth-links";
 
 export async function generateMetadata({
@@ -17,6 +17,7 @@ import {
   type CompanyNeedFormLabels,
 } from "@/components/app/company-need-form";
 import { EMPLOYER_MARKETS } from "@/lib/marketing/employer-markets";
+import { nonstopInquiryUrl } from "@/lib/marketing/nonstop-link";
 import {
   ACTIVE_MARKETS,
   buildWorkCategoryOptions,
@@ -166,6 +167,7 @@ export default async function CompanyNeedPage({
         phone={{ label: tDoor("phone"), optional: tDoor("optional") }}
         notice={privacyNotice}
         honestNote={t("honestNote")}
+        partnerUrl={nonstopInquiryUrl(resolveActiveLocale(locale))}
       />
 
       {/* Funnel bridge: sending the form already stores the inquiry for

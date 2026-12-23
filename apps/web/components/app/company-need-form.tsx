@@ -94,6 +94,7 @@ export function CompanyNeedForm({
   phone,
   notice,
   honestNote,
+  partnerUrl,
 }: {
   readonly labels: CompanyNeedFormLabels;
   /** The phone field's label and its "optional" mark: the landing request
@@ -103,6 +104,8 @@ export function CompanyNeedForm({
   readonly notice: ReactNode;
   /** What sending does not do: nothing is published. Read where it is decided. */
   readonly honestNote: string;
+  /** The recommended partner's own inquiry page, in the reader's language. */
+  readonly partnerUrl: string;
   readonly categories: readonly WorkCategoryOptionGroup[];
   /** Constrained target-market list (code + localized name) — no free-text codes. */
   readonly countryOptions: ReadonlyArray<{ code: string; label: string }>;
@@ -554,6 +557,15 @@ export function CompanyNeedForm({
                   <p className="text-sm leading-relaxed text-text-secondary">
                     {labels.partnerRouteBody}
                   </p>
+                  <a
+                    href={partnerUrl}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-brand-blue underline underline-offset-4"
+                    data-testid="company-need-partner-link"
+                  >
+                    nonstopgroup.eu
+                  </a>
                 </div>
               ) : null}
             </div>
