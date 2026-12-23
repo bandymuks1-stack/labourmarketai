@@ -380,6 +380,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-21 #2441 OI-63: the owner's live-payments switch, and the plan of an organization that pays by invoice. RED draft, needs-human-gate, NOT applied.
       "20261221230000_live_payments_owner_switch_v1.sql",
       "20261221231000_organization_invoice_plan_v1.sql",
+      // 2026-12-22 #4188 FN-4.5: pay stated per hour or day keeps its unit (three nullable columns on workers, save_worker_card_v2, one read function). RED draft, needs-human-gate, NOT applied.
+      "20261222160000_worker_pay_rate_unit_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||

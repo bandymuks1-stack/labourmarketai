@@ -139,6 +139,8 @@ export const WORKER_EXECUTORS: {
         available_from: input.availableFrom ?? "",
         salary_min: input.salaryMin != null ? String(input.salaryMin) : "",
         salary_max: input.salaryMax != null ? String(input.salaryMax) : "",
+        pay_unit: input.payUnit ?? "",
+        pay_basis: input.payBasis ?? "",
         location_country: input.locationCountry ?? "",
         preferred_countries: (input.preferredCountries ?? []).join(","),
         preferred_countries_clear: clearCountries ? "1" : undefined,

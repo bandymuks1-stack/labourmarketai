@@ -1,3 +1,4 @@
+import { STATED_PAY_COLUMNS, statedPayOf, type StatedPay, type StatedPayRow } from "@/lib/worker/stated-pay";
 import { deriveGrowthReading } from "@/lib/journal/growth-reading";
 import { readOwnConfirmedWorkTotals } from "@/lib/evidence/confirmed-work-read";
 import { withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
@@ -193,8 +194,7 @@ export type VerifiedCvEducation = {
  *  on the export ONLY behind the per-export privacy toggle (default OFF,
  *  never persisted) — the worker chooses whether these print. */
 export type VerifiedCvPrivateDetails = {
-  salaryMinEur: number | null;
-  salaryMaxEur: number | null;
+  pay: StatedPay | null;
   availabilityStatus: string | null;
   availableFrom: string | null;
   willingToRelocate: boolean | null;
@@ -552,7 +552,7 @@ export async function buildVerifiedCv(
         sb
           .from("workers")
           .select(
-            "salary_min_eur, salary_max_eur, availability_status, available_from",
+            `${STATED_PAY_COLUMNS}, availability_status, available_from`,
           )
           .eq("id", workerId)
           .maybeSingle(),
@@ -1016,12 +1016,9 @@ export async function buildVerifiedCv(
     new Date(),
   );
 
-  const privBase = privBaseRes.data as {
-    salary_min_eur: number | null;
-    salary_max_eur: number | null;
-    availability_status: string | null;
-    available_from: string | null;
-  } | null;
+  const privBase = privBaseRes.data as
+    | (StatedPayRow & { availability_status: string | null; available_from: string | null })
+    | null;
   const privOpt = privOptRes.data as {
     willing_to_relocate: boolean | null;
     has_transport: boolean | null;
@@ -1168,8 +1165,7 @@ export async function buildVerifiedCv(
           )
         : null,
       privateDetails: {
-        salaryMinEur: privBase?.salary_min_eur ?? null,
-        salaryMaxEur: privBase?.salary_max_eur ?? null,
+        pay: statedPayOf(privBase),
         availabilityStatus: privBase?.availability_status ?? null,
         availableFrom: privBase?.available_from ?? null,
         willingToRelocate: privOpt?.willing_to_relocate ?? null,

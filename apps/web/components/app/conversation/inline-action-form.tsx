@@ -6,7 +6,7 @@ import { useRouter } from "@/lib/i18n/navigation";
 import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import {
-  wholeNumberField,
+  numberField,
   type FieldSpec,
   type FormState,
   type WorkerFormSpec,
@@ -129,15 +129,15 @@ export function InlineActionForm({
   function requiredMissing(): boolean {
     return spec.fields.some(
       (f) =>
-        "required" in f &&
-        f.required &&
+        (("required" in f && f.required) ||
+          (f.kind === "select" && f.requiredWith?.some((n) => String(values[n] ?? "").trim() !== ""))) &&
         (values[f.name] == null || String(values[f.name]).trim() === ""),
     );
   }
 
   /** A number field holding "7,5" or "1.000" — `build` would only be refused later. */
   function numberUnreadable(): boolean {
-    return spec.fields.some((f) => f.kind === "number" && typeof wholeNumberField(values[f.name]) === "string");
+    return spec.fields.some((f) => f.kind === "number" && typeof numberField(values[f.name], f.decimals) === "string");
   }
 
   function toReview() {
@@ -445,7 +445,7 @@ function Field({
         {label}
         <NumberInput
           bare
-          decimals={0}
+          decimals={f.decimals ?? 0}
           min={f.min}
           max={f.max}
           value={typeof value === "string" ? value : ""}

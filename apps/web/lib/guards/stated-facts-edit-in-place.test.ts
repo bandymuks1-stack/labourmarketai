@@ -24,10 +24,11 @@ describe("the home's stated facts are edited in place", () => {
       "availability_status",
       "available_from",
       "location_country",
-      "salary_min",
-      "salary_max",
+      "pay_unit",
+      "pay_basis",
     ])
       expect(EDITOR, name).toContain(`name="${name}"`);
+    for (const name of ["salary_min", "salary_max"]) expect(EDITOR, name).toContain(`{figure("${name}",`);
   });
 
   it("a save tells every open surface, so no other view keeps the old value", () => {
@@ -44,5 +45,12 @@ describe("the home's stated facts are edited in place", () => {
   it("a saved form is never re-mounted by the value it saved", () => {
     const form = STRIP.slice(STRIP.indexOf("<WorkCardFactForm"));
     expect(form.slice(0, form.indexOf("/>"))).not.toMatch(/\bkey=/);
+  });
+
+  // React resets a form whose `action` it ran: the unit list fell back to the
+  // hour, so a second save made a day's or a month's pay an hourly one.
+  it("no save runs as a form's action, which would reset the pay's unit", () => {
+    expect(EDITOR).not.toMatch(/<form[^>]*\baction=/);
+    expect(EDITOR.match(/onSubmit=\{submitTo\(/g)?.length).toBe(2);
   });
 });
