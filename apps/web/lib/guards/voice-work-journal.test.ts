@@ -109,6 +109,7 @@ describe("disclosure before recording", () => {
         "disclosureNoAutoWrite",
         "unavailable",
         "useInJournal",
+        "reviewHintJournal",
       ]) {
         expect(d.voice?.[key], `${loc} voice.${key}`).toBeTruthy();
       }

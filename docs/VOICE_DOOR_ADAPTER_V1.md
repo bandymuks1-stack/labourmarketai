@@ -49,7 +49,8 @@ and its click are.
 
 `VoiceCapturePanel` takes `serviceConfigured` and `onUse(result)` and returns
 **reviewed text + language + disclosure version**. Any surface can mount it; it
-never performs the action itself. States (each a distinct `data-state`):
+never performs the action itself. `target="chat"` gives it the chat's words: the
+button says "Send" and no sentence promises a journal entry. States (each a distinct `data-state`):
 `ready · permission_required · requesting · recording · paused · uploading ·
 transcribing · review · cancelled · failed · service_unavailable ·
 permission_denied · policy_blocked · unsupported · no_device · device_busy`.
@@ -88,15 +89,17 @@ and the chat microphone use it **only while no speech server is configured**
 (owner order 2026-12-23) - a configured server always wins. In Chrome/Safari the
 audio goes to the browser vendor. Option A is implemented for all three: one
 disclosure the person must accept before the first start (remembered per browser
-and per disclosure version, and withdrawable in the panel), a named failure
-state, and no claim that "no external service" is involved.
+and per disclosure version, and withdrawable in the panel at any moment, which
+ends the listening at once), a named failure state, and no claim that "no external service" is involved.
 
 In the panel the recognised text lands in the same review box; nothing is handed
-over before the person presses the button. The result carries
+over before the person presses the button. A browser may end the dictation by
+itself: "Resume" adds to the text already there, corrections included. The
+result carries
 `BROWSER_DICTATION_DISCLOSURE_VERSION` (`browser-...`), so a saved entry never
 claims that our own server processed the audio. A browser without speech
-recognition shows no microphone, no journal link and, on a direct visit, the
-not-available state.
+recognition shows no microphone, no journal link and, on a direct visit, that
+this browser is the reason.
 
 ## Action classification (for the generic door)
 

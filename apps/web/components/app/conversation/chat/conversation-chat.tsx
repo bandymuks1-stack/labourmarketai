@@ -8986,6 +8986,7 @@ export function ConversationChat({
     pushEmbed(
       <VoiceCapturePanel
         serviceConfigured={voiceService === true}
+        target="chat"
         onUse={(r: VoiceCaptureResult) => {
           voiceProvenanceRef.current = { language: r.language, disclosureVersion: r.disclosureVersion };
           handleSend(r.text, "voice");

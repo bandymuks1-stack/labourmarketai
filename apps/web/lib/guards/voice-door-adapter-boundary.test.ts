@@ -83,6 +83,9 @@ describe("the generic voice door over the typed chat spine", () => {
       /voiceService === true \|\| \(voiceService === false && isBrowserDictationSupported\(\)\)/,
     );
     expect(chat()).toMatch(/serviceConfigured=\{voiceService === true\}/);
+    // …and its texts are the chat's: "Send", no promise of a journal entry
+    // (lib/voice/voice-capture-panel-dictation.test.ts reads them).
+    expect(chat()).toMatch(/<VoiceCapturePanel\s+serviceConfigured=\{voiceService === true\}\s+target="chat"/);
   });
 
   it("speech-to-text needs a signed-in person, not a worker profile (actor-neutral; grants no authority)", () => {

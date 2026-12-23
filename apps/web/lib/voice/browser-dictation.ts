@@ -169,10 +169,15 @@ export function useBrowserDictation(handlers: {
     return abort;
   }, [abort]);
 
-  const setConsent = useCallback((accepted: boolean) => {
-    writeDictationConsent(accepted);
-    setConsented(accepted);
-  }, []);
+  /** Withdrawing also ends a dictation that is asking or listening. */
+  const setConsent = useCallback(
+    (accepted: boolean) => {
+      writeDictationConsent(accepted);
+      setConsented(accepted);
+      if (!accepted) abort();
+    },
+    [abort],
+  );
 
   const stop = useCallback(() => recognitionRef.current?.stop(), []);
 

@@ -309,7 +309,7 @@
     "pageTitle": "Puhesyöttö",
     "pageIntro": "Kerro työpäivästäsi — tarkistat ja korjaat tekstin ennen kuin mitään tallennetaan.",
     "backToJournal": "Takaisin päiväkirjaan",
-    "unavailable": "Puheen transkriptio ei ole vielä käytettävissä — tallennus on toistaiseksi pois käytöstä. Voit aina kirjoittaa merkinnän tekstinä.",
+    "unavailable": "Tämä selain ei tue sanelua. Avaa sivu toisessa selaimessa, esimerkiksi Chromessa tai Safarissa, tai kirjoita merkintä tekstinä.",
     "disclosureTitle": "Ennen tallennusta",
     "disclosureProcessing": "Äänitteesi lähetetään LabourMarket.ai:n hallinnoimalle käsittelypalvelimelle tekstiksi muuntamista varten. Kolmannen osapuolen puhepalveluja ei käytetä.",
     "disclosureWhy": "Sitä käytetään vain alla olevan tekstin luomiseen — ei mihinkään muuhun.",
@@ -328,7 +328,8 @@
     "cancel": "Peruuta",
     "processing": "Äänitettäsi litteroidaan — tämä voi kestää minuutin…",
     "reviewTitle": "Tarkista tekstisi",
-    "reviewHint": "Tämän kuulimme. Korjaa epätarkkuudet — tekstistä tulee päiväkirjamerkintä vasta, kun tallennat sen siellä itse.",
+    "reviewHint": "Tämä on tunnistettu teksti. Korjaa epätarkkuudet.",
+    "reviewHintJournal": "Tekstistä tulee päiväkirjamerkintä vasta, kun tallennat sen siellä itse.",
     "useInJournal": "Käytä päiväkirjamerkinnässä",
     "discard": "Hylkää ja tallenna uudelleen",
     "errors": {
