@@ -1143,6 +1143,18 @@ test("B2B-9b. the same hours by API: the buyer reads them, a third organization 
   console.info(`[b2b] API door: buyer ${buyer.rows} row(s) ${buyer.hours} h; third org ${third.rows}; anon ${anon.status}`);
 });
 
+test("B2B-9c (3.43). the buyer's project shows project → this run's brigade in its structure", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "manager");
+  await useWorkspace(page, GAMA, `/lt/dashboard/projects/${gamaProjectId}`);
+  const tree = page.getByRole("main").getByTestId("stadium-structure");
+  await expect(tree, "the project page draws its structure").toBeVisible({ timeout: 30_000 });
+  await expect(
+    tree.getByTestId("stadium-team").filter({ hasText: TEAM }),
+    "this run's brigade is one node of the project",
+  ).toHaveCount(1, { timeout: 30_000 });
+  await ctx.close();
+});
+
 /** The buyer's own control on its projects page: this run's brigade leaves the project, its history stays. */
 async function endBrigadeWork(browser: Browser): Promise<void> {
   const { ctx, page } = await as(browser, "manager");
@@ -1284,6 +1296,75 @@ test.afterAll(async () => {
     failures.push(`offer cleanup: ${String(e).slice(0, 160)}`);
   }
   if (failures.length > 0) throw new Error(`company offer cleanup failed: ${failures.join("; ")}`);
+});
+
+// ── Rows 3.43 and 3.39: the team structure and removing ONE member ─────────
+//
+// Last on purpose: the structure is read while the brigade still has both
+// members, then the owner removes the member who recorded the brigade's work
+// (B2B-8). Only this run's own synthetic brigade is touched. The removed
+// member is not re-invited: that would spend one more invitation of the daily
+// cap, and the next run's step 0 disbands the brigade as it is.
+const VYTAS = /Vytas Darbininkas/;
+const WORKER2 = /QA-SYNTHETIC Worker/;
+const memberRows = (card: Locator): Locator => card.locator('li[data-testid^="team-member-"]');
+
+test("B2B-16 (3.43). the owner sees company → this run's brigade → its two members in the structure view", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "owner");
+  await useWorkspace(page, ALFA, `${PEOPLE}?view=structure`);
+  const view = page.getByRole("main").getByTestId("company-people-structure-view");
+  await expect(view, "the people page opens its structure view").toBeVisible({ timeout: 30_000 });
+  const tree = view.getByTestId("company-team-tree");
+  await expect(tree).toBeVisible({ timeout: 30_000 });
+  const team = tree.locator("details").filter({ hasText: TEAM }).last();
+  await expect(team, "the brigade's node names it").toContainText(TEAM, { timeout: 30_000 });
+  await expect(team, "the first member is under the brigade").toContainText(VYTAS);
+  await expect(team, "the second member is under the brigade").toContainText(WORKER2);
+  await ctx.close();
+});
+
+test("B2B-17 (3.39). the owner removes ONE member: the brigade stays with the other, after a reload", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "owner");
+  await useWorkspace(page, ALFA);
+  const card = page.getByRole("main").getByTestId(teamTestId);
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await expect(memberRows(card), "the brigade has its two members before the removal").toHaveCount(2, { timeout: 30_000 });
+  const rowId = (await memberRows(card).filter({ hasText: VYTAS }).getAttribute("data-testid")) ?? "";
+  const membership = rowId.replace("team-member-", "");
+  expect(membership, "the member's row names its membership").toMatch(/^[0-9a-f-]{36}$/);
+  // Addressed by its id, never by its place in a list the panel re-renders.
+  const row = card.getByTestId(rowId);
+  const armed = row.getByTestId(`team-member-remove-${membership}-armed`);
+  await clickUntilVisible(row.getByTestId(`team-member-remove-${membership}`), armed, { what: "the removal question" });
+  await expect(armed, "the question names the person").toContainText(VYTAS);
+  await expect(memberRows(card), "asking removes nobody").toHaveCount(2);
+  await row.getByTestId(`team-member-remove-${membership}-yes`).click();
+  await expect(page.getByTestId("team-brigades-msg"), "the product says the member was removed").toContainText("Pašalinta iš komandos", { timeout: 30_000 });
+  // From the server, not the panel's memory: a fresh load.
+  await page.reload();
+  await expect(card, "the brigade itself stays").toContainText(TEAM, { timeout: 30_000 });
+  await expect(memberRows(card), "exactly one member is left").toHaveCount(1, { timeout: 30_000 });
+  await expect(memberRows(card), "and it is the other one").toContainText(WORKER2);
+  await expect(card.getByTestId(rowId), "the removed member is no longer listed").toHaveCount(0);
+  await ctx.close();
+});
+
+test("B2B-18 (3.39). the removed member's work stays: in their own journal and on the buyer's project", async ({ browser }) => {
+  const worker = await as(browser, "worker");
+  await worker.page.goto("/lt/dashboard/journal");
+  await expect(
+    worker.page.getByRole("main").locator('[data-testid^="journal-entry-card-"]', { hasText: RUN }).first(),
+    "the work recorded through the brigade is still in the member's own journal",
+  ).toBeVisible({ timeout: 30_000 });
+  await worker.ctx.close();
+
+  const buyer = await as(browser, "manager");
+  await useWorkspace(buyer.page, GAMA, `/lt/dashboard/projects/${gamaProjectId}/operations`);
+  expect(
+    await journaledHours(buyer.page, gamaProjectId, { navigate: false }),
+    "the brigade's hours stay on the buyer's project",
+  ).toBeGreaterThanOrEqual(journaledBefore + 6);
+  await buyer.ctx.close();
 });
 
 /**
