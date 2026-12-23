@@ -19,6 +19,15 @@
  * reached the element" means React got it; anything else is tried again. If a
  * later React names these differently, nothing is found and nothing happens.
  *
+ * REACT CAN ATTACH INSIDE THE PERSON'S OWN EVENT. For an event it needs a part
+ * for, React attaches that part at once, before the event reaches the element.
+ * If the part renders again in the same breath (a layout effect, or a store
+ * that already moved on, like the notification badges), React writes its first
+ * value over the choice, and then tells the component that first value as if
+ * the person had chosen it. So a field is noted at the first event of a change
+ * ("input", which comes before "change" on a select too), and a choice written
+ * over on the way is put back before React reads the field.
+ *
  * WHAT IT NEVER DOES.
  *  - Overwrite anything newer. It speaks only while React still holds the
  *    page's first value; a draft the component restored, or a value the
@@ -101,12 +110,23 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
     var tracker = el._valueTracker;
     return !tracker || typeof tracker.getValue !== "function" || tracker.getValue() === shownIn(el, kind);
   }
+  // False when the select no longer offers the value; it then stays as it was.
+  function choose(el, value) {
+    var shown = el.value;
+    if (shown !== value) el.value = value;
+    if (el.value === value) return true;
+    el.value = shown;
+    return false;
+  }
   // The event got to the element, so React did not hold it back. React acts on
   // it next, unless the event itself made React attach and see the value.
   function reached(event) {
     var el = event.currentTarget;
     el.removeEventListener(event.type, reached);
-    if (!propsOf(el) || isSeen(el, kindOf(el))) return;
+    var props = propsOf(el);
+    if (!props || isSeen(el, kindOf(el))) return;
+    var note = kept.get(el);
+    if (note && note.kind === "select" && untold(el, note, props)) choose(el, note.value);
     kept.delete(el);
     if (press && press.el === el) press = null;
   }
@@ -121,8 +141,7 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
         return;
       }
       if (note.kind === "select") {
-        if (el.value !== note.value) el.value = note.value;
-        if (el.value !== note.value) return void kept.delete(el);
+        if (!choose(el, note.value)) return void kept.delete(el);
         el.addEventListener("change", reached);
         el.dispatchEvent(new w.Event("change", { bubbles: true }));
         return;
@@ -187,6 +206,8 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
     if (!before && propsOf(el) && isSeen(el, kind)) return;
     // Leaving a text field reports what is in it, and React may just have emptied it.
     if (before && kind === "text" && type === "change") return;
+    // So does a select right after its "input" event, which had the person's value.
+    if (before && kind === "select" && type === "change" && before.atInput) return void (before.atInput = false);
     var first = before ? before.first : firstOf(el, kind);
     if (kind === "check" && el.type === "radio" && el.name) {
       kept.forEach(function (_, other) {
@@ -194,8 +215,9 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
       });
     }
     kept.delete(el);
-    if (value !== first) kept.set(el, { kind: kind, first: first, value: value, until: Date.now() + LIMIT, next: 0, wait: 50 });
-    el.addEventListener(type, reached);
+    if (value !== first) kept.set(el, { kind: kind, first: first, value: value, atInput: type === "input", until: Date.now() + LIMIT, next: 0, wait: 50 });
+    // React listens to a select's "change" only.
+    el.addEventListener(kind === "select" ? "change" : type, reached);
     later();
   }
   function onField(event) {
@@ -203,7 +225,7 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
     // Filling in any field, a password too, is going on to something else.
     press = null;
     var kind = kindOf(event.target);
-    if (kind === "text" || (kind === "select" && event.type === "change")) noteField(event.target, kind, event.type);
+    if (kind === "text" || kind === "select") noteField(event.target, kind, event.type);
   }
   w.addEventListener("input", onField, true);
   w.addEventListener("change", onField, true);
