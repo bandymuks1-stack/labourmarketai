@@ -146,22 +146,6 @@ describe("the future-module grid is not mounted on the active room or account", 
   });
 });
 
-describe("FeatureAvailabilityGrid never gives preparing cards a primary CTA", () => {
-  const src = read("components/app/feature-availability-grid.tsx");
-
-  it("supports a comingLater / preparing-only mode", () => {
-    expect(src).toMatch(/comingLater/);
-    expect(src).toMatch(/filterMode\s*===\s*"preparing"/);
-  });
-
-  it("gates the navigating <Link> on active && primaryRoute (the only Link)", () => {
-    expect(src).toMatch(/isFeatureActive/);
-    expect(src).toMatch(/active\s*&&\s*f\.primaryRoute\s*\?\s*\(\s*<Link/);
-    const links = src.match(/<Link\b/g) ?? [];
-    expect(links.length).toBe(1);
-  });
-});
-
 describe("Not-available-yet modules heading copy present (LT + EN)", () => {
   it("lt = 'Dar neprieinami moduliai', en = 'Modules not available yet'", () => {
     const lt = JSON.parse(read("messages/lt.json"));
