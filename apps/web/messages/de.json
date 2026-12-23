@@ -1029,6 +1029,23 @@
         "from": "Von",
         "to": "Bis",
         "failed": "Die Stunden konnten nicht gelesen werden. Bitte versuchen Sie es erneut.",
+        "act": {
+          "download": "Abnahmeprotokoll herunterladen",
+          "empty": "In diesem Zeitraum gibt es keine bestätigten Stunden.",
+          "title": "Abnahmeprotokoll",
+          "contractor": "Auftragnehmer",
+          "customer": "Auftraggeber",
+          "period": "Zeitraum",
+          "people": "Anzahl der Mitarbeiter",
+          "total": "Summe",
+          "leftOut": "In diesem Protokoll nicht enthalten",
+          "unconfirmed": "Nicht bestätigte Stunden",
+          "otherConfirmed": "Andere bestätigte Stunden des Projekts",
+          "withoutDuration": "Bestätigte Einträge ohne Dauer",
+          "name": "Name und Funktion",
+          "signature": "Unterschrift",
+          "signedOn": "Datum"
+        },
         "file": {
           "columns": {
             "worker": "Mitarbeiter",

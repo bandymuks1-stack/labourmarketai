@@ -9104,6 +9104,23 @@
         "from": "Alates",
         "to": "Kuni",
         "failed": "Tunde ei õnnestunud lugeda. Proovige uuesti.",
+        "act": {
+          "download": "Laadi alla tööde vastuvõtmise akt",
+          "empty": "Sellel perioodil ei ole kinnitatud tunde.",
+          "title": "Tööde vastuvõtmise akt",
+          "contractor": "Töövõtja",
+          "customer": "Tellija",
+          "period": "Periood",
+          "people": "Töötajate arv",
+          "total": "Kokku",
+          "leftOut": "Selles aktis ei kajastu",
+          "unconfirmed": "Kinnitamata tunnid",
+          "otherConfirmed": "Projekti muud kinnitatud tunnid",
+          "withoutDuration": "Kinnitatud kirjed ilma kestuseta",
+          "name": "Nimi ja ametikoht",
+          "signature": "Allkiri",
+          "signedOn": "Kuupäev"
+        },
         "file": {
           "columns": {
             "worker": "Töötaja",

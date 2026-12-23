@@ -66,6 +66,7 @@ export type CrewHoursRow = {
   readonly day: string;
   readonly site: string | null;
   readonly project: string | null;
+  readonly projectId: string | null;
   /** The recorded amount; `null` = no duration was stated. */
   readonly hours: number | null;
   readonly dayUnits: number;
@@ -143,6 +144,7 @@ export function crewHoursRows(input: CrewHoursInput): CrewHoursRow[] {
       day: a.workDate,
       site: site?.name ?? null,
       project: site ? project(site.projectId) : null,
+      projectId: site?.projectId ?? null,
       hours: a.hours,
       dayUnits: 0,
       confirmation: allocationConfirmation(a, sheet),
@@ -167,6 +169,7 @@ export function crewHoursRows(input: CrewHoursInput): CrewHoursRow[] {
       day: work.day,
       site: "",
       project: project(e.projectId),
+      projectId: e.projectId,
       hours: work.totalHours > 0 ? work.totalHours : null,
       dayUnits: work.totalDayUnits,
       confirmation,

@@ -9104,6 +9104,23 @@
         "from": "No",
         "to": "Līdz",
         "failed": "Stundas neizdevās nolasīt. Mēģiniet vēlreiz.",
+        "act": {
+          "download": "Lejupielādēt darbu pieņemšanas aktu",
+          "empty": "Šajā periodā nav apstiprinātu stundu.",
+          "title": "Darbu pieņemšanas akts",
+          "contractor": "Izpildītājs",
+          "customer": "Pasūtītājs",
+          "period": "Periods",
+          "people": "Darbinieku skaits",
+          "total": "Kopā",
+          "leftOut": "Šajā aktā nav iekļauts",
+          "unconfirmed": "Neapstiprinātās stundas",
+          "otherConfirmed": "Citas apstiprinātās projekta stundas",
+          "withoutDuration": "Apstiprināti ieraksti bez ilguma",
+          "name": "Vārds, uzvārds, amats",
+          "signature": "Paraksts",
+          "signedOn": "Datums"
+        },
         "file": {
           "columns": {
             "worker": "Darbinieks",

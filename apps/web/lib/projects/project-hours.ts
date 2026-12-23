@@ -36,6 +36,9 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
  *   unknown   — a read failed; the surface says "could not be read"
  */
 
+/** The ceiling inside `project_team_journal_hour_rows_v1`: at it, rows may be missing. */
+export const TEAM_HOUR_ROWS_LIMIT = 1000;
+
 /** Bounded like every project read — the report's own entry ceiling. */
 const JOURNAL_READ_LIMIT = 1000;
 
@@ -147,7 +150,7 @@ export function projectHoursByPerson(
  * door is not installed yet (42883 — the page then shows what it showed
  * before); `null` when the read failed, so the figure is UNKNOWN, not short.
  */
-async function readTeamHourRows(
+export async function readTeamHourRows(
   supabase: SupabaseClient,
   projectId: string,
 ): Promise<JournalWindowEntryRow[] | null> {
