@@ -1933,6 +1933,10 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261222170000_need_draft_per_organization_v1.sql",
       // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED draft, needs-human-gate, NOT applied.
       "20261223080000_team_roles_project_role_v1.sql",
+      // 2026-12-23 #3904 FN-10.22: a worker's spoken languages are ISO 639-1 (one CHECK, save_worker_language_v1). RED draft, needs-human-gate, NOT applied.
+      "20261223102200_worker_spoken_languages_iso639_v1.sql",
+      // 2026-12-23 #3904 FN-10.22: a partial save leaves the work card's confirmation date, and a save can be refused when the row changed (save_worker_card). RED draft, needs-human-gate, NOT applied.
+      "20261223102300_save_worker_card_partial_stamp_v1.sql",
     ]);
   });
 
