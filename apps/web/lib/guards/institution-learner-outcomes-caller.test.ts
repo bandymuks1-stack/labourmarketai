@@ -28,6 +28,8 @@ describe("institution learner outcomes — one caller, honest suppression", () =
   it("exactly one module calls the aggregate function, and it reads no learner row", () => {
     const callers = walk(join(WEB, "lib"))
       .concat(walk(join(WEB, "components")), walk(join(WEB, "app")))
+      // The inventory of every RPC the app calls: it names them, it calls none.
+      .filter((p) => !p.replace(/\\/g, "/").endsWith("/lib/security/canonical-authenticated-rpcs.ts"))
       .filter((p) => readFileSync(p, "utf8").includes("institution_learner_outcomes_v1"));
     expect(callers.map((p) => p.replace(WEB, "").replace(/\\/g, "/"))).toEqual(["/lib/education/institution-outcomes.ts"]);
     const src = read("lib/education/institution-outcomes.ts");

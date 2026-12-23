@@ -171,6 +171,43 @@ describe("secdef migration: no application RPC relies on an inherited/default gr
       ).toBe(true);
     });
   }
+
+  /** Every migration function the application names in an `….rpc("…")` or
+   *  `rpc(client, "…")` call, with the files that call it. */
+  function calledRpcs(): Map<string, string[]> {
+    const created = new Set(
+      [...allSql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z0-9_]+)\s*\(/gi)].map((m) => m[1]),
+    );
+    const web = join(__dirname, "..", "..");
+    const called = new Map<string, string[]>();
+    for (const top of ["app", "components", "lib"]) {
+      for (const entry of readdirSync(join(web, top), { recursive: true, encoding: "utf8" })) {
+        if (!/\.tsx?$/.test(entry) || /\.test\.tsx?$/.test(entry)) continue;
+        const text = readFileSync(join(web, top, entry), "utf8");
+        for (const m of text.matchAll(/rpc\w*\s*(?:<[^()]*>)?\(\s*(?:[\w.]+(?:\([^()]*\))?,\s*)?["'`]([a-z][a-z0-9_]*)["'`]/gi)) {
+          if (created.has(m[1])) called.set(m[1], [...(called.get(m[1]) ?? []), `${top}/${entry}`]);
+        }
+      }
+    }
+    return called;
+  }
+
+  it("no call site is missing from the inventory, unless only the service role may execute it", () => {
+    const grants = [
+      ...allSql.replace(/--.*$/gm, "").matchAll(/grant\s+(?:execute|all(?:\s+privileges)?)\s+on\s+function\s+([^;]*?)\s+to\s+([a-z_,\s]+?)\s*;/gi),
+    ].map((m) => ({ names: [...m[1].matchAll(/([a-z0-9_]+)\s*\(/gi)].map((n) => n[1]), roles: m[2].toLowerCase() }));
+    const grantedTo = (role: RegExp) => new Set(grants.filter((g) => role.test(g.roles)).flatMap((g) => g.names));
+    const byAuthenticated = grantedTo(/\bauthenticated\b/);
+    const byService = grantedTo(/\bservice_role\b/);
+    const listed = new Set<string>(CANONICAL_APP_RPCS);
+
+    const called = calledRpcs();
+    expect(called.size, "the call sites were found").toBeGreaterThan(400);
+    const missing = [...called]
+      .filter(([rpc]) => !listed.has(rpc) && (byAuthenticated.has(rpc) || !byService.has(rpc)))
+      .map(([rpc, files]) => `${rpc} (${files[0]})`);
+    expect(missing, "add each name to lib/security/canonical-authenticated-rpcs.ts").toEqual([]);
+  });
 });
 
 /**

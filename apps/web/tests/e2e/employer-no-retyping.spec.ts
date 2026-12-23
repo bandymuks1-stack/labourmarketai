@@ -176,8 +176,8 @@ test.describe("the recognised need reaches the demand form", () => {
   }
 
   /**
-   * Idempotence in the browser, not only in the unit test. `save_demand_draft`
-   * holds ONE draft per (profile, kind) behind a partial unique index, so a
+   * Idempotence in the browser, not only in the unit test. `save_demand_draft_v2`
+   * holds ONE draft per (profile, kind, organization) behind a partial unique index, so a
    * second arrival must REPLACE the pending draft — an employer who reconsiders
    * must not end up with two pending needs.
    */
