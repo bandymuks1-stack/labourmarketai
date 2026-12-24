@@ -237,10 +237,12 @@ const HOURS_AND_HALF_RE = /(?<![\p{L}\d:.]|(?:(?<!\p{L})(?:to|till?|until|iki|bi
 /** "two half-hour breaks", "dvi pusvalandžio pertraukos". */
 const HALF_HOUR_TIMES_RE = /(?<![\p{L}\d:.]|(?:(?<!\p{L})(?:to|till?|until|iki|bis|tot|do|до|по)|[-–—])\s*)(\p{L}+|\d+)\s+$/iu;
 function halfHourBreakMinutes(raw: string, language: GatedLanguage | null): number {
-  const m = HALF_HOUR_BREAK_RE.exec(raw);
-  if (!m) return 0;
+  // Each break stated on its own is counted: "… in the morning and half an hour break …".
+  return [...raw.matchAll(new RegExp(HALF_HOUR_BREAK_RE, "giu"))].reduce((sum, m) => sum + oneHalfHourBreak(raw, m, language), 0);
+}
+function oneHalfHourBreak(raw: string, m: RegExpMatchArray, language: GatedLanguage | null): number {
   const before = raw.slice(0, m.index);
-  if (DENIED_BEFORE_RE.test(before) || DENIED_AFTER_RE.test(raw.slice(m.index + m[0].length))) return 0;
+  if (DENIED_BEFORE_RE.test(before) || DENIED_AFTER_RE.test(raw.slice(m.index! + m[0].length))) return 0;
   const word = HOURS_AND_HALF_RE.exec(before)?.[1] ?? "";
   const hours = /^\d+$/.test(word) ? Number(word) : /^(?:en|ett?|eine?|één)$/iu.test(word) ? 1 : parseWordNumber(word, language);
   if (hours !== null && hours <= 9) return hours * 60 + 30;

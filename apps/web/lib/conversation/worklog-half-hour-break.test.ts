@@ -77,6 +77,8 @@ describe("half an hour of break said in words is taken off the day", () => {
     ["I worked from 7 to 15 with 2 half-hour breaks", 60],
     ["Dirbau nuo 7 iki 15, dvi pusvalandžio pertraukos", 60],
     ["Fra 7 til 15 svejsede jeg, to halve times pauser", 60],
+    ["I worked from 7 to 15, half an hour break in the morning and half an hour break in the afternoon", 60],
+    ["Dirbau nuo 7 iki 15, pusvalandžio pertrauka ryte ir pusvalandžio pertrauka po pietų", 60],
     ["I worked from 18 to 2 half hour break", 30],
     ["I worked from 18 to 2 and a half hour break", 30],
     ["I worked 18-2 and a half hour break", 30],
