@@ -13,6 +13,7 @@ import {
   getActiveOrganizationContext,
   governedActiveOrganizationId,
 } from "@/lib/company/active-organization";
+import { isRegisteredSubject } from "@/lib/marketplace/market-model";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
@@ -41,7 +42,7 @@ export default async function ListingsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ tab?: string | string[]; focus?: string | string[] }>;
+  searchParams?: Promise<{ tab?: string | string[]; focus?: string | string[]; category?: string | string[] }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
@@ -53,9 +54,12 @@ export default async function ListingsPage({
   if (!user) redirect(`/${locale}/auth/login?next=/${locale}/dashboard/listings`);
 
   const t = await getTranslations("marketplaceListings");
+  // `?category=accommodation`: the search narrowed to one registered subject,
+  // by the same read (a value the registry does not know filters nothing).
+  const category = isRegisteredSubject(query?.category) ? query.category : null;
   const [mine, discovery, orgCtx] = await Promise.all([
     listMyMarketplaceListings(),
-    discoverMarketplaceListings(),
+    discoverMarketplaceListings(category ? { category } : undefined),
     getActiveOrganizationContext(),
   ]);
   // A company sells, rents out or looks for things as ITSELF: when the active
@@ -121,6 +125,7 @@ export default async function ListingsPage({
         extended={extended}
         unavailable={unavailable}
         publisher={publisher}
+        category={category}
         locale={locale}
         view={tab}
       />

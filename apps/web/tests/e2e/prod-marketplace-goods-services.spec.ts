@@ -15,6 +15,11 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  *       (`wanted`) — found in the ONE market index by ANOTHER organization
  *       and by a private person, each contact a thread where the other side
  *       ANSWERS and the answer arrives;
+ *   H   housing: a company publishes an accommodation listing as itself, and
+ *       a private person finds it in the market search opened on the category
+ *       `accommodation` — the address the chat's housing answer opens (6.22).
+ *       Nobody enquires, and the listing is DELETED at the end: no row of H
+ *       stays, not even a closed one, and no thread.
  *   S   a service found by another organization, requested, accepted with a
  *       note, and the conversation continuing both ways after acceptance.
  *
@@ -32,8 +37,8 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  *
  * Every step is what a person does in the browser; no API write. Titles carry
  * the run id, so a rerun never meets an earlier run's rows, and `afterAll`
- * closes every listing and pauses the service this run published, even after
- * a red step.
+ * closes every listing (and deletes the housing one) and pauses the service
+ * this run published, even after a red step.
  */
 const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
 const ALFA = "QA-SYNTHETIC Alfa";
@@ -41,6 +46,7 @@ const GAMA = "QA-SYNTHETIC Gama";
 const SALE = `QA-SYNTHETIC ${RUN} medinė kėdė`;
 const RENTAL = `QA-SYNTHETIC ${RUN} pastoliai nuomai`;
 const WANTED = `QA-SYNTHETIC ${RUN} ieškau dviračio`;
+const HOUSING = `QA-SYNTHETIC ${RUN} kambarys brigadai`;
 const SERVICE = `QA-SYNTHETIC ${RUN} dažymo darbai`;
 const say = (who: string) => `QA-SYNTHETIC ${RUN} ${who}`;
 
@@ -179,6 +185,7 @@ let rentalId = "";
 let wantedId = "";
 let rentalThread = "";
 let saleThread = "";
+let housingId = "";
 let serviceId = "";
 let serviceThread = "";
 
@@ -272,6 +279,41 @@ test("G-9. the seller answers the person's 'looking for' listing", async ({ brow
   const asker = await as(browser, "worker2");
   await receive(asker.page, asker.l, thread, say("turiu dviratį, kurio ieškai"));
   await asker.ctx.close();
+});
+
+// ── H: housing ─────────────────────────────────────────────────────────────
+
+test("H-1. a company publishes a room for a crew as itself", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "owner");
+  await useWorkspace(page, l, ALFA);
+  housingId = await publishListing(page, l, {
+    domain: "work_resource",
+    kind: "rental",
+    category: "accommodation",
+    title: HOUSING,
+    asOrganization: true,
+  });
+  await ctx.close();
+});
+
+test("H-2. a private person finds it in the search opened on accommodation, and only accommodation is there", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker2");
+  const main = inMain(page);
+  await page.goto(`/${l}/dashboard/listings?category=accommodation`);
+  await expect(main.getByTestId("market-category-accommodation")).toBeVisible({ timeout: 30_000 });
+  const card = main.getByTestId("market-browse-row").filter({ hasText: HOUSING }).first();
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  if (!(await card.isVisible().catch(() => false))) {
+    await main.getByTestId("market-browse-more").locator("summary").click().catch(() => undefined);
+  }
+  await expect(card, "the housing search shows the room").toBeVisible({ timeout: 30_000 });
+  await expect(card.getByTestId(`listing-enquire-${housingId}`)).toBeVisible();
+  await expect(card.getByTestId("market-row-actor")).not.toHaveAttribute("data-actor-kind", "person");
+  // The scaffolding of G-2 is an active work resource too, and it is not housing.
+  await expect(main.getByTestId("market-browse-row").filter({ hasText: RENTAL })).toHaveCount(0);
+  await main.getByTestId("market-category-clear").click();
+  await expect(main.getByTestId("market-group-tabs")).toBeVisible({ timeout: 30_000 });
+  await ctx.close();
 });
 
 // ── S: a service, from another organization, request → answer → thread ─────
@@ -404,6 +446,30 @@ async function closeListing(page: Page, l: string, id: string): Promise<void> {
 }
 
 /**
+ * Delete every housing listing of this walk through the page's own two-step
+ * control: this run's one, whether H-1 published it or stopped at the draft,
+ * and any an earlier run could not reach. Only titles this walk writes.
+ */
+async function deleteHousingListings(page: Page, l: string): Promise<void> {
+  await page.goto(`/${l}/dashboard/listings?tab=mine`);
+  const main = inMain(page);
+  await expect(main.getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
+  const mine = main.getByTestId("my-listing-row").filter({ hasText: /QA-SYNTHETIC \S+ kambarys brigadai/ });
+  for (let i = 0; i < 10 && (await mine.count()) > 0; i++) {
+    const before = await mine.count();
+    const row = mine.first();
+    const id = (await row.getAttribute("id"))!.replace("listing-", "");
+    await row.getByTestId(`listing-remove-${id}`).click();
+    await row.getByTestId(`listing-remove-${id}-yes`).click();
+    await expect(mine).toHaveCount(before - 1, { timeout: 30_000 });
+  }
+  // Gone from the server, not only from the screen.
+  await page.reload();
+  await expect(main.getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
+  await expect(mine).toHaveCount(0);
+}
+
+/**
  * Close what EARLIER runs of a synthetic walk left published on this slot's own
  * listings page: a run that went red before its cleanup reached a row (run
  * 40054092916 left Alfa's rental open). Only the slot's own rows, only titles
@@ -445,6 +511,7 @@ test.afterAll(async ({ browser }) => {
   const jobs: { what: string; slot: string; org: string | null; id: string; run: (p: Page, l: string, id: string) => Promise<void> }[] = [
     { what: "sale listing", slot: "worker", org: null, id: saleId, run: closeListing },
     { what: "rental listing", slot: "owner", org: ALFA, id: rentalId, run: closeListing },
+    { what: "housing listing", slot: "owner", org: ALFA, id: HOUSING, run: deleteHousingListings },
     { what: "wanted listing", slot: "worker2", org: null, id: wantedId, run: closeListing },
     { what: "service offering", slot: "worker", org: null, id: serviceId, run: pauseService },
   ];
@@ -454,7 +521,7 @@ test.afterAll(async ({ browser }) => {
     try {
       if (job.org) await useWorkspace(page, l, job.org);
       await job.run(page, l, job.id);
-      console.info(`[cleanup] ${job.what}: closed`);
+      console.info(`[cleanup] ${job.what}: ${job.run === deleteHousingListings ? "deleted" : "closed"}`);
       if (job.run === closeListing) {
         const earlier = await closeEarlierListings(page, l);
         if (earlier > 0) console.info(`[cleanup] ${job.what}: closed ${earlier} left open by earlier runs`);
