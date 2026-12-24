@@ -14,9 +14,11 @@ import {
 import { openServiceRequestConversationAction } from "@/lib/marketplace/service-request-conversation";
 import {
   canRequestAgain,
+  outcomeState,
   type DiscoverableOfferingRow,
   type IncomingRequestRow,
   type OutgoingRequestRow,
+  type RequestOutcome,
   type RequestStatus,
 } from "@/lib/marketplace/service-requests-shared";
 import {
@@ -30,6 +32,11 @@ import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { EmptyState } from "./empty-state";
 import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
+import {
+  RequestOutcomeActions,
+  RequestOutcomeFacts,
+  type RequestOutcomeLabels,
+} from "@/components/app/service-request-outcome";
 
 /**
  * P0 Marketplace loop (Phase 1) — one compact surface: discover active offerings
@@ -97,10 +104,12 @@ export type MarketplaceLabels = {
   messageCta: string;
   /** Opens the ONE experience form for this accepted request (6.23). */
   experienceCta: string;
-  /** Honest line under an accepted request: agreeing terms together, the
-   *  execution and a shared work report are not built for this lane yet
+  /** Honest line under an accepted request: agreeing terms together and a
+   *  shared work report are not built for this lane yet
    *  (owner P0 2026-11-23: unbuilt steps say so plainly). */
   acceptedNextNotYet: string;
+  /** What each side records after the acceptance (6.23). */
+  outcome: RequestOutcomeLabels;
   proposalCta: string | null;
   errorGeneric: string;
   duplicate: string;
@@ -136,8 +145,17 @@ const STATUS_VARIANT: Record<RequestStatus, StatusChipVariant> = {
   withdrawn: "neutral",
 };
 
-function RequestStatusChip({ status, label }: { status: RequestStatus; label: string }) {
-  return <StatusChip variant={STATUS_VARIANT[status]}>{label}</StatusChip>;
+function RequestStatusChip({
+  row,
+  labels,
+}: {
+  row: { status: RequestStatus; outcome: RequestOutcome | null };
+  labels: MarketplaceLabels;
+}) {
+  const state = outcomeState(row.outcome);
+  if (state === "cancelled") return <StatusChip variant="neutral">{labels.outcome.cancelled}</StatusChip>;
+  if (state === "completed") return <StatusChip variant="success">{labels.outcome.completed}</StatusChip>;
+  return <StatusChip variant={STATUS_VARIANT[row.status]}>{labels.status[row.status]}</StatusChip>;
 }
 
 /**
@@ -316,7 +334,17 @@ export function MarketplaceLoopSection({
 
   // Next step for an ACCEPTED request — opens (or reopens) the buyer↔provider
   // conversation; the granting fact is re-verified server-side by the action.
-  const MessageCta = ({ requestId, testId, children }: { requestId: string; testId: string; children: ReactNode }) => (
+  const MessageCta = ({
+    requestId,
+    testId,
+    outcome,
+    children,
+  }: {
+    requestId: string;
+    testId: string;
+    outcome: RequestOutcome | null;
+    children: ReactNode;
+  }) => (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <form action={openServiceRequestConversationAction}>
@@ -332,9 +360,11 @@ export function MarketplaceLoopSection({
         </form>
         {children}
       </div>
-      <p className="text-xs text-text-muted" data-testid={`${testId}-next-not-yet`}>
-        {labels.acceptedNextNotYet}
-      </p>
+      {outcomeState(outcome) === "open" ? (
+        <p className="text-xs text-text-muted" data-testid={`${testId}-next-not-yet`}>
+          {labels.acceptedNextNotYet}
+        </p>
+      ) : null}
     </div>
   );
 
@@ -565,7 +595,8 @@ export function MarketplaceLoopSection({
               <li
                 key={r.id}
                 data-testid="marketplace-outgoing-row"
-                className="flex items-start justify-between gap-3 rounded-lg border border-ink-500 bg-ink-800/30 p-3"
+                // Stacks on a phone, like the incoming row below.
+                className="flex flex-col gap-3 rounded-lg border border-ink-500 bg-ink-800/30 p-3 sm:flex-row sm:items-start sm:justify-between"
               >
                 <div className="min-w-0 space-y-1">
                   {view === "all" && r.offeringTitle && discoverable.some((o) => o.id === r.offeringId) ? (
@@ -580,7 +611,7 @@ export function MarketplaceLoopSection({
                     <p className="break-words text-sm text-text-primary">{r.offeringTitle ?? "—"}</p>
                   )}
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <RequestStatusChip status={r.status} label={labels.status[r.status]} />
+                    <RequestStatusChip row={r} labels={labels} />
                     {isoDay(r.respondedAt) && (
                       <span
                         data-testid="marketplace-outgoing-responded"
@@ -599,6 +630,7 @@ export function MarketplaceLoopSection({
                       {r.responseNote}
                     </p>
                   )}
+                  {r.outcome && <RequestOutcomeFacts outcome={r.outcome} labels={labels.outcome} />}
                 </div>
                 {r.status === "sent" && (
                   <button
@@ -612,9 +644,19 @@ export function MarketplaceLoopSection({
                   </button>
                 )}
                 {r.status === "accepted" && (
-                  <MessageCta requestId={r.id} testId="marketplace-outgoing-message-cta">
-                    <ExperienceCta requestId={r.id} testId="marketplace-outgoing-experience-cta" />
-                  </MessageCta>
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <MessageCta requestId={r.id} testId="marketplace-outgoing-message-cta" outcome={r.outcome}>
+                      <ExperienceCta requestId={r.id} testId="marketplace-outgoing-experience-cta" />
+                    </MessageCta>
+                    <RequestOutcomeActions
+                      requestId={r.id}
+                      side="buyer"
+                      outcome={r.outcome}
+                      labels={labels.outcome}
+                      errorLabel={labels.errorGeneric}
+                      onChanged={() => router.refresh()}
+                    />
+                  </div>
                 )}
                 {/* Repeat action (PR 6b): a concluded request is not a dead
                     end — send a NEW request for the same offering (previous
@@ -708,7 +750,7 @@ export function MarketplaceLoopSection({
                   ) : (
                     <p className="text-sm text-text-primary">—</p>
                   )}
-                  <RequestStatusChip status={r.status} label={labels.status[r.status]} />
+                  <RequestStatusChip row={r} labels={labels} />
                   {r.message && (
                     <p
                       data-testid="marketplace-incoming-message"
@@ -718,6 +760,7 @@ export function MarketplaceLoopSection({
                       {r.message}
                     </p>
                   )}
+                  {r.outcome && <RequestOutcomeFacts outcome={r.outcome} labels={labels.outcome} />}
                 </div>
                 {r.status === "sent" && (
                   <div className="flex w-full max-w-xs shrink-0 flex-col gap-2 sm:w-auto">
@@ -766,23 +809,31 @@ export function MarketplaceLoopSection({
                   </div>
                 )}
                 {r.status === "accepted" && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <MessageCta requestId={r.id} testId="marketplace-incoming-message-cta">
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <MessageCta requestId={r.id} testId="marketplace-incoming-message-cta" outcome={r.outcome}>
                       <ExperienceCta requestId={r.id} testId="marketplace-incoming-experience-cta" />
                     </MessageCta>
-                    {labels.proposalCta ? (
+                    {labels.proposalCta && outcomeState(r.outcome) !== "cancelled" ? (
                       <Link
                         href={{
                           pathname: "/dashboard/commercial",
                           query: { serviceRequest: r.id },
                           hash: "proposals-panel",
                         }}
-                        className={buttonLinkClassName("secondary", "sm")}
+                        className={`${buttonLinkClassName("secondary", "sm")} self-start`}
                         data-testid="marketplace-incoming-proposal-cta"
                       >
                         {labels.proposalCta}
                       </Link>
                     ) : null}
+                    <RequestOutcomeActions
+                      requestId={r.id}
+                      side="provider"
+                      outcome={r.outcome}
+                      labels={labels.outcome}
+                      errorLabel={labels.errorGeneric}
+                      onChanged={() => router.refresh()}
+                    />
                   </div>
                 )}
               </li>

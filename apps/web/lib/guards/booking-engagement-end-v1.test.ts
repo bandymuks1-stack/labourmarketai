@@ -1939,6 +1939,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261223102200_worker_spoken_languages_iso639_v1.sql",
       // 2026-12-23 #3904 FN-10.22: a partial save leaves the work card's confirmation date, and a save can be refused when the row changed (save_worker_card). RED draft, needs-human-gate, NOT applied.
       "20261223102300_save_worker_card_partial_stamp_v1.sql",
+      // 2026-12-24 what happens to an accepted service request (FN-6.23): ten columns, one function. RED draft, needs-human-gate, NOT applied.
+      "20261224110000_service_request_outcome_v1.sql",
     ]);
   });
 

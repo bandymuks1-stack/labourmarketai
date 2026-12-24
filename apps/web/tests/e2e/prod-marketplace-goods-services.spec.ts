@@ -16,7 +16,10 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  *       and by a private person, each contact a thread where the other side
  *       ANSWERS and the answer arrives;
  *   S   a service found by another organization, requested, accepted with a
- *       note, and the conversation continuing both ways after acceptance.
+ *       note, and the conversation continuing both ways after acceptance;
+ *       then the order's outcome (registry 6.23, needs migration
+ *       20261224110000): the provider marks the work as done, the requester
+ *       reports a problem and cancels, and both sides read all three.
  *
  * Several locales on purpose: the seller works in lt, the company in pl, the
  * other organization in de and the private buyer in ru — the market is one,
@@ -33,7 +36,8 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  * Every step is what a person does in the browser; no API write. Titles carry
  * the run id, so a rerun never meets an earlier run's rows, and `afterAll`
  * closes every listing and pauses the service this run published, even after
- * a red step.
+ * a red step. The threads and the accepted request STAY, the request with its
+ * mark, problem and cancellation: the product has no way to remove them.
  */
 const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
 const ALFA = "QA-SYNTHETIC Alfa";
@@ -382,6 +386,54 @@ test("S-5. the provider receives it and answers; the requester receives the answ
   const requester = await as(browser, "manager");
   await receive(requester.page, requester.l, serviceThread, say("tiekėjas: tinka, iki antradienio"));
   await requester.ctx.close();
+});
+
+/** The run's own request row on this slot's page, ready for a click. */
+async function requestRow(page: Page, l: string, side: "incoming" | "outgoing"): Promise<Locator> {
+  await page.goto(`/${l}/dashboard/service-requests`);
+  const row = inMain(page).getByTestId(`marketplace-${side}-row`).filter({ hasText: SERVICE }).first();
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  // The steps are onClick server actions: a click before hydration is a no-op.
+  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+  return row;
+}
+
+test("S-6. the provider marks the work as done and can no longer cancel", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker");
+  let row = await requestRow(page, l, "incoming");
+  await row.getByTestId("service-request-complete").click();
+  await row.getByTestId("service-request-complete-yes").click();
+  await expect(row.getByTestId("service-request-completed-provider")).toBeVisible({ timeout: 30_000 });
+  row = await requestRow(page, l, "incoming");
+  await expect(row.getByTestId("service-request-completed-provider")).toBeVisible({ timeout: 30_000 });
+  await expect(row.getByTestId("service-request-cancel")).toHaveCount(0);
+  await ctx.close();
+});
+
+test("S-7. the requester sees the mark, reports a problem and cancels", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "manager");
+  const row = await requestRow(page, l, "outgoing");
+  await expect(row.getByTestId("service-request-completed-provider")).toBeVisible({ timeout: 30_000 });
+  await row.getByTestId("service-request-report_problem").click();
+  await row.getByTestId("service-request-report_problem-reason").fill(say("Gama: siena šlapia"));
+  await row.getByTestId("service-request-report_problem-yes").click();
+  await expect(row.getByTestId("service-request-problem-buyer")).toContainText(say("Gama: siena šlapia"), { timeout: 30_000 });
+  await row.getByTestId("service-request-cancel").click();
+  await row.getByTestId("service-request-cancel-reason").fill(say("Gama: planai pasikeitė"));
+  await row.getByTestId("service-request-cancel-yes").click();
+  await expect(row.getByTestId("service-request-cancelled")).toContainText(say("Gama: planai pasikeitė"), { timeout: 30_000 });
+  await ctx.close();
+});
+
+test("S-8. the provider reads the problem and the cancellation beside the conversation", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker");
+  const row = await requestRow(page, l, "incoming");
+  await expect(row.getByTestId("service-request-problem-buyer")).toContainText(say("Gama: siena šlapia"), { timeout: 30_000 });
+  await expect(row.getByTestId("service-request-cancelled")).toContainText(say("Gama: planai pasikeitė"));
+  await expect(row.getByTestId("service-request-completed-provider")).toBeVisible();
+  await expect(row.getByTestId("marketplace-incoming-message-cta")).toBeVisible();
+  await expect(row.getByTestId("service-request-complete")).toHaveCount(0);
+  await ctx.close();
 });
 
 // ── Z: leave nothing published ─────────────────────────────────────────────

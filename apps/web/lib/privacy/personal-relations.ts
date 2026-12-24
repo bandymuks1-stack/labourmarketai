@@ -411,12 +411,20 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   // Things the person owns or offers on the market.
   { table: "organizations", key: "profile_id", column: "owner_profile_id" },
   { table: "service_offerings", key: "profile_id", column: "provider_id" },
-  { table: "service_offering_requests", key: "profile_id", column: "buyer_id" },
+  // What the OTHER side wrote when it cancelled or reported a problem
+  // (migration 20261224110000) stays out; that it did, and when, is kept.
+  {
+    table: "service_offering_requests",
+    key: "profile_id",
+    column: "buyer_id",
+    omitColumns: ["provider_cancel_reason", "provider_problem"],
+  },
   {
     table: "service_offering_requests",
     key: "profile_id",
     column: "provider_id",
     as: "service_offering_requests_received",
+    omitColumns: ["buyer_cancel_reason", "buyer_problem"],
   },
   { table: "marketplace_listings", key: "profile_id", column: "owner_id" },
   { table: "proposals", key: "profile_id", column: "owner_id" },
