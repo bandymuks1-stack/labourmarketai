@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { extractJournalSuggestions } from "@/lib/structuring/extract-journal-suggestions";
+import { fragmentJournalText } from "@/lib/structuring/journal-fragmenter";
 import { looksDanish } from "@/lib/structuring/looks-danish";
 
 import { classifyIntent } from "./intent-router";
@@ -52,6 +54,29 @@ describe("Danish and Swedish leave whose pay is stated keeps what was stated", (
     ["Jag vill ansöka om tjänstledighet från måndag till fredag", "unpaid"],
   ])("%s → %s", (sentence, kind) => {
     expect(readLeaveStatement(sentence, TODAY)?.absenceType).toBe(kind);
+  });
+});
+
+describe("a timer is a device, except in a Danish sentence", () => {
+  it.each([
+    "Log my work today: repaired 1 timer",
+    "Replaced 2 timer.",
+    "Heute eingebaut: 2 Timer",
+    "Bytte 3 timer, klart",
+  ])("%s", (said) => {
+    expect(extractJournalSuggestions(said).time).toBeNull();
+    expect(extractJournalSuggestions(said).fragments.every((f) => !f.time)).toBe(true);
+    expect(fragmentJournalText(said).some((f) => f.normalized.includes("timer"))).toBe(true);
+  });
+
+  it.each([
+    ["I dag svejsede jeg rør i 6 timer", 6],
+    ["Murerarbejde 8 timer", 8],
+    ["Monteret gulv, 5 timer", 5],
+    ["Malet vægge 7,5 timer", 7.5],
+    ["Jeg har arbejdet 8 timer på byggepladsen", 8],
+  ])("%s", (said, value) => {
+    expect(extractJournalSuggestions(said).time).toEqual({ value, unitSlug: "hours" });
   });
 });
 

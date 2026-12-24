@@ -12,6 +12,7 @@ import {
   extractProfileSkillClaims,
   type SkillClaimSuggestion,
 } from "@/lib/profile/skill-claim-extractor";
+import { looksDanish } from "./looks-danish";
 import { digitizeWordNumbers, parseWordNumber } from "./word-numbers";
 
 /**
@@ -141,8 +142,8 @@ export const HOUR_UNIT_SOURCES: readonly string[] = [
   "timm(?:e|es|ar|ars|arna)(?![\\p{L}])",
   "tim\\.(?![\\p{L}])",
   // DA "6 timer" / "1 time" / "8 timers arbejde" (FN-8.5). "timer" and "time"
-  // are English words too ("2 timer switches", "1 time only"), so they are hours
-  // only where the sentence ends or goes on in Danish.
+  // are English words too, a German "2 Timer" are two devices: they are hours
+  // only in a Danish sentence (`isHoursMatch`), where it ends or goes on so.
   `timer(?:ne)?(?=\\s*(?:$|[.,;:!?)])|\\s+(?:i|${DA_AFTER_HOURS})(?![\\p{L}]))`,
   `time(?=\\s+(?:${DA_AFTER_HOURS})(?![\\p{L}]))`,
   "timers(?=\\s+(?:arbejde|vagt|k[øo]rsel|overarbejde)(?![\\p{L}]))",
@@ -190,6 +191,10 @@ const DIGIT_DAYS_RX = new RegExp(
 const WORD_HOURS_RX = new RegExp(`(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${HOUR_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
 const WORD_MINUTES_RX = new RegExp(`(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${MINUTE_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
 const WORD_DAYS_RX = new RegExp(`(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${DAY_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
+const DA_HOURS_MATCH_RX = /(?:timer?|timers)$/iu;
+/** An hour figure, unless its unit is a word only a Danish sentence means as hours. */
+export const isHoursMatch = (match: RegExpMatchArray | null, danish: boolean): match is RegExpMatchArray =>
+  match !== null && (danish || !DA_HOURS_MATCH_RX.test(match[0]));
 /** One whole lower-cased word that IS a duration unit ("valandas", "hours",
  *  "uur", "std", "h"). The word test of `isTimeToken`, and of the
  *  recognition-side fragmenter's meaningfulness rule, for the same lists. */
@@ -326,12 +331,14 @@ function toNumber(raw: string): number | null {
  *  (consume the inflection) or an explicit lookahead instead. */
 function findAllTimes(
   lower: string,
+  danish: boolean,
 ): { value: number; unitSlug: "hours" | "days" | "minutes" }[] {
   const out: { value: number; unitSlug: "hours" | "days" | "minutes" }[] = [];
   const hoursRe = new RegExp(DIGIT_HOURS_RX, "giu");
   const daysRe = new RegExp(DIGIT_DAYS_RX, "giu");
   const minutesRe = new RegExp(DIGIT_MINUTES_RX, "giu");
   for (const m of lower.matchAll(hoursRe)) {
+    if (!isHoursMatch(m, danish)) continue;
     const v = toNumber(m[1]);
     if (v !== null) out.push({ value: v, unitSlug: "hours" });
   }
@@ -388,6 +395,7 @@ function detectHoursWord(f: string): number | null {
  *  — every boundary here uses explicit non-letter lookaround instead. */
 function detectFragmentTime(
   fragment: string,
+  danish: boolean,
 ): { value: number; unitSlug: "hours" | "minutes" | "days" } | null {
   const f = fragment.toLowerCase();
   // Written numbers as digits, in every active locale ("dvi valandas",
@@ -398,7 +406,7 @@ function detectFragmentTime(
   // Hours contribution (digit OR written number OR special idiom).
   let hours: number | null = null;
   const digitHourMatch = f.match(DIGIT_HOURS_RX) ?? d.match(WORD_HOURS_RX);
-  if (digitHourMatch) hours = toNumber(digitHourMatch[1]);
+  if (isHoursMatch(digitHourMatch, danish)) hours = toNumber(digitHourMatch[1]);
   if (hours === null) hours = detectHoursWord(f);
 
   // "su puse" (LT) / «с половиной» (RU) = "and a half" — adds 0.5h to the
@@ -521,6 +529,7 @@ export const ITEMISING_COLON_RX = /:\s+(?=\d)/u;
 
 /** Split a free-text entry into discrete work fragments. */
 function splitFragments(text: string): { parts: string[]; headerCount: number } {
+  const danish = looksDanish(text);
   // RU «и», EN "and", NL "en", DE "und" join work items the same way LT
   // "ir"/"bei" do ("5 hours tiling and 4 hours painting" is two items).
   const normalized = protectNonBoundaryDots(text.replace(/\r/g, ""))
@@ -548,9 +557,9 @@ function splitFragments(text: string): { parts: string[]; headerCount: number } 
     if (
       parts.length === 2 &&
       /^[^.;!?\n|,]+,[^.;!?\n|,]+$/.test(content) &&
-      detectFragmentTime(parts[0]!.toLowerCase()) === null &&
+      detectFragmentTime(parts[0]!.toLowerCase(), danish) === null &&
       isTimeOnlyFragment(parts[1]!) &&
-      detectFragmentTime(parts[1]!.toLowerCase()) !== null &&
+      detectFragmentTime(parts[1]!.toLowerCase(), danish) !== null &&
       !describesWhereOnly(parts[0]!) &&
       recognizeSkills(workPartOf(parts[0]!), RECOGNITION_LIMIT).filter(
         (skill) => skill.via === "exact" || skill.via === "synonym",
@@ -1277,12 +1286,13 @@ export function extractJournalSuggestions(text: string): JournalSuggestions {
   if (!text || text.trim().length === 0) return EMPTY;
   const lower = text.toLowerCase();
 
-  const allTimes = findAllTimes(lower);
+  const danish = looksDanish(text);
+  const allTimes = findAllTimes(lower, danish);
 
   // 1) Legacy single-time field — first hit, else word-form.
   let time: JournalSuggestions["time"] = allTimes[0] ?? null;
   if (!time) {
-    const v = detectFragmentTime(lower);
+    const v = detectFragmentTime(lower, danish);
     if (v) time = v;
   }
 
@@ -1388,7 +1398,7 @@ export function extractJournalSuggestions(text: string): JournalSuggestions {
       lastSentence = idx;
     }
     const sentenceOfRaw = lastSentence;
-    const localTime = detectFragmentTime(raw);
+    const localTime = detectFragmentTime(raw, danish);
     // the kind of work is read off the WORK part — the time off the whole
     const work = workPartOf(raw);
     const activity = detectActivity(work);

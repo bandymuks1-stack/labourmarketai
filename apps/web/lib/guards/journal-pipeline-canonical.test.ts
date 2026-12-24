@@ -402,7 +402,7 @@ describe("the stated total (#1689) — lane 4c reads the extractor's ONE rule, n
     expect(EXTRACTOR).toMatch(/const work = workPartOf\(raw\);\s*const activity = detectActivity\(work\);/);
     expect(EXTRACTOR).toMatch(/extractProfileSkillClaims\(work\)\[0\]/);
     expect(EXTRACTOR).toMatch(/recognizeSkills\(work, 3\)/);
-    expect(EXTRACTOR).toMatch(/const localTime = detectFragmentTime\(raw\);/);
+    expect(EXTRACTOR).toMatch(/const localTime = detectFragmentTime\(raw, danish\);/);
     // the whole-text suggestions (the card) read the same join
     expect(EXTRACTOR).toMatch(/\.map\(workPartOf\)\s*\.join\("\. "\)/);
     // the recognition side's lanes 1-3 read the rule — never a second grammar
