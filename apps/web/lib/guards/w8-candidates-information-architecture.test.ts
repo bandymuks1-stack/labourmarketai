@@ -32,7 +32,7 @@ const read = (rel: string) => readFileSync(join(root, rel), "utf8");
 const catalog = (locale: string) =>
   JSON.parse(read(`messages/${locale}.json`)) as Record<string, never>;
 
-const ACTIVE = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+const ACTIVE = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 const ALL = [...ACTIVE, "da", "et", "lv", "no", "pl"] as const;
 
 /** Verbs that only concept B can honour. A hand-typed private note cannot be

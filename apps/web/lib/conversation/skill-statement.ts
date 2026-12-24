@@ -1,5 +1,5 @@
 import { recognizeSkills } from "@/lib/structuring/skill-recognition";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage } from "@/lib/structuring/sentence-language";
 
 /**
  * A SKILL SAID IN WORDS (owner continuation 2026-09-29, PERSON chat walk).
@@ -19,11 +19,16 @@ export interface SkillStatement {
 
 const VERB =
   /(?:^|[^\p{L}])(išmokau|ismokau|išmokęs|išmokusi|moku|gebu|sugebu|learned|learnt|i know how to|skilled in|научился|научилась|умею|gelernt|beherrsche|geleerd|beheers|nauczyłem się|nauczyłam się|potrafię|umiem)(?![\p{L}])/iu;
-/** sv "Jag har lärt mig läsa ritningar" — a Swedish sentence only. */
-const SV_VERB = /(?:^|[^\p{L}])(har lärt mig|lärde mig|behärskar|har lart mig|larde mig|beharskar)(?![\p{L}])/iu;
+/** sv "Jag har lärt mig läsa ritningar", da "Jeg har lært at læse tegninger"
+ *  — a sentence of that language only. */
+const OWN_VERB = {
+  sv: /(?:^|[^\p{L}])(har lärt mig|lärde mig|behärskar|har lart mig|larde mig|beharskar)(?![\p{L}])/iu,
+  da: /(?:^|[^\p{L}])(har l(?:æ|ae)rt(?: mig)?(?: at)?|l(?:æ|ae)rte(?: mig)?(?: at)?|behersker)(?![\p{L}])/iu,
+} as const;
 
 export function readSkillStatement(text: string): SkillStatement | null {
-  const m = VERB.exec(text ?? "") ?? (looksSwedish(text) ? SV_VERB.exec(text ?? "") : null);
+  const language = gatedLanguage(text);
+  const m = VERB.exec(text ?? "") ?? (language ? OWN_VERB[language].exec(text ?? "") : null);
   if (!m) return null;
   const phrase = (text ?? "")
     .slice(m.index + m[0].length)

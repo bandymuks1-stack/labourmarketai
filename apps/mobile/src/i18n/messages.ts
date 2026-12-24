@@ -15,8 +15,8 @@ import type { ActiveLocale } from "@labourmarket/client-core";
  * missing translation is a typecheck failure, not a string that quietly falls
  * back to English on someone's phone.
  *
- * The seven locales here are exactly the ACTIVE set (doctrine §2.4 / the web
- * app's `activeLocales`). The other four exist in the platform's catalogues but
+ * The eight locales here are exactly the ACTIVE set (doctrine §2.4 / the web
+ * app's `activeLocales`). The other three exist in the platform's catalogues but
  * are not offered to anyone yet, on any client.
  */
 
@@ -5621,7 +5621,798 @@ const sv: Catalogue = {
   "review.cancel": "Avbryt",
 };
 
-export const MESSAGES: Record<ActiveLocale, Catalogue> = { en, lt, ru, nl, de, pl, sv };
+const da: Catalogue = {
+  "app.name": "LabourMarket.ai",
+
+  "nav.today": "I dag",
+  "nav.journal": "Arbejdsjournal",
+  "nav.profile": "Profil",
+  "nav.settings": "Indstillinger",
+
+  "auth.checking": "Kontrollerer din session…",
+  "auth.signIn.title": "Log ind",
+  "auth.signIn.email": "E-mail",
+  "auth.signIn.password": "Adgangskode",
+  "auth.signIn.submit": "Log ind",
+  "auth.signIn.toRegister": "Opret en konto",
+  "auth.register.title": "Opret en konto",
+  "auth.register.submit": "Opret konto",
+  "auth.register.toSignIn": "Jeg har allerede en konto",
+  "auth.signIn.forgot": "Har du glemt din adgangskode?",
+  "auth.register.legal":
+    "Ved at oprette en konto accepterer du brugervilkårene og privatlivspolitikken.",
+  "auth.error.rejected": "E-mailadressen og adgangskoden passede ikke sammen.",
+  "auth.error.unreachable":
+    "Vi kunne ikke få forbindelse til serveren, så vi ved ikke, om oplysningerne er rigtige. Tjek din forbindelse, og prøv igen.",
+  "auth.error.confirmationRequired":
+    "Din konto er oprettet. Bekræft linket i din e-mail, og log derefter ind.",
+  "auth.error.notConfigured":
+    "Denne version mangler serverkonfiguration og kan derfor ikke logge nogen ind.",
+  "auth.signOut": "Log ud",
+
+  "account.title": "Privatliv og konto",
+  "account.body":
+    "Disse åbner i din browser på hjemmesiden. Dér kan du under Privatliv få dine oplysninger udleveret eller bede om at få din konto slettet.",
+  "account.privacy": "Privatliv, dine oplysninger og sletning af din konto",
+  "account.terms": "Brugervilkår",
+  "account.privacyPolicy": "Privatlivspolitik",
+  "account.deletionInfo": "Sådan fungerer sletning af kontoen (kræver ikke login)",
+  "account.support": "Kontakt support (info@labourmarket.ai)",
+  "account.external": "Browser",
+  "account.openFailed": "Linket kunne ikke åbnes på denne telefon. Intet blev ændret.",
+
+  "session.unavailable.title": "Vi kunne ikke kontrollere din session",
+  "session.unavailable.body":
+    "Det er ikke det samme som at være logget ud – telefonens sikre lager svarede ikke. Prøv igen.",
+  "session.unavailable.retry": "Prøv igen",
+
+  "route.notFound.title": "Den skærm findes ikke i appen",
+  "route.notFound.body":
+    "Det link, du fulgte, fører ingen steder hen her. Det kan være beregnet til hjemmesiden, eller det kan være forældet. Intet blev sendt nogen steder hen.",
+  "route.notFound.action": "Tilbage til appen",
+
+  "crash.title": "Der opstod en fejl i appen",
+  "crash.body":
+    "Det er en fejl i selve appen, ikke noget, du gjorde, og intet blev sendt nogen steder hen. Prøv igen – hvis det bliver ved med at ske, så luk appen, og åbn den igen.",
+
+  "config.problem.title": "Denne version er ikke konfigureret",
+  "config.problem.body":
+    "Appen kan ikke starte, før disse værdier er angivet. Ingen oplysninger er sendt nogen steder hen.",
+
+  "workspace.title": "Handler for",
+  "workspace.loading": "Henter dine arbejdsområder…",
+  "workspace.active": "Aktiv",
+  "workspace.switching": "Skifter…",
+  "workspace.failed.title": "Vi kunne ikke hente dine arbejdsområder",
+  "workspace.failed.body":
+    "Det er en mislykket hentning, ikke et svar: Det betyder ikke, at du ikke tilhører nogen organisation. Prøv igen om lidt.",
+  "workspace.pointerUnavailable":
+    "Det er afledt af, hvad du tilhører, ikke af et valg, der er gemt for dig, og det kan ikke ændres her endnu.",
+  "workspace.switchFailed": "Arbejdsområdet blev ikke ændret. Intet blev flyttet.",
+  "context.loading": "Henter dine roller…",
+  "context.active": "Aktiv",
+  "context.none": "Der er endnu ikke registreret nogen deltagerrolle på denne konto. Det er, hvad vi læste – ikke et problem med appen.",
+  "context.title": "Du arbejder som",
+  "context.unavailable.title": "Vi kan ikke vise dine kontekster endnu",
+  "context.unavailable.body":
+    "Appen kan logge dig ind, men den kan endnu ikke læse, hvilke organisationer du tilhører. Der mangler intet på din konto – appen kan bare ikke spørge endnu.",
+  "context.mode.worker": "Mig selv",
+  "context.mode.company": "Virksomhed",
+  "context.mode.agency": "Bureau",
+  "context.mode.customer": "Kunde",
+
+  "language.title": "Sprog",
+  "language.preview": "Forhåndsvisning af oversættelsen",
+
+  "domain.loading": "Spørger serveren…",
+  "domain.retry": "Prøv igen",
+  "domain.failedTitle": "Vi kunne ikke indlæse dette",
+  "domain.unavailable.notConnectedYet": "Ikke tilsluttet endnu",
+  "domain.unavailable.signInAgain": "Log ind igen.",
+  "domain.unavailable.offline": "Ingen forbindelse. Intet blev sendt.",
+  "domain.unavailable.unexpectedAnswer":
+    "Serveren svarede med noget, som appen ikke forstod.",
+  "domain.refused.no_credentials": "Log ind igen.",
+  "domain.refused.invalid_token": "Din session er udløbet. Log ind igen.",
+  "domain.refused.no_profile": "Denne konto har ingen profil endnu.",
+  "domain.refused.not_authorized":
+    "Serveren afviste denne anmodning for denne konto.",
+  "domain.refused.rate_limited":
+    "Serveren bad appen om at sætte farten ned. Prøv igen om lidt.",
+  "domain.refused.capability": "Serveren afviste denne anmodning.",
+  "domain.refused.identity_unavailable":
+    "Vi kunne ikke bekræfte, hvem du er. Det er ikke et afslag – prøv igen.",
+
+  "today.signedInAs": "Logget ind som",
+  "today.recentWork": "Seneste arbejde",
+  "today.navigation.work": "Mit arbejde",
+  "today.navigation.communication": "Beskeder og notifikationer",
+  "today.navigation.market": "Ledige job og muligheder",
+  "today.navigation.planning": "Planlægning og fravær",
+  "today.navigation.organization": "Organisation",
+  "journal.empty": "Ingen poster i arbejdsjournalen endnu.",
+  "journal.logWork": "Registrér arbejde",
+  "journal.compose.title": "Registrér arbejde",
+  "journal.compose.intro":
+    "Skriv, hvad du lavede, med dine egne ord. Din arbejdsjournal registrerer præcis det, du skriver.",
+  "journal.compose.date": "Dato for arbejdet",
+  "journal.compose.dateHint": "År-måned-dag, for eksempel 2026-09-01",
+  "journal.compose.today": "I dag",
+  "journal.compose.yesterday": "I går",
+  "journal.compose.notes": "Hvad du lavede",
+  "journal.compose.notesHint":
+    "Med dine egne ord. Tider og steder hører også hjemme her.",
+  "journal.compose.site": "Arbejdsplads eller by (valgfrit)",
+  "journal.compose.context": "Arbejdskontekst",
+  "journal.compose.contextUnnamed": "Ikke navngivet",
+  "journal.compose.review": "Gennemgå, før du gemmer",
+  "journal.compose.previewTitle": "Kontrollér dette, før det gemmes",
+  "journal.compose.previewNothingSaved":
+    "Intet er gemt endnu. Dette er præcis, hvad der bliver registreret.",
+  "journal.compose.save": "Gem i min arbejdsjournal",
+  "journal.compose.edit": "Ret noget",
+  "journal.compose.chooseContext": "Hvilket arbejde hører dette til?",
+  "journal.compose.chooseContextBody":
+    "Denne post kan høre til mere end én af dine arbejdskontekster, så intet blev forberedt, og intet blev gemt. Vælg en.",
+  "journal.compose.savedTitle": "Gemt i din arbejdsjournal",
+  "journal.compose.savedBody":
+    "Dette er nu en registreret post. Det er, hvad serveren gemte.",
+  "journal.compose.another": "Registrér en til",
+  "journal.compose.backToJournal": "Tilbage til journalen",
+  "journal.compose.checkThis": "Kontrollér dette først",
+  "journal.compose.invalidDate":
+    "Skriv datoen som år-måned-dag, for eksempel 2026-09-01. Intet blev sendt.",
+  "journal.compose.futureDate":
+    "Arbejdsdatoen kan ikke ligge i fremtiden – en journalpost registrerer arbejde, der allerede er udført. Intet blev sendt.",
+  "journal.compose.notesRequired":
+    "Skriv, hvad du lavede, før du gemmer. Intet blev sendt.",
+  "journal.compose.draftFailedTitle": "Vi kunne ikke forberede denne post",
+  "journal.compose.saveFailedTitle": "Vi kunne ikke gemme denne post",
+  "journal.compose.staleDraft":
+    "Dette blev ikke gemt: Din journal blev ændret, efter at dette blev forberedt, så den kontrol, det byggede på, er forældet. Gennemgå det igen.",
+  "journal.compose.noContext":
+    "Denne konto har ingen aktiv arbejdskontekst, så en post har intet sted at blive registreret. Tilføj først, hvor du arbejder, på hjemmesiden, og registrér derefter arbejde her.",
+  "journal.compose.unsureSaved":
+    "Forbindelsen blev afbrudt, efter at dette blev sendt, så vi ved ikke, om det nåede frem. Åbn din arbejdsjournal, og kontrollér det, før du skriver det igen. Et nyt forsøg kan ikke skabe en dublet.",
+  "journal.compose.skillsAdded": "Nye færdigheder registreret",
+  "journal.compose.skillsStrengthened": "Færdigheder med ny dokumentation",
+  "journal.compose.skillsClaims": "Evner noteret ud fra dine ord",
+  "journal.compose.skillsReview": "Venter på din gennemgang",
+  "journal.compose.noCvChange":
+    "Der blev ikke tilføjet noget nyt til dit Levende CV fra denne post.",
+  "journal.compose.skillsPartial":
+    "En del af opdateringen af dit Levende CV blev ikke gennemført. Selve posten er gemt.",
+  "journal.compose.skillsFailed":
+    "Opdateringen af dit Levende CV blev ikke kørt denne gang. Selve posten er gemt.",
+  "journal.compose.reviewOnWeb":
+    "Det, der venter på gennemgang, bekræftes på hjemmesiden.",
+  "profile.skillsEmpty": "Ingen færdigheder registreret endnu.",
+  "journal.correct.action":
+    "Ret denne post",
+  "journal.correct.title":
+    "Ret en post",
+  "journal.correct.intro":
+    "Ret det, der er forkert – ordene, dagen eller arbejdspladsen. Den tidligere version bliver i din historik; dine summer tæller den rettede.",
+  "journal.correct.nothingChanged":
+    "Intet er ændret endnu. Ret først ordene, dagen eller arbejdspladsen.",
+  "journal.correct.previewTitle":
+    "Kontrollér rettelsen, før den gemmes",
+  "journal.correct.before":
+    "Nu",
+  "journal.correct.after":
+    "Efter rettelsen",
+  "journal.correct.hours":
+    "Timer",
+  "journal.correct.output":
+    "Udført arbejde",
+  "journal.correct.wasConfirmed":
+    "En leder har bekræftet denne post. Bekræftelsen bliver på den tidligere version; den rettede version gemmes som endnu ikke bekræftet.",
+  "journal.correct.save":
+    "Gem rettelsen",
+  "journal.correct.savedTitle":
+    "Rettelsen er gemt",
+  "journal.correct.savedBody":
+    "Din journal og dine summer viser nu den rettede version.",
+  "journal.correct.savedConfirmedBody":
+    "Den rettede version er gemt og venter på en leders bekræftelse; den tidligere bekræftede version bliver i din historik.",
+  "journal.correct.draftFailedTitle":
+    "Vi kunne ikke forberede denne rettelse",
+  "journal.correct.saveFailedTitle":
+    "Vi kunne ikke gemme denne rettelse",
+  "journal.correct.unsureSaved":
+    "Rettelsen blev sendt, men der kom intet svar tilbage, så vi kan ikke afgøre, om den blev gemt. Det er sikkert at prøve igen: En rettelse, der allerede er nået frem, afvises og gemmes aldrig to gange.",
+  "journal.correct.staleDraft":
+    "Dette blev ikke gemt: Din journal blev ændret, efter at rettelsen blev forberedt. Gennemgå den igen.",
+  "journal.correct.superseded":
+    "Denne post er allerede rettet eller fjernet. Åbn journalen igen, og ret den aktuelle version.",
+  "journal.correct.notFound":
+    "Denne post findes ikke blandt dine seneste journalposter. Den kan allerede være rettet.",
+  "journal.correct.conflict":
+    "De nye ord angiver ét samlet tidsforbrug for hele posten, men posten registrerer også et udført arbejde, og begge skal bruge det samme felt. Angiv tiden pr. aktivitet, eller ret posten på hjemmesiden.",
+  "journal.correct.missingTitle":
+    "Denne post kan ikke rettes her",
+  "today.openMessages":
+    "Beskeder",
+  "messages.title":
+    "Beskeder",
+  "messages.conversation":
+    "Samtale",
+  "messages.intro":
+    "Dine samtaler i LabourMarket.ai. Beskederne bliver i appen – intet sendes via e-mail eller sms. Nye beskeder vises, når du åbner denne skærm.",
+  "messages.none":
+    "Du har ingen samtaler endnu.",
+  "messages.untitled":
+    "Samtale",
+  "messages.threadEmpty":
+    "Ingen beskeder i denne samtale endnu.",
+  "messages.fromMe":
+    "Du",
+  "messages.fromThem":
+    "Den anden part",
+  "messages.replyLabel":
+    "Dit svar",
+  "messages.review":
+    "Gennemgå, før du sender",
+  "messages.emptyBody":
+    "Skriv en besked først.",
+  "messages.previewTitle":
+    "Kontrollér dette, før det sendes",
+  "messages.previewNothingSent":
+    "Intet er sendt endnu. Dette er præcis den tekst, den anden person vil se.",
+  "messages.send":
+    "Send",
+  "messages.sentTitle":
+    "Sendt",
+  "messages.sentBody":
+    "Din besked er i samtalen.",
+  "messages.sentUnverified":
+    "Serveren modtog din besked, men da den blev læst tilbage, stemte den ikke. Åbn samtalen igen, og kontrollér det.",
+  "messages.writeAnother":
+    "Skriv en ny besked",
+  "messages.draftFailedTitle":
+    "Vi kunne ikke forberede denne besked",
+  "messages.sendFailedTitle":
+    "Vi kunne ikke sende denne besked",
+  "messages.unsureSent":
+    "Beskeden blev sendt, men der kom intet svar tilbage, så vi kan ikke afgøre, om den nåede frem. Åbn samtalen igen, før du sender den en gang til.",
+  "messages.staleDraft":
+    "Ikke sendt: Der kom en ny besked i samtalen, efter at du forberedte din. Læs den, og gennemgå derefter dit svar igen.",
+  "messages.notFound":
+    "Denne samtale er ikke din, eller også findes den ikke længere.",
+  "messages.noPermission":
+    "Du må ikke skrive i denne samtale.",
+  "today.openNotifications":
+    "Notifikationer",
+  "notifications.title":
+    "Notifikationer",
+  "notifications.intro":
+    "Det, der er sket i dit arbejde, nyeste først. Når du åbner en notifikation, markeres den som læst. Notifikationer sendes ikke som push til din telefon – de vises her, når du åbner denne skærm.",
+  "notifications.none":
+    "Du har ingen notifikationer.",
+  "notifications.unread":
+    "Ny",
+  "notifications.markAll":
+    "Markér alle som læst",
+  "notifications.markFailedTitle":
+    "Vi kunne ikke markere dette som læst",
+  "notifications.type.unknown":
+    "En notifikation",
+  "notifications.type.event_absence_approved":
+    "Dit fravær er godkendt",
+  "notifications.type.event_absence_rejected":
+    "Dit fravær er afvist",
+  "notifications.type.event_absence_requested":
+    "Der er registreret et fravær for dig",
+  "notifications.type.event_booking_accepted":
+    "Dit bookingforslag er accepteret",
+  "notifications.type.event_booking_declined":
+    "Dit bookingforslag er afvist",
+  "notifications.type.event_booking_proposed": "Du har modtaget et bookingforslag",
+  "notifications.type.event_booking_withdrawn": "Bookingforslaget blev trukket tilbage",
+  "notifications.type.event_demand_interest_expressed":
+    "En arbejdstager har vist interesse for dit behov",
+  "notifications.type.event_demand_interest_reviewed":
+    "En virksomhed har markeret din interesse som gennemgået",
+  "notifications.type.event_document_ack_assigned":
+    "Du er blevet bedt om at bekræfte, at du har læst et dokument.",
+  "notifications.type.event_document_ack_completed":
+    "Et dokument, du sendte til bekræftelse, er blevet bekræftet.",
+  "notifications.type.event_document_expiring": "Et dokuments gyldighed udløber snart.",
+  "notifications.type.event_engagement_created": "Et nyt engagement blev oprettet",
+  "notifications.type.event_engagement_ended": "Engagementet blev afsluttet",
+  "notifications.type.event_history_link_offered":
+    "En organisation tilbyder at knytte din registrerede arbejdshistorik til din konto",
+  "notifications.type.event_invitation_accepted":
+    "Nogen har accepteret din invitation",
+  "notifications.type.event_job_alert":
+    "Der er et nyt job, der passer til det, du søger",
+  "notifications.type.event_journal_review_decided":
+    "Din journalpost er gennemgået",
+  "notifications.type.event_journal_review_decided_approved":
+    "Din journalpost er bekræftet",
+  "notifications.type.event_journal_review_decided_changes_requested":
+    "Der er bedt om ændringer i din journalpost",
+  "notifications.type.event_journal_review_decided_rejected":
+    "Din journalpost er afvist",
+  "notifications.type.event_message_received":
+    "Du har en ny besked",
+  "notifications.type.event_saved_search_match":
+    "En gemt søgning har nye resultater",
+  "notifications.type.event_weekly_digest":
+    "Dit ugentlige overblik over arbejde og muligheder er klar",
+  "notifications.type.event_weekly_digest_journal":
+    "Ugens opsummering af din arbejdsjournal er klar",
+  "notifications.type.event_weekly_digest_profile_completion":
+    "Bekræft, hvilket arbejde du udfører, så vi kan vise dig job, der passer",
+  "notifications.type.event_work_task_assigned": "En opgave er blevet tildelt dig",
+  "notifications.type.event_workflow_decided": "Der er truffet beslutning om din godkendelsesanmodning",
+  "notifications.type.event_workflow_delegated":
+    "En godkendelsesrunde er overdraget til dig",
+  "notifications.type.event_workflow_escalated":
+    "En godkendelsesrunde har overskredet sin frist",
+  "notifications.type.event_workflow_step_pending": "En godkendelsesanmodning venter på din beslutning",
+  "today.openCalendar": "Min kalender",
+  "calendar.title": "Min kalender",
+  "calendar.openOnWeb": "Åbn hele kalenderen på hjemmesiden",
+  "today.openProjects":
+    "Mine projekter",
+  "projects.title":
+    "Mine projekter",
+  "projects.detailTitle":
+    "Projekt",
+  "projects.none":
+    "Du er ikke tilknyttet noget projekt.",
+  "projects.active":
+    "Aktivt",
+  "projects.ended":
+    "Afsluttet",
+  "projects.asksCount":
+    "Mangler stadig fra dig",
+  "projects.moreOnWeb":
+    "Kun dine første projekter vises her. Hjemmesiden viser dem alle.",
+  "projects.notFound":
+    "Dette projekt er ikke dit, eller også er det ikke blandt de projekter, der vises her.",
+  "projects.asksTitle":
+    "Mangler stadig fra dig",
+  "projects.asksShownOf":
+    "Vist her / stadig åbne i alt – hele listen er på hjemmesiden",
+  "projects.asksUnavailable":
+    "Det, der stadig mangler fra dig, kunne ikke hentes lige nu. Prøv igen, eller åbn projektet på hjemmesiden.",
+  "projects.asksNotRead":
+    "Denne tilknytning er afsluttet. Det, du blev bedt om i den, findes på projektets webside.",
+  "projects.asksIncomplete":
+    "Der er flere åbne punkter i dine projekter, end appen kan vise, så dette projekts del er måske ikke vist. Projektets webside har hele listen.",
+  "projects.asksNone":
+    "Der er intet åbent for dig i dette projekt.",
+  "projects.ask.needed":
+    "Kræves",
+  "projects.ask.missing":
+    "Mangler",
+  "projects.ask.rejected":
+    "Afvist – der skal bruges et nyt",
+  "projects.ask.expired":
+    "Udløbet",
+  "projects.instructionTitle":
+    "Seneste instruktion",
+  "projects.answerInstruction":
+    "Svar i Beskeder",
+  "projects.webDetail":
+    "Hele projektsiden – faser, dokumenter og teamet – findes på hjemmesiden.",
+  "messages.threadNotShown":
+    "Samtalen vises ikke på skærmen endnu. Vent, til den er indlæst, læs den, og gennemgå derefter dit svar.",
+  "messages.newBeforeReview":
+    "Der kom en ny besked i samtalen. Den vises nu ovenfor – læs den, og gennemgå derefter dit svar igen.",
+  "profile.noWorkerProfile": "Denne konto har ingen arbejdstagerprofil endnu.",
+  "profile.figuresTitle": "Færdigheder med dine registrerede timer",
+  "profile.groupManagerConfirmed": "Bekræftet af en leder",
+  "profile.groupJournalBacked": "Underbygget af din arbejdsjournal",
+  "profile.groupDeclared": "Angivet af dig",
+  "profile.figuresUnavailable":
+    "Timer, andel og poster kunne ikke hentes denne gang. Færdighederne nedenfor er stadig dine registrerede færdigheder – intet vises som 0.",
+  "profile.figuresLegend":
+    "Timer · andel af de timer, der er knyttet til en færdighed · poster i alt. De samme tal som på hjemmesiden.",
+  "profile.figuresNotRead": "tallene kunne ikke hentes",
+  "profile.noFigures": "ingen registrerede timer",
+  "profile.involvedUnattributed": "indgår; tiden er ikke alene knyttet til denne færdighed",
+  "profile.hoursShort": "t.",
+  "profile.entriesLabel": "poster",
+  "profile.selfStatedMissing":
+    "Evner, du har noteret med dine egne ord, vises ikke på denne skærm endnu; hjemmesiden viser dem under dine færdigheder.",
+  "profile.openJournal": "Åbn din arbejdsjournal",
+  "cv.workTitle": "Erhvervserfaring",
+  "cv.workEmpty": "Ingen erhvervserfaring endnu.",
+  "cv.workUntitled": "Arbejde",
+  "cv.now": "nu",
+  "cv.addWork": "Tilføj arbejde",
+  "cv.languagesTitle": "Sprog",
+  "cv.languagesEmpty": "Ingen sprog endnu.",
+  "cv.levelNative": "Modersmål",
+  "cv.addLanguage": "Tilføj sprog",
+  "cv.save": "Gem",
+  "cv.cancel": "Tilbage",
+  "cv.saveFailedTitle": "Vi kunne ikke gemme dette",
+  "cv.work.title": "Tilføj arbejde",
+  "cv.work.titleLabel": "Hvad var arbejdet?",
+  "cv.work.startLabel": "Startår",
+  "cv.work.endLabel": "Slutår",
+  "cv.work.ongoing": "Jeg arbejder her stadig",
+  "cv.work.titleRequired": "Skriv, hvad arbejdet var, mindst 3 tegn. Intet blev gemt.",
+  "cv.work.yearInvalid": "Angiv startåret med fire cifre. Intet blev gemt.",
+  "cv.work.endInvalid": "Angiv et slutår, ikke før startåret, eller markér, at du stadig arbejder her. Intet blev gemt.",
+  "cv.language.title": "Tilføj sprog",
+  "cv.language.languageLabel": "Sprog",
+  "cv.language.levelLabel": "Niveau",
+  "cv.language.chooseBoth": "Vælg et sprog og et niveau. Intet blev gemt.",
+  "cv.educationTitle": "Uddannelse",
+  "cv.educationEmpty": "Ingen uddannelse endnu.",
+  "cv.addEducation": "Tilføj uddannelse",
+  "cv.education.title": "Tilføj uddannelse",
+  "cv.education.institutionLabel": "Skole eller institution",
+  "cv.education.programLabel": "Uddannelse eller fagområde",
+  "cv.education.typeLabel": "Type",
+  "cv.education.ongoing": "Jeg går her stadig",
+  "cv.education.institutionRequired": "Skriv navnet på skolen eller institutionen, mindst 2 tegn. Intet blev gemt.",
+  "cv.education.typeRequired": "Vælg uddannelsestype. Intet blev gemt.",
+  "cv.education.yearsInvalid": "Angiv årstal med fire cifre, slutåret ikke før startåret. Intet blev gemt.",
+  "today.openCandidates": "Find kandidater",
+  "candidates.title": "Find kandidater",
+  "candidates.noNeeds": "Ingen åbne behov endnu.",
+  "candidates.untitledNeed": "Behov",
+  "candidates.interested": "Interesserede",
+  "candidates.shortlisted": "På shortlisten",
+  "candidates.open": "Vis kandidater",
+  "candidates.allNeeds": "Alle behov",
+  "candidates.found": "Kandidater",
+  "candidates.none": "Ingen kandidater til dette behov endnu.",
+  "candidates.onShortlist": "På shortlisten",
+  "candidates.confirmTitle": "Føj til shortlisten?",
+  "candidates.confirmBody": "Kun din organisation ser shortlisten. Intet sendes til personen.",
+  "candidates.confirm": "Tilføj",
+  "candidates.shortlist": "Shortlist",
+  "candidates.notStructured": "Dette behov har endnu intet at matche på. Tilføj arbejdstype eller færdigheder på hjemmesiden.",
+  "booking.propose": "Foreslå booking",
+  "booking.cannotContact": "Kontakt er ikke mulig endnu.",
+  "booking.startLabel": "Startdato",
+  "booking.endLabel": "Slutdato",
+  "booking.noteLabel": "Besked til personen",
+  "booking.review": "Gennemgå",
+  "booking.dateInvalid": "Angiv datoer som ÅÅÅÅ-MM-DD, slutdatoen ikke før startdatoen. Intet blev sendt.",
+  "booking.confirmTitle": "Send dette bookingforslag?",
+  "booking.confirmBody": "Personen ser det blandt sine tilbud og svarer dér.",
+  "booking.confirm": "Send",
+  "booking.sent": "Forslaget er sendt.",
+  "booking.failedTitle": "Vi kunne ikke sende forslaget",
+  "needs.close": "Luk behovet",
+  "needs.reopen": "Åbn behovet igen",
+  "needs.closeTitle": "Luk dette behov?",
+  "needs.closeBody": "Det forsvinder fra jobtavlen. Kandidaterne og shortlisten bevares.",
+  "needs.reopenTitle": "Åbn dette behov igen?",
+  "needs.reopenBody": "Det kommer tilbage på jobtavlen.",
+  "needs.closedLabel": "Lukket",
+  "candidates.match.strong": "Stærkt match",
+  "candidates.match.possible": "Muligt match",
+  "candidates.match.weak": "Svagt match",
+  "candidates.match.insufficient_data": "Ikke nok data",
+  "cv.educationType.primary": "Grundskole",
+  "cv.educationType.secondary": "Ungdomsuddannelse",
+  "cv.educationType.vocational": "Erhvervsuddannelse",
+  "cv.educationType.college": "Erhvervsakademi",
+  "cv.educationType.university_bachelor": "Universitet (bachelor)",
+  "cv.educationType.university_master": "Universitet (kandidat)",
+  "cv.educationType.doctorate": "Ph.d.",
+  "cv.educationType.course_certificate": "Kursus / certifikat",
+  "cv.educationType.other": "Andet",
+  "journal.openProfile": "Se, hvad disse poster tilsammen giver på din profil",
+
+  "today.figuresTitle": "Dit arbejde i tal",
+  "today.periodToday": "I dag",
+  "today.periodWeek": "Seneste 7 dage",
+  "today.hoursLabel": "Timer",
+  "today.daysUnitLabel": "registreret i dage",
+  "today.entriesLabel": "Poster",
+  "today.daysLabel": "Dage",
+  "today.confirmedLabel": "Bekræftet af en leder, t.",
+  "today.periodEmpty": "Intet registreret i denne periode.",
+  "today.periodMissing": "Serveren sendte ikke noget tal for denne periode.",
+  "today.dominantTitle": "Største andel af dine timer, seneste 7 dage",
+  "today.dominantShare": "af de timer, der er knyttet til en færdighed",
+  "today.dominantNone":
+    "Ingen timer knyttet til en enkelt færdighed i de seneste 7 dage.",
+  "today.coverageTruncated":
+    "Tallene bygger på de senest hentede poster – ældre poster er ikke med.",
+  "today.figuresScope":
+    "Fra dine egne poster i arbejdsjournalen efter samme regel som på hjemmesiden. Kalenderdagene slutter i dag (UTC).",
+  "today.openJournal": "Åbn din arbejdsjournal",
+  "today.openProfile": "Åbn din profil og dine færdigheder",
+  "today.openNeed": "Opret et behov for personale",
+  "need.title": "Opret et behov",
+  "need.intro": "Et personalebehov for den organisation, du handler for. Du gennemgår det, før det oprettes; arbejdstagere, der må se det, finder det på deres tavle.",
+  "need.descriptionLabel": "Hvad har du brug for?",
+  "need.descriptionHint": "Med dine egne ord – arbejdet, hvornår og hvor mange personer.",
+  "need.roleLabel": "Rolle",
+  "need.locationLabel": "Sted",
+  "need.teamSizeLabel": "Hvor mange personer",
+  "need.teamSizeHint": "Et helt tal",
+  "need.urgencyLabel": "Hvor meget det haster",
+  "need.urgency.flexible": "Fleksibelt",
+  "need.urgency.this_week": "Denne uge",
+  "need.urgency.urgent": "Haster",
+  "need.descriptionRequired": "Skriv mindst et par ord om, hvad du har brug for. Intet blev sendt.",
+  "need.teamSizeInvalid": "Antallet af personer skal være et helt tal fra 1 og opefter. Intet blev sendt.",
+  "need.review": "Gennemgå, før du opretter",
+  "need.cancel": "Tilbage",
+  "need.previewTitle": "Kontrollér det, før du opretter det",
+  "need.previewBody": "Intet er oprettet endnu.",
+  "need.actingFor": "For",
+  "need.confirm": "Opret behovet",
+  "need.edit": "Rediger",
+  "need.sentTitle": "Oprettet",
+  "need.sentBody": "Behovet er nu åbent for organisationen. Du kan følge det på hjemmesiden.",
+  "need.done": "Tilbage til I dag",
+  "need.overLimit": "Organisationen har nået grænsen for aktive stillinger i sit abonnement. Intet blev oprettet – luk et behov, eller skift abonnement på hjemmesiden.",
+  "need.draftFailedTitle": "Vi kunne ikke forberede dette behov",
+  "need.sendFailedTitle": "Vi kunne ikke oprette dette behov",
+  "today.openJobs": "Se ledige job",
+  "jobs.title": "Job",
+  "jobs.intro": "Den offentlige jobtavle – de samme annoncer som på hjemmesiden. Detaljer som arbejdsgiveren, og hvordan du søger, åbnes på websiden som dig.",
+  "jobs.queryLabel": "Søg",
+  "jobs.queryHint": "Et fag eller et ord fra titlen på et hvilket som helst sprog",
+  "jobs.search": "Søg job",
+  "jobs.total": "Job",
+  "jobs.page": "side",
+  "jobs.none": "Ingen job matcher denne søgning lige nu.",
+  "jobs.prev": "Forrige side",
+  "jobs.next": "Næste side",
+  "jobs.openWeb": "Åbn hele annoncen",
+  "jobs.positions": "Stillinger",
+  "jobs.compensation": "Løn",
+  "jobs.published": "Offentliggjort",
+  "jobs.untitled": "Job",
+  "jobs.notProvisioned": "Jobtavlen er ikke aktiveret i dette miljø.",
+  "jobs.unavailable": "Jobtavlen svarede ikke i tide. Det er ikke det samme som, at der ikke er nogen job – prøv igen.",
+  "jobs.linkedNotFound": "Det job er ikke længere på tavlen (det kan være lukket).",
+  "today.openOpportunities": "Se behov, der er åbne for dig",
+  "today.openAvailability": "Hvem i dit personale er ledig",
+  "opportunities.title": "Muligheder",
+  "opportunities.intro": "Behov, der er synlige for dig lige nu. Når du viser interesse, ser behovets ejer det i sin egen visning – intet forlader platformen.",
+  "opportunities.noneVisible": "Ingen behov er synlige for dig lige nu. Når en organisation, du er tilknyttet, åbner et behov, vises det her.",
+  "opportunities.express": "Jeg er interesseret",
+  "opportunities.noteLabel": "En besked til dem (valgfrit)",
+  "opportunities.noteHint": "En sætning om hvorfor eller hvornår – de læser den præcis, som den er skrevet.",
+  "opportunities.draft": "Gennemgå før afsendelse",
+  "opportunities.previewTitle": "Kontrollér det, før du sender",
+  "opportunities.previewBody": "Intet er sendt endnu.",
+  "opportunities.alreadyExpressed": "Du har allerede vist interesse for dette behov; hvis du sender igen, opdateres den.",
+  "opportunities.confirm": "Send",
+  "opportunities.cancel": "Tilbage",
+  "opportunities.sentTitle": "Sendt",
+  "opportunities.sentBody": "Ejeren af dette behov kan nu se din interesse i sin egen visning.",
+  "opportunities.sentStatus": "Status",
+  "opportunities.another": "Tilbage til listen",
+  "opportunities.notVisible": "Det behov er ikke længere synligt for dig (det kan være lukket).",
+  "opportunities.draftFailedTitle": "Vi kunne ikke forberede dette",
+  "opportunities.sendFailedTitle": "Vi kunne ikke sende dette",
+  "availability.title": "Hvem er ledig",
+  "availability.intro": "Dit aktive personale i de kommende 7 dage. Booket er ikke det samme som utilgængelig: Et overlap er en advarsel, ikke et afslag.",
+  "availability.actingFor": "Handler for",
+  "availability.window": "Periode",
+  "availability.rosterTotal": "Personer i personalet",
+  "availability.state.free": "ledig",
+  "availability.state.committed": "booket",
+  "availability.state.unavailable": "utilgængelig",
+  "availability.notFreeUntil": "ikke ledig før",
+  "availability.committedTo": "booket til",
+  "availability.overridable": "en person med de rette rettigheder kan tilsidesætte det",
+  "availability.sourcesPartial": "Ikke alle kilder svarede: Fravær eller aftaler kunne ikke hentes, så ingen her angives som helt sikkert ledig.",
+  "availability.personalWorkspace": "Du er i dit personlige område. Skift til en organisations arbejdsområde under Indstillinger for at se dens personale.",
+  "availability.noOrganization": "Denne konto tilhører ingen organisation, så der er intet personale at vise.",
+  "availability.noRoster": "Denne organisation har ingen aktive personer i personalet, så der er ingen at vise.",
+  "availability.noCompanyContext": "Dette arbejdsområde kan ikke handle som arbejdsgiver, så der er intet personale at vise.",
+  "today.openOffers": "Tilbud og invitationer til dig",
+  "offers.title": "Tilbud",
+  "offers.reviewNotice": "Hvis du accepterer, kan en leder hos {organization} læse det arbejde, du registrerer for dem, og bekræfte det. Indtil da forbliver det din egen post.",
+  "offers.as": "Som",
+  "offers.relationship.collaborator": "Samarbejdspartner",
+  "offers.relationship.consultant": "Konsulent",
+  "offers.relationship.employee": "Medarbejder",
+  "offers.relationship.freelancer": "Freelancer",
+  "offers.relationship.manager": "Leder",
+  "offers.relationship.owner": "Ejer",
+  "offers.relationship.student": "Studerende",
+  "offers.relationship.unemployed": "Ledig",
+  "offers.relationship.volunteer": "Frivillig",
+  "offers.relationship.intern": "Praktikant",
+  "offers.relationship.external_manager": "Ekstern leder (kunde)",
+  "offers.relationship.other": "Anden relation",
+  "offers.intro": "Arbejdstilbud og invitationer til dig. Intet ændres, før du bekræfter dit svar.",
+  "offers.bookingsHeading": "Arbejdstilbud",
+  "offers.invitationsHeading": "Invitationer",
+  "offers.noBookings": "Ingen arbejdstilbud venter på dit svar.",
+  "offers.noInvitations": "Ingen invitationer venter på dit svar.",
+  "offers.untitledBooking": "Arbejdstilbud",
+  "offers.untitledInvitation": "Invitation",
+  "offers.from": "Fra",
+  "offers.dates": "Periode",
+  "offers.answerBy": "Svar senest",
+  "offers.termsChanged": "Virksomheden har ændret vilkårene. Du havde accepteret: {previous}. Beslut igen om de nye datoer.",
+  "offers.accept": "Acceptér",
+  "offers.decline": "Afvis",
+  "offers.previewAcceptBooking": "Acceptér dette arbejdstilbud?",
+  "offers.previewDeclineBooking": "Afvis dette arbejdstilbud?",
+  "offers.previewAcceptInvitation": "Acceptér denne invitation?",
+  "offers.previewBody": "Dette er et rigtigt svar: Den anden part ser det. Intet er sendt endnu.",
+  "offers.confirm": "Bekræft svaret",
+  "offers.cancel": "Tilbage",
+  "offers.doneTitle": "Dit svar er registreret",
+  "offers.doneBody": "Den anden part ser det nu.",
+  "offers.backToList": "Tilbage til tilbuddene",
+  "offers.prepareFailedTitle": "Dette svar kunne ikke forberedes",
+  "offers.confirmFailedTitle": "Dit svar blev ikke registreret",
+  "offers.clash": "Denne periode overlapper arbejde, du allerede har accepteret. Åbn tilbuddet på hjemmesiden for at se overlappet, og tag stilling dér.",
+  "offers.changed": "Dette tilbud er ændret eller allerede besvaret. Gå tilbage for at se den aktuelle liste.",
+  "agencyOffers.title": "Tilbud fra bureauer",
+  "agencyOffers.none": "Ingen har endnu tilbudt kandidater, et hold eller en virksomhed til dine åbne behov.",
+  "agencyOffers.candidatesIntro": "Kandidater, som bureauer har tilbudt til jeres behov:",
+  "agencyOffers.teamsIntro": "Hold og virksomheder, der har tilbudt sig til dine behov:",
+  "agencyOffers.candidatesUnavailable": "Kandidater tilbudt af bureauer kunne ikke læses fuldt ud lige nu.",
+  "agencyOffers.teamsUnavailable": "Tilbud fra hold og virksomheder kunne ikke læses fuldt ud lige nu.",
+  "agencyOffers.teamStatusAgreed": "aftalt i princippet",
+  "agencyOffers.accept": "Accepter",
+  "agencyOffers.decline": "Afvis",
+  "agencyOffers.agree": "Aftal i princippet",
+  "agencyOffers.accepted": "Accepteret. Kandidaten fik et bookingforslag — svaret ser du her.",
+  "agencyOffers.declined": "Afvist. Bureauet ser din beslutning.",
+  "agencyOffers.failed": "Beslutningen kunne ikke gemmes — tilbuddet er måske allerede lukket. Tjek kandidatlisten.",
+  "agencyOffers.teamAgreed": "Aftalt i princippet — endnu ikke en underskrevet kontrakt. Aftal vilkårene i samtalen, og tildel derefter holdet et projekt.",
+  "agencyOffers.teamDeclined": "Afvist. Den tilbydende virksomhed ser dit svar.",
+  "agencyOffers.termsByOther": "Foreslået af den anden part",
+  "agencyOffers.termsCapacity": "Personer",
+  "agencyOffers.termsRate": "Pris",
+  "agencyOffers.termsPeriod": "Periode",
+  "agencyOffers.termsPlace": "Arbejdssted",
+  "agencyOffers.termsScope": "Arbejdets omfang",
+  "agencyOffers.termsConditions": "Betingelser og ansvar",
+  "agencyOffers.termsAgreeNote": "At acceptere betyder aftalt i princippet — ikke en underskrevet kontrakt.",
+  "agencyOffers.termsChanged": "Den anden part har netop foreslået nye vilkår. Gennemgå den seneste version, og svar derefter.",
+  "agencyOffers.termsAwaitOther": "Det er dine egne vilkår — den anden part besvarer dem.",
+  "education.title": "Programmer og hold",
+  "education.none": "Ingen programmer endnu. Lad os starte med det første.",
+  "education.membersNotForRole": "Holdmedlemskab er ikke tilgængeligt for din rolle. Kun institutionens egen ejer, administrator eller leder kan tildele elever.",
+  "education.noLearners": "Ingen accepterede elever endnu. Inviter en elev — du kan tildele, når invitationen er accepteret.",
+  "education.createProgramme": "Opret program",
+  "education.createCohort": "Opret hold",
+  "education.assignLearner": "Tildel elev",
+  "education.inviteLearner": "Inviter en elev",
+  "education.programmeCreated": "Program oprettet. Du kan nu oprette et hold eller invitere elever.",
+  "education.cohortCreated": "Hold oprettet. Du kan tildele elever.",
+  "education.assignDone": "Elev tildelt holdet.",
+  "education.inviteDone": "Invitation sendt. Eleven tilslutter sig din institution, når den accepteres.",
+  "education.programmeName": "Programnavn",
+  "education.programmeNamePlaceholder": "f.eks. Svejsekursus",
+  "education.cohortName": "Holdnavn",
+  "education.cohortNamePlaceholder": "f.eks. Efterår 2026",
+  "education.cohortStarts": "Start (dato)",
+  "education.cohortEnds": "Slut (dato)",
+  "education.learnerEmail": "Elevens e-mail",
+  "education.learnerEmailPlaceholder": "navn@mail.dk",
+  "education.learnerName": "Navn (valgfrit)",
+  "education.confirm": "Bekræft",
+  "education.invalid": "Tjek navnet, e-mailadressen og datoerne (ÅÅÅÅ-MM-DD).",
+  "education.notInstitution": "Uddannelser og hold er til uddannelsesinstitutioner.",
+  "education.review": "Gennemgå",
+  "candidates.notFit": "Passer ikke",
+  "candidates.notFitReasonTitle": "Hvorfor passer personen ikke?",
+  "candidates.notFitReasonPlaceholder": "Skriv en kort begrundelse, f.eks.: mangler erfaring med denne type arbejde.",
+  "candidates.notFitReasonRequired": "Når du markerer “Passer ikke”, skal du skrive en kort begrundelse.",
+  "need.countryLabel": "Land, hvor arbejdet udføres",
+  "need.countryPlaceholder": "f.eks. Danmark eller DK",
+  "need.countryRequired": "Vælg det land, hvor arbejdet udføres.",
+  "agency.title": "Foreslå en kandidat",
+  "agency.proposeTitle": "Foreslå en kandidat",
+  "agency.notAgency": "Dette arbejdsområde er ikke et bemandingsbureau, så kundeinvitationer gælder ikke her. Bureauhandlinger hører til i et bureau-arbejdsområde.",
+  "agency.sharedIntro": "Forespørgsler, jeres kunder har delt:",
+  "agency.sharedNone": "Ingen kunde har delt en forespørgsel endnu. Når en tilknyttet kunde deler en, vises den her.",
+  "agency.proposalsIntro": "Status på jeres forslag:",
+  "agency.proposalsNone": "Ingen forslag endnu. Når en kunde deler et behov, kan I foreslå en medarbejder fra teamet.",
+  "agency.rosterEmpty": "Jeres team er tomt, så der er ingen at foreslå endnu. Inviter først en kandidat.",
+  "agency.proposeDone": "Forslaget er registreret — kunden ser det på sin forespørgsel og kan acceptere eller afvise.",
+  "agency.proposeFor": "Foreslå en kandidat",
+  "agency.rosterWorker": "Teammedlem",
+  "agency.noteLabel": "Note (valgfrit)",
+  "agency.notePlaceholder": "F.eks. 5 års erfaring, kan starte mandag",
+  "agency.confirm": "Bekræft",
+  "inviteWorker.title": "Inviter en medarbejder",
+  "sentProposals.title": "Forslag, du har sendt",
+  "sentProposals.empty": "Ingen forslag sendt endnu. Når du foreslår en booking til en arbejdstager, vises den her sammen med svaret.",
+  "sentProposals.noDate": "Ingen startdato angivet",
+  "sentProposals.noRole": "Arbejdsaftale",
+  "sentProposals.withdraw": "Træk forslaget tilbage",
+  "sentProposals.withdrawn": "Trukket tilbage",
+  "sentProposals.reasonTitle": "Årsag (valgfrit)",
+  "sentProposals.noteLabel": "Note (valgfrit)",
+  "sentProposals.confirmWithdraw": "Bekræft tilbagetrækning",
+  "sentProposals.reasonNotStored": "Dit svar er gemt. Årsagen kunne ikke gemmes denne gang.",
+  "sentProposals.reschedule": "Skift datoer",
+  "sentProposals.rescheduleAccepted": "Skift datoer (arbejdstageren beslutter igen)",
+  "sentProposals.reopenHint": "Arbejdstageren har allerede accepteret. Nye datoer genåbner forslaget: arbejdstageren skal acceptere igen. Den tidligere aftale forbliver i historikken.",
+  "sentProposals.startDate": "Ny startdato",
+  "sentProposals.endDate": "Ny slutdato (valgfrit)",
+  "sentProposals.save": "Gem nye datoer",
+  "sentProposals.reopened": "Nye datoer sendt. Arbejdstageren skal acceptere igen.",
+  "sentProposals.sameDates": "Det er de accepterede datoer — intet er ændret.",
+  "sentProposals.saved": "Datoerne er opdateret. Arbejdstageren ser de nye datoer.",
+  "sentProposals.status.proposed": "Foreslået",
+  "sentProposals.status.accepted": "Accepteret",
+  "sentProposals.status.declined": "Afslået",
+  "sentProposals.status.withdrawn": "Trukket tilbage",
+  "sentProposals.status.expired": "Udløbet",
+  "sentProposals.reason.position_filled": "Stillingen er allerede besat",
+  "sentProposals.reason.need_changed": "Behovet har ændret sig",
+  "sentProposals.reason.dates_changed": "Datoerne er ændret",
+  "sentProposals.reason.other": "Andet",
+  "inviteWorker.email": "Medarbejderens e-mail",
+  "inviteWorker.emailPlaceholder": "navn@eksempel.dk",
+  "inviteWorker.note": "Note (valgfrit)",
+  "inviteWorker.notePlaceholder": "F.eks. start i oktober, byggeplads i Kaunas",
+  "inviteWorker.done": "Invitationen er registreret. Der sendes ingen e-mail — personen logger ind med den adresse og accepterer; derefter vises personen i jeres team.",
+  "inviteWorker.exists": "Denne person er allerede inviteret eller allerede i jeres team — intet nyt blev registreret.",
+  "absences.title": "Orlov og fravær",
+  "absences.myTitle": "Min orlov og mit fravær",
+  "absences.myEmpty": "Ingen anmodninger endnu.",
+  "absences.noWorker": "Denne konto har endnu ingen arbejdstagerprofil, så der er intet at anmode om.",
+  "absences.requestHeading": "Anmod om fri",
+  "absences.typeLabel": "Type",
+  "absences.startLabel": "Startdato",
+  "absences.endLabel": "Slutdato",
+  "absences.noteLabel": "Note",
+  "absences.notePlaceholder": "Valgfri note til din leder",
+  "absences.requestButton": "Anmod",
+  "absences.cancel": "Annuller",
+  "absences.managerTitle": "Anmodninger til gennemgang",
+  "absences.managerEmpty": "Ingen ventende anmodninger fra dine arbejdstagere.",
+  "absences.unknownWorker": "Arbejdstager",
+  "absences.approve": "Godkend",
+  "absences.reject": "Afvis",
+  "absences.outcomeRequested": "Anmodning sendt.",
+  "absences.outcomeCancelled": "Anmodning annulleret.",
+  "absences.outcomeApproved": "Godkendt.",
+  "absences.outcomeRejected": "Afvist.",
+  "absences.type.annual_leave": "Ferie",
+  "absences.type.sickness": "Sygefravær",
+  "absences.type.unpaid": "Orlov uden løn",
+  "absences.type.training": "Uddannelse",
+  "absences.type.other": "Andet",
+  "absences.status.requested": "Anmodet",
+  "absences.status.approved": "Godkendt",
+  "absences.status.rejected": "Afvist",
+  "absences.status.cancelled": "Annulleret",
+  "agencyInvite.title": "Inviter en kunde",
+  "agencyInvite.email": "Kundens e-mail",
+  "agencyInvite.emailPlaceholder": "navn@firma.dk",
+  "agencyInvite.done": "Invitationen er oprettet og afventer kundens accept. Når kunden accepterer og deler et behov, kan I foreslå kandidater.",
+  "clientBridge.title": "Bemandingsbureauer",
+  "clientBridge.invitesIntro": "Bureauer, der inviterer dig til samarbejde:",
+  "clientBridge.none": "Ingen invitation fra et bureau venter, og der er intet tilbage at dele. Administrer partnere på siden Partnere.",
+  "clientBridge.shareIntro": "Behov, du kan dele med et forbundet bureau:",
+  "clientBridge.accept": "Accepter",
+  "clientBridge.decline": "Afvis",
+  "clientBridge.share": "Del",
+  "clientBridge.accepted": "Forbundet. Du kan nu dele behov med dette bureau og modtage dets kandidater.",
+  "clientBridge.declined": "Afvist. Bureauet ser din beslutning.",
+  "clientBridge.shared": "Delt. Bureauet kan se dette behov og foreslå kandidater til det.",
+  "review.title": "Journalposter til bekræftelse",
+  "review.approve": "Godkend",
+  "review.requestChanges": "Anmod om ændringer",
+  "review.reject": "Afvis",
+  "review.noteApprove": "Note (valgfrit)",
+  "review.noteChanges": "Hvad skal ændres?",
+  "review.noteReject": "Begrundelse for afvisning",
+  "review.empty": "Intet at gennemgå lige nu",
+  "review.confirm": "Bekræft",
+  "review.cancel": "Annuller",
+};
+
+export const MESSAGES: Record<ActiveLocale, Catalogue> = { en, lt, ru, nl, de, pl, sv, da };
 
 export const LANGUAGE_NAMES: Record<ActiveLocale, string> = {
   // Each language named in itself — a person looking for their own language
@@ -5633,4 +6424,5 @@ export const LANGUAGE_NAMES: Record<ActiveLocale, string> = {
   de: "Deutsch",
   pl: "Polski",
   sv: "Svenska",
+  da: "Dansk",
 };

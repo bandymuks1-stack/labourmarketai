@@ -8,6 +8,7 @@ import { OPPORTUNITY_TYPES } from "@/lib/demand/structured-demand-v2";
 import type { OpportunityNeed } from "@/lib/opportunities/opportunity-fit";
 import { activeLocales } from "@/lib/i18n/config";
 import { buildWorkTypeLabelMap, MARKET_COUNTRIES } from "@/lib/taxonomy/work-categories";
+import type { GatedLanguage } from "@/lib/structuring/sentence-language";
 import type { VocabularyTerm, WorldStateDimension } from "./world-state-language";
 
 /**
@@ -88,41 +89,60 @@ export interface WorkspaceVocabulary {
 }
 
 /**
- * The SWEDISH everyday words for the same values — `svTerms`, matched only
- * against a Swedish sentence (see `VocabularyTerm.svTerms`). "logi" in the
+ * The SWEDISH and DANISH everyday words for the same values — `ownTerms`,
+ * matched only against a sentence of that language (see `VocabularyTerm.ownTerms`). "logi" in the
  * shared list read "logistics" as "accommodation provided".
  */
-const SV_EVERYDAY_ENUM_WORDS: Readonly<
-  Partial<Record<WorldStateDimension, Readonly<Record<string, readonly string[]>>>>
+const OWN_EVERYDAY_ENUM_WORDS: Readonly<
+  Record<GatedLanguage, Readonly<Partial<Record<WorldStateDimension, Readonly<Record<string, readonly string[]>>>>>>
 > = {
-  accommodation: {
-    provided_free: ["med boende", "boende", "bostad", "logi"],
-    provided_paid: ["med boende", "boende", "bostad", "logi"],
-    provided_deducted: ["med boende", "boende", "bostad", "logi"],
-    not_provided: ["utan boende", "utan bostad"],
+  sv: {
+    accommodation: {
+      provided_free: ["med boende", "boende", "bostad", "logi"],
+      provided_paid: ["med boende", "boende", "bostad", "logi"],
+      provided_deducted: ["med boende", "boende", "bostad", "logi"],
+      not_provided: ["utan boende", "utan bostad"],
+    },
+  },
+  da: {
+    accommodation: {
+      provided_free: ["med bolig", "bolig", "indkvartering", "logi"],
+      provided_paid: ["med bolig", "bolig", "indkvartering", "logi"],
+      provided_deducted: ["med bolig", "bolig", "indkvartering", "logi"],
+      not_provided: ["uden bolig", "uden indkvartering"],
+    },
   },
 };
 
+const GATED_LANGUAGES: readonly GatedLanguage[] = ["sv", "da"];
+const isGated = (locale: string | undefined): locale is GatedLanguage =>
+  GATED_LANGUAGES.some((language) => language === locale);
+
 /**
  * The names of one value, kept apart by who contributes them: every language
- * but Swedish in `terms`, what only Swedish adds in `svTerms`. A name both
- * share ("Portugal") is simply a shared name.
+ * but Swedish and Danish in `terms`, what only one of those adds in
+ * `ownTerms`. A name they share with the rest ("Portugal") is simply a shared name.
  */
 class TermNames {
   private readonly shared = new Set<string>();
-  private readonly swedish = new Set<string>();
+  private readonly own: Readonly<Record<GatedLanguage, Set<string>>> = { sv: new Set(), da: new Set() };
   constructor(initial: readonly string[] = []) {
     for (const name of initial) this.shared.add(name);
   }
   add(name: string, locale?: string): void {
-    (locale === "sv" ? this.swedish : this.shared).add(name);
+    (isGated(locale) ? this.own[locale] : this.shared).add(name);
   }
   get size(): number {
-    return this.shared.size + this.swedish.size;
+    return this.shared.size + this.own.sv.size + this.own.da.size;
   }
-  split(): { terms: string[]; svTerms?: string[] } {
-    const svTerms = [...this.swedish].filter((name) => !this.shared.has(name));
-    return svTerms.length > 0 ? { terms: [...this.shared], svTerms } : { terms: [...this.shared] };
+  split(): { terms: string[]; ownTerms?: Partial<Record<GatedLanguage, string[]>> } {
+    const ownTerms: Partial<Record<GatedLanguage, string[]>> = {};
+    for (const language of GATED_LANGUAGES) {
+      const names = [...this.own[language]].filter((name) => !this.shared.has(name));
+      if (names.length > 0) ownTerms[language] = names;
+    }
+    const terms = [...this.shared];
+    return Object.keys(ownTerms).length > 0 ? { terms, ownTerms } : { terms };
   }
 }
 
@@ -216,7 +236,9 @@ export async function buildWorkspaceVocabulary(
       // idiom as EVERYDAY_TYPE_WORDS below: the catalogue labels stay the
       // display names; the everyday stems only make the value recognisable.
       for (const word of EVERYDAY_ENUM_WORDS[dimension]?.[value] ?? []) names.add(word);
-      for (const word of SV_EVERYDAY_ENUM_WORDS[dimension]?.[value] ?? []) names.add(word, "sv");
+      for (const language of GATED_LANGUAGES) {
+        for (const word of OWN_EVERYDAY_ENUM_WORDS[language][dimension]?.[value] ?? []) names.add(word, language);
+      }
       if (names.size > 0) {
         terms.push({ dimension, value, ...names.split(), available: true });
       }
@@ -258,10 +280,10 @@ export async function buildWorkspaceVocabulary(
     internship: ["praktika", "stažuotė", "internship", "стажировка", "практика", "stage", "praktikum"],
     apprenticeship: ["pameistrystė", "apprenticeship", "ученичество", "leerwerkplek", "ausbildung", "lehrstelle"],
   };
-  // sv — `svTerms`, matched only against a Swedish sentence.
-  const SV_EVERYDAY_TYPE_WORDS: Readonly<Record<string, readonly string[]>> = {
-    internship: ["praktik", "praktikplats"],
-    apprenticeship: ["lärlingsplats", "lärling"],
+  // `ownTerms`, matched only against a sentence of that language.
+  const OWN_EVERYDAY_TYPE_WORDS: Readonly<Record<GatedLanguage, Readonly<Record<string, readonly string[]>>>> = {
+    sv: { internship: ["praktik", "praktikplats"], apprenticeship: ["lärlingsplats", "lärling"] },
+    da: { internship: ["praktik", "praktikplads"], apprenticeship: ["læreplads", "lærling", "elevplads"] },
   };
   // EVERY type of the closed set is a term, marked available only when a
   // demand of that type is on the person's board. Prod walk 2026-09-04: with
@@ -275,20 +297,22 @@ export async function buildWorkspaceVocabulary(
   // the everyday stems.
   for (const value of OPPORTUNITY_TYPES) {
     const names = new TermNames();
-    // A Swedish reader's own label is a Swedish name (`svTerms`), so what the
+    // A Swedish or Danish reader's own label is an own name (`ownTerms`), so what the
     // answer SHOWS for the value is carried apart from what it matches on.
     let displayName: string | undefined;
     for (const { locale, t } of typeCatalogues) {
       if (locale === currentLocale && t.has(value)) {
         names.add(t(value) as string, locale);
-        if (locale === "sv") displayName = t(value) as string;
+        if (isGated(locale)) displayName = t(value) as string;
       }
     }
     for (const { locale, t } of typeCatalogues) {
       if (t.has(value)) names.add(t(value) as string, locale);
     }
     for (const word of EVERYDAY_TYPE_WORDS[value] ?? []) names.add(word);
-    for (const word of SV_EVERYDAY_TYPE_WORDS[value] ?? []) names.add(word, "sv");
+    for (const language of GATED_LANGUAGES) {
+      for (const word of OWN_EVERYDAY_TYPE_WORDS[language][value] ?? []) names.add(word, language);
+    }
     if (names.size > 0) {
       terms.push({
         dimension: "opportunityType",

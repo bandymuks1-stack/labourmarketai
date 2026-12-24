@@ -85,14 +85,14 @@ describe("4. the service noun is masked in BOTH structurers through ONE helper",
     expect(src).toContain("export function maskServiceNoun(");
     // The rules are the shared table, plus the Swedish nouns for a Swedish
     // sentence only (`workTypeRulesFor`) — masked through the same helper.
-    expect(src).toContain("const rules = workTypeRulesFor(swedish);");
+    expect(src).toContain("const rules = workTypeRulesFor(language);");
     expect(src).toContain("firstMatchWithNeedle(rules, maskServiceNoun(roleHay))");
   });
 
   it("value-statement imports it (no second copy) and applies it to the work-type match", () => {
     const src = read("lib", "structuring", "value-statement.ts");
     expect(src).toMatch(/import \{[^}]*maskServiceNoun[^}]*\} from "\.\/structure-need"/);
-    expect(src).toContain("firstRuleMatch(workTypeRulesFor(V.swedish), maskServiceNoun(folded))");
+    expect(src).toContain("firstRuleMatch(workTypeRulesFor(V.language), maskServiceNoun(folded))");
     expect(src).not.toMatch(/function maskServiceNoun/);
   });
 });

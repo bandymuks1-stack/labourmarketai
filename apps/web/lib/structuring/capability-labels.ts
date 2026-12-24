@@ -22,6 +22,7 @@ type LocalizedLabel = {
   readonly de: string;
   readonly pl: string;
   readonly sv: string;
+  readonly da: string;
   readonly uk: string;
 };
 
@@ -34,6 +35,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Programmierung",
     pl: "Programowanie",
     sv: "Programmering",
+    da: "Programmering",
     uk: "Програмування",
   },
   "Kodo pataisymai / derinimas": {
@@ -43,6 +45,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Codekorrekturen / Debugging",
     pl: "Poprawki kodu / debugowanie",
     sv: "Kodrättningar / felsökning",
+    da: "Koderettelser / fejlfinding",
     uk: "Виправлення коду / налагодження",
   },
   "Programavimas / kodo pataisymai": {
@@ -52,6 +55,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Programmierung / Codekorrekturen",
     pl: "Programowanie / poprawki kodu",
     sv: "Programmering / kodrättningar",
+    da: "Programmering / koderettelser",
     uk: "Програмування / виправлення коду",
   },
   "Namų statyba": {
@@ -61,6 +65,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Hausbau",
     pl: "Budowa domów",
     sv: "Husbyggnad",
+    da: "Husbyggeri",
     uk: "Будівництво будинків",
   },
   "Statybos darbai": {
@@ -70,6 +75,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Bauarbeiten",
     pl: "Prace budowlane",
     sv: "Byggarbete",
+    da: "Byggearbejde",
     uk: "Будівельні роботи",
   },
   Mūrijimas: {
@@ -79,6 +85,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Mauerarbeiten",
     pl: "Murowanie",
     sv: "Murning",
+    da: "Murerarbejde",
     uk: "Цегляна кладка",
   },
   Dažymas: {
@@ -88,6 +95,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Malerarbeiten",
     pl: "Malowanie",
     sv: "Målning",
+    da: "Malerarbejde",
     uk: "Фарбування",
   },
   "Elektros darbai": {
@@ -97,6 +105,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Elektroarbeiten",
     pl: "Prace elektryczne",
     sv: "Elarbeten",
+    da: "Elarbejde",
     uk: "Електромонтажні роботи",
   },
   Santechnika: {
@@ -106,6 +115,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Sanitärarbeiten",
     pl: "Hydraulika",
     sv: "VVS-arbeten",
+    da: "VVS-arbejde",
     uk: "Сантехніка",
   },
   "Santechnikos montavimas": {
@@ -115,6 +125,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Sanitärinstallation",
     pl: "Montaż instalacji sanitarnych",
     sv: "VVS-installation",
+    da: "VVS-installation",
     uk: "Монтаж сантехніки",
   },
   "Stogų dengimas": {
@@ -124,6 +135,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Dachdeckerarbeiten",
     pl: "Krycie dachów",
     sv: "Takläggning",
+    da: "Tagdækning",
     uk: "Покрівельні роботи",
   },
   "Stogo dengimas": {
@@ -133,6 +145,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Dachdeckerarbeiten",
     pl: "Krycie dachów",
     sv: "Takläggning",
+    da: "Tagdækning",
     uk: "Покрівельні роботи",
   },
   "Stogo karkaso darbai": {
@@ -142,6 +155,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Dachstuhlarbeiten",
     pl: "Konstrukcja dachu",
     sv: "Takstolsarbeten",
+    da: "Spærarbejde",
     uk: "Монтаж крокв",
   },
   "Maisto gamyba": {
@@ -151,6 +165,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Kochen",
     pl: "Gotowanie",
     sv: "Matlagning",
+    da: "Madlavning",
     uk: "Приготування їжі",
   },
   "Maisto gaminimas / virtuvė": {
@@ -160,6 +175,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Kochen / Küche",
     pl: "Gotowanie / kuchnia",
     sv: "Matlagning / kök",
+    da: "Madlavning / køkken",
     uk: "Приготування їжі / кухня",
   },
   "Lietuviškos virtuvės gamyba": {
@@ -169,6 +185,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Litauische Küche",
     pl: "Kuchnia litewska",
     sv: "Litauisk matlagning",
+    da: "Litauisk madlavning",
     uk: "Литовська кухня",
   },
   "Virtuvės pagalbininko darbas": {
@@ -178,6 +195,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Küchenhilfe",
     pl: "Praca pomocy kuchennej",
     sv: "Arbete som köksbiträde",
+    da: "Arbejde som køkkenmedhjælper",
     uk: "Робота помічника на кухні",
   },
   "Vadovavimas komandai": {
@@ -187,6 +205,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Teamleitung",
     pl: "Kierowanie zespołem",
     sv: "Teamledning",
+    da: "Teamledelse",
     uk: "Керівництво командою",
   },
   "Komandos koordinavimas": {
@@ -196,6 +215,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Teamkoordination",
     pl: "Koordynacja zespołu",
     sv: "Teamsamordning",
+    da: "Teamkoordinering",
     uk: "Координація команди",
   },
   Motyvavimas: {
@@ -205,6 +225,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Menschen motivieren",
     pl: "Motywowanie ludzi",
     sv: "Att motivera människor",
+    da: "At motivere mennesker",
     uk: "Мотивування людей",
   },
   Komunikacija: {
@@ -214,6 +235,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Kommunikation",
     pl: "Komunikacja",
     sv: "Kommunikation",
+    da: "Kommunikation",
     uk: "Комунікація",
   },
   Derybos: {
@@ -223,6 +245,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Verhandlungen",
     pl: "Negocjacje",
     sv: "Förhandling",
+    da: "Forhandling",
     uk: "Переговори",
   },
   "Medienos apdirbimas": {
@@ -232,6 +255,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Holzbearbeitung",
     pl: "Obróbka drewna",
     sv: "Träbearbetning",
+    da: "Træbearbejdning",
     uk: "Обробка деревини",
   },
   Drožyba: {
@@ -241,6 +265,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Holzschnitzerei",
     pl: "Rzeźbienie w drewnie",
     sv: "Träsnideri",
+    da: "Træskæring",
     uk: "Різьблення по дереву",
   },
   "Staliaus darbai": {
@@ -250,6 +275,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Tischlerarbeiten",
     pl: "Prace stolarskie",
     sv: "Snickeriarbeten",
+    da: "Snedkerarbejde",
     uk: "Столярні роботи",
   },
   "Dokumentų tvarkymas": {
@@ -259,6 +285,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Dokumentenverwaltung",
     pl: "Obsługa dokumentów",
     sv: "Dokumenthantering",
+    da: "Dokumenthåndtering",
     uk: "Ведення документів",
   },
   "Word dokumentai": {
@@ -268,6 +295,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Word-Dokumente",
     pl: "Dokumenty Word",
     sv: "Word-dokument",
+    da: "Word-dokumenter",
     uk: "Документи Word",
   },
   "Excel / Skaičiuoklės": {
@@ -277,6 +305,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Excel / Tabellenkalkulation",
     pl: "Excel / arkusze kalkulacyjne",
     sv: "Excel / kalkylark",
+    da: "Excel / regneark",
     uk: "Excel / електронні таблиці",
   },
   "PDF dokumentai": {
@@ -286,6 +315,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "PDF-Dokumente",
     pl: "Dokumenty PDF",
     sv: "PDF-dokument",
+    da: "PDF-dokumenter",
     uk: "Документи PDF",
   },
   "Apskaitos sistemos": {
@@ -295,6 +325,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Buchhaltungssysteme",
     pl: "Systemy księgowe",
     sv: "Bokföringssystem",
+    da: "Regnskabssystemer",
     uk: "Облікові системи",
   },
   Rivilė: {
@@ -304,6 +335,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Rivilė (Buchhaltungssoftware)",
     pl: "Rivilė (program księgowy)",
     sv: "Rivilė (bokföringsprogram)",
+    da: "Rivilė (regnskabsprogram)",
     uk: "Rivilė (бухгалтерська програма)",
   },
   "Darbuotojų paieška": {
@@ -313,6 +345,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Personalsuche",
     pl: "Rekrutacja pracowników",
     sv: "Rekrytering",
+    da: "Rekruttering",
     uk: "Пошук працівників",
   },
   Vairavimas: {
@@ -322,6 +355,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Fahren",
     pl: "Prowadzenie pojazdów",
     sv: "Bilkörning",
+    da: "Bilkørsel",
     uk: "Водіння",
   },
   "Lengvojo automobilio vairavimas": {
@@ -331,6 +365,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Pkw fahren",
     pl: "Prowadzenie samochodu osobowego",
     sv: "Körning av personbil",
+    da: "Kørsel af personbil",
     uk: "Водіння легкового автомобіля",
   },
   "Sunkvežimio vairavimas": {
@@ -340,6 +375,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Lkw fahren",
     pl: "Prowadzenie samochodu ciężarowego",
     sv: "Lastbilskörning",
+    da: "Lastbilkørsel",
     uk: "Водіння вантажівки",
   },
   "Pavežėjimas / vairavimas": {
@@ -349,6 +385,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Fahrdienst / Fahren",
     pl: "Przewóz osób / prowadzenie pojazdów",
     sv: "Persontransport / körning",
+    da: "Persontransport / kørsel",
     uk: "Перевезення / водіння",
   },
   Pardavimai: {
@@ -358,6 +395,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Verkauf",
     pl: "Sprzedaż",
     sv: "Försäljning",
+    da: "Salg",
     uk: "Продажі",
   },
   "Sutarčių ruošimas": {
@@ -367,6 +405,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Vertragserstellung",
     pl: "Przygotowywanie umów",
     sv: "Avtalsberedning",
+    da: "Udarbejdelse af kontrakter",
     uk: "Підготовка договорів",
   },
   Automatizavimas: {
@@ -376,6 +415,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Automatisierung",
     pl: "Automatyzacja",
     sv: "Automatisering",
+    da: "Automatisering",
     uk: "Автоматизація",
   },
   "AI integracijos": {
@@ -385,6 +425,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "KI-Integrationen",
     pl: "Integracje AI",
     sv: "AI-integrationer",
+    da: "AI-integrationer",
     uk: "ШІ-інтеграції",
   },
   "Darbas su AI įrankiais (ChatGPT / Claude)": {
@@ -394,6 +435,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Arbeit mit KI-Werkzeugen (ChatGPT / Claude)",
     pl: "Praca z narzędziami AI (ChatGPT / Claude)",
     sv: "Arbete med AI-verktyg (ChatGPT / Claude)",
+    da: "Arbejde med AI-værktøjer (ChatGPT / Claude)",
     uk: "Робота з ШІ-інструментами (ChatGPT / Claude)",
   },
   "Įmonių kūrimas": {
@@ -403,6 +445,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Unternehmensaufbau",
     pl: "Tworzenie firm",
     sv: "Företagsbyggande",
+    da: "Virksomhedsopbygning",
     uk: "Створення компаній",
   },
   "Verslo optimizavimas": {
@@ -412,6 +455,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Geschäftsoptimierung",
     pl: "Optymalizacja biznesu",
     sv: "Verksamhetsoptimering",
+    da: "Driftsoptimering",
     uk: "Оптимізація бізнесу",
   },
   "Finansų valdymas": {
@@ -421,6 +465,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Finanzmanagement",
     pl: "Zarządzanie finansami",
     sv: "Ekonomistyrning",
+    da: "Økonomistyring",
     uk: "Управління фінансами",
   },
   "Produktų kūrimas": {
@@ -430,6 +475,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Produktentwicklung",
     pl: "Tworzenie produktów",
     sv: "Produktutveckling",
+    da: "Produktudvikling",
     uk: "Створення продуктів",
   },
   "Projektų valdymas": {
@@ -439,6 +485,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Projektmanagement",
     pl: "Zarządzanie projektami",
     sv: "Projektledning",
+    da: "Projektledelse",
     uk: "Управління проєктами",
   },
   "Projekto rengimas": {
@@ -448,6 +495,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Projektausarbeitung",
     pl: "Opracowanie projektu",
     sv: "Projektering",
+    da: "Projektering",
     uk: "Підготовка проєкту",
   },
   "Partnerių paieška / bendradarbiavimas": {
@@ -457,6 +505,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Partnersuche / Zusammenarbeit",
     pl: "Szukanie partnerów / współpraca",
     sv: "Partnersökning / samarbete",
+    da: "Partnersøgning / samarbejde",
     uk: "Пошук партнерів / співпраця",
   },
   "Paskaitos / mokymai": {
@@ -466,6 +515,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Vorträge / Schulungen",
     pl: "Wykłady / szkolenia",
     sv: "Föreläsningar / utbildning",
+    da: "Foredrag / undervisning",
     uk: "Лекції / навчання",
   },
   "Darbų pristatymas klientui": {
@@ -475,6 +525,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Arbeitsübergabe an Kunden",
     pl: "Przekazanie prac klientowi",
     sv: "Överlämning av arbete till kund",
+    da: "Overdragelse af arbejde til kunden",
     uk: "Передача робіт клієнту",
   },
   "Interneto svetainės dizainas": {
@@ -484,6 +535,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Webdesign",
     pl: "Projektowanie stron internetowych",
     sv: "Webbdesign",
+    da: "Webdesign",
     uk: "Дизайн сайту",
   },
   "Interjero dizainas": {
@@ -493,6 +545,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Innenarchitektur",
     pl: "Projektowanie wnętrz",
     sv: "Inredningsdesign",
+    da: "Indretningsdesign",
     uk: "Дизайн інтер'єру",
   },
   "Sodininkystė / aplinkos tvarkymas": {
@@ -502,6 +555,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Gartenarbeit / Grünpflege",
     pl: "Ogrodnictwo / pielęgnacja terenu",
     sv: "Trädgårdsarbete / markskötsel",
+    da: "Havearbejde / pleje af udearealer",
     uk: "Садівництво / благоустрій",
   },
   "Sunkiosios technikos operavimas": {
@@ -511,6 +565,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Bedienung schwerer Maschinen",
     pl: "Obsługa ciężkiego sprzętu",
     sv: "Körning av tunga maskiner",
+    da: "Kørsel af tunge maskiner",
     uk: "Керування важкою технікою",
   },
   Vertimas: {
@@ -520,6 +575,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Übersetzung",
     pl: "Tłumaczenie",
     sv: "Översättning",
+    da: "Oversættelse",
     uk: "Переклад",
   },
   "Kalbų mokėjimas": {
@@ -529,6 +585,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Sprachkenntnisse",
     pl: "Znajomość języków",
     sv: "Språkkunskaper",
+    da: "Sprogkundskaber",
     uk: "Знання мов",
   },
   "Gyvūnų priežiūra": {
@@ -538,6 +595,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Tierpflege",
     pl: "Opieka nad zwierzętami",
     sv: "Djurskötsel",
+    da: "Dyrepasning",
     uk: "Догляд за тваринами",
   },
   "Žirgų / gyvulių priežiūra": {
@@ -547,6 +605,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Pferde- / Viehpflege",
     pl: "Opieka nad końmi / bydłem",
     sv: "Skötsel av hästar / boskap",
+    da: "Pasning af heste / kvæg",
     uk: "Догляд за кіньми / худобою",
   },
   "Skaitiklių keitimas / priežiūra": {
@@ -556,6 +615,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Zählerwechsel / Wartung",
     pl: "Wymiana / obsługa liczników",
     sv: "Byte / underhåll av mätare",
+    da: "Udskiftning / vedligeholdelse af målere",
     uk: "Заміна / обслуговування лічильників",
   },
   "Tvoros priežiūra / dažymas": {
@@ -565,6 +625,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Zaunpflege / Anstrich",
     pl: "Konserwacja / malowanie ogrodzeń",
     sv: "Underhåll / målning av staket",
+    da: "Vedligeholdelse / maling af hegn",
     uk: "Догляд за парканом / фарбування",
   },
   "Smulkūs remonto darbai": {
@@ -574,6 +635,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Kleinreparaturen",
     pl: "Drobne naprawy",
     sv: "Mindre reparationer",
+    da: "Mindre reparationer",
     uk: "Дрібний ремонт",
   },
   "Paviršių šlifavimas": {
@@ -583,6 +645,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Oberflächen schleifen",
     pl: "Szlifowanie powierzchni",
     sv: "Slipning av ytor",
+    da: "Slibning af overflader",
     uk: "Шліфування поверхонь",
   },
   "Sandėlio / logistikos darbai": {
@@ -592,6 +655,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Lager / Logistik",
     pl: "Magazyn / logistyka",
     sv: "Lager / logistik",
+    da: "Lager / logistik",
     uk: "Склад / логістика",
   },
   "Valymo darbai": {
@@ -601,6 +665,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Reinigung",
     pl: "Sprzątanie",
     sv: "Städning",
+    da: "Rengøring",
     uk: "Прибирання",
   },
   "Renginių / inventoriaus paruošimas": {
@@ -610,6 +675,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Vorbereitung von Veranstaltungen / Inventar",
     pl: "Przygotowanie wydarzeń / sprzętu",
     sv: "Förberedelse av evenemang / utrustning",
+    da: "Forberedelse af arrangementer / udstyr",
     uk: "Підготовка заходів / інвентарю",
   },
   "Asmens priežiūra / globa": {
@@ -619,6 +685,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Personenpflege / Betreuung",
     pl: "Opieka nad osobami / pomoc",
     sv: "Personlig omsorg / hjälp",
+    da: "Personlig pleje / hjælp",
     uk: "Догляд за людьми / допомога",
   },
   "Slauga / vaikų priežiūra": {
@@ -628,6 +695,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Pflege / Kinderbetreuung",
     pl: "Pielęgniarstwo / opieka nad dziećmi",
     sv: "Omvårdnad / barnomsorg",
+    da: "Pleje / børnepasning",
     uk: "Медсестринський догляд / догляд за дітьми",
   },
   "Klientų aptarnavimas": {
@@ -637,6 +705,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Kundenservice",
     pl: "Obsługa klienta",
     sv: "Kundservice",
+    da: "Kundeservice",
     uk: "Обслуговування клієнтів",
   },
   "Kasininko / parduotuvės darbas": {
@@ -646,6 +715,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Arbeit an der Kasse / im Laden",
     pl: "Praca kasjera / w sklepie",
     sv: "Kassa- / butiksarbete",
+    da: "Kasse- / butiksarbejde",
     uk: "Робота касира / у магазині",
   },
   "Biuro / administracinis darbas": {
@@ -655,6 +725,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Büro- / Verwaltungsarbeit",
     pl: "Praca biurowa / administracyjna",
     sv: "Kontors- / administrativt arbete",
+    da: "Kontor- / administrativt arbejde",
     uk: "Офісна / адміністративна робота",
   },
   "Registratūros darbas": {
@@ -664,6 +735,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Empfangsarbeit",
     pl: "Praca w recepcji",
     sv: "Receptionsarbete",
+    da: "Receptionsarbejde",
     uk: "Робота в реєстратурі",
   },
   "Kirpėjo darbas": {
@@ -673,6 +745,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Friseurarbeit",
     pl: "Fryzjerstwo",
     sv: "Frisörarbete",
+    da: "Frisørarbejde",
     uk: "Перукарська робота",
   },
   "Skalbimas ir lyginimas": {
@@ -682,6 +755,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Waschen und Bügeln",
     pl: "Pranie i prasowanie",
     sv: "Tvätt och strykning",
+    da: "Vask og strygning",
     uk: "Прання та прасування",
   },
   "Gamybos / surinkimo darbai": {
@@ -691,6 +765,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Produktions- / Montagearbeit",
     pl: "Prace produkcyjne / montażowe",
     sv: "Produktions- / monteringsarbete",
+    da: "Produktions- / montagearbejde",
     uk: "Виробничі / складальні роботи",
   },
   "Programėlės / programinės įrangos testavimas": {
@@ -700,6 +775,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "App- / Softwaretests",
     pl: "Testowanie aplikacji / oprogramowania",
     sv: "App- / programvarutestning",
+    da: "App- / softwaretest",
     uk: "Тестування застосунків / ПЗ",
   },
   "Automobilių remontas": {
@@ -709,6 +785,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Autoreparatur",
     pl: "Naprawa samochodów",
     sv: "Bilreparation",
+    da: "Bilreparation",
     uk: "Ремонт автомобілів",
   },
   "Baldų surinkimas / montavimas": {
@@ -718,6 +795,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Möbelmontage",
     pl: "Montaż mebli",
     sv: "Möbelmontering",
+    da: "Møbelmontering",
     uk: "Складання / монтаж меблів",
   },
   "Durų ir langų montavimas": {
@@ -727,6 +805,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Tür- und Fenstermontage",
     pl: "Montaż drzwi i okien",
     sv: "Montering av dörrar och fönster",
+    da: "Montering af døre og vinduer",
     uk: "Встановлення дверей і вікон",
   },
   "Gipso kartono montavimas": {
@@ -736,6 +815,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Trockenbau",
     pl: "Montaż płyt gipsowo-kartonowych",
     sv: "Gipsmontering",
+    da: "Gipsmontering",
     uk: "Монтаж гіпсокартону",
   },
   "Sienų glaistymas / lyginimas": {
@@ -745,6 +825,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Wände spachteln / glätten",
     pl: "Szpachlowanie / wyrównywanie ścian",
     sv: "Spackling / slätning av väggar",
+    da: "Spartling / udjævning af vægge",
     uk: "Шпаклювання / вирівнювання стін",
   },
   "Plytelių klojimas": {
@@ -754,6 +835,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Fliesenlegen",
     pl: "Układanie płytek",
     sv: "Plattsättning",
+    da: "Flisearbejde",
     uk: "Укладання плитки",
   },
   Betonavimas: {
@@ -763,6 +845,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Betonarbeiten",
     pl: "Betonowanie",
     sv: "Betonggjutning",
+    da: "Betonstøbning",
     uk: "Бетонування",
   },
   "Armatūros darbai": {
@@ -772,6 +855,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Bewehrungsarbeiten",
     pl: "Prace zbrojarskie",
     sv: "Armeringsarbeten",
+    da: "Armeringsarbejde",
     uk: "Арматурні роботи",
   },
   Suvirinimas: {
@@ -781,6 +865,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Schweißen",
     pl: "Spawanie",
     sv: "Svetsning",
+    da: "Svejsning",
     uk: "Зварювання",
   },
   Elektra: {
@@ -790,6 +875,7 @@ export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
     de: "Elektrik",
     pl: "Elektryka",
     sv: "El",
+    da: "El",
     uk: "Електрика",
   },
 };

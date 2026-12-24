@@ -2573,6 +2573,9 @@
     },
     "sv": {
       "auth.register.legal": "636b47977e6c2bdcf756e4c9e3cc96ac55bf8d37e20217b3c37e49526aa79433"
+    },
+    "da": {
+      "auth.register.legal": "94950cb39b162a85243619862d89575cd250e81ea759c6a4c06e15acef314e87"
     }
   }
 }

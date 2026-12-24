@@ -1,5 +1,5 @@
 import { foldText } from "@/lib/structuring/normalize";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, type GatedLanguage } from "@/lib/structuring/sentence-language";
 import {
   monthOf,
   parseDurationDays,
@@ -57,7 +57,7 @@ const KIND_WORDS: ReadonlyArray<{ kind: AbsenceType; re: RegExp }> = [
   {
     kind: "unpaid",
     re: new RegExp(
-      `${B}(?:nemokam\\p{L}*|unpaid|without\\s+pay|unbezahlt\\p{L}*|onbetaald\\p{L}*|bezplatn\\p{L}*|за\\s+сво\\p{L}*\\s+сч\\p{L}*|без\\s+сохранени\\p{L}*|без\\s+збереженн\\p{L}*|за\\s+власн\\p{L}*|tjanstledig\\p{L}*|obetald\\p{L}*|ulonn\\p{L}*|bezalg\\p{L}*|palgata\\p{L}*)`,
+      `${B}(?:nemokam\\p{L}*|be\\s+(?:darbo\\s+)?(?:atlyginim|atlygi|uzmokes|apmokej)\\p{L}*|unpaid|without\\s+(?:any\\s+)?pay|ohne\\s+(?:lohn|gehalt|bezahlung)|zonder\\s+(?:loon|salaris|betaling)|bez\\s+(?:wynagrodz|zaplat)\\p{L}*|без\\s+оплат\\p{L}*|utan\\s+lon|unbezahlt\\p{L}*|onbetaald\\p{L}*|bezplatn\\p{L}*|за\\s+сво\\p{L}*\\s+сч\\p{L}*|без\\s+сохранени\\p{L}*|без\\s+збереженн\\p{L}*|за\\s+власн\\p{L}*|tjanstledig(?!\\p{L}*\\s+med\\s+lon)\\p{L}*|obetald\\p{L}*|ulonn\\p{L}*|uden\\s+lon|bezalg\\p{L}*|palgata\\p{L}*)`,
       "u",
     ),
   },
@@ -75,6 +75,8 @@ const KIND_WORDS: ReadonlyArray<{ kind: AbsenceType; re: RegExp }> = [
       "u",
     ),
   },
+  // Leave whose pay the word itself does not state; the person picks the kind.
+  { kind: "other", re: new RegExp(`${B}(?:orlov|tjanstledig)\\p{L}*`, "u") },
 ];
 
 const HALF_DAY = new RegExp(
@@ -120,15 +122,15 @@ const NOT_A_WEEKDAY = /^(?:сред(?![ауые]$)|srod(?!(?:a|y|e|zie)$))/u;
 
 function leaveWeekdayOf(word: string): number | null {
   if (NOT_A_WEEKDAY.test(word)) return null;
-  const shared = weekdayIndexOf(word, true);
+  const shared = weekdayIndexOf(word, "sv");
   if (shared !== null) return shared;
   const extra = EXTRA_WEEKDAYS.findIndex((re) => re.test(word));
   return extra >= 0 ? extra : null;
 }
 
 /** The month one folded word names, across every served language, or null. */
-export function leaveMonthOf(word: string, swedish = false): number | null {
-  const shared = monthOf(word, swedish);
+export function leaveMonthOf(word: string, language: GatedLanguage | null = null): number | null {
+  const shared = monthOf(word, language);
   if (shared) return shared;
   for (let m = 0; m < EXTRA_MONTH_WORDS.length; m++) {
     if (EXTRA_MONTH_WORDS[m].test(word)) return m + 1;
@@ -212,7 +214,7 @@ const ORDINAL = "(?:-?(?:st|nd|rd|th|го|е)(?![\\p{L}]))?";
 function readDayRange(
   folded: string,
   todayIso: string,
-  swedish: boolean,
+  language: GatedLanguage | null,
   sick: boolean,
 ): { start: string; end: string | null } | null {
   const join = `\\s*(?:d\\.\\s*)?${RANGE_JOIN}\\s*(?:(?:the|den|zum)\\s+)?`;
@@ -231,14 +233,14 @@ function readDayRange(
   const candidates: Array<{ word: string; a: string; b: string; year?: string }> = [];
   // "November 22 to 24 December" / "December 22 to 3 January" are two dates,
   // each with its own month — read by `readDays`, not here.
-  if (dayFirst && !leaveMonthOf(dayFirst[1], swedish)) {
+  if (dayFirst && !leaveMonthOf(dayFirst[1], language)) {
     candidates.push({ word: dayFirst[4], a: dayFirst[2], b: dayFirst[3], year: dayFirst[5] });
   }
-  if (monthFirst && !(monthFirst[6] && leaveMonthOf(monthFirst[6], swedish))) {
+  if (monthFirst && !(monthFirst[6] && leaveMonthOf(monthFirst[6], language))) {
     candidates.push({ word: monthFirst[2], a: monthFirst[3], b: monthFirst[4], year: monthFirst[5] ?? monthFirst[1] });
   }
   for (const { word, a, b, year } of candidates) {
-    const month = leaveMonthOf(word, swedish);
+    const month = leaveMonthOf(word, language);
     if (!month) continue;
     const from = Number.parseInt(a, 10);
     const start = year ? exactDay(Number(year), month, from) : undatedDay(todayIso, month, from, sick);
@@ -286,13 +288,13 @@ const RELATIVE_DAYS: ReadonlyArray<{ plus: number; re: RegExp }> = [
 const SAME_DAY_GAP = /^[\s,.(]*(?:(?:the|den|dem|de|d\.?)\s+)?$/u;
 
 /** Every day the sentence names, in order, each read once. */
-function readDays(folded: string, todayIso: string, swedish: boolean): SaidDay[] {
+function readDays(folded: string, todayIso: string, language: GatedLanguage | null): SaidDay[] {
   const found: SaidDay[] = [];
   const add = (m: RegExpMatchArray, said: SaidDay["said"] | null) => {
     if (said && m.index !== undefined) found.push({ at: m.index, to: m.index + m[0].length, said });
   };
   const monthDay = (word: string, day: string, year: string | undefined): SaidDay["said"] | null => {
-    const month = leaveMonthOf(word, swedish);
+    const month = leaveMonthOf(word, language);
     const d = Number.parseInt(day, 10);
     if (!month || d < 1 || d > 31) return null;
     if (!year) return { kind: "month-day", month, day: d };
@@ -451,9 +453,9 @@ export function readLeaveStatement(text: string, todayIso: string): LeaveStateme
   if (!absenceType) return null;
   const folded = foldText(text ?? "");
   if (isNotNewLeave(folded, absenceType)) return null;
-  const swedish = looksSwedish(text ?? "");
+  const language = gatedLanguage(text ?? "");
   const halfDay = HALF_DAY.test(folded);
-  const days = readLeaveDays(text ?? "", leaveClause(folded, todayIso, swedish), todayIso, swedish, absenceType === "sickness");
+  const days = readLeaveDays(text ?? "", leaveClause(folded, todayIso, language), todayIso, language, absenceType === "sickness");
   const { endDate } = days;
   // "This week" asked for on a Tuesday does not ask for the Monday gone by; a
   // sickness may well have started then.
@@ -472,16 +474,16 @@ export function readLeaveStatement(text: string, todayIso: string): LeaveStateme
  */
 export function readLeaveChangeDays(text: string, todayIso: string): { startDate: string | null; endDate: string | null } {
   const folded = foldText(text ?? "");
-  const swedish = looksSwedish(text ?? "");
-  const days = readLeaveDays(text ?? "", leaveClause(folded, todayIso, swedish), todayIso, swedish, false);
+  const language = gatedLanguage(text ?? "");
+  const days = readLeaveDays(text ?? "", leaveClause(folded, todayIso, language), todayIso, language, false);
   return { startDate: days.startDate, endDate: days.endDate };
 }
 
 /** The words the days are read from. "I work tomorrow, I need leave on Friday":
  *  the day beside the leave word is the one asked for, not the first day in
  *  the sentence. A clause that says only a last day keeps the whole sentence. */
-function leaveClause(folded: string, todayIso: string, swedish: boolean): string {
-  const days = readDays(folded, todayIso, swedish);
+function leaveClause(folded: string, todayIso: string, language: GatedLanguage | null): string {
+  const days = readDays(folded, todayIso, language);
   if (days.length < 2) return folded;
   const clauses: string[] = [];
   let from = 0;
@@ -492,9 +494,9 @@ function leaveClause(folded: string, todayIso: string, swedish: boolean): string
     from = edge.index + edge[0].length;
   }
   clauses.push(folded.slice(from));
-  const own = clauses.find((c) => KIND_WORDS.some(({ re }) => re.test(c)) && readDays(c, todayIso, swedish).length > 0);
+  const own = clauses.find((c) => KIND_WORDS.some(({ re }) => re.test(c)) && readDays(c, todayIso, language).length > 0);
   if (!own) return folded;
-  const [said] = readDays(own, todayIso, swedish);
+  const [said] = readDays(own, todayIso, language);
   return UNTIL_BEFORE.test(own.slice(0, said.at)) || asStart(said, todayIso) === asStart(days[0], todayIso)
     ? folded
     : own;
@@ -504,15 +506,15 @@ function readLeaveDays(
   text: string,
   folded: string,
   todayIso: string,
-  swedish: boolean,
+  language: GatedLanguage | null,
   sick: boolean,
 ): { startDate: string | null; endDate: string | null; thisWeek?: boolean } {
-  const range = readDayRange(folded, todayIso, swedish, sick);
+  const range = readDayRange(folded, todayIso, language, sick);
   if (range) return { startDate: range.start, endDate: range.end };
 
   const window = parseTimeWindow(text, todayIso);
   const length = parseDurationDays(text) ?? window.days ?? null;
-  const days = readDays(folded, todayIso, swedish);
+  const days = readDays(folded, todayIso, language);
   const first = days[0];
   if (first) {
     const second = days[1];
@@ -570,7 +572,7 @@ function readLeaveDays(
   // its first day, or today when that month is running. A day that does not
   // exist ("2027-02-31", "30 February") is nothing, never the nearest one.
   for (const m of folded.matchAll(/(?<![\p{L}\d]|\d[.\s]{1,2})\p{L}+(?!\p{L}|\s*\d)/gu)) {
-    const month = leaveMonthOf(m[0], swedish);
+    const month = leaveMonthOf(m[0], language);
     if (!month || !FROM_BEFORE.test(folded.slice(0, m.index))) continue;
     const from = utc(todayIso).getUTCMonth() + 1 === month ? todayIso : nextOccurrence(todayIso, month, 1);
     return { startDate: from, endDate: from && length ? plusDays(from, length - 1) : null };
@@ -697,13 +699,13 @@ export function readOwnLeaveRequest(text: string, todayIso: string): LeaveStatem
   const namesDays =
     read.startDate !== null ||
     read.endDate !== null ||
-    readDays(folded, todayIso, looksSwedish(text ?? "")).length > 0;
+    readDays(folded, todayIso, gatedLanguage(text ?? "")).length > 0;
   if (!namesDays || !I_ASK.test(folded)) return null;
-  if (read.absenceType !== "annual_leave" && read.absenceType !== "unpaid") return null;
+  if (read.absenceType === "sickness" || read.absenceType === "training") return null;
   // "The unpaid invoice" is not leave: unpaid needs a leave word beside it.
   if (read.absenceType === "unpaid" && !UNPAID_LEAVE.test(folded)) return null;
   // "Semester" is leave in Swedish only; elsewhere it is a study term.
-  if (/semester/u.test(folded) && !looksSwedish(text ?? "")) return null;
+  if (/semester/u.test(folded) && !gatedLanguage(text ?? "")) return null;
   return read;
 }
 

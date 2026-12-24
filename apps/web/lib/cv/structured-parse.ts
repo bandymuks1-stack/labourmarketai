@@ -118,7 +118,7 @@ export interface CvSectionProposals {
 const MAX_PER_SECTION = 20;
 const MAX_LINE = 300;
 
-// ── Lexicons (lt / en / ru / de / nl / pl / sv — the active locale set) ──────
+// ── Lexicons (lt / en / ru / de / nl / pl / sv / da — the active locale set) ──────
 
 const YEAR = "(?:19|20)\\d{2}";
 const MONTH = "(?:0[1-9]|1[0-2])";
@@ -137,9 +137,9 @@ const MONTH_AFTER = `(?:\\s?[./-]\\s?${MONTH}(?:\\s?[./-]\\s?${DAY})?(?!\\d))?`;
 const DATE_TOKEN = `${MONTH_FIRST}${YEAR}${MONTH_AFTER}`;
 const RANGE_END =
   `(?:${DATE_TOKEN}` +
-  "|dabar|šiuo metu|iki dabar|now|present|current|heute|heden|nuvarande|pågående|nu(?!\\p{L})|наст\\.?|настоящее время)";
+  "|dabar|šiuo metu|iki dabar|now|present|current|heute|heden|nuvarande|pågående|nuværende|igangværende|i dag|nu(?!\\p{L})|наст\\.?|настоящее время)";
 const YEAR_RANGE_RE = new RegExp(
-  `(${DATE_TOKEN})\\s*(?:[–—-]|iki|to|until|bis|tot|till|по|до)\\s*(${RANGE_END})`,
+  `(${DATE_TOKEN})\\s*(?:[–—-]|iki|to|until|bis|tot|till|til|по|до)\\s*(${RANGE_END})`,
   "iu",
 );
 /** Standalone date tokens left over once the range fragment is removed. */
@@ -148,16 +148,16 @@ const YEAR_MONTH_TOKEN_RE = new RegExp(
   "g",
 );
 const CURRENT_RE =
-  /dabar|šiuo metu|now|present|current|heute|heden|nuvarande|pågående|^nu$|наст|настоящее/i;
+  /dabar|šiuo metu|now|present|current|heute|heden|nuvarande|pågående|nuværende|igangværende|^i dag$|^nu$|наст|настоящее/i;
 
 const COMPANY_MARKER_RE =
-  /\b(UAB|MB|AB|VšĮ|IĮ|GmbH|B\.?V\.?|Sp\.\s*z\s*o\.?o\.?|Ltd\.?|SIA|OÜ|OOO|ООО|LLC|Inc\.?)\b/;
+  /\b(UAB|MB|AB|VšĮ|IĮ|GmbH|B\.?V\.?|Sp\.\s*z\s*o\.?o\.?|Ltd\.?|SIA|OÜ|OOO|ООО|LLC|Inc\.?|ApS|A\/S)\b/;
 
 const EDUCATION_RE =
-  /universit|kolegij|college|hochschule|gimnazij|mokykl|school|schule|школ|университет|колледж|bakalaur|bachelor|magistr|master|мастер|магистр|doktor|doctor|доктор|profesin|vocational|berufsschule|akademij|academy|академ|institut|kursai|course|курс|opleiding|studij|rengimo cent|mokymo cent|training cent|technikum|liceum|лицей|техникум|училищ|szkoł|högskol|gymnasie|grundskol|yrkesutbild|komvux/i;
+  /universit|kolegij|college|hochschule|gimnazij|mokykl|school|schule|школ|университет|колледж|bakalaur|bachelor|magistr|master|мастер|магистр|doktor|doctor|доктор|profesin|vocational|berufsschule|akademij|academy|академ|institut|kursai|course|курс|opleiding|studij|rengimo cent|mokymo cent|training cent|technikum|liceum|лицей|техникум|училищ|szkoł|högskol|gymnasie|grundskol|yrkesutbild|komvux|folkeskole|grundskole|erhvervsskole|erhvervsuddannelse|erhvervsakademi|professionshøjskole|teknisk skole|handelsskole|kandidatuddannelse|svendeprøve/i;
 
 const CERTIFICATE_RE =
-  /sertifikat|certificate|certificaat|zertifikat|сертификат|pažymėjim|licencij|licentie|licen[cs]e|lizenz|лиценз|atestat|attest|удостоверен|certifikat|intyg|körkort|behörighetsbevis/i;
+  /sertifikat|certificate|certificaat|zertifikat|сертификат|pažymėjim|licencij|licentie|licen[cs]e|lizenz|лиценз|atestat|attest|удостоверен|certifikat|intyg|körkort|behörighetsbevis|kursusbevis|uddannelsesbevis|svendebrev|kørekort/i;
 
 const ACHIEVEMENT_RE =
   /apdovanoj|award|auszeichnung|наград|laimėj|winner|prijs gewonnen|pasiekim|achievement|достижен|utmärkelse/i;
@@ -166,15 +166,16 @@ const ACHIEVEMENT_RE =
  *  first match wins, so more specific degrees precede generic "school". */
 const EDUCATION_TYPE_RULES: ReadonlyArray<[RegExp, string]> = [
   [/doktor|doctor|phd|доктор/i, "doctorate"],
-  [/magistr|master|магистр/i, "university_master"],
+  [/magistr|master|kandidatuddannelse|kandidatgrad|\bcand\.|магистр/i, "university_master"],
   [/bakalaur|bachelor|kandidatexamen|бакалавр/i, "university_bachelor"],
   [/universit|университет/i, "university_bachelor"],
   // Before "college": "Yrkeshögskolan" contains "högskol" but is vocational.
   [/yrkeshögskol/i, "vocational"],
-  [/kolegij|college|hogeschool|högskol|колледж/i, "college"],
+  [/erhvervsskole|erhvervsuddannelse|teknisk skole|svendeprøve/i, "vocational"],
+  [/kolegij|college|hogeschool|högskol|professionshøjskole|erhvervsakademi|колледж/i, "college"],
   [/profesin|vocational|berufs|yrkesutbild|профессиональн|rengimo cent|technikum|техникум|училищ/i, "vocational"],
   [/gimnazij|vidurin|secondary|gymnasium|gymnasie|гимназ|средн/i, "secondary"],
-  [/pradin|primary|grundschule|grundskol|начальн/i, "primary"],
+  [/pradin|primary|grundschule|grundskol|folkeskole|начальн/i, "primary"],
   [/kursai|course|kurs|курс|training|mokym/i, "course_certificate"],
 ];
 
@@ -208,7 +209,18 @@ const SV_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [
   [/lettisk/i, "lv"],
   [/estnisk/i, "et"],
 ];
-const ALL_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [...LANGUAGE_RULES, ...SV_LANGUAGE_RULES];
+/** The DANISH names, on the same terms ("engelsk", "norsk" and "dansk" are
+ *  read by the base rules, "litauisk" and "lettisk" by the Swedish ones). */
+const DA_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [
+  [/\brussisk\b/i, "ru"],
+  [/\btysk\b/i, "de"],
+  [/nederlandsk|hollandsk/i, "nl"],
+  [/\bpolsk\b/i, "pl"],
+  [/\bestisk\b/i, "et"],
+  [/\bsvensk\b/i, "sv"],
+];
+const NORDIC_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [...SV_LANGUAGE_RULES, ...DA_LANGUAGE_RULES];
+const ALL_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [...LANGUAGE_RULES, ...NORDIC_LANGUAGE_RULES];
 
 /** Names this lexicon reads ONLY for one whole declared language field (never
  *  inside CV prose): a partner form may answer in French or Spanish. */
@@ -240,17 +252,17 @@ export function declaredLanguageCode(value: string): string | null {
 
 const CEFR_RE = /\b([ABC][12])\b/;
 const NATIVE_RE = /gimtoji|gimtąja|native|moedertaal|muttersprache|modersmål|родной/i;
-const FLUENT_RE = /laisvai|fluent|fließend|vloeiend|flytande|свободно/i;
+const FLUENT_RE = /laisvai|fluent|fließend|vloeiend|flytande|flydende|свободно/i;
 
 /** The languages the lexicon above reads (all but Ukrainian have a rule). */
 const LEXICON_LANGUAGES: ReadonlySet<string> = new Set(WORKER_LANGUAGES.filter((c) => c !== "uk"));
 /** Between two languages of a list: "Turkų B1, arabų A2", "Arabic and Farsi". */
-const LANGUAGE_LIST_RE = /[,;/|•·]|\s(?:and|ir|und|en|och|i|и|та)\s/iu;
+const LANGUAGE_LIST_RE = /[,;/|•·]|\s(?:and|ir|und|en|och|og|i|и|та)\s/iu;
 /** Between a language's name and what the line says of it: "Arabic: native". */
 const LANGUAGE_NAME_END_RE = /[:()\t–—]|\s-\s/u;
 /** Words that only say "language" or a level, beside the name itself. */
 const LANGUAGE_FILLER_RE =
-  /(?<![\p{L}\d])(?:kalb(?:a|os)|languages?|sprachen?|taal|talen|języki?|язык|языки|språk|мова|gimtoji|gimtąja|native|moedertaal|muttersprache|modersmål|родной|laisvai|fluent|fließend|vloeiend|flytande|свободно|[abc][12])(?![\p{L}\d])/giu;
+  /(?<![\p{L}\d])(?:kalb(?:a|os)|languages?|sprachen?|taal|talen|języki?|язык|языки|språk|sprog|мова|gimtoji|gimtąja|native|moedertaal|muttersprache|modersmål|родной|laisvai|fluent|fließend|vloeiend|flytande|flydende|свободно|[abc][12])(?![\p{L}\d])/giu;
 
 /**
  * Every OTHER spoken language a CV line names (Turkish, Arabic, Ukrainian, …):
@@ -276,15 +288,15 @@ function otherLanguagesIn(line: string): { found: { code: string; segment: strin
 }
 
 const SALARY_LINE_RE =
-  /atlyginim|alga|salary|wage|loon|gehalt|lön|зарплат|lūkest|expectation|€|eur/i;
+  /atlyginim|alga|salary|wage|loon|gehalt|lön|\bløn|зарплат|lūkest|expectation|€|eur/i;
 const SALARY_RANGE_RE =
   /(\d{3,5})\s*[–—-]\s*(\d{3,5})\s*(?:€|eur)/i;
 const SALARY_SINGLE_RE = /(\d{3,5})\s*(?:€|eur)/i;
-const HOURLY_RE = /val\.|\/\s*val|per hour|hourly|\/\s*h\b|stunde|в час|per uur|per timme|\/\s*tim\b/i;
+const HOURLY_RE = /val\.|\/\s*val|per hour|hourly|\/\s*h\b|stunde|в час|per uur|per timme|pr\. time|i timen|\/\s*tim\b/i;
 
 const AVAILABILITY_RULES: ReadonlyArray<[RegExp, CvAvailabilityHintKey]> = [
   [
-    /galiu persikelti|galiu išvykti|willing to relocate|umzugsbereit|bereid te verhuizen|kan flytta|beredd att flytta|готов.{0,4}переехать|galiu dirbti užsienyje/i,
+    /galiu persikelti|galiu išvykti|willing to relocate|umzugsbereit|bereid te verhuizen|kan flytta|beredd att flytta|kan flytte|villig til at flytte|готов.{0,4}переехать|galiu dirbti užsienyje/i,
     "willingToRelocate",
   ],
   [
@@ -292,7 +304,7 @@ const AVAILABILITY_RULES: ReadonlyArray<[RegExp, CvAvailabilityHintKey]> = [
     "hasTransport",
   ],
   [
-    /naktin\w* pamain|night shift|nachtschicht|nachtdienst|nattskift|ночн\w* смен/i,
+    /naktin\w* pamain|night shift|nachtschicht|nachtdienst|nattskift|natarbejde|nathold|nattevagt|ночн\w* смен/i,
     "nightShiftsOk",
   ],
   [
@@ -307,21 +319,21 @@ export const TRAINING_TYPE_SLUG = "course_certificate";
 /** Bare section-header lines ("Sertifikatai", "Education", …) are structure,
  *  not content — they must never become proposals themselves. */
 const SECTION_HEADER_RE =
-  /^(sertifikatai|sertifikatas|pažymėjimai|certificates?|zertifikate|certificaten|сертификаты|certyfikaty|išsilavinimas|education|ausbildung|opleiding|образование|wykształcenie|kalbos|languages|sprachen|talen|языки|języki|pasiekimai|achievements|erfolge|prestaties|достижения|osiągnięcia|apdovanojimai|awards|darbo patirtis|work (history|experience)|berufserfahrung|werkervaring|опыт работы|doświadczenie( zawodowe)?|mokymai|kursai|kvalifikacijos kėlimas|training|trainings|courses|weiterbildung|fortbildung|kurse|cursussen|trainingen|курсы|обучение|szkolenia|kursy|certifikat|utbildning|språk|meriter|arbetslivserfarenhet|arbetserfarenhet|yrkeserfarenhet|kurser|vidareutbildning)\s*:?$/i;
-const LANGUAGES_HEADER_RE = /^(kalbos|languages|sprachen|talen|языки|języki|språk)\s*:?$/i;
+  /^(sertifikatai|sertifikatas|pažymėjimai|certificates?|zertifikate|certificaten|сертификаты|certyfikaty|išsilavinimas|education|ausbildung|opleiding|образование|wykształcenie|kalbos|languages|sprachen|talen|языки|języki|pasiekimai|achievements|erfolge|prestaties|достижения|osiągnięcia|apdovanojimai|awards|darbo patirtis|work (history|experience)|berufserfahrung|werkervaring|опыт работы|doświadczenie( zawodowe)?|mokymai|kursai|kvalifikacijos kėlimas|training|trainings|courses|weiterbildung|fortbildung|kurse|cursussen|trainingen|курсы|обучение|szkolenia|kursy|certifikat|utbildning|språk|meriter|arbetslivserfarenhet|arbetserfarenhet|yrkeserfarenhet|kurser|vidareutbildning|certifikater|beviser|uddannelser?|sprog|sprogkundskaber|erhvervserfaring|arbejdserfaring|joberfaring|efteruddannelse|resultater)\s*:?$/i;
+const LANGUAGES_HEADER_RE = /^(kalbos|languages|sprachen|talen|языки|języki|språk|sprog|sprogkundskaber)\s*:?$/i;
 const TRAINING_HEADER_RE =
-  /^(mokymai|kursai|kvalifikacijos kėlimas|training|trainings|courses|weiterbildung|fortbildung|kurse|cursussen|trainingen|курсы|обучение|szkolenia|kursy|kurser|vidareutbildning)\s*:?$/i;
+  /^(mokymai|kursai|kvalifikacijos kėlimas|training|trainings|courses|weiterbildung|fortbildung|kurse|cursussen|trainingen|курсы|обучение|szkolenia|kursy|kurser|vidareutbildning|efteruddannelse)\s*:?$/i;
 const WORK_HEADER_RE =
-  /^(darbo patirtis|work (history|experience)|berufserfahrung|werkervaring|опыт работы|doświadczenie( zawodowe)?|arbetslivserfarenhet|arbetserfarenhet|yrkeserfarenhet)\s*:?$/i;
+  /^(darbo patirtis|work (history|experience)|berufserfahrung|werkervaring|опыт работы|doświadczenie( zawodowe)?|arbetslivserfarenhet|arbetserfarenhet|yrkeserfarenhet|erhvervserfaring|arbejdserfaring|joberfaring)\s*:?$/i;
 const EDUCATION_HEADER_RE =
-  /^(išsilavinimas|education|ausbildung|opleiding|образование|wykształcenie|utbildning)\s*:?$/i;
+  /^(išsilavinimas|education|ausbildung|opleiding|образование|wykształcenie|utbildning|uddannelser?)\s*:?$/i;
 
 /** Month names, whole words only and only beside a year: "Kovalenko 2019" is
  *  not March. */
 const MONTH_WORDS: ReadonlyArray<readonly [number, string]> = [
   [1, "sausis|sausio|saus|january|jan|januar|januari|styczeń|stycznia|sty|январь|января|янв"],
   [2, "vasaris|vasario|vas|february|feb|februar|februari|luty|lutego|lut|февраль|февраля|фев"],
-  [3, "kovas|kovo|kov|march|mar|märz|mars|maart|mrt|marzec|marca|март|марта|мар"],
+  [3, "kovas|kovo|kov|march|mar|märz|mars|marts|maart|mrt|marzec|marca|март|марта|мар"],
   [4, "balandis|balandžio|bal|april|apr|kwiecień|kwietnia|kwi|апрель|апреля|апр"],
   [5, "gegužė|gegužės|geg|may|mai|mei|maj|maja|май|мая"],
   [6, "birželis|birželio|bir|june|jun|juni|czerwiec|czerwca|cze|июнь|июня|июн"],
@@ -665,9 +677,9 @@ export function parseCvSections(text: string): CvSectionProposals {
         out.languages.push({ lang: code, level, confidence, sourceLine });
       }
     }
-    // Swedish language names: after the base rules, and only with a stated
+    // Swedish and Danish language names: after the base rules, and only with a stated
     // level on the line — never a bare "Polska" in an address.
-    for (const [re, code] of SV_LANGUAGE_RULES) {
+    for (const [re, code] of NORDIC_LANGUAGE_RULES) {
       if (!re.test(line) || seenLang.has(code)) continue;
       const { level, confidence } = languageLevelFor(
         languageSegment(line, re, ALL_LANGUAGE_RULES, others.found.length),

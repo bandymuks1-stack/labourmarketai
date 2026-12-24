@@ -98,7 +98,7 @@ describe("the public need form's links and e-mail field", () => {
     const formSrc = read("components/app/company-need-form.tsx");
     expect(formSrc).toMatch(/name="contact_email" required/);
     expect(formSrc).not.toMatch(/contactEmailHelp/);
-    for (const locale of ["en", "lt", "de", "nl", "pl", "ru", "sv"]) {
+    for (const locale of ["en", "lt", "de", "nl", "pl", "ru", "sv", "da"]) {
       const catalog = JSON.parse(read(`messages/${locale}.json`)) as { companyNeed?: Record<string, unknown> };
       expect(catalog.companyNeed?.contactEmailHelp, locale).toBeUndefined();
     }

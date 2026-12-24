@@ -300,7 +300,7 @@ describe("vendor (browser) dictation is one adapter, disclosed before it starts"
     }
   });
   it("every active locale carries the disclosure copy", () => {
-    for (const loc of ["de", "en", "lt", "nl", "pl", "ru", "sv"]) {
+    for (const loc of ["de", "en", "lt", "nl", "pl", "ru", "sv", "da"]) {
       const d = JSON.parse(readFileSync(join(WEB, "messages", `${loc}.json`), "utf8")) as {
         commandFinder?: Record<string, string>;
       };

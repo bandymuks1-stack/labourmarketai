@@ -1,5 +1,5 @@
 import type { WorkerLanguageCode, WorkerLanguageLevel } from "@/lib/worker/worker-languages-model";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, ownMatch } from "@/lib/structuring/sentence-language";
 import { foldText } from "@/lib/structuring/normalize";
 
 /**
@@ -58,9 +58,26 @@ const SV_STEMS: ReadonlyArray<readonly [WorkerLanguageCode, RegExp]> = [
   ["uk", /\bukrainska\b/u],
 ];
 
+/** The DANISH names of the same languages (folded), on the same terms. */
+const DA_STEMS: typeof SV_STEMS = [
+  ["en", /engelsk/u],
+  ["ru", /\brussisk/u],
+  ["lt", /litauisk/u],
+  ["lv", /lettisk/u],
+  ["et", /estisk/u],
+  ["nl", /(nederlandsk|hollandsk)/u],
+  ["de", /\btysk/u],
+  ["da", /\bdansk/u],
+  ["no", /\bnorsk/u],
+  ["sv", /\bsvensk/u],
+  ["pl", /\bpolsk/u],
+  ["uk", /\bukrainsk/u],
+];
+const OWN_STEMS = { sv: SV_STEMS, da: DA_STEMS } as const;
+
 const CEFR = /\b(a1|a2|b1|b2|c1|c2)\b/u;
 const NATIVE = /(gimtoji|gimtąja|gimtaja|native|mother\s+tongue|родн|muttersprach|moedertaal|ojczyst)/u;
-const SV_NATIVE = /modersmal/u;
+const OWN_NATIVE = { sv: /modersmal/u, da: /modersmal/u } as const;
 
 export function readStatedLanguages(text: string): StatedLanguage[] {
   const q = foldText(text ?? "");
@@ -69,10 +86,10 @@ export function readStatedLanguages(text: string): StatedLanguage[] {
     const m = re.exec(q);
     if (m) hits.push({ lang, at: m.index, end: m.index + m[0].length });
   }
-  // Swedish names count in a Swedish sentence only.
-  const swedish = looksSwedish(text);
-  if (swedish) {
-    for (const [lang, re] of SV_STEMS) {
+  // Swedish and Danish names count in a sentence of that language only.
+  const language = gatedLanguage(text);
+  if (language) {
+    for (const [lang, re] of OWN_STEMS[language]) {
       if (hits.some((h) => h.lang === lang)) continue;
       const m = re.exec(q);
       if (m) hits.push({ lang, at: m.index, end: m.index + m[0].length });
@@ -85,7 +102,7 @@ export function readStatedLanguages(text: string): StatedLanguage[] {
     const cefr = CEFR.exec(tail)?.[1];
     const level: WorkerLanguageLevel | null = cefr
       ? (cefr.toUpperCase() as WorkerLanguageLevel)
-      : NATIVE.test(tail) || (swedish && SV_NATIVE.test(tail))
+      : NATIVE.test(tail) || ownMatch(language, OWN_NATIVE, tail)
         ? "native"
         : null;
     return { lang: h.lang, level };
