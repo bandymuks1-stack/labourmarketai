@@ -8,17 +8,27 @@ export function PublicServiceOfferingCard({
   remoteLabel,
   locale,
   heading: Heading = "h2",
+  phoneRow = false,
 }: {
   offering: Omit<PublicServiceOffering, "createdAt">;
   remoteLabel: string;
   locale: string;
   /** "h3" inside a section that has its own h2. */
   heading?: "h2" | "h3";
+  /** A card of a row that is swiped on a phone (/services). */
+  phoneRow?: boolean;
 }) {
   const country = offering.locationCountry ? countryDisplayName(offering.locationCountry, locale) : null;
   const facts = [offering.categorySlug, country, offering.remote ? remoteLabel : null];
   return (
-    <li className="min-w-0 border-b border-ink-500 py-4" data-testid="public-service-result">
+    <li
+      className={
+        phoneRow
+          ? "min-w-0 border-ink-500 max-sm:shrink-0 max-sm:basis-[88%] max-sm:snap-start max-sm:snap-always max-sm:rounded-xl max-sm:border max-sm:p-4 max-sm:only:basis-full sm:border-b sm:py-4"
+          : "min-w-0 border-b border-ink-500 py-4"
+      }
+      data-testid="public-service-result"
+    >
       <Heading className="font-display text-lg font-semibold text-text-primary">
         <Link
           href={"/services/" + offering.id}

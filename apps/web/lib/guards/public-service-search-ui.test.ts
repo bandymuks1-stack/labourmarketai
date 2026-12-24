@@ -39,6 +39,7 @@ vi.mock("@/components/app/person-service-request-button", () => ({
     createElement("button", { "data-testid": "canonical-request", "data-offering": offeringId }, "Request"),
 }));
 
+import { PublicServiceOfferingCard } from "@/components/marketing/public-service-offering";
 import PublicServicesPage from "@/app/[locale]/(marketing)/services/page";
 import PublicServicePage from "@/app/[locale]/(marketing)/services/[id]/page";
 
@@ -70,6 +71,19 @@ describe("public service search uses real results and addressable filters", () =
     expect(html).toContain("Fixture service");
     expect(html).toContain('href="/services?q=paint+%26+repair&amp;country=LT&amp;category=repair&amp;page=3"');
     expect(html).toContain('role="search"');
+  });
+
+  it("swipes the same results on a phone and keeps the grid from the sm breakpoint (6.24)", async () => {
+    io.search.mockResolvedValue({ kind: "ok", rows: [offering, { ...offering, id: id.replace(/1$/, "2") }], page: 1, pageSize: 6, hasMore: false });
+    const html = await renderList();
+    const row = html.match(/<ul class="([^"]*)"[^>]*data-testid="public-services-results"/)?.[1] ?? "";
+    expect(row).toMatch(/snap-x snap-mandatory/);
+    expect(row).toMatch(/sm:grid sm:grid-cols-2/);
+    expect(html.match(/<li class="[^"]*max-sm:snap-start/g)).toHaveLength(2);
+    // The company page lists the same card without the row around it.
+    const plain = renderToStaticMarkup(createElement(PublicServiceOfferingCard, { offering, locale: "lt", remoteLabel: "x", heading: "h3" }));
+    expect(plain).toMatch(/<li class="min-w-0 border-b border-ink-500 py-4"/);
+    expect(html.match(/href="\/services\/10000000/g)).toHaveLength(2);
   });
 
   it("offers localized country names while preserving ISO filter values and every country", async () => {

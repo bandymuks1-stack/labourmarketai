@@ -93,8 +93,16 @@ export default async function PublicServicesPage({
           testId="public-services-empty"
         />
       ) : (
-        <ul className="grid gap-x-8 sm:grid-cols-2" aria-label={t("results")}>
-          {result.rows.map((offering) => <PublicServiceOfferingCard key={offering.id} offering={offering} locale={locale} remoteLabel={t("remote")} />)}
+        // On a phone the same results are swiped one card at a time: the native
+        // scroll-snap row of the card rail (components/navigation/card-rail.tsx),
+        // the next card's edge showing there is more. New results start it over.
+        <ul
+          key={JSON.stringify(filter)}
+          className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-x-8 sm:gap-y-0 sm:overflow-visible [&::-webkit-scrollbar]:hidden"
+          aria-label={t("results")}
+          data-testid="public-services-results"
+        >
+          {result.rows.map((offering) => <PublicServiceOfferingCard key={offering.id} offering={offering} locale={locale} remoteLabel={t("remote")} phoneRow />)}
         </ul>
       )}
       {result.kind === "ok" && (result.page > 1 || result.hasMore) ? (
