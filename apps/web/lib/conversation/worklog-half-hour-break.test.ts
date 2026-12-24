@@ -35,6 +35,26 @@ describe("half an hour of break said in words is taken off the day", () => {
     expect(read(said)).toEqual(expected);
   });
 
+  it.each([
+    "I worked from 7 to 15, no half hour break",
+    "I worked from 7 to 15 without a half hour break",
+    "I worked from 7 to 15, I did not take a half hour break",
+    "Dirbau nuo 7 iki 15 be pusvalandžio pertraukos",
+    "Dirbau nuo 7 iki 15, pusvalandžio pertraukos nebuvo",
+    "Работал с 7 до 15 без получасового перерыва",
+    "Ich arbeitete von 7 bis 15, keine halbe Stunde Pause",
+    "Pracowałem od 7 do 15 bez półgodzinnej przerwy",
+    "Ik werkte van 7 tot 15 zonder half uur pauze",
+    "Jag svetsade från 7 till 15 utan halvtimmes rast",
+    "Fra 7 til 15 svejsede jeg uden en halv times pause",
+  ])("a denied break is not taken off: %s", (said) => {
+    expect(read(said)).toEqual([0, 480]);
+  });
+
+  it("\"inte en timme utan en halvtimmes rast\" states half an hour", () => {
+    expect(read("Jag svetsade från 7 till 15, inte en timme utan en halvtimmes rast")[0]).toBe(30);
+  });
+
   it("an hour and a half is not read as half an hour", () => {
     expect(read("I worked from 7 to 15, one and a half hour break")[0]).not.toBe(30);
   });

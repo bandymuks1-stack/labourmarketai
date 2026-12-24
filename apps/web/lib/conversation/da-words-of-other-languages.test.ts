@@ -101,6 +101,8 @@ describe("every stated Danish and Swedish hour is kept", () => {
     ["Jag svetsade tre timmar och målade två timmar", [3, 2]],
     ["Jeg svejsede 3 timer, malede 2 timer og ryddede op 1 time", [3, 2, 1]],
     ["Jeg svejsede en time, malede to timer", [1, 2]],
+    ["Jeg svejsede 1.5 timer og malede 2.5 timer", [1.5, 2.5]],
+    ["Jeg svejsede 1,5 timer og malede 2,5 timer", [1.5, 2.5]],
     ["Jeg arbejdede 9 timer: 5 timer svejsning, 4 timer maling", [5, 4]],
     ["Jeg arbejdede ni timer: fem timer svejsning, fire timer maling", [5, 4]],
     ["Jeg svejsede tre timer, polerede to timer", [3, 2]],

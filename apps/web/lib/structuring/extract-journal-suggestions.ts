@@ -567,7 +567,7 @@ function splitOwnItems(text: string, language: GatedLanguage): string {
   return text.replace(OWN_ITEM_JOIN_RX[language], (join: string, at: number) => {
     // The clause on each side, its written numbers as digits.
     const before = durationDigits(text.slice(0, at).split(/[;!?\n|]|\.(?=\s+\p{Lu})/u).pop()!, language);
-    const after = durationDigits(text.slice(at + join.length).split(/[.;!?\n|]/u)[0]!, language);
+    const after = durationDigits(text.slice(at + join.length).split(/[;!?\n|]|\.(?!\d)/u)[0]!, language);
     const apart = OWN_DURATION_RX.test(before) && OWN_DURATION_RX.test(after) && !/^\d+\s*min/iu.test(after);
     return apart ? " | " : join;
   });
