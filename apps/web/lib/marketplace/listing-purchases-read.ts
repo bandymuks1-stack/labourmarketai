@@ -141,7 +141,7 @@ export async function listMyListingPurchases(): Promise<ListingPurchaseListResul
       viaOrganization: who.viaOrganization,
       organizationName: who.viaOrganization && who.mayAct ? viewer.activeOrganizationName : null,
       mayAct: who.mayAct,
-      counterpartLeft: who.counterpartId === null,
+      counterpartLeft: who.counterpartLeft,
       listingTitle: String(r.listing_title ?? ""),
       unit: text(r.unit),
       priceAmount: num(r.price_amount),

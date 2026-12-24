@@ -1,5 +1,5 @@
 -- @human-gate-approved — acknowledgement ONLY that this is an intentional RED
--- change (a new table with its grant, and two SECURITY DEFINER functions). It
+-- change (a new table with its grant, and three SECURITY DEFINER functions). It
 -- is NOT the owner's approval: needs-human-gate; the owner approves the exact
 -- head. Apply ONLY via Supabase MCP `apply_migration` after that approval;
 -- never `db push`.
@@ -91,6 +91,9 @@ create table public.listing_purchases (
                              check (status in ('requested', 'accepted', 'fulfilled', 'declined', 'cancelled')),
   seller_note              text check (char_length(seller_note) <= 2000),
   carrier_note             text check (char_length(carrier_note) <= 500),
+  -- Who wrote it: for an organization the handover may be marked by another
+  -- manager than the one who accepted (seller_id wrote seller_note).
+  carrier_note_by          uuid references public.profiles(id) on delete set null,
   responded_at             timestamptz,
   seller_handed_over_at    timestamptz,
   buyer_handed_over_at     timestamptz,
@@ -116,6 +119,8 @@ create index listing_purchases_seller_org_idx
   on public.listing_purchases (seller_organization_id) where seller_organization_id is not null;
 create index listing_purchases_buyer_org_idx
   on public.listing_purchases (buyer_organization_id) where buyer_organization_id is not null;
+create index listing_purchases_carrier_note_by_idx
+  on public.listing_purchases (carrier_note_by) where carrier_note_by is not null;
 
 comment on table public.listing_purchases is
   'Goods purchase request on a marketplace listing (FN-6.13, delivery fields FN-6.14). Read by its two sides; written only by request_listing_purchase_v1 and transition_listing_purchase_v1. No money moves through the platform.';
@@ -288,10 +293,11 @@ begin
     end if;
     update public.listing_purchases
        set status = case p_action when 'accept' then 'accepted' else 'declined' end,
-           -- For an organization, whoever answers is the person the buyer talks to
-           -- from here on, and the one whose erasure removes the words below.
+           -- For an organization, whoever answers is the person on it from here on,
+           -- and the one whose erasure removes seller_note.
            seller_id = case when v_row.seller_organization_id is null then seller_id else v_uid end,
            seller_note = v_note, carrier_note = v_carrier,
+           carrier_note_by = case when v_carrier is not null then v_uid end,
            responded_at = now(), updated_at = now()
      where id = p_id;
 
@@ -303,7 +309,8 @@ begin
     update public.listing_purchases
        set seller_handed_over_at = case v_side when 'seller' then now() else seller_handed_over_at end,
            buyer_handed_over_at  = case v_side when 'buyer'  then now() else buyer_handed_over_at end,
-           carrier_note = case v_side when 'seller' then coalesce(v_carrier, carrier_note) else carrier_note end,
+           carrier_note = case when v_side = 'seller' and v_carrier is not null then v_carrier else carrier_note end,
+           carrier_note_by = case when v_side = 'seller' and v_carrier is not null then v_uid else carrier_note_by end,
            status = case when (case v_side when 'seller' then buyer_handed_over_at else seller_handed_over_at end)
                               is not null then 'fulfilled' else status end,
            updated_at = now()
@@ -326,12 +333,76 @@ begin
 end;
 $$;
 
+-- Whom the caller talks to about a live or finished purchase: the other side's
+-- person, or for an organization somebody who manages it NOW - the one on the
+-- purchase while they still do, else an owner, else who came first. Null for
+-- anybody who may not act for a side, and when nobody is there any more. The
+-- two lists are the arms of manages_organization, which answers only for the
+-- caller.
+create function public.listing_purchase_counterpart_v1(p_id uuid)
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_row public.listing_purchases%rowtype;
+  v_sells boolean;
+  v_buys boolean;
+  v_other uuid;
+  v_other_org uuid;
+begin
+  if v_uid is null then return null; end if;
+  select * into v_row from public.listing_purchases
+   where id = p_id and status in ('requested', 'accepted', 'fulfilled');
+  if v_row.id is null then return null; end if;
+
+  -- The caller's side, in the order of transition_listing_purchase_v1.
+  v_sells := v_row.seller_organization_id is not null and public.manages_organization(v_row.seller_organization_id);
+  v_buys  := v_row.buyer_organization_id is not null and public.manages_organization(v_row.buyer_organization_id);
+  if v_row.seller_id = v_uid and (v_row.seller_organization_id is null or v_sells) then
+    v_other := v_row.buyer_id; v_other_org := v_row.buyer_organization_id;
+  elsif (v_row.buyer_id = v_uid and (v_row.buyer_organization_id is null or v_buys)) or (v_buys and not v_sells) then
+    v_other := v_row.seller_id; v_other_org := v_row.seller_organization_id;
+  elsif v_sells then
+    v_other := v_row.buyer_id; v_other_org := v_row.buyer_organization_id;
+  else
+    return null;
+  end if;
+
+  if v_other_org is null then
+    return case when v_other not in (v_uid, public.privacy_erasure_sentinel_profile_id()) then v_other end;
+  end if;
+  return (
+    select m.profile_id
+      from (
+        select ec.profile_id, ec.relationship_slug as role, ec.created_at
+          from public.engagement_contexts ec
+         where ec.organization_id = v_other_org and ec.status = 'active'
+           and ec.relationship_slug in ('manager', 'owner', 'external_manager')
+        union all
+        select cm.profile_id, cm.role, cm.created_at
+          from public.company_memberships cm
+         where cm.organization_id = v_other_org and cm.status = 'active'
+           and cm.role in ('owner', 'admin', 'manager', 'external_manager')
+      ) m
+     where m.profile_id not in (v_uid, public.privacy_erasure_sentinel_profile_id())
+     order by (m.profile_id = v_other) desc, (m.role = 'owner') desc, m.created_at, m.profile_id
+     limit 1);
+end;
+$$;
+
 revoke all on function public.request_listing_purchase_v1(uuid, numeric, text, text, text, text, date, uuid) from public;
 revoke all on function public.request_listing_purchase_v1(uuid, numeric, text, text, text, text, date, uuid) from anon;
 grant execute on function public.request_listing_purchase_v1(uuid, numeric, text, text, text, text, date, uuid) to authenticated;
 revoke all on function public.transition_listing_purchase_v1(uuid, text, text, text) from public;
 revoke all on function public.transition_listing_purchase_v1(uuid, text, text, text) from anon;
 grant execute on function public.transition_listing_purchase_v1(uuid, text, text, text) to authenticated;
+revoke all on function public.listing_purchase_counterpart_v1(uuid) from public;
+revoke all on function public.listing_purchase_counterpart_v1(uuid) from anon;
+grant execute on function public.listing_purchase_counterpart_v1(uuid) to authenticated;
 
 -- Account erasure (a person column without a row here refuses the whole
 -- erasure). The purchase is the other side's record too: the person is replaced
@@ -341,6 +412,7 @@ grant execute on function public.transition_listing_purchase_v1(uuid, text, text
 insert into public.privacy_erasure_registry_v3
   (schema_name, table_name, column_name, parent, fk_rule_expected, treatment, decided_by, legal_review, legal_basis, scrub_columns, note) values
 ('public', 'listing_purchases', 'buyer_id', 'profiles', 'cascade', 'sever_sentinel', 'engineering', true, 'Art. 17(3)(b)/(e): the other side''s record of a goods purchase the person took part in - LEGAL TO CONFIRM the retention period', array['buyer_note', 'delivery_location_label', 'delivery_country'], 'severed to the sentinel before the account is deleted, so the cascade finds nothing'),
-('public', 'listing_purchases', 'seller_id', 'profiles', 'cascade', 'sever_sentinel', 'engineering', true, 'Art. 17(3)(b)/(e): the other side''s record of a goods purchase the person took part in - LEGAL TO CONFIRM the retention period', array['seller_note', 'carrier_note'], 'severed to the sentinel before the account is deleted, so the cascade finds nothing');
+('public', 'listing_purchases', 'seller_id', 'profiles', 'cascade', 'sever_sentinel', 'engineering', true, 'Art. 17(3)(b)/(e): the other side''s record of a goods purchase the person took part in - LEGAL TO CONFIRM the retention period', array['seller_note'], 'severed to the sentinel before the account is deleted, so the cascade finds nothing'),
+('public', 'listing_purchases', 'carrier_note_by', 'profiles', 'set null', 'set_null', 'engineering', false, 'nullable reference; severed by NULL', array['carrier_note'], 'the author of the note, not always the person in seller_id; their words go with them');
 
 commit;

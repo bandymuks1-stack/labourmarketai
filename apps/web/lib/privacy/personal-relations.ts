@@ -422,13 +422,13 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   // Goods purchase requests (migration 20261223173000):
   // what the person asked to buy, and what others asked to buy from them. Who
   // the other side is stays out of it, and so do a buyer's note and address.
-  { table: "listing_purchases", key: "profile_id", column: "buyer_id", redactActors: ["seller_id"] },
+  { table: "listing_purchases", key: "profile_id", column: "buyer_id", redactActors: ["seller_id", "carrier_note_by"] },
   {
     table: "listing_purchases",
     key: "profile_id",
     column: "seller_id",
     as: "listing_purchases_received",
-    redactActors: ["buyer_id"],
+    redactActors: ["buyer_id", "carrier_note_by"],
     omitColumns: ["buyer_note", "delivery_location_label", "delivery_country"],
     rlsNote: "Requests made to an organization are shown while the person manages that organization.",
   },

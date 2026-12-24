@@ -98,18 +98,19 @@ echo "== up ====================================================================
 db postgres lp1 -v ON_ERROR_STOP=1 -f "$UP" >/dev/null 2>"$TMP/e"; check "the migration applies" "" "$(grep -m1 ERROR "$TMP/e")"
 shape > "$TMP/after"
 check "nothing that existed is changed" "" "$(grep -vxFf "$TMP/after" "$TMP/before" | head -1)"
-check "one table, one policy, two functions are new" "listing_purchases listing_purchases_select request_listing_purchase_v1,transition_listing_purchase_v1" \
+check "one table, one policy, three functions are new" "listing_purchases listing_purchases_select listing_purchase_counterpart_v1,request_listing_purchase_v1,transition_listing_purchase_v1" \
   "$(comm -13 <(sort "$TMP/before") <(sort "$TMP/after") > "$TMP/new"; echo "$(grep '^r|' "$TMP/new" | cut -d'|' -f2,3 | grep '|r$' | cut -d'|' -f1) $(grep '^p|' "$TMP/new" | cut -d'|' -f3) $(grep '^f|' "$TMP/new" | cut -d'|' -f2 | paste -sd,)")"
 check "RLS is on and forced" "true|true" "$(su "select relrowsecurity||'|'||relforcerowsecurity from pg_class where oid = 'public.listing_purchases'::regclass" | sed 's/^t|t$/true|true/')"
 check "signed-in people may only read the table; anon nothing" "SELECT|none" \
   "$(su "select (select string_agg(privilege_type, ',') from information_schema.role_table_grants where table_name='listing_purchases' and grantee='authenticated')||'|'||coalesce((select string_agg(privilege_type, ',') from information_schema.role_table_grants where table_name='listing_purchases' and grantee in ('anon','PUBLIC')),'none')")"
-check "only signed-in people may call the two functions" "2|0" \
-  "$(su "select count(*) filter (where has_function_privilege('authenticated', oid, 'execute'))||'|'||count(*) filter (where has_function_privilege('anon', oid, 'execute')) from pg_proc where proname in ('request_listing_purchase_v1','transition_listing_purchase_v1')")"
+check "only signed-in people may call the three functions" "3|0" \
+  "$(su "select count(*) filter (where has_function_privilege('authenticated', oid, 'execute'))||'|'||count(*) filter (where has_function_privilege('anon', oid, 'execute')) from pg_proc where proname in ('listing_purchase_counterpart_v1','request_listing_purchase_v1','transition_listing_purchase_v1')")"
 
 req() { local who=$1 id=$2 extra=${3:-"1, 'pickup'"}; as "$who" "select 'made' from (select public.request_listing_purchase_v1('$(l "$id")', $extra) r) x where r is not null"; }
 go() { as "$1" "select public.transition_listing_purchase_v1('$2', '$3'${4:-})"; }
 pid() { su "select id from public.listing_purchases where listing_id = '$(l "$1")' and buyer_id = '$2' order by created_at desc, id limit 1"; }
 st() { su "select status from public.listing_purchases where id = '$1'"; }
+talk() { as "$1" "select coalesce(public.listing_purchase_counterpart_v1('$2')::text, 'nobody')"; }
 sees() { as "$1" "select count(*) from public.listing_purchases"; }
 
 echo "== a buyer asks ================================================================"
@@ -140,7 +141,7 @@ check "for an organization the buyer does not manage" "not_authorized_for_organi
 check "without a person" "not_authenticated" "$(as '' "select public.request_listing_purchase_v1('$(l 09)', 1, 'pickup')")"
 check "not signed in" "REFUSED" "$(refused 'permission denied' "$(as anon "select public.request_listing_purchase_v1('$(l 09)', 1, 'pickup')")")"
 check "none of the refusals wrote a row" "1" "$(su "select count(*) from public.listing_purchases")"
-check "no refusal anywhere uses a code PostgREST repeats" "0" "$(su "select count(*) from pg_proc where proname in ('request_listing_purchase_v1','transition_listing_purchase_v1') and prosrc ~ '40001|40P01'")"
+check "no refusal anywhere uses a code PostgREST repeats" "0" "$(su "select count(*) from pg_proc where proname in ('listing_purchase_counterpart_v1','request_listing_purchase_v1','transition_listing_purchase_v1') and prosrc ~ '40001|40P01'")"
 
 echo "== a third person sees and changes nothing ====================================="
 check "the buyer and the seller see it" "1 1" "$(sees "$BUY") $(sees "$SELL")"
@@ -177,20 +178,32 @@ check "each buyer sees only their own" "2 1" "$(sees "$BUY") $(sees "$BUY2")"
 echo "== organizations ==============================================================="
 check "a company buys from a company" "made" "$(req "$BOWN" 02 "3, 'pickup', null, null, null, null, '$BORG'")"
 P4=$(pid 02 "$BOWN")
+check "the two sides talk to each other; a manager of a side too" "$OWN $BOWN $BOWN" "$(talk "$BOWN" "$P4") $(talk "$OWN" "$P4") $(talk "$MGR" "$P4")"
+check "a stranger, an unknown id and no person get nobody" "nobody nobody nobody" "$(talk "$OUT" "$P4") $(talk "$OWN" 00000000-0000-4000-8000-0000000000ff) $(talk '' "$P4")"
 check "a manager of the selling company sees it and accepts" "1 ok" "$(sees "$MGR") $(go "$MGR" "$P4" accept)"
-check "the owner and the manager are one side: the second mark is not the buyer's" "ok ok accepted" "$(go "$OWN" "$P4" handed_over) $(go "$MGR" "$P4" handed_over) $(st "$P4")"
+check "the buyer now talks to who accepted" "$MGR" "$(talk "$BOWN" "$P4")"
+check "the owner and the manager are one side: the second mark is not the buyer's" "ok ok accepted" "$(go "$OWN" "$P4" handed_over ", null, 'Blue van'") $(go "$MGR" "$P4" handed_over) $(st "$P4")"
+check "the note at the handover keeps its own author beside who accepted" "$MGR|Blue van|$OWN" "$(su "select concat_ws('|', seller_id, carrier_note, carrier_note_by) from public.listing_purchases where id='$P4'")"
 su "update public.engagement_contexts set status = 'ended' where profile_id = '$MGR'" >/dev/null
 check "a manager who left the company sees and changes nothing" "0 not_found" "$(sees "$MGR") $(go "$MGR" "$P4" cancel)"
 check "... also of a request made after they left on the listing THEY published" "made $MGR 0 not_found not_found" \
   "$(req "$BUY2" 14 "1, 'delivery', 'Private note', 'Private street 3', 'LT'") $(su "select seller_id from public.listing_purchases where listing_id='$(l 14)'") $(sees "$MGR") $(go "$MGR" "$(pid 14 "$BUY2")" accept) $(go "$MGR" "$(pid 14 "$BUY2")" decline)"
 P10=$(pid 14 "$BUY2")
+check "the buyer never talks to who left, also when they accepted; who left to nobody" "$OWN $OWN nobody" "$(talk "$BUY2" "$P10") $(talk "$BOWN" "$P4") $(talk "$MGR" "$P10")"
 check "the company's owner answers it, and is the person on it from then on" "ok accepted|$OWN|Ours" "$(go "$OWN" "$P10" accept ", 'Ours'") $(su "select concat_ws('|', status, seller_id, seller_note) from public.listing_purchases where id='$P10'")"
 check "a manager of the buying company asks for it" "made ok" "$(req "$BMGR" 14 "2, 'pickup', null, null, null, null, '$BORG'") $(go "$OWN" "$(pid 14 "$BMGR")" accept)"
 P11=$(pid 14 "$BMGR")
 su "update public.engagement_contexts set status = 'ended' where profile_id = '$BMGR'" >/dev/null
 check "after leaving they still read what they asked for, and only that" "1 $P11" "$(sees "$BMGR") $(as "$BMGR" "select id from public.listing_purchases")"
 check "... and act no more for the company" "not_found not_found accepted" "$(go "$BMGR" "$P11" handed_over) $(go "$BMGR" "$P11" cancel) $(st "$P11")"
+check "the seller talks to who manages the buying company now; the buyer who left to nobody" "$BOWN nobody" "$(talk "$OWN" "$P11") $(talk "$BMGR" "$P11")"
 check "the buying company's owner still can" "ok cancelled" "$(go "$BOWN" "$P11" cancel) $(st "$P11")"
+check "a cancelled purchase opens no talk" "nobody" "$(talk "$OWN" "$P11")"
+# The last owner cannot be removed (the platform's own trigger), so the row is set past it.
+su "set session_replication_role = replica; update public.engagement_contexts set status = 'ended' where profile_id = '$OWN'; update public.company_memberships set status='revoked', revoked_at=now() where profile_id='$OWN'" >/dev/null
+check "an organization nobody manages has nobody to talk to" "nobody" "$(talk "$BUY2" "$P10")"
+su "set session_replication_role = replica; update public.engagement_contexts set status = 'active' where profile_id = '$OWN'; update public.company_memberships set status='active', revoked_at=null where profile_id='$OWN'" >/dev/null
+check "... and has them back when they return" "$OWN" "$(talk "$BUY2" "$P10")"
 check "deleting an organization cannot turn its purchase into a person's (both keys restrict)" "r,r" \
   "$(su "select string_agg(confdeltype::text, ',') from pg_constraint where conrelid = 'public.listing_purchases'::regclass and confrelid = 'public.organizations'::regclass")"
 
@@ -229,7 +242,7 @@ check "a deleted listing leaves the purchase with its title" "-|Item 12|accepted
 
 echo "== erasure ====================================================================="
 req "$BUY" 13 "1, 'delivery', 'My words', 'My street 5', 'LT'" >/dev/null; req "$BUY2" 13 "1, 'delivery', 'More words', 'Other street 9', 'LV'" >/dev/null
-check "both columns have a decision and wait for a legal retention period" "buyer_id:sever_sentinel:true:-,seller_id:sever_sentinel:true:-" \
+check "every person column has a decision; the two sides wait for a legal retention period" "buyer_id:sever_sentinel:true:-,carrier_note_by:set_null:false:-,seller_id:sever_sentinel:true:-" \
   "$(su "select string_agg(column_name||':'||treatment||':'||legal_review||':'||coalesce(retention,'-'), ',' order by column_name) from public.privacy_erasure_registry_v3 where table_name='listing_purchases'")"
 erase() { # person, request id: the real plan, authorization and executor
   su "insert into public.customer_requests (id, profile_id, kind, status, title, payload) values ('$2','$1','customer_request','approved','Account deletion','{\"privacy_request_type\":\"account_deletion\"}') on conflict do nothing;" >/dev/null
@@ -249,6 +262,9 @@ su "update public.listing_purchases set status='requested', responded_at=null wh
 check "a second buyer with a request on the same listing is erased too" "erased 2" "$(erase "$BUY2" $R2) $(su "select count(*) from public.listing_purchases where listing_id='$(l 13)' and status='requested'")"
 check "the seller is erased; their listings go, the purchases stay without their words" "erased 0|0" \
   "$(erase "$SELL" $R3) $(su "select (select count(*) from public.marketplace_listings where owner_id='$SELL')||'|'||(select count(*) from public.listing_purchases where seller_id = public.privacy_erasure_sentinel_profile_id() and (seller_note is not null or carrier_note is not null))")"
+su "update public.listing_purchases set seller_note = 'Accepted by the manager' where id = '$P4'" >/dev/null
+R4=c1000000-0000-4000-8000-000000000004
+check "who accepted is erased: the handover note of the other manager stays" "erased |Blue van|$OWN" "$(erase "$MGR" $R4) $(su "select coalesce(seller_note,'')||'|'||carrier_note||'|'||carrier_note_by from public.listing_purchases where id='$P4'")"
 pair="select count(*) from public.listing_purchases where buyer_id = public.privacy_erasure_sentinel_profile_id() and seller_id = public.privacy_erasure_sentinel_profile_id()"
 check "there are purchases of an erased pair" "t" "$(su "select ($pair) > 0")"
 check "nobody signed in reads them" "0 0 0 0" "$(as "$OUT" "$pair") $(as "$BOWN" "$pair") $(as "$OWN" "$pair") $(as "$MGR" "$pair")"

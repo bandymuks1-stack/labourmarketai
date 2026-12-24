@@ -161,17 +161,17 @@ describe("side resolution and the conversation gate", () => {
     managedOrganizationIds: new Set(managed),
   });
   it("a personal purchase belongs to its two people, in any workspace", () => {
-    expect(sideOf(personal, viewer("s", null))).toEqual({ side: "seller", viaOrganization: false, mayAct: true, counterpartId: "b" });
+    expect(sideOf(personal, viewer("s", null))).toEqual({ side: "seller", viaOrganization: false, mayAct: true, counterpartLeft: false });
     expect(sideOf(personal, viewer("b", "other", "other"))).toEqual({
       side: "buyer",
       viaOrganization: false,
       mayAct: true,
-      counterpartId: "s",
+      counterpartLeft: false,
     });
     expect(sideOf(personal, viewer("x", null))).toBeNull();
   });
   it("an organization's purchase belongs to who manages it, in its own workspace", () => {
-    expect(sideOf(row, viewer("m", "os", "os"))).toEqual({ side: "seller", viaOrganization: true, mayAct: true, counterpartId: "b" });
+    expect(sideOf(row, viewer("m", "os", "os"))).toEqual({ side: "seller", viaOrganization: true, mayAct: true, counterpartLeft: false });
     expect(sideOf(row, viewer("m", "ob", "ob"))?.side).toBe("buyer");
     // Another workspace, or the personal one: not shown there.
     expect(sideOf(row, viewer("m", "another", "another", "os"))).toBeNull();
@@ -180,7 +180,7 @@ describe("side resolution and the conversation gate", () => {
   });
   it("who left the company: the seller sees nothing, the buyer reads and does not act", () => {
     expect(sideOf(row, viewer("s", null))).toBeNull();
-    expect(sideOf(row, viewer("b", null))).toEqual({ side: "buyer", viaOrganization: true, mayAct: false, counterpartId: null });
+    expect(sideOf(row, viewer("b", null))).toEqual({ side: "buyer", viaOrganization: true, mayAct: false, counterpartLeft: false });
   });
   it("one side per person, the same as the database: who manages both is the seller", () => {
     expect(sideOf(row, viewer("m", "os", "os", "ob"))?.side).toBe("seller");
@@ -188,7 +188,9 @@ describe("side resolution and the conversation gate", () => {
     expect(sideOf(row, viewer("b", "ob", "os", "ob"))?.side).toBe("buyer");
   });
   it("an erased counterpart is nobody to talk to", () => {
-    expect(sideOf({ ...personal, buyer_id: "00000000-0000-4000-a000-00000000e5a0" }, viewer("s", null))?.counterpartId).toBeNull();
+    expect(sideOf({ ...personal, buyer_id: "00000000-0000-4000-a000-00000000e5a0" }, viewer("s", null))?.counterpartLeft).toBe(true);
+    // An organization is still there: somebody else of it answers.
+    expect(sideOf({ ...row, buyer_organization_id: null, buyer_id: "x", seller_id: "00000000-0000-4000-a000-00000000e5a0" }, viewer("x", null))?.counterpartLeft).toBe(false);
   });
   it("the thread opens for live or done purchases only", () => {
     expect(PURCHASE_STATUSES.filter(canOpenPurchaseConversation)).toEqual(["requested", "accepted", "fulfilled"]);

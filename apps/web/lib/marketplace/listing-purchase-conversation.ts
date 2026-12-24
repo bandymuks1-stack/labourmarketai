@@ -24,8 +24,10 @@ function asAny(supabase: SupabaseClient): any {
  * §8.1, as openServiceRequestConversationAction: the granting fact is verified
  * SERVER-SIDE here. The purchase is read under the caller's own RLS, the side
  * is resolved from it, and the status must be live or done. Only then is
- * `allowed_listing_purchase` passed. The counterpart is the other side's
- * person; no profile id ever reaches the client.
+ * `allowed_listing_purchase` passed. The counterpart comes from
+ * `listing_purchase_counterpart_v1`: the other side's person, or for an
+ * organization somebody who manages it now, never who left it. No profile id
+ * ever reaches the client.
  *
  * No source stamp: the closed conversation-source set mirrors a DB CHECK and
  * has no purchase member.
@@ -64,14 +66,17 @@ export async function openListingPurchaseConversationAction(
     redirect(cannotOpen);
   }
 
-  // A side somebody can no longer act for has no counterpart here.
-  const counterpart = sideOf(purchase!, viewer!)?.counterpartId;
-  if (!counterpart || counterpart === viewer!.userId) redirect(cannotOpen);
+  // Only somebody who may act for a side in this workspace.
+  if (!sideOf(purchase!, viewer!)?.mayAct) redirect(cannotOpen);
+  const { data: counterpart } = await asAny(viewer!.supabase).rpc("listing_purchase_counterpart_v1", {
+    p_id: purchaseId,
+  });
+  if (typeof counterpart !== "string" || counterpart === viewer!.userId) redirect(cannotOpen);
 
   const subject = purchase!.listing_title?.slice(0, 120) ?? null;
   // Passed only AFTER the gate above held.
   const result = await getOrCreateDirectConversation(
-    counterpart!,
+    counterpart as string,
     locale,
     subject,
     "allowed_listing_purchase",

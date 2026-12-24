@@ -77,8 +77,8 @@ describe("1. the migration: one table, closed by default", () => {
     expect(sql).not.toMatch(/to anon\b/i);
   });
 
-  it("both definer functions pin search_path and are revoked from public and anon", () => {
-    for (const fn of ["request_listing_purchase_v1", "transition_listing_purchase_v1"]) {
+  it("every definer function pins search_path and is revoked from public and anon", () => {
+    for (const fn of ["request_listing_purchase_v1", "transition_listing_purchase_v1", "listing_purchase_counterpart_v1"]) {
       expect(sql).toMatch(new RegExp(`function public\\.${fn}\\([\\s\\S]*?security definer\\s+set search_path = ''`));
       expect(sql).toMatch(new RegExp(`revoke all on function public\\.${fn}\\([^)]*\\) from public;`));
       expect(sql).toMatch(new RegExp(`revoke all on function public\\.${fn}\\([^)]*\\) from anon;`));
@@ -140,14 +140,23 @@ describe("1. the migration: one table, closed by default", () => {
     expect(sql).toMatch(/insert into public\.privacy_erasure_registry_v3/);
     expect(sql).toMatch(/'listing_purchases', 'buyer_id', 'profiles'/);
     expect(sql).toMatch(/'listing_purchases', 'seller_id', 'profiles'/);
+    expect(sql).toMatch(/'listing_purchases', 'carrier_note_by', 'profiles'/);
+  });
+
+  it("the handover note goes with whoever wrote it, not with whoever accepted", () => {
+    expect(sql).toMatch(/'seller_id'[^\n]*array\['seller_note'\]/);
+    expect(sql).toMatch(/'carrier_note_by'[^\n]*array\['carrier_note'\]/);
+    // Both writes of the words write their author too.
+    expect(sql.match(/carrier_note = /g)).toHaveLength(2);
+    expect(sql.match(/carrier_note_by = /g)).toHaveLength(2);
   });
 
   it("a person's data export names neither the other side nor the buyer's address", () => {
     const [asked, received] = EXPORTED_RELATIONS.filter((r) => r.table === "listing_purchases");
-    expect(asked).toMatchObject({ column: "buyer_id", redactActors: ["seller_id"] });
+    expect(asked).toMatchObject({ column: "buyer_id", redactActors: ["seller_id", "carrier_note_by"] });
     expect(received).toMatchObject({
       column: "seller_id",
-      redactActors: ["buyer_id"],
+      redactActors: ["buyer_id", "carrier_note_by"],
       omitColumns: ["buyer_note", "delivery_location_label", "delivery_country"],
     });
   });
@@ -165,7 +174,7 @@ describe("1. the migration: one table, closed by default", () => {
       "carrier_note",
     ]);
     for (const column of scrubbed) {
-      const uses = table.split("\n").filter((l) => l.includes(column));
+      const uses = table.split("\n").filter((l) => new RegExp(`\\b${column}\\b`).test(l) && !l.trim().startsWith("--"));
       expect(uses, column).toHaveLength(1);
       expect(uses[0], column).not.toMatch(/not null/);
     }
@@ -278,6 +287,10 @@ describe("3. writes, doors and the conversation", () => {
     expect(openAt).toBeGreaterThan(readAt);
     expect(conv).toMatch(/"allowed_listing_purchase"/);
     expect(conv).toMatch(/canOpenPurchaseConversation\(status\)/);
+    // Whom it opens with is asked of the database: an organization's present
+    // manager, never the person id recorded on the row.
+    expect(conv).toMatch(/\.rpc\("listing_purchase_counterpart_v1"/);
+    expect(conv.indexOf(".rpc(")).toBeLessThan(openAt);
   });
 
   it("closed purchases cannot crowd out an open one: the two are read apart", () => {

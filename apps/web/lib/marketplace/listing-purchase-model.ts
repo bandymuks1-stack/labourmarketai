@@ -230,7 +230,7 @@ export interface ListingPurchaseRow {
   /** False for a buyer who left the organization they asked for: they read
    *  their own past purchase and act no more for it. */
   readonly mayAct: boolean;
-  /** The other side's account is gone: no conversation can open. */
+  /** The other side is a person whose account is gone: no conversation can open. */
   readonly counterpartLeft: boolean;
   readonly listingTitle: string;
   readonly unit: string | null;
@@ -297,7 +297,7 @@ export interface PurchaseParties {
 export function sideOf(
   row: PurchaseParties,
   viewer: PurchaseViewer,
-): { side: PurchaseSide; viaOrganization: boolean; mayAct: boolean; counterpartId: string | null } | null {
+): { side: PurchaseSide; viaOrganization: boolean; mayAct: boolean; counterpartLeft: boolean } | null {
   const manages = (org: string | null) => org !== null && viewer.managedOrganizationIds.has(org);
   const sells = manages(row.seller_organization_id);
   const buys = manages(row.buyer_organization_id);
@@ -313,17 +313,21 @@ export function sideOf(
             : null;
   if (side === null) {
     return row.buyer_id === viewer.userId
-      ? { side: "buyer", viaOrganization: true, mayAct: false, counterpartId: null }
+      ? { side: "buyer", viaOrganization: true, mayAct: false, counterpartLeft: false }
       : null;
   }
   const organizationId = side === "seller" ? row.seller_organization_id : row.buyer_organization_id;
   if (organizationId !== null && organizationId !== viewer.activeOrganizationId) return null;
-  const other = side === "seller" ? row.buyer_id : row.seller_id;
+  // An organization stays after the person on its side is gone.
+  const [other, otherOrganization] =
+    side === "seller"
+      ? [row.buyer_id, row.buyer_organization_id]
+      : [row.seller_id, row.seller_organization_id];
   return {
     side,
     viaOrganization: organizationId !== null,
     mayAct: true,
-    counterpartId: other === ERASED_PERSON_ID ? null : other,
+    counterpartLeft: otherOrganization === null && other === ERASED_PERSON_ID,
   };
 }
 
