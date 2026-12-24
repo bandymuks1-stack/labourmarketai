@@ -8861,8 +8861,8 @@
     }
   },
   "publicServices": {
-    "title": "[EN] Find personal services",
-    "lead": "[EN] Services published by individuals.",
+    "title": "[EN] Find services",
+    "lead": "[EN] Services published by individuals and organizations.",
     "search": "[EN] Search",
     "query": "[EN] Service or keyword",
     "country": "Land",
@@ -8872,7 +8872,7 @@
     "unavailableHint": "[EN] Please try again later.",
     "retry": "[EN] Try again",
     "emptyFiltered": "[EN] No services match these filters",
-    "empty": "[EN] No personal services have been published publicly yet",
+    "empty": "[EN] No services have been published publicly yet",
     "results": "[EN] Services",
     "remote": "[EN] Remote",
     "pagination": "[EN] Search pages",
@@ -8883,7 +8883,7 @@
     "back": "[EN] All services",
     "delivery": "[EN] Delivery",
     "rate": "[EN] Rate",
-    "personalService": "[EN] Personal service",
+    "personalService": "[EN] Service",
     "signInToRequest": "[EN] Sign in to request",
     "manage": "[EN] Manage this service",
     "contactUnavailable": "[EN] The request action is unavailable. Please try again later.",
@@ -8893,7 +8893,7 @@
   },
   "serviceOfferings": {
     "form": {
-      "publicLabel": "[EN] Show this personal service publicly",
+      "publicLabel": "[EN] Show this service publicly",
       "publicHint": "[EN] When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
     },
     "publicAudience": "[EN] Public search selected",

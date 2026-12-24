@@ -7388,7 +7388,7 @@
       "remoteLabel": "Kann remote erledigt werden",
       "rateLabel": "Preis (optional)",
       "rateHint": "Nur Freitext — zum Beispiel ein Richtwert für den Stundensatz.",
-      "publicLabel": "Diese persönliche Dienstleistung öffentlich anzeigen",
+      "publicLabel": "Diese Dienstleistung öffentlich anzeigen",
       "publicHint": "Wenn sie aktiv und nicht abgelaufen ist, sind Titel, Beschreibung, Kategorie, Land, Fernleistung und Preis ohne Anmeldung sichtbar. Geben Sie keine privaten Kontaktdaten an. Entfernen Sie das Häkchen und speichern Sie, um die öffentliche Anzeige zu beenden."
     },
     "save": "Speichern",
@@ -21832,8 +21832,8 @@
     "more": "Mehr"
   },
   "publicServices": {
-    "title": "Persönliche Dienstleistungen finden",
-    "lead": "Von Einzelpersonen öffentlich veröffentlichte Dienstleistungen.",
+    "title": "Dienstleistungen finden",
+    "lead": "Von Einzelpersonen und Organisationen öffentlich veröffentlichte Dienstleistungen.",
     "search": "Suchen",
     "query": "Dienstleistung oder Stichwort",
     "country": "Land",
@@ -21843,7 +21843,7 @@
     "unavailableHint": "Bitte versuchen Sie es später erneut.",
     "retry": "Erneut versuchen",
     "emptyFiltered": "Keine Dienstleistungen für diese Filter gefunden",
-    "empty": "Noch keine persönlichen Dienstleistungen öffentlich veröffentlicht",
+    "empty": "Noch keine Dienstleistungen öffentlich veröffentlicht",
     "results": "Dienstleistungen",
     "remote": "Aus der Ferne",
     "pagination": "Suchseiten",
@@ -21854,7 +21854,7 @@
     "back": "Alle Dienstleistungen",
     "delivery": "Ausführung",
     "rate": "Preis",
-    "personalService": "Persönliche Dienstleistung",
+    "personalService": "Dienstleistung",
     "signInToRequest": "Anmelden und anfragen",
     "manage": "Diese Dienstleistung verwalten",
     "contactUnavailable": "Die Anfrage ist derzeit nicht möglich. Bitte versuchen Sie es später erneut.",

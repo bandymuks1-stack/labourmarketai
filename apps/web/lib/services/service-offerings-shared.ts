@@ -34,6 +34,8 @@ export interface ServiceOfferingRow {
   readonly closedOutcome?: string | null;
   /** Explicit public visitor audience; own-row reads always supply this flag. */
   readonly publicSearchEnabled?: boolean;
+  /** The organization in whose name it is offered; null = the person's own. */
+  readonly organizationId?: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -46,6 +48,8 @@ export type ServiceOfferingListResult =
       closedSupported?: boolean;
       /** The owner-choice column is available; this does not claim public search uptime. */
       publicSearchSupported?: boolean;
+      /** A service can be offered in an organization's name (migration 20261224100000). */
+      organizationSupported?: boolean;
     }
   | { kind: "needs-migration" }
   /** The read failed — never shown as "no offerings" (SEP-7, audit 2026-10-16). */
@@ -73,4 +77,7 @@ export interface ServiceOfferingInput {
   rateText?: string | null;
   /** Undefined preserves the existing choice; publication status is independent. */
   publicSearchEnabled?: boolean;
+  /** Creation only: the database takes it from a manager of that organization
+   *  and never lets it change afterwards. */
+  organizationId?: string | null;
 }

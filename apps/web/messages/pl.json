@@ -7388,7 +7388,7 @@
       "remoteLabel": "Można wykonać zdalnie",
       "rateLabel": "Stawka (opcjonalnie)",
       "rateHint": "Tylko dowolny tekst — na przykład orientacyjna stawka godzinowa.",
-      "publicLabel": "Pokazuj tę osobistą usługę publicznie",
+      "publicLabel": "Pokazuj tę usługę publicznie",
       "publicHint": "Gdy usługa jest aktywna i nie wygasła, jej tytuł, opis, kategoria, kraj, możliwość pracy zdalnej i stawka są widoczne bez logowania. Nie wpisuj prywatnych danych kontaktowych. Odznacz i zapisz, aby wyłączyć widoczność publiczną."
     },
     "save": "Zapisz",
@@ -21832,8 +21832,8 @@
     "more": "Więcej"
   },
   "publicServices": {
-    "title": "Znajdź usługi osób prywatnych",
-    "lead": "Usługi opublikowane publicznie przez osoby prywatne.",
+    "title": "Znajdź usługi",
+    "lead": "Usługi opublikowane publicznie przez osoby prywatne i organizacje.",
     "search": "Szukaj",
     "query": "Usługa lub słowo kluczowe",
     "country": "Kraj",
@@ -21843,7 +21843,7 @@
     "unavailableHint": "Spróbuj ponownie później.",
     "retry": "Spróbuj ponownie",
     "emptyFiltered": "Brak usług pasujących do tych filtrów",
-    "empty": "Nie opublikowano jeszcze publicznie usług osób prywatnych",
+    "empty": "Nie opublikowano jeszcze publicznie żadnych usług",
     "results": "Usługi",
     "remote": "Zdalnie",
     "pagination": "Strony wyszukiwania",
@@ -21854,7 +21854,7 @@
     "back": "Wszystkie usługi",
     "delivery": "Realizacja",
     "rate": "Stawka",
-    "personalService": "Usługa osoby prywatnej",
+    "personalService": "Usługa",
     "signInToRequest": "Zaloguj się i wyślij zapytanie",
     "manage": "Zarządzaj tą usługą",
     "contactUnavailable": "Wysłanie zapytania jest niedostępne. Spróbuj później.",

@@ -396,6 +396,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261223102300_save_worker_card_partial_stamp_v1.sql",
       // 2026-12-23 goods purchase requests (FN-6.13, 6.14): one table, two writers. RED draft, needs-human-gate, NOT applied.
       "20261223173000_listing_purchases_v1.sql",
+      // 2026-12-24 FN-6.21: an organization's own services (service_offerings.organization_id, get_public_business_services_v1). RED, needs-human-gate, NOT applied.
+      "20261224100000_service_offerings_organization_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||

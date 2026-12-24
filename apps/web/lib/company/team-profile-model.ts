@@ -19,8 +19,8 @@ import { countryDisplayName, resolveCountryCode } from "@/lib/location/country-m
  * public source exists yet: an empty slot renders nothing, never a placeholder
  * number. No score of any kind belongs here (doctrine §19).
  *
- * `service_offerings` stays out on purpose: it has no organization column, so
- * `get_public_business_services_v1` returns the owner's PERSONAL offerings.
+ * The organization's services (`view.services`) are shown on the default page
+ * only; this form does not compose them.
  */
 
 const TEAM_VIEW_VALUE = "team";
