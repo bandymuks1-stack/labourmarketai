@@ -39,10 +39,10 @@ const DANISH_WORDS: ReadonlySet<string> = new Set([
   // pronouns, question words, particles
   "jeg", "ikke", "hvad", "hvor", "hvem", "hvilke", "hvilken", "hvilket", "hvordan", "hvornår", "hvornaar",
   "hvorfor", "hvis", "nogen", "noget", "nogle", "også", "ogsaa", "uden", "meget", "flere", "fra", "vores",
-  "jeres", "deres", "denne", "disse", "dette", "dine", "intet", "andet", "hver", "hvert", "endnu", "allerede", "tilbage", "stadig", "tidligere", "bliver", "blive", "måske", "kunne", "lige", "selv", "siden", "indtil", "mellem",
+  "jeres", "deres", "denne", "disse", "dette", "intet", "andet", "hver", "hvert", "endnu", "allerede", "tilbage", "stadig", "tidligere", "bliver", "blive", "måske", "lige", "selv", "siden", "indtil", "mellem",
   // time
   "uge", "ugen", "uger", "ugers", "ugentlig", "måned", "måneden", "måneder", "maaned", "maaneder",
-  "mandag", "mandags", "tirsdag", "tirsdags", "lørdag", "søndag", "forgårs", "næste", "naeste", "sidste",
+  "mandags", "tirsdag", "tirsdags", "lørdag", "søndag", "forgårs", "næste", "naeste", "sidste",
   "forrige", "årig",
   // work verbs
   "søger", "soeger", "mangler", "behøver", "arbejder", "arbejde", "arbejdede", "arbejdet", "jobbede",
@@ -53,7 +53,7 @@ const DANISH_WORDS: ReadonlySet<string> = new Set([
   "accepterer", "indsend", "indtast", "udfyld", "udfylde", "tildel", "tildele", "omdøb", "opdater", "aflys", "afslut",
   "afbryd", "annuller", "genåbn", "genoptag", "talte", "lærte", "ledede", "hjalp", "hjælp", "startede", "begyndte",
   "svejsede", "malede", "byggede", "registrer", "eksporter", "eksportere", "vedhæft", "tilknyt", "anmod", "udfører",
-  "venter", "gemt", "slet", "slette", "fjern", "giv", "giver", "udlej", "udlån",
+  "gemt", "slet", "slette", "fjern", "giv", "udlej", "udlån",
   // work nouns and adjectives
   "firmaet", "medarbejder", "medarbejdere", "opgaver", "opgaverne", "tilbud", "tilbuddet", "tilbuddene",
   "beskeder", "beskederne", "stillinger", "jobopslag", "erhverv", "færdighed", "færdigheder", "kompetencer",
@@ -62,15 +62,15 @@ const DANISH_WORDS: ReadonlySet<string> = new Set([
   "bolig", "indkvartering", "kørekort", "ansatte", "holdets", "blokeret", "forsinket", "forsinkede",
   "afsluttet", "påbegyndt", "nyt", "nye", "adgangskode", "adgangskoden", "mulighed", "muligheder",
   "samlet", "projekter", "projekterne", "dokumenter", "erfaring", "sjak", "sjakket", "stilling", "stillingen",
-  "annonce", "annoncer", "kontrakter", "aftale", "aftalen", "kursus", "elektrikere", "forslaget",
+  "annoncer", "kontrakter", "aftale", "aftalen", "kursus", "elektrikere", "forslaget",
   // what people name when they ask for a screen or a change
   "flyt", "flytte", "invitationer", "invitationen", "inviteret", "afvis", "afvist", "vælg", "dage", "navn",
   "navnet", "anmodning", "anmodninger", "rediger", "redigere", "opdateret", "søg", "skal", "forespørgsel",
-  "samtale", "samtalen", "ledige", "sammen", "holdet", "opgaven", "erfaringer", "læs", "oplysninger", "minutter",
+  "samtale", "samtalen", "sammen", "holdet", "erfaringer", "læs", "oplysninger", "minutter",
   "regneark", "arbejd", "billede", "billedet", "billeder", "ordrer", "mennesker", "murer", "mange", "registreret",
   "oprettet", "færdig", "færdigt", "fravær", "søgekriterier", "etapen", "etaper", "nyeste", "indstillinger",
   "betalinger", "abonnementet", "synlighed", "fortsæt", "godkendelse", "godkendelser", "certifikater", "kopiér",
-  "rette", "sendte", "timerne", "tilmeld", "deltagere",
+  "sendte", "timerne", "tilmeld", "deltagere",
 ]);
 
 /**
@@ -90,6 +90,11 @@ const DANISH_WORD_END_RE =
 
 /** Words that are Danish only TOGETHER: each half is somebody else's word. */
 const DANISH_PAIRS: readonly RegExp[] = [
+  // Ordinary Dutch, German or English words alone (nl "opgaven", "mandag" — a man-day; de "ledige", "Annonce"; en "dine", "giver").
+  /(?<![\p{L}\p{N}])(?:på|fra|til|hver|om|senest)\s+mandag(?![\p{L}\p{N}])/u,
+  /(?<![\p{L}\p{N}])(?:min|ny|denne|opret|slet)\s+annonce(?![\p{L}\p{N}])/u,
+  /(?<![\p{L}\p{N}])ledige\s+(?:job|stillinger|pladser|medarbejdere|boliger|folk)(?![\p{L}\p{N}])/u,
+  /(?<![\p{L}\p{N}])opgaven\s+(?:er\s+(?:klar|lavet|blokeret|afsluttet)|blev)(?![\p{L}\p{N}])/u,
   /(?<![\p{L}\p{N}])vis\s+(?:mig|mine|mit|min|vores|alle|os|projekt|projekter|projekterne|projektet|holdet|kortet|dagbogen)(?![\p{L}\p{N}])/u,
   // "vi har" / "vi vil" are Swedish too, "wir" keeps German out.
   /(?<![\p{L}\p{N}])vi\s+(?:skal|er)(?![\p{L}\p{N}])/u,

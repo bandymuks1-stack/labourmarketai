@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { activeLocales } from "@/lib/i18n/config";
 import { gatedLanguage } from "@/lib/structuring/sentence-language";
+import { parseTimeWindow } from "@/lib/structuring/time-window";
 import { looksDanish } from "@/lib/structuring/looks-danish";
 import { looksSwedish } from "@/lib/structuring/looks-swedish";
 
@@ -32,6 +33,25 @@ describe("no other language's sentence is read as Danish", () => {
     expect(catalogue(locale).filter((sentence) => looksDanish(sentence))).toEqual([]);
   });
 
+  // Words Danish shares with Dutch, German and English are no evidence alone.
+  it.each([
+    "We zoeken 3 mensen voor deze opgaven vanaf 2027-01-01 voor 2 maanden",
+    "Welke opgaven er zijn",
+    "Kosten per mandag",
+    "Vacature en annonce",
+    "Wir suchen ledige Personen ab Januar für 2 Monate",
+    "Die Annonce ist fertig",
+    "Dine-in restaurant needs 3 cooks for 2 months",
+    "Care giver wanted for 6 months",
+  ])("%s", (sentence) => {
+    expect(gatedLanguage(sentence)).toBeNull();
+  });
+
+  it("a Dutch need with \"opgaven\" keeps its end date", () => {
+    const window = parseTimeWindow("We zoeken 3 mensen voor deze opgaven vanaf 2027-01-01 voor 2 maanden", "2026-12-24");
+    expect(window).toMatchObject({ startIso: "2027-01-01", endIso: "2027-03-01" });
+  });
+
   it("Swedish sentences keep the Swedish reading", () => {
     const swedish = catalogue("sv").filter((sentence) => looksSwedish(sentence));
     expect(swedish.length).toBeGreaterThan(5000);
@@ -46,6 +66,10 @@ describe("…and a Danish sentence is read as Danish, also where it resembles Sw
     "Vi har brug for 5 svejsere",
     "Hvem er ledig i morgen?",
     "Jeg taler dansk og svensk",
+    "Ledige job",
+    "Kan du starte på mandag?",
+    "Opret annonce",
+    "Opgaven er klar",
   ])("%s", (sentence) => {
     expect(gatedLanguage(sentence)).toBe("da");
   });
