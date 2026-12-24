@@ -822,9 +822,10 @@ const WORKER_PAYS = [
 const WORKER_PAYS_RE = once(() => new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})(?!\\p{L})`, "iu"));
 /** "housing, paid by the worker": said on its own it belongs to what precedes it. */
 const WORKER_PAYS_APPENDED_RE = once(() => new RegExp(`(?:,|\\s(?:and|but|ir|bet|и|но|og|men|och)\\s)\\s*(?=(?:the\\s+)?(?:${WORKER_PAYS})\\s*(?:$|,))`, "giu"));
-/** Somebody pays a part: no single term says that, so the person picks it. */
+/** Somebody pays a part: no single term says that, so the person picks it. "100% free" is the
+ *  whole, "not 100%" and "up to 100%" are not. */
 const HOUSING_PARTLY_RE =
-  /\d\s?(?:%|percent|proc)|(?<!\p{L})(?:half|partly|partially|partial|part\s+of|i[šs]\s+dalies|dalin\p{L}*|dal[įi]|pus[ęe]|частичн\p{L}*|половин\p{L}*|del(?:vis|vist)|halvdel\p{L}*|hälften|halva)(?!\p{L})/iu;
+  /(?<![\d.,])(?:(?!100(?:[.,]0+)?\s?[%p])\d+(?:[.,]\d+)?|(?<=(?:(?<!\p{L})(?:not|isn['’]?t|up\s+to|ne|n[ėe]ra|iki|не|до|inte|upp\s+till|ikke|op\s+til)\s+|\d\s?[-–]\s?))100(?:[.,]0+)?)\s?(?:%|percent|proc)|(?<!\p{L})(?:half|partly|partially|partial|part\s+of|i[šs]\s+dalies|dalin\p{L}*|dal[įi]|pus[ęe]|частичн\p{L}*|половин\p{L}*|del(?:vis|vist)|halvdel\p{L}*|hälften|halva)(?!\p{L})/iu;
 /** "not free", "not paid by the employer", "neapmokamas": the free reading is denied. */
 /** After a list that names the housing: "housing and meals paid by the worker". */
 const WORKER_PAYS_LIST_RE = once(() => new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})\\s*$`, "iu"));

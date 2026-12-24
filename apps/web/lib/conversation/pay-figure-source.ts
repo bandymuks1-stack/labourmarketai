@@ -11,7 +11,10 @@ const NO_MONEY_AFTER =
   "(?!\\s*(?:€|\\$|£|eur|kr|dkk|sek|nok|usd|gbp|pln|zl|руб|евр|/\\s*[a-zа-я]|per\\s|pro\\s|a\\s+(?:month|week)|(?:i|im|om|w|в)\\s+(?:m|м)|monat|miesi))";
 const DATE_WORD =
   "(?:from|to|until|till|since|in|by|nuo|iki|von|vom|ab|bis|seit|van|vanaf|tot|od|do|fran|till|fra|til|с|со|по|до|от)";
+// "Salary expectation is from 2030.10 to 2040.10" gives a range of money; a year past 2049 is no date of work either.
+const NOT_EXPECTED_PAY =
+  "(?<!(?:expectations?|lukest\\S*|forventning\\S*|forvantning\\S*|loneansprak\\S*|ожидани\\S*)\\s+(?:\\S+\\s+){0,2})";
 export const PAY_FIGURE_SOURCE =
   "(?<!\\d)(?<!\\d[./-]\\d{1,2}[./-])(?<!\\d{1,2}\\.?\\s+[^\\s\\d]{3,}\\s+(?=20[2-4]\\d(?!\\d)))" +
   "(?!(?<![€$£]\\s?)20\\d{2}(?:" +
-  `[/-]${MONTH}${NO_MONEY_AFTER}|\\.${MONTH}\\.\\s?\\d|(?<=(?:^|\\s)${DATE_WORD}\\s+20\\d{2})\\.${MONTH}${NO_MONEY_AFTER}|\\s*m\\b))\\d{3,}`;
+  `[/-]${MONTH}${NO_MONEY_AFTER}|\\.${MONTH}\\.\\s?\\d|(?<=(?:^|\\s)${NOT_EXPECTED_PAY}${DATE_WORD}\\s+20[0-4]\\d)\\.${MONTH}${NO_MONEY_AFTER}|\\s*m\\b))\\d{3,}`;
