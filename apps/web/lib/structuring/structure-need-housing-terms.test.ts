@@ -95,6 +95,7 @@ describe("who pays for the housing is read as stated", () => {
     ["We need 3 welders, accommodation partly paid by the employer", null],
     ["Ieškome 3 suvirintojų, apgyvendinimas iš dalies apmokamas", null],
     ["Vi søger 3 svejsere, halvdelen af bolig betales af firmaet", null],
+    ["We need 3 welders with paid accommodation and transport reimbursed at 50%", "provided_paid"],
     ["We need 3 welders at 50% overtime, free accommodation", "provided_free"],
   ])("%s: %s", (description, expected) => {
     expect(structureNeed({ description }).accommodation).toBe(expected);

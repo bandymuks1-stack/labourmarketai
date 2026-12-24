@@ -252,7 +252,10 @@ function oneHalfHourBreak(raw: string, m: RegExpMatchArray, language: GatedLangu
   if (DENIED_BEFORE_RE.test(before) || DENIED_AFTER_RE.test(raw.slice(m.index! + m[0].length))) return 0;
   const word = HOURS_AND_HALF_RE.exec(before)?.[1] ?? "";
   const hours = /^\d+$/.test(word) ? Number(word) : /^(?:en|ett?|eine?|één)$/iu.test(word) ? 1 : parseWordNumber(word, language);
-  if (hours !== null && hours <= 9) return hours * 60 + 30;
+  if (hours !== null && hours <= 9) {
+    // The denial stands before the whole figure: "did not take a one-and-a-half-hour break".
+    return DENIED_BEFORE_RE.test(before.replace(HOURS_AND_HALF_RE, " ")) ? 0 : hours * 60 + 30;
+  }
   const count = HALF_HOUR_TIMES_RE.exec(before)?.[1] ?? "";
   const times = /^\d+$/.test(count) ? Number(count) : parseWordNumber(count, language);
   return (times !== null && times >= 2 && times <= 9 ? times : 1) * 30;

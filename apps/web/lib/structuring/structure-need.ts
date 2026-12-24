@@ -862,7 +862,7 @@ function housingTerms(hay: string, language: GatedLanguage | null): Accommodatio
       return HOUSING_DEDUCTED_RE.test(said) || ownMatch(language, OWN_HOUSING_DEDUCTED_RE, said);
     };
     if (own.some(isDeducted)) return "provided_deducted";
-    if (clauses.some((c) => HOUSING_PARTLY_RE.test(c))) return "partly";
+    if (own.some((c) => HOUSING_PARTLY_RE.test(c))) return "partly";
     if (own.some((c) => WORKER_DENIED_RE.test(c))) return "provided_free";
     const notFree = own.some((c) => HOUSING_NOT_FREE_RE().test(c) || WORKER_PAYS_RE().test(c));
     if (!notFree && own.some((c) => HOUSING_FREE_RE.test(c))) return "provided_free";
