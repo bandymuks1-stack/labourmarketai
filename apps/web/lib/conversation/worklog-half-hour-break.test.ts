@@ -31,6 +31,14 @@ describe("half an hour of break said in words is taken off the day", () => {
     ["Dirbau nuo 7 iki 15, pusvalandį kroviau paletes", [0, 480]],
     ["I worked from 7 to 15, half an hour of cleaning", [0, 480]],
     ["Dirbau nuo 7 iki 15", [0, 480]],
+    ["I worked from 7 to 15, cleaned for half an hour before lunch", [0, 480]],
+    ["I worked from 7 to 15, after lunch half an hour of cleaning", [0, 480]],
+    ["Dirbau nuo 7 iki 15, po pietų pusvalandį valiau", [0, 480]],
+    ["Dirbau nuo 7 iki 15, pusvalandį prieš pietus valiau", [0, 480]],
+    ["Fra 7 til 15 svejsede jeg, gjorde rent en halv time efter frokost", [0, 480]],
+    ["Ich arbeitete von 7 bis 15, nach der Pause halbe Stunde gefegt", [0, 480]],
+    ["Dirbau nuo 7 iki 15, pusvalandžio pietų pertrauka", [30, 450]],
+    ["I worked from 7 to 15, half an hour unpaid break", [30, 450]],
   ])("%s", (said, expected) => {
     expect(read(said)).toEqual(expected);
   });

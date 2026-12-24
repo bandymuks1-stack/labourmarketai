@@ -217,9 +217,13 @@ const OWN_BREAK_HOURS_RE = { sv: SV_BREAK_HOURS_RE, da: DA_BREAK_HOURS_RE } as c
 // "pusvalandžio pertrauka", "half an hour break", "halbe Stunde Pause", "en halv
 // times pause": half an hour in words BESIDE the break word, every language.
 const HALF_HOUR = String.raw`(?:pusvaland\p{L}*|pus(?:ę|ės|es)\s+valandos|half\s+an\s+hour(?:['’]?s)?|half[-\s]hour|полчаса|получасов\p{L}*|halbe[nr]?\s+stunde|halbst(?:ü|ue)ndig\p{L}*|p[óo][łl]\s?godzin\p{L}*|half\s*uur(?:tje)?|halv\s?tim\p{L}*)`;
-const ANY_BREAK = String.raw`(?:pertrauk\p{L}*|piet\p{L}*|breaks?|lunch|обед\p{L}*|перерыв\p{L}*|pauze|paus(?:e|en)?|rast(?:en)?|przerw\p{L}*|mittag\p{L}*|frokost\p{L}*)(?!\p{L})`;
+const ANY_BREAK = String.raw`(?:pertrauk\p{L}*|piet(?:ų|u|us|ums|av\p{L}*)|breaks?|lunch|обед\p{L}*|перерыв\p{L}*|pauze|paus(?:e|en)?|rast(?:en)?|przerw\p{L}*|mittag\p{L}*|frokost\p{L}*)(?!\p{L})`;
+/** What may stand between the figure and the break word; never "before". */
+const BREAK_QUALIFIER = String.raw`(?:of|long|unpaid|paid|lunch|coffee|tea|piet[ųu]|kavos|poilsio|neapmokam\p{L}*|apmokam\p{L}*|обеденн\p{L}*|на|lange|unbezahlte|bezahlte|betaalde|onbetaalde|długiej|bezpłatnej|lång|obetald|betald|lang|ubetalt|betalt)`;
+/** "after lunch half an hour of cleaning", "po pietų pusvalandį valiau": the meal is only a time. */
+const NOT_AROUND_IT = String.raw`(?<!(?<!\p{L})(?:after|before|during|over|po|prie[šs]|per|nach|vor|после|до|перед|во\s+время|na|voor|przed|efter|före|før|under)\s+(?:the\s+|der\s+|dem\s+|de\s+|my\s+)?)`;
 const HALF_HOUR_BREAK_RE = new RegExp(
-  String.raw`(?<!\p{L})(?:${HALF_HOUR}\s+(?:\p{L}+\s+)?${ANY_BREAK}|${ANY_BREAK}\s*(?:[:–—-]\s*|(?:of|for|på|von|van|в|på\s+en|en|eine)\s+)?${HALF_HOUR})`,
+  String.raw`(?<!\p{L})(?:${HALF_HOUR}\s+(?:${BREAK_QUALIFIER}\s+)?${ANY_BREAK}|${NOT_AROUND_IT}${ANY_BREAK}\s*(?:[:–—-]\s*|(?:of|for|på|von|van|в|på\s+en|en|eine)\s+)?${HALF_HOUR})`,
   "iu",
 );
 /** "no half hour break", "be pusvalandžio pertraukos", "pusvalandžio pertraukos
