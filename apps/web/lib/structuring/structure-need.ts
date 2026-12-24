@@ -791,7 +791,7 @@ const OWN_HOUSING_DEDUCTED_RE = {
 const DEDUCTED_APPENDED_RE =
   /(?:\s(?:and|but|ir|bet|и|но|og|men|och)|,)\s+(?=(?:(?:then|later|is|it\s+is|v[ėe]liau|po\s+to|потом|затем|derefter|sedan|den|det)\s+)?(?:deduct|withheld|išskaič|isskaic|atskait|nuskait|удерж|вычит|(?:fra)?tr(?:æ|ae)kkes|modregn|dras(?!\p{L})|avdras))/giu;
 const HOUSING_NOT_DEDUCTED_RE =
-  /(?<!\p{L})(?:(?:not|isn['’]?t|never|without|no|не|inte|ikke)\s+(?:\p{L}+\s+)?(?:deduct|withheld|удерж|вычит|dras|avdras|(?:fra)?tr(?:æ|ae)kkes|modregn)|(?:dras|avdras)\s+inte|tr(?:æ|ae)kkes\s+ikke|ne(?:išskaič|isskaic|atskait|nuskait)|не\s*удерж|nothing\s+deduct)/giu;
+  /(?<!\p{L})(?:(?:not|isn['’]?t|never|without|no|не|inte|ikke)\s+(?:(?!(?:only|just|merely|simply|только|просто|bara|endast|kun|bare)\s)\p{L}+\s+)?(?:deduct|withheld|удерж|вычит|dras|avdras|(?:fra)?tr(?:æ|ae)kkes|modregn)|(?:dras|avdras)\s+inte|tr(?:æ|ae)kkes\s+ikke|ne(?:išskaič|isskaic|atskait|nuskait)|не\s*удерж|nothing\s+deduct)/giu;
 /** Free, or somebody else than the worker pays. */
 const HOUSING_FREE_RE =
   /nemokam|apmokam|бесплатн|(?<!\p{L})(?:free|gratis|fri(?:tt)?|kostnadsfri\p{L}*)(?!\p{L})|paid\s+(?:for\s+)?by\s+(?:us|(?:the\s+)?(?:employer|company|client))|оплачива\p{L}*|betala[rs]?\s+av\s+(?:oss|företaget|arbetsgivaren)|(?:betales|betalt)\s+af\s+(?:os|firmaet|virksomheden|arbejdsgiveren)/iu;

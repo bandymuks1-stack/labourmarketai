@@ -75,6 +75,7 @@ describe("who pays for the housing is read as stated", () => {
     ["We need 3 welders, accommodation deducted from wages, transport is not deducted", "provided_deducted"],
     ["We need 3 welders, accommodation not deducted and paid by us", "provided_free"],
     ["Ieškome 3 suvirintojų, būstas atskaitomas, transportas neatskaitomas", "provided_deducted"],
+    ["We need 3 welders, accommodation is not only deducted from wages but also taxed", "provided_deducted"],
     ["We need 3 welders, accommodation, paid", "provided_paid"],
     ["We need 3 welders, accommodation at own cost", "provided_paid"],
     ["We need 3 welders, accommodation paid by the employer", "provided_free"],
