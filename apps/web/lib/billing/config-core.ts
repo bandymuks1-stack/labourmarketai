@@ -56,7 +56,8 @@ export const LIVE_KEY = /^(sk|pk|rk)_live_/i;
 //   Write: Checkout Sessions, Customers, Customer portal, Subscriptions and
 //          Subscription Schedules (plan change);
 //   Read:  Prices (the check before EVERY order and plan change), Invoices,
-//          Charges and Payment Intents (dispute link), Tax IDs.
+//          Charges and Payment Intents (dispute link), Tax IDs, Events
+//          (recognises a scheduled move to a lower plan that was cut off).
 // A missing permission fails that call honestly, never silently; without
 // "Prices: Read" no order can start, and the log names that permission
 // (checkout-price-check).
