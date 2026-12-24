@@ -765,8 +765,8 @@ const OWN_ACCOMMODATION_RE = {
 } as const;
 const OWN_NO_ACCOMMODATION_RE = {
   // "inte gratis utan mot betalning": the housing is there, its price is denied.
-  sv: /\b(?:utan|inget|ingen|inte)\s+(?:\S+\s+){0,2}(?:boende|bostad|logi\b)|(?:boende|bostad|\blogi)\S*\s+(?:\S+\s+){0,2}inte\b(?!\s+(?:gratis|fri))/i,
-  da: /\b(?:uden|ingen|ikke)\s+(?:\S+\s+){0,2}(?:bolig|indkvartering|overnatning|logi|husly)|(?:bolig|indkvartering|overnatning|logi|husly)\s+(?:\S+\s+){0,2}ikke\b(?!\s+(?:gratis|fri|betalt|tr(?:æ|ae)k|frat))/i,
+  sv: /\b(?:utan|inget|ingen|inte)\s+(?:\S+\s+){0,2}(?:boende|bostad|logi\b)|(?:boende|bostad|\blogi)\S*\s+(?:\S+\s+){0,2}inte\b(?!\s+(?:gratis|fri|betala|av\b))/i,
+  da: /\b(?:uden|ingen|ikke)\s+(?:\S+\s+){0,2}(?:bolig|indkvartering|overnatning|logi|husly)|(?:bolig|indkvartering|overnatning|logi|husly)\s+(?:\S+\s+){0,2}ikke\b(?!\s+(?:gratis|fri|betal|af\b|tr(?:æ|ae)k|frat))/i,
 } as const;
 
 function detectStartPeriod(hay: string, language: GatedLanguage | null): StartPeriod | null {
@@ -809,7 +809,12 @@ const WORKER_PAYS = [
 const WORKER_PAYS_RE = new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})(?!\\p{L})`, "iu");
 /** "housing, paid by the worker": said on its own it belongs to what precedes it. */
 const WORKER_PAYS_APPENDED_RE = new RegExp(`,\\s*(?=(?:${WORKER_PAYS})\\s*(?:$|,))`, "giu");
-const HOUSING_NOT_FREE_RE = /(?<!\p{L})(?:not|isn['’]?t|never|ne|nėra|не|inte|ikke)\s+(?:nemokam|бесплатн|free|gratis|fri(?:tt)?(?!\p{L}))/iu;
+/** "not free", "not paid by the employer", "neapmokamas": the free reading is denied. */
+const HOUSING_NOT_FREE_RE =
+  /(?<!\p{L})(?:(?:not|isn['’]?t|never|ne|n[ėe]ra|не|inte|ikke)\s+(?:(?!(?:but|bet|only|tik|just|но|а|только|utan|men|kun|bara)\s)\p{L}+\s+){0,2}(?:nemokam|apmokam|бесплатн|оплачива|paid\s+(?:for\s+)?by|(?:free|gratis|fri(?:tt)?)(?!\p{L})|a[vf]\s+(?:oss|os|företaget|arbetsgivaren|firmaet|virksomheden|arbejdsgiveren))|nemoka\s+(?:darbdav|įmon)|neapmok|(?:darbdav|įmon)\p{L}*\s+nemoka(?!\p{L}))/iu;
+/** "not paid by the worker": then the employer does. */
+const WORKER_DENIED_RE =
+  /(?<!\p{L})(?:not\s+paid\s+(?:for\s+)?by\s+(?:the\s+)?(?:workers?|employees?|you)|ne\s+darbuotoj(?:o|ų)\s+apmokam|не\s+(?:за\s+сч[её]т\s+)?(?:работник|сотрудник)|inte\s+av\s+(?:dig|arbetar|den\s+anställde|de\s+anställda)|ikke\s+af\s+(?:dig|den\s+ansatte|de\s+ansatte|medarbejder))/iu;
 /** Beside the housing word itself: "paid accommodation", "mokamas būstas". */
 const HOUSING_PAID_RE = /(?<!\p{L})(?:paid|mokam(?:as|a|ą|o|i|u|ų|am)|платн\p{L}*)(?!\p{L})/iu;
 /** After a list that names the housing: "housing and meals at own cost". */
@@ -831,6 +836,7 @@ function housingTerms(hay: string, language: GatedLanguage | null): Accommodatio
     const clauses = sentence.replace(WORKER_PAYS_APPENDED_RE, " ").split(",").filter(names);
     // "free transport and paid accommodation": only the part that names the housing.
     const own = clauses.flatMap((c) => c.split(/\s(?:and|or|plus|ir|bei|og|och|samt|и)\s/u)).filter(names);
+    if (own.some((c) => WORKER_DENIED_RE.test(c))) return "provided_free";
     const notFree = own.some((c) => HOUSING_NOT_FREE_RE.test(c) || WORKER_PAYS_RE.test(c));
     if (!notFree && own.some((c) => HOUSING_FREE_RE.test(c))) return "provided_free";
     if (HOUSING_DEDUCTED_RE.test(sentence) || ownMatch(language, OWN_HOUSING_DEDUCTED_RE, sentence)) return "provided_deducted";
@@ -844,7 +850,7 @@ function detectAccommodation(hay: string, language: GatedLanguage | null): Accom
     /(accommodation|housing|lodging|apgyvendin\w*|būst\w*|bust\w*|жиль|прожив\w*|общежит)/i.test(hay) ||
     ownMatch(language, OWN_ACCOMMODATION_RE, hay);
   if (!hasAcc) return null;
-  if (/\b(no|without|not provided|be apgyvendin|без жил)\b/i.test(hay)) return "not_provided";
+  if (/\b(no|without|not provided(?!\s+(?:for\s+)?free)|be apgyvendin|без жил)\b/i.test(hay)) return "not_provided";
   if (ownMatch(language, OWN_NO_ACCOMMODATION_RE, hay)) return "not_provided";
   const terms = housingTerms(hay, language);
   if (terms) return terms;
