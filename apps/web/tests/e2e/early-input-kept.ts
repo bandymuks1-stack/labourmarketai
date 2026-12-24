@@ -69,6 +69,27 @@ function App() { return h("main", null, h(Badges), h(React.Suspense, { fallback:
 
 const LATE_HTML = `<main><!--$--><form data-calls=""><input aria-label="Name" value=""/><input aria-label="Agree" type="checkbox"/><select aria-label="Project"><option value="" selected="">-</option><option value="p1">Warehouse</option></select><button type="button" disabled="">Assign</button></form><!--/$--></main>`;
 
+const LATE = { app: LATE_APP, html: LATE_HTML };
+
+/** The same part with one text that is no longer what the server wrote (a time, a count): React
+ *  throws the part's server HTML away and builds it from scratch, with new elements. It finds
+ *  the difference before it comes to the fields, or after it has been over them. */
+const REBUILT = {
+  "before the fields": {
+    app: LATE_APP.replace('h("input", { "aria-label": "Name"', 'h("p", null, "now"), h("input", { "aria-label": "Name"'),
+    html: LATE_HTML.replace("<input", "<p>earlier</p><input"),
+  },
+  "after the fields": {
+    app: LATE_APP.replace("h(Long), h(Long)", 'h(Long), h("p", null, "now"), h(Long)'),
+    html: LATE_HTML.replace("</form>", "<p>earlier</p></form>"),
+  },
+};
+/** A second select nothing tells from the first. */
+const TWO_ALIKE = (({ app, html }) => ({
+  app: app.replace("h(Long), h(Long)", 'h("select", { "aria-label": "Project" }, h("option", { value: "" }, "-"), h("option", { value: "p1" }, "Warehouse")), h(Long)'),
+  html: html.replace("</form>", '<select aria-label="Project"><option value="">-</option><option value="p1">Warehouse</option></select></form>'),
+}))(REBUILT["before the fields"]);
+
 /** React asks for its next turn through a MessageChannel. Here the test gives the turns. */
 const TURNS = `(function () {
   var turns = [];
@@ -125,7 +146,7 @@ async function openForm(page: Page, script: string): Promise<() => Promise<void>
 const FIELDS = {
   text: { act: (page: Page) => page.getByLabel("Name").fill("Crew"), told: "name:Crew" },
   checkbox: { act: (page: Page) => page.getByLabel("Agree").click(), told: "agree:true" },
-  select: { act: (page: Page) => page.getByLabel("Project").selectOption("p1"), told: "project:p1" },
+  select: { act: (page: Page) => page.getByLabel("Project").first().selectOption("p1"), told: "project:p1" },
 };
 /** How far React has got with the late part: how to tell, and [on the select, the part finished]. */
 const MOMENTS = {
@@ -137,14 +158,14 @@ type Moment = keyof typeof MOMENTS;
 
 /** Opens the late part and stops React at `moment`; the field is used there, or before React
  *  starts (then the script's own timer runs there). */
-async function openLatePart(page: Page, script: string, field: keyof typeof FIELDS, moment: Moment, before = false) {
+async function openLatePart(page: Page, script: string, field: keyof typeof FIELDS, moment: Moment, before = false, part = LATE) {
   await page.route("http://early-input.test/**", (route) =>
     route.fulfill(
       route.request().url().endsWith("/react.js")
-        ? { contentType: "text/javascript", body: reactBundle(LATE_APP) }
+        ? { contentType: "text/javascript", body: reactBundle(part.app) }
         : {
             contentType: "text/html",
-            body: `<!doctype html><title>form</title><script>${TURNS}</script><script>${script}</script><body><div id="root">${LATE_HTML}</div>`,
+            body: `<!doctype html><title>form</title><script>${TURNS}</script><script>${script}</script><body><div id="root">${part.html}</div>`,
           },
     ),
   );
@@ -240,6 +261,46 @@ export function earlyInputTests(): void {
       }
     });
   }
+
+  test("without the script, a choice in a part React builds from scratch is gone and the button stays dead", async ({ page }) => {
+    await openLatePart(page, "", "select", "the page around it is attached, the part is not", true, REBUILT["before the fields"]);
+    await page.waitForTimeout(500);
+    await expect(page).toHaveTitle(/^mismatch/);
+    await expect(page.getByLabel("Project")).toHaveValue("");
+    await expect(page.getByRole("button", { name: "Assign" })).toBeDisabled();
+  });
+
+  for (const [difference, part] of Object.entries(REBUILT)) {
+    test(`with it, a choice reaches React once in a part built from scratch, the difference ${difference}`, async ({ page }) => {
+      for (const [field, { told }] of Object.entries(FIELDS)) {
+        for (const moment of Object.keys(MOMENTS) as Moment[]) {
+          for (const before of [true, false]) {
+            // A press or a focus makes React build the part before there is a choice to keep;
+            // only a select is changed by its own event.
+            if (!before && field !== "select") continue;
+            const name = `${field}, ${before ? "filled in before React started" : "filled in at that moment"}, ${moment}`;
+            await openLatePart(page, EARLY_INPUT_SCRIPT, field as keyof typeof FIELDS, moment, before, part);
+            await expect(page.getByRole("button", { name: "Assign" }), name).toBeEnabled();
+            await page.waitForTimeout(300);
+            await expect(page.locator("form"), name).toHaveAttribute("data-calls", told);
+            if (field === "text") await expect(page.getByLabel("Name")).toHaveValue("Crew");
+            if (field === "checkbox") await expect(page.getByLabel("Agree")).toBeChecked();
+            if (field === "select") await expect(page.getByLabel("Project")).toHaveValue("p1");
+            await expect(page, "React built the part again").toHaveTitle(/^mismatch/);
+            await page.unrouteAll();
+          }
+        }
+      }
+    });
+  }
+
+  test("of two fields nothing tells apart in a part built from scratch, neither is filled in", async ({ page }) => {
+    await openLatePart(page, EARLY_INPUT_SCRIPT, "select", "the page around it is attached, the part is not", true, TWO_ALIKE);
+    await page.waitForTimeout(500);
+    await expect(page).toHaveTitle(/^mismatch/);
+    for (const i of [0, 1]) await expect(page.getByLabel("Project").nth(i)).toHaveValue("");
+    await expect(page.locator("form")).toHaveAttribute("data-calls", "");
+  });
 
   test("an early press opens what it opens, once, and never presses anything else", async ({ page }) => {
     const attach = await openForm(page, EARLY_INPUT_SCRIPT);
