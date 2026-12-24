@@ -98,6 +98,7 @@ export type IntentHandlerId =
   | "needWorkers"
   | "needService"
   | "findPartners"
+  | "findHousing"
   | "productHelp"
   | "openConversation"
   | "newJobs"
@@ -268,6 +269,10 @@ export const INTENT_REGISTRY: Readonly<Record<RoutedIntent, IntentDescriptor>> =
   "new-jobs": { domain: "matching", access: "read", handler: "newJobs", ownTyping: true },
   "product-help": { domain: "context", access: "read", handler: "productHelp", ownTyping: false },
   "find-partners": { domain: "company", access: "route", handler: "findPartners", ownTyping: false },
+  // "Reikia kambario Osle" / "Būstas brigadai" — the accommodation listings of
+  // the ONE market search, and the door to it. Person and company alike; a
+  // read, writes nothing and reserves nothing.
+  "find-housing": { domain: "market", access: "read", handler: "findHousing", ownTyping: true },
   // V9/V10: reads the statement, runs channel discovery, renders honest
   // options — state only, nothing persisted.
   "offer-value": { domain: "value", access: "read", handler: "offerValue", ownTyping: false },
