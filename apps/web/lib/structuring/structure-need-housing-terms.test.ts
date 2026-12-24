@@ -83,6 +83,7 @@ describe("who pays for the housing is read as stated", () => {
     ["Ieškome 3 suvirintojų, apgyvendinimas nemokamas, o transportą apmoka darbuotojas", "provided_free"],
     ["Ieškome 3 suvirintojų, apgyvendinimas nemokamas bet darbuotojas moka už transportą", "provided_free"],
     ["Vi søger 3 svejsere, bolig er gratis men medarbejderen betaler transport", "provided_free"],
+    ["Vi søger 3 svejsere, bolig er ikke kun gratis, men også ny", "provided_free"],
     ["We need 3 welders, accommodation, paid", "provided_paid"],
     ["We need 3 welders, accommodation at own cost", "provided_paid"],
     ["We need 3 welders, accommodation paid by the employer", "provided_free"],

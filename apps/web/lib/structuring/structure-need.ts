@@ -13,6 +13,7 @@
 import { ALL_WORK_TYPE_SLUGS } from "@/lib/taxonomy/work-categories";
 import { isIsoCountry } from "@/lib/location/country-model";
 import { foldText } from "./normalize";
+import { NOT_ONLY_SOURCE } from "./not-only";
 import { digitizeWordNumbers, parseWordNumber } from "./word-numbers";
 import { forLanguage, gatedLanguage, ownMatch, type GatedLanguage } from "./sentence-language";
 
@@ -765,8 +766,8 @@ const OWN_ACCOMMODATION_RE = {
 } as const;
 const OWN_NO_ACCOMMODATION_RE = {
   // "inte gratis utan mot betalning": the housing is there, its price is denied.
-  sv: /\b(?:utan|inget|ingen|inte)\s+(?:\S+\s+){0,2}(?:boende|bostad|logi\b)|(?:boende|bostad|\blogi)\S*\s+(?:\S+\s+){0,2}inte\b(?!\s+(?:gratis|fri|betala|av\b))/i,
-  da: /\b(?:uden|ingen|ikke)\s+(?:\S+\s+){0,2}(?:bolig|indkvartering|overnatning|logi|husly)|(?:bolig|indkvartering|overnatning|logi|husly)\s+(?:\S+\s+){0,2}ikke\b(?!\s+(?:gratis|fri|betal|af\b|fra\b|tr(?:æ|ae)k|frat))/i,
+  sv: /\b(?:utan|inget|ingen|inte)\s+(?:\S+\s+){0,2}(?:boende|bostad|logi\b)|(?:boende|bostad|\blogi)\S*\s+(?:\S+\s+){0,2}inte\b(?!\s+(?:bara|endast|gratis|fri|betala|av\b))/i,
+  da: /\b(?:uden|ingen|ikke)\s+(?:\S+\s+){0,2}(?:bolig|indkvartering|overnatning|logi|husly)|(?:bolig|indkvartering|overnatning|logi|husly)\s+(?:\S+\s+){0,2}ikke\b(?!\s+(?:kun|bare|gratis|fri|betal|af\b|fra\b|tr(?:æ|ae)k|frat))/i,
 } as const;
 
 function detectStartPeriod(hay: string, language: GatedLanguage | null): StartPeriod | null {
@@ -795,8 +796,10 @@ const OWN_HOUSING_DEDUCTED_RE = {
 /** Said right after "and" or a comma it belongs to the housing: "paid by us and deducted from wages". */
 const DEDUCTED_APPENDED_RE =
   /(?:\s(?:and|but|ir|bet|и|но|og|men|och)|,)\s+(?=(?:(?:then|later|is|it\s+is|v[ėe]liau|po\s+to|потом|затем|derefter|sedan|den|det)\s+)?(?:deduct|withheld|išskaič|isskaic|atskait|nuskait|удерж|вычит|(?:fra)?tr(?:æ|ae)kkes|modregn|dras(?!\p{L})|avdras))/giu;
-const HOUSING_NOT_DEDUCTED_RE =
-  /(?<!\p{L})(?:(?:not|isn['’]?t|never|without|no|не|inte|ikke)\s+(?:(?!(?:only|just|merely|simply|только|просто|bara|endast|kun|bare)\s)\p{L}+\s+)?(?:deduct|withheld|удерж|вычит|dras|avdras|(?:fra)?tr(?:æ|ae)kkes|modregn)|(?:dras|avdras)\s+inte|tr(?:æ|ae)kkes\s+ikke|ne(?:išskaič|isskaic|atskait|nuskait)|не\s*удерж|nothing\s+deduct)/giu;
+const HOUSING_NOT_DEDUCTED_RE = once(() => new RegExp(
+  String.raw`(?<!\p{L})(?:(?:not|isn['’]?t|never|without|no|не|inte|ikke)${NOT_ONLY_SOURCE}\s+(?:\p{L}+\s+)?(?:deduct|withheld|удерж|вычит|dras|avdras|(?:fra)?tr(?:æ|ae)kkes|modregn)|(?:dras|avdras)\s+inte|tr(?:æ|ae)kkes\s+ikke|ne(?:išskaič|isskaic|atskait|nuskait)|не\s*удерж|nothing\s+deduct)`,
+  "giu",
+));
 /** Free, or somebody else than the worker pays. */
 const HOUSING_FREE_RE =
   /nemokam|apmokam|бесплатн|(?<!\p{L})(?:free|gratis|fri(?:tt)?|kostnadsfri\p{L}*)(?!\p{L})|paid\s+(?:for\s+)?by\s+(?:us|(?:the\s+)?(?:employer|company|client))|оплачива\p{L}*|betala[rs]?\s+av\s+(?:oss|företaget|arbetsgivaren)|(?:betales|betalt)\s+af\s+(?:os|firmaet|virksomheden|arbejdsgiveren)/iu;
@@ -825,8 +828,10 @@ const HOUSING_PARTLY_RE =
 /** "not free", "not paid by the employer", "neapmokamas": the free reading is denied. */
 /** After a list that names the housing: "housing and meals paid by the worker". */
 const WORKER_PAYS_LIST_RE = once(() => new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})\\s*$`, "iu"));
-const HOUSING_NOT_FREE_RE =
-  /(?<!\p{L})(?:(?:not|isn['’]?t|never|ne|n[ėe]ra|не|inte|ikke)\s+(?:(?!(?:but|bet|only|tik|just|но|а|только|utan|men|kun|bara)\s)\p{L}+\s+){0,2}(?:nemokam|apmokam|бесплатн|оплачива|paid\s+(?:for\s+)?by|(?:free|gratis|fri(?:tt)?)(?!\p{L})|a[vf]\s+(?:oss|os|företaget|arbetsgivaren|firmaet|virksomheden|arbejdsgiveren))|nemoka\s+(?:darbdav|įmon)|neapmok|(?:darbdav|įmon)\p{L}*\s+nemoka(?!\p{L}))/iu;
+const HOUSING_NOT_FREE_RE = once(() => new RegExp(
+  String.raw`(?<!\p{L})(?:(?:not|isn['’]?t|never|ne|n[ėe]ra|не|inte|ikke)${NOT_ONLY_SOURCE}\s+(?:(?!(?:but|bet|only|tik|just|но|а|только|utan|men|kun|bara)\s)\p{L}+\s+){0,2}(?:nemokam|apmokam|бесплатн|оплачива|paid\s+(?:for\s+)?by|(?:free|gratis|fri(?:tt)?)(?!\p{L})|a[vf]\s+(?:oss|os|företaget|arbetsgivaren|firmaet|virksomheden|arbejdsgiveren))|nemoka\s+(?:darbdav|įmon)|neapmok|(?:darbdav|įmon)\p{L}*\s+nemoka(?!\p{L}))`,
+  "iu",
+));
 /** "not paid by the worker": then the employer does. */
 const WORKER_DENIED_RE =
   /(?<!\p{L})(?:not\s+paid\s+(?:for\s+)?by\s+(?:the\s+)?(?:workers?|employees?|you)|ne\s+darbuotoj(?:o|ų)\s+apmokam|не\s+(?:за\s+сч[её]т\s+)?(?:работник|сотрудник)|inte\s+av\s+(?:dig|arbetar|den\s+anställde|de\s+anställda)|ikke\s+af\s+(?:dig|den\s+ansatte|de\s+ansatte|medarbejder))/iu;
@@ -853,13 +858,13 @@ function housingTerms(hay: string, language: GatedLanguage | null): Accommodatio
     const own = clauses.flatMap((c) => c.split(/\s(?:and|or|plus|but|while|whereas|ir|bei|bet|tačiau|o|og|men|mens|och|samt|medan|и|но|а)\s/u)).filter(names);
     // A denied deduction is taken out, so it never cancels another one of the sentence.
     const isDeducted = (c: string) => {
-      const said = c.replace(HOUSING_NOT_DEDUCTED_RE, " ");
+      const said = c.replace(HOUSING_NOT_DEDUCTED_RE(), " ");
       return HOUSING_DEDUCTED_RE.test(said) || ownMatch(language, OWN_HOUSING_DEDUCTED_RE, said);
     };
     if (own.some(isDeducted)) return "provided_deducted";
     if (clauses.some((c) => HOUSING_PARTLY_RE.test(c))) return "partly";
     if (own.some((c) => WORKER_DENIED_RE.test(c))) return "provided_free";
-    const notFree = own.some((c) => HOUSING_NOT_FREE_RE.test(c) || WORKER_PAYS_RE().test(c));
+    const notFree = own.some((c) => HOUSING_NOT_FREE_RE().test(c) || WORKER_PAYS_RE().test(c));
     if (!notFree && own.some((c) => HOUSING_FREE_RE.test(c))) return "provided_free";
     if (isDeducted(sentence)) return "provided_deducted";
     if (notFree || own.some((c) => HOUSING_PAID_RE.test(c)) || clauses.some((c) => HOUSING_CHARGED_RE.test(c) || WORKER_PAYS_LIST_RE().test(c) || ownMatch(language, OWN_HOUSING_CHARGED_RE, c)) || HOUSING_RENT_RE.test(sentence) || /accommodation.{0,12}paid(?!\s+(?:weekly|monthly|hourly|by|for))/iu.test(sentence)) return "provided_paid";

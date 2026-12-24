@@ -38,6 +38,12 @@ describe("a denied state is never written down as that state", () => {
     ["Etap fundamenty ukończony", "done"],
     ["Etappen grund är klar", "done"],
     ["Etapen fundament er færdig", "done"],
+    ["The task install scaffolding is not only done but also reviewed", "done"],
+    ["The task is not only blocked but also unsafe", "blocked"],
+    ["Užduotis ne tik atlikta, bet ir patikrinta", "done"],
+    ["Die Etappe ist nicht nur fertig, sondern auch geprüft", "done"],
+    ["Этап не только завершён, но и проверен", "done"],
+    ["Etapen er ikke kun færdig, men også godkendt", "done"],
     ["Užduotis pradėta", "in_progress"],
     ["Užduotis užstrigo", "blocked"],
   ] as const)("still reads: %s", (sentence, state) => {

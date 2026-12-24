@@ -22,6 +22,7 @@ import { isExplicitJournalRequest, withoutJournalRequest } from "./intent-router
 import { recognizeSkills } from "@/lib/structuring/skill-recognition";
 import { forLanguage, gatedLanguage, ownMatch, type GatedLanguage } from "@/lib/structuring/sentence-language";
 import { foldText } from "@/lib/structuring/normalize";
+import { NOT_ONLY_SOURCE } from "@/lib/structuring/not-only";
 import { parseWordNumber } from "@/lib/structuring/word-numbers";
 import { weekdayIndexOf } from "./availability-day";
 
@@ -229,7 +230,10 @@ const HALF_HOUR_BREAK_RE = new RegExp(
 );
 /** "no half hour break", "be pusvalandžio pertraukos", "pusvalandžio pertraukos
  *  nebuvo": the break is denied, in its own clause. */
-const DENIED_BEFORE_RE = /(?<!\p{L})(?:no|not|without|never|didn['’]?t|be|ne|nebuvo|netur[ėe]j\p{L}*|nedar\p{L}*|без|не|kein\p{L}*|ohne|nicht|geen|zonder|niet|bez|nie|ingen|inte|(?<!(?:inte|ikke)\s[^,.;]*)utan|uden|ikke)\s+(?:\p{L}+\s+){0,2}$/iu;
+const DENIED_BEFORE_RE = new RegExp(
+  String.raw`(?<!\p{L})(?:no|not|without|never|didn['’]?t|be|ne|nebuvo|netur[ėe]j\p{L}*|nedar\p{L}*|без|не|kein\p{L}*|ohne|nicht|geen|zonder|niet|bez|nie|ingen|inte|(?<!(?:inte|ikke)\s[^,.;]*)utan|uden|ikke)${NOT_ONLY_SOURCE}\s+(?:\p{L}+\s+){0,2}$`,
+  "iu",
+);
 const DENIED_AFTER_RE = /^\s+(?:\p{L}+\s+){0,2}(?:nebuvo|netur[ėe]j\p{L}*|nedar\p{L}*|не\s+было|не\s+делал\p{L}*|nie\s+by[łl]o|nicht|niet|inte|ikke)(?!\p{L})/iu;
 /** "one and a half", "one-and-a-half", "en og en": the whole hours before the
  *  half. The end of a shift is none ("from 18 to 2 and a half hour break"). */

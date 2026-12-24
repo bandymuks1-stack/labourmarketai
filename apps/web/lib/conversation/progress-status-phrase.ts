@@ -1,5 +1,6 @@
 import { gatedLanguage, ownMatch } from "@/lib/structuring/sentence-language";
 import { foldText } from "@/lib/structuring/normalize";
+import { NOT_ONLY_SOURCE } from "@/lib/structuring/not-only";
 
 /**
  * WHICH STATE A SENTENCE PUTS A TASK OR A STAGE IN (pure).
@@ -80,6 +81,7 @@ const STATE_WORDS = [
 const DENIED_RE = new RegExp(
   "(?<![\\p{L}])(?:" +
     "(?:ne|nėra|nera|not|never|\\p{L}+n['’]t|(?:is|are|was|were|has|have|did|does)nt|nicht|nie|niet|nooit|не|inte|ej|ikke|aldrig)" +
+    NOT_ONLY_SOURCE +
     "(?:\\s+\\p{L}+){0,2}?\\s+|(?:ne|nie|не|un|in))" +
     `(?:${STATE_WORDS})\\p{L}*`,
   "gu",
