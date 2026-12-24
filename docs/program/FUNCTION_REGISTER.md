@@ -1257,7 +1257,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 10.17 | External action receipts | LIVE_VERIFIED | 2026-10-23 | mcp-agents run 39885097311 (green) 10-23; audit_logs rows observed | yes |  |
 | 10.18 | Vacancy source SE | LIVE_VERIFIED | 2026-10-23 | cursor 06:03 10-23; 49,731 live | yes |  |
 | 10.19 | Vacancy source NAV | LIVE_VERIFIED | 2026-10-23 | cursor 07:27 10-23; 9,266 live | yes |  |
-| 10.20 | Vacancy retention | FAIL | 2026-10-23 | dry run 39936626534 10-23 fails closed: service_role lacks SELECT on 2 protected-id tables; would purge 110,481/[volume withheld] | no | open security/permission item — details kept out of the public repository (owner rule) |
+| 10.20 | Vacancy retention | FAIL | 2026-12-24 | The purge fails closed: it may not read which ads people saved (dry run 39936626534, 2026-10-23). Migration `20261224120000` opens that one column to it, not applied. The purge now also refuses a protected list that was cut short, and deletes in small steps | no | Owner: approval of the exact head and migration; then a dry run, the archive and the switch |
 | 10.21 | Eurostat import | BLOCKED | 2026-12-23 | A weekly refresh is on main and off until it is switched on at the server (#4205, `207da3df`). Earlier: gates on but no scheduler calls runEurostatImport; data from 07-15 | unproven | Owner: confirm the scheduled import; then the server switch and cron installation |
 | 10.22 | the partner organization integration | BLOCKED | — | owner | unproven |  |
 | 10.23 | Agentai supply feed | LIVE_VERIFIED | 2026-10-24 | prod edge logs 2026-10-24/25: rpc first_party_supply_feed_v1 200 x4 (last 09:32 UTC) = authorized feed pulls served; anon 401 (earlier probe) | yes |  |
