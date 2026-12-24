@@ -238,6 +238,9 @@ describe("the public page links only a checked website and shows the organizatio
     expect(body).toContain("s.expires_at > now()");
     expect(body).toContain("profile_manages_organization_v1(s.provider_id, s.organization_id)");
     expect(body).not.toContain("owner_profile_id");
+    // Test rows stay out by the rule of the public service search.
+    expect(body).toContain("is_synthetic_fixture_label_v1(s.title, s.description, s.category_slug, s.rate_text)");
+    expect(body).toContain("'qa_synthetic' = 'true'::jsonb");
   });
 
   it("after the rollback the services read returns nothing", () => {
@@ -249,6 +252,8 @@ describe("the public page links only a checked website and shows the organizatio
   it("only a manager offers in an organization's name, and only when creating", () => {
     expect(sql).toMatch(/before insert or update of organization_id on public\.service_offerings/);
     expect(sql).toContain("public.manages_organization(new.organization_id)");
+    // Cleared only by the key, once the organization itself is gone.
+    expect(sql).toMatch(/new\.organization_id is null\s+and not exists \(select 1 from public\.organizations o where o\.id = old\.organization_id\)/);
     expect(sql).not.toMatch(/(create|alter|drop) policy/i);
     expect(sql).not.toMatch(/grant [^;]* on (table )?public\.service_offerings/i);
   });

@@ -190,7 +190,7 @@ export const ANON_SECDEF_ALLOWLIST: ReadonlyArray<AnonSecdefContract> = [
     publicCaller:
       "Services section of the public business profile page (app/[locale]/business/[slug]).",
     authorization:
-      "Only services offered in this organization's own name (`s.organization_id = p_org_id`, 20261224100000): `o.public_profile_enabled = true`, `s.status = 'active'`, `s.public_search_enabled = true`, not expired, and the author still manages the organization. A person's own services are never returned.",
+      "Only services offered in this organization's own name (`s.organization_id = p_org_id`, 20261224100000): `o.public_profile_enabled = true`, `s.status = 'active'`, `s.public_search_enabled = true`, not expired, the author still manages the organization, and it is not a test row. A person's own services are never returned.",
     inputValidation:
       "`p_org_id` is uuid-typed so malformed input is rejected by the type system; result bounded by `limit 50`.",
     abuseControls:

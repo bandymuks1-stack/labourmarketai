@@ -115,6 +115,7 @@ FIXED="the organization of a service cannot be changed"
 check "a personal service is not moved into an organization, even by its manager" "$FIXED" "$(as "$OWN" "update public.service_offerings set organization_id = '$ORG' where id = '$(s 02)'")"
 check "nor by a stranger" "$FIXED" "$(as "$OUT" "update public.service_offerings set organization_id = '$ORG' where id = '$(s 13)'")"
 check "nor from one organization to another" "$FIXED" "$(as "$MGR" "update public.service_offerings set organization_id = '$ORG2' where id = '$(s 11)'")"
+check "nor out of its organization, by its author" "$FIXED" "$(as "$MGR" "update public.service_offerings set organization_id = null where id = '$(s 11)'")"
 check "writing the same organization back changes nothing" "Tiling" "$(as "$MGR" "update public.service_offerings set organization_id = '$ORG' where id = '$(s 11)' returning title")"
 
 echo "== what the page shows ========================================================="
@@ -130,6 +131,9 @@ hidden "a paused one is not shown" "$T status='paused' $W" "$T status='active' $
 hidden "a closed one is not shown" "$T status='closed', closed_outcome='completed' $W" "$T status='active', closed_outcome=null $W"
 hidden "one meant for members only is not shown" "$T public_search_enabled=false $W" "$T public_search_enabled=true $W"
 hidden "an expired one is not shown" "$T expires_at=now() - interval '1 day' $W" "$T expires_at=null $W"
+hidden "a test label is not shown" "$T title='[E2E] Painting' $W" "$T title='Painting' $W"
+U="update auth.users set raw_app_meta_data = "; V="where id = '$OWN'"
+hidden "a test account's is not shown" "$U '{\"qa_synthetic\": true}' $V" "$U '{}' $V"
 su "update public.organizations set public_profile_enabled = false where id = '$ORG'" >/dev/null
 check "an organization without a published page shows nothing" "nothing" "$(shown anon)"
 su "update public.organizations set public_profile_enabled = true where id = '$ORG'" >/dev/null
@@ -150,6 +154,7 @@ echo "== a person who left the organization ====================================
 su "update public.engagement_contexts set status = 'ended' where profile_id = '$MGR'" >/dev/null
 check "their service leaves the organization's page at once" "Painting" "$(shown anon)"
 check "they offer nothing new in its name" "$NO" "$(make 15 "$MGR" "'$ORG'" 'New' active true)"
+check "they cannot take it with them as their own" "$FIXED" "$(as "$MGR" "update public.service_offerings set organization_id = null where id='$(s 11)'")"
 check "they can still pause what they made" "paused" "$(as "$MGR" "update public.service_offerings set status='paused' where id='$(s 11)' returning status")"
 check "activating it again does not bring it back to the page" "active Painting" "$(as "$MGR" "update public.service_offerings set status='active' where id='$(s 11)' returning status") $(shown anon)"
 check "they can delete what they made" "deleted" "$(as "$MGR" "delete from public.service_offerings where id='$(s 14)' returning 'deleted'")"
@@ -164,7 +169,11 @@ check "a service stands in the organization's name" "$ORG3" "$(su "select organi
 check "the platform does not delete an organization that has an owner" "last_owner_membership" "$(su "delete from public.organizations where id = '$ORG3'")"
 check "and the key itself does what a listing's does (set null)" "n n" \
   "$(su "select string_agg(confdeltype::text, ' ') from pg_constraint where confrelid='public.organizations'::regclass and conrelid in ('public.service_offerings'::regclass, 'public.marketplace_listings'::regclass)")"
-check "which the trigger allows" "Left behind|" "$(su "update public.service_offerings set organization_id = null where id='$(s 16)' returning title||'|'||coalesce(organization_id::text,'')")"
+check "nobody clears it while the organization exists" "$FIXED" "$(su "update public.service_offerings set organization_id = null where id='$(s 16)'")"
+ORG4=e0000000-0000-4000-8000-000000000004   # no owner membership, so the platform lets it be deleted
+seed "set session_replication_role = replica; insert into public.organizations (id, organization_type, display_name) values ('$ORG4','company','Company Four'); update public.service_offerings set organization_id = '$ORG4' where id='$(s 16)';"
+check "deleting the organization itself leaves the service to its author" "$ORG4 gone Left behind|" \
+  "$(su "select organization_id from public.service_offerings where id='$(s 16)'") $(su "delete from public.organizations where id = '$ORG4' returning 'gone'") $(su "select title||'|'||coalesce(organization_id::text,'') from public.service_offerings where id='$(s 16)'")"
 check "every reference from services to a person has its erasure decision, none is new" "provider_id:allow_cascade" \
   "$(su "select string_agg(a.attname||':'||coalesce(r.treatment,'MISSING'), ',') from pg_constraint c join pg_attribute a on a.attrelid=c.conrelid and a.attnum=c.conkey[1] left join public.privacy_erasure_registry_v3 r on r.table_name='service_offerings' and r.column_name=a.attname where c.contype='f' and c.conrelid='public.service_offerings'::regclass and c.confrelid='public.profiles'::regclass")"
 R=c1000000-0000-4000-8000-000000000001
