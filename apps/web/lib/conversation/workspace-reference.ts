@@ -1,4 +1,4 @@
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage } from "@/lib/structuring/sentence-language";
 
 /**
  * IS THIS NAME ONE OF THE CALLER'S OWN WORKSPACES? Pure: no server-only
@@ -46,6 +46,8 @@ const PERSONAL_SPACE_HINTS = ["asmenin", "personal", "личн", "persoonlijk", 
 /** sv "personlig", "privat" — counted in a Swedish sentence only: "Privat Bau"
  *  is a German company name, not a request (review finding 11). */
 const SV_PERSONAL_SPACE_HINTS = ["personlig", "privat"] as const;
+/** da "personlig", "privat" — the same words, a Danish sentence only. */
+const OWN_PERSONAL_SPACE_HINTS = { sv: SV_PERSONAL_SPACE_HINTS, da: SV_PERSONAL_SPACE_HINTS } as const;
 
 export function asksForPersonalWorkspace(
   text: string,
@@ -59,14 +61,15 @@ export function asksForPersonalWorkspace(
 ): boolean {
   let folded = fold(text ?? "");
   // The Swedish reading — the organization-name rule and the Swedish hints —
-  // applies to a Swedish sentence only; every other sentence is read exactly
+  // applies to a Swedish or Danish sentence only; every other sentence is read exactly
   // as the chat read it before Swedish was activated.
-  if (!looksSwedish(text)) return PERSONAL_SPACE_HINTS.some((hint) => folded.includes(hint));
+  const language = gatedLanguage(text);
+  if (!language) return PERSONAL_SPACE_HINTS.some((hint) => folded.includes(hint));
   for (const name of organizationNames) {
     const n = fold(name).trim();
     if (n.length >= 3) folded = folded.split(n).join(" ");
   }
-  return [...PERSONAL_SPACE_HINTS, ...SV_PERSONAL_SPACE_HINTS].some((hint) => folded.includes(hint));
+  return [...PERSONAL_SPACE_HINTS, ...OWN_PERSONAL_SPACE_HINTS[language]].some((hint) => folded.includes(hint));
 }
 
 export function matchWorkspacesByName<T extends WorkspaceLike>(

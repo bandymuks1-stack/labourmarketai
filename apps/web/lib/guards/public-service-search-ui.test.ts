@@ -202,7 +202,7 @@ describe("public consent and copy boundaries", () => {
   });
 
   it("all seven active catalogs have identical, non-placeholder public service keys", () => {
-    const locales = ["lt", "en", "ru", "nl", "de", "pl", "sv"];
+    const locales = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"];
     let keys: string[] | undefined;
     for (const locale of locales) {
       const messages = JSON.parse(readFileSync(resolve(root, "messages", locale + ".json"), "utf8"));

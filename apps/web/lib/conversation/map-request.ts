@@ -32,7 +32,7 @@ import { resolveCountryCode } from "@/lib/location/country-model";
 import { worldMapHref, worldPlace, type WorldPlace } from "@/lib/market-map/world-address";
 import type { WorldLayer } from "@/lib/market-map/world-model";
 import { isOfferableWorldMonth, type WorldMonth, type WorldTime } from "@/lib/market-map/world-time";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, ownMatch, type GatedLanguage } from "@/lib/structuring/sentence-language";
 import { foldText } from "@/lib/structuring/normalize";
 import { CITY_LABELS, COUNTRY_RULES } from "@/lib/structuring/structure-need";
 import { monthOf, saysNextMonth } from "@/lib/structuring/time-window";
@@ -126,34 +126,50 @@ const escapeRx = (literal: string): string => literal.replace(/[.*+?^${}()|[\]\\
  */
 const DEMAND_RX =
   /\bporeik(is|io|iui|i|iu|yje|iai|ius|iams|iais|iuose)(?![a-z])|\bpaklaus(a|os|ai|oje|u)(?![a-z])|\bdemand\s+(for|in|is|on|at|near|across)\b|\b(the|a|market|labou?r|show|see|view)\s+demand\b|\b(the|open|show|see|view|market)\s+needs\b|\bneeds\s+(for|in|on)\b|\bshortages?\b|(?:^|[^а-я])спрос(а|у|ом|е)?(?![а-я])|потребност|\bnachfrage(?![a-z])|\bbedarf\b|\bvraag\s+naar\b|\bbehoeften?(?![a-z])|\btekort(en)?\b|\bpopyt(u|em)?(?![a-z])|\bzapotrzebowani/u;
-const SV_DEMAND_RX = /\befterfragan\b|\bbehov(et|en)?\b/u;
+const OWN_DEMAND_RX = {
+  sv: /\befterfragan\b|\bbehov(et|en)?\b/u,
+  da: /\beftersporgsel\p{L}*|\bbehov(et|ene)?\b/u,
+} as const;
 const PROJECT_RX = /projekt|project|проект/u;
 /** The speaker's own work, first person. "Mano darbuotojai" are people, not "mano darbas". */
 const OWN_WORK_RX =
   /\b(dirbu|dirbau|dirbsiu)\b|\bmano\s+darb(as|a|o|ui|e|u|ai|us|uose|ais|ams)(?![a-z])|\bi\s+(work|worked|am\s+working|have\s+worked|will\s+work)\b|\bmy\s+(work|jobs?)\b|я\s+(работаю|работал|работала)(?![а-я])|моя\s+работа(?![а-я])|мои\s+работы(?![а-я])|\b(arbeite|arbeitete)\s+ich\b|\bich\s+(arbeite|gearbeitet)\b|\bhabe\s+ich\s+gearbeitet\b|\bmeine\s+arbeit\b|\bwerk\s+ik\b|\bik\s+werk\b|\bheb\s+ik\s+gewerkt\b|\bmijn\s+werk\b|\b(pracowalem|pracowalam)\b|\bmoja\s+praca\b/u;
-const SV_OWN_WORK_RX = /\bjag\s+(jobbar|arbetar|jobbade|arbetade)\b|\b(jobbar|arbetar|jobbade|arbetade)\s+jag\b|\bmitt\s+(jobb|arbete)\b/u;
+const OWN_OWN_WORK_RX = {
+  sv: /\bjag\s+(jobbar|arbetar|jobbade|arbetade)\b|\b(jobbar|arbetar|jobbade|arbetade)\s+jag\b|\bmitt\s+(jobb|arbete)\b/u,
+  da: /\bjeg\s+(arbejder|arbejdede|jobber)\b|\b(arbejder|arbejdede|jobber)\s+jeg\b|\bhar\s+jeg\s+arbejdet\b|\bmit\s+(job|arbejde)\b/u,
+} as const;
 const PEOPLE_RX =
   /zmon|zmog|darbuotoj|komand|brigad|\bpeople\b|\bworkers\b|\bemployees\b|\bteam\b|\bcrew\b|\bstaff\b|люди|людеи|работник|сотрудник|команд|бригад|\bleute\b|mitarbeiter|\bmensen\b|medewerker|\bploeg\b|ludzie|pracownic|pracownik|zespol|brygad/u;
-const SV_PEOPLE_RX = /medarbetare|anstallda|arbetslag|\bfolk\b/u;
+const OWN_PEOPLE_RX = {
+  sv: /medarbetare|anstallda|arbetslag|\bfolk\b/u,
+  da: /medarbejder|\bansatte\b|arbejdshold|\bsjak(ket)?\b|\bfolk\b/u,
+} as const;
 /** People said to be lacking: a need, not the people who are there. */
 const LACK_RX =
   /truksta|\breikia\b|\bneed(s|ed)?\b|\black(s|ing)?\b|нужн|не\s+хватает|\bgesucht\b|\bfehl(t|en)\b|\bnodig\b|brakuje/u;
-const SV_LACK_RX = /\bsaknas\b|\bbrist\b/u;
+const OWN_LACK_RX = {
+  sv: /\bsaknas\b|\bbrist\b/u,
+  da: /\bmangler?\b|\bmangel\b/u,
+} as const;
 /** Somebody else at work, present tense. */
 const AT_WORK_RX = /\bdirba\b|\bdarbuojasi\b|\bwork(s|ing)?\b|работают|работает|\barbeite[nt]\b|\bwerk(en|t)\b|\bpracuja\b|\bpracuje\b/u;
-const SV_AT_WORK_RX = /\b(jobbar|arbetar)\b/u;
+const OWN_AT_WORK_RX = {
+  sv: /\b(jobbar|arbetar)\b/u,
+  da: /\barbejder\b/u,
+} as const;
 
-function readLayer(folded: string, swedish: boolean): WorldLayer | null {
-  const has = (rx: RegExp, sv: RegExp | null = null) => rx.test(folded) || (swedish && sv !== null && sv.test(folded));
+function readLayer(folded: string, language: GatedLanguage | null): WorldLayer | null {
+  const has = (rx: RegExp, own: Readonly<Record<GatedLanguage, RegExp>> | null = null) =>
+    rx.test(folded) || (own !== null && ownMatch(language, own, folded));
   // The demand is asked first: "demand for project managers" is the demand.
-  if (has(DEMAND_RX, SV_DEMAND_RX)) return "demand";
+  if (has(DEMAND_RX, OWN_DEMAND_RX)) return "demand";
   if (has(PROJECT_RX)) return "projects";
-  if (has(OWN_WORK_RX, SV_OWN_WORK_RX)) return "work";
-  if (has(PEOPLE_RX, SV_PEOPLE_RX)) {
-    if (has(LACK_RX, SV_LACK_RX)) return "demand";
+  if (has(OWN_WORK_RX, OWN_OWN_WORK_RX)) return "work";
+  if (has(PEOPLE_RX, OWN_PEOPLE_RX)) {
+    if (has(LACK_RX, OWN_LACK_RX)) return "demand";
     // Where the team works is where its projects are; people themselves are
     // only ever shown as groups.
-    return has(AT_WORK_RX, SV_AT_WORK_RX) ? "projects" : "supply";
+    return has(AT_WORK_RX, OWN_AT_WORK_RX) ? "projects" : "supply";
   }
   return null;
 }
@@ -338,7 +354,7 @@ interface PlaceReading {
 function readPlace(
   words: readonly Word[],
   folded: string,
-  swedish: boolean,
+  language: GatedLanguage | null,
   namesMapOrLayer: boolean,
   isOtherWord: (w: Word) => boolean,
 ): PlaceReading {
@@ -377,7 +393,7 @@ function readPlace(
       if (code) hits.push({ country: code, city: null, said: w.raw, placed: true });
       continue;
     }
-    if (ARTICLES.has(w.folded) || monthOf(w.folded, swedish) !== null || /^\d/u.test(w.folded)) continue;
+    if (ARTICLES.has(w.folded) || monthOf(w.folded, language) !== null || /^\d/u.test(w.folded)) continue;
     const next = words[i + 1];
     const pair = next && !named.has(i + 1) ? countryOfPair(w.folded, next.folded) : null;
     const code = pair ?? countryOf(w.folded);
@@ -456,23 +472,38 @@ const RU_MONTH_ENDING_RX = /^(?:январ|феврал|март|апрел|ма
 const NEXT_MONTH_EXTRA_RX = /(przyszl|nastepn)\p{L}*\s+miesiac|kommend\p{L}*\s+monat|komende\s+maand|ateinanci\p{L}*\s+men/u;
 const THIS_MONTH_RX =
   /\bsi\s+men|\bsio\s+men|\bsiame\s+men|\bthis\s+month\b|\bcurrent\s+month\b|этом\s+месяце|этот\s+месяц|текущ\p{L}*\s+месяц|\bdiese[nm]?\s+monat|\bdeze\s+maand\b|\btym\s+miesiacu\b|\bten\s+miesiac\b|\bbiezac\p{L}*\s+miesiac/u;
-const SV_THIS_MONTH_RX = /\bden\s+har\s+manaden\b|\bdenna\s+manad\b/u;
+const OWN_THIS_MONTH_RX = {
+  sv: /\bden\s+har\s+manaden\b|\bdenna\s+manad\b/u,
+  da: /\bdenne\s+maned\b|\bi\s+denne\s+maned\b/u,
+} as const;
 const LAST_MONTH_RX =
   /\b(praeit|praejus)\p{L}*\s+men|\b(last|previous)\s+month\b|прошл\p{L}*\s+месяц|\b(letzte[nm]?|vorige[nm]?|vergangene[nm]?)\s+monat|\b(vorige|afgelopen)\s+maand\b|\b(zeszl|ubiegl|poprzedni)\p{L}*\s+miesiac/u;
-const SV_LAST_MONTH_RX = /\bforra\s+manaden\b/u;
+const OWN_LAST_MONTH_RX = {
+  sv: /\bforra\s+manaden\b/u,
+  da: /\b(sidste|forrige)\s+maned\b/u,
+} as const;
 
 const NOW_RX =
   /\bdabar\b|\bsiuo\s+metu\b|\bsiandien\b|\bnow\b|\bcurrently\b|\btoday\b|\bat\s+the\s+moment\b|сеичас|сегодня|в\s+данныи\s+момент|\bjetzt\b|\bgerade\b|\bderzeit\b|\baktuell\b|\bheute\b|\bmomenteel\b|\bop\s+dit\s+moment\b|\bvandaag\b|\bteraz\b|\bobecnie\b|\bdzisiaj\b|\bdzis\b/u;
-const SV_NOW_RX = /\bnu\b|\bidag\b|\bi\s+dag\b|\bfor\s+narvarande\b/u;
+const OWN_NOW_RX = {
+  sv: /\bnu\b|\bidag\b|\bi\s+dag\b|\bfor\s+narvarande\b/u,
+  da: /\bnu\b|\bidag\b|\bi\s+dag\b|\bi\s+ojeblikket\b/u,
+} as const;
 /** Dutch "nu" (now). Elsewhere the word is a filler ("nu, parodyk"), so the sentence must be Dutch. */
 const NL_NOW_RX = /\bnu\b/u;
 const NL_SENTENCE_RX = /\b(waar|toon|laat|mijn|onze|projecten|mensen|medewerkers|kaart|werken|werkt|zijn|wie|wat|welke|het)\b/u;
 const PLANNED_RX =
   /planuojam|suplanuot|numatom|numatyt|\bbusim|\bateit(yje|ies|is)\b|artimiaus|\bupcoming\b|\bcoming\s+up\b|\bplanned\b|\bfuture\b|планиру|запланирован|предсто|будущ|ближаиш|\bgeplant|\bin\s+planung\b|bevorsteh|\bkommend|\bzukunft|\bsteht\s+an\b|\bdemnachst\b|\bgepland|\bkomend|\baankomend|\btoekomst|\bbinnenkort\b|planowan|zaplanowan|nadchodz|\bprzyszl/u;
-const SV_PLANNED_RX = /\bplanera|\bkommande\b|\bframtid|\bsnart\b/u;
+const OWN_PLANNED_RX = {
+  sv: /\bplanera|\bkommande\b|\bframtid|\bsnart\b/u,
+  da: /\bplanlagt|\bplanlaeg|\bkommende\b|\bfremtid|\bsnart\b/u,
+} as const;
 const PAST_RX =
   /\bpraeit|\bpraejus|\banksciau\b|\bbuvus|\bbaigt|\buzbaigt|\bpast\b|\bfinished\b|\bcompleted\b|\bended\b|\bearlier\b|\bprevious\b|прошл|раньше|завершен|законч|\bvergangen|\bfruher|\babgeschlossen|\bbeendet|\bafgerond|\bverleden\b|\beerder\b|\bafgelopen\b|zakonczon|\bprzeszl|\bwczesniej\b|\bminion/u;
-const SV_PAST_RX = /\btidigare\b|\bavslutad|\bforflut/u;
+const OWN_PAST_RX = {
+  sv: /\btidigare\b|\bavslutad|\bforflut/u,
+  da: /\btidligere\b|\bafsluttede?\b|\bafsluttet\b/u,
+} as const;
 /** A verb in the past tense: what is asked about is over. */
 const PAST_TENSE_WORD_RX =
   /^(buvo|buvau|buvome|vyko|ivyko|dirbau|dirbo|dirbome|padareme|was|were|did|worked|happened|had|был|была|было|были|работал|работала|работали|проходил|проходили|war|waren|hatte|hatten|gearbeitet|lief|liefen|werkte|werkten|gewerkt|byl|byla|bylo|byly|pracowal\p{L}*)$/u;
@@ -493,10 +524,11 @@ function readTime(
   words: readonly Word[],
   folded: string,
   text: string,
-  swedish: boolean,
+  language: GatedLanguage | null,
   todayIso: string,
 ): TimeReading {
-  const has = (rx: RegExp, sv: RegExp | null = null) => rx.test(folded) || (swedish && sv !== null && sv.test(folded));
+  const has = (rx: RegExp, own: Readonly<Record<GatedLanguage, RegExp>> | null = null) =>
+    rx.test(folded) || (own !== null && ownMatch(language, own, folded));
   // A month the time layer does not offer is a time the map has no choice for.
   const month = (key: WorldMonth, said: string, phrase: boolean): TimeReading =>
     isOfferableWorldMonth(key, todayIso)
@@ -508,11 +540,11 @@ function readTime(
   if (iso) return month(monthKey(Number(iso[2]), Number(iso[3])), iso[1], true);
 
   const phase: WorldTime | null =
-    has(NOW_RX, SV_NOW_RX) || (NL_NOW_RX.test(folded) && NL_SENTENCE_RX.test(folded))
+    has(NOW_RX, OWN_NOW_RX) || (NL_NOW_RX.test(folded) && NL_SENTENCE_RX.test(folded))
       ? "now"
-      : has(PLANNED_RX, SV_PLANNED_RX)
+      : has(PLANNED_RX, OWN_PLANNED_RX)
         ? "planned"
-        : has(PAST_RX, SV_PAST_RX)
+        : has(PAST_RX, OWN_PAST_RX)
           ? "past"
           : null;
   const direction: Direction =
@@ -525,7 +557,7 @@ function readTime(
   // A month by name, with its year when one stands beside it.
   for (let i = 0; i < words.length; i += 1) {
     const w = words[i];
-    const named = monthOf(w.folded, swedish);
+    const named = monthOf(w.folded, language);
     if (named === null) continue;
     const year = [words[i - 2], words[i - 1], words[i + 1], words[i + 2]].find((n) => n && YEAR_RX.test(n.folded));
     const noun = Boolean(words[i + 1] && MONTH_NOUN_RX.test(words[i + 1].folded));
@@ -547,8 +579,8 @@ function readTime(
   if (saysNextMonth(text) || NEXT_MONTH_EXTRA_RX.test(folded)) {
     return { time: monthFromToday(todayIso, 1), unread: null, monthPhrase: true };
   }
-  if (has(THIS_MONTH_RX, SV_THIS_MONTH_RX)) return { time: monthFromToday(todayIso, 0), unread: null, monthPhrase: true };
-  if (has(LAST_MONTH_RX, SV_LAST_MONTH_RX)) return { time: monthFromToday(todayIso, -1), unread: null, monthPhrase: true };
+  if (has(THIS_MONTH_RX, OWN_THIS_MONTH_RX)) return { time: monthFromToday(todayIso, 0), unread: null, monthPhrase: true };
+  if (has(LAST_MONTH_RX, OWN_LAST_MONTH_RX)) return { time: monthFromToday(todayIso, -1), unread: null, monthPhrase: true };
 
   // A time the map cannot be set to is said back, and no phase is read past it
   // ("next week" is not "planned", "last year" is not "past").
@@ -577,23 +609,23 @@ interface Reading extends MapRequest {
 function read(text: string, todayIso: string): Reading {
   const sentence = (text ?? "").trim();
   if (sentence === "") return { ...NOTHING, placed: false, monthPhrase: false };
-  const swedish = looksSwedish(sentence);
+  const language = gatedLanguage(sentence);
   const folded = foldText(sentence);
   const words = wordsOf(sentence);
 
-  const layer = readLayer(folded, swedish);
-  const time = readTime(words, folded, sentence, swedish, todayIso);
+  const layer = readLayer(folded, language);
+  const time = readTime(words, folded, sentence, language, todayIso);
   // A word already read as the layer or the time is never a place left unread.
   const isOtherWord = (w: Word) =>
-    readLayer(w.folded, swedish) !== null ||
+    readLayer(w.folded, language) !== null ||
     PROJECT_RX.test(w.folded) ||
     PEOPLE_RX.test(w.folded) ||
-    readTime([w], w.folded, w.raw, swedish, todayIso).time !== null ||
+    readTime([w], w.folded, w.raw, language, todayIso).time !== null ||
     UNREAD_TIME_RX.test(w.folded) ||
     MONTH_NOUN_RX.test(w.folded) ||
     DETERMINER_RX.test(w.folded);
   const namesMapOrLayer = layer !== null || words.some((w) => MAP_WORD_RX.test(w.folded));
-  const place = readPlace(words, folded, swedish, namesMapOrLayer, isOtherWord);
+  const place = readPlace(words, folded, language, namesMapOrLayer, isOtherWord);
   return {
     layer,
     place: place.place,

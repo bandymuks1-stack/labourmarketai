@@ -25,6 +25,7 @@ import { readsSingularOccupation, readsVagueHeadcount } from "./need-headcount";
 import { readRoleLabel } from "./role-label";
 import {
   workTypeRulesFor,
+  hayHasNeedle,
   isCountUnitWord,
   WORKING_TIME_AHEAD_RE,
   readTeamComposition,
@@ -36,7 +37,7 @@ import { recognizeSkills, type RecognizedSkill } from "./skill-recognition";
 import { parseTimeWindow, type TimeWindow } from "./time-window";
 import { extractQuantities } from "./universal-recognition";
 import { digitizeWordNumbers } from "./word-numbers";
-import { looksSwedish } from "./looks-swedish";
+import { gatedLanguage, type GatedLanguage } from "./sentence-language";
 
 export type ValueAxis = "offer" | "seek";
 export type ValueSubject = "work_capacity" | "workforce" | "goods" | "service";
@@ -123,6 +124,9 @@ export const PRESENT_ACTIVITY_VERB_SOURCE =
  *  shared source: read only in a sentence `looksSwedish` reads as Swedish. */
 export const SV_PRESENT_ACTIVITY_VERB_SOURCE =
   "jag\\s+(?:reparerar|lagar|malar|stadar|installerar|monterar|undervisar|syr|svetsar|bygger|oversatter|klipper)";
+/** da — "jeg reparerer cykler", "jeg maler huse": a Danish sentence only. */
+export const DA_PRESENT_ACTIVITY_VERB_SOURCE =
+  "jeg\\s+(?:reparerer|maler|gor\\s+rent|installerer|monterer|underviser|syr|svejser|bygger|overs(?:æ|ae)tter|klipper)";
 const PRESENT_ACTIVITY_RE = new RegExp(
   `(?<![\\p{L}])(?:${PRESENT_ACTIVITY_VERB_SOURCE})(?![\\p{L}])`,
   "u",
@@ -162,6 +166,19 @@ const SV_OFFER_RES: RegExp[] = [
   SV_PRESENT_ACTIVITY_RE,
 ];
 
+const DA_PRESENT_ACTIVITY_RE = new RegExp(
+  `(?<![\\p{L}])(?:${PRESENT_ACTIVITY_VERB_SOURCE}|${DA_PRESENT_ACTIVITY_VERB_SOURCE})(?![\\p{L}])`,
+  "u",
+);
+// da: "Jeg vil sælge 500 træpaller", "Vi tilbyder …", "Vi har 20 svejsere
+// ledige", "udlejer".
+const DA_OFFER_RES: RegExp[] = [
+  ...OFFER_RES,
+  /\bsaelg(?:er|e|es)?\b|til\s+salg|\btilbyd(?:er|e)?\b|\budlej(?:er|e|es)?\b|til\s+leje/u,
+  /\bledige?\b|\bledigt\b|tilgaengelig/u,
+  DA_PRESENT_ACTIVITY_RE,
+];
+
 const SEEK_RES: RegExp[] = [
   /reikia|reiki(a|u)/u,
   /truks(ta)?\b|truks\b/u, // trūksta / trūks (folded)
@@ -175,12 +192,19 @@ const SEEK_RES: RegExp[] = [
 ];
 const SV_SEEK_RES: RegExp[] = [...SEEK_RES, /\bbehov(?:er|s)\b|\bsok(?:er|es)\b|\bletar\s+efter\b|\befterlys/u];
 
+const DA_SEEK_RES: RegExp[] = [
+  ...SEEK_RES,
+  /\bmangler\b|\bbehover\b|\bsog(?:er|es)\b|\bleder\s+efter\b|\bbrug\s+for\b|\bskal\s+bruge\b|\befterlys/u,
+];
+
 /** Goods-shaped units — a thing you weigh/count, not a surface you worked. */
 const GOODS_UNITS = new Set(["kg", "t", "vnt", "ha", "m2", "m3"]);
 
 /** A STRONG sell verb — enough for goods even without a unit quantity. */
 const STRONG_SELL_RE = /parduo|продам|прода(ю|ем)|\bsell(ing)?\b|verkoop|verkaufe/u;
 const SV_STRONG_SELL_RE = /parduo|продам|прода(ю|ем)|\bsell(ing)?\b|verkoop|verkaufe|\bsalj(?:er|a|es)\b|till\s+salu/u;
+
+const DA_STRONG_SELL_RE = /\bsell(ing)?\b|\bsaelg(?:er|e|es)?\b|til\s+salg/u;
 
 /** Person/occupation nouns that make a number a HEADCOUNT. */
 const PERSON_NOUN_RES: RegExp[] = [
@@ -211,8 +235,17 @@ const RU_WORKER_ADJECTIVE_QUALIFIES_RE =
 // sv — never `personal` (the English adjective) or `folk`.
 const SV_PERSON_NOUN_RES: RegExp[] = [...PERSON_NOUN_RES, /\bpersoner\b|\bmedarbetare\b|arbetare\b|\banstallda\b/u];
 
+// da — the shared nouns without the English `men`, which is the Danish "but".
+const DA_PERSON_NOUN_RES: RegExp[] = [
+  ...PERSON_NOUN_RES.filter((re) => !re.test("men")),
+  /\bworkers?\b|\bpeople\b/u,
+  /\bpersoner\b|\bmedarbejdere?\b|arbejdere?\b|\bansatte\b|\bmennesker\b|^mand$|^maend$|^folk$/u,
+];
+
 const SERVICE_RE = /paslaug|\bservices?\b|услуг|dienst(en)?\b/u;
 const SV_SERVICE_RE = /paslaug|\bservices?\b|услуг|dienst(en)?\b|\btjanst(?:er|en|erna)?\b/u;
+
+const DA_SERVICE_RE = /\bservices?\b|\bydelse(?:r|n|rne)?\b|\bserviceydelse|\btjeneste(?:r|n|rne)?\b/u;
 
 /** Service VERBS (V10): "galiu versti / suremontuoti" states a service even
  *  without the word "paslauga". Folded needles, LT/EN/RU. */
@@ -235,22 +268,30 @@ const EQUIPMENT_RE =
   /ekskavator|krautuv|traktor|kran(as|a|o|u)\b|buldozer|stakl|pastoli|betonmais|betono\s*mais|generator|kompresor|perforator|priekab|excavator|forklift|\bcranes?\b|scaffold|bulldozer|compressor|экскаватор|погрузчик|трактор|кран\b|станок|компрессор|генератор/u;
 const SV_EQUIPMENT_RE =
   /ekskavator|krautuv|traktor|kran(as|a|o|u)\b|buldozer|stakl|pastoli|betonmais|betono\s*mais|generator|kompresor|perforator|priekab|excavator|forklift|\bcranes?\b|scaffold|bulldozer|compressor|экскаватор|погрузчик|трактор|кран\b|станок|компрессор|генератор|gravmaskin|lyftkran|byggkran|byggstallning|hjullastar|kompressor|slapvagn/u;
+const DA_EQUIPMENT_RE =
+  /ekskavator|traktor|\bkran(?:er|en)?\b|generator|kompressor|excavator|forklift|\bcranes?\b|bulldozer|gravemaskin|rendegraver|byggekran|stillads(?:er|et)?\b|gummiged|gaffeltruck|\btrailer/u;
 /** …unless the sentence is about the OPERATOR of it (a person). */
 const OPERATOR_RE = /inink|operat|vairuotoj|driver|masinist|машинист/u;
 const SV_OPERATOR_RE = /inink|operat|vairuotoj|driver|masinist|машинист|forare\b|chauffor/u;
+const DA_OPERATOR_RE = /operat|driver|forer(?:e|en|ne)?\b|chauffor/u;
 /** Explicit rental verbs vs plain stated availability. */
 const RENTAL_MODE_RE =
   /nuomo|isnuomo|\brent(al|ing)?\b|\bhire\b|аренд|сда(м|ю|ем)|verhuur|vermiete/u;
 const SV_RENTAL_MODE_RE =
   /nuomo|isnuomo|\brent(al|ing)?\b|\bhire\b|аренд|сда(м|ю|ем)|verhuur|vermiete|\bhyr(?:a|s)?\s+ut\b|\buthyr/u;
+const DA_RENTAL_MODE_RE = /\brent(al|ing)?\b|\bhire\b|\budlej(?:er|e|es|ning)?\b|til\s+leje/u;
 const AVAILABILITY_RE = /laisv|\bavailable\b|\bfree\b|свободн/u;
 const SV_AVAILABILITY_RE = /laisv|\bavailable\b|\bfree\b|свободн|\bledig(?:a|t)?\b|tillganglig/u;
+
+const DA_AVAILABILITY_RE = /\bavailable\b|\bfree\b|\bledige?\b|\bledigt\b|tilgaengelig/u;
 
 /** Words that end a subject-label echo (connectives / new clauses). */
 const LABEL_STOP_RE =
   /\s+(?:ir|bei|kad|nes|and|или|и|kuriuos|kurias)\s+|[,.;!?]/u;
 const SV_LABEL_STOP_RE =
   /\s+(?:ir|bei|kad|nes|and|или|и|kuriuos|kurias|och|eller)\s+|[,.;!?]/u;
+
+const DA_LABEL_STOP_RE = /\s+(?:og|eller|som|der|fordi|men)\s+|[,.;!?]/u;
 
 const LABEL_MAX = 60;
 
@@ -259,7 +300,7 @@ function firstRuleMatch<T extends { needles: string[] }>(
   folded: string,
 ): T | null {
   for (const r of rules) {
-    for (const n of r.needles) if (folded.includes(n)) return r;
+    for (const n of r.needles) if (hayHasNeedle(folded, n)) return r;
   }
   return null;
 }
@@ -295,7 +336,7 @@ function echoAfter(text: string, anchorEnd: number, V: Vocab): string | null {
 
 /** Digits OR word-numbers adjacent to a person/occupation noun → headcount. */
 function detectHeadcount(text: string, folded: string, V: Vocab): number | null {
-  const tokens = digitizeWordNumbers(text, V.swedish).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const tokens = digitizeWordNumbers(text, V.language).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const foldedTokens = tokens.map(foldText);
   // A counted PROFESSION noun is a headcount too ("2 mechanikų", "dviejų
   // programuotojų") — the same lexicon the profession fallback reads.
@@ -304,7 +345,7 @@ function detectHeadcount(text: string, folded: string, V: Vocab): number | null 
       ? !next || !RU_WORKER_ADJECTIVE_QUALIFIES_RE.test(next)
       : V.PERSON_NOUN_RES.some((re) => re.test(tok))) ||
     (!/^paslaug/u.test(tok) &&
-      (workTypeRulesFor(V.swedish).some((r) => r.needles.some((n) => tok.includes(n))) ||
+      (workTypeRulesFor(V.language).some((r) => r.needles.some((n) => hayHasNeedle(tok, n))) ||
         PROFESSION_HINTS_LT.some((r) =>
           r.needles.some((n) => n.length >= 4 && tok.includes(foldText(n))),
         )));
@@ -327,7 +368,7 @@ function detectHeadcount(text: string, folded: string, V: Vocab): number | null 
     // "dvejiems metams suvirintojo" is a welder for two years, "3 metų
     // patirties suvirintojo" three years of experience — neither is a count.
     for (let k = found.end; k <= found.end + 1 && k < foldedTokens.length; k++) {
-      if (isCountUnitWord(tokens[k], V.swedish)) break;
+      if (isCountUnitWord(tokens[k], V.language)) break;
       if (isPersonish(foldedTokens[k], foldedTokens[k + 1])) return found.value;
     }
   }
@@ -343,7 +384,7 @@ function detectHeadcount(text: string, folded: string, V: Vocab): number | null 
   // "need 5 working days": a working time is a measure, never people.
   const workingTime = (): boolean =>
     m?.index !== undefined && WORKING_TIME_AHEAD_RE.test(folded.slice(m.index + m[0].length - m[2].length));
-  if (m && !isCountUnitWord(m[2], V.swedish) && !qualifiesUnit(m[2]) && !workingTime()) {
+  if (m && !isCountUnitWord(m[2], V.language) && !qualifiesUnit(m[2]) && !workingTime()) {
     const n = Number.parseInt(m[1], 10);
     if (n >= 1 && n <= 1000) return n;
   }
@@ -356,15 +397,17 @@ const TIME_NOUN_RE =
 const SV_TIME_NOUN_RE =
   /^(dien|day|дн|день|дня|дней|savait|week|недел|men(es)?|month|месяц|val\b|valand|hour|час|met(u|ai)|year|лет|год|dag(?:ar|ars)?$|veck|manad|timm)/u;
 
+const DA_TIME_NOUN_RE = /^(dage?$|dages$|day|week|month|year|hour|uger?$|ugen$|ugers$|maa?ned|mdr$|time$|timers?$|ars?$)/u;
+
 /**
  * The vocabulary one sentence is read with. `VOCAB` is the shared one — every
- * language except Swedish, exactly as before 2026-11-12. `SV_VOCAB` adds the
- * Swedish words and is used ONLY for a sentence `looksSwedish` reads as
- * Swedish, so a Swedish word can never change how another language's sentence
+ * language except Swedish and Danish, exactly as before 2026-11-12. `SV_VOCAB`
+ * and `DA_VOCAB` add those languages' words and are used ONLY for a sentence of
+ * that language (`gatedLanguage`), so a Swedish or Danish word can never change how another language's sentence
  * is read (independent review of PR 3261, findings 5, 6 and 11).
  */
 interface Vocab {
-  readonly swedish: boolean;
+  readonly language: GatedLanguage | null;
   readonly OFFER_RES: RegExp[];
   readonly SEEK_RES: RegExp[];
   readonly PERSON_NOUN_RES: RegExp[];
@@ -381,7 +424,7 @@ interface Vocab {
   readonly DEMAND_COUNT_RE: RegExp;
 }
 const VOCAB: Vocab = {
-  swedish: false,
+  language: null,
   OFFER_RES,
   SEEK_RES,
   PERSON_NOUN_RES,
@@ -398,7 +441,7 @@ const VOCAB: Vocab = {
     /(?:reikia|truks(?:ta)?|need|нужн[\p{L}]*|требуется|ищем|brauchen|suchen|zoeken|potrzebujemy|szukamy)\s+(\d{1,4})(?!\p{N})\s*([^\s\d.,;:!?()/]*)/u,
 };
 const SV_VOCAB: Vocab = {
-  swedish: true,
+  language: "sv",
   OFFER_RES: SV_OFFER_RES,
   SEEK_RES: SV_SEEK_RES,
   PERSON_NOUN_RES: SV_PERSON_NOUN_RES,
@@ -415,6 +458,25 @@ const SV_VOCAB: Vocab = {
     /(?:reikia|truks(?:ta)?|need|нужн[\p{L}]*|требуется|ищем|brauchen|suchen|zoeken|potrzebujemy|szukamy|behover|soker)\s+(\d{1,4})(?!\p{N})\s*([^\s\d.,;:!?()/]*)/u,
 };
 
+const DA_VOCAB: Vocab = {
+  language: "da",
+  OFFER_RES: DA_OFFER_RES,
+  SEEK_RES: DA_SEEK_RES,
+  PERSON_NOUN_RES: DA_PERSON_NOUN_RES,
+  PRESENT_ACTIVITY_RE: DA_PRESENT_ACTIVITY_RE,
+  STRONG_SELL_RE: DA_STRONG_SELL_RE,
+  SERVICE_RE: DA_SERVICE_RE,
+  EQUIPMENT_RE: DA_EQUIPMENT_RE,
+  OPERATOR_RE: DA_OPERATOR_RE,
+  RENTAL_MODE_RE: DA_RENTAL_MODE_RE,
+  AVAILABILITY_RE: DA_AVAILABILITY_RE,
+  LABEL_STOP_RE: DA_LABEL_STOP_RE,
+  TIME_NOUN_RE: DA_TIME_NOUN_RE,
+  DEMAND_COUNT_RE:
+    /(?:need|mangler|behover|soger|brug\s+for|skal\s+bruge|leder\s+efter)\s+(\d{1,4})(?!\p{N})\s*([^\s\d.,;:!?()/]*)/u,
+};
+const OWN_VOCAB: Readonly<Record<GatedLanguage, Vocab>> = { sv: SV_VOCAB, da: DA_VOCAB };
+
 /** V10: a BARE count with no unit ("500 medinių palečių") — the amount the
  *  person actually stated. No unit is invented; the counted noun must be a
  *  plain thing-word (not time, not people, not an occupation). */
@@ -427,7 +489,7 @@ function detectBareCount(text: string, V: Vocab): ValueQuantity | null {
     if (!next || next.length < 3) continue;
     if (V.TIME_NOUN_RE.test(next)) continue;
     if (V.PERSON_NOUN_RES.some((re) => re.test(next))) continue;
-    if (workTypeRulesFor(V.swedish).some((r) => r.needles.some((n) => next.includes(n))))
+    if (workTypeRulesFor(V.language).some((r) => r.needles.some((n) => hayHasNeedle(next, n))))
       continue;
     const value = Number.parseInt(tokens[i], 10);
     if (value >= 1 && value <= 99999) {
@@ -445,8 +507,9 @@ export function structureValueStatement(
   const folded = foldText(raw);
   const reasons: string[] = [];
   const missing: string[] = [];
-  // Swedish words are read in a Swedish sentence only — see `Vocab`.
-  const V = looksSwedish(raw) ? SV_VOCAB : VOCAB;
+  // Swedish and Danish words are read in their own sentences only — see `Vocab`.
+  const language = gatedLanguage(raw);
+  const V = language ? OWN_VOCAB[language] : VOCAB;
 
   const offerHits = V.OFFER_RES.filter((re) => re.test(folded));
   const seekHits = V.SEEK_RES.filter((re) => re.test(folded));
@@ -463,7 +526,7 @@ export function structureValueStatement(
   const quantities = extractQuantities(raw);
   const goodsQuantity =
     quantities.find((q) => GOODS_UNITS.has(q.unit)) ?? null;
-  const wt = firstRuleMatch(workTypeRulesFor(V.swedish), maskServiceNoun(folded));
+  const wt = firstRuleMatch(workTypeRulesFor(V.language), maskServiceNoun(folded));
   const workType = wt?.slug ?? null;
   if (workType) reasons.push(`work_type:${workType}`);
   // Real-user walk 2026-09-06: "mano autoservisui reikia 2 mechanikų" opened

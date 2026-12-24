@@ -14,7 +14,7 @@ import { WITHDRAW_REASON_KINDS } from "@/lib/booking/booking-state";
 
 const REPO = resolve(__dirname, "../../../..");
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf8");
-const LOCALES = ["en", "lt", "ru", "nl", "de", "pl", "sv"] as const;
+const LOCALES = ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"] as const;
 
 describe("mobile proposals you sent", () => {
   const screen = read("apps/mobile/src/screens/sent-proposals.tsx");

@@ -38,7 +38,18 @@ import {
 } from "@/lib/structuring/role-label";
 import { PRESENT_ACTIVITY_VERB_SOURCE, SV_PRESENT_ACTIVITY_VERB_SOURCE } from "@/lib/structuring/value-statement";
 import { UNICODE_WORD_BOUNDARY } from "@/lib/structuring/unicode-word-boundary";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import {
+  DA_AVAILABILITY_CHANGE_SOURCE,
+  DA_BARE_CONTACT_SOURCE,
+  DA_FILL_WORK_RECORD_SOURCE,
+  DA_JOURNAL_REQUEST_SOURCE,
+  DA_SEEK_GUARD_SOURCE,
+  DANISH_INTENT_PATTERNS,
+  DANISH_MAP,
+  DANISH_OWN_RATE,
+  type DanishPattern,
+} from "./danish-intent-patterns";
+import { gatedLanguage, ownMatch, type GatedLanguage } from "@/lib/structuring/sentence-language";
 import { SV_WORD_NUMBER_SOURCE, WORD_NUMBER_SOURCE } from "@/lib/structuring/word-numbers";
 import { CAPABILITY_DOOR_PATTERNS, CAPABILITY_DOOR_WEIGHT } from "./capability-doors";
 import { isHoursReportScheduleRequest } from "./hours-report-statement";
@@ -332,8 +343,8 @@ type Pattern = {
    * whoever adds the next guarded pattern.
    */
   noSeek?: true;
-  /** A Swedish pattern: counted only in a Swedish sentence — see `sv()`. */
-  sv?: true;
+  /** Counted only in a sentence of this language — see `sv()` and `da()`. */
+  only?: GatedLanguage;
   /**
    * The map named beside what it should show (FN-12.1). Such a pattern lets
    * the map win over the route the sentence had; the router scores the rule
@@ -437,7 +448,7 @@ function pNoSeek(source: string, weight = 1): Pattern {
 
 /**
  * A SWEDISH pattern — `p()`, counted only when the sentence itself is Swedish
- * (`looksSwedish`, asked once per sentence by `classifyIntent`).
+ * (`gatedLanguage`, asked once per sentence by `classifyIntent`).
  *
  * WHY EVERY SWEDISH PATTERN IS BUILT WITH THIS (independent review of PR
  * 3261, 2026-11-12): the patterns are folded and run on every sentence in
@@ -451,7 +462,20 @@ function pNoSeek(source: string, weight = 1): Pattern {
  * alternative INSIDE a shared `p()` pattern — give it its own `sv()`.
  */
 function sv(source: string, weight = 1): Pattern {
-  return Object.assign(p(source, weight), { sv: true as const });
+  return Object.assign(p(source, weight), { only: "sv" as const });
+}
+
+/** A DANISH pattern — the same rule for a Danish sentence. The patterns
+ *  themselves live in `danish-intent-patterns.ts`. */
+function da({ source, weight, noSeek }: DanishPattern): Pattern {
+  return Object.assign(p(source, weight), { only: "da" as const }, noSeek ? { noSeek } : null);
+}
+
+/** Does the sentence's own language (Swedish or Danish) say it? The patterns
+ *  compile on first use, like every other one. */
+function ownPattern(text: string, own: Readonly<Record<GatedLanguage, Pattern>>, q: string): boolean {
+  const language = gatedLanguage(text);
+  return language !== null && own[language].re.test(q);
 }
 
 /**
@@ -464,7 +488,7 @@ function mapNamed(pattern: Pattern): Pattern {
 
 /** `sv()` + `pNoSeek()`. */
 function svNoSeek(source: string, weight = 1): Pattern {
-  return Object.assign(p(source, weight), { sv: true as const, noSeek: true as const });
+  return Object.assign(p(source, weight), { only: "sv" as const, noSeek: true as const });
 }
 
 /**
@@ -585,7 +609,10 @@ const SEEK_GUARD_RE = new RegExp(
   fold(SEEK_GUARD_SOURCE).replace(/\\b/g, UB),
   "iu",
 );
-const SV_SEEK_GUARD_RE = new RegExp(fold(SV_SEEK_GUARD_SOURCE).replace(/\\b/g, UB), "iu");
+const OWN_SEEK_GUARD_RE = {
+  sv: new RegExp(fold(SV_SEEK_GUARD_SOURCE).replace(/\\b/g, UB), "iu"),
+  da: new RegExp(fold(DA_SEEK_GUARD_SOURCE).replace(/\\b/g, UB), "iu"),
+} as const;
 
 /**
  * The ORGANISATION nouns and CHANGE verbs the `rename-organization` rule binds
@@ -619,12 +646,12 @@ const PAY_NOUN_WORD =
  *  the pay the person expects, whether or not another rule knows the sentence. */
 const OTHER_RATE = p(
   "\\b(saskait|invoice|rechnung|factuur|faktur|klient|client)|сч[её]т|клиент|" +
-    "\\b(samdo|samdau|idarbin|hiring|hire|einstell|zatrudni|anstall)|\\bstellen\\b.{0,40}\\bein\\b|нанима|" +
-    "\\b(siulau|siulome?|we\\s+(offer|pay)|i\\s+offer|mokame|ich\\s+biete|wir\\s+(bieten|zahlen)|bieden|bied|wij\\s+betalen|oferuje|placimy|erbjud)|предлага|" +
-    "(\\b(sukur|paruos|pareng|create|make|prepare|draft|erstell|maak|stworz|przygotuj|skapa)|созда|подготов).{0,30}(pasiulym|offer|quote|angebot|ofert|предложен)",
+    "\\b(samdo|samdau|idarbin|hiring|hire|einstell|zatrudni|anstall|ansaett|ansætt)|\\bstellen\\b.{0,40}\\bein\\b|нанима|" +
+    "\\b(siulau|siulome?|we\\s+(offer|pay)|i\\s+offer|mokame|ich\\s+biete|wir\\s+(bieten|zahlen)|bieden|bied|wij\\s+betalen|oferuje|placimy|erbjud|tilbyd)|предлага|" +
+    "(\\b(sukur|paruos|pareng|create|make|prepare|draft|erstell|maak|stworz|przygotuj|skapa|opret)|созда|подготов).{0,30}(pasiulym|offer|quote|angebot|ofert|предложен|tilbud)",
 );
 
-const RULES: IntentRule[] = [
+const SHARED_RULES: IntentRule[] = [
   /**
    * ── SUPPLY DIRECTION — "AŠ TURIU / GALIU" (owner window 7 §4, 2026-09-06)
    *
@@ -3563,6 +3590,7 @@ const RULES: IntentRule[] = [
     patterns: HELP_TOPICS.flatMap((topic) => [
       ...topic.sources.map((src) => p(src, 16)),
       ...topic.svSources.map((src) => sv(src, 16)),
+      ...topic.daSources.map((source) => da({ source, weight: 16 })),
     ]),
   },
   {
@@ -4445,10 +4473,16 @@ const RULES: IntentRule[] = [
   {
     intent: "capability-door",
     patterns: CAPABILITY_DOOR_PATTERNS.map((d) =>
-      d.sv ? sv(d.source, CAPABILITY_DOOR_WEIGHT) : p(d.source, CAPABILITY_DOOR_WEIGHT),
+      Object.assign(p(d.source, CAPABILITY_DOOR_WEIGHT), d.only ? { only: d.only } : null),
     ),
   },
 ];
+
+/** Every rule with the Danish patterns of its intent (`danish-intent-patterns.ts`). */
+const RULES: readonly IntentRule[] = SHARED_RULES.map((rule) => ({
+  ...rule,
+  patterns: [...rule.patterns, ...(DANISH_INTENT_PATTERNS[rule.intent] ?? []).map(da)],
+}));
 
 /**
  * Classify a sentence into a single conversation intent. Returns `unknown`
@@ -4472,8 +4506,12 @@ const AVAILABILITY_CHANGE_REQUEST = p(
       "(prieinamum|galimum|laisvum|availability|доступност|занятост" +
       "|beschikbaarheid|verfügbarkeit|dostępność|dostępnosc)",
 ).re;
-/** sv "Ändra min tillgänglighet" — read in a Swedish sentence only. */
-const SV_AVAILABILITY_CHANGE_REQUEST = p("\\b(andra|uppdatera|stall\\s+in)\\b.{0,24}tillganglighet");
+/** sv "Ändra min tillgänglighet", da "Ændr min tilgængelighed" — read in a
+ *  sentence of that language only. */
+const OWN_AVAILABILITY_CHANGE_REQUEST = {
+  sv: p("\\b(andra|uppdatera|stall\\s+in)\\b.{0,24}tillganglighet"),
+  da: p(DA_AVAILABILITY_CHANGE_SOURCE),
+} as const;
 
 /**
  * Is this a request to CHANGE availability rather than a statement of it?
@@ -4487,7 +4525,7 @@ const SV_AVAILABILITY_CHANGE_REQUEST = p("\\b(andra|uppdatera|stall\\s+in)\\b.{0
  */
 export function isAvailabilityChangeRequest(text: string): boolean {
   const q = fold(text);
-  return AVAILABILITY_CHANGE_REQUEST.test(q) || (looksSwedish(text) && SV_AVAILABILITY_CHANGE_REQUEST.re.test(q));
+  return AVAILABILITY_CHANGE_REQUEST.test(q) || ownPattern(text, OWN_AVAILABILITY_CHANGE_REQUEST, q);
 }
 
 /**
@@ -4541,6 +4579,7 @@ const OWN_RATE_FALLBACK: readonly Pattern[] = [
   // The expectation itself named beside a rate: "mano lūkestis 18 eur/val".
   pNoSeek(`(\\b(lukest|expect|gehaltsvorstell|lohnvorstell|verwacht|oczek)|ожида)\\w*.{0,60}${SMALL_RATE}`, 7),
   svNoSeek(`\\b(lon|lonen|timlon\\w*|ersattning\\w*)\\b.{0,60}${SMALL_RATE}`, 7),
+  ...DANISH_OWN_RATE.map(da),
 ];
 
 /**
@@ -4593,6 +4632,7 @@ const MAP_FALLBACK: readonly Pattern[] = [
   ),
   p("^was\\s+steht\\s+(?:\\S+\\s+){0,2}monat\\S*\\s+an\\b", 8), // de — "was steht nächsten Monat an"
   sv("\\bvad\\b\\s+.{0,30}?(planera|kommande|pa\\s+gang)\\S*\\s+.{0,30}?manad", 8),
+  ...DANISH_MAP.map(da),
 ];
 
 /**
@@ -4624,10 +4664,11 @@ export function classifyIntent(text: string): IntentMatch {
   }
 
   // Asked ONCE, then answered in O(1) for every `noSeek` pattern below.
-  // Swedish vocabulary applies to Swedish sentences only — see `sv()`. Read
+  // Swedish and Danish vocabulary applies to sentences of that language only —
+  // see `sv()`. Read
   // from the RAW sentence: folded, "är" is the Lithuanian "ar".
-  const swedish = looksSwedish(text);
-  const seeks = SEEK_GUARD_RE.test(q) || (swedish && SV_SEEK_GUARD_RE.test(q));
+  const language = gatedLanguage(text);
+  const seeks = SEEK_GUARD_RE.test(q) || ownMatch(language, OWN_SEEK_GUARD_RE, q);
 
   let best: IntentMatch = { intent: "unknown", score: 0, matched: [] };
   // The same contest without the patterns that name the map beside what it
@@ -4638,7 +4679,7 @@ export function classifyIntent(text: string): IntentMatch {
     let named = 0;
     const matched: string[] = [];
     for (const pattern of rule.patterns) {
-      if (pattern.sv && !swedish) continue;
+      if (pattern.only && pattern.only !== language) continue;
       if (pattern.noSeek && seeks) continue;
       const { re, weight } = pattern;
       if (re.test(q)) {
@@ -4657,7 +4698,7 @@ export function classifyIntent(text: string): IntentMatch {
     return { ...best, before: had };
   }
   if (best.intent === "unknown" && !seeks && /\d/.test(q) && !OTHER_RATE.re.test(q)) {
-    const rate = OWN_RATE_FALLBACK.find((pattern) => (!pattern.sv || swedish) && pattern.re.test(q));
+    const rate = OWN_RATE_FALLBACK.find((pattern) => (!pattern.only || pattern.only === language) && pattern.re.test(q));
     if (rate) return { intent: "pay-statement", score: rate.weight, matched: [rate.re.source] };
   }
   // NOTHING CLAIMED IT: the map answers the sentences `MAP_FALLBACK` names.
@@ -4665,7 +4706,7 @@ export function classifyIntent(text: string): IntentMatch {
     const matched: string[] = [];
     let score = 0;
     for (const pattern of MAP_FALLBACK) {
-      if (pattern.sv && !swedish) continue;
+      if (pattern.only && pattern.only !== language) continue;
       if (pattern.re.test(q)) {
         score += pattern.weight;
         matched.push(pattern.re.source);
@@ -4729,16 +4770,23 @@ const JOURNAL_REQUEST_PATTERNS: readonly RegExp[] = [
   // halves cannot disagree about a request.
   ...FILL_WORK_RECORD_SOURCES.map((source) => p(source).re),
 ];
-/** sv — "registrera mitt arbete", "för in timmarna". A Swedish sentence only:
+/** sv — "registrera mitt arbete", "för in timmarna"; da — "registrer mit
+ *  arbejde", "udfyld timesedlen". A sentence of that language only:
  *  "logga" / "registrera" beside "job…" is other languages' text too. */
-const SV_JOURNAL_REQUEST = p("(registrera|fora\\s+in|skriv\\s+in|logga)\\s*.{0,20}(arbet|jobb|timm)");
-const SV_FILL_WORK_RECORD = p(SV_FILL_WORK_RECORD_SOURCE);
+const OWN_JOURNAL_REQUEST: Readonly<Record<GatedLanguage, readonly Pattern[]>> = {
+  sv: [
+    p("(registrera|fora\\s+in|skriv\\s+in|logga)\\s*.{0,20}(arbet|jobb|timm)"),
+    p(SV_FILL_WORK_RECORD_SOURCE),
+  ],
+  da: [p(DA_JOURNAL_REQUEST_SOURCE), p(DA_FILL_WORK_RECORD_SOURCE)],
+};
 
 export function isExplicitJournalRequest(text: string): boolean {
   const q = fold(text ?? "");
   if (!q.trim()) return false;
   if (JOURNAL_REQUEST_PATTERNS.some((re) => re.test(q))) return true;
-  return looksSwedish(text) && (SV_JOURNAL_REQUEST.re.test(q) || SV_FILL_WORK_RECORD.re.test(q));
+  const language = gatedLanguage(text);
+  return language !== null && OWN_JOURNAL_REQUEST[language].some(({ re }) => re.test(q));
 }
 
 /**
@@ -4748,11 +4796,11 @@ export function isExplicitJournalRequest(text: string): boolean {
  * for a name the sentence does not contain.
  */
 const BARE_CONTACT_REQUEST: readonly RegExp[] = BARE_CONTACT_SOURCES.map((source) => p(source).re);
-const SV_BARE_CONTACT = p(SV_BARE_CONTACT_SOURCE);
+const OWN_BARE_CONTACT = { sv: p(SV_BARE_CONTACT_SOURCE), da: p(DA_BARE_CONTACT_SOURCE) } as const;
 export function isBareContactRequest(text: string): boolean {
   const q = fold(text ?? "");
   if (BARE_CONTACT_REQUEST.some((re) => re.test(q))) return true;
-  return looksSwedish(text ?? "") && SV_BARE_CONTACT.re.test(q);
+  return ownPattern(text, OWN_BARE_CONTACT, q);
 }
 
 /**
@@ -4770,8 +4818,8 @@ export function isBareContactRequest(text: string): boolean {
  */
 export function withoutJournalRequest(text: string): string {
   let q = fold(text ?? "");
-  const swedish = looksSwedish(text ?? "");
-  const patterns = swedish ? [...JOURNAL_REQUEST_PATTERNS, SV_JOURNAL_REQUEST.re, SV_FILL_WORK_RECORD.re] : JOURNAL_REQUEST_PATTERNS;
+  const language = gatedLanguage(text);
+  const patterns = language ? [...JOURNAL_REQUEST_PATTERNS, ...OWN_JOURNAL_REQUEST[language].map(({ re }) => re)] : JOURNAL_REQUEST_PATTERNS;
   for (const re of patterns) {
     q = q.replace(new RegExp(re.source, "gu"), " ");
   }

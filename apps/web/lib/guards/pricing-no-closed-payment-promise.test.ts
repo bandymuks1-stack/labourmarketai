@@ -40,6 +40,7 @@ const CLOSED: Record<string, RegExp> = {
   de: /online-zahlung/i,
   pl: /płatność online/i,
   sv: /onlinebetalning/i,
+  da: /onlinebetaling/i,
 };
 
 describe("closed online payment is said as closed", () => {

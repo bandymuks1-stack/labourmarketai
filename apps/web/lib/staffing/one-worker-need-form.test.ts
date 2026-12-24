@@ -70,7 +70,7 @@ describe("/company-need takes everything the door asked", () => {
     expect(form).toMatch(/data-testid="company-need-privacy-notice">\{notice\}</);
     expect(page).toMatch(/const privacyNotice = tDoor\.rich\("notice", \{[\s\S]{0,200}href="\/legal\/privacy"/);
     expect(page).toMatch(/notice=\{privacyNotice\}/);
-    for (const locale of ["en", "lt", "de", "nl", "pl", "ru", "sv"]) {
+    for (const locale of ["en", "lt", "de", "nl", "pl", "ru", "sv", "da"]) {
       const doors = (JSON.parse(read(`messages/${locale}.json`)) as {
         landing: { requestDoors: Record<string, string> };
       }).landing.requestDoors;

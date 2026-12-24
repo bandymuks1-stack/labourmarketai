@@ -237,6 +237,7 @@ describe("company-need prefill bridge — bounded and validated", () => {
       pl: /dołącz/i,
       ru: /прилож/i,
       sv: /bifoga/i,
+      da: /vedhæft/i,
     };
     for (const locale of activeLocales) {
       const body = (JSON.parse(read(`messages/${locale}.json`)) as {

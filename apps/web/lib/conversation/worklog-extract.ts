@@ -20,7 +20,7 @@
  */
 import { isExplicitJournalRequest, withoutJournalRequest } from "./intent-router";
 import { recognizeSkills } from "@/lib/structuring/skill-recognition";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { forLanguage, gatedLanguage, ownMatch, type GatedLanguage } from "@/lib/structuring/sentence-language";
 import { foldText } from "@/lib/structuring/normalize";
 import { parseWordNumber } from "@/lib/structuring/word-numbers";
 import { weekdayIndexOf } from "./availability-day";
@@ -91,6 +91,9 @@ const SPAN_RE =
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
 const SV_SPAN_RE =
   /(?<![\p{L}\p{N}_\-–—/.:])(?:nuo|from|с|von|van|från)?\s*(\d{1,2})(?:[:.](\d{2}))?\s*(?:iki|to|до|bis|tot|till|[-–—])\s*(\d{1,2})(?:[:.](\d{2}))?(?!\p{N}|[-–—/]\p{N})/iu;
+// da twin — a Danish sentence only.
+const DA_SPAN_RE = /(?<![\p{L}\p{N}_\-–—/.:])(?:nuo|from|с|von|van|fra)?\s*(?:kl\.?\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:iki|to|до|bis|tot|til|[-–—])\s*(?:kl\.?\s*)?(\d{1,2})(?:[:.](\d{2}))?(?!\p{N}|[-–—/]\p{N})/iu;
+const OWN_SPAN_RE = { sv: SV_SPAN_RE, da: DA_SPAN_RE } as const;
 // Polish "od 7 do 16" — read ONLY as the od…do PAIR: a bare "2 do 3 godzin"
 // is a range of hours (2–3 h), never the clock span 02:00–03:00. Measured
 // 2026-10-11: without it a Polish welder's "od 7 do 16, 30 min przerwy"
@@ -111,6 +114,9 @@ const OVERNIGHT_EARLIEST_START = 12 * 60;
 const SPAN_JOINER_RE = /^\s*(?:[,;+&/]\s*)?(?:(?:ir|and|и|und|en|i|oraz|a|bei)\s+)?$/iu;
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
 const SV_SPAN_JOINER_RE = /^\s*(?:[,;+&/]\s*)?(?:(?:ir|and|и|und|en|i|oraz|a|bei|och)\s+)?$/iu;
+// da twin — a Danish sentence only.
+const DA_SPAN_JOINER_RE = /^\s*(?:[,;+&/]\s*)?(?:(?:ir|and|и|und|en|i|oraz|a|bei|og)\s+)?$/iu;
+const OWN_SPAN_JOINER_RE = { sv: SV_SPAN_JOINER_RE, da: DA_SPAN_JOINER_RE } as const;
 
 type ResolvedSpans = {
   /** Minutes since midnight of the first span's start. */
@@ -134,9 +140,9 @@ type ResolvedSpans = {
  * does not ends the chain, so a later stray range is never added. `null` when
  * no span resolves.
  */
-function resolveClockSpans(raw: string, swedish: boolean): ResolvedSpans | null {
+function resolveClockSpans(raw: string, language: GatedLanguage | null): ResolvedSpans | null {
   const pick = (re: RegExp) => [...raw.matchAll(new RegExp(re.source, "giu"))];
-  let matches = pick(swedish ? SV_SPAN_RE : SPAN_RE);
+  let matches = pick(forLanguage(language, SPAN_RE, OWN_SPAN_RE));
   if (matches.length === 0) matches = pick(PL_SPAN_RE);
   if (matches.length === 0) return null;
 
@@ -154,7 +160,7 @@ function resolveClockSpans(raw: string, swedish: boolean): ResolvedSpans | null 
     // as clock time — written with minutes ("22:00-06:00") or with words
     // ("nuo 22 iki 6") — so a bare descending pair ("20-5 cm") stays a range.
     if (e < s && (s < OVERNIGHT_EARLIEST_START || (m[2] == null && m[4] == null && /[-–—]/u.test(m[0])))) break;
-    if (count > 0 && !(swedish ? SV_SPAN_JOINER_RE : SPAN_JOINER_RE).test(raw.slice(prevIndexEnd, m.index))) break;
+    if (count > 0 && !forLanguage(language, SPAN_JOINER_RE, OWN_SPAN_JOINER_RE).test(raw.slice(prevIndexEnd, m.index))) break;
     // Place the span on the time line of the day the previous one ended on
     // (the first span on its own day); it may itself cross midnight.
     const ls = Math.floor(prevEnd / DAY_MINUTES) * DAY_MINUTES + s;
@@ -178,15 +184,22 @@ const BREAK_RE =
 const BREAK_CONTEXT_RE = /(pertrauk|piet[uū]|\bbreaks?\b|lunch|обед|перерыв|pauze|pause|przerw|mittag)/iu;
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
 const SV_BREAK_CONTEXT_RE = /(pertrauk|piet[uū]|\bbreaks?\b|lunch|обед|перерыв|pauze|pause|przerw|mittag|(?<!\p{L})paus(?!\p{L})|(?<!\p{L})rast(?:en)?(?!\p{L}))/iu;
+// da twin — a Danish sentence only.
+const DA_BREAK_CONTEXT_RE = /(pertrauk|piet[uū]|\bbreaks?\b|lunch|обед|перерыв|pauze|pause|przerw|mittag|frokost)/iu;
+const OWN_BREAK_CONTEXT_RE = { sv: SV_BREAK_CONTEXT_RE, da: DA_BREAK_CONTEXT_RE } as const;
 // A break stated in HOURS — "1 h break", "1 val. pertrauka", "перерыв 1 час".
 // Read only when the hour figure stands BESIDE the break word, so the day's
 // own "9 valandas" is never taken for the break.
 const BREAK_HOUR_UNIT = String.raw`(\d{1,2})(?:[.,](\d))?\s*(?:h(?!\p{L})|hrs?(?!\p{L})|hour\w*|val\.?|valand\w*|ч(?!\p{L})|час\w*)`;
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
 const SV_BREAK_HOUR_UNIT = String.raw`(\d{1,2})(?:[.,](\d))?\s*(?:h(?!\p{L})|hrs?(?!\p{L})|hour\w*|val\.?|valand\w*|ч(?!\p{L})|час\w*|timm(?:e|es|ar|ars)|tim\.?(?!\p{L}))`;
+// da twin — a Danish sentence only.
+const DA_BREAK_HOUR_UNIT = String.raw`(\d{1,2})(?:[.,](\d))?\s*(?:h(?!\p{L})|hrs?(?!\p{L})|hour\w*|val\.?|valand\w*|ч(?!\p{L})|час\w*|time(?:s|r|rs)?(?!\p{L})|t\.?(?!\p{L}))`;
 const BREAK_WORD = String.raw`(?:pertrauk\w*|piet\w*|\bbreaks?\b|lunch|обед\w*|перерыв\w*|pauze|pause|przerw\w*|mittag\w*)`;
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
 const SV_BREAK_WORD = String.raw`(?:pertrauk\w*|piet\w*|\bbreaks?\b|lunch|обед\w*|перерыв\w*|pauze|pause|przerw\w*|mittag\w*|(?<!\p{L})paus(?!\p{L})|(?<!\p{L})rast(?:en)?(?!\p{L}))`;
+// da twin — a Danish sentence only.
+const DA_BREAK_WORD = String.raw`(?:pertrauk\w*|piet\w*|\bbreaks?\b|lunch|обед\w*|перерыв\w*|pauze|pause|przerw\w*|mittag\w*|frokost\w*)`;
 const BREAK_HOURS_RE = new RegExp(
   `${BREAK_HOUR_UNIT}\\s*${BREAK_WORD}|${BREAK_WORD}\\s*(?:of\\s+|for\\s+|[:–—-]\\s*)?${BREAK_HOUR_UNIT}`,
   "iu",
@@ -195,6 +208,12 @@ const SV_BREAK_HOURS_RE = new RegExp(
   `${SV_BREAK_HOUR_UNIT}\\s*${SV_BREAK_WORD}|${SV_BREAK_WORD}\\s*(?:of\\s+|for\\s+|[:–—-]\\s*)?${SV_BREAK_HOUR_UNIT}`,
   "iu",
 );
+// da twin — a Danish sentence only.
+const DA_BREAK_HOURS_RE = new RegExp(
+  `${DA_BREAK_HOUR_UNIT}\\s*${DA_BREAK_WORD}|${DA_BREAK_WORD}\\s*(?:på\\s+|of\\s+|for\\s+|[:–—-]\\s*)?${DA_BREAK_HOUR_UNIT}`,
+  "iu",
+);
+const OWN_BREAK_HOURS_RE = { sv: SV_BREAK_HOURS_RE, da: DA_BREAK_HOURS_RE } as const;
 // explicit "8 valandas / hours / часов"
 // pl "8,5 godziny" / "8 godz." and de "8 Std." were not read (walk 2026-10-11:
 // a Polish entry saved with no duration). sv "8 timmar" / "8 tim" are read by
@@ -202,6 +221,9 @@ const SV_BREAK_HOURS_RE = new RegExp(
 const EXPLICIT_HOURS_RE = /(?<![\p{L}\p{N}_])(?<!\d[.,])(\d{1,2})(?:[:.,](\d{1,2}))?\s*(?:val\.?|valand\w*|hour\w*|hrs?|час\w*|uur|stunden?|godz\w*|std\.?(?!\p{L}))/iu;
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
 const SV_EXPLICIT_HOURS_RE = /(?<![\p{L}\p{N}_])(?<!\d[.,])(\d{1,2})(?:[:.,](\d{1,2}))?\s*(?:val\.?|valand\w*|hour\w*|hrs?|час\w*|uur|stunden?|godz\w*|std\.?(?!\p{L})|timm(?:e|es|ar|ars)(?!\p{L})|tim\.?(?!\p{L}))/iu;
+// da twin — a Danish sentence only.
+const DA_EXPLICIT_HOURS_RE = /(?<![\p{L}\p{N}_])(?<!\d[.,])(\d{1,2})(?:[:.,](\d{1,2}))?\s*(?:val\.?|valand\w*|hour\w*|hrs?|час\w*|uur|stunden?|godz\w*|std\.?(?!\p{L})|time(?:s|r|rs)?(?!\p{L})|t\.?(?!\p{L}))/iu;
+const OWN_EXPLICIT_HOURS_RE = { sv: SV_EXPLICIT_HOURS_RE, da: DA_EXPLICIT_HOURS_RE } as const;
 // site after "objekte X" / "statyboje X" / "site X" / "на объекте в X" —
 // the locative forms only: "Statyba" inside a company name is a NAME, not
 // a place word (the context rules below read it)
@@ -219,6 +241,9 @@ const SITE_RE =
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
 const SV_SITE_RE =
   /(?<!\p{L})(?:objekt\p{L}*|statybo(?:je|se)|site|на\s+объекте|op\s+de\s+locatie|op\s+de\s+bouwplaats|auf\s+der\s+baustelle|na\s+budowie|na\s+obiekcie|på\s+bygget|på\s+byggarbetsplatsen|på\s+arbetsplatsen)(?:\s+(?:in|at|в|w|we|im|in\s+der|bei|op|te|ant|prie|i|vid))?\s+(\p{L}[\p{L}\p{N}'’-]{1,40})/giu;
+// da twin — a Danish sentence only.
+const DA_SITE_RE = /(?<!\p{L})(?:objekt\p{L}*|statybo(?:je|se)|site|на\s+объекте|op\s+de\s+locatie|op\s+de\s+bouwplaats|auf\s+der\s+baustelle|na\s+budowie|na\s+obiekcie|på\s+(?:bygge)?pladsen|på\s+byggeriet|på\s+arbejdspladsen)(?:\s+(?:in|at|в|w|we|im|in\s+der|bei|op|te|ant|prie|i|ved))?\s+(\p{L}[\p{L}\p{N}'’-]{1,40})/giu;
+const OWN_SITE_RE = { sv: SV_SITE_RE, da: DA_SITE_RE } as const;
 /** Words that follow a place word in ordinary work sentences and are never
  *  the place itself: prepositions, articles, conjunctions, day words, the
  *  hours units and generic quantifiers, in the six active languages. */
@@ -248,6 +273,12 @@ const SV_SITE_STOP_WORDS: ReadonlySet<string> = new Set([
   "och", "med", "från", "till", "för", "på", "vid", "en", "ett", "hela", "dagen", "idag",
   "igår", "timmar", "timme", "tim", "också", "även",
 ]);
+/** Danish ones — a Danish sentence only. */
+const DA_SITE_STOP_WORDS: ReadonlySet<string> = new Set([
+  "og", "med", "fra", "til", "for", "på", "ved", "en", "et", "hele", "dagen", "idag", "igår",
+  "timer", "time", "også", "hvor", "som",
+]);
+const OWN_SITE_STOP_WORDS = { sv: SV_SITE_STOP_WORDS, da: DA_SITE_STOP_WORDS } as const;
 /** A past-tense / participle shape (LT -au, EN -ed/-ing, DE/NL ge…t/en,
  *  RU -л/-ла/-ли, PL -łem/-łam/-ł…) — a verb, never a place. A lower-case
  *  LT word ending in -au is a first-person verb ("mūrijau", "dirbau"), not a
@@ -257,28 +288,31 @@ const SITE_VERB_SHAPE_RE =
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
 const SV_SITE_VERB_SHAPE_RE =
   /^(?:\p{L}{2,}(?:au|ome|ėme)|[a-z]{2,}(?:ed|ing)|ge\p{L}{3,}(?:t|en)|\p{L}{2,}(?:ал|ала|али|ил|ила|или|ял|яла|яли|ел|ела|ели)|\p{L}{2,}(?:łem|łam|łeś|łaś|ł|ła|li|ły)|\p{L}{3,}ade)$/iu;
+// da twin — a Danish sentence only.
+const DA_SITE_VERB_SHAPE_RE = /^(?:\p{L}{2,}(?:au|ome|ėme)|[a-z]{2,}(?:ed|ing)|ge\p{L}{3,}(?:t|en)|\p{L}{2,}(?:ал|ала|али|ил|ила|или|ял|яла|яли|ел|ела|ели)|\p{L}{2,}(?:łem|łam|łeś|łaś|ł|ła|li|ły)|\p{L}{3,}ede)$/iu;
+const OWN_SITE_VERB_SHAPE_RE = { sv: SV_SITE_VERB_SHAPE_RE, da: DA_SITE_VERB_SHAPE_RE } as const;
 
 /** True when the word after a place word can be a site name. A capitalised
  *  word ("Berlin", "Roterdame", "Kaunas") always can; a lower-case one only
  *  when it is no function word, time word or verb form. */
-function isSiteWord(word: string, swedish: boolean): boolean {
+function isSiteWord(word: string, language: GatedLanguage | null): boolean {
   const w = word.toLowerCase();
-  if (SITE_STOP_WORDS.has(w) || (swedish && SV_SITE_STOP_WORDS.has(w))) return false;
+  if (SITE_STOP_WORDS.has(w) || (language !== null && OWN_SITE_STOP_WORDS[language].has(w))) return false;
   // A word that NAMES WORK is the work, not the place — German capitalises
   // every noun, so "auf der Baustelle Fliesen verlegt" must not read
   // "Fliesen" as the site. Exact / synonym tiers only: a fuzzy guess never
   // takes a real place name away.
   if (recognizeSkills(word, 1).some((s) => s.via !== "fuzzy")) return false;
   if (/^\p{Lu}/u.test(word)) return true;
-  if ((swedish ? SV_SITE_VERB_SHAPE_RE : SITE_VERB_SHAPE_RE).test(word)) return false;
+  if (forLanguage(language, SITE_VERB_SHAPE_RE, OWN_SITE_VERB_SHAPE_RE).test(word)) return false;
   return w.length >= 3;
 }
 
 /** The first place-word reading whose word passes `isSiteWord`. */
-function siteAfterPlaceWord(raw: string, swedish: boolean): string | null {
-  for (const m of raw.matchAll(swedish ? SV_SITE_RE : SITE_RE)) {
+function siteAfterPlaceWord(raw: string, language: GatedLanguage | null): string | null {
+  for (const m of raw.matchAll(forLanguage(language, SITE_RE, OWN_SITE_RE))) {
     const word = trimName(m[1] ?? "");
-    if (word && isSiteWord(word, swedish)) return word;
+    if (word && isSiteWord(word, language)) return word;
   }
   return null;
 }
@@ -317,9 +351,15 @@ function trimName(name: string): string {
 const TODAY_RE = /(šiandien|today|сегодня|vandaag|heute|dzisiaj|dziś)/iu;
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
 const SV_TODAY_RE = /(šiandien|today|сегодня|vandaag|heute|dzisiaj|dziś|(?<!\p{L})i\s?dag(?!\p{L}))/iu;
+// da twin — a Danish sentence only.
+const DA_TODAY_RE = /(šiandien|today|сегодня|vandaag|heute|dzisiaj|dziś|(?<!\p{L})i\s?dag(?!\p{L}))/iu;
+const OWN_TODAY_RE = { sv: SV_TODAY_RE, da: DA_TODAY_RE } as const;
 const YESTERDAY_RE = /(vakar|yesterday|вчера|gisteren|gestern|wczoraj)/iu;
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
 const SV_YESTERDAY_RE = /(vakar|yesterday|вчера|gisteren|gestern|wczoraj|(?<!\p{L})i\s?går(?!\p{L}))/iu;
+// da twin — a Danish sentence only.
+const DA_YESTERDAY_RE = /(vakar|yesterday|вчера|gisteren|gestern|wczoraj|(?<!\p{L})i\s?g(?:å|aa)r(?!\p{L}))/iu;
+const OWN_YESTERDAY_RE = { sv: SV_YESTERDAY_RE, da: DA_YESTERDAY_RE } as const;
 // Checked FIRST: every one of these CONTAINS its language's "yesterday"
 // (už-VAKAR, поза-ВЧЕРА, vor-GESTERN, eer-GISTEREN, przed-WCZORAJ), so a
 // day-before-yesterday sentence used to be filed one day late.
@@ -328,6 +368,9 @@ const DAY_BEFORE_YESTERDAY_RE =
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
 const SV_DAY_BEFORE_YESTERDAY_RE =
   /(užvakar|uzvakar|day\s+before\s+yesterday|позавчера|vorgestern|eergisteren|przedwczoraj|(?<!\p{L})(?:i\s+)?förrgår(?!\p{L}))/iu;
+// da twin — a Danish sentence only.
+const DA_DAY_BEFORE_YESTERDAY_RE = /(užvakar|uzvakar|day\s+before\s+yesterday|позавчера|vorgestern|eergisteren|przedwczoraj|(?<!\p{L})(?:i\s+)?forg(?:å|aa)rs(?!\p{L}))/iu;
+const OWN_DAY_BEFORE_YESTERDAY_RE = { sv: SV_DAY_BEFORE_YESTERDAY_RE, da: DA_DAY_BEFORE_YESTERDAY_RE } as const;
 const ISO_RE = /\b(\d{4})-(\d{2})-(\d{2})\b/;
 
 /** Add `deltaDays` to an ISO date string, staying pure (no Date.now). */
@@ -395,6 +438,9 @@ function statedNumericDay(raw: string, today: string): string | null {
 const WEEKDAY_LAST_WORD_RE =
   /^(?:praejus\p{L}*|pereit\p{L}*|last|past|прошл\p{L}*|letzt\p{L}*|vorig\p{L}*|vergangen\p{L}*|afgelopen|zeszl\p{L}*|ubiegl\p{L}*|poprzedni\p{L}*)$/u;
 const SV_WEEKDAY_LAST_WORD_RE = /^forra$/u;
+// da twin — a Danish sentence only.
+const DA_WEEKDAY_LAST_WORD_RE = /^(?:sidste|forrige)$/u;
+const OWN_WEEKDAY_LAST_WORD_RE = { sv: SV_WEEKDAY_LAST_WORD_RE, da: DA_WEEKDAY_LAST_WORD_RE } as const;
 const WEEKDAY_NEXT_WORD_RE =
   /^(?:kit\p{L}*|ateinant\p{L}*|next|coming|следующ\p{L}*|ближаиш\p{L}*|nachst\p{L}*|kommend\p{L}*|volgend\p{L}*|aanstaand\p{L}*|komend\p{L}*|nastepn\p{L}*|przyszl\p{L}*|najblizsz\p{L}*)$/u;
 const WEEKDAY_HABITUAL_RE = /(?:dieniais|days|ам|ами|tags|dags|ki)$/u;
@@ -410,24 +456,29 @@ const WEEKDAY_PERIOD_WORD_RE =
  *  "Kas laisvas pirmadienį?" are not a work day. */
 const PL_PAST_VERB_RE = /(?<![\p{L}])[\p{L}]{2,}[aeiy](?:łem|łam|lem|lam|liśmy|lismy|łyśmy|lysmy)(?![\p{L}])/iu;
 const SV_PAST_VERB_RE = /(?<![\p{L}])[\p{L}]{3,}(?:ade|ades)(?![\p{L}])/iu;
-function statedWeekday(raw: string, today: string, swedish: boolean): string | null {
+// da twin — a Danish sentence only.
+const DA_PAST_VERB_RE =
+  /(?<![\p{L}])(?!allerede(?![\p{L}]))(?:[\p{L}]{3,}(?:ede|edes)|(?:ud|på)?førte|støbte|lagde|kørte|gjorde|skar|satte|hjalp|arbejdet)(?![\p{L}])/iu;
+const OWN_PAST_VERB_RE = { sv: SV_PAST_VERB_RE, da: DA_PAST_VERB_RE } as const;
+function statedWeekday(raw: string, today: string, language: GatedLanguage | null): string | null {
   if (/\?\s*$/u.test(raw)) return null;
   const past =
-    PAST_WORK_VERB_RE.test(raw) || PL_PAST_VERB_RE.test(raw) || (swedish && SV_PAST_VERB_RE.test(raw));
+    PAST_WORK_VERB_RE.test(raw) || PL_PAST_VERB_RE.test(raw) || ownMatch(language, OWN_PAST_VERB_RE, raw);
   const tokens = foldText(raw).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const hits: { dow: number; last: boolean }[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const tok = tokens[i]!;
-    const dow = weekdayIndexOf(tok, swedish);
+    const dow = weekdayIndexOf(tok, language);
     if (dow === null || WEEKDAY_WORD_FALSE_FRIEND_RE.test(tok)) continue;
     // sv "i måndags" IS the past form (last Monday); elsewhere "-dags" /
     // "-tags" / "-days" is habitual ("maandags", "montags", "on Mondays").
-    const svPast = swedish && /dags$/u.test(tok);
-    if (!svPast && WEEKDAY_HABITUAL_RE.test(tok)) continue;
+    // da "i mandags" says the same.
+    const lastPast = language !== null && /dags$/u.test(tok);
+    if (!lastPast && WEEKDAY_HABITUAL_RE.test(tok)) continue;
     const before = tokens.slice(Math.max(0, i - 2), i);
-    if (before.some((w) => WEEKDAY_NEXT_WORD_RE.test(w) || (swedish && w === "nasta"))) return null;
-    if (before.some((w) => WEEKDAY_PERIOD_WORD_RE.test(w))) return null;
-    const last = svPast || before.some((w) => WEEKDAY_LAST_WORD_RE.test(w) || (swedish && SV_WEEKDAY_LAST_WORD_RE.test(w)));
+    if (before.some((w) => WEEKDAY_NEXT_WORD_RE.test(w) || ownMatch(language, { sv: /^nasta$/u, da: /^naeste$/u }, w))) return null;
+    if (before.some((w) => WEEKDAY_PERIOD_WORD_RE.test(w) || (language === "da" && /^(?:fra|til)$/u.test(w)))) return null;
+    const last = lastPast || before.some((w) => WEEKDAY_LAST_WORD_RE.test(w) || ownMatch(language, OWN_WEEKDAY_LAST_WORD_RE, w));
     // A bare weekday is a work day only in a past statement; a LAST word
     // ("last Monday", "i måndags") is past by itself.
     if (!past && !last) continue;
@@ -450,12 +501,15 @@ function statedWeekday(raw: string, today: string, swedish: boolean): string | n
  */
 const HOUR_UNIT_WORD_RE = /^(?:val|valand\p{L}*|hours?|hrs?|час|часа|часов|uur|uren|stunde|stunden|std|godzin\p{L}*|godz)$/u;
 const SV_HOUR_UNIT_WORD_RE = /^(?:timme|timmar|tim)$/u;
-function wordHours(raw: string, swedish: boolean): number | null {
+// da twin — a Danish sentence only.
+const DA_HOUR_UNIT_WORD_RE = /^timer?$/u;
+const OWN_HOUR_UNIT_WORD_RE = { sv: SV_HOUR_UNIT_WORD_RE, da: DA_HOUR_UNIT_WORD_RE } as const;
+function wordHours(raw: string, language: GatedLanguage | null): number | null {
   const tokens = foldText(raw).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   for (let i = 0; i + 1 < tokens.length; i++) {
     const unit = tokens[i + 1]!;
-    if (!HOUR_UNIT_WORD_RE.test(unit) && !(swedish && SV_HOUR_UNIT_WORD_RE.test(unit))) continue;
-    const n = parseWordNumber(tokens[i]!, swedish);
+    if (!HOUR_UNIT_WORD_RE.test(unit) && !ownMatch(language, OWN_HOUR_UNIT_WORD_RE, unit)) continue;
+    const n = parseWordNumber(tokens[i]!, language);
     if (n !== null && n >= 1 && n <= 24) return n;
   }
   return null;
@@ -478,7 +532,7 @@ export function extractWorkLog(
   // and the Polish "i": "Today on site I built a wall" got the site "built",
   // "Byłem na budowie i Marek mi pomagał" the site "Marek" — a colleague's
   // name in the journal draft (review finding 8).
-  const swedish = looksSwedish(raw);
+  const language = gatedLanguage(raw);
 
   // ── date ────────────────────────────────────────────────────────────────
   let date = defaultDay;
@@ -487,17 +541,17 @@ export function extractWorkLog(
   if (iso) {
     date = `${iso[1]}-${iso[2]}-${iso[3]}`;
     dateSignal = true;
-  } else if ((swedish ? SV_DAY_BEFORE_YESTERDAY_RE : DAY_BEFORE_YESTERDAY_RE).test(q)) {
+  } else if (forLanguage(language, DAY_BEFORE_YESTERDAY_RE, OWN_DAY_BEFORE_YESTERDAY_RE).test(q)) {
     date = shiftIso(today, -2);
     dateSignal = true;
-  } else if ((swedish ? SV_YESTERDAY_RE : YESTERDAY_RE).test(q)) {
+  } else if (forLanguage(language, YESTERDAY_RE, OWN_YESTERDAY_RE).test(q)) {
     date = shiftIso(today, -1);
     dateSignal = true;
-  } else if ((swedish ? SV_TODAY_RE : TODAY_RE).test(q)) {
+  } else if (forLanguage(language, TODAY_RE, OWN_TODAY_RE).test(q)) {
     date = today;
     dateSignal = true;
   } else {
-    const stated = statedNumericDay(raw, today) ?? statedWeekday(raw, today, swedish);
+    const stated = statedNumericDay(raw, today) ?? statedWeekday(raw, today, language);
     if (stated) {
       date = stated;
       dateSignal = true;
@@ -510,7 +564,7 @@ export function extractWorkLog(
   let spanMinutes: number | null = null;
   // Gap between joined spans ("8-12 ir 13-17" → 60), read as the break.
   let spanGapMinutes: number | null = null;
-  const spans = resolveClockSpans(raw, swedish);
+  const spans = resolveClockSpans(raw, language);
   if (spans) {
     start = hhmm(spans.start);
     end = hhmm(spans.end % DAY_MINUTES);
@@ -522,13 +576,13 @@ export function extractWorkLog(
   let breakMinutes = 0;
   // Only treat a "NN min" as a break when a break word is present anywhere in
   // the sentence — otherwise a stray "45 min" (e.g. travel) is left alone.
-  if ((swedish ? SV_BREAK_CONTEXT_RE : BREAK_CONTEXT_RE).test(q)) {
+  if (forLanguage(language, BREAK_CONTEXT_RE, OWN_BREAK_CONTEXT_RE).test(q)) {
     const br = raw.match(BREAK_RE);
     if (br) {
       const n = Number(br[1]);
       if (Number.isFinite(n) && n >= 0 && n <= 600) breakMinutes = n;
     } else {
-      const bh = raw.match(swedish ? SV_BREAK_HOURS_RE : BREAK_HOURS_RE);
+      const bh = raw.match(forLanguage(language, BREAK_HOURS_RE, OWN_BREAK_HOURS_RE));
       if (bh) {
         const h = Number(bh[1] ?? bh[3]);
         const tenth = Number(bh[2] ?? bh[4] ?? 0);
@@ -560,7 +614,7 @@ export function extractWorkLog(
   } else if (spanMinutes != null) {
     workedMinutes = Math.max(0, spanMinutes - breakMinutes);
   } else {
-    const eh = raw.match(swedish ? SV_EXPLICIT_HOURS_RE : EXPLICIT_HOURS_RE);
+    const eh = raw.match(forLanguage(language, EXPLICIT_HOURS_RE, OWN_EXPLICIT_HOURS_RE));
     if (eh) {
       const h = Number(eh[1]);
       const frac = eh[2] != null ? Number(`0.${eh[2]}`) : 0;
@@ -569,7 +623,7 @@ export function extractWorkLog(
         if (workedMinutes < 0) workedMinutes = Math.round((h + frac) * 60);
       }
     } else {
-      const wh = wordHours(raw, swedish);
+      const wh = wordHours(raw, language);
       if (wh !== null) {
         workedMinutes = wh * 60 - breakMinutes;
         if (workedMinutes < 0) workedMinutes = wh * 60;
@@ -580,7 +634,7 @@ export function extractWorkLog(
 
   // ── site ──────────────────────────────────────────────────────────────────
   let site: string | null = null;
-  site = siteAfterPlaceWord(raw, swedish);
+  site = siteAfterPlaceWord(raw, language);
   if (site === null) {
     const siteM = raw.match(SITE_PLACE_NOUN_RE) ?? raw.match(SITE_AFTER_WORK_VERB_RE);
     if (siteM) site = trimName(siteM[1]!) || null;
@@ -596,10 +650,10 @@ export function extractWorkLog(
     last &&
     parts.length > 1 &&
     /[A-Za-zÀ-ÿА-Яа-яĀ-ž]/.test(last) &&
-    !(swedish ? SV_SPAN_RE : SPAN_RE).test(last) &&
+    !forLanguage(language, SPAN_RE, OWN_SPAN_RE).test(last) &&
     !PL_SPAN_RE.test(last) &&
     !BREAK_RE.test(last) &&
-    !(swedish ? SV_BREAK_HOURS_RE : BREAK_HOURS_RE).test(last) &&
+    !forLanguage(language, BREAK_HOURS_RE, OWN_BREAK_HOURS_RE).test(last) &&
     last.length <= 80
   ) {
     task = last;

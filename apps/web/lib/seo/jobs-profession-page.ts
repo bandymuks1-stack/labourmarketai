@@ -55,6 +55,7 @@ const HEADING: L<(name: string) => string> = {
   de: (n) => `${n}: offene Stellen`,
   pl: (n) => `${n}: oferty pracy`,
   sv: (n) => `${n}: lediga jobb`,
+  da: (n) => `${n}: ledige job`,
 };
 
 /** "label: number" keeps the noun in one form for every count. */
@@ -73,6 +74,7 @@ const DESCRIPTION_WITH_COUNT: L<(name: string, count: string) => string> = {
     `${n}: otwartych ofert pracy z oficjalnych źródeł – ${c}. Zaloguj się bezpłatnie: pracodawca, miejsce i sposób aplikowania.`,
   sv: (n, c) =>
     `${n}: lediga jobb från officiella offentliga källor – ${c}. Logga in gratis för att se arbetsgivaren, platsen och hur du söker.`,
+  da: (n, c) => `${n}: ledige job fra officielle offentlige kilder – ${c}. Log ind gratis for at se arbejdsgiveren, stedet og hvordan du søger.`,
 };
 
 const DESCRIPTION_NO_COUNT: L<(name: string) => string> = {
@@ -90,6 +92,7 @@ const DESCRIPTION_NO_COUNT: L<(name: string) => string> = {
     `${n}: otwarte oferty pracy z oficjalnych źródeł. Zaloguj się bezpłatnie: pracodawca, miejsce i sposób aplikowania.`,
   sv: (n) =>
     `${n}: lediga jobb från officiella offentliga källor. Logga in gratis för att se arbetsgivaren, platsen och hur du söker.`,
+  da: (n) => `${n}: ledige job fra officielle offentlige kilder. Log ind gratis for at se arbejdsgiveren, stedet og hvordan du søger.`,
 };
 
 const BROWSE_HEADING: L = {
@@ -100,6 +103,7 @@ const BROWSE_HEADING: L = {
   de: "Stellen nach Beruf",
   pl: "Oferty pracy według zawodu",
   sv: "Lediga jobb efter yrke",
+  da: "Ledige job efter fag",
 };
 
 export interface ProfessionPageCopy {

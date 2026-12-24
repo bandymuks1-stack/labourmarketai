@@ -89,6 +89,7 @@ export const BRAND_SEO: Readonly<Record<ActiveLocale, BrandCopy>> = {
     description:
       "LabourMarket.ai är en patentbaserad plattform, byggd på en unik idé för att organisera och hantera arbetsrelationer. För alla branscher.",
   },
+  da: { title: "LabourMarket.ai — international platform for arbejde og tjenester", description: "LabourMarket.ai er en patentbaseret platform, bygget på en unik idé til at organisere og styre arbejdsrelationer. For alle brancher.", },
 };
 
 /**
@@ -108,6 +109,7 @@ const OG_LOCALE: Readonly<Record<ActiveLocale, string>> = {
   de: "de_DE",
   pl: "pl_PL",
   sv: "sv_SE",
+  da: "da_DK",
 };
 
 function isActiveLocale(locale: string): locale is ActiveLocale {
@@ -207,6 +209,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Arbetstagare i alla branscher: skapa profil och CV på LabourMarket.ai, visa dina färdigheter och din tillgänglighet och bli synlig för arbetsgivare i Europa.",
     },
+    da: { title: "For arbejdstagere — opret din profil og dit CV", description: "Arbejdstagere i alle brancher: Opret profil og CV på LabourMarket.ai, vis dine færdigheder og din tilgængelighed, og bliv synlig for arbejdsgivere i Europa.", },
   },
   companies: {
     // §19 terminology: the employer's SUBMITTED REQUEST is an "inquiry", matching
@@ -248,6 +251,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Arbetsgivare och entreprenörer: beskriv vilka arbetstagare, team och färdigheter ni behöver. LabourMarket.ai strukturerar förfrågan och nästa steg i Europa.",
     },
+    da: { title: "For arbejdsgivere — send forespørgsel om personale", description: "Arbejdsgivere og entreprenører: Beskriv, hvilke arbejdstagere, teams og færdigheder I har brug for. LabourMarket.ai strukturerer forespørgslen og næste skridt.", },
   },
   agencies: {
     en: {
@@ -285,6 +289,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Bemanningsföretag: samordna arbetstagare, team och arbetsgivares behov på ett ställe. LabourMarket.ai strukturerar registrering, urval och boende i Europa.",
     },
+    da: { title: "For bemandingsbureauer — styr personale og teams", description: "Bemandingsbureauer: Koordinér arbejdstagere, teams og arbejdsgiveres behov ét sted. LabourMarket.ai strukturerer oprettelse, udvælgelse og bolig i Europa.", },
   },
   workAbroad: {
     en: {
@@ -322,6 +327,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Funderar du på att arbeta utomlands? Se hur LabourMarket.ai strukturerar färdigheter, urval, dokument och boende så att du kan planera nästa steg i Europa.",
     },
+    da: { title: "Arbejde i udlandet — job i alle brancher i Europa", description: "Overvejer du at arbejde i udlandet? Se, hvordan LabourMarket.ai strukturerer færdigheder, udvælgelse, dokumenter og bolig, så du kan planlægge næste skridt.", },
   },
   companyNeed: {
     en: {
@@ -359,6 +365,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Berätta för LabourMarket.ai vad projektet behöver: yrken, färdigheter, team, plats och start. Du granskar utkastet – inget publiceras automatiskt.",
     },
+    da: { title: "Forespørgsel om personale — beskriv jeres behov", description: "Fortæl LabourMarket.ai, hvad projektet har brug for: fag, færdigheder, teams, sted og start. Du gennemgår udkastet – intet offentliggøres automatisk.", },
   },
   workerIntake: {
     en: {
@@ -396,6 +403,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Starta din profil på LabourMarket.ai: yrken, färdigheter, erfarenhet och tillgänglighet. Registreringen bygger ditt CV för arbetsgivares granskning.",
     },
+    da: { title: "Oprettelse for arbejdstagere — profil og CV", description: "Start din profil på LabourMarket.ai: fag, færdigheder, erfaring og tilgængelighed. Oprettelsen opbygger dit CV, så arbejdsgivere kan gennemgå det.", },
   },
   labourMarket: {
     en: {
@@ -433,6 +441,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Källbaserade arbetsmarknadssignaler för Europa: efterfrågan, färdigheter och rörlighet. LabourMarket.ai använder kvalitativa underlag – inga påhittade siffror.",
     },
+    da: { title: "Arbejdsmarkedet — grundlag og signaler i Europa", description: "Kildebaserede arbejdsmarkedssignaler for Europa: efterspørgsel, færdigheder og mobilitet. LabourMarket.ai bruger kvalitativt grundlag – ingen opdigtede tal.", },
   },
   pricing: {
     en: {
@@ -470,6 +479,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Så fungerar priserna på LabourMarket.ai under tidig åtkomst: tydligt och ärligt för arbetstagare, arbetsgivare och bemanningsföretag, utan dolda avgifter.",
     },
+    da: { title: "Priser — en ærlig model for tidlig adgang", description: "Sådan fungerer priserne på LabourMarket.ai under tidlig adgang: klart og ærligt for arbejdstagere, arbejdsgivere og bemandingsbureauer, uden skjulte gebyrer.", },
   },
   workOpportunities: {
     en: {
@@ -507,6 +517,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Söker du arbete i Europa? LabourMarket.ai hjälper arbetstagare i alla branscher att bygga profil och CV och nå arbetsgivares verkliga behov.",
     },
+    da: { title: "Jobmuligheder — find arbejde i alle brancher", description: "Søger du arbejde i Europa? LabourMarket.ai hjælper arbejdstagere i alle brancher med at opbygge profil og CV og nå arbejdsgiveres reelle behov.", },
   },
   skills: {
     en: {
@@ -544,6 +555,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Visa och kontrollera verkliga färdigheter på LabourMarket.ai. De märks som verifierade eller egenangivna, så att arbetsgivare ser verklig erfarenhet.",
     },
+    da: { title: "Færdigheder — verificerede eller selvangivne", description: "Vis og kontrollér virkelige færdigheder på LabourMarket.ai. De mærkes som verificerede eller selvangivne, så arbejdsgivere ser reel erfaring.", },
   },
   // Titles carry NO brand: buildPageMetadata appends " · LabourMarket.ai"
   // once. Embedding it here rendered "Open jobs — LabourMarket.ai ·
@@ -584,6 +596,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Aktuella platsannonser från officiella offentliga källor. Titel, kategori, anställningsform och arbetstid är öppna; logga in gratis för arbetsgivare och ort.",
     },
+    da: { title: "Ledige job", description: "Aktuelle jobannoncer fra officielle offentlige kilder. Titel, kategori, ansættelsesform og arbejdstid er åbne; log ind gratis for at se arbejdsgiver og sted.", },
   },
   professions: {
     en: {
@@ -621,6 +634,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Från lager, produktion, städ, hotell och restaurang och vård till bygg, svetsning och transport: de yrken och branscher som LabourMarket.ai omfattar.",
     },
+    da: { title: "Fag og brancher — hvem LabourMarket.ai er til", description: "Fra lager, produktion, rengøring, hotel og restaurant og pleje til byggeri, svejsning og transport: de fag og brancher, som LabourMarket.ai dækker.", },
   },
   projectCostCalculator: {
     en: {
@@ -658,6 +672,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Gratis kalkylator för arbets- och projektkostnader: ange egna arbetstagare, timmar, priser och material för en tydlig preliminär kalkyl. Inget sparas.",
     },
+    da: { title: "Projektberegner — beregn arbejde og projekt", description: "Gratis beregner til arbejds- og projektomkostninger: Angiv egne arbejdstagere, timer, priser og materialer, og få et klart foreløbigt overslag. Intet gemmes.", },
   },
   createCv: {
     en: {
@@ -695,6 +710,7 @@ export const PAGE_SEO: Readonly<
       description:
         "Skapa ett professionellt CV gratis: importera PDF eller DOCX eller börja från noll, kontrollera varje uppgift, välj en mall och ladda ned som PDF.",
     },
+    da: { title: "Gratis CV-værktøj — lav et professionelt CV online", description: "Lav et professionelt CV gratis: Importér PDF eller DOCX, eller begynd fra bunden, kontrollér hver oplysning, vælg en skabelon, og download som PDF.", },
   },
 };
 

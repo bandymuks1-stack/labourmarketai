@@ -115,6 +115,8 @@ export type JournalFragmentSuggestion = {
  *  - `minu[čct]` covers minutės / minutes / minuten / Minuten, on both the
  *    original (č) and the folded (c) text.
  */
+const DA_AFTER_HOURS =
+  "p[åa]|med|som|og|hos|til|fra|om|ved|af|pr|uden|samt|hver|arbejde|overarbejde|pause";
 export const HOUR_UNIT_SOURCES: readonly string[] = [
   "valand[\\p{L}]*",
   "val\\.?",
@@ -138,6 +140,12 @@ export const HOUR_UNIT_SOURCES: readonly string[] = [
   // it. The bare abbreviation needs its dot — "tim" alone is also a name.
   "timm(?:e|es|ar|ars|arna)(?![\\p{L}])",
   "tim\\.(?![\\p{L}])",
+  // DA "6 timer" / "1 time" / "8 timers arbejde" (FN-8.5). "timer" and "time"
+  // are English words too ("2 timer switches", "1 time only"), so they are hours
+  // only where the sentence ends or goes on in Danish.
+  `timer(?:ne)?(?=\\s*(?:$|[.,;:!?)])|\\s+(?:i|${DA_AFTER_HOURS})(?![\\p{L}]))`,
+  `time(?=\\s+(?:${DA_AFTER_HOURS})(?![\\p{L}]))`,
+  "timers(?=\\s+(?:arbejde|vagt|k[øo]rsel|overarbejde)(?![\\p{L}]))",
 ];
 export const MINUTE_UNIT_SOURCES: readonly string[] = [
   "minu[čct][\\p{L}]*",
@@ -152,6 +160,7 @@ export const DAY_UNIT_SOURCES: readonly string[] = [
   "days?(?![\\p{L}])",
   "dag(?:en)?(?![\\p{L}])",
   "dagars?(?![\\p{L}])", // sv "2 dagar"
+  "dage(?![\\p{L}])", // da "2 dage"
   "tage?(?![\\p{L}])",
   "dni(?![\\p{L}])",
   "dzie[nń](?![\\p{L}])",
