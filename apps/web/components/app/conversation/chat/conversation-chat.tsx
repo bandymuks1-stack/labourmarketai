@@ -4155,6 +4155,7 @@ export function ConversationChat({
             title={o.title || bookingLabels.offerFrom}
             subtitle={o.subtitle}
             proposerLine={o.proposerLine}
+            leadLine={o.leadLine}
             changedLine={o.changedLine}
             startDate={o.startDate}
             labels={bookingLabels}

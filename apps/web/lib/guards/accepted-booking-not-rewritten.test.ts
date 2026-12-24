@@ -17,7 +17,7 @@ describe("an accepted booking is not rewritten by proposing again", () => {
   const fn = src.slice(src.indexOf("export async function proposeBookingAction("));
 
   it("the action checks the existing row and refuses `accepted` BEFORE the RPC", () => {
-    const check = fn.indexOf('=== "accepted"');
+    const check = fn.indexOf('existingStatuses.includes("accepted")');
     const refuse = fn.indexOf('return { kind: "already-accepted" }');
     const rpc = fn.indexOf('rpc("propose_booking_request_v3"');
     expect(check).toBeGreaterThan(-1);

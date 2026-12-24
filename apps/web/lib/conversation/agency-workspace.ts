@@ -143,7 +143,7 @@ export async function loadAgencyBridgeForChat(): Promise<AgencyBridgeChatResult>
     offerId: p.offerId,
     requestId: p.requestId,
     title: titleByRequest.get(p.requestId) ?? tChat("unnamedNeed"),
-    workerLabel: rosterLabel.get(p.workerId) ?? tChat("unnamedPerson"),
+    workerLabel: (p.workerId ? rosterLabel.get(p.workerId) : null) ?? tChat("unnamedPerson"),
     stageLabel: stage(p.reviewStage),
     decisionLabel:
       p.offerStatus === "accepted" || p.offerStatus === "declined"
