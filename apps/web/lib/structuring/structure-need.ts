@@ -790,6 +790,25 @@ const OWN_HOUSING_DEDUCTED_RE = {
 /** Free, or somebody else than the worker pays. */
 const HOUSING_FREE_RE =
   /nemokam|apmokam|бесплатн|(?<!\p{L})(?:free|gratis|fri(?:tt)?|kostnadsfri\p{L}*)(?!\p{L})|paid\s+(?:for\s+)?by\s+(?:us|(?:the\s+)?(?:employer|company|client))|оплачива\p{L}*|betala[rs]?\s+av\s+(?:oss|företaget|arbetsgivaren)|(?:betales|betalt)\s+af\s+(?:os|firmaet|virksomheden|arbejdsgiveren)/iu;
+/** The worker pays, whichever word for "paid" is used: "darbuotojo apmokamas". */
+const WORKER_PAYS = [
+  String.raw`darbuotoj(?:o|ų|u)\s+(?:ap)?mokam\p{L}*`,
+  String.raw`(?:apmok|susimok|apsimok|mok)(?:a|ės|ėtų)\s+(?:pats|patys|darbuotoj(?:as|ai))`,
+  String.raw`darbuotoj(?:as|ai)\s+(?:pats\s+|patys\s+)?(?:apmok|susimok|apsimok|mok)(?:a|ės|ėtų)`,
+  String.raw`darbuotoj(?:o|ų|u)\s+(?:l[ėe][šs]omis|s[ąa]skaita)`,
+  String.raw`paid\s+(?:for\s+)?by\s+(?:the\s+)?(?:workers?|employees?|you)`,
+  String.raw`(?:workers?|employees?|you)\s+(?:must\s+|will\s+)?pays?`,
+  String.raw`at\s+(?:the\s+)?(?:workers?|employees?)['’]?s?\s+(?:own\s+)?(?:cost|expense)`,
+  String.raw`(?:работник(?:ом|ами|и)?|сотрудник(?:ом|ами|и)?)\s+оплачива\p{L}*`,
+  String.raw`оплачива\p{L}*\s+(?:сам(?:им|ими|и)?\s+)?(?:работник(?:ом|ами|и)?|сотрудник(?:ом|ами|и)?)`,
+  String.raw`за\s+сч[её]т\s+(?:работник|сотрудник)(?:а|ов)`,
+  String.raw`betala[rs]?\s+av\s+(?:dig|arbetar(?:en|na)|den\s+anställde|de\s+anställda)`,
+  String.raw`betal(?:es|t)\s+af\s+(?:dig|den\s+ansatte|de\s+ansatte|medarbejder(?:en|ne))`,
+  String.raw`(?:den\s+anställde|de\s+anställda|arbetar(?:en|na)|den\s+ansatte|de\s+ansatte|medarbejder(?:en|ne))\s+betala?e?r`,
+].join("|");
+const WORKER_PAYS_RE = new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})(?!\\p{L})`, "iu");
+/** "housing, paid by the worker": said on its own it belongs to what precedes it. */
+const WORKER_PAYS_APPENDED_RE = new RegExp(`,\\s*(?=(?:${WORKER_PAYS})\\s*(?:$|,))`, "giu");
 const HOUSING_NOT_FREE_RE = /(?<!\p{L})(?:not|isn['’]?t|never|ne|nėra|не|inte|ikke)\s+(?:nemokam|бесплатн|free|gratis|fri(?:tt)?(?!\p{L}))/iu;
 /** Beside the housing word itself: "paid accommodation", "mokamas būstas". */
 const HOUSING_PAID_RE = /(?<!\p{L})(?:paid|mokam(?:as|a|ą|o|i|u|ų|am)|платн\p{L}*)(?!\p{L})/iu;
@@ -809,13 +828,13 @@ const HOUSING_WORD_RE = /accommodation|housing|lodging|apgyvendin|b[ūu]st|жи�
 function housingTerms(hay: string, language: GatedLanguage | null): AccommodationOffer | null {
   const names = (part: string) => HOUSING_WORD_RE.test(part) || ownMatch(language, OWN_ACCOMMODATION_RE, part);
   for (const sentence of hay.split(/[;!?\n]|\.(?!\d)/u).filter(names)) {
-    const clauses = sentence.split(",").filter(names);
+    const clauses = sentence.replace(WORKER_PAYS_APPENDED_RE, " ").split(",").filter(names);
     // "free transport and paid accommodation": only the part that names the housing.
     const own = clauses.flatMap((c) => c.split(/\s(?:and|or|plus|ir|bei|og|och|samt|и)\s/u)).filter(names);
-    const notFree = own.some((c) => HOUSING_NOT_FREE_RE.test(c));
+    const notFree = own.some((c) => HOUSING_NOT_FREE_RE.test(c) || WORKER_PAYS_RE.test(c));
     if (!notFree && own.some((c) => HOUSING_FREE_RE.test(c))) return "provided_free";
     if (HOUSING_DEDUCTED_RE.test(sentence) || ownMatch(language, OWN_HOUSING_DEDUCTED_RE, sentence)) return "provided_deducted";
-    if (notFree || own.some((c) => HOUSING_PAID_RE.test(c)) || clauses.some((c) => HOUSING_CHARGED_RE.test(c) || ownMatch(language, OWN_HOUSING_CHARGED_RE, c)) || HOUSING_RENT_RE.test(sentence) || /accommodation.{0,12}paid(?!\s+(?:weekly|monthly|hourly|by|for))/iu.test(sentence)) return "provided_paid";
+    if (notFree || own.some((c) => HOUSING_PAID_RE.test(c)) || clauses.some((c) => HOUSING_CHARGED_RE.test(c) || WORKER_PAYS_RE.test(c) || ownMatch(language, OWN_HOUSING_CHARGED_RE, c)) || HOUSING_RENT_RE.test(sentence) || /accommodation.{0,12}paid(?!\s+(?:weekly|monthly|hourly|by|for))/iu.test(sentence)) return "provided_paid";
   }
   return null;
 }
