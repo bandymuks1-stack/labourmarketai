@@ -157,8 +157,11 @@ export function looksDanish(text: string | null | undefined): boolean {
   if (NOT_DANISH_RE.test(lower) || SWEDISH_AS_TYPED_RE.test(raw)) return false;
   // RAW, not lower-cased: "Søren" and "Ærø" keep their capital and are names.
   if (LOWERCASE_AE_OE_RE.test(raw) || LOWERCASE_OG_RE.test(raw)) return true;
-  for (const m of lower.matchAll(TOKEN_RE)) {
-    if (DANISH_WORDS.has(m[0])) return true;
+  const allCaps = !/\p{Ll}/u.test(raw);
+  for (const [word] of raw.matchAll(TOKEN_RE)) {
+    // "the NYT office": capitals inside an ordinary sentence are an abbreviation.
+    if (!allCaps && /^\p{Lu}{2,}$/u.test(word)) continue;
+    if (DANISH_WORDS.has(word.toLowerCase())) return true;
   }
   return (
     DANISH_WORD_START_RE.test(lower) ||

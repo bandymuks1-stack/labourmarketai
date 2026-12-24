@@ -48,6 +48,7 @@ describe("leave without pay, with dates, is a leave request", () => {
       "Mano atlyginimo lūkestis nuo 2500 iki 3500 eurų", "Be patirties, alga nuo 2000 eur", "My salary expectation is 2,500 euro",
       "My salary expectation is 2050.50 EUR", "My salary expectation is 2050.10 EUR", "My salary expectation is 2050.10 per month", "My salary expectation is 2050.10",
       "My salary expectation is from 2050.10 to 2060.10", "My salary expectation is from 2030.10 to 2040.10", "Mano atlyginimo lūkestis nuo 2050.10 iki 2060.10",
+      "My salary is from 2030.10 to 2040.10", "Mano atlyginimas nuo 2030.10 iki 2040.10", "Min løn er fra 2030.10 til 2040.10",
       "Mano atlyginimo lūkestis 2050.10 per mėnesį", "Min lønforventning er 2050.10 om måneden", "Mano atlyginimo lūkestis 2050.50 per mėnesį",
       "Моя зарплата 2000 евро", "Mein Gehalt 2027 euro", "Min löneförväntan är 30000 till 35000 kr",
     ]) expect(classifyIntent(s).intent, s).toBe("pay-statement");
@@ -69,6 +70,7 @@ describe("Danish and Swedish leave whose pay is stated keeps what was stated", (
 describe("a timer is a device, except in a Danish sentence", () => {
   it.each([
     "Log my work today: repaired 1 timer",
+    "Log my work today: replaced 1 timer at the NYT office",
     "Log my work today: fitted a lav and replaced 1 timer",
     "Repaired the mangler and replaced 1 timer",
     "Fixed the stilling basin and replaced 1 timer",
