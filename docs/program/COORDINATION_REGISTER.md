@@ -130,7 +130,7 @@ The owner ordered a read-only audit of every parked PR (cloud session, 2026-12-0
 
 **Owner directive, 2026-12-09 (later the same day, binding):** finish the project now — no artificial blockers, no re-raised settled questions; check decisions, documents and permissions before asking; merge and deploy under the approval rules in force; the coordinator organizes all agents. Recorded in `AGENTS.md` § Finish the platform. **NAV source permission is obtained**: keep NAV in #2993, no further approval. Owner decisions of the same day: #4017 fixes all four remaining access gaps in the same PR; #3980 fixes the company-side status display in the same PR; the agency page's unproven claims are corrected (inside #3307 unless scope requires a separate PR); #4042–#4047 close as integrated only after #4056 is merged with all their functionality kept.
 
-**Technical dependencies kept (not lost):** unpdf 1.9.1 (#4031) needs CI on Node 22 (`.nvmrc` and 16 workflows are on Node 20; production already runs Node 22); react-native-reanimated 4.8.1 (#4033) needs the Expo SDK / react-native 0.87+ and worklets 0.14 upgrade. The other six bumps are on `chore/cc/deps-ci-batch-2026-12`. **#3903 activation plan:** both switches turn on in the same change that lands after #3904's two migrations are applied and listed in `APPLIED_LEDGER.md`; then walk the referral journey.
+**Technical dependencies kept (not lost):** unpdf 1.9.1 (#4031) needs CI on Node 22 (`.nvmrc` and 16 workflows are on Node 20; production already runs Node 22); react-native-reanimated 4.8.1 (#4033) needs the Expo SDK / react-native 0.87+ and worklets 0.14 upgrade. The other six bumps are on `chore/cc/deps-ci-batch-2026-12`. **#3903 activation plan:** both migrations of #3904 are applied and listed in `APPLIED_LEDGER.md` (2026-12-24); #3903 turns both switches on; then walk the referral journey.
 
 **Legend.**
 - Need:
@@ -459,6 +459,26 @@ Binding until the owner changes them. Full text, conditions and parameters: priv
 | E | #3893 (`uk` intake locale) | Applied only together with the `uk` activation |
 | F | Codex | No credits bought |
 | G | PR body files | Kept per PR in the worktree `.tmp`; the PR number and branch are checked before any `gh pr edit` |
+
+### Owner decisions, 2026-12-02 (Nonstop referral review)
+
+| # | Decision (owner's words) | What the code does |
+|---|---|---|
+| H | „Darbuotojo patvirtintas pageidaujamas darbo šalis įrašyti į esamą profilį." | A confirmed country to work in is ADDED to `workers.preferred_countries` through the work card's one writer (`saveWorkerCardCore` → `save_worker_card`); the stored list is never replaced (#3903) |
+| I | „Išplėsti darbuotojo kalbų pasirinkimą, naudojant esamą kalbų klasifikaciją. Nepainioti darbuotojo mokamų kalbų su platformos sąsajos kalbomis. RED migraciją pateikti atskiram patvirtinimui." | Spoken languages = ISO 639-1 (`SPOKEN_LANGUAGE_CODES`, names from CLDR, the country model's pattern), apart from the UI locales. Migration `20261223102200_worker_spoken_languages_iso639_v1` (from #3904, merged with #3353) applied 2026-12-24 ([ledger](../APPLIED_LEDGER.md)); #3903 turns `WORKER_SPOKEN_LANGUAGES_WIDENED` on, and a guard refuses it on without the ledger row |
+| J | „Peržiūroje rodyti patirties metus, gyvenamąją vietą ir darbo statusą. Į profilį perkelti darbuotojo patvirtintus duomenis." | Years, residence (country + city) and work status are review lines (confirm / correct / reject). A confirmed residence country fills an empty `workers.current_location_country`. City and work status have no profile field and are recorded only. **Years are recorded only: decision 0025 (`workers.experience_years` is written by nothing) — open for the owner, see below** |
+| K | „Neperrašyti jau patvirtintų profilio duomenų ir nekurti dubliuojančių laukų." | A residence country already on the profile, or a full country list, is never overwritten (`not_written_profile_kept`, the line is settled). No new field or table |
+
+Open for the owner (from J): writing the partner's `yearsClaimed` into `workers.experience_years` would create a second experience figure beside the one derived history of decision 0025, so it is not written. If the owner wants the declared years kept on the profile, that needs an amendment of 0025 (for example a separate, labelled "declared years" fact), not a write into `experience_years`. City and work status likewise have no existing profile field; adding one is an owner decision.
+
+### Owner decisions on the #3903 review, 2026-12-02
+
+| # | Decision (owner's words) | What the code does |
+|---|---|---|
+| L | „P2 – patvirtinu 1 variantą. Naudok esamą save_worker_card funkciją. Dalinis duomenų patvirtinimas neturi atnaujinti visos darbo kortelės patvirtinimo datos." | The EXISTING `save_worker_card` gains `p_stamp_confirmed boolean default true` (migration `20261223102300_save_worker_card_partial_stamp_v1`, from #3904, merged with #3353, applied 2026-12-24). The review passes false. #3903 turns `WORK_CARD_PARTIAL_STAMP_AVAILABLE` on: a confirmed residence country and a country to work in reach the profile |
+| M | „Neprarasti anksčiau įrašytų šalių" / „Apsaugoti nuo vienu metu atliekamų profilio pakeitimų" / „Darbuotojui aiškiai parodyti, kurie duomenys įrašyti, o kurie liko nepakeisti" | Every stored `preferred_countries` entry is sent back exactly as stored, also one that no longer resolves. The same migration adds `p_expected_updated_at timestamptz default null` (refused with SQLSTATE PT409 when the row changed); the review re-reads once and otherwise reports it. Each confirmed line shows its result: added, already in profile, profile kept, not added yet, not in profile |
+| N | „darbuotojo deklaruota patirtis turi būti atskirta nuo Living CV patvirtintos darbo patirties. Deklaruota patirtis negali tapti patvirtinta vien darbuotojui ją įrašius. Sprendimo 0025 nekeisti, kol nepateiktas tikslus jo turinys." | Years stay a recorded, declared fact, labelled "Declared experience, years", never read by the Living CV experience reading (pinned by a test). Decision 0025 is unchanged |
+| O | „pirmiausia patikrink esamus profilio laukus. Naudok juos, jeigu jie jau egzistuoja. Naujų laukų nekurk be pagrįsto poreikio." | Searched: no existing field holds a residence city or a declared work status (see #3903). Nothing created; both stay recorded in the review only |
 
 ### Production result, 2026-11-29 evening — owner-approved merges
 

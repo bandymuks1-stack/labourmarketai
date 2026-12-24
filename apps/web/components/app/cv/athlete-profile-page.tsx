@@ -9,7 +9,7 @@ import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
 import { countryDisplayName } from "@/lib/location/country-model";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
-import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
+import { spokenLanguageName } from "@/lib/worker/spoken-language-names";
 
 /**
  * `/{locale}/cv?template=profile`: the athlete-profile form of the Living CV,
@@ -52,8 +52,7 @@ export async function AthleteProfilePage({
       profession: (slug) => (tProf.has(slug as never) ? tProf(slug as never) : null),
       relationship: (slug) => (tRel.has(slug as never) ? tRel(slug as never) : slug),
       documentType: (slug) => (tDocTypes.has(slug as never) ? tDocTypes(slug as never) : slug),
-      language: (code) =>
-        WORKER_LANGUAGE_NATIVE_NAMES[code as keyof typeof WORKER_LANGUAGE_NATIVE_NAMES] ?? code.toUpperCase(),
+      language: (code) => spokenLanguageName(code, locale),
       endedUnnamedOrganization: tJournal("unnamedOrganization.ended"),
     },
     place: facts.countryCode ? countryDisplayName(facts.countryCode, locale) : null,

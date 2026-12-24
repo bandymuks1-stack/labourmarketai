@@ -3005,7 +3005,8 @@
     "empty": "[EN] No languages added yet.",
     "notEnabled": "Ikke tilgjengelig akkurat nå. Ingenting ble lagret.",
     "error": "[EN] Saving failed. Please try again.",
-    "invalid": "[EN] Choose a language and a level."
+    "invalid": "[EN] Choose a language and a level.",
+    "added": "Språket er lagt til."
   },
   "externalProfiles": {
     "title": "[EN] External profiles",
@@ -8925,6 +8926,56 @@
       "notices": {
         "same_partner_already_accepted": "Du har allerede godtatt en henvisning fra denne partneren."
       }
+    },
+    "referralReview": {
+      "title": "Hva {source} oppga om deg",
+      "intro": "Disse linjene ble sendt med ditt samtykke. De er oppgitte opplysninger, ikke kontrollerte fakta. Bekreft, rett eller avvis hver enkelt. En bekreftet linje legges til i profilen din hvis den har et felt for den, en avvist ikke.",
+      "groups": {
+        "professions": "Yrker",
+        "sectors": "Arbeidsområder",
+        "skills": "Ferdigheter",
+        "experience": "Oppgitt erfaring, år",
+        "languages": "Språk",
+        "residence": "Bosted",
+        "work_status": "Arbeidsstatus",
+        "destinations": "Hvor du vil arbeide",
+        "freeText": "Med dine egne ord"
+      },
+      "decisions": {
+        "accepted": "Bekreftet",
+        "rejected": "Avvist",
+        "corrected": "Rettet"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "EU-borger",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Varig eller permanent bosatt i EU",
+        "TEMPORARY_RESIDENCE": "Midlertidig oppholdstillatelse",
+        "TEMPORARY_PROTECTION": "Midlertidig beskyttelse",
+        "WORK_PERMIT_BASED_RESIDENCE": "Opphold basert på arbeidstillatelse",
+        "EMPLOYED_IN_EU": "Ansatt i EU",
+        "OTHER": "Annet"
+      },
+      "results": {
+        "added": "Lagt til i profilen",
+        "already": "Finnes allerede i profilen",
+        "kept": "Profilen er uendret",
+        "pending": "Ikke lagt til ennå",
+        "not_added": "Ikke i profilen"
+      },
+      "accept": "Stemmer",
+      "reject": "Gjelder ikke meg",
+      "correct": "Rett",
+      "save": "Lagre",
+      "cancel": "Avbryt",
+      "correctionPlaceholder": "Din formulering",
+      "failed": {
+        "not_enabled": "Ikke tilgjengelig akkurat nå.",
+        "error": "Kunne ikke lagre svaret ditt. Prøv igjen.",
+        "profile": "Svaret ditt er lagret, men det kunne ikke legges til i profilen. Prøv igjen.",
+        "changed": "Profilen din ble endret i mellomtiden. Prøv igjen."
+      },
+      "boundary": "Bekreftede linjer vises i profilen din som din egen uttalelse, ikke som kontrollerte fakta. Å avvise en linje fjerner ikke noe fra profilen din.",
+      "toProfile": "åpne profilen min"
     }
   },
   "candidatePipeline": {
@@ -9402,6 +9453,12 @@
       "error": "Vi kunne ikke registrere at du går fra avtalen. Prøv igjen om noen minutter.",
       "mailSubject": "Bruk av angrerett mottatt: {addOn}",
       "mailReceived": "Vi mottok meldingen om at du går fra avtalen om {addOn}, {at}."
+    }
+  },
+  "cvSections": {
+    "languagePicker": {
+      "search": "Søk etter et språk",
+      "empty": "Fant ikke noe språk."
     }
   }
 }

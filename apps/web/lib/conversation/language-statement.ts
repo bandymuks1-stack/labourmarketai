@@ -39,10 +39,8 @@ const STEMS: ReadonlyArray<readonly [WorkerLanguageCode, RegExp]> = [
  * Read only for a sentence `looksSwedish` reads as Swedish; the short ones are
  * word-bounded besides (`rysk` is the Lithuanian "ryškus" folded).
  *
- * The codes are the CLOSED set `worker_languages.lang` accepts (a database
- * CHECK): there is no Finnish, French, Spanish or Arabic to record, so the
- * router's Swedish rule names only the languages listed here — a sentence
- * about any other language is not sent to a reader that cannot hold it
+ * The router's Swedish rule names only the languages listed here: a sentence
+ * about any other language is not sent to a reader that does not know it
  * (review finding 12: "Jag talar finska" was routed here and read as nothing).
  */
 const SV_STEMS: ReadonlyArray<readonly [WorkerLanguageCode, RegExp]> = [

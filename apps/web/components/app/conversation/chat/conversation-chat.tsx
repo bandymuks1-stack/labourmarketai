@@ -152,7 +152,7 @@ import {
   vacancyChipTarget,
 } from "@/lib/conversation/vacancy-chip";
 import { saveStatedSkillAction } from "@/lib/profile/stated-skill-actions";
-import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
+import { spokenLanguageName } from "@/lib/worker/spoken-language-names";
 import { pastWorkOwnWords, readPastWorkPeriod } from "@/lib/conversation/past-work-period";
 import { correctionHref, readCorrectionAsk } from "@/lib/conversation/correct-work-model";
 import { loadLatestOwnEntryForCorrection } from "@/lib/conversation/correct-work";
@@ -8051,7 +8051,7 @@ export function ConversationChat({
           }
           assistant(
             t("languageStatement.understood", {
-              list: langs.map((l) => WORKER_LANGUAGE_NATIVE_NAMES[l.lang]).join(", "),
+              list: langs.map((l) => spokenLanguageName(l.lang, locale)).join(", "),
             }),
           );
           for (const l of langs) {

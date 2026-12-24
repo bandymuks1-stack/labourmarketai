@@ -43,6 +43,7 @@ import {
 } from "./match-v1";
 import {
   compareLanguagesV2,
+  requirementLanguageCode,
   type MatchCalcVersion,
   type MatchCriterionResult,
   type MatchMissingFact,
@@ -350,7 +351,7 @@ function matchByTeamAggregate(
       const statedCodes = new Set(
         team.languageComposition
           .filter((l) => l.memberCount > 0)
-          .map((l) => l.code.trim().toLowerCase()),
+          .map((l) => requirementLanguageCode(l.code)),
       );
       let levelUnknown = false;
       if (requiredV2Langs.length > 0) {

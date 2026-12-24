@@ -1097,7 +1097,7 @@ for (const phone of PHONES) {
       for (const level of ["B1", "C1"]) {
         const sec = await section();
         const form = sec.getByTestId("worker-languages-add-form");
-        await pickOption(page, form, "worker-languages-lang", "Українська");
+        await pickOption(page, form, "worker-languages-lang", "Ukrainian");
         await pickOption(page, form, "worker-languages-level", level);
         await form.getByTestId("worker-languages-add").tap();
         await expect(sec.getByTestId("worker-languages-status").and(page.locator('[data-state="added"]')).or(sec.getByTestId("worker-languages-error")), `${level}: the save answers`).toBeVisible({
