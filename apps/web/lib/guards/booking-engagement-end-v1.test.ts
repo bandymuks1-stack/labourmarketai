@@ -1939,6 +1939,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261223102200_worker_spoken_languages_iso639_v1.sql",
       // 2026-12-23 #3904 FN-10.22: a partial save leaves the work card's confirmation date, and a save can be refused when the row changed (save_worker_card). RED draft, needs-human-gate, NOT applied.
       "20261223102300_save_worker_card_partial_stamp_v1.sql",
+      // 2026-12-24 the retention purge may read which ads are in use (FN-10.20): one column of two tables. RED draft, needs-human-gate, NOT applied.
+      "20261224120000_vacancy_retention_protected_id_reads_v1.sql",
     ]);
   });
 
