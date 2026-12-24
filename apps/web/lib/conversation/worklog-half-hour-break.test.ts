@@ -55,7 +55,14 @@ describe("half an hour of break said in words is taken off the day", () => {
     expect(read("Jag svetsade från 7 till 15, inte en timme utan en halvtimmes rast")[0]).toBe(30);
   });
 
-  it("an hour and a half is not read as half an hour", () => {
-    expect(read("I worked from 7 to 15, one and a half hour break")[0]).not.toBe(30);
+  it.each([
+    ["I worked from 7 to 15, one and a half hour break", 90],
+    ["I worked from 7 to 15, a one-and-a-half-hour break", 90],
+    ["I worked from 7 to 17, two and a half hour break", 150],
+    ["Fra 7 til 15 svejsede jeg, en og en halv times pause", 90],
+    ["Jag svetsade från 7 till 15, en och en halv timmes rast", 90],
+    ["I worked from 7 to 15 and a half hour break", 30],
+  ])("whole hours before the half are counted: %s", (said, minutes) => {
+    expect(read(said)[0]).toBe(minutes);
   });
 });
