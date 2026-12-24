@@ -45,7 +45,7 @@ describe("the market search narrowed to a subject by its address", () => {
   it("names the subject and links back to the whole search, in place of the group tabs", () => {
     const html = render("accommodation");
     expect(html).toContain('data-testid="market-category-accommodation"');
-    expect(html).toContain(messages.marketplaceListings.categories.accommodation.replace("&", "&amp;"));
+    expect(html).toContain(messages.marketplaceListings.categories.accommodation.replaceAll("&", "&amp;"));
     expect(html).toMatch(/<a href="\/dashboard\/listings" data-testid="market-category-clear"/);
     expect(html).not.toContain("market-group-tabs");
   });
