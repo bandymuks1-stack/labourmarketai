@@ -11,7 +11,8 @@ export interface AccountBillingInvoicesLabels {
   readonly noCustomer: string;
   readonly unknown: string;
   readonly empty: string;
-  readonly coverage: string;
+  /** null for a person's own purchases. */
+  readonly coverage: string | null;
   readonly incomplete: string;
   readonly number: string;
   readonly noNumber: string;
@@ -36,7 +37,7 @@ const STATUS_TONE: Record<OrgInvoiceStatus, string> = {
 };
 
 /**
- * The organization's invoices inside the account billing section (registry
+ * The organization's (or the person's own) invoices inside the account billing section (registry
  * 7.20). Presentational and synchronous: the section awaits
  * `readOrganizationInvoices()` (server, live Stripe read) and passes the
  * result here. `not_authorized` renders NOTHING — a member without billing
@@ -73,7 +74,7 @@ export function AccountBillingInvoices({
       {result.state === "list" ? (
         <>
           {result.invoices.length === 0 && !result.incomplete ? note(labels.empty) : null}
-          {result.invoices.length > 0 ? note(labels.coverage) : null}
+          {result.invoices.length > 0 && labels.coverage ? note(labels.coverage) : null}
           {result.invoices.length > 0 ? (
             <ul className="flex flex-col gap-2" data-testid="account-billing-invoice-list">
               {result.invoices.map((inv) => {

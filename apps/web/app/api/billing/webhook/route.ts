@@ -52,6 +52,7 @@ import {
 } from "@/lib/billing/checkout-operations-store";
 import { settleIncompleteSubscription } from "@/lib/billing/settle-incomplete-subscription";
 import { isDisputeEventType, linkDisputeCustomer } from "@/lib/billing/dispute-link";
+import { reopenAfterFailedRefund } from "@/lib/billing/failed-refund";
 import { billingNoticeFor } from "@/lib/billing/billing-notice-core";
 import { sendBillingNotice } from "@/lib/billing/billing-notices";
 
@@ -195,6 +196,24 @@ export async function POST(req: Request) {
   if (!isHandledEventType(event.type)) {
     await markWebhookProcessed(event.id);
     return NextResponse.json({ ok: true, received: true, ignored: true });
+  }
+
+  // FN-7.31: a refund that failed AFTER Stripe had accepted it. If a person's
+  // contract was closed on it, its record opens again for an operator.
+  if (event.type === "refund.failed") {
+    let outcome: Awaited<ReturnType<typeof reopenAfterFailedRefund>> = "retry";
+    try {
+      outcome = await reopenAfterFailedRefund(event.object, event.testMode);
+    } catch {
+      // "retry": Stripe delivers it again.
+    }
+    if (outcome === "retry") {
+      await markWebhookFailed(event.id, "failed_refund_not_recorded");
+      return NextResponse.json({ ok: false, received: true, processed: false, reason: "failed_refund_not_recorded" }, { status: 500 });
+    }
+    if (outcome === "reopened") console.error("[billing/webhook] a consumer refund failed; its record is open again", { eventId: event.id });
+    await markWebhookProcessed(event.id);
+    return NextResponse.json({ ok: true, received: true, processed: true, result: outcome });
   }
 
   // Refund/dispute ingestion is RECORD-ONLY (commercial safe-prep v1): the

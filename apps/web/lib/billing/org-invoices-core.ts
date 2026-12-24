@@ -123,11 +123,12 @@ export function stripeHostedUrl(v: unknown): string | null {
 /**
  * Is this raw Stripe invoice attributed to the organization? See the file
  * header: a named organization decides; otherwise only the organization's
- * own stored subscription does.
+ * own stored subscription does. `organizationId: null` = a PERSON's own
+ * purchases: an invoice naming any organization is never theirs.
  */
 export function invoiceBelongsToOrganization(
   raw: Record<string, unknown>,
-  scope: { readonly organizationId: string; readonly subscriptionCustomers: ReadonlyMap<string, string | null> },
+  scope: { readonly organizationId: string | null; readonly subscriptionCustomers: ReadonlyMap<string, string | null> },
 ): boolean {
   const current = rec(rec(raw.parent)?.subscription_details);
   const legacy = rec(raw.subscription_details);
@@ -143,6 +144,7 @@ export function invoiceBelongsToOrganization(
   const [subscription] = subscriptions;
   const storedCustomer = subscription ? scope.subscriptionCustomers.get(subscription) : undefined;
   if (storedCustomer !== undefined && (!storedCustomer || storedCustomer !== idOf(raw.customer))) return false;
+  if (scope.organizationId === null) return names.length === 0;
   if (names.length) return names.every((name) => name === scope.organizationId);
   return storedCustomer !== undefined;
 }
@@ -231,7 +233,8 @@ export type CustomerInvoiceRead =
  * the list is shown and marked incomplete. Newest first, each invoice once.
  */
 export function buildOrgInvoiceList(input: {
-  readonly organizationId: string;
+  /** null = the person's own purchases (no organization). */
+  readonly organizationId: string | null;
   readonly subscriptionCustomers: ReadonlyMap<string, string | null>;
   readonly livemode: boolean;
   readonly reads: readonly CustomerInvoiceRead[];

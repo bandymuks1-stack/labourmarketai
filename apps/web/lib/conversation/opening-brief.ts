@@ -3,6 +3,7 @@
 import "server-only";
 import { started } from "@/lib/perf/started";
 import { listAttentionInstructions } from "@/lib/instructions/instructions";
+import { INSTRUCTION_RECEIVED_HREF } from "@/lib/instructions/instruction-destinations";
 
 import { getTranslations } from "next-intl/server";
 
@@ -237,13 +238,14 @@ export async function loadOpeningBrief(options?: OpeningBriefOptions): Promise<O
 
   // 3a ── work instructions waiting — a manager asked for something (e.g. a
   // readiness document, §11/§12): the canonical unread-instruction read and
-  // the one chip to the instructions page. Never a count that is not real.
+  // the one chip to the instructions they RECEIVED (the bare page is the
+  // composer for a manager). Never a count that is not real.
   try {
     if (lines.length < MAX_LINES) {
       const waiting = await listAttentionInstructions();
       if (waiting.length > 0) {
         lines.push(t("briefInstructions", { count: waiting.length }));
-        addChip("link:/dashboard/instructions", t("chipInstructions"));
+        addChip(`link:${INSTRUCTION_RECEIVED_HREF}`, t("chipInstructions"));
       }
     }
   } catch {

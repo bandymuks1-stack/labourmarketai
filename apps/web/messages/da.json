@@ -22132,5 +22132,40 @@
       "empty": "Ingen timer pr. arbejdstype",
       "partial": "Posterne kun delvist læst"
     }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV på flere sprog",
+      "person_ai_cv_bundle": "AI Plus og CV på flere sprog"
+    },
+    "perMonth": "{price} pr. måned, inkl. moms",
+    "perYear": "{price} pr. år, inkl. moms",
+    "period": "Betalingsperiode",
+    "renews": "Fornyes automatisk, indtil du opsiger.",
+    "seller": "Sælger",
+    "companyCode": "Virksomhedsnummer {code}",
+    "vatCode": "Momsnummer {code}",
+    "termsLink": "Læs vilkårene",
+    "order": "Bestilling med betalingsforpligtelse",
+    "error": "Bestillingen kunne ikke startes. Prøv igen om et par minutter.",
+    "alreadyHeld": "Du har allerede dette. Opdater siden for at se det.",
+    "openElsewhere": "En anden bestilling er stadig åben. Gør den færdig, eller bestil igen om en time.",
+    "termsStale": "Vilkårene er ændret. Opdater siden, og læs den nye version.",
+    "withdraw": {
+      "open": "Fortryd aftalen her",
+      "question": "Fortryd aftalen om {addOn}? Bekræftelsen sendes til {email}.",
+      "confirm": "Bekræft fortrydelse",
+      "keep": "Behold",
+      "until": "Du kan fortryde til og med {date}.",
+      "retry": "Prøv igen",
+      "done": "Du har fortrudt aftalen. Hele beløbet tilbagebetales til den betalingsmetode, du brugte.",
+      "doneNoCharge": "Du har fortrudt aftalen. Der er ikke trukket penge, og det bliver der heller ikke.",
+      "pending": "Din fortrydelse er registreret. Den er ikke afsluttet endnu: En betaling eller tilbagebetaling er stadig i gang. Prøv igen senere.",
+      "receiptMissing": "Bekræftelsen kunne ikke sendes på e-mail.",
+      "over": "Fortrydelsesfristen er udløbet.",
+      "error": "Fortrydelsen kunne ikke registreres. Prøv igen om et par minutter.",
+      "mailSubject": "Fortrydelse modtaget: {addOn}",
+      "mailReceived": "Vi modtog din fortrydelse af aftalen om {addOn} den {at}."
+    }
   }
 }
