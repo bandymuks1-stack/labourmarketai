@@ -45,7 +45,7 @@ describe("mobile Living CV editing", () => {
     const types = read("apps/mobile/src/education-types.ts");
     expect(literalArray(types, "EDUCATION_TYPE_SLUGS")).toEqual([...EDUCATION_TYPE_SLUGS]);
     const messages = read("apps/mobile/src/i18n/messages.ts");
-    for (const locale of ["en", "lt", "ru", "nl", "de", "pl", "sv"]) {
+    for (const locale of ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"]) {
       const web = JSON.parse(read(`apps/web/messages/${locale}.json`)).cvSections.educationTypes as Record<string, string>;
       const start = messages.indexOf(locale === "en" ? "const en = {" : `const ${locale}: Catalogue = {`);
       const end = messages.indexOf("\n};", start);

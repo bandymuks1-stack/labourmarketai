@@ -1,6 +1,7 @@
 import { listKnownCities } from "@/lib/location/city-coordinates";
 import { foldText } from "@/lib/structuring/normalize";
-import { OCCUPATION_STEM_SOURCE, SV_TRADE_STEM_SOURCE, TRADE_STEM_SOURCE } from "@/lib/structuring/role-label";
+import { DA_TRADE_STEM_SOURCE, OCCUPATION_STEM_SOURCE, SV_TRADE_STEM_SOURCE, TRADE_STEM_SOURCE } from "@/lib/structuring/role-label";
+import type { GatedLanguage } from "@/lib/structuring/sentence-language";
 import { monthOf } from "@/lib/structuring/time-window";
 import { parseWordNumber } from "@/lib/structuring/word-numbers";
 import { readMapRequest } from "./map-request";
@@ -183,6 +184,23 @@ const SV: Language = {
   live: "bo sova overnatta",
 };
 
+const DA: Language = {
+  housing: `bolig boliger boligen lejlighed lejligheder vaerelse vaerelser vaerelset overnatning indkvartering logi husly
+    soveplads sovepladser senge hostel vandrerhjem hotel hotelvaerelse hus personalebolig personaleboliger sted_at_bo
+    sted_at_sove`,
+  asks: `soger soges har_brug_for skal_bruge mangler leder_efter find finde vis vil onsker leje er_der`,
+  about: "en et den det lille stor stort store billig billigt billige mobleret midlertidig midlertidigt",
+  words: "jeg vi eller hej tak gerne venligst kan fra pa per nu i_dag i_morgen hurtigt akut hurtigst_muligt",
+  near: "i ved naer taet_pa omkring",
+  units: "dag dage nat naetter uge uger maned maneder ar",
+  own: "min mit mine vores vor vort vore",
+  whom: "til for",
+  people: `sjak hold team medarbejder medarbejdere ansatte arbejder arbejdere personale folk personer person familie barn
+    born kone mand mig os`,
+  where: "hvor",
+  live: "bo sove overnatte",
+};
+
 /** The letter each kind of word is written with; a number, a place and a stop have their own. */
 const LETTERS: Readonly<Record<keyof Language, string>> = {
   housing: "H", asks: "S", about: "a", words: "w", near: "w", units: "u", own: "o",
@@ -206,12 +224,14 @@ function isRequest(letters: string): boolean {
   return /^[aHSfuwl.]*$/u.test(left);
 }
 
-const VOCABULARIES = [LT, EN, RU, NL, DE, PL, SV].map((language) => {
+const GATED: ReadonlyMap<Language, GatedLanguage> = new Map([[SV, "sv"], [DA, "da"]]);
+
+const VOCABULARIES = [LT, EN, RU, NL, DE, PL, SV, DA].map((language) => {
   const list = (words: string) => words.split(/\s+/u).filter(Boolean).map((word) => word.replace(/_/gu, " "));
   const kinds = new Map(
     Object.entries(LETTERS).flatMap(([kind, letter]) => list(language[kind as keyof Language] ?? "").map((word) => [word, letter] as const)),
   );
-  return { kinds, near: new Set(list(language.near)), swedish: language === SV };
+  return { kinds, near: new Set(list(language.near)), gated: GATED.get(language) ?? null };
 });
 
 const CITIES = new Set(listKnownCities().map((city) => foldText(city.label)));
@@ -221,14 +241,14 @@ let occupation: RegExp | undefined;
 /** A place only as the map reads it: its own name, the Lithuanian locative, or any form after "in". */
 function isPlace(word: string, afterNear: boolean): boolean {
   const folded = foldText(word);
-  occupation ??= new RegExp(`^(?:${foldText(TRADE_STEM_SOURCE)}|${OCCUPATION_STEM_SOURCE}|${SV_TRADE_STEM_SOURCE})`, "u");
+  occupation ??= new RegExp(`^(?:${foldText(TRADE_STEM_SOURCE)}|${OCCUPATION_STEM_SOURCE}|${SV_TRADE_STEM_SOURCE}|${DA_TRADE_STEM_SOURCE})`, "u");
   if (occupation.test(folded)) return false; // "kelner" begins like Köln
   return CITIES.has(folded) || readMapRequest(afterNear ? `in ${word}` : word, "2026-01-01").place !== null;
 }
 
 /** A crew or workers, among the people above: the one who asks is a company. */
 const CREW =
-  /^(brigad|komand|ekip|darb|imon|crew|team|worker|employee|staff|workforce|бригад|команд|рабоч|работник|сотрудник|персонал|ploeg|werknemer|medewerker|arbeider|person(al|eel|elu)$|kolonne|mitarbeiter|arbeiter|belegschaft|brygad|zespol|pracowni|robotni|arbetslag|lag$|anstallda|medarbetare|arbetare)/u;
+  /^(brigad|komand|ekip|darb|imon|crew|team|worker|employee|staff|workforce|бригад|команд|рабоч|работник|сотрудник|персонал|ploeg|werknemer|medewerker|arbeider|person(al|eel|elu)$|kolonne|mitarbeiter|arbeiter|belegschaft|brygad|zespol|pracowni|robotni|arbetslag|lag$|anstallda|medarbetare|arbetare|sjak$|hold$|medarbejder|arbejder|ansatte|personale$)/u;
 
 export interface HousingRequest {
   /** It is looked for a crew or for workers: the one who asks is a company. */
@@ -248,7 +268,7 @@ export function readHousingRequest(sentence: string): HousingRequest | null {
   const raw = needs ? said.filter((word) => !/^(heb|heeft|hebben)$/iu.test(word)) : said;
   const folded = raw.map(foldText);
 
-  for (const { kinds, near, swedish } of VOCABULARIES) {
+  for (const { kinds, near, gated } of VOCABULARIES) {
     const parts: { word: string; raw: string; letter?: string }[] = [];
     for (let i = 0; i < raw.length; ) {
       let size = 4;
@@ -264,8 +284,8 @@ export function readHousingRequest(sentence: string): HousingRequest | null {
       const { word } = part;
       part.letter ??=
         word === "." ? "."
-        : /^\d+$/u.test(word) || Number.isInteger(parseWordNumber(word, swedish)) ? "n"
-        : monthOf(word, swedish) !== null ? "m"
+        : /^\d+$/u.test(word) || Number.isInteger(parseWordNumber(word, gated)) ? "n"
+        : monthOf(word, gated) !== null ? "m"
         : isPlace(part.raw, afterNear) ? "l"
         : undefined;
       if (!part.letter) break;

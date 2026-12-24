@@ -39,12 +39,12 @@ multilingual-ready.
 | concept | where | value |
 |---|---|---|
 | catalog (files present) | `lib/i18n/config.ts` → `locales` | `en lt lv et nl de da no sv pl ru uk` (12) — UK since the owner decision of 2026-12-01 |
-| **routed / selectable** | `lib/i18n/config.ts` → `activeLocales` | **`lt en ru nl de pl sv` (7)** — PL since 2026-09-20, SV since the owner decision of 2026-11-11 (catalog at full parity first) |
+| **routed / selectable** | `lib/i18n/config.ts` → `activeLocales` | **`lt en ru nl de pl sv da` (8)** — PL since 2026-09-20, SV since the owner decision of 2026-11-11, DA since 2026-12-24 under owner decision 21 (catalog at full parity first) |
 | taxonomy-only, no UI | `lib/i18n/launch-language-scope.ts` → `NON_UI_TAXONOMY_LOCALES` | `fi` |
 | offline recognition packs | `lib/structuring/language-packs/` | `da de et fi lv nl no pl sv` (9) |
 | per-slug recognition status | `lib/structuring/language-packs/recognition-status.ts` | `core` / `deferred` / `not-text-recognizable` |
 
-`lv et da no uk` have catalogs but **do not route** — no `/lv/…` page
+`lv et no uk` have catalogs but **do not route** — no `/lv/…` page
 prerenders and the URL↔locale resolver rejects the code. A file is not a
 language.
 
@@ -99,6 +99,21 @@ from `da et lv no`, the last catalogs that had it. `da` has every key of `en`
 `CATALOGS_AWAITING_OWNER_VERIFICATION` and stays out of `activeLocales`:
 decision 21 activates only fully translated and checked languages.
 
+**Update 2026-12-24 (Danish active):** `da` joins `activeLocales` (web,
+`packages/client-core`, mobile catalogue) under owner decision 21. Checked
+first: 18,476 strings, 0 missing, 0 extra, 0 `[EN]`, same ICU arguments and
+tags as `en`; nine texts of `labour-market.json` that were still English are
+translated. An AI model read about four fifths of the catalogue (landing, sign-up,
+prices, company pages, chat, jobs, journal, CV, consent and legal pages) and
+corrected wrong or mixed Danish. No native speaker and no lawyer has read it.
+The chat reads Danish wherever it reads Swedish, only in a Danish sentence
+(`looks-danish.ts`, `da-reader-parity.test.ts`); the other languages read as
+before (`other-languages-unchanged-by-da.test.ts`). Not covered, the same as
+Swedish: the consent texts pinned in the database are shown in English with a
+label, and the answer-engine pages stay unpublished until an editor reviews
+them (`ANSWER_LOCALES_AWAITING_REVIEW`). Norwegian sentences are partly read
+with the Danish words, because the two languages share them.
+
 **Update 2026-12-01 (owner decision: Ukrainian is a full platform language):**
 `uk` joins `locales` with `messages/uk.json` at full EN parity — every key,
 legal texts and privacy notices included — and the six taxonomy files under
@@ -113,7 +128,7 @@ the person's chosen language. An active locale is used end to end (mail, invite
 page, sign-up, onboarding). While `uk` is not in `activeLocales`, a Ukrainian
 referral gets the Ukrainian invitation mail from
 `apps/web/lib/invitations/email-uk.json` (mail strings only, same keys and ICU
-arguments as `en`) and the English interface. Any other language (`da`, `fr`,
+arguments as `en`) and the English interface. Any other language (`fr`,
 `it`, `fi`, …) gets the English mail. In both cases the mail names the
 interface languages. Code: `planInvitationLanguage` in
 `lib/invitations/email-content.ts`.
@@ -124,7 +139,7 @@ interface languages. Code: `planInvitationLanguage` in
 | locale | missing keys | `[EN]` | identical to `en` | ICU argument names differ | legal leaves missing / `[EN]` |
 |---|---|---|---|---|---|
 | uk | 0 | 0 | 58 (names, units, placeholders) | 1 → **0** | 0 / 0 |
-| da (0 / 0 since 2026-12-23) | 262 | 3 | 368 → **293** | 0 | 262 / 3 |
+| da (0 / 0 since 2026-12-23, routed since 2026-12-24) | 262 | 3 | 368 → **293** | 0 | 262 / 3 |
 | lv | 10,561 | 2,998 | 218 | 2 → **0** | 262 / 3 |
 | et | 10,561 | 3,015 | 227 | 2 → **0** | 262 / 3 |
 | no | 10,561 | 2,919 | 248 | 2 → **0** | 262 / 3 |
@@ -336,7 +351,7 @@ Admin and back-office screens do **not** gate a language.
    `esco_labels` corpus itself is already loaded (§4.1). Step 1 (curation, not
    engineering) is now the single thing standing between the architecture and
    languages 6–24.
-4. Promote catalog-only locales (`lv et da no sv pl`) to routed only after
+4. Promote catalog-only locales (`lv et no`) to routed only after
    their *understanding* layers, not just their strings, reach core-journey.
 
 ---

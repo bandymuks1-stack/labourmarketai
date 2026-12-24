@@ -198,7 +198,7 @@ The owner ordered a read-only audit of every parked PR (cloud session, 2026-12-0
 | #2704 | Organization invoices in account billing | F (in #4056) | — | P2 | Lands with the payment chain |
 | #2682 | Pilot-pass display | F (in #4056, resolved toward main) | — | P3 | Lands with the payment chain |
 | #3939 | Roster photos in one call | N | R2 | P3 | — |
-| #3918 | Danish legal texts (da inactive) | N | R1, then legal review | P3 | — |
+| #3918 | Danish legal texts (`da` activated 2026-12-24; the texts of #4208 are not read by a lawyer) | N | R1, then legal review | P3 | — |
 | #3893 | `uk` in company-need intake | N | Held: applies together with `uk` activation | P3 | — |
 | #3232 | Swedish consent texts (sv inactive) | N | R2 | P3 | After #3626 |
 | #3347 | Design: public programme catalogue | N | R1 (docs) and security review | P3 | — |
@@ -399,7 +399,7 @@ Binding until the owner changes them. Full text, conditions and parameters: priv
 | 18 | Organization history, person without an account | B now, A later | not started: row 2.27 still reads owner-gated; it moves once the 0030 path is checked |
 | 19 | Synthetic test data | B | not started: row 7.7 to be marked for the current pricing and VIP |
 | 20 | Public profiles | A | not started |
-| 21 | Markets and languages | modified B | not started: only fully translated and checked languages are activated |
+| 21 | Markets and languages | modified B | only fully translated and checked languages are activated: Danish (`da`) activated in the change of 2026-12-24 (catalogue #4208); `lv`, `et`, `no` incomplete, `uk` waits for the owner |
 | 22 | Mobile apps | A | not started: closed testing preparation; no paid accounts |
 | 23 | Notifications | A | not started: push and admin alerts; no sends to real users |
 | 24 | Goods and logistics (#2713) | A | deferred by decision: #2713 kept |
@@ -1451,7 +1451,7 @@ sign-ups, applications and returning users. No new agent, radar or parallel proj
 | D-6 | `company-governance`: T-2 fixed (#2852). Run 40654524480 (08:09Z): D-1..D-5, T-1..T-4 PASS; **T-5 FAIL = real defect**: a manager of Alfa+Gama working in Gama saw Alfa's course (RLS correct; workspace scoping missing, decision 0024) → #2857. T-6 skipped. | walk red until #2857 deployed | re-run in the walk queue |
 | D-7 | Two counts of the function matrix: local 275-row matrix (`_agent-workspaces/labourmarketai/matrix/functionality-matrix-2026-10-23.md`, not in git) PASS 194 / FAIL 8 / BLOCKED 39 / NOT_VERIFIED 18 / NOT_IMPLEMENTED 16; public `docs/master/LABOURMARKET-FUNCTIONAL-AUDIT.md` 71/274 LIVE_PROVEN (stale since #2640, 10-21). Matrix rows 4.3/4.16 cite run 39960149411, which concluded failure. | two truths | regenerate the public summary from the matrix (counts and run ids only); re-cite 4.3/4.16 to 40315387466 |
 | D-8 | `jobs-search` 40640097643 (05:48Z) J-6 "save job" failed. **Re-run 40645813917 (06:47Z, `b0747e50`): 6/6 PASS incl. J-6** (save, find in saved view, remove). | intermittent, not reproduced — cause NOT_VERIFIED | LIVE_VERIFIED 06:47Z; if J-6 fails again, trace button → `saveVacancyAction` → `savePublicVacancy` |
-| D-9 | Inactive locales da/et/lv/no/sv: 5 817 of 15 191 keys, 22–44 % `[EN]` placeholders. Active six (lt/en/ru/nl/de/pl) complete, 0 placeholders, no untranslated prose (catalog audit 2026-10-28). | blocks only those five markets (they redirect to /en) | coordinator: translation pipeline without paid APIs (owner order 2026-10-28), with placeholder/ICU/length QC — not started |
+| D-9 | Inactive locales et/lv/no: about 10 600 keys missing each. `sv` active since 2026-11-12, `da` activated 2026-12-24 (18 476 strings, 0 `[EN]`); at the catalog audit of 2026-10-28 all five had 5 817 of 15 191 keys. | blocks only those three markets (they redirect to /en) | coordinator: translation pipeline without paid APIs (owner order 2026-10-28), with placeholder/ICU/length QC — `et`, `lv`, `no` not started |
 | D-11 | Possible overlaps in the OAuth/MCP area: #2806 (tokens only at the connector door) vs #2918 (C-3 audience binding); #2707 (scopes behind a flag) vs #2923 (curated assistant toolset); #2812 (user-controlled grants) vs #2924 (consent wording). | two competing implementations | owner of the comparison: `local_3951ad81`; it proposes supersede / keep per pair; nothing is closed before its content is handed over |
 | D-10 | **Inbound reachability from GitHub runners, 2026-10-28 only** (none in the 80 walk runs before): ≈06:23–06:36Z (deploy SSH connect timeout; walk health no answer), ≈06:59Z (T-3 `ERR_TIMED_OUT`), 07:57Z (walk health no answer). Every event seen from GitHub-hosted runners; the coordinator's browser samples (3 s, incl. across a deploy at 07:16Z) never failed; Supabase edge logs show the VPS app calling the DB at its normal rate throughout. | P1 INFRA (GitHub→VPS path; users not shown affected) | owner: VPS logs (nginx/sshd/firewall, fail2ban) or provider network for those minutes; read-only SSH for the coordinator was requested |
 

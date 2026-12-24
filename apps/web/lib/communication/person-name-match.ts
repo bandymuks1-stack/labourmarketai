@@ -1,4 +1,4 @@
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage } from "@/lib/structuring/sentence-language";
 
 /**
  * Person-name matching for "write to / open the conversation with X" — PURE.
@@ -33,6 +33,10 @@ const STOP = new Set([
  * finding 11: "Schreib Till Schmidt" could no longer find Till).
  */
 const SV_STOP = new Set(["med", "och", "till", "konversation", "samtal", "meddelande", "chatt"]);
+
+/** da — the same words, dropped from a DANISH sentence only. */
+const DA_STOP = new Set(["med", "og", "til", "samtale", "samtalen", "besked", "beskeden", "chat"]);
+const OWN_STOP = { sv: SV_STOP, da: DA_STOP } as const;
 
 /** Lower-case, strip diacritics, keep letters/digits only. */
 export function foldName(value: string): string {
@@ -75,9 +79,9 @@ export function matchPeopleByName<T>(
   query: string,
   candidates: readonly NamedCandidate<T>[],
 ): T[] {
-  const swedish = looksSwedish(query);
+  const language = gatedLanguage(query);
   const q = nameTokens(query).filter(
-    (t) => !STOP.has(t) && !(swedish && SV_STOP.has(t)) && t.length >= 2,
+    (t) => !STOP.has(t) && !(language !== null && OWN_STOP[language].has(t)) && t.length >= 2,
   );
   if (q.length === 0) return [];
   const scored: { item: T; hits: number; score: number }[] = [];

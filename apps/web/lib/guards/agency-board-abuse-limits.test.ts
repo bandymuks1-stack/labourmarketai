@@ -80,7 +80,7 @@ describe("every board and offer path passes the limits", () => {
 
   it("a refused offer says so in every locale that carries the agency section", () => {
     expect(read("components/app/agency-bridge-section.tsx")).toContain("labels.offerLimitLabel");
-    for (const l of ["en", "lt", "ru", "nl", "de", "pl", "sv"]) {
+    for (const l of ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"]) {
       const ab = JSON.parse(read(`messages/${l}.json`)).agencyBridge;
       expect(typeof ab.offerLimitLabel, l).toBe("string");
     }

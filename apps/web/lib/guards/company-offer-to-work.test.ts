@@ -181,7 +181,7 @@ describe("the app", () => {
     expect(actions).toMatch(/if \(handed\.status !== "ok" \|\| handed\.outcome === "already_assigned"\) \{\s+const removed = await rollbackCreatedProject\(supabase, created\.id\);/);
   });
   it("no copy calls a confirmation a signature or a contract", () => {
-    for (const l of ["en", "lt", "ru", "nl", "de", "pl", "sv"]) {
+    for (const l of ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"]) {
       const ns = (JSON.parse(read(join(WEB, "messages", `${l}.json`))) as { teamDemandOffer: { terms: { confirmNote: string } } }).teamDemandOffer;
       expect(ns.terms.confirmNote.length, l).toBeGreaterThan(20);
     }

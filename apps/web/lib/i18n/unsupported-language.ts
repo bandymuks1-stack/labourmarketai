@@ -91,10 +91,6 @@ export const ACQUISITION_ONLY_LANGUAGES = [
  * Activating one is a one-row change in config.ts plus removing it here.
  */
 export const CATALOGS_AWAITING_OWNER_VERIFICATION: Readonly<Record<string, string>> = {
-  da:
-    "Owner decision 2026-11-30 (decision 21): only fully translated and checked " +
-    "languages are activated. The Danish catalog is complete, but its language check " +
-    "and its activation are separate steps (legal texts: not reviewed by a lawyer).",
   uk:
     "Owner decision 2026-12-01: Ukrainian is a full platform language, but it is not " +
     "activated until the translations are complete and verified (legal texts: " +
@@ -109,8 +105,8 @@ export const UNSUPPORTED_LANGUAGE_FALLBACK = "en";
  *
  * DERIVED, never hand-listed. Three sources, each already declared elsewhere:
  *
- *   1. UI-catalog locales that are not active (`lv et da no uk` on
- *      2026-12-01).
+ *   1. UI-catalog locales that are not active (`lv et no uk` since
+ *      Danish was activated).
  *   2. Taxonomy/recognition-only languages (`fi`) — we recognise Finnish text
  *      and ship Finnish taxonomy names, so `/fi` is unambiguously a language.
  *   3. Acquisition-only languages (`ka`, …).

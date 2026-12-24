@@ -39,10 +39,13 @@
  * from the same definitions — one vocabulary per fact, nothing to drift.
  */
 import { detectNeedProfession } from "@/lib/market/need-skills";
-import { looksSwedish } from "./looks-swedish";
+import { gatedLanguage, type GatedLanguage } from "./sentence-language";
+import { DANISH_TRADE_HINTS, PROFESSION_HINTS_LT } from "./keywords";
 import { foldText } from "./normalize";
 import { maskServiceNoun } from "./structure-need";
 import { findWordNumbers } from "./word-numbers";
+
+const DANISH_PROFESSION_ROWS = [...PROFESSION_HINTS_LT, ...DANISH_TRADE_HINTS];
 
 export type GrammaticalNumber = "singular" | "plural" | "unknown";
 
@@ -143,6 +146,31 @@ export const SV_TRADE_STEM_SOURCE =
 export const SV_OCCUPATION_STEM_SOURCE =
   "ekonom|redovisning|revisor|bokforar|jurist|advokat|ingenjor|arkitekt|analytiker|konsult|radgivar|larare|" +
   "forelasar|tekniker|specialist|projektledar|chef\\b|operator|saljar|receptionist|designer|forskollarar|kassor";
+
+/**
+ * DANISH TRADE NOUNS (da activation), folded — the Danish half of the same two
+ * lists, kept apart for the same reasons: they count only in a sentence
+ * `looksDanish` reads as Danish, and the head of a Danish compound comes LAST
+ * ("lastbilchauffør", "stilladsmontør").
+ *
+ * `æ` is written `(?:æ|ae)`: the router's fold keeps the letter, `foldText`
+ * writes it out, and a person may type either.
+ */
+export const DA_TRADE_STEM_SOURCE =
+  "svejser|elektriker|blikkenslager|vvs-?montor|\\bsmed(?:e|en|ene)?\\b|tomrer|snedker|maler(?:e|en|ne)?\\b|murer|" +
+  "flisel(?:æ|ae)gger|stilladsarbejder|stilladsbygger|betonarbejder|byggearbejder|bygningsarbejder|struktor|chauffor|" +
+  "\\bkok(?:ke|ken|kene)?\\b|kokkenhj(?:æ|ae)lp|rengoringsassistent|rengoringsmedarbejder|rengoringshj(?:æ|ae)lp|" +
+  "lagerarbejder|lagermedarbejder|truckforer|kranforer|maskinforer|montor|installator|sygeplejersk|" +
+  "sosu-?\\s?(?:assistent|hj(?:æ|ae)lper)|sundhedsassistent|sundhedshj(?:æ|ae)lper|plejehj(?:æ|ae)lper|hjemmehj(?:æ|ae)lper|" +
+  "programmor|udvikler|mekaniker|\\btjener(?:e|en|ne)?\\b|servitrice|tagd(?:æ|ae)kker|isolator|gulvl(?:æ|ae)gger|lakerer|" +
+  "frisor|slagter|\\bbager(?:e|en|ne)?\\b|gartner|produktionsmedarbejder|fabriksarbejder|h(?:æ|ae)ndv(?:æ|ae)rker";
+
+/** Danish professional nouns no trade list covers (folded). */
+export const DA_OCCUPATION_STEM_SOURCE =
+  "okonom|regnskab|revisor|bogholder|bogforer|jurist|advokat|ingenior|arkitekt|analytiker|konsulent|radgiver|" +
+  "l(?:æ|ae)rer|underviser|tekniker|specialist|projektleder|byggeleder|formand|\\bleder(?:e|en|ne)?\\b|chef\\b|operator|" +
+  "s(?:æ|ae)lger|receptionist|designer|p(?:æ|ae)dagog|kasseassistent|kasserer|sekret(?:æ|ae)r|laborant|jordemoder|" +
+  "\\bl(?:æ|ae)ge(?:r|n|rne)?\\b|tandl(?:æ|ae)ge|farmaceut";
 
 /**
  * THE PEOPLE A SENTENCE CAN OFFER — one person, several, or a whole brigade.
@@ -254,6 +282,16 @@ export const SV_PROFESSION_STATEMENT_ANCHOR_SOURCE =
  *  looking for work — would read as an employer's need. */
 export const SV_SEEK_VERB_SOURCE = "behover|soker|letar\\s+efter|vill\\s+anstalla|rekryterar|anstaller";
 
+/** The DANISH person-statement anchors (folded) — "jeg er", "jeg arbejder
+ *  som", their past forms, "mit fag er". Same rules as the Swedish ones. */
+export const DA_PROFESSION_STATEMENT_ANCHOR_SOURCE =
+  "jeg\\s+er|jeg\\s+(?:arbejder|jobber|arbejdede|jobbede|har\\s+arbejdet|har\\s+jobbet)\\s+som|mit\\s+(?:fag|erhverv)\\s+er";
+
+/** The Danish seek verbs that open an employer/buyer need (folded; `æ` as the
+ *  letter, written out, or as the one letter `foldAligned` keeps of it). */
+export const DA_SEEK_VERB_SOURCE =
+  "mangler|behover|soger|leder\\s+efter|har\\s+brug\\s+for|skal\\s+bruge|vil\\s+ans(?:æ|ae|a)tte|ans(?:æ|ae|a)tter|rekrutterer";
+
 /**
  * WHOSE WORK IS IT — the possessive half of grammatical person.
  *
@@ -319,7 +357,13 @@ const STATEMENT_WITH_SV_RE = new RegExp(
   `(?:^|[^\\p{L}])(?:as\\s+)?(${PROFESSION_STATEMENT_ANCHOR_SOURCE}|${SV_PROFESSION_STATEMENT_ANCHOR_SOURCE})(?![\\p{L}])`,
   "u",
 );
-const PAST_RE = /^(dirbau|работал|работала|jag\s+(?:jobbade|arbetade|har\s+jobbat|har\s+arbetat)\s+som)$/u;
+const SEEK_WITH_DA_RE = new RegExp(`(?:^|[^\\p{L}])(?:${SEEK_VERB_SOURCE}|${DA_SEEK_VERB_SOURCE})(?![\\p{L}])`, "u");
+const STATEMENT_WITH_DA_RE = new RegExp(
+  `(?:^|[^\\p{L}])(?:as\\s+)?(${PROFESSION_STATEMENT_ANCHOR_SOURCE}|${DA_PROFESSION_STATEMENT_ANCHOR_SOURCE})(?![\\p{L}])`,
+  "u",
+);
+const PAST_RE =
+  /^(dirbau|работал|работала|jag\s+(?:jobbade|arbetade|har\s+jobbat|har\s+arbetat)\s+som|jeg\s+(?:arbejdede|jobbede|har\s+arbejdet|har\s+jobbet)\s+som)$/u;
 /** Which anchor / seek verb was Swedish — the Swedish noun rules apply then. */
 const SV_ANCHOR_RE = new RegExp(`^(?:${SV_PROFESSION_STATEMENT_ANCHOR_SOURCE})$`, "u");
 const SV_SEEK_RE = new RegExp(`(?:${SV_SEEK_VERB_SOURCE})$`, "u");
@@ -354,12 +398,60 @@ const SV_YEARS_RE =
 /** "söker JOBB som svetsare" is a person looking for work, never a need. */
 const SV_OWN_SEARCH_RE = /^(?:\p{L}*jobb|arbete|tjanst|anstalln|praktik|uppdrag)/u;
 
-function isSwedishOccupation(tok: Token): boolean {
-  if (tok.folded.length < 4 || EXCLUDED_RE.test(tok.folded)) return false;
-  // "ekonomiskt oberoende", "arkitektoniska" — an adjective built on the noun.
-  if (/isk[at]?$/u.test(tok.folded)) return false;
+/** What a gated language needs to read an occupation noun and its phrase. */
+interface OwnRoleWords {
+  readonly seek: RegExp;
+  readonly statement: RegExp;
+  /** Which anchor / seek verb was the language's own. */
+  readonly ownSeek: RegExp;
+  readonly ownAnchor: RegExp;
+  readonly noun: RegExp;
+  /** An adjective built on an occupation noun ("ekonomiskt", "økonomiske"). */
+  readonly adjective: RegExp;
+  readonly negation: RegExp;
+  readonly stop: RegExp;
+  readonly years: RegExp;
+  readonly ownSearch: RegExp;
+}
+
+const OWN_ROLE_WORDS: Readonly<Record<GatedLanguage, OwnRoleWords>> = {
+  sv: {
+    seek: SEEK_WITH_SV_RE,
+    statement: STATEMENT_WITH_SV_RE,
+    ownSeek: SV_SEEK_RE,
+    ownAnchor: SV_ANCHOR_RE,
+    noun: SV_NOUN_RE,
+    adjective: /isk[at]?$/u,
+    negation: SV_NEGATION_RE,
+    stop: SV_STOP_WORD_RE,
+    years: SV_YEARS_RE,
+    ownSearch: SV_OWN_SEARCH_RE,
+  },
+  da: {
+    seek: SEEK_WITH_DA_RE,
+    statement: STATEMENT_WITH_DA_RE,
+    ownSeek: new RegExp(`(?:${DA_SEEK_VERB_SOURCE})$`, "u"),
+    ownAnchor: new RegExp(`^(?:${DA_PROFESSION_STATEMENT_ANCHOR_SOURCE})$`, "u"),
+    noun: new RegExp(`(?:${DA_OCCUPATION_STEM_SOURCE}|${DA_TRADE_STEM_SOURCE})`, "u"),
+    adjective: /isk[te]?$/u,
+    // "jeg er IKKE svejser" states no profession.
+    negation: /^(ikke|ingen|intet|aldrig|ej)$/u,
+    // "Jeg er glad for min chef" (happy with my boss) names no profession.
+    stop: /^(med|min|mit|mine|din|dit|dine|hans|hendes|vores|jeres|deres|pa|hos|af|for|til|om|fra|ved|uden|mod|over|under|efter|inden|nar|fordi|men|at|som|der|da)$/u,
+    // "i 5 år", "de sidste 5 år", "5 års erfaring" — a bare "28 år" is an age.
+    years:
+      /(?:(?:^|[^\p{L}])(?:i|under|gennem|over|sidste|mere\s+end)\s+(\d{1,2})\s*ar(?![\p{L}])(?!\s+gammel))|(?:(\d{1,2})\s*ars?\s+\p{L}*erfaring(?![\p{L}]))/u,
+    // "søger JOB som svejser" is a person looking for work, never a need.
+    ownSearch: /^(?:\p{L}*job|arbejde|stilling|ans(?:ae|a)ttelse|praktik|l(?:ae|a)replads|elevplads)/u,
+  },
+};
+
+function isOwnOccupation(tok: Token, words: OwnRoleWords): boolean {
+  if (tok.folded.length < 4 && !/^kok$/u.test(tok.folded)) return false;
+  if (EXCLUDED_RE.test(tok.folded)) return false;
+  if (words.adjective.test(tok.folded)) return false;
   if (STEM_RE.test(tok.folded)) return true;
-  const hit = SV_NOUN_RE.exec(tok.folded);
+  const hit = words.noun.exec(tok.folded);
   return hit !== null && (hit.index === 0 || hit.index >= SV_COMPOUND_PREFIX_MIN);
 }
 
@@ -455,7 +547,7 @@ function tokenize(text: string): Token[] {
 
 function isNumberToken(tok: Token): boolean {
   if (/^\d{1,4}$/.test(tok.raw)) return true;
-  return findWordNumbers(tok.raw, false).length === 1;
+  return findWordNumbers(tok.raw, null).length === 1;
 }
 
 /** Is this token an occupation noun in the given case? Returns the
@@ -508,8 +600,9 @@ export function readRoleLabel(text: string): RoleLabelReading | null {
   const raw = (text ?? "").trim();
   if (!raw) return null;
   const folded = foldAligned(raw);
-  const swedish = looksSwedish(text);
-  const seek = (swedish ? SEEK_WITH_SV_RE : SEEK_RE).exec(folded);
+  const language = gatedLanguage(text);
+  const words = language ? OWN_ROLE_WORDS[language] : null;
+  const seek = (words?.seek ?? SEEK_RE).exec(folded);
   if (!seek) return null;
   const tokens = tokenize(raw);
   // The first token strictly after the seek verb's END (offsets line up:
@@ -519,15 +612,15 @@ export function readRoleLabel(text: string): RoleLabelReading | null {
   if (start === -1) return null;
   // Up to four tokens after the verb may precede the head: a number, an
   // article, up to three attributes.
-  const isSv = swedish && SV_SEEK_RE.test(seek[0]);
+  const own = words?.ownSeek.test(seek[0]) ? words : null;
   for (let i = start; i < Math.min(tokens.length, start + 5); i++) {
     const t = tokens[i];
     if (STOP_WORD_RE.test(t.folded) && !/^(mano|musu|jusu|savo)$/u.test(t.folded)) break;
     if (MONTH_STEM_RE.test(t.folded)) break;
-    if (isSv) {
-      // Swedish nouns carry no case: the word is the label as typed.
-      if (SV_OWN_SEARCH_RE.test(t.folded) || SV_NEGATION_RE.test(t.folded)) return null;
-      if (!isSwedishOccupation(t)) continue;
+    if (own) {
+      // Swedish and Danish nouns carry no case: the word is the label as typed.
+      if (own.ownSearch.test(t.folded) || own.negation.test(t.folded)) return null;
+      if (!isOwnOccupation(t, own)) continue;
       return { label: capitalise(bounded(t.raw.toLowerCase())), raw: t.raw, grammaticalNumber: "unknown" };
     }
     const number = occupationHead(t, GENITIVE_RE);
@@ -550,14 +643,15 @@ export function readProfessionStatement(text: string): ProfessionStatementReadin
   const raw = (text ?? "").trim();
   if (!raw) return null;
   const folded = foldAligned(raw);
-  const swedish = looksSwedish(raw);
-  const anchor = (swedish ? STATEMENT_WITH_SV_RE : STATEMENT_RE).exec(folded);
+  const language = gatedLanguage(raw);
+  const words = language ? OWN_ROLE_WORDS[language] : null;
+  const anchor = (words?.statement ?? STATEMENT_RE).exec(folded);
   if (!anchor) return null;
   const verb = anchor[1];
   const tense: ProfessionStatementReading["tense"] = PAST_RE.test(verb) ? "past" : "present";
   const isLtNominative = verb === "esu";
   const isInstrumental = verb === "dirbu" || verb === "dirbau";
-  const isSv = swedish && SV_ANCHOR_RE.test(verb);
+  const own = words?.ownAnchor.test(verb) ? words : null;
   const tokens = tokenize(raw);
   const verbEnd = anchor.index + anchor[0].length;
   const start = tokens.findIndex((t) => t.at >= verbEnd);
@@ -568,7 +662,7 @@ export function readProfessionStatement(text: string): ProfessionStatementReadin
     // after the verb adds a trade, it does not end the phrase.
     if (i === start && /^(ir|and|и|und|en)$/u.test(t.folded)) continue;
     if (STOP_WORD_RE.test(t.folded)) break;
-    if (isSv && (SV_NEGATION_RE.test(t.folded) || SV_STOP_WORD_RE.test(t.folded))) break;
+    if (own && (own.negation.test(t.folded) || own.stop.test(t.folded))) break;
     // A capitalised word after "esu" / "dirbu" is a NAME ("esu Jonas"), never
     // a role — the suffix classes are open enough that a surname ("Ivanovas")
     // could pass them. German capitalises every noun, and the EN/NL/DE paths
@@ -577,20 +671,23 @@ export function readProfessionStatement(text: string): ProfessionStatementReadin
     let number: GrammaticalNumber | null = null;
     if (isLtNominative) number = occupationHead(t, NOMINATIVE_RE);
     else if (isInstrumental) number = occupationHead(t, INSTRUMENTAL_RE);
-    else if (isSv) number = isSwedishOccupation(t) ? "unknown" : null;
+    else if (own) number = isOwnOccupation(t, own) ? "unknown" : null;
     else number = STEM_RE.test(t.folded) && !EXCLUDED_RE.test(t.folded) ? "unknown" : null;
     if (!number) continue;
-    // Swedish compounds are ONE word ("redovisningsekonom"); the Lithuanian
+    // Swedish and Danish compounds are ONE word ("redovisningsekonom"); the Lithuanian
     // genitive-attribute rule would only glue an unrelated word in front.
-    const attrs = isSv ? [] : attributesBefore(tokens, i, start);
+    const attrs = own ? [] : attributesBefore(tokens, i, start);
     const head = isInstrumental ? replaceSuffix(t.raw, INSTRUMENTAL_TO_NOMINATIVE) : t.raw.toLowerCase();
     const phrase = [...attrs.map((a) => a.raw.toLowerCase()), head].join(" ");
     const label = capitalise(bounded(phrase));
-    const professionSlug = detectNeedProfession(maskServiceNoun(foldText(phrase)));
-    // "i 5 år" — read only behind a Swedish anchor: folded, "ar" is also the
+    const professionSlug = detectNeedProfession(
+      maskServiceNoun(foldText(phrase)),
+      language === "da" ? DANISH_PROFESSION_ROWS : undefined,
+    );
+    // "i 5 år" — read only behind a Swedish or Danish anchor: folded, "ar" is also the
     // Lithuanian "or" ("5 ar 6 metus").
-    const yearsMatch = isSv
-      ? folded.match(SV_YEARS_RE)
+    const yearsMatch = own
+      ? folded.match(own.years)
       : folded.match(/(\d{1,2})\s*(?:met|years?|yrs?|лет|год)/u);
     const years = yearsMatch ? Number.parseInt(yearsMatch[1] ?? yearsMatch[2], 10) : null;
     return {

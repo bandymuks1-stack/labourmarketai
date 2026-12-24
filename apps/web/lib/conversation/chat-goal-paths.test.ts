@@ -10,8 +10,8 @@ import { readHelpTopic } from "./product-help";
  * A PERSON WHO STATES A GOAL REACHES ITS ANSWER, IN EVERY LANGUAGE
  * (chat path check 2026-11-19).
  *
- * Six everyday goals, written the way a person types them, in the seven
- * product languages. On main, "I want to retrain as an electrician" was
+ * Six everyday goals, written the way a person types them, in every
+ * product language. On main, "I want to retrain as an electrician" was
  * `unknown` in all seven, "I need 3 warehouse workers from Monday" in German
  * and Dutch, and "How do I delete my account?" in German, Dutch and Swedish:
  * each got the generic "What can I do here?" instead of its answer.
@@ -78,6 +78,14 @@ const GOALS = {
     cv: "Jag vill ordna mitt CV",
     privacy: "Hur raderar jag mitt konto?",
   },
+  da: {
+    job: "Jeg søger job som svejser i Kaunas",
+    hire: "Jeg har brug for 3 lagermedarbejdere fra mandag",
+    record: "I dag arbejdede jeg 8 timer og malede vægge",
+    retrain: "Jeg vil omskole mig til elektriker",
+    cv: "Jeg vil have styr på mit CV",
+    privacy: "Hvordan sletter jeg min konto?",
+  },
 } as const;
 
 const EXPECTED = {
@@ -89,7 +97,7 @@ const EXPECTED = {
   privacy: "product-help",
 } as const;
 
-describe("every stated goal reaches its intent in all seven languages", () => {
+describe("every stated goal reaches its intent in every product language", () => {
   for (const [lang, goals] of Object.entries(GOALS)) {
     for (const [goal, sentence] of Object.entries(goals)) {
       it(`${lang} · ${goal}: "${sentence}"`, () => {

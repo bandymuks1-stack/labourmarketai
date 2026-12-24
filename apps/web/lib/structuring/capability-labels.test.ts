@@ -31,7 +31,8 @@ describe("localizeCapabilityLabel — client handover signal", () => {
   it("every other active locale reads its own name; one without a column reads EN, never LT", () => {
     expect(localizeCapabilityLabel(HANDOVER, "de")).toBe("Arbeitsübergabe an Kunden");
     expect(localizeCapabilityLabel(HANDOVER, "uk")).toBe("Передача робіт клієнту");
-    expect(localizeCapabilityLabel(HANDOVER, "da")).toBe("Work handover to client");
+    expect(localizeCapabilityLabel(HANDOVER, "da")).toBe("Overdragelse af arbejde til kunden");
+    expect(localizeCapabilityLabel(HANDOVER, "no")).toBe("Work handover to client");
     for (const loc of activeLocales.filter((l) => l !== "lt")) {
       expect(localizeCapabilityLabel(HANDOVER, loc), loc).not.toBe(HANDOVER);
     }

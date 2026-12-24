@@ -1,9 +1,11 @@
 import {
+  DANISH_TRADE_HINTS,
   PROFESSION_HINTS_LT,
   SKILL_HINTS_LT,
   WORK_DIRECTION_HINTS_LT,
 } from "./keywords";
 import { foldText } from "./normalize";
+import { gatedLanguage } from "./sentence-language";
 import { isCleaningFloorContext } from "./skill-recognition";
 
 /**
@@ -72,7 +74,10 @@ export function extractProfileSuggestions(text: string): ProfileSuggestions {
     skillSlugs = skillSlugs.filter((s) => s !== "flooring");
   }
   const workDirectionSlugs = pickSlug(lower, WORK_DIRECTION_HINTS_LT);
-  const professionSlugs = pickSlug(lower, PROFESSION_HINTS_LT);
+  const professionSlugs = pickSlug(
+    lower,
+    gatedLanguage(text) === "da" ? [...PROFESSION_HINTS_LT, ...DANISH_TRADE_HINTS] : PROFESSION_HINTS_LT,
+  );
 
   let yearsOfExperience: number | null = null;
   const years = lower.match(/(\d{1,2})\s*(?:met[uųaiosį]+|years|yrs?\.?)/i);
