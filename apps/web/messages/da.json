@@ -7193,12 +7193,12 @@
       "problemBy": "Problem rapporteret af",
       "complete": "Markér som udført",
       "completeConfirm": "Markere arbejdet som udført? Det kan ikke fortrydes.",
-      "cancel": "Annuller ordren",
+      "cancel": "Annuller anmodningen",
       "cancelReason": "Årsag (valgfrit). En annullering kan ikke fortrydes.",
       "problem": "Rapportér et problem",
       "problemReason": "Hvad er galt? Den anden part ser det, og det kan ikke ændres.",
       "close": "Luk",
-      "changed": "Ordren er allerede ændret. Nu ser du dens aktuelle status."
+      "changed": "Anmodningen er allerede ændret. Nu ser du dens aktuelle status."
     },
     "errorGeneric": "Noget gik galt. Prøv igen.",
     "duplicate": "Du har allerede en åben anmodning om denne serviceydelse.",

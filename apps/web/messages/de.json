@@ -7193,12 +7193,12 @@
       "problemBy": "Problem gemeldet von",
       "complete": "Als erledigt markieren",
       "completeConfirm": "Die Arbeit als erledigt markieren? Das lässt sich nicht rückgängig machen.",
-      "cancel": "Auftrag stornieren",
+      "cancel": "Anfrage stornieren",
       "cancelReason": "Grund (optional). Eine Stornierung lässt sich nicht rückgängig machen.",
       "problem": "Problem melden",
       "problemReason": "Was stimmt nicht? Die andere Seite sieht es, und es lässt sich nicht ändern.",
       "close": "Schließen",
-      "changed": "Dieser Auftrag hat sich schon geändert. Sie sehen jetzt den aktuellen Stand."
+      "changed": "Diese Anfrage hat sich schon geändert. Sie sehen jetzt den aktuellen Stand."
     },
     "errorGeneric": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "duplicate": "Sie haben bereits eine offene Anfrage für diese Dienstleistung.",

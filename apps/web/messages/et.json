@@ -3202,12 +3202,12 @@
       "problemBy": "Probleemist teatas",
       "complete": "Märgi tehtuks",
       "completeConfirm": "Kas märkida töö tehtuks? Seda ei saa tagasi võtta.",
-      "cancel": "Tühista tellimus",
+      "cancel": "Tühista päring",
       "cancelReason": "Põhjus (valikuline). Tühistamist ei saa tagasi võtta.",
       "problem": "Teata probleemist",
       "problemReason": "Mis on valesti? Teine pool näeb seda ja teksti ei saa muuta.",
       "close": "Sulge",
-      "changed": "See tellimus on juba muutunud. Nüüd näete selle praegust olekut."
+      "changed": "See päring on juba muutunud. Nüüd näete selle praegust olekut."
     },
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",

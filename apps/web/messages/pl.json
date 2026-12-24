@@ -7193,12 +7193,12 @@
       "problemBy": "Problem zgłosił",
       "complete": "Oznacz jako wykonane",
       "completeConfirm": "Oznaczyć pracę jako wykonaną? Tego nie można cofnąć.",
-      "cancel": "Anuluj zamówienie",
+      "cancel": "Anuluj zapytanie",
       "cancelReason": "Powód (opcjonalnie). Anulowania nie można cofnąć.",
       "problem": "Zgłoś problem",
       "problemReason": "Co jest nie tak? Druga strona to zobaczy, a tekstu nie można zmienić.",
       "close": "Zamknij",
-      "changed": "To zamówienie już się zmieniło. Widoczny jest teraz jego aktualny stan."
+      "changed": "To zapytanie już się zmieniło. Widoczny jest teraz jego aktualny stan."
     },
     "errorGeneric": "Coś poszło nie tak. Proszę spróbować ponownie.",
     "duplicate": "Mają Państwo już otwarte zapytanie dotyczące tej usługi.",

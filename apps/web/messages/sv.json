@@ -7193,12 +7193,12 @@
       "problemBy": "Problem rapporterat av",
       "complete": "Markera som klar",
       "completeConfirm": "Markera arbetet som klart? Det går inte att ångra.",
-      "cancel": "Avbryt beställningen",
-      "cancelReason": "Orsak (valfritt). Avbokningen går inte att ångra.",
+      "cancel": "Avbryt förfrågan",
+      "cancelReason": "Orsak (valfritt). Det går inte att ångra.",
       "problem": "Rapportera ett problem",
       "problemReason": "Vad är fel? Den andra parten ser det och det kan inte ändras.",
       "close": "Stäng",
-      "changed": "Beställningen har redan ändrats. Nu visas dess nuvarande läge."
+      "changed": "Förfrågan har redan ändrats. Nu visas dess nuvarande läge."
     },
     "errorGeneric": "Något gick fel. Försök igen.",
     "duplicate": "Du har redan en öppen förfrågan om den här tjänsten.",

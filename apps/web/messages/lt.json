@@ -7193,12 +7193,12 @@
       "problemBy": "Apie problemą pranešė",
       "complete": "Pažymėti kaip atliktą",
       "completeConfirm": "Pažymėti darbą kaip atliktą? Atšaukti to nebus galima.",
-      "cancel": "Atšaukti užsakymą",
-      "cancelReason": "Priežastis (nebūtina). Atšaukto užsakymo grąžinti nebus galima.",
+      "cancel": "Atšaukti užklausą",
+      "cancelReason": "Priežastis (nebūtina). Atšauktos užklausos grąžinti nebus galima.",
       "problem": "Pranešti apie problemą",
       "problemReason": "Kas negerai? Tai matys kita pusė, pakeisti nebus galima.",
       "close": "Uždaryti",
-      "changed": "Šis užsakymas jau pasikeitė. Dabar matote esamą jo būseną."
+      "changed": "Ši užklausa jau pasikeitė. Dabar matote esamą jos būseną."
     },
     "errorGeneric": "Kažkas nepavyko. Bandykite dar kartą.",
     "duplicate": "Jau turite neuždarytą užklausą šiai paslaugai.",

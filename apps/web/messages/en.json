@@ -7193,12 +7193,12 @@
       "problemBy": "Problem reported by",
       "complete": "Mark as done",
       "completeConfirm": "Mark the work as done? This cannot be undone.",
-      "cancel": "Cancel order",
+      "cancel": "Cancel request",
       "cancelReason": "Reason (optional). A cancellation cannot be undone.",
       "problem": "Report a problem",
       "problemReason": "What is wrong? The other side will see it, and it cannot be changed.",
       "close": "Close",
-      "changed": "This order has already changed. You now see its current state."
+      "changed": "This request has already changed. You now see its current state."
     },
     "errorGeneric": "Something went wrong. Please try again.",
     "duplicate": "You already have an open request for this service.",

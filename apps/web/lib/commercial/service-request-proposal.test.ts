@@ -175,6 +175,7 @@ describe("the service request card", () => {
     responseNote: null,
     respondedAt: null,
     createdAt: "2026-11-28",
+    outcome: null,
   };
   const incoming = { ...acceptedRequest, requesterDisplayName: null };
 

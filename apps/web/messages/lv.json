@@ -3202,12 +3202,12 @@
       "problemBy": "Par problēmu ziņoja",
       "complete": "Atzīmēt kā paveiktu",
       "completeConfirm": "Atzīmēt darbu kā paveiktu? To nevarēs atsaukt.",
-      "cancel": "Atcelt pasūtījumu",
+      "cancel": "Atcelt pieprasījumu",
       "cancelReason": "Iemesls (nav obligāts). Atcelšanu nevarēs atsaukt.",
       "problem": "Ziņot par problēmu",
       "problemReason": "Kas nav kārtībā? To redzēs otra puse, un tekstu nevarēs mainīt.",
       "close": "Aizvērt",
-      "changed": "Šis pasūtījums jau ir mainījies. Tagad redzat tā pašreizējo stāvokli."
+      "changed": "Šis pieprasījums jau ir mainījies. Tagad redzat tā pašreizējo stāvokli."
     },
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
