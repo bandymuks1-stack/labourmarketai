@@ -660,7 +660,14 @@ export function readTeamComposition(
   if (forLanguage(language, TEAM_COUNT_RANGE_RE, OWN_TEAM_COUNT_RANGE_RE).test(folded)) {
     return { status: "unclear", clarification: "team_count_range", teams: null };
   }
-  const known = folded.match(forLanguage(language, KNOWN_RE, OWN_KNOWN_RE));
+  const knownRe = forLanguage(language, KNOWN_RE, OWN_KNOWN_RE);
+  let known = folded.match(knownRe);
+  if (!known) {
+    // "2 hold på fire svejsere", "2 crews of four": a written size counts beside
+    // a stated number of teams ("our team is one of the best" states neither).
+    const written = digitizeWordNumbers(folded, language).match(knownRe);
+    if (written && countWord(written[1], language) !== null && Number.parseInt(written[3], 10) > 1) known = written;
+  }
   if (known) {
     const perTeam = Number.parseInt(known[3], 10);
     // No count word, but a SINGULAR team noun: "brigada iš 4" is one team.
@@ -802,7 +809,7 @@ const HOUSING_NOT_DEDUCTED_RE = once(() => new RegExp(
 ));
 /** Free, or somebody else than the worker pays. */
 const HOUSING_FREE_RE =
-  /nemokam|apmokam|бесплатн|(?<!\p{L})(?:free|gratis|fri(?:tt)?|kostnadsfri\p{L}*)(?!\p{L})|paid\s+(?:for\s+)?by\s+(?:us|(?:the\s+)?(?:employer|company|client))|оплачива\p{L}*|betala[rs]?\s+av\s+(?:oss|företaget|arbetsgivaren)|(?:betales|betalt)\s+af\s+(?:os|firmaet|virksomheden|arbejdsgiveren)/iu;
+  /nemokam|apmokam|бесплатн|(?<!\p{L})(?:free|gratis|fri(?:tt)?|kostnadsfri\p{L}*)(?!\p{L})|paid\s+(?:for\s+)?by\s+(?:us|(?:the\s+)?(?:employer|company|client))|(?:employer|company|client)[\s-]paid|оплачива\p{L}*|betala[rs]?\s+av\s+(?:oss|företaget|arbetsgivaren)|(?:betales|betalt)\s+af\s+(?:os|firmaet|virksomheden|arbejdsgiveren)/iu;
 /** The worker pays, whichever word for "paid" is used: "darbuotojo apmokamas". */
 const WORKER_PAYS = [
   String.raw`darbuotoj(?:o|ų|u)\s+(?:ap)?mokam\p{L}*`,
@@ -823,21 +830,21 @@ const WORKER_PAYS_RE = once(() => new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})(?!\\
 /** "housing, paid by the worker": said on its own it belongs to what precedes it. */
 const WORKER_PAYS_APPENDED_RE = once(() => new RegExp(`(?:,|\\s(?:and|but|ir|bet|и|но|og|men|och)\\s)\\s*(?=(?:the\\s+)?(?:${WORKER_PAYS})\\s*(?:$|,))`, "giu"));
 /** Somebody pays a part: no single term says that, so the person picks it. "100% free" is the
- *  whole, "not 100%" and "up to 100%" are not. */
+ *  whole, "not 100%" and "up to 100%" are not. "Half a year" is how long, "half board" is meals. */
 const HOUSING_PARTLY_RE =
-  /(?<![\d.,])(?:(?!100(?:[.,]0+)?\s?[%p])\d+(?:[.,]\d+)?|(?<=(?:(?<!\p{L})(?:not|isn['’]?t|up\s+to|ne|n[ėe]ra|iki|не|до|inte|upp\s+till|ikke|op\s+til)\s+|\d\s?[-–]\s?))100(?:[.,]0+)?)\s?(?:%|percent|proc)|(?<!\p{L})(?:half|partly|partially|partial|part\s+of|i[šs]\s+dalies|dalin\p{L}*|dal[įi]|pus[ęe]|частичн\p{L}*|половин\p{L}*|del(?:vis|vist)|halvdel\p{L}*|hälften|halva)(?!\p{L})/iu;
+  /(?<![\d.,])(?:(?!100(?:[.,]0+)?\s?[%p])\d+(?:[.,]\d+)?|(?<=(?:(?<!\p{L})(?:not|isn['’]?t|up\s+to|ne|n[ėe]ra|iki|не|до|inte|upp\s+till|ikke|op\s+til)\s+|\d\s?[-–]\s?))100(?:[.,]0+)?)\s?(?:%|percent|proc)|(?<!\p{L})(?:half|partly|partially|partial|part\s+of(?=\s+(?:the\s+|your\s+|its\s+)?(?:accommodation|housing|lodging|costs?|rent|price|expenses?|it)(?!\p{L}))|i[šs]\s+dalies|dalin\p{L}*|dal[įi]|pus(?:[ęe]|iau)|частичн\p{L}*|половин\p{L}*|del(?:vis|vist)|halvdel\p{L}*|hälften|halva)(?!\p{L})(?![\s-]+(?:board|(?:(?:an?|the|of|af|av)\s+){0,2}(?:years?|months?|weeks?|days?|met(?:ų|us|u)|m[ėe]nes\p{L}*|savait\p{L}*|dien\p{L}*|год\p{L}*|месяц\p{L}*|недел\p{L}*|дн\p{L}|срок\p{L}*|år(?:et)?|månad\p{L}*|måned\p{L}*|veckan?|ugen?|dagen?))(?![\p{L}'’]))/iu;
 /** "not free", "not paid by the employer", "neapmokamas": the free reading is denied. */
 /** After a list that names the housing: "housing and meals paid by the worker". */
 const WORKER_PAYS_LIST_RE = once(() => new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})\\s*$`, "iu"));
 const HOUSING_NOT_FREE_RE = once(() => new RegExp(
-  String.raw`(?<!\p{L})(?:(?:not|isn['’]?t|never|ne|n[ėe]ra|не|inte|ikke)${NOT_ONLY_SOURCE}\s+(?:${DENIED_REACH_WORD_SOURCE}\s+){0,2}(?:nemokam|apmokam|бесплатн|оплачива|paid\s+(?:for\s+)?by|(?:free|gratis|fri(?:tt)?)(?!\p{L})|a[vf]\s+(?:oss|os|företaget|arbetsgivaren|firmaet|virksomheden|arbejdsgiveren))|nemoka\s+(?:darbdav|įmon)|neapmok|(?:darbdav|įmon)\p{L}*\s+nemoka(?!\p{L}))`,
+  String.raw`(?<!\p{L})(?:(?:not|isn['’]?t|never|ne|n[ėe]ra|не|inte|ikke)${NOT_ONLY_SOURCE}\s+(?:${DENIED_REACH_WORD_SOURCE}\s+){0,2}(?:nemokam|apmokam|бесплатн|оплачива|paid\s+(?:for\s+)?by|(?:employer|company|client)[\s-]paid|(?:free|gratis|fri(?:tt)?)(?!\p{L})|a[vf]\s+(?:oss|os|företaget|arbetsgivaren|firmaet|virksomheden|arbejdsgiveren))|nemoka\s+(?:darbdav|įmon)|neapmok|(?:darbdav|įmon)\p{L}*\s+nemoka(?!\p{L}))`,
   "iu",
 ));
 /** "not paid by the worker": then the employer does. */
 const WORKER_DENIED_RE =
   /(?<!\p{L})(?:not\s+paid\s+(?:for\s+)?by\s+(?:the\s+)?(?:workers?|employees?|you)|ne\s+darbuotoj(?:o|ų)\s+apmokam|не\s+(?:за\s+сч[её]т\s+)?(?:работник|сотрудник)|inte\s+av\s+(?:dig|arbetar|den\s+anställde|de\s+anställda)|ikke\s+af\s+(?:dig|den\s+ansatte|de\s+ansatte|medarbejder))/iu;
 /** Beside the housing word itself: "paid accommodation", "mokamas būstas". */
-const HOUSING_PAID_RE = /(?<!\p{L})(?:paid|mokam(?:as|a|ą|o|i|u|ų|am)|платн\p{L}*)(?!\p{L})/iu;
+const HOUSING_PAID_RE = /(?<!\p{L})(?:(?:un)?paid|mokam(?:as|a|ą|o|i|u|ų|am)|платн\p{L}*)(?!\p{L})/iu;
 /** After a list that names the housing: "housing and meals at own cost". */
 const HOUSING_CHARGED_RE =
   /(?<!\p{L})(?:for\s+a\s+(?:fee|charge)|at\s+(?:\p{L}+\s+)?own\s+(?:cost|expense)|u[žz]\s+mokest\p{L}*|savo\s+(?:l[ėe][šs]omis|s[ąa]skaita)|за\s+плату|за\s+свой\s+сч[её]т)(?!\p{L})/iu;
