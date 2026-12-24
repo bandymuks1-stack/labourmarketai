@@ -71,7 +71,7 @@ export const ANON_SECDEF_ALLOWLIST: ReadonlyArray<AnonSecdefContract> = [
     publicCaller:
       "The public job board (app/[locale]/(marketing)/jobs). Reachable logged-out by design — this is the acquisition surface for 38,142 live imported vacancies.",
     authorization:
-      "No caller identity is consulted, because the projection itself is the authorization: since 20260824120000 the function returns only fields the owner ruled public (category/occupation, employment form, working time, positions, publication date, compensation where genuinely supplied, source language). `title_raw` and `attribution_code` are returned as NULL — the raw title embeds employer and location wording, and the named source identifies the country (owner directive 2026-08-24). The public title may be searched, never returned (owner 2026-11-05). Employer identity, homepage, country, region, city, coordinates, application URL, full description and the compensation note are never selected. Row filter `is_active AND (expires_at is null OR expires_at > now())` so withdrawn and expired ads are invisible.",
+      "No caller identity is consulted, because the projection itself is the authorization: since 20260824120000 the function returns only fields the owner ruled public (category/occupation, employment form, working time, positions, publication date, compensation where genuinely supplied, source language). `title_raw` is returned as NULL — the raw title embeds employer and location wording (owner directive 2026-08-24). `attribution_code` is a fixed label key of the known public source (NAV or Arbetsförmedlingen), NULL for any other (20261127120000, owner-approved 2026-11-27). The public title may be searched, never returned (owner 2026-11-05). Employer identity, homepage, country, region, city, coordinates, application URL, full description and the compensation note are never selected. Row filter `is_active AND (expires_at is null OR expires_at > now())` so withdrawn and expired ads are invisible.",
     inputValidation:
       "`p_query` is trimmed and folded by `public_vacancy_search_fold`, which turns every LIKE metacharacter into a space, so a caller cannot turn the search box into a wildcard scan, and a term with nothing searchable finds nothing. Matching reads only `public_vacancy_search`: the folded public title and occupation (owner 2026-11-05). The description, employer and place are deliberately NOT searched, because probing a restricted field is a disclosure by another route. `p_limit` is clamped to 1..50 and `p_offset` floored at 0.",
     abuseControls:
@@ -79,7 +79,7 @@ export const ANON_SECDEF_ALLOWLIST: ReadonlyArray<AnonSecdefContract> = [
     definerJustification:
       "`public_vacancies` grants SELECT to `authenticated` only and has no anon policy — proven in production: a direct anon read fails with 42501. DEFINER is what allows a NARROWER public projection without weakening that policy, which is the explicit requirement (expose by projection, never by widening RLS).",
     residualRisk:
-      "Owner directive 2026-08-24 reversed the v1 attribution decision: the named source identified the country, so `attribution_code` is now NULL for anonymous callers and the UI renders a generic source line. The full named licence attribution is rendered for members, where the licensed content (title, description, employer, apply URL) is actually displayed. Whether the source licence also requires named attribution beside the anonymous occupation-only projection is recorded as an open owner/legal question.",
+      "Naming the source tells an anonymous reader its country (NAV is Norwegian, Arbetsförmedlingen Swedish). Owner directive 2026-08-24 had withheld it; since 20261127120000 (owner-approved 2026-11-27) the label of those two known sources is returned, because the provider requires the credit wherever its records render. A source outside the whitelist stays NULL and the UI renders a generic source line. Employer, place and apply URL stay for members.",
   },
   {
     name: "get_public_vacancy_preview_v1",
@@ -96,7 +96,7 @@ export const ANON_SECDEF_ALLOWLIST: ReadonlyArray<AnonSecdefContract> = [
     definerJustification:
       "Identical to the search function: the base table has no anon grant, and DEFINER is what narrows anon access to the published columns instead of opening the table.",
     residualRisk:
-      "Same NULLed title/attribution boundary as the search function since 20260824120000. No JobPosting JSON-LD is emitted on the page, because that schema requires hiringOrganization and jobLocation, which are restricted fields.",
+      "Same boundary as the search function: the title is NULL, and `attribution_code` names only a known public source since 20261127120000. No JobPosting JSON-LD is emitted on the page, because that schema requires hiringOrganization and jobLocation, which are restricted fields.",
   },
   {
     name: "public_plans_v1",
