@@ -218,7 +218,7 @@ const OWN_BREAK_HOURS_RE = { sv: SV_BREAK_HOURS_RE, da: DA_BREAK_HOURS_RE } as c
 // "pusvalandžio pertrauka", "half an hour break", "halbe Stunde Pause", "en halv
 // times pause": half an hour in words BESIDE the break word, every language.
 const HALF_HOUR = String.raw`(?:pusvaland\p{L}*|pus(?:ę|ės|es)\s+valandos|half\s+an\s+hour(?:['’]?s)?|half[-\s]hour|полчаса|получасов\p{L}*|halbe[nr]?\s+stunden?|halbst(?:ü|ue)ndig\p{L}*|p[óo][łl]\s?godzin\p{L}*|half\s*uur(?:tje)?|halve?\s?tim\p{L}*)`;
-const ANY_BREAK = String.raw`(?:pertrauk\p{L}*|piet(?:ų|u|us|ums|av\p{L}*)|breaks?|lunch|обед\p{L}*|перерыв\p{L}*|pauzes?|paus(?:e|en|er|erne)?|rast(?:en|er)?|przerw\p{L}*|mittag\p{L}*|frokost\p{L}*)(?!\p{L})`;
+const ANY_BREAK = String.raw`(?:pertrauk\p{L}*|piet(?:ų|u|us|ūs|ums|av\p{L}*)|breaks?|lunch|обед\p{L}*|перерыв\p{L}*|pauzes?|paus(?:e|en|er|erne)?|rast(?:en|er)?|przerw\p{L}*|mittag\p{L}*|frokost\p{L}*)(?!\p{L})`;
 /** What may stand between the figure and the break word; never "before". */
 const BREAK_QUALIFIER = String.raw`(?:of|long|unpaid|paid|lunch|coffee|tea|piet[ųu]|kavos|poilsio|neapmokam\p{L}*|apmokam\p{L}*|обеденн\p{L}*|на|lange|unbezahlte|bezahlte|betaalde|onbetaalde|długiej|bezpłatnej|lång|obetald|betald|lang|ubetalt|betalt)`;
 /** "after lunch half an hour of cleaning", "po pietų pusvalandį valiau": the meal is only a time. */
@@ -259,6 +259,41 @@ function oneHalfHourBreak(raw: string, m: RegExpMatchArray, language: GatedLangu
   const count = HALF_HOUR_TIMES_RE.exec(before)?.[1] ?? "";
   const times = /^\d+$/.test(count) ? Number(count) : parseWordNumber(count, language);
   return (times !== null && times >= 2 && times <= 9 ? times : 1) * 30;
+}
+// "an hour's lunch", "valandos pertrauka", "eine Stunde Pause", "en times frokost",
+// "pusantros valandos pertrauka": whole hours in words beside the break word.
+const HOUR_WORD = String.raw`(?:hours?(?:['’]s?)?(?:[-\s]long)?|valand(?:os|ą|a|ų|ėlės)|valandin\p{L}*|час(?:а|ов|овой|ового)?|stunden?|uur|uren|godzin(?:a|y|ę|n\p{L}*)?|time[sr]?|timm(?:es?|ars?))(?!\p{L})`;
+/** The hour word alone says one hour ("valandos pertrauka", "часовой перерыв"). */
+const ONE_HOUR_WORD_RE = /^(?:hour\b|valandos|valandą|valanda|valandėlės|valandin|час(?!а|ов(?!о))|stunde$|uur$|godzin(?:a|ę|n)|times?$|timmes?$)/iu;
+const ONE_WORD_RE = /^(?:an?|one|vien\p{L}{1,3}|один|одн\p{L}{1,3}|eine?[rs]?|een|één|jedn(?:a|ą|ej)|e[nt]|[ée]n|ett)$/iu;
+const HOUR_AND_HALF_WORD_RE = /^(?:pusantr\p{L}*|anderthalb|eineinhalb|p[óo][łl]torej|полтора|полутора|anderhalf|halvanden|halvandet)$/iu;
+/** A half stands before it (read above), the hour closes a span ("to five hours lunch"),
+ *  or it is a rhythm ("every hour break"). */
+const NOT_THIS_HOUR_RE = /(?:(?<!\p{L})(?:hal[fv]\p{L}*|halb\p{L}*|pus(?:ė|ę|ės|es|e)?|пол|p[óo][łl]|to|till?|until|iki|bis|tot|do|до|по|after|before|po|prieš|nach|vor|после|перед|efter|före|før|every|each|hver|varje|kas|kiekvien\p{L}*|jede\p{L}*|elke?|co|кажд\p{L}*|per|за|(?:till|until|iki|bis|tot|do|до)\s+\p{L}+)|\d|[-–—])[\s-]*$/iu;
+const HOUR_BREAK_RE = new RegExp(
+  String.raw`(?<!\p{L})(?:(\p{L}+)[\s-]+)?(${HOUR_WORD})\s+(?:${BREAK_QUALIFIER}\s+)?${ANY_BREAK}(?!\s+(?:rooms?|areas?))|${NOT_AROUND_IT}(?<!\p{L})${ANY_BREAK}\s*(?:[:–—-]\s*|(?:of|for|på|i|von|van|в)\s+)?(?:(\p{L}+)[\s-]+)?(${HOUR_WORD})(?=\s*(?:$|[,.;!?)]))`,
+  "giu",
+);
+function wholeHourBreakMinutes(raw: string, language: GatedLanguage | null): number {
+  return [...raw.matchAll(HOUR_BREAK_RE)].reduce((sum, m) => {
+    const before = raw.slice(0, m.index);
+    const word = m[1] ?? m[3] ?? "";
+    const count = word ? parseWordNumber(word, language) : null;
+    // A word that is no count belongs to the sentence ("su valandos pertrauka").
+    const isCount = count !== null || ONE_WORD_RE.test(word) || HOUR_AND_HALF_WORD_RE.test(word);
+    const lead = m[1] && !isCount ? `${before}${m[1]} ` : before;
+    if (NOT_THIS_HOUR_RE.test(lead) || DENIED_BEFORE_RE.test(lead)) return sum;
+    if (DENIED_AFTER_RE.test(raw.slice(m.index + m[0].length))) return sum;
+    if (HOUR_AND_HALF_WORD_RE.test(word)) return sum + 90;
+    // "two one-hour breaks"
+    const times = parseWordNumber(HALF_HOUR_TIMES_RE.exec(before)?.[1] ?? "", language);
+    if (ONE_WORD_RE.test(word)) return sum + 60 * (times !== null && times >= 2 && times <= 3 ? times : 1);
+    // More than three hours of break is a misreading ("worked eight hours, lunch").
+    if (count !== null) return count >= 1 && count <= 3 ? sum + count * 60 : sum;
+    // After the break word only a verb may stand there: "pertrauka buvo valanda".
+    if (m[3] && !/^(?:buvo|was|lasted|truko|была?|był[ay]?|war|dauerte|var|duurde|varede|varade)$/iu.test(m[3])) return sum;
+    return ONE_HOUR_WORD_RE.test(m[2] ?? m[4] ?? "") ? sum + 60 : sum;
+  }, 0);
 }
 // explicit "8 valandas / hours / часов"
 // pl "8,5 godziny" / "8 godz." and de "8 Std." were not read (walk 2026-10-11:
@@ -633,11 +668,12 @@ export function extractWorkLog(
         const h = Number(bh[1] ?? bh[3]);
         const tenth = Number(bh[2] ?? bh[4] ?? 0);
         const n = Math.round((h + tenth / 10) * 60);
-        if (Number.isFinite(n) && n >= 0 && n <= 600) breakMinutes = n;
+        // "worked 8 hours lunch included": more than four hours is the day, not its break.
+        if (Number.isFinite(n) && n >= 0 && n <= 240) breakMinutes = n;
       }
     }
   }
-  if (breakMinutes === 0) breakMinutes = halfHourBreakMinutes(raw, language);
+  if (breakMinutes === 0) breakMinutes = halfHourBreakMinutes(raw, language) + wholeHourBreakMinutes(raw, language);
 
   // Joined spans already leave the pause OUT ("8-12 ir 13-17": the hour
   // between them is the break). A break stated on top of them may be that
@@ -702,6 +738,7 @@ export function extractWorkLog(
     !BREAK_RE.test(last) &&
     !forLanguage(language, BREAK_HOURS_RE, OWN_BREAK_HOURS_RE).test(last) &&
     !HALF_HOUR_BREAK_RE.test(last) &&
+    wholeHourBreakMinutes(last, language) === 0 &&
     last.length <= 80
   ) {
     task = last;

@@ -136,6 +136,8 @@ const PERIOD_WORDS = [
   "monat", "monate", "monaten", "woche", "wochen", "jahr", "jahre", "zeitraum",
   // Polish
   "miesiac", "miesiace", "miesiecy", "tydzien", "tygodnie", "tygodni", "rok", "lata", "okres",
+  // Danish and Swedish; "år" is left out, folded it is the Lithuanian "ar"
+  "maned", "maneder", "manedlig", "manedligt", "uge", "uger", "ugentlig", "ugentligt", "manad", "manader", "vecka", "veckor",
   // Russian
   "месяц", "месяца", "месяцев", "неделя", "недели", "недель", "год", "года", "лет", "период",
 ];
@@ -144,6 +146,7 @@ const PERIOD_WORDS = [
 const REMOTE_WORDS = [
   "remote", "remotely", "from home", "work from home", "wfh", "home office",
   "nuotoliniu", "nuotolinis", "nuotoliniu budu", "is namu", "namuose",
+  "hjemmefra", "hjemmearbejde", "hemifran", "distansarbete",
   "thuis", "thuiswerk", "vanuit huis", "op afstand",
   "homeoffice", "von zuhause", "remote arbeit",
   "zdalnie", "z domu",
@@ -188,17 +191,17 @@ export function remoteEvidencedIn(text: string | null | undefined): true | null 
 // word is a rate. No figure is special.
 
 const UNIT_WORDS: readonly (readonly [SourceTimeUnit, readonly string[]])[] = [
-  ["day", ["day", "days", "diena", "dienos", "dienų", "dieną", "dienas", "dienai", "dag", "dagen", "tag", "tage", "tagen", "dzień", "dni", "dnia", "день", "дня", "дней"]],
-  ["week", ["week", "weeks", "wk", "savaitė", "savaitės", "savaičių", "savaitę", "savaites", "savaitei", "sav", "weken", "woche", "wochen", "tydzień", "tygodnie", "tygodni", "tygodniu", "tydz", "неделя", "недели", "недель", "неделю", "нед"]],
-  ["month", ["month", "months", "mėnuo", "mėnesis", "mėnesį", "mėnesiai", "mėnesiais", "mėnesių", "mėnesius", "mėnesio", "mėn", "maand", "maanden", "mnd", "monat", "monate", "monaten", "monats", "miesiąc", "miesiące", "miesięcy", "miesiąca", "miesiącu", "mies", "месяц", "месяца", "месяцев", "месяцу", "мес"]],
+  ["day", ["day", "days", "diena", "dienos", "dienų", "dieną", "dienas", "dienai", "dag", "dagen", "dage", "dagar", "tag", "tage", "tagen", "dzień", "dni", "dnia", "день", "дня", "дней"]],
+  ["week", ["week", "weeks", "wk", "savaitė", "savaitės", "savaičių", "savaitę", "savaites", "savaitei", "sav", "weken", "uge", "uger", "ugen", "vecka", "veckor", "veckan", "woche", "wochen", "tydzień", "tygodnie", "tygodni", "tygodniu", "tydz", "неделя", "недели", "недель", "неделю", "нед"]],
+  ["month", ["month", "months", "mėnuo", "mėnesis", "mėnesį", "mėnesiai", "mėnesiais", "mėnesių", "mėnesius", "mėnesio", "mėn", "måned", "måneder", "måneden", "månad", "månader", "månaden", "maand", "maanden", "mnd", "monat", "monate", "monaten", "monats", "miesiąc", "miesiące", "miesięcy", "miesiąca", "miesiącu", "mies", "месяц", "месяца", "месяцев", "месяцу", "мес"]],
   ["year", ["year", "years", "yr", "yrs", "metai", "metų", "metus", "metams", "jaar", "jaren", "jahr", "jahre", "jahren", "rok", "lata", "lat", "roku", "год", "года", "лет", "году"]],
 ];
 
 /** A rate adverb names its unit on its own ("7 hours weekly"). */
 const RATE_ADVERBS: readonly (readonly [SourceTimeUnit, readonly string[]])[] = [
   ["day", ["daily", "kasdien", "dagelijks", "täglich", "dziennie", "ежедневно"]],
-  ["week", ["weekly", "wekelijks", "wöchentlich", "tygodniowo", "еженедельно"]],
-  ["month", ["monthly", "kasmėnesį", "maandelijks", "monatlich", "miesięcznie", "ежемесячно"]],
+  ["week", ["weekly", "ugentligt", "wekelijks", "wöchentlich", "tygodniowo", "еженедельно"]],
+  ["month", ["monthly", "månedligt", "kasmėnesį", "maandelijks", "monatlich", "miesięcznie", "ежемесячно"]],
   ["year", ["yearly", "annually", "kasmet", "jaarlijks", "jährlich", "rocznie", "ежегодно"]],
 ];
 
@@ -208,6 +211,7 @@ const HOUR_WORDS = [
   "uur", "uren", "u",
   "std", "stunde", "stunden",
   "godz", "godzina", "godziny", "godzin",
+  "timer", "timmar", "tim",
   "ч", "час", "часа", "часов",
 ];
 
@@ -220,6 +224,7 @@ const RATE_CONNECTORS = [
   "kas", "į", "kiekvieną",
   "elke", "iedere", "de", "een",
   "pro", "je", "im", "der", "die", "jede", "jeden", "jeder",
+  "om", "pr", "hver", "varje", "i",
   "na", "w", "co", "każdy", "każdego",
   "в", "за", "на", "каждый", "каждую", "каждые", "каждого",
 ];
