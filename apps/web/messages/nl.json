@@ -7305,7 +7305,7 @@
       "remoteLabel": "Kan op afstand worden gedaan",
       "rateLabel": "Tarief (optioneel)",
       "rateHint": "Alleen vrije tekst — bijvoorbeeld een indicatief uurtarief.",
-      "publicLabel": "Deze persoonlijke dienst openbaar tonen",
+      "publicLabel": "Deze dienst openbaar tonen",
       "publicHint": "Als de dienst actief en niet verlopen is, zijn titel, beschrijving, categorie, land, uitvoering op afstand en tarief zichtbaar zonder inloggen. Vermeld geen privécontactgegevens. Vink uit en sla op om de openbare weergave uit te schakelen."
     },
     "save": "Opslaan",
@@ -21725,8 +21725,8 @@
     "more": "Meer"
   },
   "publicServices": {
-    "title": "Persoonlijke diensten zoeken",
-    "lead": "Diensten die door personen openbaar zijn gepubliceerd.",
+    "title": "Diensten zoeken",
+    "lead": "Diensten die door personen en organisaties openbaar zijn gepubliceerd.",
     "search": "Zoeken",
     "query": "Dienst of trefwoord",
     "country": "Land",
@@ -21736,7 +21736,7 @@
     "unavailableHint": "Probeer het later opnieuw.",
     "retry": "Opnieuw proberen",
     "emptyFiltered": "Geen diensten gevonden met deze filters",
-    "empty": "Er zijn nog geen persoonlijke diensten openbaar gepubliceerd",
+    "empty": "Er zijn nog geen diensten openbaar gepubliceerd",
     "results": "Diensten",
     "remote": "Op afstand",
     "pagination": "Zoekpagina’s",
@@ -21747,7 +21747,6 @@
     "back": "Alle diensten",
     "delivery": "Uitvoering",
     "rate": "Tarief",
-    "personalService": "Persoonlijke dienst",
     "signInToRequest": "Inloggen om aan te vragen",
     "manage": "Deze dienst beheren",
     "contactUnavailable": "Aanvragen is niet beschikbaar. Probeer het later opnieuw.",

@@ -494,7 +494,7 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | 4.22 | 3 free profile views + VIP | BLOCKED | `OWNER_GATED` | 3 free profile views + VIP: billing figures, RED #2474 | RED draft #2474 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 5.5 | Message translation | BLOCKED | `OWNER_GATED` | message translation is AI; the original text is shown and labelled | AI help stays off until security, legal and functional tests pass; the honest off state is proven by prod walk ai-off-honesty 40301607964 (2026-10-26, 13/13) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 5.8 | Push | BLOCKED | `OWNER_GATED` | push needs the owner VAPID keys and a real delivery test; the channel is off by flag | migration 20261023190255 applied, 0 subscriptions (row evidence) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
-| 6.21 | /business/[slug] | BLOCKED | `OWNER_GATED` | public business page needs an owner-approved RED RPC | register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
+| 6.21 | /business/[slug] | BLOCKED | `OWNER_GATED` | the organization's own services are built (RED, `20261224100000`); not merged, SQL not applied, not walked | `scripts/db-proof/service-offerings-organization-v1.sh` | Owner: approval of the exact head and SQL; then a production walk with a synthetic published profile |
 | 7.6 | Billing recovery cron | BLOCKED | `OWNER_GATED` | billing recovery cron: paid plans stay off; needs the owner VPS cron line + flag | #2696 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 7.8 | LMC credit ledger | BLOCKED | `OWNER_GATED` | LMC credit ledger: owner design, LMC owner-locked | register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 7.9 | LMC top-ups, VIP, ai_plus, tiers | BLOCKED | `OWNER_GATED` | LMC top-ups, VIP, ai_plus, tiers: owner prices | registry NOT_BUILT | Owner: the decision in the Reason column. Then the coordinator applies or walks |
@@ -565,7 +565,7 @@ These came out of reading the code. Security details stay in the private record.
 | Item | Found | State | Next action |
 |---|---|---|---|
 | `/business/` website link (6.21) | The setter stores free text, so the link needed a check where it is rendered | fix in #3046 (GREEN); nothing published is affected | after merge and deploy: a production walk with a synthetic published profile |
-| Personal offerings on `/business/` (6.21) | `service_offerings` has no organization column, so its read returns the owner's personal offerings | section removed in #3046; the read function is unchanged | RED draft: add `organization_id` to `service_offerings`, or narrow the read |
+| Services on `/business/` (6.21) | `service_offerings` has no organization column | section removed in #3046; RED draft `20261224100000` adds the column and the section | owner approval of the exact head and SQL |
 | Recurring order during the pilot pass (7.15) | Only the UI withheld the order; the route had no check | RED draft #3047, `needs-human-gate`; not merged, nothing enabled | owner approval of #3047 |
 | Partner lead store (10.22) | Integration probe 41796163605 (2026-11-04 08:00 UTC): `UNREACHABLE`; 00:54 UTC was READY. The partner's site answered; its database check failed or took over 4 s | one failure; no later run at the time of writing | read the next scheduled run. If it fails again: the owner checks the partner's database |
 
@@ -1142,7 +1142,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 6.18 | Waitlist | LIVE_VERIFIED | 2026-11-01 | prod walk register-gaps 41357630136 2026-11-01 (3/3) G-1: real anonymous submit from the plan card stored, the same synthetic address again answers already-on-the-list (the stored row); since #4179 (2026-12-22) a paid plan card opens an order request instead of the waitlist form, not walked in production yet; earlier: modal + validation live; no real submit | yes |  |
 | 6.19 | Team enquiries | LIVE_VERIFIED | 2026-11-01 | prod walk company-talent-history 41279265278 2026-11-01 on 38bfb9d93 (17/17) T-1..T-5; earlier: public-org-locales run 40205429467 10-25 S-8 PASS (team enquiry inbox renders for the owner) | yes |  |
 | 6.20 | Value channels | LIVE_VERIFIED | 2026-10-26 | public-org-locales run 40371836163 2026-10-26: S-9 chat names the value channel for an offer (#2831 fixed the walk's page-offset read; product answered correctly in 40363282539 too) | yes |  |
-| 6.21 | /business/[slug] | BLOCKED | — | RED RPC owner | unproven |  |
+| 6.21 | /business/[slug] | BLOCKED | — | RED SQL `20261224100000`, owner | unproven |  |
 | 6.22 | Housing / accommodation | NOT_IMPLEMENTED | 2026-11-01 | vision §8, §19 item 4 | no | owner scope, then build |
 | 6.23 | Service order rating, cancellation and dispute | NOT_IMPLEMENTED | 2026-11-01 | vision §7 | no | owner policy, then build |
 | 6.24 | Swipe-style B2C discovery feed | NOT_IMPLEMENTED | 2026-12-23 | Decided: decision 0013 (accepted) and the owner's decision of 2026-07-25. A phone card row is built on a local branch. Earlier: decision 0013 pattern 3 (lower confidence) | no | Owner: exception for the public `/services` page, which is under the public-page freeze |

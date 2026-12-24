@@ -11888,6 +11888,7 @@ export type Database = {
           description: string
           id: string
           location_country: string
+          organization_id: string
           rate_text: string
           remote: boolean
           title: string

@@ -7305,7 +7305,7 @@
       "remoteLabel": "Can be done remotely",
       "rateLabel": "Rate (optional)",
       "rateHint": "Free text only — for example an indicative hourly rate.",
-      "publicLabel": "Show this personal service publicly",
+      "publicLabel": "Show this service publicly",
       "publicHint": "When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
     },
     "save": "Save",
@@ -21725,8 +21725,8 @@
     "more": "More pages"
   },
   "publicServices": {
-    "title": "Find personal services",
-    "lead": "Services published by individuals.",
+    "title": "Find services",
+    "lead": "Services published by individuals and organizations.",
     "search": "Search",
     "query": "Service or keyword",
     "country": "Country",
@@ -21736,7 +21736,7 @@
     "unavailableHint": "Please try again later.",
     "retry": "Try again",
     "emptyFiltered": "No services match these filters",
-    "empty": "No personal services have been published publicly yet",
+    "empty": "No services have been published publicly yet",
     "results": "Services",
     "remote": "Remote",
     "pagination": "Search pages",
@@ -21747,7 +21747,6 @@
     "back": "All services",
     "delivery": "Delivery",
     "rate": "Rate",
-    "personalService": "Personal service",
     "signInToRequest": "Sign in to request",
     "manage": "Manage this service",
     "contactUnavailable": "The request action is unavailable. Please try again later.",

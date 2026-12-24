@@ -216,7 +216,7 @@ describe("W4 Slice 3 — the description write path", () => {
   }
 });
 
-describe("the public page links only a checked website and shows no personal offerings", () => {
+describe("the public page links only a checked website and shows the organization's own services", () => {
   const page = read("app/[locale]/business/[slug]/page.tsx");
   const reader = read("lib/company/public-profile.ts");
 
@@ -225,8 +225,37 @@ describe("the public page links only a checked website and shows no personal off
     expect(page).not.toContain("href={profile.website}");
   });
 
-  it("service_offerings has no organization column, so the page does not read it", () => {
-    expect(reader).not.toContain("get_public_business_services_v1");
-    expect(page).not.toContain("services");
+  const sql = read(join(REPO, "supabase", "migrations", "20261224100000_service_offerings_organization_v1.sql"));
+  const down = read(join(REPO, "supabase", "rollbacks", "20261224100000_service_offerings_organization_v1.down.sql"));
+
+  it("the services come from the organization column, never through the owner's profile", () => {
+    const start = sql.indexOf("create function public.get_public_business_services_v1");
+    const body = sql.slice(start, sql.indexOf("$$;", start));
+    expect(body).toContain("s.organization_id = p_org_id");
+    expect(body).toContain("o.public_profile_enabled = true");
+    expect(body).toContain("s.status = 'active'");
+    expect(body).toContain("s.public_search_enabled = true");
+    expect(body).toContain("s.expires_at > now()");
+    expect(body).toContain("profile_manages_organization_v1(s.provider_id, s.organization_id)");
+    expect(body).not.toContain("owner_profile_id");
+  });
+
+  it("after the rollback the services read returns nothing", () => {
+    expect(down).toMatch(/where false/);
+    expect(down).not.toContain("owner_profile_id");
+    expect(down).toMatch(/rollback refused/);
+  });
+
+  it("only a manager offers in an organization's name, and only when creating", () => {
+    expect(sql).toMatch(/before insert or update of organization_id on public\.service_offerings/);
+    expect(sql).toContain("public.manages_organization(new.organization_id)");
+    expect(sql).not.toMatch(/(create|alter|drop) policy/i);
+    expect(sql).not.toMatch(/grant [^;]* on (table )?public\.service_offerings/i);
+  });
+
+  it("the page hides the section when the read is not the organization's", () => {
+    expect(reader).toContain('rpc("get_public_business_services_v1"');
+    expect(reader).toContain("s?.organization_id !== orgId");
+    expect(page).toContain("{services && (");
   });
 });

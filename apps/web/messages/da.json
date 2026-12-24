@@ -7305,7 +7305,7 @@
       "remoteLabel": "Kan udføres på afstand",
       "rateLabel": "Pris (valgfrit)",
       "rateHint": "Kun fritekst — f.eks. en vejledende timepris.",
-      "publicLabel": "Vis denne personlige serviceydelse offentligt",
+      "publicLabel": "Vis denne serviceydelse offentligt",
       "publicHint": "Når den er aktiv og ikke udløbet, er titel, beskrivelse, kategori, land, mulighed for fjernarbejde og pris synlige uden login. Angiv ikke private kontaktoplysninger. Fjern markeringen, og gem for at fjerne den offentlige synlighed."
     },
     "save": "Gem",
@@ -21725,8 +21725,8 @@
     "more": "Mere"
   },
   "publicServices": {
-    "title": "Find personlige ydelser",
-    "lead": "Ydelser udgivet af privatpersoner.",
+    "title": "Find ydelser",
+    "lead": "Ydelser udgivet af privatpersoner og organisationer.",
     "search": "Søg",
     "query": "Ydelse eller søgeord",
     "country": "Land",
@@ -21736,7 +21736,7 @@
     "unavailableHint": "Prøv igen senere.",
     "retry": "Prøv igen",
     "emptyFiltered": "Ingen ydelser matcher disse filtre",
-    "empty": "Der er endnu ikke udgivet personlige ydelser offentligt",
+    "empty": "Der er endnu ikke udgivet ydelser offentligt",
     "results": "Ydelser",
     "remote": "Fjernarbejde",
     "pagination": "Søgesider",
@@ -21747,7 +21747,6 @@
     "back": "Alle ydelser",
     "delivery": "Levering",
     "rate": "Pris",
-    "personalService": "Personlig ydelse",
     "signInToRequest": "Log ind for at sende en forespørgsel",
     "manage": "Administrer denne ydelse",
     "contactUnavailable": "Forespørgselsfunktionen er ikke tilgængelig. Prøv igen senere.",

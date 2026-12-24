@@ -7305,7 +7305,7 @@
       "remoteLabel": "Kan utföras på distans",
       "rateLabel": "Pris (valfritt)",
       "rateHint": "Endast fritext – till exempel ett ungefärligt timpris.",
-      "publicLabel": "Visa denna personliga tjänst offentligt",
+      "publicLabel": "Visa denna tjänst offentligt",
       "publicHint": "När tjänsten är aktiv syns titel, beskrivning, kategori, land, distansalternativ och pris utan inloggning. Ange inga privata kontaktuppgifter. Avmarkera och spara för att stänga av offentlig visning."
     },
     "save": "Spara",
@@ -21725,8 +21725,8 @@
     "more": "Mer"
   },
   "publicServices": {
-    "title": "Hitta personliga tjänster",
-    "lead": "Tjänster som publicerats offentligt av enskilda personer.",
+    "title": "Hitta tjänster",
+    "lead": "Tjänster som publicerats offentligt av enskilda personer och organisationer.",
     "search": "Sök",
     "query": "Tjänst eller sökord",
     "country": "Land",
@@ -21736,7 +21736,7 @@
     "unavailableHint": "Försök igen senare.",
     "retry": "Försök igen",
     "emptyFiltered": "Inga tjänster matchar dessa filter",
-    "empty": "Inga personliga tjänster har publicerats offentligt ännu",
+    "empty": "Inga tjänster har publicerats offentligt ännu",
     "results": "Tjänster",
     "remote": "På distans",
     "pagination": "Söksidor",
@@ -21747,7 +21747,6 @@
     "back": "Alla tjänster",
     "delivery": "Utförande",
     "rate": "Pris",
-    "personalService": "Personlig tjänst",
     "signInToRequest": "Logga in för att skicka förfrågan",
     "manage": "Hantera denna tjänst",
     "contactUnavailable": "Det går inte att skicka en förfrågan just nu. Försök igen senare.",
