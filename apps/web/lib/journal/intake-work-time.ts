@@ -100,13 +100,15 @@ const MAX_FRAGMENTS = 20;
 
 /** A timed fragment that names the BREAK, not work — "30 min pertrauka",
  *  "30 min break", "перерыв 30 мин". Never work time. */
-const BREAK_RX = /pertrauk|\bbreak\b|перерыв|обед|pietų|pietu|lunch|przerw|pause|pauze|mittag/i;
+// sv "rast" / "paus"; da "frokost", unless it is the work itself ("lavede frokost til 20 børn").
+const BREAK_RX =
+  /pertrauk|\bbreak\b|перерыв|обед|pietų|pietu|pietav|lunch|przerw|pause|pauze|mittag|(?<!\p{L})(?:rast|paus)(?:en|er)?(?!\p{L})|(?<!(?:lave|server|tilbered|anret)\p{L}*\s+(?:\p{L}+\s+)?)frokost/iu;
 /** A break that is NEGATED — "be pertraukos", "without a break", "no break",
  *  "без перерыва", "bez przerwy", "ohne Pause", "zonder pauze" — is part of
  *  a WORK clause; that clause keeps its duration (Codex review on #2893:
  *  "Klijavau plyteles 6 val. be pertraukos" lost its 6 h). */
 const NEGATED_BREAK_RX =
-  /(?<!\p{L})(?:be\s+(?:pertrauk|piet)|without\s+(?:a\s+|any\s+)?(?:break|lunch)|no\s+(?:break|lunch)|non-?stop|без\s+(?:перерыв|обед)|bez\s+przerw|ohne\s+(?:pause|mittag)|zonder\s+(?:pauze|lunch))/iu;
+  /(?<!\p{L})(?:be\s+(?:pertrauk|piet)|without\s+(?:a\s+|any\s+)?(?:break|lunch)|no\s+(?:break|lunch)|non-?stop|без\s+(?:перерыв|обед)|bez\s+przerw|ohne\s+(?:pause|mittag)|zonder\s+(?:pauze|lunch)|utan\s+(?:någon\s+)?(?:rast|paus|lunch)|uden\s+(?:nogen\s+)?(?:pause|frokost)|ingen\s+(?:rast|paus|lunch|frokost))/iu;
 
 /** True for a clause that states the BREAK itself ("30 min pertrauka",
  *  "pietų pertrauka 1 val.") — never for a work clause that only mentions or
