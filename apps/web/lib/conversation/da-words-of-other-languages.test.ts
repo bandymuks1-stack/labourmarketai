@@ -5,6 +5,8 @@ import { fragmentJournalText } from "@/lib/structuring/journal-fragmenter";
 import { applyCorrection } from "@/lib/structuring/apply-correction";
 import { foldText, originalIndex } from "@/lib/structuring/normalize";
 import { structureValueStatement } from "@/lib/structuring/value-statement";
+import { parseTimeWindow } from "@/lib/structuring/time-window";
+import { pastWorkOwnWords, readPastWorkPeriod } from "./past-work-period";
 import { looksDanish } from "@/lib/structuring/looks-danish";
 
 import { classifyIntent } from "./intent-router";
@@ -124,6 +126,31 @@ describe("a letter that folds to two never shifts the cut of the original text",
   it("the journal fragmenter cuts a German sentence with ß on the word", () => {
     expect(fragmentJournalText("Großes Maß gestrichen: painted walls and cleaned floors").map((f) => f.text)).toContain("cleaned floors");
     expect(fragmentJournalText("Straße painted walls and cleaned floors").map((f) => f.text)).toEqual(["Straße painted walls", "cleaned floors"]);
+  });
+});
+
+describe("a Lithuanian, Polish or Swedish word is not Danish evidence", () => {
+  it.each(["Apmokėsime kursus", "Kursus apmokame", "Eksporter mebli", "Visa samtalen", "Öppna invitationen", "30-årig man"])("%s", (said) => {
+    expect(looksDanish(said)).toBe(false);
+  });
+
+  it.each(["Jeg tager et kursus", "Eksporter mine timer", "Vis samtalen", "Betal med Visa på siden", "Jeg arbejder i Köln", "30-årig mand"])("%s is Danish", (said) => {
+    expect(looksDanish(said)).toBe(true);
+  });
+
+  it("a Lithuanian need that pays for courses keeps its end date", () => {
+    expect(parseTimeWindow("Ieškome 3 darbuotojų nuo 2027-01-01 dviem mėnesiams, apmokėsime kursus", "2026-12-24")).toEqual({ kind: "from_date", startIso: "2027-01-01", endIso: "2027-03-01" });
+  });
+});
+
+describe("two years named are not the time between them", () => {
+  it.each([
+    ["Jeg arbejdede som svejser i 2019 og 2022", 2019, "som svejser i 2019 og 2022"],
+    ["Jeg arbejdede som svejser mellem 2019 og 2022", 2022, "som svejser"],
+    ["Jeg arbejdede som svejser fra 2019 til 2022", 2022, "som svejser"],
+  ])("%s", (said, endYear, words) => {
+    expect(readPastWorkPeriod(said, 2026)).toEqual({ startYear: 2019, endYear, isCurrent: false });
+    expect(pastWorkOwnWords(said)).toBe(words);
   });
 });
 

@@ -51,12 +51,15 @@ const SV_RANGE = new RegExp(
 );
 const OWN_RANGE = {
   sv: SV_RANGE,
-  da: new RegExp(String.raw`(?<![-./\d])${YEAR}\s*(?:-|–|—|til|og)\s*(?:${YEAR}|(${NOW_WORDS}|i\s?dag))`, "u"),
+  // "mellem 2019 og 2022" is a range, "i 2019 og 2022" names two years.
+  da: new RegExp(String.raw`(?<![-./\d])${YEAR}\s*(?:-|–|—|til|(?<=mellem\s+\d{4}\s*)og)\s*(?:${YEAR}|(${NOW_WORDS}|i\s?dag))`, "u"),
 } as const;
 const SINGLE = new RegExp(
   String.raw`(?:(?<![-./\d])${YEAR}\s*(?:m\.|metais|metu)|\bin\s+${YEAR}\b|(?:^|\s)в\s+${YEAR}\s*(?:году|г\.)|\bim\s+jahr\s+${YEAR}|\bin\s+${YEAR}|\bw\s+${YEAR}\s*r)`,
   "u",
 );
+/** "i 2019 og 2022", "2019 och 2022": two years named, not the time between. */
+const OWN_YEARS_LISTED = /(?<!mellem\s+)(?<![-./\d])(?:19|20)\d{2},?\s+(?:og|och)\s+(?:i\s+)?(?:19|20)\d{2}(?!\d)/iu;
 /** sv "år 2019" (folded "ar 2019"); da "i 2019", "i år 2019". */
 const OWN_SINGLE = {
   sv: new RegExp(String.raw`(?:^|\s)ar\s+${YEAR}`, "u"),
@@ -94,10 +97,12 @@ export function pastWorkOwnWords(text: string): string {
   // The Swedish joiner first, so "2019 till 2022" leaves as ONE span.
   if (language === "sv") out = out.replace(/(?<![-./\d])(?:19|20)\d{2}\s*till\s*(?:(?:19|20)\d{2}|nu)/giu, " ");
   if (language === "da") {
-    out = out.replace(/(?<![-./\d])(?:19|20)\d{2}\s*(?:til|og)\s*(?:(?:19|20)\d{2}|nu|i\s?dag)/giu, " ");
+    out = out.replace(/(?<![-./\d])(?:19|20)\d{2}\s*(?:til|(?<=mellem\s+\d{4}\s*)og)\s*(?:(?:19|20)\d{2}|nu|i\s?dag)/giu, " ");
   }
-  out = out
-    .replace(/(?<![-./\d])(?:19|20)\d{2}\s*(?:m\.|metais|metų)?\s*(?:-|–|—|iki|to|until|до|по|bis|tot|do)?\s*(?:(?:19|20)\d{2}|dabar|šiol|now|present|сейчас|heute|nu|teraz)?/giu, " ")
+  // Both listed years stay in the person's words: the period holds one of them.
+  const listed = language !== null && OWN_YEARS_LISTED.test(out);
+  out = (listed ? out : out
+    .replace(/(?<![-./\d])(?:19|20)\d{2}\s*(?:m\.|metais|metų)?\s*(?:-|–|—|iki|to|until|до|по|bis|tot|do)?\s*(?:(?:19|20)\d{2}|dabar|šiol|now|present|сейчас|heute|nu|teraz)?/giu, " "))
     .replace(/(?<![\p{L}])(nuo|from|с|von|van|od|in|в|im jahr|w)\s+(?=\s|$)/giu, " ")
     .replace(/(?<![\p{L}])(dirbau|dirbo|dirbome|i\s+worked|worked|я\s+работал[аи]?|работал[аи]?|ich\s+arbeitete|arbeitete|ik\s+werkte|werkte|pracowa[lł][\p{L}]*)(?![\p{L}])/giu, " ");
   if (language === "sv") {
