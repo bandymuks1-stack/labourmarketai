@@ -42,6 +42,7 @@ import { looksSwedish } from "@/lib/structuring/looks-swedish";
 import { SV_WORD_NUMBER_SOURCE, WORD_NUMBER_SOURCE } from "@/lib/structuring/word-numbers";
 import { CAPABILITY_DOOR_PATTERNS, CAPABILITY_DOOR_WEIGHT } from "./capability-doors";
 import { isHoursReportScheduleRequest } from "./hours-report-statement";
+import { readHousingRequest } from "@/lib/conversation/housing-request";
 import { HELP_TOPICS } from "./product-help-topics";
 import { mapPlaceAndMonthSaid } from "./map-request";
 
@@ -100,6 +101,8 @@ export type ConversationIntent =
    * marketplace surfaces that already exist.
    */
   | "find-partners"
+  /** "Reikia kambario Osle" / "Būstas brigadai" — the speaker looks for HOUSING: the market search with the category accommodation (housing-request.ts), never a worker need. */
+  | "find-housing"
   /** "Kaip pridėti žmogų?" / "Kur mano valandos?" — HOW to use the product, answered in words with the door that does it (product-help-topics.ts). */
   | "product-help"
   /** "Kokių naujų darbų man atsirado?" — the NEW ads that fit the person's own preferences, over the one job-alert matching (new-jobs.ts). */
@@ -282,11 +285,12 @@ export type IntentMatch = {
   /** The patterns that fired — surfaced for transparency + tests. */
   matched: string[];
   /**
-   * Set only when the map took the sentence from another route: the route it
+   * Set when the map or the housing search took the sentence: the route it
    * had before (see `classifyIntent`). WHOSE thing a sentence is about — the
    * space it belongs to, the visitor's family — is read from this route, not
    * from the map: "parodyk mano darbuotojus žemėlapyje" is still a question
-   * about an organization's people.
+   * about an organization's people. A request for housing for a crew or for
+   * workers carries `need-workers`: that is a company's sentence too.
    */
   before?: Exclude<ConversationIntent, "unknown">;
 };
@@ -4621,6 +4625,16 @@ export function classifyIntent(text: string): IntentMatch {
   // so it needs no weight and every other message is untouched.
   if (isHoursReportScheduleRequest(text)) {
     return { intent: "hours-report-schedule", score: 14, matched: ["hours-report-schedule"] };
+  }
+
+  // HOUSING LOOKED FOR (FN-6.22) — read by a closed list of words, because the
+  // same words stand beside a worker need ("5 suvirintojų, būstas
+  // suteikiamas") and a job search ("darbo su būstu"). A sentence with any word
+  // outside the list is not read there and goes through the rules below.
+  const housing = readHousingRequest(text);
+  if (housing) {
+    const match: IntentMatch = { intent: "find-housing", score: 14, matched: ["find-housing"] };
+    return housing.forCrew ? { ...match, before: "need-workers" } : match;
   }
 
   // Asked ONCE, then answered in O(1) for every `noSeek` pattern below.

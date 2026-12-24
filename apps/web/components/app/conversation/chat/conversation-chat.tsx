@@ -66,6 +66,9 @@ import { acceptStep } from "@/lib/market/team-offer-model";
 import { openTeamOfferThreadForChat } from "@/lib/company/team-offer-conversation";
 import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
 import { listDiscoverableOfferings } from "@/lib/marketplace/service-requests";
+import { discoverMarketplaceListings } from "@/lib/marketplace/listings";
+import { rowsForSeeker } from "@/lib/marketplace/federation-model";
+import { marketCategoryPath } from "@/lib/marketplace/market-model";
 import { loadClientBridgeForChat } from "@/lib/conversation/client-bridge";
 import { loadDocumentFormOptionsForChat } from "@/lib/conversation/documents-form";
 import { guessDocumentType } from "@/lib/conversation/document-type-guess";
@@ -1150,6 +1153,7 @@ export function ConversationChat({
   const tRelationships = useTranslations("relationshipTypes");
   const tInvitePage = useTranslations("network.invitePage");
   const tMarket = useTranslations("marketplace");
+  const tListings = useTranslations("marketplaceListings");
   const tRecheck = useTranslations("candidatePipeline.recheck");
   /** The leave request the conversation prepares from a sentence. */
   const tLeave = useTranslations("conversation.leave");
@@ -2796,6 +2800,57 @@ export function ConversationChat({
       organizations.map((w) => ({ id: `wsp:${w.id}`, label: workspaceLabelOf(w) })),
     );
   }, [assistant, auth?.activeWorkspaceId, auth?.workspaces, identity, labels.chipCreateOrganization, showPartnerDoors, t, workspaceLabelOf]);
+
+  /**
+   * "REIKIA KAMBARIO OSLE" / "BŪSTAS BRIGADAI" (FN-6.22) — the market search
+   * with the category `accommodation`: the same read the listings page and
+   * `marketplace_listing.discover` use, offers first and the named country's
+   * first among them, then the door to the whole search. A failed read is
+   * never "no listings".
+   */
+  const startFindHousing = useCallback((sentence: string) => {
+    const door = { id: `link:${marketCategoryPath("accommodation")}`, label: t("valueIntent.chipListings") };
+    const country = readMapRequest(sentence, todayIso()).place?.country ?? null;
+    setTyping(true);
+    discoverMarketplaceListings({ category: "accommodation" })
+      .then((res) => {
+        setTyping(false);
+        if (res.kind !== "ok") {
+          assistant(tListings("readUnavailable"), [door]);
+          return;
+        }
+        const rows = rowsForSeeker(res.rows, country);
+        if (rows.length === 0) {
+          assistant(`${tListings("categories.accommodation")}: ${tListings("browseEmpty")}`, [
+            door,
+            { id: "link:/dashboard/listings?tab=mine", label: tListings("addButton") },
+          ]);
+          return;
+        }
+        assistant(
+          [
+            tListings("categories.accommodation"),
+            ...rows
+              .slice(0, 5)
+              .map((r) =>
+                [
+                  `• ${r.title}`,
+                  r.direction === "offer" ? null : tListings(`directions.${r.direction}`),
+                  [r.locationLabel, r.locationCountry].filter(Boolean).join(", "),
+                  r.priceText ?? (r.priceAmount === null ? null : `${r.priceAmount} ${r.currency ?? ""}`.trim()),
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              ),
+          ].join("\n"),
+          [door],
+        );
+      })
+      .catch(() => {
+        setTyping(false);
+        assistant(tListings("readUnavailable"), [door]);
+      });
+  }, [assistant, t, tListings]);
 
   /**
    * "PARAŠYK JONUI" / "ATIDARYK POKALBĮ SU JONU" (owner 2026-10-01). The chat
@@ -8368,6 +8423,7 @@ export function ConversationChat({
         // company context → the marketplace doors; personal context → which
         // company, then the same doors. Never the job search.
         findPartners: () => startFindPartners(text),
+        findHousing: () => startFindHousing(text),
         // "Kaip pridėti žmogų?" / "Kur mano valandos?" - HOW to use the product,
         // in plain words WITH the way to do it (chips to the existing surfaces).
         // The topic is read from the same sources the router rule is built from.
@@ -9007,7 +9063,7 @@ export function ConversationChat({
           askToClarify(t("answerFailed"));
         });
     },
-    [startLeaveRequest, startHoursReportSchedule, startCapabilityDoor, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
+    [startLeaveRequest, startHoursReportSchedule, startCapabilityDoor, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startFindHousing, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
   );
 
   /**
