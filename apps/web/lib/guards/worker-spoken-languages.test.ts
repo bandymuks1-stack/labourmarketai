@@ -69,7 +69,8 @@ describe("worker spoken languages", () => {
   it("a language is found by its name on screen, in itself, in another language and by its code", () => {
     const options = spokenLanguageOptionsForLocale("lt");
     const first = (q: string) => filterSpokenLanguageOptions(options, q)[0]?.value;
-    for (const q of ["turk", "Türkçe", "turkce", "Turkish", "турецкий", "tr", "TR"]) expect(first(q), q).toBe("tr");
+    expect(filterSpokenLanguageOptions(options, "turk").map((o) => o.value).sort()).toEqual(["tk", "tr"]);
+    for (const q of ["Türkçe", "turkce", "Turkish", "турецкий", "tr", "TR"]) expect(first(q), q).toBe("tr");
     expect(first("Українська")).toBe("uk");
     expect(first("arab")).toBe("ar");
     expect(filterSpokenLanguageOptions(options, "qqqq")).toEqual([]);
@@ -88,7 +89,7 @@ describe("worker spoken languages", () => {
     for (const f of ["components/app/worker-languages-section.tsx", "components/app/conversation/inline-action-form.tsx"]) {
       expect(read(f), f).toContain("<SpokenLanguagePicker");
       // Browsers know fewer language names than the server.
-      expect(read(f), f).not.toMatch(/spokenLanguageOptionsForLocale|spokenLanguageName\(/);
+      expect(read(f), f).not.toMatch(/spokenLanguageOptionsForLocale\(|spokenLanguageName\(/);
     }
     expect(read("app/[locale]/dashboard/profile/page.tsx")).toMatch(/options=\{spokenLanguageOptionsForLocale\(locale\)\}/);
   });

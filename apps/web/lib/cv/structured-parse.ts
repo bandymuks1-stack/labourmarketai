@@ -250,7 +250,7 @@ const LANGUAGE_LIST_RE = /[,;/|•·]|\s(?:and|ir|und|en|och|i|и|та)\s/iu;
 const LANGUAGE_NAME_END_RE = /[:()\t–—]|\s-\s/u;
 /** Words that only say "language" or a level, beside the name itself. */
 const LANGUAGE_FILLER_RE =
-  /(?<![\p{L}\d])(?:kalbos?|languages?|sprachen?|taal|talen|języki?|язык|языки|språk|мова|gimtoji|gimtąja|native|moedertaal|muttersprache|modersmål|родной|laisvai|fluent|fließend|vloeiend|flytande|свободно|[abc][12])(?![\p{L}\d])/giu;
+  /(?<![\p{L}\d])(?:kalb(?:a|os)|languages?|sprachen?|taal|talen|języki?|язык|языки|språk|мова|gimtoji|gimtąja|native|moedertaal|muttersprache|modersmål|родной|laisvai|fluent|fließend|vloeiend|flytande|свободно|[abc][12])(?![\p{L}\d])/giu;
 
 /**
  * Every OTHER spoken language a CV line names (Turkish, Arabic, Ukrainian, …):

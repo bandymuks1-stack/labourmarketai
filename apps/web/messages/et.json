@@ -3005,7 +3005,8 @@
     "empty": "[EN] No languages added yet.",
     "notEnabled": "Praegu pole saadaval. Midagi ei salvestatud.",
     "error": "[EN] Saving failed. Please try again.",
-    "invalid": "[EN] Choose a language and a level."
+    "invalid": "[EN] Choose a language and a level.",
+    "added": "Keel lisatud."
   },
   "externalProfiles": {
     "title": "[EN] External profiles",

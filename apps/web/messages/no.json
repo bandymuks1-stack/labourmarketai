@@ -3005,7 +3005,8 @@
     "empty": "[EN] No languages added yet.",
     "notEnabled": "Ikke tilgjengelig akkurat nå. Ingenting ble lagret.",
     "error": "[EN] Saving failed. Please try again.",
-    "invalid": "[EN] Choose a language and a level."
+    "invalid": "[EN] Choose a language and a level.",
+    "added": "Språket er lagt til."
   },
   "externalProfiles": {
     "title": "[EN] External profiles",
