@@ -171,7 +171,7 @@ test("G-1. a worker signs up on a phone, fills the profile, and reads it back on
   await page.goto(`${BASE}/en/dashboard/profile?tab=background#cv-languages`);
   const languages = page.getByTestId("worker-languages");
   await expect(languages).toBeVisible({ timeout: 60_000 });
-  await choose(page, languages.getByTestId("worker-languages-lang"), /Deutsch/i);
+  await choose(page, languages.getByTestId("worker-languages-lang"), /^German$/);
   await choose(page, languages.getByTestId("worker-languages-level"), /B2/);
   await languages.getByTestId("worker-languages-add").click();
   await expect(languages.getByTestId("worker-language-de"), "the language is listed").toBeVisible({ timeout: 30_000 });
@@ -237,7 +237,7 @@ test("G-1. a worker signs up on a phone, fills the profile, and reads it back on
   await expect(cvEducation).toContainText("2016–2019");
   const cvLanguages = page.getByTestId("cv-languages");
   await expect(cvLanguages, "the CV shows the languages").toBeVisible();
-  await expect(cvLanguages.getByText(/(Deutsch|German|DE) · B2/).first(), "the CV shows the language").toBeVisible();
+  await expect(cvLanguages.getByText(/German · B2/).first(), "the CV shows the language").toBeVisible();
   await expect(page.getByTestId("cv-back-link"), "the CV has a way back").toBeVisible();
   await expectNoSidewaysScroll(page, "CV");
   await ctx.close();
