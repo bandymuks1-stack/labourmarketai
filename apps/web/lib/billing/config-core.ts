@@ -58,7 +58,8 @@ export const LIVE_KEY = /^(sk|pk|rk)_live_/i;
 //          Schedules (plan change), Invoices (the hold of a renewal whose VAT
 //          number is no longer valid);
 //   Read:  Prices (the check before EVERY order and plan change), Charges and
-//          Payment Intents (dispute link), Events (the missed-event repair).
+//          Payment Intents (dispute link), Events (the missed-event repair,
+//          and a scheduled move to a lower plan that was cut off).
 // Person add-ons (off) also need Write: Refunds, for a consumer's withdrawal.
 // A missing permission fails that call honestly, never silently; without
 // "Prices: Read" no order can start, and the log names that permission

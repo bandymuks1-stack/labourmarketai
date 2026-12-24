@@ -67,6 +67,8 @@ function referencesInCode(needle: string): string[] {
       if (!/\.tsx?$/.test(e.name) || /\.test\.tsx?$/.test(e.name)) continue;
       const rel = p.slice(WEB.length + 1).replace(/\\/g, "/");
       if (rel === "lib/supabase/types.ts") continue;
+      // The inventory of every RPC the app calls: it names them, it calls none.
+      if (rel === "lib/security/canonical-authenticated-rpcs.ts") continue;
       if (code(readFileSync(p, "utf8")).includes(needle)) hits.push(rel);
     }
   };
@@ -1929,9 +1931,9 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261221231000_organization_invoice_plan_v1.sql",
       // 2026-12-22 #4188 FN-4.5: pay stated per hour or day keeps its unit (three nullable columns on workers, save_worker_card_v2, one read function). RED draft, needs-human-gate, NOT applied.
       "20261222160000_worker_pay_rate_unit_v1.sql",
-      // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED draft, needs-human-gate, NOT applied.
+      // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED, owner-approved, applied 2026-12-23.
       "20261222170000_need_draft_per_organization_v1.sql",
-      // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED draft, needs-human-gate, NOT applied.
+      // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED, owner-approved, applied 2026-12-23.
       "20261223080000_team_roles_project_role_v1.sql",
       // 2026-12-23 #3904 FN-10.22: a worker's spoken languages are ISO 639-1 (one CHECK, save_worker_language_v1). Merged with #3353, applied 2026-12-24.
       "20261223102200_worker_spoken_languages_iso639_v1.sql",
