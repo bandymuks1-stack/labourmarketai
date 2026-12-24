@@ -1943,10 +1943,10 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261223173000_listing_purchases_v1.sql",
       // 2026-12-24 FN-6.21: an organization's own services (service_offerings.organization_id, get_public_business_services_v1). RED, needs-human-gate, NOT applied.
       "20261224100000_service_offerings_organization_v1.sql",
-      // 2026-12-24 the retention purge may read which ads are in use (FN-10.20): one column of two tables. RED draft, needs-human-gate, NOT applied.
-      "20261224120000_vacancy_retention_protected_id_reads_v1.sql",
       // 2026-12-24 what happens to an accepted service request (FN-6.23): ten columns, one function. RED draft, needs-human-gate, NOT applied.
       "20261224110000_service_request_outcome_v1.sql",
+      // 2026-12-24 the retention purge may read which ads are in use (FN-10.20): one column of two tables. RED draft, needs-human-gate, NOT applied.
+      "20261224120000_vacancy_retention_protected_id_reads_v1.sql",
     ]);
   });
 
