@@ -25,6 +25,16 @@ or private commercial detail.
 
 This is the active handoff for the owner’s November 29 release. Read the release and evidence rows before taking an open PR. The lane and release notes dated November 2–28 below are historical.
 
+### Merges and SQL, 2026-12-24
+
+- **Owner approval in chat, 2026-12-23, evening:** „#3353, #4215 ir #4123 sujungimą bei diegimą nurodytomis versijomis ir keturių #3353 migracijų vykdymą produkcijoje tvirtinu", with `owner-approve` on each exact head.
+- **#3353** agency placement terms and partnerships (FN-4.30), public job search in ChatGPT (FN-10.5, carries #4210), worker languages and partial card save (carries #3904): merged as `226bc173`, deployed by 51458819343. The four migrations were applied on 2026-12-24 and read back ([`APPLIED_LEDGER.md`](../APPLIED_LEDGER.md)). For about eight hours the application ran without them. Rule from now on: an additive migration is applied before the merge, any other right around its deploy.
+- **#4215** consumer order box, withdrawal and own invoices, all switched off (FN-7.6): merged as `29c3a42b`. **#4123** instructions, assets and leave for every manager of the organization (FN-3.26): merged as `c497f53c`. Both approved heads were first tested as exact trees on current main (drafts #4217 and #4218, closed); deployed by 51542648041, production serves `c497f53c`.
+- **#4216** choices made before a page is active stay in rebuilt parts, and the list of functions open to signed-in people is complete (FN-3.37): merged as `9f882086`, tested tree and parent verified. A new function for signed-in people must now be listed in `apps/web/lib/security/canonical-authenticated-rpcs.ts`.
+- **Incident, 2026-12-24, closed:** production was slow and partly unavailable in the early morning because our own automated walks overloaded the database. The owner switched off `launch-readiness-walks`; it stays off. The checked row counts did not change.
+- **Production walks of 2026-12-23, all passed unless named:** need draft and chat confirmation 51336660053; profile, CV and history desktop 51338236411, phone 51348405438; fresh activation 51352892116; role routes 51354335654, phone 51358137994; public pages in every language, phone 51365446703; job search desktop 51367628308, phone 51368702750; journal confirmation desktop 51369768416, phone 51371291778; notifications phone 51372881850; orders and bookings desktop 51375946075, phone 51378991801; need intake desktop 51382104483, phone 51387786611 and 51388638586. Mobile surfaces, phone, 51362757613 failed at M-6: the walk itself was wrong, corrected in #4216.
+- **Waiting for the owner:** live payments, G-8 steps 5 and 6 (only the owner).
+
 ### Commercial launch, merges and SQL, 2026-12-22 afternoon – 2026-12-23
 
 - **Owner decisions in chat:** 2026-12-22: Stripe is ready on the owner's side; every inactive element on the whole platform opens what it shows; pay, start date and countries are edited in place; the choice "per hour / day / month" and "gross / net". 2026-12-23: migration `20261222160000` and the merge and deploy of #4188, #4189, #4192, #4193 („Patvirtinu migracijos 20261222160000 vykdymą ir #4188, #4189, #4192 bei #4193 sujungimą ir diegimą, įvykdžius privalomas saugumo sąlygas"); the commercial launch is the first priority („ŠIANDIENOS PRIORITETAS – KOMERCINIS PALEIDIMAS"), finished with what exists, no rebuilt functions, no new audits; the vision goes on in parallel on the live platform.
@@ -40,7 +50,7 @@ This is the active handoff for the owner’s November 29 release. Read the relea
 - **A choice lost while a page loads, second case** (FN-12.6): #4192 did not cover a part of the page that React attaches inside the person's own event and renders again at once. Found by the isolated walk of #4194 (`subcontractor-chain`, CR-0c), reproduced in Chromium, fixed in #4204. A choice in a part whose elements React builds anew is still lost.
 - **Owner decision in chat, 2026-12-23, 11:20 UTC:** the technical privacy and security fixes and the migrations of #4203 (head `ed90bd4d`) are approved, and the part the lawyer has not confirmed, handing over contact details, is separated and not activated („Teisininko dar nepatvirtintą kontaktų perdavimo funkcionalumo dalį atskirkite ir neaktyvuokite, kol neįvykdytos teisinės sąlygos"). Done: #4202 carries that version without the contact part; #4203 is a draft on hold and `20261223090000` is not applied.
 - **#4202** need draft per organization (FN-4.1), team lead, roles in a team and a person's role on a project (FN-3.37, 3.38, 3.40): approved in chat („Patvirtinu #4202") and with `owner-approve` on head `cafd18bb`; merged as `ec7f665d`, tested tree and parent verified; deployed by 51332262890, checks after the deploy green, signed in too; both migrations applied and read back ([`APPLIED_LEDGER.md`](../APPLIED_LEDGER.md)). #4194 is closed as contained in it. Not walked in production yet.
-- **Waiting for the owner:** live payments, G-8 steps 5 and 6 (only the owner); the exact heads of #4210 (public job search in ChatGPT without sign-in, sign-in door) and #3353 (agency terms, two migrations).
+- **Waiting for the owner:** live payments, G-8 steps 5 and 6 (only the owner). #4210 and #3353 were approved and merged later that day, see 2026-12-24.
 - **Production walk 51239090723** (brigade-formation, desktop, `0c3541bb`): 17 of 22 passed; B2B-7 failed because a project was chosen before the page became active. #4192 fixes that kind of loss and is deployed (51249196305); the walk has not been repeated yet.
 - **Open rows of the function register, read against `887cd720` on 2026-12-23** (code and earlier runs, not a new walk): of 86 open rows 5 need no more code but are not proven in production (2.27, 7.12, 7.13, 9.16, 9.17), 38 are built and wait for a switch or a walk, 28 need work (about 72 PRs), 15 are postponed or replaced by an owner decision.
 
@@ -60,7 +70,7 @@ This is the active handoff for the owner’s November 29 release. Read the relea
 - **Open, for the next executor (Claude Code or Codex):**
   - Revenue (OI-63, FN-7.15): the code and SQL are live. The owner's steps remain: G-8 in [the payment gate document](../human-gates/payments-price-table-gate.md), in its order, ending with one real purchase and its refund. The paid terms `2026-12-10.v4` have been public on `/legal/terms` since #4048 `d309eb21`; the owner approved that text in chat on 2026-12-22, together with the VAT fact: „Patvirtinu mokamų paslaugų sąlygų 4 versiją (2026-12-10.v4)  lietuvos pvm registracija yra nonstopo". No lawyer has reviewed it. `PAID_TERMS_STATUS` is `approved`, so the terms no longer hold back live orders; the live switch does. No agent switches live payments on without a separate owner permission. Orders by invoice are live but not walked in production (`docs/launch/manual-paid-launch-runbook.md`).
   - Browser walks not done: the agency ban, two companies confirming terms, the invoice plan, the order request, the Excel export.
-  - Parked: #3903, #3353, #4123, #2993. Dependabot #4097, #4098 and #4172 are contained in #4177 (same versions on `main`).
+  - Parked: #3903, #2993. Merged since: #3353 (2026-12-23), #4123 (2026-12-24). Dependabot #4097, #4098 and #4172 are contained in #4177 (same versions on `main`).
 
 ### Merges, SQL and production result, 2026-12-19 21:00 UTC – 2026-12-21
 
@@ -167,7 +177,7 @@ The owner ordered a read-only audit of every parked PR (cloud session, 2026-12-0
 | #4021 | Same-day experience classification | N | R3 (rules, OI-146–148) | P2 | — |
 | #4020 | Competence registry directions | N | R2 | P2 | — |
 | #3307 | Audience pages for education and service providers | N | R4 (copy re-cut for decisions 0032 and 0034, in progress), then owner approval of the head SHA | P2 | — |
-| #3353 | Agency placement terms and commissions (4.30) | N | R2 and security proof | P2 | — |
+| #3353 | Agency placement terms and commissions (4.30) | N | R2 and security proof | P2 | Merged 2026-12-23 as `226bc173`, four migrations applied 2026-12-24; walk due |
 | #3256 | Unconfirmed companies' needs public only by consent | N | R4 (one push), then R2 | P2 | — |
 | #3270 | Organization Quick Access on home | N | R3 (visual) | P2 | Refresh the stale row at "Inventory of all earlier work" |
 | #3604 | RLS worker-lookup policies (speed) | N | R2 | P2 | #3019 is obsolete |
@@ -374,7 +384,7 @@ Binding until the owner changes them. Full text, conditions and parameters: priv
 | 8 | Function register (#3871) | A | done: #3871 merged; correction of 10.8 in #3873 |
 | 9 | Plans (#2474) | A | not started: #2474 (RED draft) waits for the commercial order |
 | 10 | LMC credits (#2647) | A | deferred by decision: #2647 held |
-| 11 | Agencies (#3353) | A with conditions | waiting for owner: #3353 RED draft needs SQL and security proof for RED approval |
+| 11 | Agencies (#3353) | A with conditions | #3353 merged 2026-12-23 (`226bc173`), SQL applied 2026-12-24; walk due |
 | 12 | Teams and projects (#3289, #3295) | A, extended later | #3289 merged 2026-12-07 (`c4134199`); #4202 merged 2026-12-23 (`ec7f665d`, replaces #3295), SQL applied; walks due |
 | 13 | One organization, several activities | A | not started: planned with BUSINESS |
 | 14 | External profile links (#2471) | A | waiting for owner: #2471 RED draft (migration and consent text) |
@@ -767,7 +777,7 @@ GitHub snapshot 2026-11-29 09:24:01 UTC. **105 open**. 89 drafts and 16 ready fo
 | [#3604](https://github.com/bandymuks1-stack/labourmarketai/pull/3604) | perf(rls): let 18 worker-lookup policies use the workers index [needs-human-gate] | Draft | conflicting / dirty | `fix/cc/security-p0-db` | Owner gate Ā· Merge conflict |
 | [#3464](https://github.com/bandymuks1-stack/labourmarketai/pull/3464) | feat(organization-cv): public company CV via one k>=5 database function (RED) | Draft | unknown / unknown | `main` | Owner gate Ā· Failed: quality |
 | [#3417](https://github.com/bandymuks1-stack/labourmarketai/pull/3417) | feat(billing): permanent VIP organizations hold the highest plan | Draft | unknown / unknown | `main` | Owner gate |
-| [#3353](https://github.com/bandymuks1-stack/labourmarketai/pull/3353) | RED draft: an agency's placement term, accepted at the hire decision; opt-in to a suggested agency (Lane H) | Draft | unknown / unknown | `main` | Owner gate |
+| [#3353](https://github.com/bandymuks1-stack/labourmarketai/pull/3353) | RED draft: an agency's placement term, accepted at the hire decision; opt-in to a suggested agency (Lane H) | Merged 2026-12-23 | — | `main` | — |
 | [#3350](https://github.com/bandymuks1-stack/labourmarketai/pull/3350) | test(e2e): two example CVs from synthetic accounts, kept as CI screenshots | Draft | unknown / unknown | `main` | Checks reported |
 | [#3347](https://github.com/bandymuks1-stack/labourmarketai/pull/3347) | docs(education): design for the public programme catalogue and institution↔employer cooperation (Lane L) | Draft | unknown / unknown | `main` | Checks reported |
 | [#3324](https://github.com/bandymuks1-stack/labourmarketai/pull/3324) | feat(db): a moderator who is a party to an experience is refused in the database (2.24) [RED] | Draft | unknown / unknown | `main` | Owner gate |
