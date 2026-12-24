@@ -789,9 +789,12 @@ const OWN_HOUSING_DEDUCTED_RE = {
 /** Free, or somebody else than the worker pays. */
 const HOUSING_FREE_RE =
   /nemokam|apmokam|бесплатн|(?<!\p{L})(?:free|gratis|fri(?:tt)?|kostnadsfri\p{L}*)(?!\p{L})|paid\s+(?:for\s+)?by\s+(?:us|(?:the\s+)?(?:employer|company|client))|оплачива\p{L}*|betala[rs]?\s+av\s+(?:oss|företaget|arbetsgivaren)|(?:betales|betalt)\s+af\s+(?:os|firmaet|virksomheden|arbejdsgiveren)/iu;
-const HOUSING_PAID_RE =
-  /(?<!\p{L})(?:paid|for\s+a\s+(?:fee|charge)|at\s+(?:\p{L}+\s+)?own\s+(?:cost|expense)|mokam(?:as|a|ą|o|i|u|ų|am)|u[žz]\s+mokest\p{L}*|savo\s+(?:l[ėe][šs]omis|s[ąa]skaita)|платн\p{L}*|за\s+плату|за\s+свой\s+сч[её]т)(?!\p{L})/iu;
-const OWN_HOUSING_PAID_RE = {
+/** Beside the housing word itself: "paid accommodation", "mokamas būstas". */
+const HOUSING_PAID_RE = /(?<!\p{L})(?:paid|mokam(?:as|a|ą|o|i|u|ų|am)|платн\p{L}*)(?!\p{L})/iu;
+/** After a list that names the housing: "housing and meals at own cost". */
+const HOUSING_CHARGED_RE =
+  /(?<!\p{L})(?:for\s+a\s+(?:fee|charge)|at\s+(?:\p{L}+\s+)?own\s+(?:cost|expense)|u[žz]\s+mokest\p{L}*|savo\s+(?:l[ėe][šs]omis|s[ąa]skaita)|за\s+плату|за\s+свой\s+сч[её]т)(?!\p{L})/iu;
+const OWN_HOUSING_CHARGED_RE = {
   sv: /mot\s+(?:betalning|hyra|avgift)|egen\s+bekostnad|egen\s+räkning/iu,
   da: /mod\s+(?:betaling|leje|husleje|gebyr)|egenbetaling|egen\s+regning|betal(?:es|t)\s+af\s+(?:dig|den\s+ansatte|medarbejder\p{L}*|svejser\p{L}*)/iu,
 } as const;
@@ -805,9 +808,11 @@ function housingTerms(hay: string, language: GatedLanguage | null): Accommodatio
   const names = (part: string) => HOUSING_WORD_RE.test(part) || ownMatch(language, OWN_ACCOMMODATION_RE, part);
   for (const sentence of hay.split(/[;!?\n]|\.(?!\d)/u).filter(names)) {
     const clauses = sentence.split(",").filter(names);
-    if (clauses.some((c) => HOUSING_FREE_RE.test(c))) return "provided_free";
+    // "free transport and paid accommodation": only the part that names the housing.
+    const own = clauses.flatMap((c) => c.split(/\s(?:and|or|plus|ir|bei|og|och|samt|и)\s/u)).filter(names);
+    if (own.some((c) => HOUSING_FREE_RE.test(c))) return "provided_free";
     if (HOUSING_DEDUCTED_RE.test(sentence) || ownMatch(language, OWN_HOUSING_DEDUCTED_RE, sentence)) return "provided_deducted";
-    if (clauses.some((c) => HOUSING_PAID_RE.test(c) || ownMatch(language, OWN_HOUSING_PAID_RE, c)) || HOUSING_RENT_RE.test(sentence) || /accommodation.{0,12}paid(?!\s+(?:weekly|monthly|hourly|by|for))/iu.test(sentence)) return "provided_paid";
+    if (own.some((c) => HOUSING_PAID_RE.test(c)) || clauses.some((c) => HOUSING_CHARGED_RE.test(c) || ownMatch(language, OWN_HOUSING_CHARGED_RE, c)) || HOUSING_RENT_RE.test(sentence) || /accommodation.{0,12}paid(?!\s+(?:weekly|monthly|hourly|by|for))/iu.test(sentence)) return "provided_paid";
   }
   return null;
 }
