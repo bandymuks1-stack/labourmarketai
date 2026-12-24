@@ -38,6 +38,7 @@ describe("leave without pay, with dates, is a leave request", () => {
       "Jeg vil anmode om ferie med løn fra 4. januar 2027",
       "Jeg vil anmode om ferie med løn fra 04.01.2027",
       "Jeg vil anmode om ferie uden løn fra 4. januar 2027",
+      "Jeg vil anmode om ferie med løn fra 2027.01.04 til 2027.01.08",
     ]) expect(classifyIntent(s).intent, s).toBe("admin-requests");
   });
 
@@ -45,7 +46,8 @@ describe("leave without pay, with dates, is a leave request", () => {
     for (const s of [
       "Min løn er 30.000 kr om måneden", "Lønforventning 3000-3500 euro", "Min lønforventning er 2000 euro fra 4. januar 2027",
       "Mano atlyginimo lūkestis nuo 2500 iki 3500 eurų", "Be patirties, alga nuo 2000 eur", "My salary expectation is 2,500 euro",
-      "My salary expectation is 2050.50 EUR", "My salary expectation is 2050.10 EUR", "Mano atlyginimo lūkestis 2050.50 per mėnesį",
+      "My salary expectation is 2050.50 EUR", "My salary expectation is 2050.10 EUR", "My salary expectation is 2050.10 per month", "My salary expectation is 2050.10",
+      "Mano atlyginimo lūkestis 2050.10 per mėnesį", "Min lønforventning er 2050.10 om måneden", "Mano atlyginimo lūkestis 2050.50 per mėnesį",
       "Моя зарплата 2000 евро", "Mein Gehalt 2027 euro", "Min löneförväntan är 30000 till 35000 kr",
     ]) expect(classifyIntent(s).intent, s).toBe("pay-statement");
   });

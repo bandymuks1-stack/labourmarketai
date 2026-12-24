@@ -234,7 +234,10 @@ const DENIED_BEFORE_RE = new RegExp(
   String.raw`(?<!\p{L})(?:no|not|without|never|didn['’]?t|be|ne|nebuvo|netur[ėe]j\p{L}*|nedar\p{L}*|без|не|kein\p{L}*|ohne|nicht|geen|zonder|niet|bez|nie|ingen|inte|(?<!(?:inte|ikke)\s[^,.;]*)utan|uden|ikke)${NOT_ONLY_SOURCE}\s+(?:${DENIED_REACH_WORD_SOURCE}\s+){0,2}$`,
   "iu",
 );
-const DENIED_AFTER_RE = /^\s+(?:\p{L}+\s+){0,2}(?:nebuvo|netur[ėe]j\p{L}*|nedar\p{L}*|не\s+было|не\s+делал\p{L}*|nie\s+by[łl]o|nicht|niet|inte|ikke)(?!\p{L})/iu;
+const DENIED_AFTER_RE = new RegExp(
+  String.raw`^\s+(?:${DENIED_REACH_WORD_SOURCE}\s+){0,2}(?:nebuvo|netur[ėe]j\p{L}*|nedar\p{L}*|не\s+было|не\s+делал\p{L}*|nie\s+by[łl]o|nicht|niet|inte|ikke|(?:was|were|is)\s+(?:not|never)|(?:was|were|is)n['’]?t|not\s+taken|did(?:\s+not|n['’]?t)\s+(?:happen|take)|(?:was\s+)?skipped)(?!\p{L})(?!\s+(?:paid|included|counted|deducted|bezahlt|betaald|betald|betalt|оплач|zapłac))${NOT_ONLY_SOURCE}`,
+  "iu",
+);
 /** "one and a half", "one-and-a-half", "en og en": the whole hours before the
  *  half. The end of a shift is none ("from 18 to 2 and a half hour break"). */
 const HOURS_AND_HALF_RE = /(?<![\p{L}\d:.]|(?:(?<!\p{L})(?:to|till?|until|iki|bis|tot|do|до|по)|[-–—])\s*)([\p{L}\d]+)[\s-]+(?:and|und|en|og|och|ir|i|и)[\s-]+(?:(?:an?|eine?|en)[\s-]+)?$/iu;

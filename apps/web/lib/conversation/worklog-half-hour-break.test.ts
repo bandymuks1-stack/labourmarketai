@@ -42,6 +42,11 @@ describe("half an hour of break said in words is taken off the day", () => {
     ["Ich arbeitete von 7 bis 15, nach der Pause halbe Stunde gefegt", [0, 480]],
     ["Dirbau nuo 7 iki 15, pusvalandžio pietų pertrauka", [30, 450]],
     ["I worked from 7 to 15, half an hour unpaid break", [30, 450]],
+    ["I worked from 7 to 15; half an hour break was not taken", [0, 480]],
+    ["I worked from 7 to 15, the half-hour break wasn't taken", [0, 480]],
+    ["I worked from 7 to 15, half an hour break was not paid", [30, 450]],
+    ["I worked from 7 to 15, half an hour break and did not leave early", [30, 450]],
+    ["Ich arbeitete von 7 bis 15, halbe Stunde Pause nicht bezahlt", [30, 450]],
     ["I worked from 7 to 15, no overtime but half an hour break", [30, 450]],
     ["I worked from 7 to 15, not only a half hour break but also a walk", [30, 450]],
   ])("%s", (said, expected) => {
