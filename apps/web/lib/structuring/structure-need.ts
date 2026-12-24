@@ -13,7 +13,7 @@
 import { ALL_WORK_TYPE_SLUGS } from "@/lib/taxonomy/work-categories";
 import { isIsoCountry } from "@/lib/location/country-model";
 import { foldText } from "./normalize";
-import { NOT_ONLY_SOURCE } from "./not-only";
+import { DENIED_REACH_WORD_SOURCE, NOT_ONLY_SOURCE } from "./not-only";
 import { digitizeWordNumbers, parseWordNumber } from "./word-numbers";
 import { forLanguage, gatedLanguage, ownMatch, type GatedLanguage } from "./sentence-language";
 
@@ -797,7 +797,7 @@ const OWN_HOUSING_DEDUCTED_RE = {
 const DEDUCTED_APPENDED_RE =
   /(?:\s(?:and|but|ir|bet|и|но|og|men|och)|,)\s+(?=(?:(?:then|later|is|it\s+is|v[ėe]liau|po\s+to|потом|затем|derefter|sedan|den|det)\s+)?(?:deduct|withheld|išskaič|isskaic|atskait|nuskait|удерж|вычит|(?:fra)?tr(?:æ|ae)kkes|modregn|dras(?!\p{L})|avdras))/giu;
 const HOUSING_NOT_DEDUCTED_RE = once(() => new RegExp(
-  String.raw`(?<!\p{L})(?:(?:not|isn['’]?t|never|without|no|не|inte|ikke)${NOT_ONLY_SOURCE}\s+(?:\p{L}+\s+)?(?:deduct|withheld|удерж|вычит|dras|avdras|(?:fra)?tr(?:æ|ae)kkes|modregn)|(?:dras|avdras)\s+inte|tr(?:æ|ae)kkes\s+ikke|ne(?:išskaič|isskaic|atskait|nuskait)|не\s*удерж|nothing\s+deduct)`,
+  String.raw`(?<!\p{L})(?:(?:not|isn['’]?t|never|without|no|не|inte|ikke)${NOT_ONLY_SOURCE}\s+(?:${DENIED_REACH_WORD_SOURCE}\s+)?(?:deduct|withheld|удерж|вычит|dras|avdras|(?:fra)?tr(?:æ|ae)kkes|modregn)|(?:dras|avdras)\s+inte|tr(?:æ|ae)kkes\s+ikke|ne(?:išskaič|isskaic|atskait|nuskait)|не\s*удерж|nothing\s+deduct)`,
   "giu",
 ));
 /** Free, or somebody else than the worker pays. */
@@ -829,7 +829,7 @@ const HOUSING_PARTLY_RE =
 /** After a list that names the housing: "housing and meals paid by the worker". */
 const WORKER_PAYS_LIST_RE = once(() => new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})\\s*$`, "iu"));
 const HOUSING_NOT_FREE_RE = once(() => new RegExp(
-  String.raw`(?<!\p{L})(?:(?:not|isn['’]?t|never|ne|n[ėe]ra|не|inte|ikke)${NOT_ONLY_SOURCE}\s+(?:(?!(?:but|bet|only|tik|just|но|а|только|utan|men|kun|bara)\s)\p{L}+\s+){0,2}(?:nemokam|apmokam|бесплатн|оплачива|paid\s+(?:for\s+)?by|(?:free|gratis|fri(?:tt)?)(?!\p{L})|a[vf]\s+(?:oss|os|företaget|arbetsgivaren|firmaet|virksomheden|arbejdsgiveren))|nemoka\s+(?:darbdav|įmon)|neapmok|(?:darbdav|įmon)\p{L}*\s+nemoka(?!\p{L}))`,
+  String.raw`(?<!\p{L})(?:(?:not|isn['’]?t|never|ne|n[ėe]ra|не|inte|ikke)${NOT_ONLY_SOURCE}\s+(?:${DENIED_REACH_WORD_SOURCE}\s+){0,2}(?:nemokam|apmokam|бесплатн|оплачива|paid\s+(?:for\s+)?by|(?:free|gratis|fri(?:tt)?)(?!\p{L})|a[vf]\s+(?:oss|os|företaget|arbetsgivaren|firmaet|virksomheden|arbejdsgiveren))|nemoka\s+(?:darbdav|įmon)|neapmok|(?:darbdav|įmon)\p{L}*\s+nemoka(?!\p{L}))`,
   "iu",
 ));
 /** "not paid by the worker": then the employer does. */
