@@ -49,6 +49,7 @@ const zeroCounts: SpineCounts = {
   unreadConversations: 0,
   pendingIncomingServiceRequests: 0,
   serviceRequestResponsesNew: 0,
+  serviceRequestUpdatesNew: 0,
   pendingIncomingBookings: 0,
   bookingResponsesNew: 0,
   openTaskAttention: 0,

@@ -136,6 +136,7 @@ export const getSpineCounts = cache(async (): Promise<SpineCounts> => {
     unreadConversations,
     pendingIncomingServiceRequests,
     serviceRequestResponsesNew: requestNewCounts.buyerNew,
+    serviceRequestUpdatesNew: requestNewCounts.providerUpdates,
     pendingIncomingBookings,
     bookingResponsesNew,
     pendingInvitations: invitations.status === "ok" ? invitations.total : 0,

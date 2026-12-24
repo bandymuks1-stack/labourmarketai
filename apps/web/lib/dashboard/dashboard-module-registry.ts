@@ -291,6 +291,7 @@ export const DASHBOARD_MODULES: readonly DashboardModule[] = [
     attentionSignalIds: [
       "incoming-service-requests",
       "service-request-responses",
+      "service-request-updates",
     ],
   },
   {

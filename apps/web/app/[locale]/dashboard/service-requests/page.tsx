@@ -28,6 +28,7 @@ import {
   filterByCategory,
   normalizeDiscoveryCategory,
   normalizeDiscoveryCountry,
+  incomingServiceUpdatesSince,
   outgoingServiceResponsesSince,
 } from "@/lib/marketplace/service-requests-shared";
 import { listOwnServiceOfferings } from "@/lib/services/service-offerings";
@@ -86,7 +87,11 @@ export default async function ServiceRequestsPage({
   const category = normalizeDiscoveryCategory(sp.category);
   const incomingOnly = sp.view === "incoming-pending";
   const responsesOnly = sp.view === "responses";
-  const focused = incomingOnly || responsesOnly;
+  const updatesOnly = sp.view === "updates";
+  // What the other side did since my last visit, on either list. One visit
+  // marks both lists as seen, so news on the second list is shown with it.
+  const newsOnly = responsesOnly || updatesOnly;
+  const focused = incomingOnly || newsOnly;
 
   const t = await getTranslations("marketplace");
   const tNotice = focused ? await getTranslations("auth.notifications.types") : null;
@@ -100,7 +105,7 @@ export default async function ServiceRequestsPage({
     listIncomingRequests(),
     listOwnServiceOfferings(),
     resolveEmployerCompanyContext(),
-    responsesOnly ? getServiceRequestsSeenAt() : null,
+    newsOnly ? getServiceRequestsSeenAt() : null,
   ]);
   let proposalCta: string | null = null;
   if (!focused && inc.kind === "ok" && inc.rows.some((request) => request.status === "accepted")) {
@@ -114,9 +119,21 @@ export default async function ServiceRequestsPage({
   const needsMigration =
     (!focused && (disc.kind === "needs-migration" || disc.kind === "unavailable")) ||
     (!incomingOnly && out.kind === "needs-migration") ||
-    (!responsesOnly && inc.kind === "needs-migration");
-  const readFailed =
-    (!incomingOnly && out.kind === "error") || (!responsesOnly && inc.kind === "error");
+    inc.kind === "needs-migration";
+  const readFailed = (!incomingOnly && out.kind === "error") || inc.kind === "error";
+  const outgoing =
+    out.kind !== "ok" ? [] : newsOnly ? outgoingServiceResponsesSince(out.rows, seenAt) : out.rows;
+  const incoming =
+    inc.kind !== "ok" ? []
+    : newsOnly ? incomingServiceUpdatesSince(inc.rows, seenAt)
+    : incomingOnly ? inc.rows.filter((row) => row.status === "sent")
+    : inc.rows;
+  const view =
+    incomingOnly ? "incoming"
+    : !newsOnly ? "all"
+    : outgoing.length > 0 && incoming.length > 0 ? "both"
+    : incoming.length > 0 || (updatesOnly && outgoing.length === 0) ? "incoming"
+    : "outgoing";
   const ownActive =
     own.kind === "ok" ? own.rows.filter((r) => r.status === "active").length : 0;
   const discoverable = filterByCategory(disc.kind === "ok" ? disc.rows : [], category);
@@ -143,10 +160,12 @@ export default async function ServiceRequestsPage({
     requestMessagePlaceholder: t("requestMessagePlaceholder"),
     requestProfileNote: t("requestProfileNote"),
     remoteBadge: t("remoteBadge"),
-    outgoingHeading: responsesOnly && tNotice ? tNotice("service_request_responses") : t("outgoingHeading"),
-    outgoingEmpty: responsesOnly ? "0" : t("outgoingEmpty"),
-    incomingHeading: incomingOnly && tNotice ? tNotice("incoming_service_requests") : t("incomingHeading"),
-    incomingEmpty: incomingOnly ? "0" : t("incomingEmpty"),
+    outgoingHeading: newsOnly && tNotice ? tNotice("service_request_responses") : t("outgoingHeading"),
+    outgoingEmpty: newsOnly ? "0" : t("outgoingEmpty"),
+    incomingHeading: tNotice
+      ? tNotice(newsOnly ? "service_request_updates" : "incoming_service_requests")
+      : t("incomingHeading"),
+    incomingEmpty: focused ? "0" : t("incomingEmpty"),
     // Reuses the existing linkToServices affordance inside the empty state
     // (audit finding F-E2) — no new copy key needed.
     discoverEmptyCta: t("linkToServices"),
@@ -172,6 +191,23 @@ export default async function ServiceRequestsPage({
     messageCta: t("messageCta"),
     experienceCta: t("experienceCta"),
     acceptedNextNotYet: t("acceptedNextNotYet"),
+    outcome: {
+      buyer: t("outcome.buyer"),
+      provider: t("outcome.provider"),
+      cancelled: t("outcome.cancelled"),
+      completed: t("outcome.completed"),
+      cancelledBy: t("outcome.cancelledBy"),
+      completedBy: t("outcome.completedBy"),
+      problemBy: t("outcome.problemBy"),
+      complete: t("outcome.complete"),
+      completeConfirm: t("outcome.completeConfirm"),
+      cancel: t("outcome.cancel"),
+      cancelReason: t("outcome.cancelReason"),
+      problem: t("outcome.problem"),
+      problemReason: t("outcome.problemReason"),
+      close: t("outcome.close"),
+      changed: t("outcome.changed"),
+    },
     proposalCta,
     errorGeneric: t("errorGeneric"),
     duplicate: t("duplicate"),
@@ -205,7 +241,7 @@ export default async function ServiceRequestsPage({
         metadata={{ surface: "service_requests" }}
       />
       {/* Visiting the loop marks it seen → clears the dashboard "new" markers. */}
-      {!incomingOnly && out.kind === "ok" && <MarkServiceRequestsSeen />}
+      {!incomingOnly && out.kind === "ok" && inc.kind === "ok" && <MarkServiceRequestsSeen />}
       <header className="flex flex-col gap-1">
         <PageTitle>{t("pageTitle")}</PageTitle>
         <p className="text-sm leading-relaxed text-text-secondary">{t("pageLead")}</p>
@@ -220,12 +256,12 @@ export default async function ServiceRequestsPage({
       ) : null}
       {(!focused || !readFailed) && <MarketplaceLoopSection
         discoverable={discoverable}
-        outgoing={out.kind === "ok" ? (responsesOnly ? outgoingServiceResponsesSince(out.rows, seenAt) : out.rows) : []}
-        incoming={inc.kind === "ok" ? (incomingOnly ? inc.rows.filter((row) => row.status === "sent") : inc.rows) : []}
+        outgoing={outgoing}
+        incoming={incoming}
         needsMigration={needsMigration}
         labels={labels}
         filter={filter}
-        view={incomingOnly ? "incoming" : responsesOnly ? "outgoing" : "all"}
+        view={view}
       />}
       {/* Cross-link to the other half of the loop — manage / activate the
           services that make you discoverable here. Quiet, secondary affordance. */}

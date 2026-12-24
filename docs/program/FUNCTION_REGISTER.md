@@ -544,7 +544,7 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | 6.13 | Orders goods purchase | BLOCKED | `OWNER_GATED` | built on the branch of #2713 (RED, `20261223173000`): a buyer asks to buy a listed good, the seller accepts or declines, both mark the handover; no money moves through the platform. Not merged, SQL not applied, not walked | `scripts/db-proof/listing-purchases-v1.sh`, local PostgreSQL 16 | Owner: approval of the exact head and SQL; then the production walk `marketplace-goods-services` |
 | 6.14 | Logistics | BLOCKED | `OWNER_GATED` | delivery fields of 6.13 on the same branch: pickup or delivery, place, country, wanted day, carrier note. Not merged, SQL not applied, not walked. Freight between companies is not built | with 6.13 | Owner: with 6.13 |
 | 6.22 | Housing / accommodation | BLOCKED | `OPTIONAL_OR_UNPLANNED` | housing: a vision item, owner scope first | vision §8 | None now. Owner schedules it if wanted |
-| 6.23 | Service order rating, cancellation and dispute | BLOCKED | `OPTIONAL_OR_UNPLANNED` | service-order rating and dispute: not built; request, accept and withdraw work | prod walk marketplace 41729310761 (2026-11-03, 7f0f06583) | None now. Owner schedules it if wanted |
+| 6.23 | Service order rating, cancellation and dispute | BLOCKED | `OWNER_GATED` | live: request, accept and withdraw; the experience form of an accepted request is merged (#4199). Built on branch `feat/cc/service-order-outcome` (RED, `20261224110000`): each side of an accepted request marks the work as done, cancels, or reports a problem both sides read; nobody's verdict closes it. Not merged, SQL not applied, not walked | `scripts/db-proof/service-request-outcome-v1.sh`, local PostgreSQL 16; prod walk marketplace 41729310761 (2026-11-03, 7f0f06583) for the live part | Owner: approval of the exact head and SQL; then the production walk `marketplace-goods-services` |
 | 6.24 | Swipe-style B2C discovery feed | BLOCKED | `OPTIONAL_OR_UNPLANNED` | swipe discovery feed: lower-confidence pattern, owner to confirm | decision 0013 | None now. Owner schedules it if wanted |
 | 7.30 | Invoices + work-acceptance acts from the Work Journal | BLOCKED | `OPTIONAL_OR_UNPLANNED` | invoices and acceptance acts from the journal: owner invoicing rules per country, then build | vision §10 | None now. Owner schedules it if wanted |
 | 9.19 | Admin import sandbox | BLOCKED | `OPTIONAL_OR_UNPLANNED` | admin import sandbox: an optional admin flag, off and labelled | owner admin session 2026-10-25 (Chrome) | None now. Owner schedules it if wanted |
@@ -1144,7 +1144,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 6.20 | Value channels | LIVE_VERIFIED | 2026-10-26 | public-org-locales run 40371836163 2026-10-26: S-9 chat names the value channel for an offer (#2831 fixed the walk's page-offset read; product answered correctly in 40363282539 too) | yes |  |
 | 6.21 | /business/[slug] | BLOCKED | — | RED SQL `20261224100000`, owner | unproven |  |
 | 6.22 | Housing / accommodation | NOT_IMPLEMENTED | 2026-11-01 | vision §8, §19 item 4 | no | owner scope, then build |
-| 6.23 | Service order rating, cancellation and dispute | NOT_IMPLEMENTED | 2026-11-01 | vision §7 | no | owner policy, then build |
+| 6.23 | Service order rating, cancellation and dispute | NOT_IMPLEMENTED | 2026-12-24 | vision §7. The experience form of an accepted request is merged (#4199); cancellation, the done marks and a reported problem are built on branch `feat/cc/service-order-outcome` (RED, `20261224110000`), not merged, SQL not applied, not walked | no | owner approval of the exact head and SQL |
 | 6.24 | Swipe-style B2C discovery feed | NOT_IMPLEMENTED | 2026-12-23 | Decided: decision 0013 (accepted) and the owner's decision of 2026-07-25. A phone card row is built on a local branch. Earlier: decision 0013 pattern 3 (lower confidence) | no | Owner: exception for the public `/services` page, which is under the public-page freeze |
 
 ## Plans, billing & entitlements
@@ -1541,7 +1541,7 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 6.20 | Vertės kanalai | Parodomi keliai, kuriais žmogus gauna naudą iš platformos. | sistema |  |  | eisena | nenustatyta |  | registras |
 | 6.21 | Viešas verslo puslapis | Verslas turi viešą savo puslapį. | įmonė, savarankiškas specialistas, klientas | /business/[slug] | savarankiskos-paslaugos | ne | nenustatyta | Savininkas, paskui koordinatorius | kodas |
 | 6.22 | Būstas | Susirandi nakvynę darbui. | darbuotojas, įmonė |  |  | ne | nenustatyta | Niekas dabar; savininkas, jei norės | registras |
-| 6.23 | Paslaugos įvertinimas ir ginčai | Įvertini paslaugą, atšauki užsakymą ar paduodi skundą. | klientas, savarankiškas specialistas |  | savarankiskos-paslaugos | ne | nenustatyta | Niekas dabar; savininkas, jei norės | registras |
+| 6.23 | Paslaugos įvertinimas ir ginčai | Įvertini paslaugą, atšauki užsakymą ar paduodi skundą. | klientas, savarankiškas specialistas |  | savarankiskos-paslaugos | ne | nenustatyta | Savininkas: patvirtinti SQL `20261224110000` | registras |
 | 6.24 | Paslaugų srautas telefone | Naršai paslaugas braukdamas pirštu. | klientas |  | savarankiskos-paslaugos | ne | nenustatyta | Niekas dabar; savininkas, jei norės | registras |
 | 7.1 | Planai ir kainų puslapis | Matai, kokie yra planai. | įmonė, darbuotojas, agentūra | /pricing |  | eisena | nenustatyta |  | kodas |
 | 7.2 | Nemokamas planas: vienas atviras poreikis | Nemokamai gali turėti vieną atvirą poreikį. | įmonė |  | samdymas | ne | nemokama | Koordinatorius | registras |
@@ -2226,7 +2226,7 @@ How it's tested:
 | 57 | 6.13 | Prekių užsakymai | D | `marketplace-goods-services`, steps P-1 to P-4 |  |  | Red until the SQL of #2713 is applied |
 | 58 | 6.14 | Logistika | D | `marketplace-goods-services`, steps P-1 to P-3 |  |  | With 6.13 |
 | 59 | 6.22 | Būstas | D | new walk once it exists |  |  | Not built |
-| 60 | 6.23 | Paslaugos įvertinimas ir ginčai | D | new walk once it exists |  |  | Not built |
+| 60 | 6.23 | Paslaugos įvertinimas ir ginčai | D | `marketplace-goods-services`, steps S-4 and S-6 to S-8 |  |  | S-6 to S-8 red until the SQL `20261224110000` is applied |
 | 61 | 6.24 | Paslaugų srautas telefone | D | new walk once it exists |  |  | Not built |
 | 62 | 8.5 | Devynios pirmosios rinkos | D | walk once unblocked |  |  | Waits; see its row |
 | 63 | 8.13 | Programėlė telefonui | D | walk once unblocked |  | J-17 | Waits; see its row |

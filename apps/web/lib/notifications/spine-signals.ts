@@ -30,6 +30,9 @@ export interface SpineCounts {
    *  the persistent accepted total lives on the requests page itself — a
    *  bell row that could never clear would just be permanent noise. */
   readonly serviceRequestResponsesNew: number;
+  /** Accepted requests I provide on which the buyer marked, cancelled or
+   *  reported a problem since my last visit (6.23). */
+  readonly serviceRequestUpdatesNew: number;
   /** Pending incoming booking proposals waiting on this worker. */
   readonly pendingIncomingBookings: number;
   /** Responses to own booking proposals since seen (booking_requests_seen). */
@@ -209,6 +212,12 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     type: "service_request_responses",
     href: "/dashboard/service-requests?view=responses",
     count: (c) => c.serviceRequestResponsesNew,
+  },
+  {
+    id: "service-request-updates",
+    type: "service_request_updates",
+    href: "/dashboard/service-requests?view=updates",
+    count: (c) => c.serviceRequestUpdatesNew,
   },
   {
     id: "purchase-requests-to-answer",

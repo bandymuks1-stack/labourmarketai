@@ -356,6 +356,7 @@ export const CANONICAL_APP_RPCS = [
   "record_management_decision_result_v1",
   "record_org_document_download_v1",
   "record_pilot_outcome_v1",
+  "record_service_request_outcome_v1",
   // 20261208190000 (PR #4001, applied 2026-12-09): the one writer of
   // signup_completed; authenticated, the caller's own account only.
   "record_signup_completed_v1",
