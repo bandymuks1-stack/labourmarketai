@@ -782,6 +782,11 @@ function detectStartPeriod(hay: string, language: GatedLanguage | null): StartPe
   return null;
 }
 
+/** Built on first use: this module is in every chat page's bundle. */
+function once(build: () => RegExp): () => RegExp {
+  let rx: RegExp | null = null;
+  return () => (rx ??= build());
+}
 const HOUSING_DEDUCTED_RE = /deduct|withheld|išskaič|isskaic|atskait|nuskait|удерж|вычет|вычит/iu;
 const OWN_HOUSING_DEDUCTED_RE = {
   sv: /(?<!\p{L})(?:dras|avdras|avdrag)(?!\p{L})/iu,
@@ -811,13 +816,15 @@ const WORKER_PAYS = [
   String.raw`betal(?:es|t)\s+af\s+(?:dig|den\s+ansatte|de\s+ansatte|medarbejder(?:en|ne))`,
   String.raw`(?:den\s+anställde|de\s+anställda|arbetar(?:en|na)|den\s+ansatte|de\s+ansatte|medarbejder(?:en|ne))\s+betala?e?r`,
 ].join("|");
-const WORKER_PAYS_RE = new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})(?!\\p{L})`, "iu");
+const WORKER_PAYS_RE = once(() => new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})(?!\\p{L})`, "iu"));
 /** "housing, paid by the worker": said on its own it belongs to what precedes it. */
-const WORKER_PAYS_APPENDED_RE = new RegExp(`,\\s*(?=(?:${WORKER_PAYS})\\s*(?:$|,))`, "giu");
+const WORKER_PAYS_APPENDED_RE = once(() => new RegExp(`(?:,|\\s(?:and|but|ir|bet|и|но|og|men|och)\\s)\\s*(?=(?:the\\s+)?(?:${WORKER_PAYS})\\s*(?:$|,))`, "giu"));
 /** Somebody pays a part: no single term says that, so the person picks it. */
 const HOUSING_PARTLY_RE =
   /\d\s?(?:%|percent|proc)|(?<!\p{L})(?:half|partly|partially|partial|part\s+of|i[šs]\s+dalies|dalin\p{L}*|dal[įi]|pus[ęe]|частичн\p{L}*|половин\p{L}*|del(?:vis|vist)|halvdel\p{L}*|hälften|halva)(?!\p{L})/iu;
 /** "not free", "not paid by the employer", "neapmokamas": the free reading is denied. */
+/** After a list that names the housing: "housing and meals paid by the worker". */
+const WORKER_PAYS_LIST_RE = once(() => new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})\\s*$`, "iu"));
 const HOUSING_NOT_FREE_RE =
   /(?<!\p{L})(?:(?:not|isn['’]?t|never|ne|n[ėe]ra|не|inte|ikke)\s+(?:(?!(?:but|bet|only|tik|just|но|а|только|utan|men|kun|bara)\s)\p{L}+\s+){0,2}(?:nemokam|apmokam|бесплатн|оплачива|paid\s+(?:for\s+)?by|(?:free|gratis|fri(?:tt)?)(?!\p{L})|a[vf]\s+(?:oss|os|företaget|arbetsgivaren|firmaet|virksomheden|arbejdsgiveren))|nemoka\s+(?:darbdav|įmon)|neapmok|(?:darbdav|įmon)\p{L}*\s+nemoka(?!\p{L}))/iu;
 /** "not paid by the worker": then the employer does. */
@@ -841,9 +848,9 @@ const HOUSING_WORD_RE = /accommodation|housing|lodging|apgyvendin|b[ūu]st|жи�
 function housingTerms(hay: string, language: GatedLanguage | null): AccommodationOffer | "partly" | null {
   const names = (part: string) => HOUSING_WORD_RE.test(part) || ownMatch(language, OWN_ACCOMMODATION_RE, part);
   for (const sentence of hay.split(/[;!?\n]|\.(?!\d)/u).filter(names)) {
-    const clauses = sentence.replace(DEDUCTED_APPENDED_RE, " ").replace(WORKER_PAYS_APPENDED_RE, " ").split(",").filter(names);
+    const clauses = sentence.replace(DEDUCTED_APPENDED_RE, " ").replace(WORKER_PAYS_APPENDED_RE(), " ").split(",").filter(names);
     // "free transport and paid accommodation": only the part that names the housing.
-    const own = clauses.flatMap((c) => c.split(/\s(?:and|or|plus|ir|bei|og|och|samt|и)\s/u)).filter(names);
+    const own = clauses.flatMap((c) => c.split(/\s(?:and|or|plus|but|while|whereas|ir|bei|bet|tačiau|o|og|men|mens|och|samt|medan|и|но|а)\s/u)).filter(names);
     // A denied deduction is taken out, so it never cancels another one of the sentence.
     const isDeducted = (c: string) => {
       const said = c.replace(HOUSING_NOT_DEDUCTED_RE, " ");
@@ -852,16 +859,16 @@ function housingTerms(hay: string, language: GatedLanguage | null): Accommodatio
     if (own.some(isDeducted)) return "provided_deducted";
     if (clauses.some((c) => HOUSING_PARTLY_RE.test(c))) return "partly";
     if (own.some((c) => WORKER_DENIED_RE.test(c))) return "provided_free";
-    const notFree = own.some((c) => HOUSING_NOT_FREE_RE.test(c) || WORKER_PAYS_RE.test(c));
+    const notFree = own.some((c) => HOUSING_NOT_FREE_RE.test(c) || WORKER_PAYS_RE().test(c));
     if (!notFree && own.some((c) => HOUSING_FREE_RE.test(c))) return "provided_free";
     if (isDeducted(sentence)) return "provided_deducted";
-    if (notFree || own.some((c) => HOUSING_PAID_RE.test(c)) || clauses.some((c) => HOUSING_CHARGED_RE.test(c) || WORKER_PAYS_RE.test(c) || ownMatch(language, OWN_HOUSING_CHARGED_RE, c)) || HOUSING_RENT_RE.test(sentence) || /accommodation.{0,12}paid(?!\s+(?:weekly|monthly|hourly|by|for))/iu.test(sentence)) return "provided_paid";
+    if (notFree || own.some((c) => HOUSING_PAID_RE.test(c)) || clauses.some((c) => HOUSING_CHARGED_RE.test(c) || WORKER_PAYS_LIST_RE().test(c) || ownMatch(language, OWN_HOUSING_CHARGED_RE, c)) || HOUSING_RENT_RE.test(sentence) || /accommodation.{0,12}paid(?!\s+(?:weekly|monthly|hourly|by|for))/iu.test(sentence)) return "provided_paid";
   }
   return null;
 }
 
 /** The housing itself is denied; "no experience needed, housing provided" is not. */
-const NO_HOUSING_RE = new RegExp(
+const NO_HOUSING_RE = once(() => new RegExp(
   [
     String.raw`(?<!\p{L})(?:no|without)\s+(?:[^\s,.;]+\s+){0,2}(?:accommodation|housing|lodging)`,
     String.raw`(?:accommodation|housing|lodging)\s*[:–-]?\s*(?:is\s+|are\s+)?(?:no(?!\p{L})(?!\s+(?:charge|cost|fee|deduct|rent))|not\s+(?:provided|included|offered|available)(?!\s+(?:for\s+)?free))`,
@@ -874,14 +881,14 @@ const NO_HOUSING_RE = new RegExp(
     String.raw`не\s+предоставл\p{L}*\s+(?:жиль|прожив|общежит)`,
   ].join("|"),
   "iu",
-);
+));
 
 function detectAccommodation(hay: string, language: GatedLanguage | null): AccommodationOffer | null {
   const hasAcc =
     /(accommodation|housing|lodging|apgyvendin\w*|būst\w*|bust\w*|жиль|прожив\w*|общежит)/i.test(hay) ||
     ownMatch(language, OWN_ACCOMMODATION_RE, hay);
   if (!hasAcc) return null;
-  if (NO_HOUSING_RE.test(hay)) return "not_provided";
+  if (NO_HOUSING_RE().test(hay)) return "not_provided";
   if (ownMatch(language, OWN_NO_ACCOMMODATION_RE, hay)) return "not_provided";
   const terms = housingTerms(hay, language);
   if (terms === "partly") return null;
