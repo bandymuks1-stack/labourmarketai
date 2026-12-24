@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { extractWorkLog } from "./worklog-extract";
+
+const read = (said: string) => {
+  const log = extractWorkLog(said, "2026-12-24");
+  return [log.breakMinutes, log.workedMinutes];
+};
+
+describe("half an hour of break said in words is taken off the day", () => {
+  it.each([
+    "Dirbau nuo 7 iki 15, pusvalandžio pertrauka",
+    "Dirbau nuo 7 iki 15 su pusvalandžio pertrauka",
+    "Dirbau nuo 7 iki 15, pietų pertrauka pusvalandis",
+    "Dirbau nuo 7 iki 15, pusės valandos pertrauka",
+    "I worked from 7 to 15 with half an hour break",
+    "I worked from 7 to 15, half-hour lunch break",
+    "Работал с 7 до 15, полчаса перерыв",
+    "Ich arbeitete von 7 bis 15, halbe Stunde Pause",
+    "Pracowałem od 7 do 15, pół godziny przerwy",
+    "Ik werkte van 7 tot 15, half uur pauze",
+    "Jag svetsade från 7 till 15, en halvtimmes rast",
+    "Fra 7 til 15 svejsede jeg, en halv times pause",
+    "Fra 7 til 15 svejsede jeg med en halv time pause",
+  ])("%s", (said) => {
+    expect(read(said)).toEqual([30, 450]);
+  });
+
+  it.each([
+    ["Dirbau nuo 7 iki 15, 1 val. pertrauka", [60, 420]],
+    ["I worked from 7 to 15, 30 minutes break", [30, 450]],
+    ["Dirbau nuo 7 iki 15, pusvalandį kroviau paletes", [0, 480]],
+    ["I worked from 7 to 15, half an hour of cleaning", [0, 480]],
+    ["Dirbau nuo 7 iki 15", [0, 480]],
+  ])("%s", (said, expected) => {
+    expect(read(said)).toEqual(expected);
+  });
+
+  it("an hour and a half is not read as half an hour", () => {
+    expect(read("I worked from 7 to 15, one and a half hour break")[0]).not.toBe(30);
+  });
+});

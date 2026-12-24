@@ -214,6 +214,14 @@ const DA_BREAK_HOURS_RE = new RegExp(
   "iu",
 );
 const OWN_BREAK_HOURS_RE = { sv: SV_BREAK_HOURS_RE, da: DA_BREAK_HOURS_RE } as const;
+// "pusvalandžio pertrauka", "half an hour break", "halbe Stunde Pause", "en halv
+// times pause": half an hour in words BESIDE the break word, every language.
+const HALF_HOUR = String.raw`(?:pusvaland\p{L}*|pus(?:ę|ės|es)\s+valandos|half\s+an\s+hour(?:['’]?s)?|half[-\s]hour|полчаса|получасов\p{L}*|halbe[nr]?\s+stunde|halbst(?:ü|ue)ndig\p{L}*|p[óo][łl]\s?godzin\p{L}*|half\s*uur(?:tje)?|halv\s?tim\p{L}*)`;
+const ANY_BREAK = String.raw`(?:pertrauk\p{L}*|piet\p{L}*|breaks?|lunch|обед\p{L}*|перерыв\p{L}*|pauze|paus(?:e|en)?|rast(?:en)?|przerw\p{L}*|mittag\p{L}*|frokost\p{L}*)(?!\p{L})`;
+const HALF_HOUR_BREAK_RE = new RegExp(
+  String.raw`(?<!\p{L})(?<!(?:and\s+a|og\s+en|och\s+en|anderthalb)\s+)(?:${HALF_HOUR}\s+(?:\p{L}+\s+)?${ANY_BREAK}|${ANY_BREAK}\s*(?:[:–—-]\s*|(?:of|for|på|von|van|в|på\s+en|en|eine)\s+)?${HALF_HOUR})`,
+  "iu",
+);
 // explicit "8 valandas / hours / часов"
 // pl "8,5 godziny" / "8 godz." and de "8 Std." were not read (walk 2026-10-11:
 // a Polish entry saved with no duration). sv "8 timmar" / "8 tim" are read by
@@ -591,6 +599,7 @@ export function extractWorkLog(
       }
     }
   }
+  if (breakMinutes === 0 && HALF_HOUR_BREAK_RE.test(raw)) breakMinutes = 30;
 
   // Joined spans already leave the pause OUT ("8-12 ir 13-17": the hour
   // between them is the break). A break stated on top of them may be that
@@ -654,6 +663,7 @@ export function extractWorkLog(
     !PL_SPAN_RE.test(last) &&
     !BREAK_RE.test(last) &&
     !forLanguage(language, BREAK_HOURS_RE, OWN_BREAK_HOURS_RE).test(last) &&
+    !HALF_HOUR_BREAK_RE.test(last) &&
     last.length <= 80
   ) {
     task = last;

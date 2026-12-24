@@ -12,7 +12,6 @@ import {
   extractProfileSkillClaims,
   type SkillClaimSuggestion,
 } from "@/lib/profile/skill-claim-extractor";
-import { looksDanish } from "./looks-danish";
 import { gatedLanguage, type GatedLanguage } from "./sentence-language";
 import { digitizeWordNumbers, parseWordNumber } from "./word-numbers";
 
@@ -355,6 +354,18 @@ function findAllTimes(
   return out;
 }
 
+/** Written numbers as digits. The Swedish / Danish article is a number only
+ *  beside a unit: "en time" = 1, "en halv timme" = 0.5, "to og en halv time" =
+ *  2.5, "halvanden time" = 1.5. */
+function durationDigits(text: string, language: GatedLanguage | null): string {
+  if (!language) return digitizeWordNumbers(text);
+  return digitizeWordNumbers(text.replace(/(?<![\p{L}\p{N}])(?:en|én)\s+(?=(?:og|och)\s+en\s+halv\s+tim)/giu, "1 "))
+    .replace(/(?<![\p{L}\p{N}.,])(\d+)\s+(?:og|och)\s+en\s+halv\s+(?=tim)/giu, "$1.5 ")
+    .replace(/(?<![\p{L}\p{N}])(?:halvanden|halvannan)\s+(?=tim)/giu, "1.5 ")
+    .replace(/(?<![\p{L}\p{N}])(?:en\s+)?halv\s+(?=tim(?:e|me)(?!\p{L}))/giu, "0.5 ")
+    .replace(/(?<![\p{L}\p{N}])(?:en|én|et|ett)\s+(?=(?:tim(?:e|me)|minut)(?!\p{L}))/giu, "1 ");
+}
+
 /** Recognise a hours-as-words mention. Returns hours (may be fractional from
  *  "valandą su puse" = 1.5). */
 function detectHoursWord(f: string): number | null {
@@ -397,13 +408,14 @@ function detectHoursWord(f: string): number | null {
  *  — every boundary here uses explicit non-letter lookaround instead. */
 function detectFragmentTime(
   fragment: string,
-  danish: boolean,
+  language: GatedLanguage | null,
 ): { value: number; unitSlug: "hours" | "minutes" | "days" } | null {
   const f = fragment.toLowerCase();
   // Written numbers as digits, in every active locale ("dvi valandas",
   // "two hours", "dwie godziny", "zwei Stunden"), read by the same digit
   // readers. One lexicon, the chat preview's (DUPLICATION_AUDIT AI-9).
-  const d = digitizeWordNumbers(fragment).toLowerCase();
+  const d = durationDigits(fragment, language).toLowerCase();
+  const danish = language === "da";
 
   // Hours contribution (digit OR written number OR special idiom).
   let hours: number | null = null;
@@ -537,8 +549,8 @@ const OWN_DURATION_RX = /\d\s*(?:tim|t(?!\p{L})|h(?!\p{L})|min)/iu;
 function splitOwnItems(text: string, language: GatedLanguage): string {
   return text.replace(OWN_ITEM_JOIN_RX[language], (join: string, at: number) => {
     // The clause on each side, its written numbers as digits.
-    const before = digitizeWordNumbers(text.slice(0, at).split(/[;!?\n|]|\.(?=\s+\p{Lu})/u).pop()!);
-    const after = digitizeWordNumbers(text.slice(at + join.length).split(/[.;!?\n|]/u)[0]!);
+    const before = durationDigits(text.slice(0, at).split(/[;!?\n|]|\.(?=\s+\p{Lu})/u).pop()!, language);
+    const after = durationDigits(text.slice(at + join.length).split(/[.;!?\n|]/u)[0]!, language);
     const apart = OWN_DURATION_RX.test(before) && OWN_DURATION_RX.test(after) && !/^\d+\s*min/iu.test(after);
     return apart ? " | " : join;
   });
@@ -547,12 +559,12 @@ function splitOwnItems(text: string, language: GatedLanguage): string {
 /** Split a free-text entry into discrete work fragments. */
 function splitFragments(text: string): { parts: string[]; headerCount: number } {
   const language = gatedLanguage(text);
-  const danish = language === "da";
   // RU «и», EN "and", NL "en", DE "und" join work items the same way LT
   // "ir"/"bei" do ("5 hours tiling and 4 hours painting" is two items).
+  // In Swedish and Danish "en" is the article ("en time"), never a joiner.
   const normalized = protectNonBoundaryDots(language ? splitOwnItems(text.replace(/\r/g, ""), language) : text.replace(/\r/g, ""))
-    .replace(/,\s*(ir|bei|и|and|en|und)\s+/gi, " | ")
-    .replace(/\s+(ir|bei|и|and|en|und)\s+/gi, " | ");
+    .replace(language ? /,\s*(ir|bei|и|and|und)\s+/gi : /,\s*(ir|bei|и|and|en|und)\s+/gi, " | ")
+    .replace(language ? /\s+(ir|bei|и|and|und)\s+/gi : /\s+(ir|bei|и|and|en|und)\s+/gi, " | ");
   // Do not split on plain commas if the next chunk introduces a `tema:`
   // (theme) qualifier — the theme is metadata for the previous fragment,
   // not a new fragment. We protect it with a placeholder first.
@@ -575,9 +587,9 @@ function splitFragments(text: string): { parts: string[]; headerCount: number } 
     if (
       parts.length === 2 &&
       /^[^.;!?\n|,]+,[^.;!?\n|,]+$/.test(content) &&
-      detectFragmentTime(parts[0]!.toLowerCase(), danish) === null &&
+      detectFragmentTime(parts[0]!.toLowerCase(), language) === null &&
       isTimeOnlyFragment(parts[1]!) &&
-      detectFragmentTime(parts[1]!.toLowerCase(), danish) !== null &&
+      detectFragmentTime(parts[1]!.toLowerCase(), language) !== null &&
       !describesWhereOnly(parts[0]!) &&
       recognizeSkills(workPartOf(parts[0]!), RECOGNITION_LIMIT).filter(
         (skill) => skill.via === "exact" || skill.via === "synonym",
@@ -606,6 +618,13 @@ function isTimeOnlyFragment(fragment: string): boolean {
     "полчаса",
     "полтора",
     "и",
+    // DA / SV "en time og tredive minutter", "en halv timme"
+    "en",
+    "et",
+    "ett",
+    "halv",
+    "og",
+    "och",
   ]);
   const words = fragment
     .toLowerCase()
@@ -1304,13 +1323,13 @@ export function extractJournalSuggestions(text: string): JournalSuggestions {
   if (!text || text.trim().length === 0) return EMPTY;
   const lower = text.toLowerCase();
 
-  const danish = looksDanish(text);
-  const allTimes = findAllTimes(lower, danish);
+  const language = gatedLanguage(text);
+  const allTimes = findAllTimes(lower, language === "da");
 
   // 1) Legacy single-time field — first hit, else word-form.
   let time: JournalSuggestions["time"] = allTimes[0] ?? null;
   if (!time) {
-    const v = detectFragmentTime(lower, danish);
+    const v = detectFragmentTime(lower, language);
     if (v) time = v;
   }
 
@@ -1416,7 +1435,7 @@ export function extractJournalSuggestions(text: string): JournalSuggestions {
       lastSentence = idx;
     }
     const sentenceOfRaw = lastSentence;
-    const localTime = detectFragmentTime(raw, danish);
+    const localTime = detectFragmentTime(raw, language);
     // the kind of work is read off the WORK part — the time off the whole
     const work = workPartOf(raw);
     const activity = detectActivity(work);

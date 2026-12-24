@@ -94,6 +94,15 @@ describe("every stated Danish and Swedish hour is kept", () => {
     ["Jeg svejsede tre timer og malede to timer", [3, 2]],
     ["Jag svetsade tre timmar och målade två timmar", [3, 2]],
     ["Jeg svejsede 3 timer, malede 2 timer og ryddede op 1 time", [3, 2, 1]],
+    ["Jeg svejsede en time, malede to timer", [1, 2]],
+    ["Jeg svejsede en time og malede to timer", [1, 2]],
+    ["Jag svetsade en timme och målade två timmar", [1, 2]],
+    ["Jeg svejsede en halv time", [0.5]],
+    ["Jeg svejsede i en og en halv time", [1.5]],
+    ["Jeg svejsede i to og en halv time", [2.5]],
+    ["Jag svetsade i 6 och en halv timme", [6.5]],
+    ["Jeg svejsede i halvanden time", [1.5]],
+    ["Jeg svejsede på en byggeplads i 6 timer", [6]],
     ["Jeg svejsede rør og stål i seks timer", [6]],
     ["Jeg svejsede rør og stål i 6 timer", [6]],
     ["Jag svetsade rör och stål i 6 timmar", [6]],
@@ -104,6 +113,11 @@ describe("every stated Danish and Swedish hour is kept", () => {
 
   it.each(["Jeg arbejdede 8 timer og 30 minutter", "Jeg arbejdede otte timer og tredive minutter"])("%s: one duration", (said) => {
     expect(extractJournalSuggestions(said).fragments.map((f) => f.time)).toEqual([{ value: 510, unitSlug: "minutes" }]);
+  });
+
+  it("\"en time og tredive minutter\" is an hour and a half, \"en dag\" no duration", () => {
+    expect(extractJournalSuggestions("Jeg svejsede en time og tredive minutter").fragments.map((f) => f.time)).toEqual([{ value: 90, unitSlug: "minutes" }]);
+    expect(extractJournalSuggestions("En dag svejsede jeg rør").time).toBeNull();
   });
 });
 
