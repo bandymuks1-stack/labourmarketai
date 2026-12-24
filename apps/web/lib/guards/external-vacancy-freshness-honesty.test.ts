@@ -96,7 +96,6 @@ const CARD = {
 
 const LABELS = {
   sectionTitle: "External",
-  sectionNote: "note",
   freshnessNotice: (f: SourceFreshnessV1) => `NOTICE:${f.state}`,
   openOriginal: "open",
   confirmNotice: "continues elsewhere",
@@ -135,6 +134,7 @@ const renderRow = () =>
   renderToStaticMarkup(
     createElement(ExternalOpportunityRow, {
       card: CARD,
+      locale: "en",
       band: "not_assessed",
       whyCodes: [],
       labels: {

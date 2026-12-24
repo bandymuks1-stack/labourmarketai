@@ -133,6 +133,9 @@ function refuse(f: EvidenceImportFailure): EvidenceImportActionState {
         reason: "too_many_rows",
         detail: String(f.limit),
       };
+    case "over-plan-cap":
+      // FN-7.15: the plan's people cap. The figure travels as the detail.
+      return { kind: "refused", reason: "over_plan_cap", detail: String(f.limit) };
     case "error":
       return { kind: "refused", reason: "unavailable" };
   }
@@ -459,17 +462,22 @@ export async function createEvidencePersonAction(
   const displayName = text(form, "display_name");
   if (displayName === "")
     return { kind: "refused", reason: "invalid", detail: "name" };
-  const person = await createRosterPerson(c, {
-    displayName,
-    externalRef: text(form, "external_ref") || null,
-    relationshipKind: text(form, "relationship_kind") || "other",
-    sourceNote: text(form, "source_note") || null,
-  });
+  const rowId = text(form, "row_id");
+  const person = await createRosterPerson(
+    c,
+    {
+      displayName,
+      externalRef: text(form, "external_ref") || null,
+      relationshipKind: text(form, "relationship_kind") || "other",
+      sourceNote: text(form, "source_note") || null,
+    },
+    // Named by a staged work row the caller was just proven to own.
+    rowId !== "" ? { namedByImportedWork: true } : undefined,
+  );
   if (person.kind !== "ok") return refuse(person);
 
   // Created FROM a row → point that row at the new person immediately, so the
   // human does not have to re-find it in a list they just left.
-  const rowId = text(form, "row_id");
   if (rowId !== "") {
     const linked = await resolveRow(c, {
       rowId,

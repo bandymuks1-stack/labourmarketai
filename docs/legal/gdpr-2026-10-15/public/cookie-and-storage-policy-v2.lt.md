@@ -40,7 +40,7 @@ Trečiųjų šalių reklamos slapukų nenaudojame. Nenaudojame jokios trečiųj�
 | `sb-<project>-auth-token` (gali būti padalytas į `.0`, `.1`, …) | slapukas | kol esate prisijungę; atnaujinamas automatiškai [OWNER: patikrinti ilgiausią galiojimą] | išlaiko jus prisijungusius |
 | `sb-<project>-auth-token-code-verifier` | slapukas | trumpai, tik prisijungimo metu | apsaugo prisijungimą per Google (PKCE) |
 | `lm_active_workspace` | slapukas (puslapio skriptai jo negali nuskaityti) | 180 dienų | įsimena, kurioje darbo erdvėje (asmeninėje ar organizacijos) dirbate |
-| `lmai:command-finder-speech-consent:v1` | vietinė saugykla | kol išvalysite | įsimena, kad sutikote su balso diktavimo pranešimu |
+| `lmai:browser-dictation-consent:browser-2026-12-23.v1` | vietinė saugykla | kol atšauksite sutikimą arba išvalysite | įsimena, kad sutikote su balso diktavimo pranešimu |
 | `lm.consent.analytics.v1` | vietinė saugykla | Pasirinkimas galioja 365 dienas | Saugome pasirinkimą ir jo datą, kad galėtume jo laikytis. Terminui pasibaigus prašome pasirinkti iš naujo. Įrašai dėl to automatiškai neištrinami. |
 | `lm-chunk-reload` | seanso saugykla | kol uždarysite skirtuką | neleidžia puslapiui po atnaujinimo persikrauti be galo |
 
@@ -90,7 +90,7 @@ Naršyklės analitikos duomenis tvarkome tik gavę aiškų sutikimą. Sutikimą 
 ## 5. Paslaugos, į kurias jūsų naršyklė kreipiasi tiesiogiai
 
 - **OpenStreetMap žemėlapio dalys** (`tile.openstreetmap.org`). Rinkos žemėlapis savo dalis krauna iš OpenStreetMap Foundation serverių. Jūsų naršyklė siunčia jūsų IP adresą, naršyklės duomenis ir peržiūrimą žemėlapio sritį. Mūsų slapukai čia nenaudojami. Taikoma OpenStreetMap Foundation privatumo politika.
-- **Balso diktavimas.** Jei komandų paieškoje naudojate diktavimą, jūsų naršyklė siunčia garsą į savo gamintojo kalbos atpažinimo paslaugą (pvz., Chrome — Google, Safari — Apple). Mes garso negauname. Prieš pirmą kartą naudojant parodomas pranešimas.
+- **Balso diktavimas.** Jei naudojate diktavimą komandų paieškoje, balso žurnale ar pokalbyje, jūsų naršyklė siunčia garsą į savo gamintojo kalbos atpažinimo paslaugą (pvz., Chrome — Google, Safari — Apple). Mes garso negauname. Prieš pirmą kartą naudojant parodomas pranešimas.
 - **Mokėjimo puslapiai.** Kai organizacija moka, Stripe puslapiuose taikomos pačios Stripe sąlygos ir slapukai. [OWNER: patvirtinti talpinamą Checkout]
 - **Šriftai** pateikiami iš mūsų pačių svetainės. Į Google Fonts nesikreipiama.
 

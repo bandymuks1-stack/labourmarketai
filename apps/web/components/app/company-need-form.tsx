@@ -13,6 +13,8 @@ import {
   captureFirstTouchAttribution,
   getFirstTouchAttribution,
 } from "@/lib/telemetry/attribution";
+import { NumberInput, setFieldText } from "@/components/ui/NumberInput";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Company need / vacancy form (Staffing Operating Model v1, PR4 UI / PR10).
@@ -74,10 +76,13 @@ export interface CompanyNeedFormLabels {
   readonly aiNone: string;
   readonly statusInvalid: string;
   readonly statusError: string;
+  readonly changeLanguageQuestion: string;
+  readonly changeLanguageDiscard: string;
+  readonly changeLanguageCancel: string;
 }
 
 const FIELD =
-  "rounded-md border border-border-default bg-surface-1 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue";
+  "max-sm:min-h-11 rounded-md border border-border-default bg-surface-1 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue";
 const LABEL = "flex flex-col gap-1 text-xs";
 const HELP = "text-meta text-text-muted";
 
@@ -87,6 +92,7 @@ export function CompanyNeedForm({
   countryOptions,
   phone,
   notice,
+  honestNote,
 }: {
   readonly labels: CompanyNeedFormLabels;
   /** The phone field's label and its "optional" mark: the landing request
@@ -94,6 +100,8 @@ export function CompanyNeedForm({
   readonly phone: { readonly label: string; readonly optional: string };
   /** The privacy notice shown before sending (the request door's, unchanged). */
   readonly notice: ReactNode;
+  /** What sending does not do: nothing is published. Read where it is decided. */
+  readonly honestNote: string;
   readonly categories: readonly WorkCategoryOptionGroup[];
   /** Constrained target-market list (code + localized name) — no free-text codes. */
   readonly countryOptions: ReadonlyArray<{ code: string; label: string }>;
@@ -115,6 +123,7 @@ export function CompanyNeedForm({
   // Kept in a ref and written at submit time, like the fill-time stamp below.
   const entryRef = useRef("");
   const entryInputRef = useRef<HTMLInputElement>(null);
+  const prefilledValues = useRef(new Map<string, string>());
 
   // Optional bounded prefill from query params (calculator bridge v1) — only
   // fields the server action already accepts, validated by the adapter and
@@ -135,7 +144,8 @@ export function CompanyNeedForm({
           el instanceof HTMLTextAreaElement) &&
         emptyValues.includes(el.value)
       ) {
-        el.value = value;
+        setFieldText(el, value);
+        prefilledValues.current.set(name, el.value);
       }
     };
     setIf(
@@ -150,6 +160,24 @@ export function CompanyNeedForm({
     entryRef.current = prefill.entry ?? "";
     if (entryInputRef.current) entryInputRef.current.value = entryRef.current;
     setIf("engagement_model", prefill.engagement, ["employment"]); // employment is the untouched default
+
+    // Compare at the moment of navigation, including browser autofill and edits
+    // made before hydration. Only URL defaults live in the map.
+    const skipDiscardPromptIfClean = (event: Event) => {
+      const edited = Array.from(form.elements).some((el) => {
+        if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) return false;
+        if (!el.name || el.type === "hidden" || el.hasAttribute("aria-hidden")) return false;
+        // Native date/number controls can display a partial value while .value is empty.
+        if (el instanceof HTMLInputElement && el.validity.badInput) return true;
+        const initial = el instanceof HTMLSelectElement
+          ? Array.from(el.options).find((option) => option.defaultSelected)?.value ?? el.options[0]?.value
+          : el.defaultValue;
+        return el.value !== (prefilledValues.current.get(el.name) ?? initial);
+      });
+      if (!edited) event.preventDefault();
+    };
+    form.addEventListener("locale-discard-prompt", skipDiscardPromptIfClean);
+    return () => form.removeEventListener("locale-discard-prompt", skipDiscardPromptIfClean);
   }, []);
 
   // Spam guard: when the form appeared, sent in a hidden field. Taken after
@@ -180,7 +208,8 @@ export function CompanyNeedForm({
     typedRef.current = form
       ? Array.from(form.elements).flatMap((el) => {
           if (el instanceof HTMLInputElement) {
-            if (!el.name || el.type === "hidden") return [];
+            // Nor the field no person sees: put back, it would refuse every later send.
+            if (!el.name || el.type === "hidden" || el.hasAttribute("aria-hidden")) return [];
             return [{ name: el.name, value: el.value, checked: el.type === "checkbox" || el.type === "radio" ? el.checked : undefined }];
           }
           if ((el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) && el.name) {
@@ -191,7 +220,12 @@ export function CompanyNeedForm({
       : [];
   }
   useEffect(() => {
-    if (!state || state.ok !== false) return;
+    if (!state) return;
+    if (state.ok && state.persisted) {
+      typedRef.current = [];
+      prefilledValues.current.clear();
+      return;
+    }
     const form = formRef.current;
     if (!form) return;
     const refill = () => {
@@ -202,7 +236,7 @@ export function CompanyNeedForm({
           if (el instanceof HTMLInputElement && f.checked !== undefined) {
             if (el.value === f.value || el.type === "checkbox") el.checked = f.checked;
           } else {
-            el.value = f.value;
+            setFieldText(el, f.value);
           }
         }
       }
@@ -243,6 +277,9 @@ export function CompanyNeedForm({
         action={formAction}
         className="flex flex-col gap-4"
         data-testid="company-need-form"
+        data-locale-discard-question={labels.changeLanguageQuestion}
+        data-locale-discard-confirm={labels.changeLanguageDiscard}
+        data-locale-discard-cancel={labels.changeLanguageCancel}
         onFocusCapture={handleFirstInteraction}
         onSubmitCapture={stampOnSubmit}
       >
@@ -312,7 +349,7 @@ export function CompanyNeedForm({
           </label>
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.numberOfWorkers}</span>
-            <input type="number" name="number_of_workers" min={1} max={100000} defaultValue={1} className={FIELD} />
+            <NumberInput bare decimals={0} name="number_of_workers" min={1} max={100000} defaultValue={1} className={FIELD} />
           </label>
         </div>
 
@@ -325,7 +362,7 @@ export function CompanyNeedForm({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.startDate}</span>
-            <input type="date" name="start_date" className={FIELD} />
+            <input type="date" name="start_date" max={LAST_DATE} className={FIELD} />
           </label>
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.urgency}</span>
@@ -382,7 +419,10 @@ export function CompanyNeedForm({
           <span className={HELP}>{labels.descriptionHelp}</span>
         </label>
 
-        <p className="text-xs leading-relaxed text-text-muted" data-testid="company-need-privacy-notice">{notice}</p>
+        <div className="flex flex-col gap-1">
+          <p className="text-xs leading-relaxed text-text-muted" data-testid="company-need-honest-note">{honestNote}</p>
+          <p className="text-xs leading-relaxed text-text-muted" data-testid="company-need-privacy-notice">{notice}</p>
+        </div>
 
         <button
           type="submit"

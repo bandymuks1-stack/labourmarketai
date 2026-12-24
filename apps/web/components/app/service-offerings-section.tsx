@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import { CountrySelect } from "@/components/app/country-select";
 import {
   MarketEntryActions,
   MarketEntryChip,
@@ -45,7 +46,6 @@ export type ServiceOfferingsLabels = {
   formCategoryLabel: string;
   formCategoryPlaceholder: string;
   formCountryLabel: string;
-  formCountryPlaceholder: string;
   formRemoteLabel: string;
   formPublicLabel: string;
   formPublicHint: string;
@@ -102,6 +102,7 @@ export function ServiceOfferingsSection({
   closedSupported = false,
   publicSearchSupported = false,
   labels,
+  locale,
 }: {
   initialRows: ServiceOfferingRow[];
   needsMigration: boolean;
@@ -110,6 +111,7 @@ export function ServiceOfferingsSection({
   /** Explicit public visibility is available only after its migration. */
   publicSearchSupported?: boolean;
   labels: ServiceOfferingsLabels;
+  locale: string;
 }) {
   // The ONE lifecycle contract's view of an offering (lib/market-lifecycle).
   const adapter = serviceAdapter({ closedSupported });
@@ -302,13 +304,12 @@ export function ServiceOfferingsSection({
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-text-secondary">
                   {labels.formCountryLabel}
-                  <input
+                  <CountrySelect
                     className={inputCls}
                     value={draft.locationCountry}
-                    data-testid="service-offering-country"
-                    onChange={(e) => setDraft({ ...draft, locationCountry: e.target.value })}
-                    placeholder={labels.formCountryPlaceholder}
-                    maxLength={2}
+                    testId="service-offering-country"
+                    locale={locale}
+                    onChange={(code) => setDraft({ ...draft, locationCountry: code })}
                   />
                 </label>
               </div>
@@ -387,13 +388,20 @@ export function ServiceOfferingsSection({
               {initialRows.map((row) => (
                 <li
                   key={row.id}
-                  className="flex flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3"
+                  id={`service-offering-${row.id}`}
+                  className="flex scroll-mt-20 flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3"
                   data-testid={`service-offering-row-${row.id}`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="break-words text-sm font-medium text-text-primary">
-                      {row.title}
-                    </span>
+                    <button
+                    type="button"
+                    onClick={() => runAction(row, "edit")}
+                    disabled={pending}
+                    className="break-words text-sm font-medium text-text-primary min-h-11 text-left underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                    data-testid={`service-offering-open-${row.id}`}
+                  >
+                    {row.title}
+                  </button>
                     <span className="shrink-0">
                       <MarketEntryChip
                         facts={adapter.facts(row)}

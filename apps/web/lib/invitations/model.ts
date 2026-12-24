@@ -211,6 +211,10 @@ export function agencyClientLanding(
 }
 
 /** Where acceptance lands the person — the exact real context. */
+/** Where a learner lands after accepting a `student` invitation: the
+ *  Learning Compass on their own profile, which names the programme and cohort. */
+export const STUDENT_ACCEPTED_DESTINATION = "/dashboard/profile#learning-compass";
+
 export function acceptedDestination(input: {
   invitationType: InvitationType | string;
   projectId?: string | null;
@@ -218,6 +222,10 @@ export function acceptedDestination(input: {
    *  changes the destination (the partners door, where the connection is
    *  confirmed with the person's own company). */
   proposedRole?: string | null;
+  /** The invitation's stored `relationship_slug`. A learner who accepted an
+   *  institution's `student` invitation lands on their Learning Compass (their
+   *  programme and cohort), not on the general home (newcomer walk 2026-12-13). */
+  relationshipSlug?: string | null;
 }): string {
   if (input.invitationType === "join_project" && input.projectId) {
     return `/dashboard/projects/${input.projectId}`;
@@ -236,6 +244,9 @@ export function acceptedDestination(input: {
   // interest list is where that answer already lives.
   if (input.invitationType === "invite_to_demand") {
     return "/dashboard/opportunities";
+  }
+  if (input.invitationType === "join_organization" && input.relationshipSlug === "student") {
+    return STUDENT_ACCEPTED_DESTINATION;
   }
   if (
     (ORG_INVITATION_TYPES as readonly string[]).includes(input.invitationType)

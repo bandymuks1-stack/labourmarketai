@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, Copy } from "lucide-react";
 
+import { Link } from "@/lib/i18n/navigation";
+import { PersonName } from "@/components/app/identity/person-name";
 import { Explain } from "@/components/app/premium/grammar";
 import { Button } from "@/components/ui/Button";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
@@ -15,9 +17,10 @@ import {
   createTeamAction,
   disbandTeamAction,
   inviteWorkerToTeamAction,
+  setTeamMemberRoleAction,
 } from "@/lib/company/team-brigade-actions";
 import { endOrgMembership } from "@/lib/operations/org-membership";
-import type { DisbandedTeam, TeamBrigade } from "@/lib/company/team-brigades";
+import type { DisbandedTeam, TeamBrigade, TeamMemberRole } from "@/lib/company/team-brigades";
 import { TeamDetailsForm } from "@/components/app/team-details-form";
 import { TeamEnquiryInbox } from "@/components/app/team-enquiry-inbox";
 import { TeamAssignForm } from "@/components/app/team-assign-form";
@@ -58,14 +61,20 @@ export function matchingAddable<T extends { workerId: string; name: string }>(
   return addable.filter((w) => w.workerId === chosen || w.name.toLocaleLowerCase().includes(q));
 }
 
+const EDIT_IN_PLACE =
+  "flex min-h-11 w-fit items-center rounded-md text-left transition-colors hover:bg-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
+
 export function TeamBrigadesPanel({
   teams,
   locale,
   invitationsApplied,
   detailsApplied,
   enquiriesApplied,
+  rolesApplied = false,
   projects = [],
   disbanded = [],
+  workerIdByProfile = {},
+  teamWorkHref = null,
 }: {
   teams: readonly TeamBrigade[];
   /** Brigades the owner disbanded — history, read-only. */
@@ -74,8 +83,14 @@ export function TeamBrigadesPanel({
   invitationsApplied: boolean;
   detailsApplied: boolean;
   enquiriesApplied: boolean;
+  /** Member roles are in the database and were read; else no choice is shown. */
+  rolesApplied?: boolean;
   /** WRK-6 — the projects the caller manages, for assigning a whole team. */
   projects?: readonly { id: string; title: string | null }[];
+  /** Members whose own page this viewer can open. */
+  workerIdByProfile?: Readonly<Record<string, string>>;
+  /** The recorded-work view of People; the team id is appended. */
+  teamWorkHref?: string | null;
 }) {
   const router = useRouter();
   const expectedWorkspaceId = useDisplayedWorkspaceId();
@@ -106,6 +121,15 @@ export function TeamBrigadesPanel({
     teams: readonly TeamBrigade[];
   } | null>(null);
   const shownTeams = answered && answered.replaces === teams ? answered.teams : teams;
+
+  /** Pressing a team's availability opens the form that changes it. */
+  function openDetails(teamId: string) {
+    const form = document.getElementById(`team-details-${teamId}`);
+    if (!(form instanceof HTMLDetailsElement)) return;
+    form.open = true;
+    form.scrollIntoView({ block: "nearest" });
+    form.querySelector<HTMLElement>("input, select, textarea")?.focus({ preventScroll: true });
+  }
 
   const skillLabel = (slug: string) => (tSkill.has(slug) ? tSkill(slug) : slug);
 
@@ -144,6 +168,34 @@ export function TeamBrigadesPanel({
       else if (res.outcome === "needs_migration") setMsg(t("outcome.needsMigration"));
       else if (res.outcome === "not_found") setMsg(t("disband.notFound"));
       else setMsg(t("disband.failed"));
+      router.refresh();
+    });
+  }
+
+  /** One lead per team: naming a new one makes the previous lead a member. */
+  function setRole(teamId: string, engagementId: string, role: TeamMemberRole) {
+    setMsg(null);
+    startTransition(async () => {
+      const res = await setTeamMemberRoleAction(engagementId, role, expectedWorkspaceId);
+      if (res.outcome !== "set" && res.outcome !== "unchanged") setMsg(t("memberRole.failed"));
+      else
+        setAnswered({
+          replaces: teams,
+          teams: shownTeams.map((team) =>
+            team.id !== teamId
+              ? team
+              : {
+                  ...team,
+                  members: team.members.map((m) =>
+                    m.engagementId === engagementId
+                      ? { ...m, teamRole: role }
+                      : role === "lead" && m.teamRole === "lead"
+                        ? { ...m, teamRole: "member" as const }
+                        : m,
+                  ),
+                },
+          ),
+        });
       router.refresh();
     });
   }
@@ -218,12 +270,24 @@ export function TeamBrigadesPanel({
           {shownTeams.map((team) => (
             <li
               key={team.id}
-              className="flex flex-col gap-3 rounded-md border border-ink-600 bg-ink-800/40 p-4"
+              id={`team-brigade-${team.id}`}
+              className="flex scroll-mt-20 flex-col gap-3 rounded-md border border-ink-600 bg-ink-800/40 p-4"
               data-testid={`team-brigade-${team.id}`}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="font-display text-base font-semibold text-text-primary">
-                  {team.name}
+                  {teamWorkHref ? (
+                    <Link
+                      href={`${teamWorkHref}${teamWorkHref.includes("?") ? "&" : "?"}team=${team.id}` as "/dashboard"}
+                      prefetch={false}
+                      className="inline-flex min-h-11 items-center break-words underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                      data-testid={`team-work-link-${team.id}`}
+                    >
+                      {team.name}
+                    </Link>
+                  ) : (
+                    team.name
+                  )}
                 </h3>
                 <span className="font-mono text-meta uppercase tracking-label text-text-muted">
                   {t("memberCount", { count: team.members.length })}
@@ -244,7 +308,7 @@ export function TeamBrigadesPanel({
                       className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-primary"
                       data-testid={`team-member-${m.engagementId}`}
                     >
-                      <span className="min-w-0 break-words">{m.name}</span>
+                      <PersonName name={m.name} workerId={workerIdByProfile[m.profileId]} />
                       {m.provenance === "invited" && (
                         <span className="ml-1.5 text-meta text-state-success">
                           {t("provenance.invited")}
@@ -255,6 +319,19 @@ export function TeamBrigadesPanel({
                           {t("provenance.direct")}
                         </span>
                       )}
+                      {rolesApplied ? (
+                        <Select
+                          value={m.teamRole ?? "member"}
+                          onChange={(e) => setRole(team.id, m.engagementId, e.target.value === "lead" ? "lead" : "member")}
+                          disabled={pending}
+                          aria-label={t("memberRole.label", { name: m.name })}
+                          className="min-h-11 w-auto"
+                          data-testid={`team-member-role-${m.engagementId}`}
+                        >
+                          <option value="member">{t("memberRole.member")}</option>
+                          <option value="lead">{t("structure.lead")}</option>
+                        </Select>
+                      ) : null}
                       {/* Remove ONE member (the team stays). The same canonical
                           membership end the organization's member list uses;
                           the database decides who may. Two steps, in place. */}
@@ -328,18 +405,22 @@ export function TeamBrigadesPanel({
                       {t("details.notEnabled")}
                     </p>
                   ) : team.details === null ? (
-                    <p
-                      className="text-xs text-text-muted"
+                    <button
+                      type="button"
+                      onClick={() => openDetails(team.id)}
+                      className={`text-xs text-text-muted ${EDIT_IN_PLACE}`}
                       data-testid={`team-availability-empty-${team.id}`}
                     >
                       {t("availability.notSet")}
-                    </p>
+                    </button>
                   ) : (
-                    <ul
-                      className="flex flex-wrap gap-1.5"
+                    <button
+                      type="button"
+                      onClick={() => openDetails(team.id)}
+                      className={`flex-wrap gap-1.5 ${EDIT_IN_PLACE}`}
                       data-testid={`team-availability-${team.id}`}
                     >
-                      <li className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-primary">
+                      <span className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-primary">
                         {team.details.availabilityStatus === "available_now"
                           ? t("details.status.availableNow")
                           : team.details.availabilityStatus === "available_from"
@@ -347,27 +428,27 @@ export function TeamBrigadesPanel({
                                 date: team.details.availableFrom ?? "—",
                               })
                             : t("details.status.notAvailable")}
-                      </li>
+                      </span>
                       {team.details.accommodationNeeded && (
-                        <li className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-secondary">
+                        <span className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-secondary">
                           {t("availability.accommodationNeeded")}
-                        </li>
+                        </span>
                       )}
                       {team.details.transportOwn && (
-                        <li className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-secondary">
+                        <span className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-secondary">
                           {t("availability.ownTransport")}
-                        </li>
+                        </span>
                       )}
                       {team.details.maxTripDays != null && (
-                        <li className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-secondary">
+                        <span className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-secondary">
                           {t("availability.maxTripDays", {
                             count: team.details.maxTripDays,
                           })}
-                        </li>
+                        </span>
                       )}
                       {(team.details.deployableSizeMin != null ||
                         team.details.deployableSizeMax != null) && (
-                        <li className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-secondary">
+                        <span className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-secondary">
                           {t("availability.size", {
                             size:
                               team.details.deployableSizeMin != null &&
@@ -381,17 +462,17 @@ export function TeamBrigadesPanel({
                                       team.details.deployableSizeMax,
                                   ),
                           })}
-                        </li>
+                        </span>
                       )}
                       {team.details.destinationCountries &&
                         team.details.destinationCountries.length > 0 && (
-                          <li className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-secondary">
+                          <span className="rounded-md border border-ink-600 bg-ink-800/60 px-2 py-0.5 text-meta text-text-secondary">
                             {t("availability.countries", {
                               list: team.details.destinationCountries.join(", "),
                             })}
-                          </li>
+                          </span>
                         )}
-                    </ul>
+                    </button>
                   )}
                 </div>
               </div>
@@ -415,7 +496,10 @@ export function TeamBrigadesPanel({
 
               {/* Folded: edit team details (gap 2). */}
               {detailsApplied && (
-                <details className="rounded-md border border-ink-600 bg-ink-800/30 p-3">
+                <details
+                  id={`team-details-${team.id}`}
+                  className="scroll-mt-20 rounded-md border border-ink-600 bg-ink-800/30 p-3"
+                >
                   <summary className="cursor-pointer text-xs font-medium text-text-secondary">
                     {t("details.heading")}
                   </summary>

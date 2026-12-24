@@ -5,6 +5,7 @@ import { roundHours } from "@/lib/cv-export/professional-summary";
 import type { VerifiedCvData } from "@/lib/cv-export/verified-cv";
 import { buildAthleteProfile, seasonPhotoProjects, withSeasonPhotos } from "@/lib/cv/athlete-profile";
 import { readAthleteProfileFacts, readSeasonPhotos } from "@/lib/cv/athlete-profile-read";
+import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
 import { countryDisplayName } from "@/lib/location/country-model";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
@@ -47,6 +48,7 @@ export async function AthleteProfilePage({
     cv,
     names: {
       skill: (slug) => (tSkill.has(slug as never) ? tSkill(slug as never) : slug),
+      claim: (label) => localizeCapabilityLabel(label, locale),
       profession: (slug) => (tProf.has(slug as never) ? tProf(slug as never) : null),
       relationship: (slug) => (tRel.has(slug as never) ? tRel(slug as never) : slug),
       documentType: (slug) => (tDocTypes.has(slug as never) ? tDocTypes(slug as never) : slug),

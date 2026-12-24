@@ -42,6 +42,16 @@ export interface AreaQuantityInputs {
   readonly crewSize: number;
 }
 
+/** A length goes to the millimetre and an hour norm per m² is often finer than
+ *  a hundredth ("0,125"). An area stays at two: "1,250" m² may be a thousand. */
+const FINE_FIELDS: ReadonlySet<keyof AreaQuantityInputs> = new Set<keyof AreaQuantityInputs>([
+  "lengthM", "heightM", "coveragePerPackageM2", "labourHoursPerM2",
+]);
+
+/** The digits after the decimal sign a field accepts: one rule for the field
+ *  and for reading what it holds. */
+export const packDecimals = (key: keyof AreaQuantityInputs): 2 | 3 => (FINE_FIELDS.has(key) ? 3 : 2);
+
 export interface AreaQuantityResult {
   readonly version: number;
   /** Net surface area (gross − openings, floored at 0), m². */

@@ -21,6 +21,8 @@ import {
   serializeModuleFields,
   type ModuleFieldValues,
 } from "@/lib/journal/journal-module-fields";
+import { entryTimeFragment } from "@/lib/journal/entry-time-fragment";
+import { parseTypedNumber, writeNumberText } from "@/lib/numbers/number-text";
 
 export type CompactTimeUnit = "hours" | "minutes" | "days";
 
@@ -68,11 +70,6 @@ function foldLabel(s: string): string {
   return s.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-/** Format a numeric metric value for a text input (locale-neutral dot). */
-function amountToInput(v: number): string {
-  return Number.isFinite(v) ? String(v) : "";
-}
-
 export type DeriveCompactRowsResult = {
   rows: CompactActivityRow[];
   /** Entry-level time (the `quantity` metric with a time unit) shown as ONE
@@ -104,7 +101,7 @@ export function deriveCompactRows(
       label: label.trim(),
       skillSlug: null,
       rawPhrase: a.rawPhrase,
-      timeValue: a.time ? amountToInput(a.time.value) : "",
+      timeValue: a.time ? writeNumberText(a.time.value) : "",
       timeUnit: toTimeUnit(a.time?.unitSlug),
       origin: "persisted",
       source: a.source,
@@ -173,10 +170,8 @@ export function parseRowTime(row: {
   timeValue: string;
   timeUnit: CompactTimeUnit;
 }): { value: number; unitSlug: CompactTimeUnit } | null {
-  const raw = row.timeValue.trim().replace(",", ".");
-  if (!raw) return null;
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value < 0) return null;
+  const value = parseTypedNumber(row.timeValue);
+  if (value === null || value < 0) return null;
   return { value, unitSlug: row.timeUnit };
 }
 
@@ -239,7 +234,8 @@ export type CompactSaveInput = {
  * `fragments_json` entries (→ `parsed_fragment` + `fragment_activity` +
  * `fragment_time` rows built by the action); the entry-level `quantity`
  * metric stays the honest total: an explicit non-time quantity wins,
- * otherwise the SUM of row times, otherwise the global time field.
+ * otherwise the SUM of row times, otherwise the global time field. A global
+ * time beside a quantity ships as the entry's own fragment instead.
  */
 export function buildCompactSaveFields(
   input: CompactSaveInput,
@@ -303,10 +299,6 @@ export function buildCompactSaveFields(
         source: fragmentProvenance(r),
       };
     });
-  if (fragments.length > 0) {
-    fields.fragments_json = JSON.stringify(fragments);
-  }
-
   // A slug the worker removed AND then re-added in the same session is NOT
   // rejected — the row present in the save wins over the earlier removal.
   const presentSlugs = new Set(
@@ -319,21 +311,25 @@ export function buildCompactSaveFields(
   );
 
   // Entry-level quantity lane (one `quantity` metric slot, as before):
-  const qtyRaw = input.quantityValue.trim().replace(",", ".");
-  const qty = qtyRaw === "" ? null : Number(qtyRaw);
+  const qty = parseTypedNumber(input.quantityValue);
   const total = computeTotalTime(input.rows);
   const loose = parseRowTime({
     timeValue: input.looseTimeValue,
     timeUnit: input.looseTimeUnit,
   });
-  if (qty !== null && Number.isFinite(qty) && qty >= 0) {
-    fields.quantity = String(qty);
+  const saved = [
+    ...fragments,
+    ...(qty !== null && !total && loose ? [entryTimeFragment(input.text, loose.value, loose.unitSlug)] : []),
+  ];
+  if (saved.length > 0) fields.fragments_json = JSON.stringify(saved);
+  if (qty !== null && qty >= 0) {
+    fields.quantity = writeNumberText(qty);
     fields.unit_slug = input.quantityUnit;
   } else if (total) {
-    fields.quantity = String(total.value);
+    fields.quantity = writeNumberText(total.value);
     fields.unit_slug = total.unitSlug;
   } else if (loose) {
-    fields.quantity = String(loose.value);
+    fields.quantity = writeNumberText(loose.value);
     fields.unit_slug = loose.unitSlug;
   }
   return fields;

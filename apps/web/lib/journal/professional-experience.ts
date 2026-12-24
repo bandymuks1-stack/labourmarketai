@@ -12,6 +12,8 @@ import type {
   WorkIntelligenceOrganizationPeriodRecord,
   WorkIntelligenceOrganizationRecord,
 } from "@/lib/journal/work-intelligence";
+import { isPlannedDay, periodExtendsBeyondHistory } from "@/lib/journal/organization-all-time";
+import { isValidIsoDate } from "@/lib/journal/work-date";
 import { innerPeriodBound } from "@/lib/organization-evidence/business-history";
 import type { HistoryContext } from "@/lib/organization-evidence/professional-history-context";
 
@@ -224,6 +226,11 @@ export type ExperienceHourLine = {
   /** Organization lines: of `hours`, attested by the person themselves —
    *  recorded as such, never a confirmation. */
   readonly selfAttestedHours?: number;
+  /** Counted organization period lines: the person's own journal hours on the
+   *  days this period covers (left out of the ledger because the period holds
+   *  them); absent = none. Where periods overlap, a day fills them one after
+   *  another, so no hour is held by two and none beyond a period's figure. */
+  readonly journalInside?: { readonly hours: number; readonly confirmedHours: number };
   /** Organization period lines: the figure's stated basis
    *  (`derived.hoursBasis`, written by a correction); absent = not stated. */
   readonly hoursBasis?: { readonly value: string; readonly method: string | null; readonly note: string | null } | null;
@@ -294,6 +301,9 @@ export type ExperienceProject = {
   readonly organizationName: string | null;
   readonly journalHours: number;
   readonly organizationHours: number;
+  /** The person's own hours here that an organization's period already holds:
+   *  shown with the project, never in a total. */
+  readonly listedApartHours: number;
   /** Hours of this project the overlap-capacity check took from estimates. */
   readonly capacityExcessHours: number;
   /** journalHours + organizationHours − capacityExcessHours. */
@@ -338,6 +348,15 @@ export type ExperienceDurationPending = {
   readonly to: string | null;
   /** Records with no usable date at all (counted in `records`). */
   readonly undated: number;
+  /** The records themselves, latest first; the undated last. Only for the
+   *  person's own CV screen (`pendingRecords`); absent everywhere else. */
+  readonly items?: readonly {
+    readonly id: string;
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly project: string | null;
+    readonly place: string | null;
+  }[];
 };
 
 export type ProfessionalExperience = {
@@ -411,6 +430,8 @@ export function deriveProfessionalExperience(input: {
   /** Private confidence weights, injected by the server-side caller from
    *  configuration outside this repository; absent = bands unrated. */
   readonly confidenceWeights?: ConfidenceWeights | null;
+  /** Also name the single records behind each `durationPending` group. */
+  readonly pendingRecords?: boolean;
 }): ProfessionalExperience {
   const relationships = input.relationships ?? [];
   const projectNames = input.projectNames ?? new Map<string, string>();
@@ -468,12 +489,17 @@ export function deriveProfessionalExperience(input: {
   if (wi) {
     const liveEntryIds = new Set(wi.entryIds);
     const organizationUnknown = wi.organizationRecords === null;
-    const dayRecords = organizationUnknown
+    // Work that has not come yet is a plan, not history: it adds no hours.
+    const notYet = (day: string) => isPlannedDay(day, wi.historyEndIso);
+    const recordedDays = organizationUnknown
       ? []
       : (wi.organizationDayRecords ?? wi.organizationContextRecords ?? []).filter(
           (r) => r.status !== "rejected" && Number.isFinite(r.hours) && r.hours > 0,
         );
-    const periodRecords = organizationUnknown ? [] : (wi.organizationPeriodRecords ?? []);
+    const dayRecords = recordedDays.filter((r) => !notYet(r.workDate));
+    const periodRecords = organizationUnknown
+      ? []
+      : (wi.organizationPeriodRecords ?? []).filter((p) => !periodExtendsBeyondHistory(p, wi.historyEndIso));
 
     // ── organization day records, grouped by what they describe ──────────
     type DayAcc = {
@@ -565,7 +591,8 @@ export function deriveProfessionalExperience(input: {
     // ── period records: one figure over a span, never spread ─────────────
     const countedPeriods: WorkIntelligenceOrganizationPeriodRecord[] = [];
     for (const p of periodRecords) {
-      const spansDayRecords = dayRecords.some(
+      // Planned days still show that the period is kept day by day.
+      const spansDayRecords = recordedDays.some(
         (d) => d.organizationId === p.organizationId && d.workDate >= p.periodStart && d.workDate <= p.periodEnd,
       );
       if (!spansDayRecords) countedPeriods.push(p);
@@ -602,18 +629,22 @@ export function deriveProfessionalExperience(input: {
     // ── journal lines: the person's own record, once per entry ───────────
     const insideCountedPeriod = (organizationId: string | null, day: string): boolean =>
       organizationId !== null &&
+      isValidIsoDate(day) &&
       countedPeriods.some(
         (p) => p.organizationId === organizationId && day >= p.periodStart && day <= p.periodEnd,
       );
+    const insideJournalDays: { organizationId: string | null; day: string; hours: number; confirmedHours: number }[] = [];
     const journalLine = (
       l: JournalAllTimeLine,
       org: OrgRef,
       days: JournalAllTimeLine["hoursByDay"],
       counted: boolean,
       entries: number,
+      entryDays: JournalAllTimeLine["entryDays"],
     ): ExperienceHourLine => {
       const hours = round2(days.reduce((s, d) => s + d.hours, 0));
       const confirmed = round2(days.reduce((s, d) => s + d.confirmedHours, 0));
+      const span = entryDays.filter((d) => d.hasStatedWorkDay);
       const key = `journal:${l.engagementContextId ?? ""}|${l.projectId ?? ""}|${counted ? "c" : "p"}`;
       daysByKey.set(key, days.map((d) => ({ day: d.day, hours: d.hours })));
       return {
@@ -628,8 +659,10 @@ export function deriveProfessionalExperience(input: {
         place: null,
         label: null,
         periodLabel: null,
-        from: days[0]?.day ?? null,
-        to: days[days.length - 1]?.day ?? null,
+        // The span of the person's records, timed or not: an entry without a
+        // duration adds no hour, but the day it describes is their history.
+        from: span[0]?.day ?? null,
+        to: span[span.length - 1]?.day ?? null,
         hours,
         confirmedHours: confirmed,
         records: entries,
@@ -645,13 +678,45 @@ export function deriveProfessionalExperience(input: {
       };
       const outside = l.hoursByDay.filter((d) => !insideCountedPeriod(org.organizationId, d.day));
       const inside = l.hoursByDay.filter((d) => insideCountedPeriod(org.organizationId, d.day));
-      // Entries without a duration still belong to the counted line: they
-      // are the person's record even when no hour can be summed.
-      if (outside.length > 0 || inside.length === 0) {
-        lines.push(journalLine(l, org, outside, true, l.entries));
+      insideJournalDays.push(...inside.map((d) => ({ ...d, organizationId: org.organizationId })));
+      // Split hours and records by the same accounting day, including timed
+      // entries whose date was inferred. Only stated days extend the span.
+      // An untimed entry without a day stays outside all organization periods.
+      const insideDays = l.entryDays.filter((d) => insideCountedPeriod(org.organizationId, d.day));
+      const outsideDays = l.entryDays.filter((d) => !insideCountedPeriod(org.organizationId, d.day));
+      const insideEntries = insideDays.reduce((n, d) => n + d.entries, 0);
+      const outsideEntries = l.entries - insideEntries;
+      if (outsideEntries > 0) {
+        lines.push(journalLine(l, org, outside, true, outsideEntries, outsideDays));
       }
-      if (inside.length > 0) lines.push(journalLine(l, org, inside, false, outside.length === 0 ? l.entries : 0));
+      if (insideEntries > 0) {
+        lines.push(journalLine(l, org, inside, false, insideEntries, insideDays));
+      }
     }
+    // Days in order, the period that ends first filled first: overlapping
+    // periods then hold as many of the journal's hours as they can.
+    const journalInside = new Map<string, { hours: number; confirmedHours: number }>();
+    const byEnd = [...countedPeriods].sort((a, b) => a.periodEnd.localeCompare(b.periodEnd) || a.id.localeCompare(b.id));
+    for (const d of insideJournalDays.sort((a, b) => a.day.localeCompare(b.day))) {
+      let hours = d.hours;
+      let confirmedHours = d.confirmedHours;
+      for (const p of byEnd) {
+        if (hours <= 0) break;
+        if (p.organizationId !== d.organizationId || d.day < p.periodStart || d.day > p.periodEnd) continue;
+        const sum = journalInside.get(`period:${p.id}`) ?? { hours: 0, confirmedHours: 0 };
+        const held = Math.min(hours, Math.max(0, p.hours - sum.hours));
+        const heldConfirmed = Math.min(held, confirmedHours);
+        journalInside.set(`period:${p.id}`, { hours: sum.hours + held, confirmedHours: sum.confirmedHours + heldConfirmed });
+        hours -= held;
+        confirmedHours -= heldConfirmed;
+      }
+    }
+    lines.forEach((l, i) => {
+      const sum = journalInside.get(l.key);
+      if (sum && sum.hours > 0) {
+        lines[i] = { ...l, journalInside: { hours: round2(sum.hours), confirmedHours: round2(sum.confirmedHours) } };
+      }
+    });
   }
 
   // ── the one hours ledger over the same lines ─────────────────────────
@@ -896,9 +961,12 @@ export function deriveProfessionalExperience(input: {
     );
 
   // ── per project: counted hours only; a project the records name ──────
+  // A project the person wrote down stays a project of the history even when an
+  // organization's period covers its days: those hours stand apart, uncounted.
   const projAcc = new Map<string, ExperienceProject>();
   for (const l of lines) {
-    if (!l.counted || !l.projectId) continue;
+    if (!l.projectId || (!l.counted && l.source !== "journal")) continue;
+    const countedHours = l.counted ? l.hours : 0;
     const key = `${l.organizationId ?? ""}|${l.projectId}`;
     const p = projAcc.get(key) ?? {
       key,
@@ -908,6 +976,7 @@ export function deriveProfessionalExperience(input: {
       organizationName: l.organizationName,
       journalHours: 0,
       organizationHours: 0,
+      listedApartHours: 0,
       capacityExcessHours: 0,
       totalHours: 0,
       byState: zeroStates(),
@@ -917,8 +986,9 @@ export function deriveProfessionalExperience(input: {
     projAcc.set(key, {
       ...p,
       projectName: p.projectName ?? l.projectName,
-      journalHours: p.journalHours + (l.source === "journal" ? l.hours : 0),
-      organizationHours: p.organizationHours + (l.source === "journal" ? 0 : l.hours),
+      journalHours: p.journalHours + (l.source === "journal" ? countedHours : 0),
+      organizationHours: p.organizationHours + (l.source === "journal" ? 0 : countedHours),
+      listedApartHours: p.listedApartHours + (l.hours - countedHours),
       capacityExcessHours: p.capacityExcessHours + (cutOfLine.get(l.key) ?? 0),
       totalHours: 0,
       byState: addStates(p.byState, l),
@@ -931,6 +1001,7 @@ export function deriveProfessionalExperience(input: {
       ...p,
       journalHours: round2(p.journalHours),
       organizationHours: round2(p.organizationHours),
+      listedApartHours: round2(p.listedApartHours),
       capacityExcessHours: round2(p.capacityExcessHours),
       totalHours: round2(p.journalHours + p.organizationHours - p.capacityExcessHours),
       byState: roundStates(p.byState),
@@ -962,6 +1033,7 @@ export function deriveProfessionalExperience(input: {
       from: string | null;
       to: string | null;
       undated: number;
+      items: NonNullable<ExperienceDurationPending["items"]>[number][];
     };
     const acc = new Map<string, PendAcc>();
     for (const r of wi.organizationPendingRecords ?? []) {
@@ -982,10 +1054,12 @@ export function deriveProfessionalExperience(input: {
           from: null,
           to: null,
           undated: 0,
+          items: [],
         };
         acc.set(key, a);
       }
       a.records += 1;
+      a.items.push({ id: r.id, from: first, to: last, project: r.context?.project?.name ?? null, place: r.context?.place?.name ?? null });
       if (r.workDate) a.days.add(r.workDate);
       if (!first) a.undated += 1;
       a.from = minDay(a.from, first);
@@ -1002,6 +1076,9 @@ export function deriveProfessionalExperience(input: {
         from: a.from,
         to: a.to,
         undated: a.undated,
+        ...(input.pendingRecords
+          ? { items: a.items.sort((x, y) => (y.to ?? "").localeCompare(x.to ?? "") || x.id.localeCompare(y.id)) }
+          : {}),
       });
     }
     durationPending.sort((x, y) => (y.to ?? "").localeCompare(x.to ?? "") || x.key.localeCompare(y.key));

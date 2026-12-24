@@ -20,7 +20,18 @@
  *                no table grant on `invitations` and the accepted invitation
  *                blocks deleting the profile.
  *
- * Refuses every address but the one allowlisted identity, refuses without
+ * FN-1.12 (2026-12-08): `--address=registration` acts for the registration
+ * walks' NEW address `qa.registration@labourmarket.ai` instead (its own
+ * reference `QA-SYNTHETIC-registration-reg1`); `qa.invited@` is then not
+ * touched at all. With it:
+ *   --provision --referral-only  stores ONLY the referral, no account: the
+ *                   sign-up walk creates the account itself through the form
+ *                   and proves the invitation is accepted exactly once.
+ *   --provision                  referral + account, as above, for the
+ *                   invited-worker walk.
+ * Without `--address` everything acts for `qa.invited@` exactly as before.
+ *
+ * Refuses every address but the allowlisted identities, refuses without
  * `--i-understand-production`, prints origin, address and a short id prefix
  * only — never a key, token or link. Idempotent.
  */
@@ -30,6 +41,7 @@ import { createClient } from "@supabase/supabase-js";
 import { findExternalReferralSource } from "../lib/invitations/external-sources";
 import {
   PROD_QA_INVITED_EMAIL,
+  PROD_QA_REGISTRATION_EMAIL,
   ProdQaGuardError,
   assertProdQaTarget,
   describeProdQaTarget,
@@ -42,6 +54,15 @@ const ACK = "--i-understand-production";
 // replay answered `duplicate` and the new account met no live invitation. A new
 // reference starts a clean cycle; the clean-up and purge SQL name it.
 export const QA_INVITED_REFERENCE = "QA-SYNTHETIC-invited-mbx2";
+/** FN-1.12: the registration walks' address has its own reference, so its
+ *  cycle never meets the `qa.invited@` one. */
+export const QA_REGISTRATION_REFERENCE = "QA-SYNTHETIC-registration-reg1";
+
+/** The two fixtures this script may act for: a closed choice, never free text. */
+const FIXTURES = {
+  invited: { email: PROD_QA_INVITED_EMAIL, reference: QA_INVITED_REFERENCE },
+  registration: { email: PROD_QA_REGISTRATION_EMAIL, reference: QA_REGISTRATION_REFERENCE },
+} as const;
 
 function fail(message: string): void {
   console.error(`[prod-qa-invited] ${message}`);
@@ -54,12 +75,20 @@ async function main(): Promise<void> {
   const revoke = argv.includes("--revoke");
   if (!argv.includes(ACK)) return fail(`refusing to touch production without ${ACK}.`);
   if (provision === revoke) return fail("exactly one of --provision / --revoke.");
+  const addressArg = argv.find((a) => a.startsWith("--address="));
+  const which = addressArg ? addressArg.slice("--address=".length) : "invited";
+  if (which !== "invited" && which !== "registration") return fail("--address must be invited or registration.");
+  const fixture = FIXTURES[which];
+  const referralOnly = argv.includes("--referral-only");
+  if (referralOnly && (!provision || which !== "registration")) {
+    return fail("--referral-only is for --provision --address=registration (the sign-up walk) only.");
+  }
 
   const serviceKey = process.env.PROD_QA_SERVICE_ROLE_KEY;
   if (!serviceKey) return fail("PROD_QA_SERVICE_ROLE_KEY is not set (approved secret path only).");
   let target;
   try {
-    target = assertProdQaTarget({ url: process.env.PROD_QA_SUPABASE_URL, email: PROD_QA_INVITED_EMAIL, serviceKey });
+    target = assertProdQaTarget({ url: process.env.PROD_QA_SUPABASE_URL, email: fixture.email, serviceKey });
   } catch (err) {
     if (err instanceof ProdQaGuardError) return fail(err.message);
     throw err;
@@ -83,6 +112,11 @@ async function main(): Promise<void> {
   //    has signed in before is not a new person, so it is not a valid fixture
   //    (an earlier run may have completed onboarding with it), and no referral
   //    is stored for a run that cannot go ahead.
+  if (existing && referralOnly) {
+    return fail(
+      `an account with the address already exists (id=${existing.id.slice(0, 8)}…); the sign-up walk must create its own. Nothing was written.`,
+    );
+  }
   if (existing) {
     // Any sign-in at all means a walk already used it.
     const { data: current, error: readError } = await admin.auth.admin.getUserById(existing.id);
@@ -102,7 +136,7 @@ async function main(): Promise<void> {
   const token = randomBytes(32).toString("base64url"); // discarded: the walk arrives WITHOUT the link
   const { data, error } = await admin.rpc("receive_external_referral_v1", {
     p_source_slug: source.slug,
-    p_reference: QA_INVITED_REFERENCE,
+    p_reference: fixture.reference,
     p_token_hash: createHash("sha256").update(token).digest("hex"),
     p_invited_email: target.email,
     p_invited_name: "QA-SYNTHETIC Pakviestas darbuotojas",
@@ -121,6 +155,9 @@ async function main(): Promise<void> {
   const outcome = String((data as { outcome?: string } | null)?.outcome ?? "error");
   if (outcome !== "created" && outcome !== "duplicate") return fail(`referral refused: ${outcome}`);
   console.info(`[prod-qa-invited] synthetic referral ${outcome}`);
+  if (referralOnly) {
+    return console.info("[prod-qa-invited] referral only: no account is created; the sign-up walk creates it through the form.");
+  }
 
   // 2. The account, like the fresh pair: no role, no locale, no link.
   if (existing) {

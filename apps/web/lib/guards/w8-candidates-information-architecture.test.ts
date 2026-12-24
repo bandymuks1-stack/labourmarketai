@@ -78,37 +78,18 @@ describe("the entry points into the drafts surface name drafts, not supply", () 
     });
   }
 
-  it("en: the room describes private notes, never candidate review", () => {
+  it("en: the room names its one action as real supply; the page states the private scope", () => {
     const c = catalog("en") as unknown as {
-      companyActionRooms: {
-        candidates: {
-          whatBody: string;
-          nextLine: string;
-          primaryLabel: string;
-          flow: { step1: string; step2: string; step3: string };
-        };
-      };
+      companyActionRooms: { candidates: Record<string, unknown> & { primaryLabel: string } };
+      candidates: { intro: string };
     };
     const room = c.companyActionRooms.candidates;
-    const all = [
-      room.whatBody,
-      room.nextLine,
-      room.primaryLabel,
-      room.flow.step1,
-      room.flow.step2,
-      room.flow.step3,
-    ].join(" ");
-
-    for (const claim of MARKETPLACE_CLAIMS_EN) {
-      expect(all).not.toMatch(claim);
-    }
-
-    // The two positive claims the audit requires the room to make.
-    expect(all.toLowerCase()).toContain("private");
-    // The personal scope, stated where the org framing is (§2.1).
-    expect(room.flow.step2.toLowerCase()).toMatch(/only you|not shared/);
-    // The one real path off a draft: linking, once the person registers.
-    expect(room.flow.step3.toLowerCase()).toMatch(/link/);
+    for (const claim of MARKETPLACE_CLAIMS_EN) expect(room.primaryLabel).not.toMatch(claim);
+    // Owner 2026-12-20: no lead sentence, step list or "next" line in the room.
+    for (const k of ["whatTitle", "whatBody", "nextLine", "flow"]) expect(room[k], k).toBeUndefined();
+    // The personal scope stays stated, on the page's own intro.
+    expect(c.candidates.intro.toLowerCase()).toMatch(/private/);
+    expect(c.candidates.intro.toLowerCase()).toMatch(/only you/);
     // The primary action leaves for real supply and SAYS it is real supply.
     expect(room.primaryLabel.toLowerCase()).toContain("registered");
   });
@@ -116,17 +97,13 @@ describe("the entry points into the drafts surface name drafts, not supply", () 
   for (const locale of ACTIVE) {
     it(`${locale}: the room never promises a conversation with a draft`, () => {
       const c = catalog(locale) as unknown as {
-        companyActionRooms: {
-          candidates: { nextLine: string; flow: { step3: string } };
-        };
+        companyActionRooms: { candidates: Record<string, unknown> };
+        candidates: { labels: { canLinkLater: string } };
       };
-      const room = c.companyActionRooms.candidates;
-      // Every active locale's step3 and nextLine must speak about LINKING —
-      // the only real next step — rather than contacting a person with no
-      // account. Checked structurally: both mention the same idea the page's
-      // own `labels.canLinkLater` names.
-      const joined = `${room.nextLine} ${room.flow.step3}`.toLowerCase();
-      expect(joined).toMatch(/link|susiek|свяж|koppel|verknüpf|połącz|powiąz|powiąż|koppla/);
+      // The only real next step off a draft — linking — is the page's own label.
+      expect(c.candidates.labels.canLinkLater.trim().length).toBeGreaterThan(0);
+      expect(c.companyActionRooms.candidates.nextLine).toBeUndefined();
+      expect(c.companyActionRooms.candidates.flow).toBeUndefined();
     });
   }
 });

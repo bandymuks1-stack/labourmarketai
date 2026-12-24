@@ -21,6 +21,7 @@ import { MARKETING_ORIGIN } from "@/lib/domain/canonical";
 import { BRAND_NAME, BRAND_SEO, resolveActiveLocale } from "@/lib/seo/metadata";
 import { REGEXP_LOOKBEHIND_SHIM } from "@/lib/compat/regexp-lookbehind-shim";
 import { TRANSLATED_DOM_SHIM } from "@/lib/compat/translated-dom-shim";
+import { EARLY_INPUT_SCRIPT } from "@/lib/compat/early-input-script";
 import { EARLY_BACK_GUARD_SCRIPT } from "@/lib/navigation/early-back-guard";
 import { ConnectionNotice } from "@/components/app/connection-notice";
 import { CLIENT_ERROR_EARLY_SCRIPT } from "@/lib/telemetry/client-error-early-script";
@@ -214,6 +215,9 @@ export default async function LocaleLayout({
             a router history entry is loaded as a document instead of being
             lost (lib/navigation/early-back-guard.ts). A no-op once hydrated. */}
         <script dangerouslySetInnerHTML={{ __html: EARLY_BACK_GUARD_SCRIPT }} />
+        {/* A field filled in before React attaches to it is told to React once
+            it has (lib/compat/early-input-script.ts). Silent once hydrated. */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_INPUT_SCRIPT }} />
       </head>
       <body>
         <ConnectionNotice locale={locale} />

@@ -51,6 +51,7 @@ function installFakeAdmin(handler: (call: Call) => Outcome): Call[] {
           eq(c: string, v: unknown) { call.filters.push([c, v]); return b; },
           is(c: string, v: unknown) { call.filters.push([c, v]); return b; },
           order() { return b; },
+          or(e: string) { call.filters.push(["or", e]); return b; },
           limit() { return b; },
           maybeSingle: () => Promise.resolve(finish()),
           then(ok: (v: unknown) => unknown, err?: (e: unknown) => unknown) {
@@ -213,12 +214,15 @@ describe("applyInvoicePayment — ordering", () => {
     expect(calls.filter((c) => c.op === "update")).toHaveLength(0);
   });
 
-  it("a newer failure applies past_due + evidence; legacy callers (no event) still apply", async () => {
+  it("a newer failure applies past_due, without the ordering stamp; legacy callers (no event) still apply", async () => {
     const calls = installFakeAdmin((c) => (c.op === "select" ? { data: EXISTING } : {}));
     expect(await applyInvoicePayment("sub_1", "failed", { id: "evt_f", created: T0 + 10 })).toBe("ok");
     const patch = calls.find((c) => c.op === "update")!.args[0] as Record<string, unknown>;
     expect(patch.status).toBe("past_due");
-    expect(patch.last_event_id).toBe("evt_f");
+    // The invoice never stamps the ordering: a subscription event created just
+    // before it but delivered after it must still apply (review of #4048, H1).
+    expect(patch).not.toHaveProperty("last_event_id");
+    expect(patch).not.toHaveProperty("last_event_created_at");
     installFakeAdmin((c) => (c.op === "select" ? { data: EXISTING } : {}));
     expect(await applyInvoicePayment("sub_1", "succeeded")).toBe("ok");
   });
@@ -240,9 +244,9 @@ describe("recordWebhookEvent — event_created_at fallback", () => {
 
 describe("findScopedSubscription", () => {
   it("organization scope filters organization_id + plan + MODE", async () => {
-    const calls = installFakeAdmin(() => ({ data: { provider_subscription_id: "sub_1", status: "active", test_mode: false } }));
+    const calls = installFakeAdmin(() => ({ data: { provider_subscription_id: "sub_1", status: "active", test_mode: false, current_period_end: "2027-01-01T00:00:00Z" } }));
     const r = await findScopedSubscription({ scope: { type: "organization", id: "org_1" }, planKey: "company_pilot", testMode: false });
-    expect(r).toEqual({ status: "found", row: { providerSubscriptionId: "sub_1", status: "active", testMode: false } });
+    expect(r).toEqual({ status: "found", row: { providerSubscriptionId: "sub_1", status: "active", testMode: false, currentPeriodEnd: "2027-01-01T00:00:00Z" } });
     expect(calls[0].filters).toEqual(expect.arrayContaining([["organization_id", "org_1"], ["plan_key", "company_pilot"], ["test_mode", false]]));
   });
 

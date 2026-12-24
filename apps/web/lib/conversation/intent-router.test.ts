@@ -829,6 +829,15 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     pl: "Otwórz moją ewidencję czasu pracy",
     sv: "Öppna min tidrapport",
   },
+  "hours-report-schedule": {
+    lt: "Kiekvieną penktadienį siųsk mano valandų ataskaitą",
+    en: "Every Friday send my hours report",
+    ru: "Каждую пятницу отправляй мой отчёт о работе",
+    nl: "Stuur elke vrijdag mijn urenstaat",
+    de: "Schicke jeden Freitag meinen Stundenzettel",
+    pl: "Co piątek wysyłaj moją ewidencję czasu pracy",
+    sv: "Skicka min tidrapport varje fredag",
+  },
   "hours-import": {
     lt: "Įkelk tabelį",
     en: "Import a timesheet",
@@ -1363,6 +1372,17 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wer sieht mein Profil?",
     pl: "Kto widzi mój profil?",
     sv: "Vem ser min profil?",
+  },
+  // A reviewed capability door (owner order 2026-12-19): a change asked for
+  // by name, prepared by the action's own draft and confirmed on the card.
+  "capability-door": {
+    lt: "Atšauk mano atostogas",
+    en: "Withdraw our offer",
+    ru: "Приостанови проект Альфа",
+    nl: "Heropen de behoefte aan lassers",
+    de: "Schließe den Bedarf an Schweißern",
+    pl: "Wycofaj naszą ofertę",
+    sv: "Jag vill avboka min semester",
   },
 };
 

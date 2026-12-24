@@ -93,6 +93,7 @@ const db = vi.hoisted(() => {
     billing_subscriptions: [],
     payment_webhook_events: [],
     billing_checkout_operations: [],
+    billing_paid_terms_acceptances: [],
   };
   const unknownTables: string[] = [];
   let seq = 0;
@@ -103,7 +104,8 @@ const UNIQUES: Record<string, Unique[]> = {
   // 20260613200000 + 20260905200000 (owner, provider, MODE)
   billing_customers: [
     { cols: ["provider", "provider_customer_id"] },
-    { cols: ["owner_id", "provider", "test_mode"] },
+    { cols: ["owner_id", "provider", "test_mode"], where: (r) => r.subject_type === "payer" },
+    { cols: ["organization_id", "provider", "test_mode"], where: (r) => r.subject_type === "organization" },
   ],
   // 20260613200000 + 20260806220000 (partial per-subject indexes)
   billing_subscriptions: [
@@ -121,7 +123,7 @@ const UNIQUES: Record<string, Unique[]> = {
 };
 
 const DEFAULTS: Record<string, () => Row> = {
-  billing_customers: () => ({ provider: "stripe", test_mode: true }),
+  billing_customers: () => ({ provider: "stripe", test_mode: true, subject_type: "payer", organization_id: null }),
   billing_subscriptions: () => ({
     provider: "stripe", status: "none", cancel_at_period_end: false, test_mode: true,
     organization_id: null, origin_organization_id: null, last_payment_status: null,
@@ -247,9 +249,24 @@ function fakeQuery(table: string) {
     },
     eq(c: string, v: unknown) { filters.push((r) => r[c] === v); return q; },
     neq(c: string, v: unknown) { filters.push((r) => r[c] !== v); return q; },
+    // PostgREST `or`: the subset the store uses ("col.neq.v" / "col.not.in.(a,b)").
+    or(expr: string) {
+      const parts = expr.match(/[^,(]+(?:\([^)]*\))?/g) ?? [];
+      const tests = parts.map((p) => {
+        const m = p.match(/^(\w+)\.(neq|not\.in)\.(.*)$/);
+        if (!m) throw new Error(`fake or(): unsupported ${p}`);
+        const [, col, opr, val] = m;
+        if (opr === "neq") return (r: Row) => r[col] !== val;
+        const set = val.replace(/^\(|\)$/g, "").split(",");
+        return (r: Row) => !set.includes(String(r[col]));
+      });
+      filters.push((r) => tests.some((t) => t(r)));
+      return q;
+    },
     is(c: string, v: unknown) { filters.push((r) => (v === null ? r[c] == null : r[c] === v)); return q; },
     in(c: string, vs: unknown[]) { filters.push((r) => vs.includes(r[c])); return q; },
     lt(c: string, v: string) { filters.push((r) => String(r[c]) < v); return q; },
+    gt(c: string, v: string) { filters.push((r) => String(r[c]) > v); return q; },
     gte(c: string, v: string) { filters.push((r) => String(r[c]) >= v); return q; },
     order(col: string, opts?: { ascending?: boolean }) { ordering = { col, asc: opts?.ascending !== false }; return q; },
     limit(n: number) { limit = n; return q; },
@@ -262,6 +279,8 @@ function fakeQuery(table: string) {
   return q;
 }
 
+const rpcFault = vi.hoisted(() => ({ saleError: null as { code: string; message: string } | null }));
+
 const session = vi.hoisted(() => ({
   user: null as { id: string; email: string } | null,
   /** The organization the stubbed workspace chain resolves (owner role). */
@@ -272,9 +291,30 @@ function fakeClient() {
   return {
     auth: { getUser: async () => ({ data: { user: session.user }, error: null }) },
     from: (table: string) => fakeQuery(table),
+    // The ONE allowlisted plans read (lib/marketing/plans.ts): the approved
+    // figure the FN-7.15 pre-charge price check compares the Stripe price with.
+    rpc: async (fn: string) => {
+      if (fn === "public_plans_v1") {
+        return { data: [{ slug: "free", name_lt: null, name_en: null, price_eur_monthly: 0 }, { slug: "business", name_lt: null, name_en: null, price_eur_monthly: 95 }], error: null };
+      }
+      // The sale-record function (20261214120000) on the OLD schema: PostgREST's
+      // own answer for a function it does not know. A scenario may instead set
+      // a genuine database error (the route must then answer 500 for a retry).
+      if (fn === "record_billing_sale_v1") {
+        if (rpcFault.saleError) return { data: null, error: rpcFault.saleError };
+        return { data: null, error: { code: "PGRST202", message: `Could not find the function public.${fn}` } };
+      }
+      return { data: null, error: { message: `unexpected rpc ${fn}` } };
+    },
   };
 }
 
+// OI-189: the plan row (public.plans via public_plans_v1) is active in these scenarios.
+vi.mock("@/lib/billing/orderable-plans", () => ({
+  readPaidPlanRowActive: vi.fn(async () => true),
+  isPaidPlanOrderableNow: vi.fn(async () => true),
+  readOrderablePaidPlanKeys: vi.fn(async () => ["company_pilot"]),
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => fakeClient()) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn(() => fakeClient()) }));
 
@@ -318,15 +358,26 @@ vi.mock("stripe", async (importOriginal) => {
         stripeNet.customersCreate.push({ params, options });
         return { id: "cus_test_chain_owner", object: "customer", livemode: false };
       };
+      s.customers.retrieve = async (id: string) => ({ id, livemode: false, tax_exempt: "none", address: null,
+        metadata: stripeNet.customersCreate[stripeNet.customersCreate.length - 1]?.params.metadata });
+      s.customers.listTaxIds = async () => ({ data: [], has_more: false });
+      s.checkout.sessions.list = async () => ({ data: [], has_more: false });
       s.prices.retrieve = async (id: string) => {
         stripeNet.pricesRetrieve.push(id);
-        return { id, object: "price", unit_amount: 9900, currency: "eur", recurring: { interval: "month" }, livemode: false };
+        return { id, object: "price", active: true, unit_amount: 9500, currency: "eur", recurring: { interval: "month", interval_count: 1 }, tax_behavior: "exclusive", livemode: false };
       };
       const refuse = (name: string) => async () => {
         stripeNet.unexpected.push(name);
         throw new Error(`unexpected Stripe network call: ${name}`);
       };
-      s.subscriptions.retrieve = refuse("subscriptions.retrieve");
+      // The link alone leaves the row incomplete, so the webhook asks Stripe;
+      // here Stripe knows no such object yet and the next event decides.
+      s.subscriptions.retrieve = async (id: string) => {
+        if (id === "sub_on_personal_customer") {
+          return { id, object: "subscription", status: "active", customer: "cus_personal", livemode: false, items: { data: [] } };
+        }
+        throw Object.assign(new Error("no such subscription"), { code: "resource_missing" });
+      };
       s.subscriptions.list = refuse("subscriptions.list");
       s.billingPortal.sessions.create = refuse("billingPortal.sessions.create");
       return s;
@@ -337,6 +388,7 @@ vi.mock("stripe", async (importOriginal) => {
 
 // ─── Imports (after every vi.mock) ───────────────────────────────────────────
 import Stripe from "stripe";
+import { env } from "@/lib/env";
 import { resolveBillingConfig } from "@/lib/billing/config-core";
 import { getBillingConfig, getBillingConfigFor, billingPilotActive } from "@/lib/billing/config";
 import { STRIPE_PINNED_API_VERSION } from "@/lib/billing/providers/stripe-test";
@@ -347,6 +399,7 @@ import { limitFor } from "@/lib/billing/entitlements";
 import { getPlan, ORGANIZATION_PLAN_KEY, FREE_ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { POST as checkoutPOST } from "@/app/api/billing/test-checkout/route";
+import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 import { POST as webhookPOST } from "@/app/api/billing/webhook/route";
 
 // The real SDK signs with the SAME secret the env carries — exactly how Stripe
@@ -367,7 +420,7 @@ function postCheckout(planKey: string): Promise<Response> {
   return checkoutPOST(new Request("http://localhost/api/billing/test-checkout", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ planKey }),
+    body: JSON.stringify({ planKey, acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true }),
   }));
 }
 
@@ -389,6 +442,8 @@ db.tables.billing_subscriptions.push({
 });
 
 const testRows = (table: string) => db.tables[table].filter((r) => r.test_mode === true);
+/** Stripe deliveries only, without the recovery audit rows. */
+const webhookEvents = () => db.tables.payment_webhook_events.filter((e) => e.event_type !== "reconcile.subscription");
 const ourSubs = () => db.tables.billing_subscriptions.filter((r) => r.organization_id === ids.PILOT_ORG);
 
 // Captured across the ordered steps below.
@@ -463,13 +518,16 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     const subData = params.subscription_data as Record<string, unknown>;
     expect(subData.metadata).toEqual(meta);
     expect(subData.trial_period_days).toBe(14); // first subscription of this org
-    expect(stripeNet.pricesRetrieve).toEqual([ids.PRICE]); // trial text reads the billing price
+    // FN-7.15: the pre-charge price check reads the billing price, then the trial text reads it again.
+    expect(stripeNet.pricesRetrieve).toEqual([ids.PRICE, ids.PRICE]);
 
-    // The per-payer TEST customer was created once and persisted in test mode.
+    // The ORGANIZATION's TEST customer was created once and persisted in test mode.
     expect(stripeNet.customersCreate).toHaveLength(1);
     expect(params.customer).toBe("cus_test_chain_owner");
+    expect(params.tax_id_collection).toEqual({ enabled: false });
+    expect(meta).toMatchObject({ org_tax_policy: "1", org_tax_treatment: "taxable", billing_operation_id: body.operationId });
     expect(db.tables.billing_customers).toEqual([
-      expect.objectContaining({ owner_id: ids.OWNER, provider: "stripe", provider_customer_id: "cus_test_chain_owner", test_mode: true }),
+      expect.objectContaining({ owner_id: null, subject_type: "organization", organization_id: ids.PILOT_ORG, provider: "stripe", provider_customer_id: "cus_test_chain_owner", test_mode: true }),
     ]);
     chain.customerId = "cus_test_chain_owner";
 
@@ -485,6 +543,16 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     });
     expect(options).toEqual({ idempotencyKey: op.idempotency_key });
     expect(params.expires_at).toBe(Math.floor(Date.parse(String(op.expires_at)) / 1000));
+    // OI-188: the Paid Services Terms acceptance + business-buyer confirmation
+    // was stored for this organization and user, tied to the operation.
+    expect(db.tables.billing_paid_terms_acceptances).toEqual([
+      expect.objectContaining({
+        subject_type: "organization", buyer_type: "business", withdrawal_acknowledged_at: null,
+        organization_id: ids.PILOT_ORG, user_id: ids.OWNER, plan_key: ORGANIZATION_PLAN_KEY,
+        terms_version: PAID_SERVICES_TERMS.version, terms_document_sha256: PAID_SERVICES_TERMS.documentSha256,
+        business_buyer_confirmed: true, test_mode: true, checkout_operation_id: op.id,
+      }),
+    ]);
     chain.sessionId = String(op.provider_session_id);
     expect(chain.sessionId).toMatch(/^cs_test_chain_/);
     expect(funnel.events).toContain(FUNNEL_EVENTS.checkoutStarted);
@@ -517,7 +585,7 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
           metadata: subMeta,
           items: {
             data: [{
-              id: "si_test_chain", price: { id: ids.PRICE, unit_amount: 9900, currency: "eur" },
+              id: "si_test_chain", price: { id: ids.PRICE, unit_amount: 9500, currency: "eur" },
               current_period_start: created, current_period_end: created + 14 * 86400,
             }],
           },
@@ -533,7 +601,7 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     expect(await r2.json()).toMatchObject({ ok: true, processed: true, result: "ok" });
 
     // payment_webhook_events: both recorded, test mode, processed.
-    expect(db.tables.payment_webhook_events.map((e) => [e.event_id, e.event_type, e.test_mode, e.processed])).toEqual([
+    expect(webhookEvents().map((e) => [e.event_id, e.event_type, e.test_mode, e.processed])).toEqual([
       ["evt_test_chain_session", "checkout.session.completed", true, true],
       ["evt_test_chain_sub_created", "customer.subscription.created", true, true],
     ]);
@@ -545,7 +613,7 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
       provider_subscription_id: chain.subscriptionId, provider_customer_id: chain.customerId,
       organization_id: ids.PILOT_ORG, origin_organization_id: ids.PILOT_ORG,
       status: "trialing", test_mode: true, provider_price_id: ids.PRICE,
-      unit_amount_cents: 9900, currency: "eur", last_event_id: "evt_test_chain_sub_created",
+      unit_amount_cents: 9500, currency: "eur", last_event_id: "evt_test_chain_sub_created",
     });
     // billing_customers is unchanged by the webhook (still the one test customer).
     expect(testRows("billing_customers")).toHaveLength(1);
@@ -609,7 +677,7 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
 
     expect(ourSubs()).toHaveLength(1);
     expect(testRows("billing_subscriptions")).toHaveLength(1);
-    expect(db.tables.payment_webhook_events).toHaveLength(2);
+    expect(webhookEvents()).toHaveLength(2);
     expect(ourSubs()[0]).toMatchObject({ status: "trialing", last_event_id: "evt_test_chain_sub_created" });
 
     // Entitlement is unchanged by the replay.
@@ -624,4 +692,144 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     expect(stripeNet.checkoutCreate).toHaveLength(1);
     expect(stripeNet.customersCreate).toHaveLength(1);
   });
+});
+
+// A START sold on #4048 sits on the PAYER's own Stripe customer. After this
+// change, with 20261209210000 applied or not, it must simply go on.
+describe("a live subscription on a personal customer, sold before the switch", () => {
+  const ORG = ids.PILOT_ORG_LIVE_ROW;
+  const SUB = "sub_on_personal_customer";
+  const sold = () => db.tables.billing_subscriptions.find((r) => r.id === "seed-live-row")!;
+  const now = Math.floor(Date.now() / 1000);
+  const event = (id: string, type: string, created: number, object: Row) =>
+    signedDelivery({ id, object: "event", type, api_version: STRIPE_PINNED_API_VERSION, created, livemode: false, data: { object } });
+  const subscription = (over: Row) => ({
+    id: SUB, object: "subscription", livemode: false, customer: "cus_personal", status: "active", cancel_at_period_end: false,
+    metadata: { plan_key: ORGANIZATION_PLAN_KEY, canonical_plan_key: ORGANIZATION_PLAN_KEY, owner_id: ids.OWNER, organization_id: ORG },
+    items: { data: [{ id: "si_p", price: { id: ids.PRICE, unit_amount: 9900, currency: "eur" }, current_period_start: now, current_period_end: now + 60 * 86400 }] },
+    ...over,
+  });
+
+  it("continues: the organization keeps its paid plan, a second checkout is refused before any Stripe session", async () => {
+    Object.assign(sold(), { test_mode: true, provider_customer_id: "cus_personal", provider_subscription_id: SUB, current_period_end: new Date(Date.now() + 30 * 86400_000).toISOString() });
+    signIn(ORG);
+    expect(await getEffectiveEntitlements()).toMatchObject({ effectivePlanKey: ORGANIZATION_PLAN_KEY, source: "subscription", active: true });
+    const before = [stripeNet.checkoutCreate.length, stripeNet.customersCreate.length];
+    const res = await postCheckout(ORGANIZATION_PLAN_KEY);
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("subscription_exists");
+    expect([stripeNet.checkoutCreate.length, stripeNet.customersCreate.length]).toEqual(before);
+  });
+
+  it("renews: the paid invoice lands although the sale record table does not exist yet", async () => {
+    expect(db.tables.billing_sale_records).toBeUndefined();
+    const paid = await webhookPOST(event("evt_renewal", "invoice.paid", now + 10, {
+      id: "in_renewal", object: "invoice", livemode: false, customer: "cus_personal", amount_paid: 9900, currency: "eur", billing_reason: "subscription_cycle", total: 9900, total_taxes: [],
+      customer_address: { country: "LT" },
+      parent: { subscription_details: { subscription: SUB, metadata: { plan_key: ORGANIZATION_PLAN_KEY, owner_id: ids.OWNER, organization_id: ORG } } },
+    }));
+    expect(paid.status).toBe(200);
+    expect((await webhookPOST(event("evt_period", "customer.subscription.updated", now + 11, subscription({})))).status).toBe(200);
+    expect(sold()).toMatchObject({ status: "active", provider_customer_id: "cus_personal", organization_id: ORG, last_payment_status: "succeeded" });
+  });
+
+  it("a GENUINE store error on the sale record: 500, the event stays open for Stripe's retry", async () => {
+    rpcFault.saleError = { code: "08006", message: "connection failure" };
+    try {
+      const res = await webhookPOST(event("evt_renewal_err", "invoice.paid", now + 12, {
+        id: "in_renewal_err", object: "invoice", livemode: false, customer: "cus_personal", amount_paid: 9900, currency: "eur", billing_reason: "subscription_cycle", total: 9900, total_taxes: [],
+        customer_address: { country: "LT" },
+        parent: { subscription_details: { subscription: SUB, metadata: { plan_key: ORGANIZATION_PLAN_KEY, owner_id: ids.OWNER, organization_id: ORG } } },
+      }));
+      expect(res.status).toBe(500);
+      expect((await res.json()).reason).toBe("sale_record_not_stored");
+    } finally {
+      rpcFault.saleError = null;
+    }
+  });
+
+  it("upgrades and cancels in place, still on the same customer", async () => {
+    const business = { plan_key: "company_business", canonical_plan_key: "company_business", owner_id: ids.OWNER, organization_id: ORG };
+    expect((await webhookPOST(event("evt_up", "customer.subscription.updated", now + 20, subscription({ metadata: business })))).status).toBe(200);
+    expect(sold()).toMatchObject({ plan_key: "company_business", provider_subscription_id: SUB, provider_customer_id: "cus_personal" });
+    expect((await webhookPOST(event("evt_end", "customer.subscription.updated", now + 30, subscription({ metadata: business, cancel_at_period_end: true })))).status).toBe(200);
+    expect(sold()).toMatchObject({ status: "active", cancel_at_period_end: true });
+    expect((await webhookPOST(event("evt_gone", "customer.subscription.deleted", now + 40, subscription({ metadata: business, status: "canceled" })))).status).toBe(200);
+    expect(sold().status).toBe("cancelled");
+    expect(db.tables.billing_subscriptions.filter((r) => r.provider_subscription_id === SUB)).toHaveLength(1);
+  });
+});
+
+it("a first START order without a trial needs verified payment and an active TEST subscription, scoped to its organization", async () => {
+  // A fresh run using the real order, subscription, invoice and entitlement path.
+  const snapshot = { ...db.tables };
+  const enabled = env.BILLING_TRIAL_ENABLED;
+  try {
+    env.BILLING_TRIAL_ENABLED = "false";
+    for (const table of Object.keys(snapshot)) {
+      if (table.startsWith("billing_") || table === "payment_webhook_events") db.tables[table] = [];
+    }
+    signIn(ids.PILOT_ORG);
+    expect(await getEffectiveEntitlements()).toMatchObject({ active: false, effectivePlanKey: FREE_ORGANIZATION_PLAN_KEY });
+    const purchases = stripeNet.checkoutCreate.length;
+    const response = await checkoutPOST(new Request("http://localhost/api/billing/test-checkout", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        planKey: ORGANIZATION_PLAN_KEY, requireTestMode: true,
+        acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true,
+      }),
+    }));
+    expect(await response.json()).toMatchObject({ ok: true, trialDays: null, testMode: true, reused: false });
+    expect(stripeNet.checkoutCreate).toHaveLength(purchases + 1);
+    const params = stripeNet.checkoutCreate[purchases]!.params;
+    const subData = params.subscription_data as Record<string, unknown>;
+    expect(subData.trial_period_days).toBeUndefined();
+    expect(params.line_items).toEqual([{ price: ids.PRICE, quantity: 1 }]);
+    expect(params.automatic_tax).toEqual({ enabled: true });
+    const operation = db.tables.billing_checkout_operations[0];
+    const now = Math.floor(Date.now() / 1000);
+    const sub = "sub_paid_first";
+    const dispatch = (id: string, type: string, offset: number, object: Row) =>
+      webhookPOST(signedDelivery({ id, object: "event", type, api_version: STRIPE_PINNED_API_VERSION,
+        created: now + offset, livemode: false, data: { object } }));
+    const customer = params.customer;
+    const accepted = await dispatch("evt_paid_first_checkout", "checkout.session.completed", 0, {
+      id: operation.provider_session_id, object: "checkout.session", livemode: false, mode: "subscription",
+      status: "complete", payment_status: "paid", customer, subscription: sub,
+      client_reference_id: params.client_reference_id, metadata: params.metadata,
+    });
+    expect(accepted.status).toBe(200);
+    expect(await getEffectiveEntitlements()).toMatchObject({ active: false, effectivePlanKey: FREE_ORGANIZATION_PLAN_KEY });
+    const subscription = {
+      id: sub, object: "subscription", livemode: false, customer, status: "active", cancel_at_period_end: false,
+      metadata: subData.metadata, items: { data: [{ id: "si_new_order", price: {
+        id: ids.PRICE, currency: "eur", unit_amount: 9500,
+      }, current_period_start: now, current_period_end: now + 31 * 86400 }] },
+    };
+    expect((await dispatch("evt_paid_first_active", "customer.subscription.created", 1, subscription)).status).toBe(200);
+    const paid = () => dispatch("evt_paid_first_invoice", "invoice.paid", 2, {
+      id: "in_paid_first", object: "invoice", livemode: false, customer,
+      amount_paid: 11495, total: 11495, subtotal: 9500, currency: "eur",
+      billing_reason: "subscription_create", customer_address: { country: "LT" },
+      total_taxes: [{ amount: 1995, tax_behavior: "exclusive", taxable_amount: 9500 }],
+      parent: { subscription_details: { subscription: sub, metadata: subData.metadata } },
+    });
+    expect((await paid()).status).toBe(200);
+    expect(await (await paid()).json()).toMatchObject({ duplicate: true });
+    expect(ourSubs()).toHaveLength(1);
+    expect(ourSubs()[0]).toMatchObject({ plan_key: ORGANIZATION_PLAN_KEY, provider_subscription_id: sub,
+      test_mode: true, status: "active", last_payment_status: "succeeded", unit_amount_cents: 9500 });
+    const ctx = await getEffectiveEntitlements();
+    expect(ctx).toMatchObject({ effectivePlanKey: ORGANIZATION_PLAN_KEY, source: "subscription",
+      subscriptionStatus: "active", active: true, grace: false });
+    expect(entitlementAllows(ctx, "company_create_needs")).toBe(true);
+    expect(entitlementAllows(ctx, "booking_pipeline")).toBe(true);
+    signIn(ids.PILOT_ORG_LIVE_ROW);
+    expect(await getEffectiveEntitlements()).toMatchObject({ effectivePlanKey: FREE_ORGANIZATION_PLAN_KEY, active: false });
+    expect(stripeNet.unexpected).toEqual([]);
+  } finally {
+    Object.assign(db.tables, snapshot);
+    env.BILLING_TRIAL_ENABLED = enabled;
+    signIn(null);
+  }
 });

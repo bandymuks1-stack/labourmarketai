@@ -81,3 +81,26 @@ export declare function evaluateProtectedChange(input: {
   headSha?: string | null;
   comments?: readonly PrIssueComment[] | null;
 }): ProtectedVerdict;
+export declare const FUNCTIONAL_STATE_RULE: string;
+export declare const CAPABILITY_REGISTER_FILE: string;
+export declare const PLAN_CATALOGUE_FILE: string;
+export declare function functionalStateSignals(input: {
+  added?: readonly string[];
+  deleted?: readonly string[];
+  switchDiff?: string;
+  registerBefore?: string | null;
+  registerAfter?: string | null;
+  plansBefore?: string | null;
+  plansAfter?: string | null;
+}): string[];
+export declare function parseFunctionalState(body: string | null | undefined): {
+  present: boolean;
+  before: string;
+  after: string;
+  limit: string;
+};
+export declare function functionalStateBinds(input: {
+  openedAt?: string | null;
+  ruleSince?: string | null;
+}): boolean;
+export declare function functionalStateProblems(signals: readonly string[], body: string | null | undefined): string[];

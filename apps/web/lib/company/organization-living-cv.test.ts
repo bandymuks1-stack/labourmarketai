@@ -4,6 +4,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { OrganizationLivingActivity } from "@/components/app/organization/organization-living-activity";
 import { buildBusinessHistory } from "@/lib/organization-evidence/business-history";
 
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: ({ children, prefetch: _p, ...rest }: Record<string, unknown> & { children?: unknown }) =>
+    createElement("a", rest, children as never),
+}));
+
 const state = vi.hoisted(() => ({
   rosterRows: [] as {
     id: string;
@@ -319,6 +324,7 @@ describe("loadOrganizationLivingCv current-team capability source", () => {
       workEdges: [],
       workDescriptionCount: 0,
       workContextCount: 0,
+      workContextKinds: [],
       attributedCount: 0,
       partnerWorkUnreadable: false,
     });
@@ -411,7 +417,7 @@ describe("loadOrganizationLivingCv current-team capability source", () => {
       t: (key) => key,
     }));
     expect(html).toContain("companyWorkHistory.timeline (6 / 7)");
-    expect(html).toContain("cvExport.premium.analytics.contextLabel (4 / 14)");
+    expect(html).toContain("companyWorkHistory.business.totals.projects · companyWorkHistory.business.totals.places (4 / 14)");
   });
 
   it("returns unknown count and skills when the current roster read fails", async () => {

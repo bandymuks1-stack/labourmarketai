@@ -103,8 +103,11 @@ describe("3. `/dashboard/projects?org=A` lists and counts A's projects only", ()
   it("the page passes the named scope to the list and the count", () => {
     const src = read("app", "[locale]", "dashboard", "projects", "page.tsx");
     expect(src).toMatch(/const readScope = await linkedReadScopeOf\(searchParams\);/);
-    expect(src).toMatch(/listProjectMap\(\{ finishedPage, organizationId: readScope \}\)/);
+    expect(src).toMatch(/listProjectMap\(\{ activePage, finishedPage, organizationId: readScope \}\)/);
     expect(src).toMatch(/countManagedProjects\(\{ organizationId: readScope \}\)/);
+    // A report figure's own list and count keep the same scope.
+    expect(src).toMatch(/listProjectMap\(\{ view: statusFilter, activePage: pageIndex, organizationId: readScope \}\)/);
+    expect(src).toMatch(/countManagedProjectView\(statusFilter, readScope\)/);
   });
   it("the switch and the pages open the set their counts read (round 17)", () => {
     const src = read("app", "[locale]", "dashboard", "projects", "page.tsx");
@@ -112,11 +115,18 @@ describe("3. `/dashboard/projects?org=A` lists and counts A's projects only", ()
     // on its archive switch or its pages: the scope is `readScope`, not `currentOrg`.
     expect(src).toContain('keepWorkspaceParam("/dashboard/projects", readScope)');
     expect(src).toContain('keepWorkspaceParam("/dashboard/projects?archived=1" as "/dashboard", readScope)');
-    expect(src).toContain("keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage}` as \"/dashboard\", readScope)");
-    expect(src).toContain("keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage + 2}` as \"/dashboard\", readScope)");
+    expect(src).toContain("const activePage = showArchived || statusFilter !== null ? 0 : pageIndex");
+    expect(src).toContain("const finishedPage = showArchived ? pageIndex : 0");
+    expect(src).toMatch(/const pageHref = \(number: number\) => keepWorkspaceParam\(\s*`\/dashboard\/projects\?\$\{showArchived \? "archived=1&" : statusFilter \? `status=\$\{statusFilter\}&` : ""\}page=\$\{number\}` as "\/dashboard", readScope,/);
+    expect(src).toContain("href={pageHref(pageIndex)}");
+    expect(src).toContain("href={pageHref(pageIndex + 2)}");
     expect(src).not.toMatch(/keepWorkspaceParam\([^)]*\/dashboard\/projects[?"`][^)]*currentOrg\)/);
     // Behaviour: no scope keeps the link bare; a named scope keeps it.
     expect(keepWorkspaceParam("/dashboard/projects?archived=1", null)).toBe("/dashboard/projects?archived=1");
+    for (const path of ["/dashboard/projects?page=2", "/dashboard/projects?archived=1&page=2"]) {
+      expect(keepWorkspaceParam(path, null)).toBe(path);
+      expect(keepWorkspaceParam(path, A)).toBe(path + "&org=" + A);
+    }
   });
   it("the project map's two links keep the explicitly selected organization (round 18)", () => {
     const page = read("app", "[locale]", "dashboard", "projects", "page.tsx");

@@ -22,6 +22,7 @@ const UPLOAD_CLIENT = "lib/voice/upload-client.ts";
 const MODEL = "lib/voice/capture-model.ts";
 const ACTION = "lib/voice/transcribe-action.ts";
 const CONSTANTS = "lib/voice/constants.ts";
+const DICTATION = "lib/voice/browser-dictation.ts";
 const PAGE = "app/[locale]/dashboard/journal/voice/page.tsx";
 const COMPOSER = "components/app/journal-entry-composer.tsx";
 const CHAT = "components/app/conversation/chat/conversation-chat.tsx";
@@ -35,7 +36,7 @@ describe("voice env stays server-only", () => {
   });
 
   it("the client never touches env, the master secret or process.env", () => {
-    for (const p of [RECORDER, PANEL, UPLOAD_CLIENT, MODEL]) {
+    for (const p of [RECORDER, PANEL, UPLOAD_CLIENT, MODEL, DICTATION]) {
       const src = read(p);
       expect(src, p).not.toMatch(/VOICE_TRANSCRIBE/);
       expect(src, p).not.toMatch(/@\/lib\/env/);
@@ -108,6 +109,7 @@ describe("disclosure before recording", () => {
         "disclosureNoAutoWrite",
         "unavailable",
         "useInJournal",
+        "reviewHintJournal",
       ]) {
         expect(d.voice?.[key], `${loc} voice.${key}`).toBeTruthy();
       }
@@ -117,7 +119,7 @@ describe("disclosure before recording", () => {
 
 describe("one canonical journal — voice adds NO second write path", () => {
   it("the voice surface never imports supabase or journal actions", () => {
-    for (const p of [RECORDER, PANEL, UPLOAD_CLIENT, MODEL, CONSTANTS]) {
+    for (const p of [RECORDER, PANEL, UPLOAD_CLIENT, MODEL, CONSTANTS, DICTATION]) {
       const src = read(p);
       expect(src).not.toMatch(/@\/lib\/supabase/);
       expect(src).not.toMatch(/createJournalEntry|supersedeJournalEntry/);
@@ -158,6 +160,15 @@ describe("one canonical journal — voice adds NO second write path", () => {
     const journalPage = read("app/[locale]/dashboard/journal/page.tsx");
     expect(journalPage).toMatch(/journal-log-via-voice-cta/);
     expect(journalPage).toMatch(/\/dashboard\/journal\/voice/);
+    // …shown only when speech can be turned into text: a configured server,
+    // or the browser's own dictation while there is none.
+    expect(journalPage).toMatch(/const voiceServiceConfigured = await isVoiceTranscriptionConfigured\(\);/);
+    expect(journalPage).toMatch(
+      /<VoiceDoor serviceConfigured=\{voiceServiceConfigured\}>\s*<Link\s*href="\/dashboard\/journal\/voice"/,
+    );
+    expect(read("components/app/voice/voice-door.tsx")).toMatch(
+      /serviceConfigured \|\| isBrowserDictationSupported\(\)/,
+    );
   });
 
   it("the voice route nests under the journal (no new top-level module)", () => {
@@ -228,7 +239,7 @@ describe("privacy and honesty", () => {
     const action = read(ACTION);
     expect(action).toMatch(/return \{ status: "unavailable" \}/);
     // Nothing fakes a transcript anywhere in the voice slice.
-    for (const p of [RECORDER, PANEL, UPLOAD_CLIENT, ACTION, CONSTANTS]) {
+    for (const p of [RECORDER, PANEL, UPLOAD_CLIENT, ACTION, CONSTANTS, DICTATION]) {
       expect(read(p)).not.toMatch(/fixture|synthetic|fake|mock/i);
     }
   });
@@ -263,14 +274,30 @@ describe("provenance - voice-derived entries say so (self-declared label, never 
   });
 });
 
-describe("vendor (browser) dictation in the command finder is disclosed before it starts", () => {
+describe("vendor (browser) dictation is one adapter, disclosed before it starts", () => {
   const finder = () => read("components/app/command-finder.tsx");
   it("the mic button asks for the disclosure first and remembers acceptance", () => {
     const src = finder();
     expect(src).toMatch(/onClick=\{listening \? stopListening : requestListening\}/);
-    expect(src).toMatch(/SPEECH_CONSENT_KEY/);
+    expect(src).toMatch(/if \(readDictationConsent\(\)\)/);
+    // the acceptance is bound to the version of the text that was shown
+    expect(read(DICTATION)).toMatch(/SPEECH_CONSENT_KEY = `[^`]*\$\{BROWSER_DICTATION_DISCLOSURE_VERSION\}`/);
     expect(src).toMatch(/command-finder-voice-consent/);
     expect(src).not.toMatch(/no external AI service/);
+  });
+  it("the voice panel uses it only without a speech server, behind the same consent", () => {
+    const src = read(PANEL);
+    expect(src).toMatch(/const browserMode = !serviceConfigured && dictationSupported === true;/);
+    expect(src).toMatch(/if \(!ack \|\| !browserMode\) return;/);
+    expect(src).toMatch(/const ack = browserMode \? consented : serverAck;/);
+    expect(src).toMatch(/tDictation\("voiceConsentText"\)/);
+    // the entry never claims our own server processed the audio
+    expect(src).toMatch(/disclosureVersion: browserMode\s*\? BROWSER_DICTATION_DISCLOSURE_VERSION\s*: VOICE_DISCLOSURE_VERSION/);
+  });
+  it("no surface keeps a second speech-recognition implementation", () => {
+    for (const p of ["components/app/command-finder.tsx", PANEL, RECORDER, CHAT]) {
+      expect(read(p), p).not.toMatch(/webkitSpeechRecognition|new SpeechRecognition/);
+    }
   });
   it("every active locale carries the disclosure copy", () => {
     for (const loc of ["de", "en", "lt", "nl", "pl", "ru", "sv"]) {

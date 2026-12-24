@@ -60,6 +60,7 @@ import {
   encodeContinuationTokenCursor,
   encodeRecordOffsetCursor,
   planVacancyWindows,
+  splitVacancyWindow,
   readContinuationToken,
 } from "@/lib/vacancy-sources/vacancy-cursor";
 import {
@@ -376,9 +377,35 @@ export async function runVacancyImport(
           maxWindows: bounds.maxPagesPerSession,
         })
       : null;
+  // The slices still to walk. A slice whose answer is too large for one
+  // response is replaced here by its two halves (see `splitWindowAt`), so a
+  // burst of publisher updates costs extra requests instead of stopping the
+  // source for good.
+  const windowQueue = windowPlan !== null ? [...windowPlan.windows] : [];
   if (windowPlan !== null) {
-    counters.windowsPlanned = windowPlan.windows.length;
+    counters.windowsPlanned = windowQueue.length;
   }
+  /** Replaces slice `index` with its two halves; false when it is already at
+   *  the narrowest width the publisher's bounds can express.
+   *
+   *  A half that ends at or before the stored cursor holds nothing but the
+   *  overlap, which an earlier session already read. Walking it on its own
+   *  would let a burst in that one second spend the whole session without
+   *  moving the checkpoint, every session. So the overlap is dropped instead. */
+  const splitWindowAt = (index: number): boolean => {
+    const slice = windowQueue[index];
+    const halves = splitVacancyWindow(slice);
+    if (halves === null) return false;
+    const cursorMs = Date.parse(req.cursor ?? "");
+    const overlapOnly = Date.parse(halves[0].endIso) <= cursorMs;
+    windowQueue.splice(
+      index,
+      1,
+      ...(overlapOnly ? [{ ...slice, startIso: halves[0].endIso }] : halves),
+    );
+    counters.windowsPlanned = windowQueue.length;
+    return true;
+  };
   /** The end of the newest slice fully consumed — the honest checkpoint. */
   let lastCompletedWindowEnd: string | null = null;
 
@@ -489,15 +516,15 @@ export async function runVacancyImport(
     }
   } else if (runOverNetwork) {
     // A snapshot is a one-shot: a single page, never repeated on a schedule.
-    const maxPages =
-      endpoint.pagination === "none"
-        ? 1
-        : windowPlan !== null
-          ? windowPlan.windows.length
-          : bounds.maxPagesPerSession;
+    const maxPages = endpoint.pagination === "none" ? 1 : bounds.maxPagesPerSession;
     let offset = Number(req.query?.offset ?? 0);
+    /** Slices of `windowQueue` consumed so far = index of the current slice. */
+    let windowIndex = 0;
 
+    // One iteration = one request, so the session cap counts requests that were
+    // refused as too large as well.
     for (let page = 0; page < maxPages; page += 1) {
+      if (windowPlan !== null && windowIndex >= windowQueue.length) break;
       // A spent budget ends the session BEFORE another listing request: the
       // checkpoint already names where to resume.
       if (detailBudgetLeft !== null && detailBudgetLeft <= 0) {
@@ -512,7 +539,7 @@ export async function runVacancyImport(
       if (windowPlan !== null && windowConfig !== null) {
         // Both bounds come from the plan. The publisher's parameter NAMES are
         // read off the descriptor, so this stage stays country-agnostic.
-        const slice = windowPlan.windows[page];
+        const slice = windowQueue[windowIndex];
         query[windowConfig.startQueryKey] = slice.startIso;
         query[windowConfig.endQueryKey] = slice.endIso;
       } else if (tokenConfig !== null) {
@@ -549,6 +576,18 @@ export async function runVacancyImport(
 
       if (fetched.diagnostics) fetchDiagnostics.push(fetched.diagnostics);
       if (!fetched.ok) {
+        // A SLICE TOO LARGE FOR ONE RESPONSE IS NARROWED, NOT FAILED (Sweden,
+        // 2026-12-18 to 12-21: one 3 h slice passed the byte cap, every run
+        // asked for the same slice again, and the checkpoint could not move).
+        // The byte cap itself is unchanged.
+        if (
+          windowPlan !== null &&
+          fetched.errorCode === "response_too_large" &&
+          splitWindowAt(windowIndex)
+        ) {
+          log("warn", "window_split_response_too_large", fetched.detail);
+          continue;
+        }
         counters.pagesFailed += 1;
         tally(`fetch_${fetched.errorCode}`);
         errors.push(`${channel}:${fetched.errorCode}:${fetched.detail}`);
@@ -569,6 +608,24 @@ export async function runVacancyImport(
         errors.push(`${channel}:${batch.bodyReason ?? "unknown"}`);
         log("error", "batch_unparseable", batch.bodyReason);
         break;
+      }
+
+      // A slice the session cannot accept WHOLE is not consumed: the accept cap
+      // would drop its tail while the checkpoint moved past it, and those
+      // changes would never be asked for again. It is left for the next
+      // session, or narrowed when it is the first slice of this one.
+      if (windowPlan !== null) {
+        const incoming = batch.outcomes.filter((o) => o.kind !== "rejected").length;
+        if (parsed.length + incoming > bounds.maxAcceptedPerSession) {
+          if (parsed.length > 0) {
+            log("warn", "window_left_for_next_session", String(incoming));
+            break;
+          }
+          if (splitWindowAt(windowIndex)) {
+            log("warn", "window_split_accept_cap", String(incoming));
+            continue;
+          }
+        }
       }
 
       counters.itemsSeen += batch.outcomes.length;
@@ -638,7 +695,8 @@ export async function runVacancyImport(
         // — and only to its end. Progress is therefore monotonic even if a
         // later slice in the same session fails.
         counters.windowsCompleted += 1;
-        lastCompletedWindowEnd = windowPlan.windows[page].endIso;
+        lastCompletedWindowEnd = windowQueue[windowIndex].endIso;
+        windowIndex += 1;
         // A windowed walk never stops on a SHORT page: a quiet three hours is
         // ordinary and the next slice may be busy. Only the accept cap ends
         // it early, and the caller learns the backlog is unfinished.

@@ -13,15 +13,13 @@ export async function generateMetadata({
   return buildPageMetadataFor("labourMarket", locale, "/labour-market");
 }
 import {
-  MARKETS_WITH_PUBLIC_JOB_ADS,
   PRIORITY_MARKETS,
   isSupportedCountry,
 } from "@/lib/labour-market/country-evidence";
 
 /**
  * Country labour-market evidence INDEX (Step 5/6). Lists the priority markets;
- * the Baltic core has live, source-backed pages, the rest are honestly marked
- * "coming soon". No invented data — links only. Server-rendered, no auth.
+ * those with a live, source-backed page are cards, the rest one plain line. No invented data — links only. Server-rendered, no auth.
  */
 export default async function CountryIndexPage({
   params,
@@ -47,51 +45,24 @@ export default async function CountryIndexPage({
         </p>
 
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {PRIORITY_MARKETS.map((code) => {
-            const live = isSupportedCountry(code);
-            const name = t(`countryNames.${code}`);
-            return (
-              <li key={code}>
-                {live ? (
-                  <Link
-                    href={`/labour-market/${code.toLowerCase()}`}
-                    className="block"
-                    data-testid={`country-link-${code}`}
-                  >
-                    <Card className="flex items-center justify-between gap-3 transition-colors hover:border-brand-blue">
-                      <span className="font-display text-lg font-semibold text-text-primary">
-                        {name}
-                      </span>
-                      <span className="font-mono text-meta uppercase tracking-label text-brand-blue">
-                        {t("countryView")} →
-                      </span>
-                    </Card>
-                  </Link>
-                ) : MARKETS_WITH_PUBLIC_JOB_ADS.includes(code) ? (
-                  <Link href="/jobs" className="block" data-testid={`country-jobs-link-${code}`}>
-                    <Card className="flex items-center justify-between gap-3 transition-colors hover:border-brand-blue">
-                      <span className="font-display text-lg font-semibold text-text-primary">
-                        {name}
-                      </span>
-                      <span className="font-mono text-meta uppercase tracking-label text-brand-blue">
-                        {t("countryJobAds")} →
-                      </span>
-                    </Card>
-                  </Link>
-                ) : (
-                  <Card className="flex items-center justify-between gap-3 opacity-70">
-                    <span className="font-display text-lg font-semibold text-text-secondary">
-                      {name}
-                    </span>
-                    <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                      {t("countryComingSoon")}
-                    </span>
-                  </Card>
-                )}
-              </li>
-            );
-          })}
+          {PRIORITY_MARKETS.filter(isSupportedCountry).map((code) => (
+            <li key={code}>
+              <Link href={`/labour-market/${code.toLowerCase()}`} className="block" data-testid={`country-link-${code}`}>
+                <Card className="flex items-center justify-between gap-3 transition-colors hover:border-brand-blue">
+                  <span className="font-display text-lg font-semibold text-text-primary">{t(`countryNames.${code}`)}</span>
+                  <span className="font-mono text-meta uppercase tracking-label text-brand-blue">{t("countryView")} →</span>
+                </Card>
+              </Link>
+            </li>
+          ))}
         </ul>
+        {/* A market with no page is a name in one line, not a card to tap. */}
+        <p className="mt-6 max-w-3xl text-sm leading-relaxed text-text-muted" data-testid="country-no-page">
+          {t("countryComingSoon")}:{" "}
+          {PRIORITY_MARKETS.filter((code) => !isSupportedCountry(code))
+            .map((code) => t(`countryNames.${code}`))
+            .join(", ")}
+        </p>
       </section>
     </div>
   );

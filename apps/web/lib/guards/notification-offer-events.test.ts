@@ -68,6 +68,7 @@ import {
 import {
   emitOfferAnsweredNotification,
   emitOfferReceivedNotification,
+  emitTeamOfferChangeNotification,
 } from "@/lib/notifications/event-emitters";
 import { durableNotificationRole } from "@/lib/notifications/spine-signals";
 
@@ -167,9 +168,23 @@ describe("(a) recipient scope", () => {
     // The payload supplies reservation dates only. The recipient stays the request owner.
     expect(submit).toContain('.from("customer_requests").select("profile_id, organization_id, payload").eq("id", requestId)');
     expect(submit).toContain("recipientProfileId: needRow?.profile_id ?? null,");
-    // Candidate answered: the offer's own `created_by`.
+    // Candidate answered: the offer's own `created_by`. Signed-in callers cannot
+    // read that column (20261210121000: the client sees only its own agency), so
+    // the notification module resolves it, for the recorded decider only.
     const respond = bridge.slice(bridge.indexOf("export async function respondCandidateOfferAction"));
-    expect(respond).toContain('.from("agency_candidate_offers").select("created_by").eq("id", offerId)');
+    expect(respond).toContain("await emitCandidateOfferAnsweredNotification({ offerId, actorProfileId: auth.user.id, decision, session: supabase });");
+    expect(respond).not.toMatch(/select\("created_by"\)/);
+    const answered = emitters.slice(emitters.indexOf("export async function emitCandidateOfferAnsweredNotification"));
+    expect(answered).toContain('.from("agency_candidate_offers")');
+    expect(answered).toContain('.select("created_by")');
+    expect(answered).toContain('.eq("decided_by", facts.actorProfileId)');
+    expect(answered).toContain('.not("decided_at", "is", null)');
+    // The service role gets exactly these columns with the migration that takes
+    // them from the session; before it, the session answers.
+    expect(answered).toMatch(/if \(read\.error && facts\.session\) read = await proposerBy\(facts\.session\)/);
+    expect(readFileSync(join(process.cwd(), "..", "..", "supabase/migrations/20261210121000_agency_partnerships_commissions_v1.sql"), "utf8")).toContain(
+      "grant select (id, created_by, decided_by, decided_at) on public.agency_candidate_offers to service_role;",
+    );
     expect(bridge).not.toMatch(/createAdminClient/);
   });
 });
@@ -290,6 +305,48 @@ describe("rides the existing store, with no grant", () => {
         for (const d of ["accepted", "declined"]) expect(types[`event_${e}_${d}`], `${l} ${e}_${d}`).toBeTruthy();
       }
     }
+  });
+
+  it("a changed offer is named on the existing types: each terms version once, on the right side", async () => {
+    const facts = { offerId: OFFER, requestId: NEED, recipientProfileId: OWNER, actorProfileId: AGENT };
+    await emitTeamOfferChangeNotification({ ...facts, to: "client", change: "terms_proposed", version: 1 });
+    await emitTeamOfferChangeNotification({ ...facts, to: "client", change: "terms_proposed", version: 1 });
+    await emitTeamOfferChangeNotification({ ...facts, to: "client", change: "terms_proposed", version: 2 });
+    await emitTeamOfferChangeNotification({ ...facts, to: "client", change: "withdrawn", version: null });
+    await emitTeamOfferChangeNotification({ ...facts, to: "supplier", change: "terms_confirmed", version: 2 });
+    await emitTeamOfferChangeNotification({ ...facts, to: "client", change: "withdrawn", version: null, recipientProfileId: null });
+    expect(store.map((r) => r.dedupe_key)).toEqual([
+      `team_offer_received:${OFFER}:terms_proposed-1`,
+      `team_offer_received:${OFFER}:terms_proposed-2`,
+      `team_offer_received:${OFFER}:withdrawn`,
+      `team_offer_answered:${OFFER}:terms_confirmed-2`,
+    ]);
+    // ids and the closed change word only; the supplier's row carries no need id
+    expect(store[0].metadata).toEqual({ decision: "terms_proposed", requestId: NEED });
+    expect(store[3].metadata).toEqual({ decision: "terms_confirmed" });
+    for (const change of ["terms_proposed", "terms_confirmed", "terms_agreed", "crew_changed", "withdrawn"]) {
+      const type = notificationRenderedType("team_offer_received", { decision: change });
+      expect(type).toBe(`event_team_offer_${change}`);
+      expect(durableNotificationRole(type, "worker")).toBe("company");
+      for (const l of [...ALL_LOCALES, "uk"]) {
+        expect(JSON.parse(read("messages", `${l}.json`)).auth.notifications.types[type], `${l} ${type}`).toBeTruthy();
+      }
+    }
+    // a withdrawn offer has no card left: the notice opens the need
+    expect(notificationEventHref("team_demand_offer", { requestId: NEED, decision: "withdrawn" }, OFFER))
+      .toBe(`/dashboard/company/scouting?request=${NEED}`);
+  });
+
+  it("a confirmation that happens again on the same version is a new notice", async () => {
+    const facts = { offerId: OFFER, requestId: NEED, recipientProfileId: OWNER, actorProfileId: AGENT, to: "client" } as const;
+    await emitTeamOfferChangeNotification({ ...facts, change: "terms_confirmed", version: 2, occurrence: "a1" });
+    await emitTeamOfferChangeNotification({ ...facts, change: "crew_changed", version: null, occurrence: "a2" });
+    await emitTeamOfferChangeNotification({ ...facts, change: "terms_confirmed", version: 2, occurrence: "a3" });
+    expect(store.map((r) => r.dedupe_key)).toEqual([
+      `team_offer_received:${OFFER}:terms_confirmed-2-a1`,
+      `team_offer_received:${OFFER}:crew_changed-a2`,
+      `team_offer_received:${OFFER}:terms_confirmed-2-a3`,
+    ]);
   });
 
   it("an employer reading an offer as a worker is pointed at the company side", () => {

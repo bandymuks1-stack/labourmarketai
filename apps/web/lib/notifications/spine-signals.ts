@@ -329,6 +329,8 @@ export function buildSpineNotifications(
  */
 const ORG_SIDE_EVENT_TYPES: ReadonlySet<string> = new Set([
   "event_demand_interest_expressed",
+  // A person withdrew a confirmed link to the organization's roster record.
+  "event_history_link_withdrawn",
   "event_booking_accepted",
   "event_booking_declined",
   "event_document_ack_completed",
@@ -338,6 +340,11 @@ const ORG_SIDE_EVENT_TYPES: ReadonlySet<string> = new Set([
   "event_team_offer_answered",
   "event_team_offer_answered_accepted",
   "event_team_offer_answered_declined",
+  "event_team_offer_terms_proposed",
+  "event_team_offer_terms_confirmed",
+  "event_team_offer_terms_agreed",
+  "event_team_offer_crew_changed",
+  "event_team_offer_withdrawn",
   "event_candidate_offer_received",
   "event_candidate_offer_answered",
   "event_candidate_offer_answered_accepted",
@@ -351,6 +358,7 @@ const WORKER_SIDE_EVENT_TYPES: ReadonlySet<string> = new Set([
   "event_job_alert",
   "event_document_ack_assigned",
   "event_history_link_offered",
+  "event_history_link_ended",
   "event_weekly_digest",
   "event_weekly_digest_profile_completion",
   "event_weekly_digest_journal",

@@ -79,11 +79,53 @@ export type WorkLogEngagementsResult =
       activeOrganizationId?: string | null;
     }
   | { kind: "no-worker" }
-  | { kind: "no-context" }
+  /** Nothing to record into; the organizations worked for before are named. */
+  | { kind: "no-context"; endedOrgNames?: string[] }
   | { kind: "not-authed" }
   /** A read did not answer: never "no worker profile" or "no work relationship"
    *  (decision 0022, SEP-7). */
   | { kind: "unavailable" };
+
+/**
+ * ENDED relationships, named (2026-09-29): "…betonavau pamatus Alfa objekte"
+ * by a worker whose Alfa relationship had ended preselected their only active
+ * organization. Best-effort: a failed read names nothing and the card behaves
+ * exactly as before.
+ */
+async function readEndedOrgNames(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  active: readonly { readonly organizationId: string | null }[],
+  /** A pause is not an end: said as "ended" only what has ended. */
+  statuses: readonly ("ended" | "paused")[],
+): Promise<string[]> {
+  try {
+    const activeOrgIds = new Set(active.map((e) => e.organizationId).filter(Boolean));
+    const { data: endedRows } = await supabase
+      .from("engagement_contexts")
+      .select("organization_id, organizations(display_name, legal_name)")
+      .eq("profile_id", userId)
+      .in("status", [...statuses])
+      .not("organization_id", "is", null)
+      .limit(50);
+    const named = await withHistoricalOrgNames(
+      supabase,
+      ((endedRows ?? []) as unknown as {
+        organization_id: string | null;
+        organizations: { display_name: string | null; legal_name: string | null } | null;
+      }[]).filter((r) => r.organization_id && !activeOrgIds.has(r.organization_id)),
+    );
+    return [
+      ...new Set(
+        named
+          .map((r) => orgDisplayName(r.organizations?.display_name, r.organizations?.legal_name))
+          .filter((n): n is string => Boolean(n)),
+      ),
+    ];
+  } catch {
+    return [];
+  }
+}
 
 export async function listWorkLogEngagements(
   workDay?: string | null,
@@ -214,7 +256,9 @@ export async function listWorkLogEngagements(
           | null) ?? null,
     }));
 
-  if (engagements.length === 0) return { kind: "no-context" };
+  if (engagements.length === 0) {
+    return { kind: "no-context", endedOrgNames: await readEndedOrgNames(supabase, user.id, [], ["ended"]) };
+  }
 
   // The active projects per organization — one bounded read, so the flow can
   // ask "which project?" instead of the hours landing against none.
@@ -283,37 +327,7 @@ export async function listWorkLogEngagements(
     });
   }
 
-  // ENDED relationships, named (2026-09-29): "…betonavau pamatus Alfa
-  // objekte" by a worker whose Alfa relationship had ended preselected their
-  // only active organization. Best-effort: a failed read names nothing and the
-  // card behaves exactly as before.
-  let endedOrgNames: string[] = [];
-  try {
-    const activeOrgIds = new Set(engagements.map((e) => e.organizationId).filter(Boolean));
-    const { data: endedRows } = await supabase
-      .from("engagement_contexts")
-      .select("organization_id, organizations(display_name, legal_name)")
-      .eq("profile_id", user.id)
-      .neq("status", "active")
-      .not("organization_id", "is", null)
-      .limit(50);
-    const named = await withHistoricalOrgNames(
-      supabase,
-      ((endedRows ?? []) as unknown as {
-        organization_id: string | null;
-        organizations: { display_name: string | null; legal_name: string | null } | null;
-      }[]).filter((r) => r.organization_id && !activeOrgIds.has(r.organization_id)),
-    );
-    endedOrgNames = [
-      ...new Set(
-        named
-          .map((r) => orgDisplayName(r.organizations?.display_name, r.organizations?.legal_name))
-          .filter((n): n is string => Boolean(n)),
-      ),
-    ];
-  } catch {
-    endedOrgNames = [];
-  }
+  const endedOrgNames = await readEndedOrgNames(supabase, user.id, engagements, ["ended", "paused"]);
 
   return {
     kind: "ok",

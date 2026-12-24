@@ -1,10 +1,16 @@
 "use client";
 
 import { useActionState, useState, type ReactNode } from "react";
-import { Archive, ArchiveRestore, Landmark, MapPin, UserRound } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronDown, Landmark, MapPin, UserRound } from "lucide-react";
 
 import type { WorkObject } from "@/lib/objects/objects-model";
 import { workObjectPlace } from "@/lib/objects/objects-model";
+import { PersonName } from "@/components/app/identity/person-name";
+import { Link } from "@/lib/i18n/navigation";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
+import { OpenInWaze } from "@/components/app/open-in-waze";
+import { wazeDestinationFromLocation } from "@/lib/maps/waze";
 import {
   archiveWorkObjectAction,
   restoreWorkObjectAction,
@@ -66,6 +72,8 @@ export interface WorkObjectProjectOption {
 export interface WorkObjectMemberOption {
   readonly profileId: string;
   readonly name: string;
+  /** Set when the viewer can read this person's worker row. */
+  readonly workerId?: string | null;
 }
 
 export type WorkObjectsSectionState =
@@ -76,7 +84,7 @@ export type WorkObjectsSectionState =
 const IDLE: WorkObjectActionState = { status: "idle" };
 
 const FIELD_CLS =
-  "rounded-lg border border-ink-500 bg-ink-700 px-3 py-2 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-brand-blue";
+  "rounded-lg border border-ink-500 bg-ink-700 px-3 py-2 text-sm text-text-primary outline-none max-sm:min-h-11 max-sm:text-base placeholder:text-text-muted focus:border-brand-blue";
 
 function ObjectFields({
   labels,
@@ -172,18 +180,21 @@ function ObjectFields({
  *  history can be 200), and each closed panel used to carry the full country
  *  and project pickers: ~120 options a row, ~2.9 MB of the page's 4 MB HTML
  *  (measured 2026-10-19). Same form, same action, same fields once open. */
-function LazyEditDetails({ summary, children }: { summary: string; children: ReactNode }) {
+function LazyEditDetails({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <details
-      className="rounded-md border border-ink-600 bg-ink-800/40 p-2"
+      className="group min-w-0 flex-1 open:basis-full"
       // LATCHED: once opened the form stays mounted, so collapsing the panel
       // never discards unsaved edits (the closed list is what stays light).
       onToggle={(e) => {
         if ((e.currentTarget as HTMLDetailsElement).open) setOpen(true);
       }}
     >
-      <summary className="cursor-pointer text-xs text-text-secondary">{summary}</summary>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-sm text-text-primary transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan [&::-webkit-details-marker]:hidden">
+        {summary}
+        <ChevronDown className="h-4 w-4 shrink-0 text-text-muted transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
       {open ? children : null}
     </details>
   );
@@ -200,6 +211,7 @@ export function WorkObjectsSection({
   members: readonly WorkObjectMemberOption[];
   labels: WorkObjectsSectionLabels;
 }) {
+  const workspaceId = useDisplayedWorkspaceId() ?? null;
   const [saveState, saveAction, savePending] = useActionState(
     saveWorkObjectAction,
     IDLE,
@@ -312,29 +324,45 @@ export function WorkObjectsSection({
                     className="flex flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/30 p-3"
                     data-testid="work-object-row"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex min-w-0 items-center gap-2 text-sm text-text-primary">
-                        <MapPin
-                          className="h-4 w-4 shrink-0 text-brand-blue"
-                          aria-hidden
-                        />
-                        <span className="truncate font-semibold">{row.name}</span>
-                        {place ? (
-                          <span className="truncate text-xs text-text-secondary">
-                            {place}
-                            {row.country && labels.countries[row.country]
-                              ? "" // country name already included via place
-                              : ""}
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <LazyEditDetails
+                        summary={
+                          <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
+                            <MapPin className="h-4 w-4 shrink-0 text-brand-blue" aria-hidden />
+                            <span className="min-w-0 break-words font-semibold">{row.name}</span>
+                            {place ? <span className="min-w-0 break-words text-xs text-text-secondary">{place}</span> : null}
+                            <span className="sr-only">{labels.editButton}</span>
                           </span>
-                        ) : null}
-                      </span>
+                        }
+                      >
+                        <form
+                          action={saveAction}
+                          className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end"
+                        >
+                          <DisplayedWorkspaceField />
+                          <input type="hidden" name="id" value={row.id} />
+                          <ObjectFields
+                            labels={labels}
+                            projects={projects}
+                            object={row}
+                          />
+                          <button
+                            type="submit"
+                            disabled={savePending}
+                            className="inline-flex h-10 items-center max-sm:h-11 rounded-lg border border-brand-blue/50 bg-brand-blue/10 px-4 text-sm font-semibold text-brand-blue transition-colors hover:border-brand-blue disabled:opacity-60"
+                            data-testid={`work-object-save-${row.id}`}
+                          >
+                            {labels.saveButton}
+                          </button>
+                        </form>
+                      </LazyEditDetails>
                       <form action={archiveAction}>
                         <input type="hidden" name="id" value={row.id} />
                         <button
                           type="submit"
                           aria-label={labels.archiveButton}
                           title={labels.archiveButton}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-500 px-2 text-xs text-text-muted transition-colors hover:border-state-warning hover:text-state-warning"
+                          className="inline-flex h-8 max-sm:min-h-11 items-center gap-1.5 rounded-md border border-ink-500 px-2 text-xs text-text-muted transition-colors hover:border-state-warning hover:text-state-warning"
                           data-testid={`work-object-archive-${row.id}`}
                         >
                           <Archive className="h-3.5 w-3.5" aria-hidden />
@@ -343,16 +371,32 @@ export function WorkObjectsSection({
                       </form>
                     </div>
 
+                    {/* Navigation to the site. A country alone is not a place to drive to. */}
+                    <OpenInWaze
+                      destination={wazeDestinationFromLocation({
+                        kind: "project",
+                        areaQuery: row.addressLine || row.city ? place : null,
+                      })}
+                    />
+
                     <div className="flex flex-wrap items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
                       {project ? (
-                        <span className="rounded-full border border-ink-500 px-2 py-0.5">
+                        <Link
+                          href={keepWorkspaceParam(`/dashboard/projects/${row.projectId}`, workspaceId) as "/dashboard"}
+                          prefetch={false}
+                          className="inline-flex min-h-11 min-w-0 items-center break-words rounded-full border border-ink-500 px-3 transition-colors hover:border-brand-blue hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                          data-testid="work-object-project"
+                        >
                           {project}
-                        </span>
+                        </Link>
                       ) : null}
                       {responsible ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-ink-500 px-2 py-0.5">
-                          <UserRound className="h-3 w-3" aria-hidden />
-                          {responsible}
+                          <UserRound className="h-3 w-3 shrink-0" aria-hidden />
+                          <PersonName
+                            name={responsible}
+                            workerId={members.find((m) => m.profileId === row.responsibleProfileId)?.workerId}
+                          />
                         </span>
                       ) : null}
                     </div>
@@ -382,36 +426,13 @@ export function WorkObjectsSection({
                         </label>
                         <button
                           type="submit"
-                          className="inline-flex h-9 items-center rounded-lg border border-ink-500 px-3 text-xs font-semibold text-text-secondary transition-colors hover:border-brand-blue hover:text-brand-blue"
+                          className="inline-flex h-9 max-sm:min-h-11 items-center rounded-lg border border-ink-500 px-3 text-xs font-semibold text-text-secondary transition-colors hover:border-brand-blue hover:text-brand-blue"
                           data-testid={`work-object-responsible-save-${row.id}`}
                         >
                           {labels.responsibleSave}
                         </button>
                       </form>
                     ) : null}
-
-                    <LazyEditDetails summary={labels.editButton}>
-                      <form
-                        action={saveAction}
-                        className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end"
-                      >
-                        <DisplayedWorkspaceField />
-                        <input type="hidden" name="id" value={row.id} />
-                        <ObjectFields
-                          labels={labels}
-                          projects={projects}
-                          object={row}
-                        />
-                        <button
-                          type="submit"
-                          disabled={savePending}
-                          className="inline-flex h-10 items-center rounded-lg border border-brand-blue/50 bg-brand-blue/10 px-4 text-sm font-semibold text-brand-blue transition-colors hover:border-brand-blue disabled:opacity-60"
-                          data-testid={`work-object-save-${row.id}`}
-                        >
-                          {labels.saveButton}
-                        </button>
-                      </form>
-                    </LazyEditDetails>
                   </li>
                 );
               })}
@@ -429,7 +450,7 @@ export function WorkObjectsSection({
               type="submit"
               disabled={savePending}
               data-testid="work-object-add-submit"
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-brand-blue/50 bg-brand-blue/10 px-4 text-sm font-semibold text-brand-blue transition-colors hover:border-brand-blue disabled:opacity-60"
+              className="inline-flex h-10 items-center max-sm:h-11 gap-1.5 rounded-lg border border-brand-blue/50 bg-brand-blue/10 px-4 text-sm font-semibold text-brand-blue transition-colors hover:border-brand-blue disabled:opacity-60"
             >
               {labels.addButton}
             </button>
@@ -463,7 +484,7 @@ export function WorkObjectsSection({
                         type="submit"
                         aria-label={labels.restoreButton}
                         title={labels.restoreButton}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-500 px-2 text-xs text-text-muted transition-colors hover:border-brand-blue hover:text-brand-blue"
+                        className="inline-flex h-8 max-sm:min-h-11 items-center gap-1.5 rounded-md border border-ink-500 px-2 text-xs text-text-muted transition-colors hover:border-brand-blue hover:text-brand-blue"
                         data-testid={`work-object-restore-${row.id}`}
                       >
                         <ArchiveRestore className="h-3.5 w-3.5" aria-hidden />

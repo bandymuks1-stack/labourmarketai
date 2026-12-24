@@ -5,6 +5,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { COMPANY_TYPES, type CompanyType } from "@/lib/company/company-profile-shared";
+import { companySetupFieldId } from "@/lib/company/company-setup-anchors";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 import {
   COMPANY_COUNTRY_CODES,
@@ -17,7 +18,8 @@ import {
   resolveEmployerCompanyContext,
   resolveEmployerCompanyCore,
 } from "@/lib/company/employer-company-context";
-import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { getActiveOrganizationContext, getWorkspaceContext } from "@/lib/company/active-organization";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { AGENCY_CONNECTION_PENDING_NOTICE } from "@/lib/invitations/model";
 import {
   CompanySetupForm,
@@ -56,6 +58,10 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/start/company"
  */
 
 const KNOWN_REQUESTER_ROLES = ["owner", "director", "manager", "hr", "other"];
+
+/** The whole fact is the link: it opens its own field in the form below. */
+const FACT_LINK =
+  "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan";
 
 const STATUS_TONE: Record<CompanyVerificationStatus, string> = {
   draft: "border-state-warning/40 bg-state-warning/5 text-state-warning",
@@ -214,6 +220,15 @@ export default async function CompanyStartPage({
   // First setup of a shell: the form CREATES the identity (title, presets)
   // even though it technically edits an existing row.
   const firstSetup = company !== null && isShellRow(company);
+  // Several owned organizations: each row opens ITS workspace (the
+  // workspace-bound link), instead of a list nobody could choose from.
+  const workspaceOfCompany = new Map<string, string>(
+    ambiguous
+      ? (await getActiveOrganizationContext()).organizations
+          .filter((o) => o.legacyCompanyId !== null)
+          .map((o) => [o.legacyCompanyId as string, o.id])
+      : [],
+  );
 
 
   const formLabels: CompanySetupFormLabels = {
@@ -221,12 +236,10 @@ export default async function CompanyStartPage({
     // edit — the heading must say WHICH, so an existing company is never
     // tricked into thinking it is creating a second one.
     title: company && !firstSetup ? t("formTitleEdit") : t("formTitleCreate"),
-    subtitle: t("formSubtitle"),
     legalName: t("legalName"),
     legalNameHelp: t("legalNameHelp"),
     legalNamePlaceholder: t("legalNamePlaceholder"),
     companyType: t("companyType"),
-    companyTypeHelp: t("companyTypeHelp"),
     companyTypeOptions: {
       construction: t("companyTypeOptions.construction"),
       staffing_agency: t("companyTypeOptions.staffing_agency"),
@@ -252,7 +265,7 @@ export default async function CompanyStartPage({
     countryList: countryOptionsForLocale(locale),
     statusInvalidCountry: t("statusInvalidCountry"),
     registrationCode: t("registrationCode"),
-    registrationCodeHelp: t("registrationCodeHelp"),
+    registrationCodeOptional: t("registrationCodeOptional"),
     optionalDetails: t("optionalDetails"),
     address: t("address"),
     addressPlaceholder: t("addressPlaceholder"),
@@ -343,12 +356,20 @@ export default async function CompanyStartPage({
             {t(`verificationExplainer.${company.verificationStatus}`)}
           </p>
           <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-text-muted">{t("legalName")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("legal_name")}`} className={FACT_LINK}>
+                  {t("legalName")}
+                </a>
+              </dt>
               <dd className="text-text-primary">{company.legalName ?? "—"}</dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("companyType")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("company_type")}`} className={FACT_LINK}>
+                  {t("companyType")}
+                </a>
+              </dt>
               <dd
                 className="text-text-primary"
                 data-testid="company-start-company-type"
@@ -356,26 +377,46 @@ export default async function CompanyStartPage({
                 {t(`companyTypeOptions.${company.companyType}`)}
               </dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("country")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("country")}`} className={FACT_LINK}>
+                  {t("country")}
+                </a>
+              </dt>
               <dd className="text-text-primary">{company.country ?? "—"}</dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("registrationCode")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("registration_code")}`} className={FACT_LINK}>
+                  {t("registrationCode")}
+                </a>
+              </dt>
               <dd className="text-text-primary">
                 {company.registrationCode ?? "—"}
               </dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("address")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("address")}`} className={FACT_LINK}>
+                  {t("address")}
+                </a>
+              </dt>
               <dd className="text-text-primary">{company.address ?? "—"}</dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("website")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("website")}`} className={FACT_LINK}>
+                  {t("website")}
+                </a>
+              </dt>
               <dd className="text-text-primary">{company.website ?? "—"}</dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("requesterRole")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("requester_role")}`} className={FACT_LINK}>
+                  {t("requesterRole")}
+                </a>
+              </dt>
               <dd className="text-text-primary">
                 {company.requesterRole
                   ? KNOWN_REQUESTER_ROLES.includes(company.requesterRole)
@@ -444,7 +485,17 @@ export default async function CompanyStartPage({
             <ul className="flex flex-col gap-1 text-sm text-text-primary">
               {ownedRows.map((row) => (
                 <li key={row.id} data-testid="company-start-owned-row">
-                  {row.legalName ?? row.displayName ?? row.id.slice(0, 8)}
+                  {workspaceOfCompany.has(row.id) ? (
+                    <Link
+                      href={workspaceHref("/dashboard/company", workspaceOfCompany.get(row.id)) as "/dashboard"}
+                      className="inline-flex min-h-11 items-center text-brand-blue hover:underline"
+                      data-testid="company-start-owned-row-open"
+                    >
+                      {row.legalName ?? row.displayName ?? row.id.slice(0, 8)} →
+                    </Link>
+                  ) : (
+                    row.legalName ?? row.displayName ?? row.id.slice(0, 8)
+                  )}
                 </li>
               ))}
             </ul>

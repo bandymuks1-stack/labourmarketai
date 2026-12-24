@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { chipLinkClassName } from "@/components/ui/Chip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -6,12 +7,17 @@ import { TrustInsightCard } from "@/components/intelligence/trust-insight-card";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { moveSourceParam } from "@/lib/navigation/cross-surface-doors";
 import { getCompanyDemandIntelligence } from "@/lib/intelligence/intelligence-read";
 import { buildCompanyDemandTrustCard } from "@/lib/intelligence/trust-card-model";
 import { openDemandIntakeAsCompanyAction } from "@/lib/company/demand-intake-navigation";
 import { PROFESSION_SKILLS } from "@/lib/taxonomy/profession-skills";
 import { getWorkforce } from "@/lib/workforce/workforce";
 import { getEmployerWorkerAvailability } from "@/lib/planning/employer-availability";
+import { MoveSimulation } from "@/components/app/move-simulation";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { workspaceResolvesEmployerCompany } from "@/lib/company/organization-authority";
 import { WorkPlanSection } from "@/components/app/work-plan-section";
 import { getRosterUtilisation } from "@/lib/planning/roster-utilisation";
 import { getRosterCommitments } from "@/lib/planning/roster-commitments";
@@ -41,6 +47,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/planning", "workforcePlanning.title");
@@ -85,6 +92,8 @@ const TIMELINE_TONE: Record<TimelineKind, string> = {
 
 export const dynamic = "force-dynamic";
 
+const TEXT_LINK =
+  "underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
 const CHIP_BASE =
   "inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 font-mono text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
@@ -110,11 +119,15 @@ export default async function CompanyWorkforcePlanningPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  /** `plan` — the work-plan actions' bounded return vocabulary (CAL-8). */
-  searchParams: Promise<{ from?: string; by?: string; plan?: string }>;
+  /** `plan` — the work-plan actions' bounded return vocabulary (CAL-8).
+   *  `move` — the project the move simulation starts from (a door from that
+   *  project's team view, FN-11.3); the simulation takes it only from the
+   *  list it reads for this viewer. */
+  searchParams: Promise<{ from?: string; by?: string; plan?: string; move?: string | string[] }>;
 }) {
   const { locale } = await params;
-  const { from: rawFrom, by: rawBy, plan: planOutcome } = await searchParams;
+  const { from: rawFrom, by: rawBy, plan: planOutcome, move: rawMove } = await searchParams;
+  const moveSource = moveSourceParam(rawMove);
   setRequestLocale(locale);
   // A `?org=` link naming another workspace: the switch (or "unavailable")
   // INSTEAD of the page, decided in this request before any read
@@ -142,7 +155,6 @@ export default async function CompanyWorkforcePlanningPage({
         {t("eyebrow")}
       </p>
       <PageTitle>{t("title")}</PageTitle>
-      <p className="text-sm text-text-secondary">{t("intro")}</p>
     </header>
   );
 
@@ -160,6 +172,49 @@ export default async function CompanyWorkforcePlanningPage({
       </div>
     );
   }
+
+  // The move simulation reads the ACTIVE organization workspace (the employer
+  // resolver); this page's lists follow the person's own organizations, so in
+  // the personal workspace they render while the simulation has nothing to
+  // read. There it offers the existing membership-checked switch into each
+  // organization the simulation can read once it is the active one.
+  let moveSimulationSwitch: ReactNode = null;
+  if (currentOrg === null) {
+    // The employer resolver's own rule, not the wider "may open the workspace":
+    // a `member`, an engagement-only manager and an organization without a
+    // company are answered "no company" after the switch too, so they are not
+    // offered (`workspaceResolvesEmployerCompany`).
+    const readable = (await getWorkspaceContext()).workspaces.filter(workspaceResolvesEmployerCompany);
+    if (readable.length > 0) {
+      const tOpen = await getTranslations("companyWorkHistory.business.workspace");
+      const tChat = await getTranslations("conversation.chat");
+      // One organization is the one way on; several are equal choices, so
+      // none of them is the primary action.
+      const variant = readable.length === 1 ? "primary" : "quiet";
+      moveSimulationSwitch = (
+        <ul className="flex flex-wrap gap-2" data-testid="move-simulation-switch">
+          {readable.map((o) => (
+            <li key={o.id}>
+              <OpenWorkspaceButton
+                organizationId={o.id}
+                variant={variant}
+                label={tOpen("open", { name: o.name.trim() || tChat("workspaceUnnamed") })}
+                pendingLabel={tOpen("opening")}
+                errorLabel={tOpen("error")}
+              />
+            </li>
+          ))}
+        </ul>
+      );
+    }
+  }
+
+  // Without an organization workspace nothing is read, so the source a door
+  // asked for (`?move=`) is not handed over and the simulation does not open
+  // itself. It is keyed by the workspace: after the switch it is a new
+  // simulation (no notice or list of the previous one) and takes the source.
+  const moveSimulationKey = currentOrg ?? "personal";
+  const moveSimulationSource = currentOrg ? moveSource : null;
 
   // ── Market context (Contextual Intelligence UI v1): the org's OWN 90-day
   //    demand aggregates as a trust card — full trust report (derived
@@ -240,6 +295,12 @@ export default async function CompanyWorkforcePlanningPage({
   const fmtMonth = (monthIso: string) => monthFmt(`${monthIso}-01`) ?? "";
   const fmtDay = (dayIso: string) => dayFmt(dayIso) ?? "";
 
+  /** A person's page and a project's page, in the page's own workspace. */
+  const personHref = (workerId: string) =>
+    keepWorkspaceParam(`/dashboard/people/${workerId}` as "/dashboard", currentOrg);
+  const projectHref = (projectId: string) =>
+    keepWorkspaceParam(`/dashboard/projects/${projectId}` as "/dashboard", currentOrg);
+
   /** THE one primary CTA of the zone (guard-pinned single testid). Renders a
    *  real Link, the audited demand-intake server action, or nothing. */
   function PrimaryCta({
@@ -274,11 +335,11 @@ export default async function CompanyWorkforcePlanningPage({
         </form>
       );
     }
-    // No existing surface performs this — plain explanatory status, no
+    // No existing surface performs this — the step as plain status, no
     // button-like element without an action (constitution §8).
     return (
       <p data-testid={testid} className="text-sm text-text-secondary">
-        {label} — {t("action.statusHint")}
+        {label}
       </p>
     );
   }
@@ -436,14 +497,18 @@ export default async function CompanyWorkforcePlanningPage({
         </h2>
         {utilisationSummary.committedWorkerDays !== null &&
         utilisationSummary.countedWorkerDays !== null ? (
-          <p className="text-sm text-text-secondary" data-testid="roster-utilisation-days">
+          <a
+            href="#roster-commitments"
+            className={`inline-flex min-h-11 w-fit items-center text-sm text-text-secondary ${TEXT_LINK}`}
+            data-testid="roster-utilisation-days"
+          >
             {t("utilisation.committedDays", {
               committed: utilisationSummary.committedWorkerDays,
               counted: utilisationSummary.countedWorkerDays,
               workers: utilisationSummary.measured + utilisationSummary.partial,
               days: utilisationSummary.windowDays,
             })}
-          </p>
+          </a>
         ) : (
           <p className="text-sm text-text-muted" data-testid="roster-utilisation-uncounted">
             {t("utilisation.noneCounted")}
@@ -459,7 +524,6 @@ export default async function CompanyWorkforcePlanningPage({
             {t("utilisation.unknown", { count: utilisationSummary.unknown })}
           </p>
         ) : null}
-        <p className="text-meta text-text-muted">{t("utilisation.denominatorNote")}</p>
       </section>
     ) : null;
 
@@ -487,7 +551,6 @@ export default async function CompanyWorkforcePlanningPage({
         <h2 className="font-display text-base font-semibold text-text-primary">
           {t("committedWhere.title")}
         </h2>
-        <p className="text-meta text-text-muted">{t("committedWhere.intro")}</p>
         {commitments.rows.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {commitments.rows.map((row) => (
@@ -496,9 +559,12 @@ export default async function CompanyWorkforcePlanningPage({
                 className="flex flex-col gap-1 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2"
                 data-testid={`roster-commitment-${row.workerId}`}
               >
-                <span className="text-sm font-semibold text-text-primary">
+                <Link
+                  href={personHref(row.workerId)}
+                  className={`inline-flex min-h-11 w-fit items-center text-sm font-semibold text-text-primary ${TEXT_LINK}`}
+                >
                   {row.workerName ?? t("availability.unnamedWorker")}
-                </span>
+                </Link>
                 <ul className="flex flex-col gap-1">
                   {row.commitments.map((c) => (
                     <li
@@ -508,9 +574,19 @@ export default async function CompanyWorkforcePlanningPage({
                       <span className="font-mono text-meta uppercase tracking-label text-text-secondary">
                         {t(`committedWhere.kind.${c.kind}`)}
                       </span>
-                      <span className="text-sm text-text-primary">
-                        {c.label ?? t("committedWhere.untitled")}
-                      </span>
+                      {c.kind === "project" ? (
+                        <Link
+                          href={projectHref(c.sourceId)}
+                          className={`inline-flex min-h-11 items-center text-sm text-text-primary ${TEXT_LINK}`}
+                          data-testid="roster-commitment-project"
+                        >
+                          {c.label ?? t("committedWhere.untitled")}
+                        </Link>
+                      ) : (
+                        <span className="text-sm text-text-primary">
+                          {c.label ?? t("committedWhere.untitled")}
+                        </span>
+                      )}
                       <span className="font-mono text-meta uppercase tracking-label text-text-muted">
                         {formatCommitmentWhen(c.startDate, c.endDate)}
                       </span>
@@ -531,9 +607,14 @@ export default async function CompanyWorkforcePlanningPage({
                       className="text-meta text-text-muted"
                       data-testid="roster-commitment-undated"
                     >
-                      {t("committedWhere.undated", {
-                        label: u.label ?? t("committedWhere.untitled"),
-                      })}
+                      <Link
+                        href={projectHref(u.projectId)}
+                        className={`inline-flex min-h-11 items-center ${TEXT_LINK}`}
+                      >
+                        {t("committedWhere.undated", {
+                          label: u.label ?? t("committedWhere.untitled"),
+                        })}
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -660,6 +741,7 @@ export default async function CompanyWorkforcePlanningPage({
               type="date"
               name="from"
               defaultValue={timeline.from}
+              max={LAST_DATE}
               className="min-h-11 rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-xs text-text-primary"
             />
             <button type="submit" className={NAV_CHIP}>
@@ -694,7 +776,12 @@ export default async function CompanyWorkforcePlanningPage({
                     data-testid={`roster-timeline-project-${row.projectId}`}
                   >
                     <div className="w-36 shrink-0 break-words pr-2 text-xs font-semibold text-text-primary sm:w-48">
-                      {row.label ?? t("committedWhere.untitled")}
+                      <Link
+                        href={projectHref(row.projectId)}
+                        className={`inline-flex min-h-11 items-center ${TEXT_LINK}`}
+                      >
+                        {row.label ?? t("committedWhere.untitled")}
+                      </Link>
                     </div>
                     <div
                       className="relative flex-1 rounded-md border border-ink-600 bg-ink-900/40"
@@ -708,12 +795,13 @@ export default async function CompanyWorkforcePlanningPage({
                         />
                       ) : null}
                       {row.bars.map((b, i) => (
-                        <span
+                        <Link
                           key={b.key}
+                          href={personHref(b.workerId)}
                           title={`${b.name ?? t("availability.unnamedWorker")} · ${formatCommitmentWhen(b.startDate, b.endDate)}`}
                           data-testid={`roster-timeline-project-bar-${b.key}`}
                           data-conflict={b.conflict ? "true" : undefined}
-                          className={`absolute flex h-6 items-center overflow-hidden rounded border px-1 text-meta text-text-primary ${TIMELINE_TONE.project} ${b.conflict ? "ring-2 ring-state-danger" : ""}`}
+                          className={`absolute flex h-6 items-center overflow-hidden rounded border px-1 text-meta text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${TIMELINE_TONE.project} ${b.conflict ? "ring-2 ring-state-danger" : ""}`}
                           style={{
                             left: `${b.leftPct}%`,
                             width: `${b.widthPct}%`,
@@ -721,7 +809,7 @@ export default async function CompanyWorkforcePlanningPage({
                           }}
                         >
                           <span className="truncate">{b.name ?? t("availability.unnamedWorker")}</span>
-                        </span>
+                        </Link>
                       ))}
                     </div>
                   </div>
@@ -742,6 +830,7 @@ export default async function CompanyWorkforcePlanningPage({
                     density="compact"
                     testid={`roster-timeline-identity-${p.workerId}`}
                     name={p.name ?? t("availability.unnamedWorker")}
+                    nameHref={personHref(p.workerId)}
                     initials={playerInitials(p.name ?? "?")}
                     professions={[]}
                     meta={[]}
@@ -756,12 +845,13 @@ export default async function CompanyWorkforcePlanningPage({
                     />
                   ) : null}
                   {p.bars.map((b, i) => (
-                    <span
+                    <Link
                       key={b.key}
+                      href={b.kind === "project" ? projectHref(b.key.slice("project:".length)) : personHref(p.workerId)}
                       title={`${b.kind === "absence" ? t("rosterTimeline.away") : (b.label ?? t("committedWhere.untitled"))} · ${formatCommitmentWhen(b.startDate, b.endDate)}`}
                       data-testid={`roster-timeline-bar-${b.key}`}
                       data-conflict={b.conflict ? "true" : undefined}
-                      className={`absolute flex items-center overflow-hidden rounded border px-1 text-meta text-text-primary ${TIMELINE_TONE[b.kind]} ${b.conflict ? "ring-2 ring-state-danger" : ""}`}
+                      className={`absolute flex items-center overflow-hidden rounded border px-1 text-meta text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${TIMELINE_TONE[b.kind]} ${b.conflict ? "ring-2 ring-state-danger" : ""}`}
                       style={{
                         left: `${b.leftPct}%`,
                         width: `${b.widthPct}%`,
@@ -773,7 +863,7 @@ export default async function CompanyWorkforcePlanningPage({
                       <span className="truncate">
                         {b.kind === "absence" ? t("rosterTimeline.away") : (b.label ?? t(`committedWhere.kind.${b.kind}`))}
                       </span>
-                    </span>
+                    </Link>
                   ))}
                   {p.bars.length === 0 ? (
                     <span className="absolute inset-0 flex items-center px-2 text-meta text-text-muted">
@@ -811,9 +901,12 @@ export default async function CompanyWorkforcePlanningPage({
               className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2"
               data-testid={`employer-unavailable-${u.workerId}`}
             >
-              <span className="text-sm font-semibold text-text-primary">
+              <Link
+                href={personHref(u.workerId)}
+                className={`inline-flex min-h-11 items-center text-sm font-semibold text-text-primary ${TEXT_LINK}`}
+              >
                 {u.workerName ?? t("availability.unnamedWorker")}
-              </span>
+              </Link>
               <span className="font-mono text-meta uppercase tracking-label text-text-secondary">
                 {t("availability.unavailable")}
               </span>
@@ -840,7 +933,7 @@ export default async function CompanyWorkforcePlanningPage({
         {header}
         {/* The morning facts stand at the top of the zone in BOTH branches —
             the manager with no demand entered still starts the day here. */}
-        <OrganizationTodayPanel state={organizationToday} />
+        <OrganizationTodayPanel state={organizationToday} workspaceId={currentOrg} />
         <Notes notes={view.notes} />
         {/* Unavailability is independent of whether any demand has been
             entered — an employer with an empty planning zone is precisely the
@@ -848,6 +941,7 @@ export default async function CompanyWorkforcePlanningPage({
         {utilisationSection}
         {timelineSection}
         {commitmentsSection}
+        <MoveSimulation key={moveSimulationKey} workspaceId={currentOrg} initialFromId={moveSimulationSource} switchWorkspace={moveSimulationSwitch} />
         {availabilitySection}
         <WorkPlanSection locale={locale} outcome={planOutcome} />
         <div
@@ -876,13 +970,14 @@ export default async function CompanyWorkforcePlanningPage({
       {header}
 
       {/* Organization Today (V8 GAP 2) — facts first, then the plan. */}
-      <OrganizationTodayPanel state={organizationToday} />
+      <OrganizationTodayPanel state={organizationToday} workspaceId={currentOrg} />
 
       <Notes notes={view.notes} />
 
       {utilisationSection}
       {timelineSection}
       {commitmentsSection}
+      <MoveSimulation key={moveSimulationKey} workspaceId={currentOrg} initialFromId={moveSimulationSource} switchWorkspace={moveSimulationSwitch} />
       {availabilitySection}
       <WorkPlanSection locale={locale} outcome={planOutcome} />
 
@@ -892,32 +987,41 @@ export default async function CompanyWorkforcePlanningPage({
         data-testid="planning-zone-summary"
       >
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <span className="flex items-baseline gap-2">
+          <a
+            href="#planning-zone-timeline"
+            className={`flex min-h-11 items-baseline gap-2 ${TEXT_LINK}`}
+            data-testid="planning-zone-required"
+          >
             <span className="font-display text-2xl font-bold tabular-nums text-text-primary">
               {view.totals.requiredHeadcount}
             </span>
             <span className="text-xs text-text-muted">
               {t("summary.required")}
             </span>
-          </span>
-          <span className="flex items-baseline gap-2">
+          </a>
+          <a
+            href="#planning-zone-timeline"
+            className={`flex min-h-11 items-baseline gap-2 ${TEXT_LINK}`}
+            data-testid="planning-zone-available"
+          >
             <span className="font-display text-2xl font-bold tabular-nums text-text-primary">
               {view.totals.coveredHeadcount}
             </span>
             <span className="text-xs text-text-muted">
               {t("summary.available")}
             </span>
-          </span>
+          </a>
           {view.totals.shortfall > 0 ? (
-            <span
-              className="font-mono text-meta uppercase tracking-label text-state-danger"
+            <a
+              href="#planning-zone-timeline"
+              className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan font-mono text-meta uppercase tracking-label text-state-danger"
               data-testid="planning-zone-shortfall"
             >
               {t("summary.shortPeople", { count: view.totals.shortfall })}
               {hoursShort !== null
                 ? ` · ${t("summary.shortHours", { count: hoursShort })}`
                 : ""}
-            </span>
+            </a>
           ) : (
             <span className="font-mono text-meta uppercase tracking-label text-state-success">
               {t("summary.coveredAll")}
@@ -1069,11 +1173,9 @@ export default async function CompanyWorkforcePlanningPage({
               label={t(`action.kind.${view.primaryAction.type}`)}
               target={view.primaryAction.target}
             />
-            <p className="text-xs text-text-muted">
-              {view.primaryAction.entryTitle
-                ? `${view.primaryAction.entryTitle} · ${t("action.optionalHint")}`
-                : t("action.optionalHint")}
-            </p>
+            {view.primaryAction.entryTitle ? (
+              <p className="text-xs text-text-muted">{view.primaryAction.entryTitle}</p>
+            ) : null}
             {/* "TRY THESE DATES" — the other half of an alternative. The crew
                 half has always been here (the CTA and the list above); the
                 timeline knew when capacity was short and nothing said when it
@@ -1091,11 +1193,15 @@ export default async function CompanyWorkforcePlanningPage({
                 <ul className="flex flex-col gap-0.5 text-xs text-text-secondary">
                   {view.alternativeWindows.map((w) => (
                     <li key={w.bucketStart} data-testid="planning-zone-alternative-window">
-                      {fmtDay(w.bucketStart)} — {fmtDay(w.bucketEnd)}
+                      <Link
+                        href={`${timelineHref(w.bucketStart)}#roster-timeline` as "/dashboard"}
+                        className={`inline-flex min-h-11 items-center ${TEXT_LINK}`}
+                      >
+                        {fmtDay(w.bucketStart)} — {fmtDay(w.bucketEnd)}
+                      </Link>
                     </li>
                   ))}
                 </ul>
-                <p className="text-meta text-text-muted">{t("action.altWindowsNote")}</p>
               </div>
             ) : null}
             {view.secondaryActions.length > 0 ? (
@@ -1109,7 +1215,16 @@ export default async function CompanyWorkforcePlanningPage({
                 >
                   {view.secondaryActions.map((a) => (
                     <li key={`${a.type}-${a.entryId}`}>
-                      {t(`action.kind.${a.type}`)}
+                      {a.target.kind === "route" ? (
+                        <Link
+                          href={keepWorkspaceParam(a.target.href as "/dashboard", currentOrg)}
+                          className={`inline-flex min-h-11 items-center ${TEXT_LINK}`}
+                        >
+                          {t(`action.kind.${a.type}`)}
+                        </Link>
+                      ) : (
+                        t(`action.kind.${a.type}`)
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -1132,7 +1247,8 @@ export default async function CompanyWorkforcePlanningPage({
 
       {/* Upcoming work — vertical month-bucketed timeline. */}
       <section
-        className="flex flex-col gap-4"
+        id="planning-zone-timeline"
+        className="flex scroll-mt-20 flex-col gap-4"
         data-testid="planning-zone-timeline"
       >
         <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
@@ -1175,9 +1291,6 @@ export default async function CompanyWorkforcePlanningPage({
             <h3 className="text-sm font-semibold text-text-primary">
               {t("timeline.undated")}
             </h3>
-            <p className="text-xs text-text-muted">
-              {t("timeline.undatedHint")}
-            </p>
             <ul className="flex flex-col gap-2">
               {view.undated.map((e) => (
                 <EntryRow key={e.id} entry={e} />

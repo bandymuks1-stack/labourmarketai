@@ -1,11 +1,9 @@
 /**
  * WORK-CARD PLAUSIBILITY CHECKS — owner #1689 HUMAN_ACCEPTANCE defect on the
  * printable CV: a salary expectation of "150–500 EUR/month" printed as a
- * plain fact. The `workers.salary_*_eur` columns are read everywhere as a
- * MONTHLY figure (the CV prints "EUR/mėn.", matching compares them with a
- * vacancy's monthly offer), while the card editor used to label the inputs
- * "Tarifas nuo (€)" — a rate, of nothing in particular. A person who typed
- * a daily or hourly rate was never told the field means a month.
+ * plain fact. A pay expectation carries its own unit since 2026-12-22
+ * (`stated-pay.ts`); the two pay checks are about a figure stated per MONTH
+ * that reads like another unit. An hourly or daily rate is never checked here.
  *
  * Pure: no IO, no AI, no clock (the caller passes today's ISO day).
  *
@@ -45,6 +43,8 @@
  * refused by `saveWorkerCardCore` as `salary_range`, before any write.
  */
 
+import type { StatedPay } from "@/lib/worker/stated-pay";
+
 export const WORK_CARD_CHECK_CODES = [
   "salary_below_monthly_floor",
   "salary_reads_annual",
@@ -67,8 +67,7 @@ export const PAST_GRACE_DAYS = 30;
 export const FAR_DAYS = 365;
 
 export type WorkCardCheckInput = {
-  readonly salaryMin: number | null;
-  readonly salaryMax: number | null;
+  readonly pay: StatedPay | null;
   /** `available` | `busy` | `unavailable` | null */
   readonly availabilityStatus: string | null;
   /** YYYY-MM-DD */
@@ -99,10 +98,6 @@ function daysBetween(fromIso: string, toIso: string): number | null {
   return Math.round((b - a) / 86_400_000);
 }
 
-function fingerprintOf(code: WorkCardCheckCode, v: WorkCardCheckInput): string {
-  return `${code}:${v.salaryMin ?? ""}-${v.salaryMax ?? ""}:${v.availabilityStatus ?? ""}:${v.availableFrom ?? ""}`;
-}
-
 /**
  * Every check the stated card values trip, in a fixed order (salary first,
  * then dates). `todayIso` is the caller's UTC calendar day. Empty when
@@ -113,23 +108,25 @@ export function deriveWorkCardChecks(
   todayIso: string,
 ): WorkCardCheck[] {
   const out: WorkCardCheck[] = [];
+  // Both pay checks ask whether a MONTH's figure can be a month's.
+  const monthly = values.pay?.unit === "month" ? values.pay : null;
+  const salaryMin = finite(monthly?.min ?? null);
+  const salaryMax = finite(monthly?.max ?? null);
   const push = (code: WorkCardCheckCode, daysFromToday: number | null = null) =>
     out.push({
       code,
-      salaryMin: values.salaryMin,
-      salaryMax: values.salaryMax,
+      salaryMin,
+      salaryMax,
       availableFrom: values.availableFrom,
       daysFromToday,
-      fingerprint: fingerprintOf(code, values),
+      fingerprint: `${code}:${salaryMin ?? ""}-${salaryMax ?? ""}:${values.availabilityStatus ?? ""}:${values.availableFrom ?? ""}`,
     });
 
-  const min = finite(values.salaryMin);
-  const max = finite(values.salaryMax);
   // The HIGHER stated figure decides "too low for a month": a range whose
   // ceiling is under the floor cannot be a month; a range whose floor is
   // low but whose ceiling is a wage is just a wide range.
-  const upper = max ?? min;
-  const lower = min ?? max;
+  const upper = salaryMax ?? salaryMin;
+  const lower = salaryMin ?? salaryMax;
   if (upper !== null && upper > 0 && upper < MONTHLY_FLOOR_EUR) {
     push("salary_below_monthly_floor");
   } else if (lower !== null && lower > ANNUAL_SUSPECT_EUR) {

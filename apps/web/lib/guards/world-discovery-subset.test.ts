@@ -226,6 +226,15 @@ describe("4 · strings in all five routed locales", () => {
       "layers.demand",
       "layers.supply",
       "layers.projects",
+      "layers.work",
+      // the time dimension of the same map
+      "time.past",
+      "time.now",
+      "time.planned",
+      "time.undated",
+      "counts.undated",
+      "counts.unplacedUndated",
+      "state.emptyTime",
       // data layers of the SAME map (public vacancies, company territory)
       "layers.jobs",
       "layers.territory",

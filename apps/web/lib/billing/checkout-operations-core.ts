@@ -29,6 +29,7 @@
  */
 
 import type { SubStatus } from "@/lib/billing/webhook-core";
+import { isOneTimePurchaseId } from "@/lib/billing/purchase-kind-core";
 
 /**
  * The open-checkout window. Stripe accepts `expires_at` between 30 minutes and
@@ -141,11 +142,11 @@ export type CheckoutAdmission =
       readonly reason: "subscription_exists";
       readonly localStatus: SubStatus;
       /** Why the refusal stood: provider confirmed, or provider unreachable (fail closed). */
-      readonly provider: "confirmed_live" | "unavailable";
+      readonly provider: "confirmed_live" | "unavailable" | "one_time_local" | "invoice_plan";
     };
 
 export function decideCheckoutAdmission(input: {
-  local: { status: SubStatus; providerSubscriptionId: string | null } | null;
+  local: { status: SubStatus; providerSubscriptionId: string | null; testMode?: boolean; currentPeriodEnd?: string | null } | null;
   /** null = provider lookup unavailable/failed (fail CLOSED). */
   provider: { status: SubStatus } | null;
 }): CheckoutAdmission {
@@ -156,9 +157,26 @@ export function decideCheckoutAdmission(input: {
     local.providerSubscriptionId.startsWith("manual_") ||
     // A pilot pass is no provider subscription; buying the plan replaces it.
     local.providerSubscriptionId.startsWith("pilotpass_");
+  // A plan paid by invoice (a LIVE manual row with an end date) is already paid
+  // for until that date: no card order beside it. A test grant has no end date.
+  if (
+    local.status === "active" &&
+    local.testMode === false &&
+    local.providerSubscriptionId?.startsWith("manual_") &&
+    local.currentPeriodEnd &&
+    Date.parse(local.currentPeriodEnd) > Date.now()
+  ) {
+    return { admit: false, reason: "subscription_exists", localStatus: local.status, provider: "invoice_plan" };
+  }
   if (isManual) return { admit: true, reason: "manual_override_only" };
   if (!subscriptionBlocksCheckout(local.status)) {
     return { admit: true, reason: "no_local_subscription" };
+  }
+  // OI-197: a live ONE-TIME purchase (`onetime_<session>`) is no provider
+  // subscription — there is nothing to ask the provider. Its local row is the
+  // truth (paid, not fully refunded): the same add-on is not sold twice.
+  if (isOneTimePurchaseId(local.providerSubscriptionId)) {
+    return { admit: false, reason: "subscription_exists", localStatus: local.status, provider: "one_time_local" };
   }
   if (input.provider && providerStatusIsDead(input.provider.status)) {
     return { admit: true, reason: "healed_from_provider", providerStatus: input.provider.status };

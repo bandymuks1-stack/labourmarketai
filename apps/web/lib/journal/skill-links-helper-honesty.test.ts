@@ -28,7 +28,6 @@ const read = (rel: string) => readFileSync(join(root, rel), "utf8");
 const COMPONENT = read("components/app/journal-entry-skill-links.tsx");
 const NAMESPACE_LOCALES = ["lt", "en", "de", "nl", "ru"] as const;
 
-const VERIFY_CLAIM = /patvirtint|patikrint|\bverified\b|\bconfirmed\b|geprüft|bevestigd|подтвержд/i;
 const NOT_REVIEWED = /neperžiūr|not\s+reviewed|nicht geprüft|niet beoordeeld|не просмотрено/i;
 
 describe("journal skill-link helper: 'not yet reviewed' never outlives the confirmation", () => {
@@ -36,17 +35,15 @@ describe("journal skill-link helper: 'not yet reviewed' never outlives the confi
     expect(COMPONENT).toMatch(
       /const allLinkedConfirmed =\s*linkedSelected\.length > 0 &&\s*linkedSelected\.every\(\(s\) => sourceOf\(s\.id\) === "confirmed_by_person"\)/,
     );
-    expect(COMPONENT).toMatch(/allLinkedConfirmed \? t\("helperConfirmedLinks"\) : t\("helper"\)/);
+    // Owner rule 2026-12-20: the state is a chip, shown only while a linked
+    // chip is unconfirmed; nothing replaces it once all are confirmed.
+    expect(COMPONENT).toMatch(/\{allLinkedConfirmed \? <span \/> : \(\s*<StatusChip variant="neutral"[^>]*>\s*\{t\("helper"\)\}/);
   });
 
   for (const loc of NAMESPACE_LOCALES) {
-    it(`${loc}: carries helperConfirmedLinks, without a negation and without a claim`, () => {
+    it(`${loc}: the state chip says "not reviewed" and nothing else`, () => {
       const ns = JSON.parse(read(`messages/${loc}.json`)).journalSkillLinks as Record<string, string>;
-      const v = ns.helperConfirmedLinks ?? "";
-      expect(v.trim().length, `${loc} journalSkillLinks.helperConfirmedLinks`).toBeGreaterThan(0);
-      expect(NOT_REVIEWED.test(v), `${loc}: "${v}" still says not reviewed`).toBe(false);
-      expect(VERIFY_CLAIM.test(v), `${loc}: "${v}" claims verification`).toBe(false);
-      // The default helper keeps its honest negation (the silent-trust rule).
+      expect(ns.helperConfirmedLinks, `${loc} helperConfirmedLinks removed`).toBeUndefined();
       expect(NOT_REVIEWED.test(ns.helper ?? ""), `${loc}: default helper lost its honesty`).toBe(true);
     });
   }

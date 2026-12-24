@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+
+import { Link } from "@/lib/i18n/navigation";
 import type { HistoryTimeline } from "@/lib/player-card/evidence-visuals";
 
 /**
@@ -32,13 +35,34 @@ export interface HistoryTimelineLabels {
   readonly hoursById?: Readonly<Record<string, string>>;
 }
 
+function Lane({ href, id, children }: { href: string | null; id: string; children: ReactNode }) {
+  const shared = { "data-testid": "player-card-history-lane", "data-lane": id };
+  return href ? (
+    <Link
+      href={href as "/dashboard"}
+      prefetch={false}
+      className="flex min-h-11 flex-col justify-center gap-0.5 rounded-control transition-colors hover:bg-ink-700/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+      {...shared}
+    >
+      {children}
+    </Link>
+  ) : (
+    <div className="flex flex-col gap-0.5" {...shared}>
+      {children}
+    </div>
+  );
+}
+
 export function WorkHistoryTimeline({
   timeline,
   labels,
   appearance = "boxed",
   tone = "brand",
   readState = "ok",
+  lanesHref = null,
 }: {
+  /** Where the person's own history rows are kept; null = read only. */
+  lanesHref?: string | null;
   timeline: HistoryTimeline;
   labels: HistoryTimelineLabels;
   /** `unavailable` — the history READ failed: the band says so instead of
@@ -118,7 +142,7 @@ export function WorkHistoryTimeline({
 
       <div
         className="relative flex flex-col gap-1.5"
-        role="img"
+        role={lanesHref ? "group" : "img"}
         aria-label={labels.ariaLabel}
       >
         {/* Real year boundaries, behind the segments. */}
@@ -132,17 +156,17 @@ export function WorkHistoryTimeline({
           ))}
         </div>
 
-        {timeline.lanes.map((lane, i) => (
-          <div
+        {/* A bar is at least 6% wide, so it starts where that still fits. */}
+        {timeline.lanes.map((l) => ({ ...l, startFraction: Math.min(l.startFraction, 0.94) })).map((lane, i) => (
+          <Lane
             key={lane.id}
-            className="flex flex-col gap-0.5"
-            data-testid="player-card-history-lane"
-            data-lane={lane.id}
+            href={lanesHref}
+            id={lane.id}
           >
-            <div className="relative h-6">
+            <div className="relative h-6 w-full">
               <div className="absolute inset-y-0 left-0 right-0 rounded-full bg-ink-700/60" />
               <div
-                className={`absolute inset-y-0 flex items-center rounded-full px-2 ${
+                className={`absolute inset-y-0 flex items-center rounded-full px-1 ${
                   lane.current
                     ? "bg-brand-cyan/25 ring-1 ring-inset ring-brand-cyan/60"
                     : laneFill
@@ -174,7 +198,7 @@ export function WorkHistoryTimeline({
                 {labels.hoursById[lane.id]}
               </span>
             ) : null}
-          </div>
+          </Lane>
         ))}
 
         {/* Year scale under the band. */}

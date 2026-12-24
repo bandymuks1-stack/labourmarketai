@@ -1,5 +1,3 @@
-import { Badge } from "@/components/ui/Badge";
-import { vacancySourceName, vacancyOriginLabels } from "@/components/marketing/public-vacancy-card-facts";
 import type { ReactNode } from "react";
 import Link from "next/link";
 
@@ -47,6 +45,7 @@ import { ExternalApplyConfirm } from "@/components/app/external-vacancy-confirm"
 import { VacancyInterestButton } from "@/components/app/vacancy-interest-button";
 import type { InterestStatus } from "@/lib/opportunities/interest-snapshot";
 import { MatchTierExplanation } from "@/components/app/match-tier-explanation";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { OpportunityDetailsDisclosure } from "@/components/app/opportunity-details-disclosure";
 import { FitBandChip } from "@/components/app/opportunities/fit-band-chip";
 import { Card } from "@/components/ui/Card";
@@ -59,7 +58,6 @@ import {
 
 export interface ExternalVacanciesLabels {
   readonly sectionTitle: string;
-  readonly sectionNote: string;
   /** Worker-facing sentence for a non-current supply state. */
   readonly freshnessNotice: (freshness: SourceFreshnessV1) => string;
   /** Compressed-view header count, e.g. "top 2 of 20" (used only when the
@@ -213,14 +211,14 @@ export interface ExternalVacancyInterestProps {
 
 export function ExternalOpportunityRow({
   card,
+  locale,
   band,
   whyCodes,
   labels,
   interest = null,
-  locale = "en",
 }: {
   readonly card: ExternalOpportunityCardV1;
-  readonly locale?: string;
+  readonly locale: string;
   readonly band: FitBand;
   /** The engine's own codes for THIS worker against THIS ad, in the order
    *  the destination decided (gaps → unknowns). */
@@ -229,7 +227,6 @@ export function ExternalOpportunityRow({
   readonly interest?: ExternalVacancyInterestProps | null;
 }): ReactNode {
   const { key, view, capabilities, match, matchingGaps } = card;
-  const origin = vacancyOriginLabels(locale);
   const why = whyCodes
     .map(labels.whyText)
     .filter((s): s is string => s !== null);
@@ -243,18 +240,22 @@ export function ExternalOpportunityRow({
   return (
     <li data-testid="external-vacancy-card" data-band={band} className="min-w-0">
       <Card compact variant="interactive" className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="relative flex flex-wrap items-start justify-between gap-2 rounded-sm">
           <p className="min-w-0 font-display text-card-title font-bold text-text-primary" lang={view.presentedLanguage ?? undefined}>
-            {view.title}
+            {/* The ad's own page; an ad with no page here stays text. */}
+            {card.vacancyId ? (
+              <Link
+                href={`/${locale}/jobs/${card.vacancyId}`}
+                data-testid="external-vacancy-open"
+                className={`inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] hover:text-brand-blue ${CARD_LINK_CLASS}`}
+              >
+                {view.title}
+              </Link>
+            ) : (
+              view.title
+            )}
           </p>
           <FitBandChip band={band} label={labels.bandLabel} />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-text-secondary" data-testid="job-origin" data-origin="external">
-          <Badge tone="neutral" className="font-sans normal-case tracking-normal">
-            {vacancySourceName(view.provenance.attributionCode) ?? origin.external}
-          </Badge>
-          <span>{origin[view.provenance.applicationRoute]}</span>
         </div>
 
         {/* Organization · place · published. */}
@@ -290,6 +291,35 @@ export function ExternalOpportunityRow({
           </ul>
         ) : null}
 
+        {/* WHICH LANGUAGE THE READER IS LOOKING AT — a rendering is named as
+            a rendering, says it is automatic, and keeps the original one tap
+            away. This and the source stay on the card, open or closed. */}
+        {view.sourceLanguage && view.presentedLanguage !== view.sourceLanguage ? (
+          <>
+            <details className="group text-meta text-text-muted" data-testid="external-vacancy-translated">
+              <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-1 [&::-webkit-details-marker]:hidden">
+                {labels.translatedFrom(labels.languageName(view.sourceLanguage))}
+                {" · "}
+                <span className="underline underline-offset-4 group-open:hidden">{labels.showOriginal}</span>
+                <span className="hidden underline underline-offset-4 group-open:inline">{labels.hideOriginal}</span>
+              </summary>
+              <p className="mt-1 text-text-secondary" lang={view.sourceLanguage} data-testid="external-vacancy-title-original">
+                <span className="text-text-muted">{labels.originalTitle}: </span>
+                {view.titleOriginal}
+              </p>
+            </details>
+            <p className="text-meta text-text-muted" data-testid="external-vacancy-machine-note">{labels.machineNote}</p>
+          </>
+        ) : view.sourceLanguage ? (
+          <p className="text-meta text-text-muted" data-testid="external-vacancy-source-language">
+            {labels.originalIn(labels.languageName(view.sourceLanguage))}
+          </p>
+        ) : null}
+
+        <p className="text-meta text-text-muted" data-testid="external-vacancy-attribution">
+          {labels.attributionText(view.provenance.attributionCode)}
+        </p>
+
         <OpportunityDetailsDisclosure
           showLabel={labels.detailsShow}
           hideLabel={labels.detailsHide}
@@ -301,36 +331,9 @@ export function ExternalOpportunityRow({
             {why.length > 0 ? why.join(" · ") : labels.whyFallback}
           </p>
 
-          {/* WHICH LANGUAGE THE READER IS LOOKING AT — a rendering is named as
-              a rendering with the original one tap away. Provenance lives
-              behind the details door, not on the card face. */}
-          {view.sourceLanguage && view.presentedLanguage !== view.sourceLanguage ? (
-            <details className="group text-meta text-text-muted" data-testid="external-vacancy-translated">
-              <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                {labels.translatedFrom(labels.languageName(view.sourceLanguage))}
-                {" · "}
-                <span className="underline underline-offset-4 group-open:hidden">{labels.showOriginal}</span>
-                <span className="hidden underline underline-offset-4 group-open:inline">{labels.hideOriginal}</span>
-              </summary>
-              <p className="mt-1 text-text-secondary" lang={view.sourceLanguage} data-testid="external-vacancy-title-original">
-                <span className="text-text-muted">{labels.originalTitle}: </span>
-                {view.titleOriginal}
-              </p>
-              <p className="mt-1">{labels.machineNote}</p>
-            </details>
-          ) : view.sourceLanguage ? (
-            <p className="text-meta text-text-muted" data-testid="external-vacancy-source-language">
-              {labels.originalIn(labels.languageName(view.sourceLanguage))}
-            </p>
-          ) : null}
-
           {payAmount ? null : (
             <p className="text-meta text-text-muted">{labels.payNotStated}</p>
           )}
-
-          <p className="text-meta text-text-muted" data-testid="external-vacancy-attribution">
-            {labels.attributionText(view.provenance.attributionCode)}
-          </p>
 
           {view.skillSlugs.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">

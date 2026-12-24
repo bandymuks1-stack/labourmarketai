@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} af {total} poster bekræftet — bekræftet arbejde vises på dit CV.",
+  "cvBridge": "{confirmed} af {total} poster bekræftet",
   "cvBridgeEmpty": "Ingen journalposter endnu — arbejdsregistreringer, du opretter her, indgår i dit CV.",
   "cvBridgeLink": "Åbn CV",
   "noContext": {
@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (via hold {team})",
   "projectClient": "{project} (kundeprojekt)",
   "unconfirmedTimeBlocked": "{count, plural, one {# registreret varighed afventer stadig din gennemgang og ville ikke blive gemt.} other {# registrerede varigheder afventer stadig din gennemgang og ville ikke blive gemt.}} Behold eller fjern dem først.",
+  "timeMismatch": "Tiden ({time}) passer ikke med arbejdet ({items}). Ret tiden eller arbejdet.",
   "entry": {
     "reviewedBy": "Gennemgået af",
     "confirmerRole": {
@@ -536,7 +537,7 @@
     "pageTitle": "Stemmeindtastning",
     "pageIntro": "Fortæl om din arbejdsdag — du gennemgår og retter teksten, før noget gemmes.",
     "backToJournal": "Tilbage til dagbogen",
-    "unavailable": "Stemmetranskription er ikke tilgængelig endnu — optagelse er slået fra indtil videre. Du kan altid skrive dit indlæg som tekst.",
+    "unavailable": "Denne browser understøtter ikke diktering. Åbn siden i en anden browser, for eksempel Chrome eller Safari, eller skriv dit indlæg som tekst.",
     "disclosureTitle": "Før du optager",
     "disclosureProcessing": "Din optagelse sendes til en behandlingsserver kontrolleret af LabourMarket.ai for at blive omdannet til tekst. Der bruges ingen tredjeparts taletjeneste.",
     "disclosureWhy": "Den bruges kun til at lave teksten nedenfor — intet andet.",
@@ -555,7 +556,8 @@
     "cancel": "Annullér",
     "processing": "Din optagelse transskriberes — det kan tage et minut…",
     "reviewTitle": "Gennemgå din tekst",
-    "reviewHint": "Det her hørte vi. Ret unøjagtigheder — teksten bliver først et dagbogsindlæg, når du selv gemmer den dér.",
+    "reviewHint": "Dette er den genkendte tekst. Ret unøjagtigheder.",
+    "reviewHintJournal": "Teksten bliver først et dagbogsindlæg, når du selv gemmer den dér.",
     "useInJournal": "Brug i dagbogsindlæg",
     "discard": "Kassér og optag igen",
     "errors": {
@@ -866,8 +868,9 @@
     "projectsUnreadable": "Dine projekter kunne ikke læses lige nu, så intet blev gemt. Prøv igen om et øjeblik.",
     "projectAmbiguous": "Du er tilknyttet flere projekter. Vælg før du gemmer, hvilket projekt disse timer hører til (eller marker dem som ikke projektarbejde).",
     "sessionExpired": "Din session er udløbet. Log ind igen.",
-    "noWorkerProfile": "Medarbejderprofil ikke fundet. Åbn kontoindstillingerne og aktivér medarbejderrollen.",
+    "noWorkerProfile": "Dine personlige oplysninger kunne ikke åbnes, så arbejde kan ikke registreres lige nu. Prøv igen senere, eller skriv til support, hvis intet ændrer sig.",
     "engagementRequired": "Vælg den arbejdskontekst (organisation eller projekt), som denne post hører til.",
+    "engagementEnded": "Dette arbejdsforhold er ophørt. Arbejde udført efter den sidste dag kan ikke registreres her.",
     "projectNotAssignable": "Det valgte projekt er ikke tildelt dig eller hører til en anden organisation. Vælg et projekt fra listen.",
     "notesRequired": "Beskriv hvad du arbejdede med — friteksten er kernen i posten.",
     "workDateRequired": "Vælg den dag, arbejdet blev udført.",
@@ -1190,7 +1193,6 @@
     }
   },
   "record": {
-    "hint": "Én sætning: hvad du lavede, hvor og hvor længe. Et foto er valgfrit og tilføjes, før du gemmer.",
     "placeholder": "f.eks. flisede 6 t på arbejdsstedet i Kaunas",
     "understand": "Læs det op igen",
     "whatOnDay": "Hvad lavede du {day}?",

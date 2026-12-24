@@ -61,12 +61,13 @@ export const INTENT_HINTS: Readonly<Record<RoutedIntent, string>> = {
   "offer-value": "offer a service or value on the marketplace",
   "profession-statement": "the person states their profession or a past job ('esu buhalteris', 'dirbau projektų vadovu 5 metus')",
   availability: "the person states from when they can work ('galiu dirbti nuo spalio 1 d.', 'available from October')",
-  "pay-statement": "the person states their monthly pay / salary expectation ('mano atlyginimo lūkestis nuo 2500 iki 3500 eurų', 'at least 3000 EUR')",
+  "pay-statement": "the person states their pay expectation per hour, day or month ('mano atlyginimo lūkestis nuo 2500 iki 3500 eurų', 'at least 3000 EUR')",
   "language-statement": "the person states which languages they speak ('kalbu angliškai ir rusiškai', 'I speak English B2')",
   "skill-statement": "the person states a skill they learned or have ('išmokau skaityti techninius brėžinius')",
   "saved-opportunities": "the jobs / opportunities the person saved (bookmarked) on the opportunities page",
   "open-tasks": "which tasks are still open — all, or in a named project ('kokios užduotys projekte X?')",
-  "correct-work": "the person corrects their newest work-journal entry in words ('ne 5, o 6 valandas', 'tai buvo vakar')",
+  "correct-work":
+    "the person corrects their newest work-journal entry in words ('ne 5, o 6 valandas', 'tai buvo vakar'); a day correction is prepared behind a confirmation",
   "current-work": "where the person works now: their active work relationships with organizations ('kur dabar dirbu?')",
   "company-overview": "overview of the company workspace",
   "create-organization": "create a company or organization",
@@ -111,16 +112,19 @@ export const INTENT_HINTS: Readonly<Record<RoutedIntent, string>> = {
   "admin-approvals": "the approvals area (what awaits approval)",
   "admin-requests": "admin requests area",
   timesheets: "timesheets and planning area",
+  "hours-report-schedule": "send the person's own hours report automatically every day, week or month",
   "hours-import": "import hours from a file",
   "work-hours": "work hours and allocations",
   absences: "absences, leave or holidays",
-  "market-map": "the labour-market map",
+  "market-map": "the map: projects, needs, people or the person's own work shown by place or period",
   activity: "the activity centre / recent activity",
   "messages-view": "messages and conversations inbox",
   "my-team": "the people the speaker works with — their team, colleagues, crew or the organization's members",
   "employer-visibility":
     "whether employers can see or find the person's professional profile — current state, then the explicit revocable consent to turn it on or off ('kas mato mano profilį?')",
   invitations: "invitations addressed to me (join an organization, become a student or an employee)",
+  "capability-door":
+    "one named change, confirmed first: cancel own leave, pause/resume/complete a project, close or reopen a need, withdraw our offer ('atšauk mano atostogas', 'sustabdyk projektą Alfa')",
 };
 
 /**

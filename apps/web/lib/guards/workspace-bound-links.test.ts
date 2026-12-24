@@ -866,7 +866,7 @@ describe("PR #4014 round 7", () => {
     const calendar = code(join(WEB, "app/[locale]/dashboard/planning/page.tsx"));
     expect(calendar).toContain('{currentOrg ? <input type="hidden" name="org" value={currentOrg} /> : null}');
     expect(calendar).toContain("return keepWorkspaceParam(qs ? `/dashboard/planning?${qs}` : \"/dashboard/planning\", opts.workspace);");
-    expect(calendar.match(/today, workspace: currentOrg \}\)/g)).toHaveLength(12);
+    expect(calendar.match(/today, workspace: currentOrg \}\)/g)).toHaveLength(13);
   });
 
   it("the inbox Quick review link keeps the inbox's `org`", () => {
@@ -1056,5 +1056,18 @@ describe("PR #4014 round 8", () => {
     expect(panel).toContain("value={organizationId}");
     expect(panel.match(/organizationId: needsOrg \? organizationId : null/g)).toHaveLength(2);
     expect(panel).not.toMatch(/needsOrg \? chosenOrganizationId/);
+  });
+});
+
+describe("the company home's roles link (P1 after PR #4077)", () => {
+  it("names the organization the home rendered, and is hidden when that organization is unknown", () => {
+    expect(workspaceLinkHref("/dashboard/company/settings#company-capabilities", ORG)).toBe(
+      `/dashboard/company/settings?org=${ORG}#company-capabilities`,
+    );
+    const section = code(join(WEB, "components/app/company-home-field-section.tsx"));
+    expect(section).toContain('workspaceLinkHref("/dashboard/company/settings#company-capabilities", capabilityOrgId)');
+    expect(section).toMatch(/\{capabilityOrgId \? \(\s*<Link/);
+    expect(section).not.toContain('href={"/dashboard/company/settings');
+    expect(code(join(WEB, "app/[locale]/dashboard/company/page.tsx"))).toContain("capabilityOrgId={capabilityOrgId}");
   });
 });

@@ -1,5 +1,5 @@
 {
-  "cvBridge": "{confirmed} av {total} oppføringer bekreftet — bekreftet arbeid vises på CV-en din.",
+  "cvBridge": "{confirmed} av {total} oppføringer bekreftet",
   "cvBridgeLink": "Åpne CV",
   "chooseWorkType": "[EN] Choose work type",
   "whatDidYouDo": "Hva jobbet du med i dag?",
@@ -45,6 +45,7 @@
   "projectViaTeam": "{project} (via team {team})",
   "projectClient": "{project} (kundeprosjekt)",
   "unconfirmedTimeBlocked": "{count, plural, one {# registrert varighet venter fortsatt på gjennomgang og ville ikke bli lagret.} other {# registrerte varigheter venter fortsatt på gjennomgang og ville ikke bli lagret.}} Behold eller fjern dem først.",
+  "timeMismatch": "Tiden ({time}) stemmer ikke med arbeidet ({items}). Rett tiden eller arbeidet.",
   "entry": {
     "status": {
       "confirmed": "[EN] Confirmed",
@@ -165,7 +166,7 @@
     "pageTitle": "Stemmeinnføring",
     "pageIntro": "Fortell om arbeidsdagen din — du gjennomgår og retter teksten før noe lagres.",
     "backToJournal": "Tilbake til dagboken",
-    "unavailable": "Stemmetranskripsjon er ikke tilgjengelig ennå — opptak er slått av inntil videre. Du kan alltid skrive innlegget som tekst.",
+    "unavailable": "Denne nettleseren støtter ikke diktering. Åpne siden i en annen nettleser, for eksempel Chrome eller Safari, eller skriv innlegget som tekst.",
     "disclosureTitle": "Før du tar opp",
     "disclosureProcessing": "Opptaket ditt sendes til en behandlingsserver kontrollert av LabourMarket.ai for å gjøres om til tekst. Ingen tredjeparts taletjeneste brukes.",
     "disclosureWhy": "Det brukes bare til å lage teksten nedenfor — ikke noe annet.",
@@ -184,7 +185,8 @@
     "cancel": "Avbryt",
     "processing": "Opptaket transkriberes — dette kan ta et minutt…",
     "reviewTitle": "Gjennomgå teksten",
-    "reviewHint": "Dette hørte vi. Rett det som er unøyaktig — teksten blir først et dagbokinnlegg når du selv lagrer den der.",
+    "reviewHint": "Dette er den gjenkjente teksten. Rett det som er unøyaktig.",
+    "reviewHintJournal": "Teksten blir først et dagbokinnlegg når du selv lagrer den der.",
     "useInJournal": "Bruk i dagbokinnlegg",
     "discard": "Forkast og ta opp på nytt",
     "errors": {
@@ -295,8 +297,9 @@
     "projectsUnreadable": "[EN] Your projects could not be read right now, so nothing was saved. Try again in a moment.",
     "projectAmbiguous": "Du er tildelt flere prosjekter. Velg før du lagrer hvilket prosjekt disse timene hører til (eller marker dem som ikke prosjektarbeid).",
     "sessionExpired": "Økten er utløpt. Logg inn på nytt.",
-    "noWorkerProfile": "Fant ikke arbeidstakerprofil. Åpne kontoinnstillingene og aktiver arbeidstakerrollen.",
+    "noWorkerProfile": "Dine personlige opplysninger kunne ikke åpnes, så arbeid kan ikke registreres akkurat nå. Prøv igjen senere, eller skriv til support hvis ingenting endrer seg.",
     "engagementRequired": "Velg arbeidskonteksten (organisasjon eller prosjekt) som denne oppføringen hører til.",
+    "engagementEnded": "Dette arbeidsforholdet er avsluttet. Arbeid utført etter den siste dagen kan ikke føres her.",
     "projectNotAssignable": "Det valgte prosjektet er ikke tildelt deg eller tilhører en annen organisasjon. Velg et prosjekt fra listen.",
     "notesRequired": "Beskriv hva du jobbet med — friteksten er kjernen i oppføringen.",
     "workDateRequired": "Velg dagen arbeidet ble utført.",

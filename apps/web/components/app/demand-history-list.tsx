@@ -1,6 +1,7 @@
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import type { DemandHistory } from "@/lib/demand/demand-history";
+import { formatUtcDateTime } from "@/lib/time/display";
 
 /**
  * One need's history (function register 4.30): when it was created, every
@@ -13,11 +14,11 @@ export async function DemandHistoryList({
 }: {
   readonly history: DemandHistory;
   /** The candidate's label as their card shows it, by worker id. */
-  readonly nameFor: (workerId: string) => string;
+  readonly nameFor: (workerId: string | null) => string;
 }) {
   const t = await getTranslations("scouting.history");
-  const format = await getFormatter();
-  const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
+  const locale = await getLocale();
+  const when = (iso: string) => formatUtcDateTime(iso, locale, { dateStyle: "medium", timeStyle: "short" }) ?? iso;
 
   return (
     <section
@@ -65,7 +66,7 @@ export async function DemandHistoryList({
             <li
               key={`booking-${i}`}
               className="flex flex-wrap gap-x-3 text-sm"
-              data-testid={`demand-history-${entry.type}-${entry.workerId}`}
+              data-testid={`demand-history-${entry.type}-${entry.workerId ?? "anonymous"}`}
               data-actor={entry.actor}
             >
               <time dateTime={entry.at} className="font-mono text-meta text-text-muted">

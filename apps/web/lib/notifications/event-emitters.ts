@@ -91,6 +91,7 @@ import {
   type NotificationEntityType,
   type NotificationEventMetadata,
   type NotificationEventType,
+  type TeamOfferChange,
 } from "./events";
 import {
   hasCurrentWeekDigest,
@@ -499,6 +500,19 @@ export type BookingNotificationEventType = Extract<
   "booking_proposed" | "booking_accepted" | "booking_declined" | "booking_withdrawn"
 >;
 
+/** Only the notification service can resolve a worker withheld from the proposer. */
+async function maskedBookingRecipient(
+  admin: AdminClient, facts: BookingNotificationFacts, eventType: BookingNotificationEventType,
+): Promise<string | null> {
+  if (!facts.ownerProfileId) return null;
+  const { data, error } = await (admin as unknown as {
+    rpc: (fn: string, args: Record<string, string>) => Promise<{ data: unknown; error: unknown }>;
+  }).rpc("agency_booking_notification_recipient_v1", {
+    p_booking_id: facts.bookingId, p_owner_id: facts.ownerProfileId, p_event: eventType,
+  });
+  return !error && typeof data === "string" ? data : null;
+}
+
 /** Booking lifecycle events, from the facts the write path resolved. */
 export async function emitBookingNotification(
   facts: BookingNotificationFacts,
@@ -514,7 +528,7 @@ export async function emitBookingNotification(
     if (eventType === "booking_proposed" || eventType === "booking_withdrawn") {
       const worker = facts.workerId
         ? await workerProfileId(admin, facts.workerId)
-        : null;
+        : await maskedBookingRecipient(admin, facts, eventType);
       if (!worker) return undeliveredResult(eventType, "recipient_unresolved");
       return resultFromOutcome(
         await deliver(admin, {
@@ -2742,6 +2756,102 @@ export async function emitHistoryLinkOfferedNotification(
   }
 }
 
+/**
+ * HISTORY LINK ENDED / WITHDRAWN (owner decision 2026-12-09 #1): when a link
+ * between an organization's roster record and a person ends, the other side
+ * is told.
+ *
+ *  - ENDED: the organization withdrew an offer, or a link the person never
+ *    confirmed. RECIPIENT: the person the row named. Never the acting manager.
+ *  - WITHDRAWN: the person withdrew a link they had confirmed. RECIPIENTS: the
+ *    organization's active managers (the roles `manages_organization` reads),
+ *    never the person who acted.
+ *
+ * Neither carries a name, hours or a reason: only that a link ended, and a
+ * door to where it is seen under the recipient's own access.
+ */
+export interface HistoryLinkEndedFacts {
+  /** `organization_people.id` - the roster record. */
+  readonly personId: string;
+  /** The person the row named. */
+  readonly profileId: string;
+  /** auth.uid() of the manager who ended it. */
+  readonly actorProfileId: string;
+  readonly organizationId: string | null;
+}
+
+export async function emitHistoryLinkEndedNotification(
+  facts: HistoryLinkEndedFacts,
+): Promise<NotificationEmitResult> {
+  try {
+    if (facts.profileId === facts.actorProfileId) {
+      return { delivered: false, reason: "self_action" };
+    }
+    const admin = createAdminClient();
+    const d = await deliverDetailed(admin, {
+      recipientProfileId: facts.profileId,
+      eventType: "history_link_ended",
+      entityType: "organization_person",
+      entityId: facts.personId,
+    });
+    return resultFromOutcome(d.outcome, d.email?.kind ?? null);
+  } catch (err) {
+    return undeliveredResult(
+      "history_link_ended",
+      "threw",
+      err instanceof Error ? err.message.slice(0, 200) : undefined,
+    );
+  }
+}
+
+export interface HistoryLinkWithdrawnFacts {
+  /** `organization_people.id` - the roster record. */
+  readonly personId: string;
+  readonly organizationId: string;
+  /** auth.uid() of the person who withdrew. */
+  readonly actorProfileId: string;
+}
+
+/** The membership roles `manages_organization` accepts. */
+const ORGANIZATION_MANAGER_ROLES = ["owner", "admin", "manager", "external_manager"] as const;
+
+export async function emitHistoryLinkWithdrawnNotification(
+  facts: HistoryLinkWithdrawnFacts,
+): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: members } = await asWorkflowClient(admin)
+      .from("company_memberships")
+      .select("profile_id")
+      .eq("organization_id", facts.organizationId)
+      .eq("status", "active")
+      .in("role", [...ORGANIZATION_MANAGER_ROLES]);
+    const recipients = new Set<string>();
+    for (const raw of (members ?? []) as { profile_id?: string }[]) {
+      if (raw.profile_id && raw.profile_id !== facts.actorProfileId) recipients.add(raw.profile_id);
+    }
+    if (recipients.size === 0) {
+      notDelivered("history_link_withdrawn", "recipient_unresolved");
+      return;
+    }
+    for (const recipientProfileId of recipients) {
+      await deliver(admin, {
+        recipientProfileId,
+        eventType: "history_link_withdrawn",
+        entityType: "organization_person",
+        entityId: facts.personId,
+        metadata: { organizationId: facts.organizationId },
+      });
+    }
+  } catch (err) {
+    notDelivered(
+      "history_link_withdrawn",
+      "threw",
+      err instanceof Error ? err.message.slice(0, 200) : undefined,
+    );
+  }
+}
+
 /* ═════════════════════════════════════════════════════════════════════════
  * JOB ALERTS (stream N, 2026-10-01) — a REAL active job that fits what the
  * worker said they want reaches them in the bell, once.
@@ -2981,14 +3091,18 @@ export async function emitJobAlertNotificationsForCron(): Promise<JobAlertCronRe
  *
  * THE RECIPIENT IS A FACT THE WRITE PATH HANDS IN, resolved under the
  * CALLER's own session from the offer's own rows - never from request input,
- * never with the admin client. service_role holds no grant on
- * customer_requests, team_demand_offers or agency_candidate_offers (the
- * 2026-09-17 demand-interest lesson), and none is added:
+ * never with the admin client, with ONE exception, the answered candidate
+ * offer below. service_role holds no grant on customer_requests or
+ * team_demand_offers (the 2026-09-17 demand-interest lesson), and none is added:
  *   - candidate offer received: the agency reads its offer row's request and
  *     that request's owner through the share policy it already holds
  *     (customer_requests_select_agency_share);
- *   - candidate offer answered: the client reads the offer's `created_by`
- *     (agency_candidate_offers_select admits the client company);
+ *   - candidate offer answered: the write path hands in no recipient.
+ *     `emitCandidateOfferAnsweredNotification` resolves the proposer itself:
+ *     20261210121000 closes the offer's `created_by` to signed-in users and
+ *     grants service_role four columns of the row (id, created_by, decided_by,
+ *     decided_at). Before that migration the caller's session is the one that
+ *     answers. Never read `created_by` in a write path: after it, that read fails;
  *   - team offer, both directions: the counterpart comes from the gated
  *     SECURITY DEFINER `team_offer_counterpart_v1`, a separate owner-gated
  *     migration. Until it exists the recipient is unresolved and nothing is
@@ -3019,7 +3133,7 @@ export interface OfferNotificationFacts {
   readonly kind: OfferNotificationKind;
   /** The offer row's id - the entity, and so the dedupe key. */
   readonly offerId: string;
-  /** Resolved by the write path under the caller's session (see above).
+  /** Resolved as described above, never taken from request input.
    *  Null = unresolved: nothing is sent and the miss is named. */
   readonly recipientProfileId: string | null;
   /** auth.uid() of the person who made the offer or answered it. */
@@ -3040,6 +3154,7 @@ async function deliverOfferEvent(
   entityType: NotificationEntityType,
   facts: OfferNotificationFacts,
   metadata?: NotificationEventMetadata,
+  dedupeDetail?: string,
 ): Promise<NotificationEmitResult> {
   if (!facts.recipientProfileId) return undeliveredResult(eventType, "recipient_unresolved");
   if (facts.recipientProfileId === facts.actorProfileId) return { delivered: false, reason: "self_action" };
@@ -3053,6 +3168,7 @@ async function deliverOfferEvent(
         entityType,
         entityId: facts.offerId,
         ...(metadata ? { metadata } : {}),
+        ...(dedupeDetail ? { dedupeDetail } : {}),
       }),
     );
   } catch (err) {
@@ -3070,10 +3186,81 @@ export async function emitOfferReceivedNotification(
   return deliverOfferEvent(eventType, entityType, facts, facts.requestId ? { requestId: facts.requestId } : undefined);
 }
 
+/**
+ * A live team / company offer CHANGED: new terms, a confirmation, agreed
+ * terms, a withdrawal. The stored type is the existing one that opens the
+ * recipient's own side of the offer (client = received, supplier = answered);
+ * `decision` names the change, and each terms version is its own fact.
+ */
+export async function emitTeamOfferChangeNotification(facts: {
+  readonly offerId: string;
+  readonly to: "client" | "supplier";
+  readonly change: TeamOfferChange;
+  readonly version: number | null;
+  /** Set when the same change can truly recur on one version. */
+  readonly occurrence?: string;
+  readonly requestId: string | null;
+  readonly recipientProfileId: string | null;
+  readonly actorProfileId: string;
+}): Promise<NotificationEmitResult> {
+  const { eventType, entityType } = facts.to === "client" ? OFFER_RECEIVED.team : OFFER_ANSWERED.team;
+  return deliverOfferEvent(
+    eventType,
+    entityType,
+    { kind: "team", offerId: facts.offerId, recipientProfileId: facts.recipientProfileId, actorProfileId: facts.actorProfileId },
+    { decision: facts.change, ...(facts.to === "client" && facts.requestId ? { requestId: facts.requestId } : {}) },
+    [facts.change, facts.version, facts.occurrence].filter((x) => x !== null && x !== undefined).join("-"),
+  );
+}
+
 /** The company answered; the one who offered hears which answer. */
 export async function emitOfferAnsweredNotification(
   facts: OfferAnsweredFacts,
 ): Promise<NotificationEmitResult> {
   const { eventType, entityType } = OFFER_ANSWERED[facts.kind];
   return deliverOfferEvent(eventType, entityType, facts, { decision: facts.decision });
+}
+
+/**
+ * The client answered an agency's candidate offer; the agency person who
+ * proposed it hears which answer. Since 20261210121000 signed-in callers
+ * cannot read `agency_candidate_offers.created_by` (the client sees only its
+ * own agency, owner principle 2026-11-19), so the proposer is resolved HERE,
+ * from the offer row itself, by the service role this module already holds.
+ * It is read only for the person who RECORDED the decision (`decided_by` =
+ * the actor, `decided_at` set), so it answers nothing for anyone else; the id
+ * never leaves the server. Unresolved: nothing is sent and the miss is named.
+ */
+export async function emitCandidateOfferAnsweredNotification(facts: {
+  readonly offerId: string;
+  readonly actorProfileId: string;
+  readonly decision: "accepted" | "declined";
+  /** The decider's own session. Until 20261210121000 the service role has no
+   *  read of this table and the session still has the column; after it, the
+   *  other way round. Exactly one of the two answers. */
+  readonly session?: unknown;
+}): Promise<NotificationEmitResult> {
+  let recipientProfileId: string | null = null;
+  const proposerBy = (client: unknown) =>
+    asAnyClient(client as ReturnType<typeof createAdminClient>)
+      .from("agency_candidate_offers")
+      .select("created_by")
+      .eq("id", facts.offerId)
+      .eq("decided_by", facts.actorProfileId)
+      .not("decided_at", "is", null)
+      .maybeSingle();
+  try {
+    let read = await proposerBy(createAdminClient());
+    if (read.error && facts.session) read = await proposerBy(facts.session);
+    recipientProfileId = (read.data as { created_by?: string | null } | null)?.created_by ?? null;
+  } catch {
+    recipientProfileId = null;
+  }
+  return emitOfferAnsweredNotification({
+    kind: "candidate",
+    offerId: facts.offerId,
+    actorProfileId: facts.actorProfileId,
+    decision: facts.decision,
+    recipientProfileId,
+  });
 }

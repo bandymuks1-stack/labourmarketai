@@ -21,6 +21,8 @@
  */
 import { ALL_ISO_COUNTRIES } from "@/lib/location/country-model";
 import { isWorkTypeSlug } from "@/lib/taxonomy/work-categories";
+import { companyNeedSelection, COMPANY_NEED_RETURN_MAX_CHARS, type PrefillEngagement } from "./company-need-auth-return";
+export { COMPANY_NEED_RETURN_MAX_CHARS, PREFILL_ENGAGEMENTS, type PrefillEngagement } from "./company-need-auth-return";
 
 export interface CompanyNeedPrefill {
   readonly numberOfWorkers?: number;
@@ -36,15 +38,6 @@ export interface CompanyNeedPrefill {
 /** A public button id: lower-case slug, bounded. */
 export const COMPANY_NEED_ENTRY = /^[a-z0-9_]{1,40}$/;
 
-/**
- * The form's `engagement_model` values. Kept here, not imported, because
- * `company-need.ts` pulls server-only modules into this client-safe file; a
- * test pins the two lists equal (company-need-prefill.test.ts).
- */
-export const PREFILL_ENGAGEMENTS = ["employment", "subcontracting", "agency_supply"] as const;
-export type PrefillEngagement = (typeof PREFILL_ENGAGEMENTS)[number];
-
-const MAX_WORKERS = 1000; // mirrors the form input's max
 const MAX_DURATION_CHARS = 120; // mirrors the form input's maxLength
 const MAX_DESCRIPTION_CHARS = 1000; // conservative slice of the 8000 textarea
 
@@ -66,15 +59,7 @@ export function parseCompanyNeedPrefill(
     description?: string;
     entry?: string;
     engagement?: PrefillEngagement;
-  } = {};
-
-  const workersRaw = params.get("number_of_workers");
-  if (workersRaw != null && /^\d{1,4}$/.test(workersRaw.trim())) {
-    const n = Number(workersRaw.trim());
-    if (Number.isInteger(n) && n >= 1 && n <= MAX_WORKERS) {
-      out.numberOfWorkers = n;
-    }
-  }
+  } = companyNeedSelection(params);
 
   const countryRaw = params.get("country");
   if (countryRaw) {
@@ -99,18 +84,8 @@ export function parseCompanyNeedPrefill(
 
   const entry = params.get("from")?.trim();
   if (entry && COMPANY_NEED_ENTRY.test(entry)) out.entry = entry;
-  const engagement = params.get("engagement")?.trim();
-  const known = PREFILL_ENGAGEMENTS.find((e) => e === engagement);
-  if (known) out.engagement = known;
-
   return out;
 }
-
-/**
- * The sign-in return value cannot be longer than this (lib/auth/redirect.ts drops
- * a longer `next` and sends the person to the dashboard instead).
- */
-export const COMPANY_NEED_RETURN_MAX_CHARS = 1000;
 
 /**
  * Where to come back to after signing in or signing up from the public form,

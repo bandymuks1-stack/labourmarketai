@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} van {total} vermeldingen bevestigd — bevestigd werk verschijnt op uw cv.",
+  "cvBridge": "{confirmed} van {total} vermeldingen bevestigd",
   "cvBridgeEmpty": "Nog geen items — werkregistraties die u hier aanmaakt, voeden uw CV.",
   "cvBridgeLink": "Cv openen",
   "noContext": {
@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (via ploeg {team})",
   "projectClient": "{project} (klantproject)",
   "unconfirmedTimeBlocked": "{count, plural, one {# geregistreerde duur wacht nog op uw beoordeling en zou niet worden opgeslagen.} other {# geregistreerde duren wachten nog op uw beoordeling en zouden niet worden opgeslagen.}} Behoud of verwijder ze eerst.",
+  "timeMismatch": "De tijd ({time}) klopt niet met de werkzaamheden ({items}). Pas de tijd of de werkzaamheden aan.",
   "entry": {
     "reviewedBy": "Beoordeeld door",
     "confirmerRole": {
@@ -536,7 +537,7 @@
     "pageTitle": "Spraakinvoer",
     "pageIntro": "Vertel over uw werkdag — u controleert en corrigeert de tekst voordat er iets wordt opgeslagen.",
     "backToJournal": "Terug naar dagboek",
-    "unavailable": "Spraaktranscriptie is nog niet beschikbaar — opnemen is voorlopig uitgeschakeld. U kunt uw invoer altijd als tekst schrijven.",
+    "unavailable": "Deze browser ondersteunt geen dicteren. Open deze pagina in een andere browser, bijvoorbeeld Chrome of Safari, of schrijf uw invoer als tekst.",
     "disclosureTitle": "Voordat u opneemt",
     "disclosureProcessing": "Uw opname wordt naar een door LabourMarket.ai beheerde verwerkingsserver gestuurd om in tekst te worden omgezet. Er wordt geen spraakdienst van derden gebruikt.",
     "disclosureWhy": "De opname wordt alleen gebruikt om de onderstaande tekst te maken — nergens anders voor.",
@@ -555,7 +556,8 @@
     "cancel": "Annuleren",
     "processing": "Uw opname wordt getranscribeerd — dit kan een minuut duren…",
     "reviewTitle": "Controleer uw tekst",
-    "reviewHint": "Dit hebben we gehoord. Corrigeer wat niet klopt — de tekst wordt pas een dagboekinvoer nadat u die daar zelf opslaat.",
+    "reviewHint": "Dit is de herkende tekst. Corrigeer wat niet klopt.",
+    "reviewHintJournal": "De tekst wordt pas een dagboekinvoer nadat u die daar zelf opslaat.",
     "useInJournal": "Gebruiken in dagboekinvoer",
     "discard": "Weggooien en opnieuw opnemen",
     "errors": {
@@ -866,8 +868,9 @@
     "projectsUnreadable": "Uw projecten konden nu niet worden gelezen, dus er is niets opgeslagen. Probeer het zo opnieuw.",
     "projectAmbiguous": "U bent aan meerdere projecten toegewezen. Kies vóór het opslaan bij welk project deze uren horen (of markeer ze als geen projectwerk).",
     "sessionExpired": "Uw sessie is verlopen. Log opnieuw in.",
-    "noWorkerProfile": "Werknemersprofiel niet gevonden. Open uw accountinstellingen en activeer de werknemersrol.",
+    "noWorkerProfile": "Uw persoonlijke gegevens konden niet worden geopend, dus er kan nu geen werk worden vastgelegd. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "engagementRequired": "Kies de werkcontext (organisatie of project) waar deze registratie bij hoort.",
+    "engagementEnded": "Deze werkrelatie is beëindigd. Werk van na de laatste dag kan hier niet worden vastgelegd.",
     "projectNotAssignable": "Het gekozen project is niet aan u toegewezen of hoort bij een andere organisatie. Kies een project uit de lijst.",
     "notesRequired": "Beschrijf wat u heeft gedaan — de vrije tekst vormt de kern van deze registratie.",
     "workDateRequired": "Kies de dag waarop dit werk is gedaan.",
@@ -1190,7 +1193,6 @@
     }
   },
   "record": {
-    "hint": "In één zin: wat u deed, waar en hoe lang. Een foto is optioneel en wordt vóór het opslaan toegevoegd.",
     "placeholder": "bv. 6 u getegeld op de locatie in Kaunas",
     "understand": "Begrijpen",
     "whatOnDay": "Wat deed u op {day}?",

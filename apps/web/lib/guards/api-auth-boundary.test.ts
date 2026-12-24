@@ -74,9 +74,17 @@ const CLASSIFICATION: Record<
     class: "cookie-only",
     why: "Same reasoning as the portal, and test-mode only on top of it: it starts a Stripe Checkout a browser then completes.",
   },
-  "billing/pilot-pass/route.ts": {
+  "billing/change-plan/route.ts": {
     class: "cookie-only",
-    why: "The organization pilot pass (1 EUR once -> the paid plan for the pilot period): a plain form POST from the signed-in account page, answered with a 303 to Stripe's hosted page that a BROWSER completes. No input; owner switch + pilot organization + billing authority + no active plan gate it. Money surface - a non-browser caller has no product reason to start it.",
+    why: "Money surface (OI-189): moves the organization's ONE existing subscription between START, BUSINESS and PREMIUM from the signed-in account page. Input is the target plan key only; organization, billing authority, subscription, price and direction are resolved server-side. A non-browser caller has no product reason to change a paid plan, and billing is where a mistake is least recoverable.",
+  },
+  "billing/cancel/route.ts": {
+    class: "cookie-only",
+    why: "Money surface: a person ends, at the end of the paid period, ONE subscription they started themself and can no longer reach in the portal (they left the organization). Input is our own row id, which must be one of the caller's own rows; nothing about the organization is answered. A browser control on the account page, and billing is where a mistake is least recoverable.",
+  },
+  "billing/pilot-pass/route.ts": {
+    class: "public",
+    why: "RETIRED offer (FN-7.6): the 1 EUR organization pilot pass ended 2026-11-22. The route only answers 410 Gone, reason offer_ended, so an old bookmark or cached form gets an honest answer. It reads no request, resolves no identity, touches no database and creates no provider session (the one-time session was removed from the billing provider).",
   },
   "billing/refresh/route.ts": {
     class: "cookie-only",
@@ -113,6 +121,10 @@ const CLASSIFICATION: Record<
   "cron/forecast-recompute/route.ts": {
     class: "public",
     why: "The VPS cron bundle (ops/vps/labourmarket.cron) delivers it every 5 minutes; identity is the CRON_SECRET machine secret (lib/api/cron-auth.ts), not a user — 401 while unset, so never an open trigger. It recomputes FORECASTS only (derived readings, SEP-1) through three service-only database doors, bounded to 25 projects / 60 s per pass, and never writes a fact. Answers counts only — no ids, no names, no project numbers.",
+  },
+  "cron/eurostat-import/route.ts": {
+    class: "public",
+    why: "The VPS cron bundle (ops/vps/labourmarket.cron) delivers it weekly; identity is the CRON_SECRET machine secret (lib/api/cron-auth.ts), not a user — 401 while unset, so never an open trigger. It takes no input: four fixed requests to the official Eurostat API, public EU aggregates only, inert while EUROSTAT_SOURCE_ENABLED is off. Answers counts and reason codes only.",
   },
   "cron/job-alerts/route.ts": {
     class: "public",
@@ -162,6 +174,10 @@ const CLASSIFICATION: Record<
     class: "shared",
     why: "The one door to a chat attachment's bytes (#3878 owner condition: a removed participant loses access). Access is decided per request by the attachment row's RLS under the caller's own client and the bytes are streamed with no-store, because a storage URL the CDN has cached outlives a removal. A bearer client reads the same files the web thread shows, no more.",
   },
+  "buyer/attachments/[attachmentId]/route.ts": {
+    class: "shared",
+    why: "Opens a file attached to a buyer request. The row's RLS and the bucket policy (owner or platform admin, migration 0029) decide under the caller's own client; bytes are streamed no-store, no link is minted. A bearer client reads what its person reads on the web: their own files, and for a platform admin any request's files, each of those openings left as a server log line.",
+  },
   "documents/file/[fileId]/route.ts": {
     class: "shared",
     why: "The one document download door, and the most authorization-heavy read in app/api — which is exactly why it is worth proving over the new transport rather than avoiding.",
@@ -177,6 +193,14 @@ const CLASSIFICATION: Record<
   "mcp/route.ts": {
     class: "shared",
     why: "The MCP door for external clients (ChatGPT connector, future agents). Bearer is its primary transport by nature; it resolves identity through the one boundary and every tool call runs the caller's own RLS-scoped client via lib/capabilities.",
+  },
+  "mcp/read/route.ts": {
+    class: "shared",
+    why: "The read-only profile of the same MCP door (lib/mcp/door.ts), for an app-directory review: same one identity boundary and brake, lists only kind=read capabilities and refuses every other name. Each tool runs on the caller's own RLS-scoped client.",
+  },
+  "mcp/chatgpt/route.ts": {
+    class: "shared",
+    why: "The curated ChatGPT profile of the same MCP door (lib/mcp/door.ts), over the pinned tool list in lib/mcp/chatgpt-profile.ts: same one identity boundary and brake, refuses every name outside the profile. A signed-in caller's tool runs on their own RLS-scoped client. A caller with NO credential is shown and may run only public job search (jobs_search, jobs_get) on the cookie-less anon client, the same fields as the public /jobs page (owner decision 2026-12-08); a bad token is a 401. Proven in lib/api/mcp-signed-out-boundary.test.ts.",
   },
   "dashboard-search/route.ts": {
     class: "shared-blocked",
@@ -227,7 +251,11 @@ describe("one resolver, never nine parsers", () => {
   it("shared routes go through resolveApiIdentity and not the cookie client", () => {
     for (const [route, entry] of Object.entries(CLASSIFICATION)) {
       if (entry.class !== "shared") continue;
-      const src = read(route);
+      // Every MCP route is three lines over one door module; the door is
+      // what must go through the boundary, so the door is what is read.
+      const src = /from "@\/lib\/mcp\/door"/.test(read(route))
+        ? readFileSync(join(APP_ROOT, "lib", "mcp", "door.ts"), "utf8")
+        : read(route);
       expect(src, `${route} must resolve identity through the boundary`).toMatch(
         /resolveApiIdentity/,
       );

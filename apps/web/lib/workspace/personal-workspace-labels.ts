@@ -18,12 +18,9 @@ type T = Awaited<ReturnType<typeof getTranslations>>;
  */
 export type PersonalWorkspaceLabels = {
   readonly title: string;
-  readonly intro: string;
   readonly workProfile: string;
-  /** The honesty line the deleted MyZone surface carried and this block keeps:
-   *  everything named above is SELF-DECLARED and not human-reviewed. The block
-   *  claims no verification anywhere, so this says out loud what "Jau nurodyta"
-   *  means — the platform knows it because the person said it. */
+  /** The evidence-state chip: everything named above is SELF-DECLARED and
+   *  not human-reviewed. The block claims no verification anywhere. */
   readonly unverifiedNote: string;
   /** The active space's own name ("Asmeninė erdvė") — the workspace chip's word. */
   readonly spaceKind: string;
@@ -84,7 +81,6 @@ export function resolvePersonalWorkspaceLabels(
   for (const k of ACTION_KEYS) action[k] = t(`action.${k}`);
   return {
     title: t("title"),
-    intro: t("intro"),
     workProfile: t("workProfile"),
     unverifiedNote: t("unverifiedNote"),
     spaceKind: tChat("workspacePersonal"),

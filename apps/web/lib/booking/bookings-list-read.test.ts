@@ -17,6 +17,7 @@ vi.mock("@/lib/company/stale-workspace", () => ({ refuseStaleWorkspace: vi.fn(as
 vi.mock("@/lib/data/worker-core", () => ({ readWorkerCoreRow: vi.fn() }));
 
 import { createClient } from "@/lib/supabase/server";
+import { legacyBookingPairFingerprint } from "./read-booking-register";
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import {
   getBookingRequestsSeenAt,
@@ -58,7 +59,7 @@ function clientAnswering(...answers: ReadAnswer[]) {
       if (table === "booking_requests_seen") {
         return { select: () => ({ eq: () => ({ maybeSingle: watermarkRead }) }) };
       }
-      if (table !== "booking_requests") return quiet();
+      if (table !== "booking_requests" && table !== "booking_register_v1") return quiet();
       const q = {
         eq: (field: string, value: string) => {
           filter(field, value);
@@ -115,7 +116,7 @@ describe("listMyBookings: a failed read is read-failed, never an empty list", ()
 
   it("an absent table stays the honest needs-migration state", async () => {
     vi.mocked(createClient).mockResolvedValue(
-      clientAnswering({ data: null, error: { code: "42P01", message: "relation does not exist" } }) as never,
+      clientAnswering({ data: null, error: { code: "42P01" } }, { data: null, error: { code: "42P01" } }) as never,
     );
     await expect(listMyBookings()).resolves.toEqual({ kind: "needs-migration" });
   });
@@ -136,12 +137,49 @@ describe("listMyBookings: a failed read is read-failed, never an empty list", ()
       created_at: "2026-10-24T08:10:54Z",
     };
     vi.mocked(createClient).mockResolvedValue(clientAnswering({ data: [row], error: null }) as never);
+    vi.mocked(readWorkerCoreRow).mockResolvedValueOnce({ ok: true, value: { id: "w-1" } } as never);
     const res = await listMyBookings();
     expect(res.kind).toBe("ok");
     if (res.kind === "ok") {
       expect(res.incoming.map((r) => r.id)).toEqual(["b-1"]);
       expect(res.outgoing).toEqual([]);
     }
+  });
+
+  it("a colleague's accepted booking stays on the employer's side, never on the reader's own calendar", async () => {
+    const row = { id: "b-2", owner_id: "u-company", request_id: "r-1", worker_id: "w-other", status: "accepted" };
+    for (const own of [null, { id: "w-1" }]) {
+      vi.mocked(createClient).mockResolvedValue(clientAnswering({ data: [row], error: null }) as never);
+      vi.mocked(readWorkerCoreRow).mockResolvedValueOnce({ ok: true, value: own } as never);
+      const res = await listMyBookings();
+      expect(res).toMatchObject({ kind: "ok", incoming: [], outgoing: [{ id: "b-2", isOwner: false }] });
+    }
+  });
+
+  it("whose booking it is stays unknown when the reader's own worker cannot be read", async () => {
+    const row = { id: "b-3", owner_id: "u-company", worker_id: "w-other", status: "accepted" };
+    vi.mocked(createClient).mockResolvedValue(clientAnswering({ data: [row], error: null }) as never);
+    vi.mocked(readWorkerCoreRow).mockResolvedValueOnce({ ok: false } as never);
+    await expect(listMyBookings()).resolves.toEqual({ kind: "read-failed" });
+  });
+});
+
+describe("booking confirmation with a missing fingerprint RPC", () => {
+  const empty = async () => ({ data: [], error: null });
+
+  it.each([
+    null,
+    { code: "PGRST204", message: "agency_origin missing from schema cache" },
+    { code: "42501", message: "permission denied" },
+    { code: "42703", message: "column another_field does not exist" },
+  ])("refuses an ambiguous empty pair", async (error) => {
+    await expect(legacyBookingPairFingerprint(empty, async () => ({ error }))).resolves.toBeNull();
+  });
+
+  it("accepts PostgreSQL's missing origin column as a legacy-schema witness", async () => {
+    await expect(legacyBookingPairFingerprint(empty, async () => ({
+      error: { code: "42703", message: "column booking_requests.agency_origin does not exist" },
+    }))).resolves.toBe("booking-pair:none");
   });
 });
 
@@ -171,8 +209,8 @@ describe("booking notice records", () => {
 
     await expect(listMyBookings()).resolves.toMatchObject({
       kind: "ok",
-      incoming: [{ id: "mine" }, { id: "colleague" }, { id: "decided" }],
-      outgoing: [{ id: "self-proposed" }],
+      incoming: [{ id: "mine" }, { id: "decided" }],
+      outgoing: [{ id: "colleague" }, { id: "self-proposed" }],
     });
     expect(client.filter).not.toHaveBeenCalled();
     await expect(listMyPendingIncomingBookings()).resolves.toMatchObject({
@@ -214,6 +252,25 @@ describe("booking notice records", () => {
     expect(direction === "incoming" ? result.incoming : result.outgoing).toHaveLength(1);
     expect(client.filter).toHaveBeenCalledWith("id", id);
     expect(client.filter).toHaveBeenCalledWith("or", "owner_id.eq.u-worker,worker_id.eq.my-worker");
+  });
+
+  it("opens a masked agency proposal for its proposer by booking id", async () => {
+    const id = "32000000-0000-4000-8000-000000000001";
+    const client = clientAnswering({ data: [{ id, owner_id: "u-worker", worker_id: null, status: "proposed" }], error: null });
+    vi.mocked(createClient).mockResolvedValue(client as never);
+    vi.mocked(readWorkerCoreRow).mockResolvedValue({ ok: true, value: null });
+    const result = await listMyBookings(id);
+    expect(client.from).toHaveBeenCalledWith("booking_register_v1");
+    expect(result).toMatchObject({ kind: "ok", incoming: [], outgoing: [{ id, workerId: null, status: "proposed" }] });
+  });
+
+  it.each(["42P01", "PGRST205"])("uses the legacy register only when the view is missing (%s)", async (code) => {
+    const client = clientAnswering({ data: null, error: { code } }, {
+      data: [{ id: "direct", owner_id: "u-worker", worker_id: "w-direct", status: "proposed" }], error: null,
+    });
+    vi.mocked(createClient).mockResolvedValue(client as never);
+    expect(await listMyBookings()).toMatchObject({ kind: "ok", outgoing: [{ id: "direct", workerId: "w-direct" }] });
+    expect(client.from.mock.calls.slice(0, 2)).toEqual([["booking_register_v1"], ["booking_requests"]]);
   });
 
   it("counts only newer owner replies when the watermark is readable", async () => {
@@ -301,5 +358,19 @@ describe("the bookings page renders read-failed as a named, retryable state", ()
       expect(m.bookings.readFailed?.trim().length, loc).toBeGreaterThan(0);
       if (["lt", "ru", "nl", "de", "pl"].includes(loc)) expect(m.bookings.readFailed).not.toMatch(/^\[EN\]/);
     }
+  });
+});
+
+describe("the organization calendar", () => {
+  it("reads a booking's organization from the register, so a masked proposal stays on it", () => {
+    const planning = readFileSync(join(__dirname, "../planning/planning.ts"), "utf8");
+    const reader = planning.slice(planning.indexOf("async function readBookingOrganizations"), planning.indexOf("async function readProjectOrganizations"));
+    expect(reader).toContain("readBookingRegister<");
+    expect(reader).not.toContain('from("booking_requests")');
+    const sql = readFileSync(
+      join(__dirname, "../../../../supabase/migrations/20261210121000_agency_partnerships_commissions_v1.sql"),
+      "utf8",
+    );
+    expect(sql).toMatch(/create view public\.booking_register_v1[\s\S]*?b\.organization_id[\s\S]*?c\.organization_id/);
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { matchTeamToNeed } from "./match-team-v1";
 import {
+  acceptStep,
   offerRefusalOf,
   offerToTeamMatchInput,
   parseHandOffResult,
@@ -10,6 +11,7 @@ import {
   parseReceivedOffer,
   parseSentOffer,
   summarizeTeamMatch,
+  type OfferTermsVersion,
 } from "./team-offer-model";
 
 const RAW = {
@@ -149,6 +151,23 @@ describe("other rows and results", () => {
     expect(JSON.stringify(d)).not.toContain("Client UAB");
   });
 
+  it("v3: the need's kind is read from closed vocabularies only (20261209150000)", () => {
+    const sub = parseOfferableDemand({
+      request_id: "r", opportunity_type: "subcontract", target_supply: "company", engagement_form: "company_subcontract",
+    });
+    expect(sub).toMatchObject({ opportunityType: "subcontract", targetSupply: "company", engagementForm: "company_subcontract" });
+    // free text, a wrong type or an unknown value never reaches the screen
+    const bad = parseOfferableDemand({
+      request_id: "r", opportunity_type: "Call Client UAB", target_supply: ["team"], engagement_form: "Main street 1",
+    });
+    expect(bad).toMatchObject({ opportunityType: null, targetSupply: null, engagementForm: null });
+    expect(JSON.stringify(bad)).not.toMatch(/Client UAB|Main street/);
+    // a v2 / v1 row has no kind: unknown, not "employment"
+    expect(parseOfferableDemand({ request_id: "r" })).toMatchObject({
+      opportunityType: null, targetSupply: null, engagementForm: null,
+    });
+  });
+
   it("parses write results", () => {
     expect(parseOfferResult({ outcome: "already_offered", offer_id: "o" })).toEqual({ outcome: "already_offered", offerId: "o" });
     expect(parseOfferResult({ outcome: "created" })).toBeNull();
@@ -163,5 +182,25 @@ describe("other rows and results", () => {
     expect(offerRefusalOf({ code: "PGRST202", message: "function not found" })).toBe("needs_migration");
     expect(offerRefusalOf({ code: "XX000", message: "boom" })).toBe("error");
     expect(offerRefusalOf(null)).toBe("error");
+  });
+});
+
+describe("acceptStep — nobody agrees to terms they have not seen", () => {
+  const v = (version: number, status: "proposed" | "superseded", mine: boolean) =>
+    ({ version, status, mine }) as unknown as OfferTermsVersion;
+
+  it("no open version: the answer is sent with none", () => {
+    expect(acceptStep([], undefined)).toEqual({ kind: "send", expectedVersion: null });
+    expect(acceptStep([v(1, "superseded", false)], 1)).toEqual({ kind: "send", expectedVersion: null });
+  });
+  it("the other side's version: shown first, then agreed by its number", () => {
+    expect(acceptStep([v(1, "proposed", false)], undefined)).toEqual({ kind: "show", version: 1 });
+    expect(acceptStep([v(1, "proposed", false)], 1)).toEqual({ kind: "send", expectedVersion: 1 });
+  });
+  it("a newer version than the one on screen is shown, never agreed to", () => {
+    expect(acceptStep([v(2, "proposed", false), v(1, "superseded", false)], 1)).toEqual({ kind: "show", version: 2 });
+  });
+  it("my own open version waits for the other side", () => {
+    expect(acceptStep([v(1, "proposed", true)], 1)).toEqual({ kind: "await" });
   });
 });

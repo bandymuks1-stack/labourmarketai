@@ -90,6 +90,52 @@ test.describe("auth fields — 44px touch floor", () => {
     });
   }
 
+  test("login waits for its URL while preserving fields typed before hydration", async ({ page, baseURL }) => {
+    test.skip(!baseURL || !["127.0.0.1", "localhost"].includes(new URL(baseURL).hostname), "local login fixture only");
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    let releaseScripts!: () => void;
+    const scriptsReady = new Promise<void>((resolve) => { releaseScripts = resolve; });
+    await page.route("**/_next/static/**", async (route) => {
+      if (route.request().resourceType() === "script") await scriptsReady;
+      await route.continue();
+    });
+
+    const form = page.locator("form").filter({ has: page.locator('input[name="password"]') });
+    const email = form.locator('input[name="email"]');
+    const password = form.locator('input[name="password"]');
+    const submit = form.locator('button[type="submit"]');
+    const google = form.getByTestId("google-signin");
+    const returnPath = "/lt/dashboard/journal?view=week";
+    const params = new URLSearchParams({ next: returnPath, reset: "1" });
+    const fixtureEmail = "hydration-fixture@example.invalid";
+    const fixturePassword = "hydration-fixture-password";
+
+    try {
+      await page.goto("/lt/auth/login?" + params, { waitUntil: "commit" });
+      await expect(form).toHaveAttribute("method", "post");
+      await expect(submit).toBeDisabled();
+      await expect(google).toBeDisabled();
+      await expect(form.getByTestId("login-signup-link")).toHaveCount(0);
+      await email.fill(fixtureEmail);
+      await password.fill(fixturePassword);
+      await password.press("Enter");
+      await expect(password).toBeFocused();
+    } finally {
+      releaseScripts();
+    }
+
+    await expect(form.getByTestId("login-reset-success")).toBeVisible();
+    await expect(form.getByTestId("login-signup-link")).toHaveAttribute(
+      "href", "/lt/auth/signup?next=" + encodeURIComponent(returnPath),
+    );
+    await expect(submit).toBeEnabled();
+    await expect(google).toBeEnabled();
+    await expect(email).toHaveValue(fixtureEmail);
+    await expect(password).toHaveValue(fixturePassword);
+    await expect(password).toBeFocused();
+  });
+
   test("the login form is still usable — fields accept input and nothing overlaps", async ({
     page,
   }) => {

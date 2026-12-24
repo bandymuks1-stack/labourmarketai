@@ -20,7 +20,12 @@ export interface ProjectPageTeam {
   readonly teamOrgId: string;
   readonly name: string | null;
   /** Distinct members across this team's active assignments on the project. */
-  readonly members: readonly { readonly key: string; readonly name: string | null }[];
+  readonly members: readonly {
+    readonly key: string;
+    readonly name: string | null;
+    /** The member's worker row, when the database returned one. */
+    readonly workerId?: string;
+  }[];
 }
 
 function memberKey(m: { profileId: string; workerId: string | null }): string {
@@ -32,7 +37,7 @@ function memberKey(m: { profileId: string; workerId: string | null }): string {
 export function projectPageTeams(rows: readonly TeamAssignmentRow[]): ProjectPageTeam[] {
   const byTeam = new Map<
     string,
-    { name: string | null; members: Map<string, { key: string; name: string | null }> }
+    { name: string | null; members: Map<string, { key: string; name: string | null; workerId?: string }> }
   >();
   for (const r of rows) {
     const team = byTeam.get(r.teamOrgId) ?? { name: null, members: new Map() };
@@ -41,7 +46,7 @@ export function projectPageTeams(rows: readonly TeamAssignmentRow[]): ProjectPag
     for (const m of r.members) {
       const key = memberKey(m);
       if (!key || team.members.has(key)) continue;
-      team.members.set(key, { key, name: m.name?.trim() || null });
+      team.members.set(key, { key, name: m.name?.trim() || null, ...(m.workerId ? { workerId: m.workerId } : {}) });
     }
     byTeam.set(r.teamOrgId, team);
   }
@@ -50,6 +55,17 @@ export function projectPageTeams(rows: readonly TeamAssignmentRow[]): ProjectPag
     name: t.name,
     members: [...t.members.values()],
   }));
+}
+
+/** The company whose offer brought this crew; null = none recorded.
+ *  `suppliers`: assignment id → company (lib/projects/project-companies.ts). */
+export function crewCompany(
+  rows: readonly TeamAssignmentRow[],
+  teamOrgId: string,
+  suppliers: ReadonlyMap<string, string>,
+): string | null {
+  const names = rows.flatMap((r) => (r.teamOrgId === teamOrgId ? (suppliers.get(r.id) ?? []) : []));
+  return [...new Set(names)].join(", ") || null;
 }
 
 /**

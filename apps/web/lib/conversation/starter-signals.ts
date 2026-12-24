@@ -182,6 +182,46 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
   }
   if (!companyId || !organizationId) return fallback;
 
+  const supabase = await createClient();
+  const count = async (build: (c: ReturnType<typeof asAny>) => Promise<{ count: number | null; error: unknown }>): Promise<Fact> => {
+    try {
+      const res = await build(asAny(supabase));
+      if (res.error) return null;
+      return typeof res.count === "number" ? res.count : null;
+    } catch {
+      return null;
+    }
+  };
+
+  // These three need only the ids, so they are asked beside the company read
+  // below, not after it (perf 2026-12-21). `count` never rejects.
+  const baseCounts = Promise.all([
+    count((c) =>
+      c
+        // DIRECTION (SEP-4): this counts OPEN NEEDS. A `head: true` count
+        // returns no rows to classify, so the allow-list is applied in the
+        // query — from the one set in `market-direction.ts`, never a literal
+        // copy. Without it the chat starter told an agency it had open needs
+        // when what it had recorded was available people.
+        .from("customer_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", organizationId)
+        .or(DEMAND_KIND_OR_FILTER)
+        .in("status", [...ROLLUP_OPEN_DEMAND_STATUSES]),
+    ),
+    count((c) =>
+      // Real projects: a DUPLICATE row is a fragment of its canonical one.
+      c.from("projects").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).neq("record_state", "duplicate"),
+    ),
+    count((c) =>
+      c
+        .from("company_workers")
+        .select("worker_id", { count: "exact", head: true })
+        .eq("company_id", companyId)
+        .eq("status", "active"),
+    ),
+  ]);
+
   const [staffingAgency, capabilities, legacyType] = await Promise.all([
     safe(async () => {
       // A read of the company TYPE for the greeting — any governance member
@@ -206,17 +246,6 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
   // agency rung — a worker's declined placement stayed invisible there.
   const agencyWorkspace = actsAsAgency(staffingAgency ? "staffing_agency" : null, held);
 
-  const supabase = await createClient();
-  const count = async (build: (c: ReturnType<typeof asAny>) => Promise<{ count: number | null; error: unknown }>): Promise<Fact> => {
-    try {
-      const res = await build(asAny(supabase));
-      if (res.error) return null;
-      return typeof res.count === "number" ? res.count : null;
-    } catch {
-      return null;
-    }
-  };
-
   // The two bridge RPCs run once here; their answers give the counts below
   // AND travel with the context, so the opening brief (a server action, where
   // React cache() does not dedupe) does not run them a second time.
@@ -227,32 +256,9 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
     ? safe<OfferProgressState | null>(() => listAgencyOfferProgress(), null)
     : Promise.resolve(null);
 
-  const [openDemands, projects, roster, connActive, connPending, shared, proposals, learners, programmes] =
+  const [[openDemands, projects, roster], connActive, connPending, shared, proposals, learners, programmes] =
     await Promise.all([
-      count((c) =>
-        c
-          // DIRECTION (SEP-4): this counts OPEN NEEDS. A `head: true` count
-          // returns no rows to classify, so the allow-list is applied in the
-          // query — from the one set in `market-direction.ts`, never a literal
-          // copy. Without it the chat starter told an agency it had open needs
-          // when what it had recorded was available people.
-          .from("customer_requests")
-          .select("id", { count: "exact", head: true })
-          .eq("organization_id", organizationId)
-          .or(DEMAND_KIND_OR_FILTER)
-          .in("status", [...ROLLUP_OPEN_DEMAND_STATUSES]),
-      ),
-      count((c) =>
-        // Real projects: a DUPLICATE row is a fragment of its canonical one.
-        c.from("projects").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).neq("record_state", "duplicate"),
-      ),
-      count((c) =>
-        c
-          .from("company_workers")
-          .select("worker_id", { count: "exact", head: true })
-          .eq("company_id", companyId)
-          .eq("status", "active"),
-      ),
+      baseCounts,
       agencyWorkspace
         ? count((c) =>
             c

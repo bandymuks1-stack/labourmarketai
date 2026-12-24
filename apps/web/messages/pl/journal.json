@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "Potwierdzono {confirmed} z {total} wpisów — potwierdzona praca pojawia się w CV.",
+  "cvBridge": "Potwierdzono {confirmed} z {total} wpisów",
   "cvBridgeEmpty": "Brak wpisów — utworzone tu wpisy pracy zasilą Państwa CV.",
   "cvBridgeLink": "Otwórz CV",
   "noContext": {
@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (przez zespół {team})",
   "projectClient": "{project} (projekt klienta)",
   "unconfirmedTimeBlocked": "{count} zarejestrowanych czasów wciąż czeka na Państwa przegląd i nie zostałoby zapisanych. Proszę najpierw je zachować lub usunąć.",
+  "timeMismatch": "Czas ({time}) nie zgadza się z pracami ({items}). Proszę poprawić czas lub prace.",
   "entry": {
     "reviewedBy": "Zweryfikowane przez",
     "confirmerRole": {
@@ -536,7 +537,7 @@
     "pageTitle": "Wpis głosowy",
     "pageIntro": "Proszę opowiedzieć o swoim dniu pracy — sprawdzą i poprawią Państwo tekst, zanim cokolwiek zostanie zapisane.",
     "backToJournal": "Powrót do dziennika",
-    "unavailable": "Transkrypcja głosu nie jest jeszcze dostępna — nagrywanie jest na razie wyłączone. Wpis zawsze mogą Państwo napisać tekstem.",
+    "unavailable": "Ta przeglądarka nie obsługuje dyktowania. Proszę otworzyć tę stronę w innej przeglądarce, np. Chrome lub Safari, albo napisać wpis jako tekst.",
     "disclosureTitle": "Przed nagraniem",
     "disclosureProcessing": "Państwa nagranie jest wysyłane na serwer przetwarzania kontrolowany przez LabourMarket.ai w celu zamiany na tekst. Nie są używane zewnętrzne usługi głosowe.",
     "disclosureWhy": "Nagranie służy wyłącznie do utworzenia poniższego tekstu — niczemu innemu.",
@@ -555,7 +556,8 @@
     "cancel": "Anuluj",
     "processing": "Trwa transkrypcja nagrania — może to potrwać minutę…",
     "reviewTitle": "Sprawdź tekst",
-    "reviewHint": "Oto co usłyszeliśmy. Proszę poprawić nieścisłości — tekst stanie się wpisem w dzienniku dopiero, gdy sami Państwo go tam zapiszą.",
+    "reviewHint": "Oto rozpoznany tekst. Proszę poprawić nieścisłości.",
+    "reviewHintJournal": "Tekst stanie się wpisem w dzienniku dopiero, gdy sami Państwo go tam zapiszą.",
     "useInJournal": "Użyj we wpisie dziennika",
     "discard": "Odrzuć i nagraj ponownie",
     "errors": {
@@ -866,8 +868,9 @@
     "projectsUnreadable": "Nie udało się teraz odczytać Państwa projektów, więc nic nie zapisano. Proszę spróbować za chwilę.",
     "projectAmbiguous": "Są Państwo przypisani do kilku projektów. Przed zapisaniem proszę wybrać, do którego projektu należą te godziny (lub zaznaczyć, że to nie praca projektowa).",
     "sessionExpired": "Sesja wygasła. Proszę zalogować się ponownie.",
-    "noWorkerProfile": "Nie znaleziono profilu pracownika. Proszę otworzyć ustawienia konta i włączyć rolę pracownika.",
+    "noWorkerProfile": "Nie udało się otworzyć Państwa zapisu osobistego, dlatego nie można teraz zapisać pracy. Proszę spróbować później, a jeśli nic się nie zmieni, napisać do pomocy.",
     "engagementRequired": "Proszę wybrać kontekst pracy (organizację lub projekt), do którego należy ten wpis.",
+    "engagementEnded": "Ta współpraca się zakończyła. Pracy wykonanej po jej ostatnim dniu nie można tu zapisać.",
     "projectNotAssignable": "Wybrany projekt nie jest Państwu przypisany lub należy do innej organizacji. Proszę wybrać projekt z listy.",
     "notesRequired": "Proszę opisać, co Państwo robili — wolny tekst jest podstawą tego wpisu.",
     "workDateRequired": "Proszę wybrać dzień, w którym wykonano tę pracę.",
@@ -1190,7 +1193,6 @@
     }
   },
   "record": {
-    "hint": "Jedno zdanie: co Państwo zrobili, gdzie i jak długo. Zdjęcie jest opcjonalne i dodaje się je przed zapisaniem.",
     "placeholder": "np. płytkowanie 6 godz. na budowie w Kownie",
     "understand": "Odczytaj z powrotem",
     "whatOnDay": "Jaką pracę wykonano {day}?",

@@ -1,5 +1,3 @@
-import { Badge } from "@/components/ui/Badge";
-import { vacancySourceName, vacancyOriginLabels } from "./public-vacancy-card-facts";
 import { Link } from "@/lib/i18n/navigation";
 import type { ActiveLocale } from "@/lib/i18n/config";
 import type { PublicVacancyPreview } from "@/lib/vacancy-store/public-vacancy-preview";
@@ -7,6 +5,10 @@ import { formatUtcDate } from "@/lib/time/display";
 import { PlaceTimeStamp } from "@/components/app/work-world/primitives";
 import { publicJobCatalogueName } from "@/lib/seo/public-job-json-ld";
 import { vacancyPayLabel } from "@/lib/vacancy-store/vacancy-pay-label";
+import {
+  publicVacancyIsForeign,
+  publicVacancyLanguage,
+} from "./public-vacancy-card-facts";
 
 /**
  * One anonymous vacancy row.
@@ -138,9 +140,7 @@ export function PublicVacancyCard({
   savedLabel,
   headingFallback,
   genericTitle,
-  sourceLanguageLabel,
   memberFacts,
-  lockedFactsLabel,
 }: {
   readonly vacancy: PublicVacancyPreview;
   /**
@@ -149,11 +149,7 @@ export function PublicVacancyCard({
    * member read path. Never passed for an anonymous viewer; the anonymous
    * projection cannot carry them (owner directive 2026-08-24).
    */
-  readonly memberFacts?: { readonly employer: string | null; readonly place: string | null; readonly attributionCode?: string | null; readonly hasApplicationUrl?: boolean } | null;
-  /** Already-localized "employer and place after sign-in" line, passed by the
-   *  board for an anonymous viewer INSTEAD of `memberFacts`, so the card says
-   *  what exists instead of leaving the gap unexplained. Omitted = no line. */
-  readonly lockedFactsLabel?: string;
+  readonly memberFacts?: { readonly employer: string | null; readonly place: string | null } | null;
   readonly locale: ActiveLocale;
   /** Localized profession name for the anonymous heading (owner directive
    *  2026-08-24): the raw title is member-only because it embeds employer and
@@ -169,28 +165,8 @@ export function PublicVacancyCard({
    *  list. It is a note to the person looking at their own screen — it reaches
    *  no employer and is never rendered for anyone else. */
   readonly savedLabel?: string;
-  /**
-   * ALREADY-LOCALIZED "this ad is written in X" line, supplied by the caller
-   * ONLY when the ad's language differs from the reader's — the same condition
-   * and the same `vacancySources.language.originalIn` copy `/jobs/[id]` uses.
-   *
-   * WHY THE CALLER COMPUTES IT: this component takes localized strings and
-   * renders them (`headingFallback`, `savedLabel`); it holds no translator. The
-   * callers already have one.
-   *
-   * WHAT IT FIXES (owner §6, production `/lt` 2026-09-27). The publisher's
-   * Swedish occupation was rendering as a BARE SECOND LINE under a Lithuanian
-   * heading — "Sandėlio darbininkas" with "Lagerarbetare" beneath it, nothing
-   * saying what that word was. A reader met an unexplained foreign string
-   * competing with the localized title. When this label is present the original
-   * is folded INTO it on one compact line, so the publisher's words are
-   * preserved and attributed instead of competing.
-   */
-  readonly sourceLanguageLabel?: string;
 }) {
   const chips = vacancyFactChips(vacancy, locale);
-  const origin = vacancyOriginLabels(locale);
-  const sourceName = vacancySourceName(memberFacts?.attributionCode ?? vacancy.attributionCode);
   const memberLine = memberFacts
     ? [memberFacts.employer, memberFacts.place].filter((x): x is string => Boolean(x)).join(" · ")
     : "";
@@ -199,11 +175,8 @@ export function PublicVacancyCard({
   // Only a plausible language subtag is emitted: a malformed value in the data
   // would produce invalid markup, and `undefined` correctly means "we do not
   // know", which is a different statement from "it is the page's language".
-  const sourceLang = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(
-    vacancy.sourceLanguage ?? "",
-  )
-    ? (vacancy.sourceLanguage as string)
-    : undefined;
+  const sourceLang = publicVacancyLanguage(vacancy.sourceLanguage) ?? undefined;
+  const foreignAd = publicVacancyIsForeign(vacancy.sourceLanguage, locale);
 
   // Anonymous rows carry no title (member-only since 2026-08-24). The heading
   // is then the localized profession, or the source occupation label. When the
@@ -215,7 +188,11 @@ export function PublicVacancyCard({
   // The generic noun is OUR text in the reader's language, never the publisher's.
   const headingIsPublisherText =
     vacancy.title !== null || (!localizedProfession && occupation !== null);
-  const occupationSubline = occupation !== heading ? occupation : null;
+  // An ad in another language than the reader's shows no second line in the
+  // publisher's words under a localized heading, and the card names no
+  // language: no chip, no sentence (owner rule 2026-12-20). `/jobs/[id]` keeps
+  // the original wording.
+  const occupationSubline = occupation !== heading && !foreignAd ? occupation : null;
 
   return (
     <Link
@@ -237,55 +214,17 @@ export function PublicVacancyCard({
         )}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary" data-testid="job-origin" data-origin="external">
-        <Badge tone="neutral" className="font-sans normal-case tracking-normal">{sourceName ?? origin.external}</Badge>
-        <span>{memberFacts?.hasApplicationUrl === true ? origin.source_original : memberFacts?.hasApplicationUrl === false ? origin.unavailable : origin.external_unchecked}</span>
-      </div>
-
-      {/* THE AD'S OWN LANGUAGE, ON ONE LINE (owner §6, 2026-09-27).
-          ONE compact muted line, never a paragraph and never an explanation of
-          how the product works:
-
-            foreign ad, localized heading → "Skelbimo kalba: švedų · Lagerarbetare"
-            foreign ad, no localized name → "Skelbimo kalba: švedų" under the
-                                             publisher's own words as the heading
-            same-language ad             → the occupation subline exactly as before
-
-          The publisher's text is PRESERVED in every case and still carries its
-          own `lang` for assistive technology; what changed is that it is now
-          attributed instead of standing as an unexplained second title. Nothing
-          is translated here and nothing leaves the platform — this is the honest
-          fallback while `translate_vacancy` has no egress grant. */}
-      {sourceLanguageLabel ? (
-        <p
-          className="mt-1 text-sm text-text-muted"
-          data-testid="public-vacancy-source-language"
-        >
-          {sourceLanguageLabel}
-          {occupationSubline ? (
-            <>
-              {" · "}
-              <span lang={sourceLang}>{occupationSubline}</span>
-            </>
-          ) : null}
+      {occupationSubline && (
+        <p lang={sourceLang} className="mt-1 text-sm text-text-muted">
+          {occupationSubline}
         </p>
-      ) : (
-        occupationSubline && (
-          <p lang={sourceLang} className="mt-1 text-sm text-text-muted">
-            {occupationSubline}
-          </p>
-        )
       )}
 
-      {memberLine ? (
+      {memberLine && (
         <p className="mt-1 text-sm text-text-secondary" data-testid="public-vacancy-member-facts">
           {memberLine}
         </p>
-      ) : !memberFacts && lockedFactsLabel ? (
-        <p className="mt-1 text-sm text-text-muted" data-testid="public-vacancy-locked-facts">
-          {lockedFactsLabel}
-        </p>
-      ) : null}
+      )}
 
       {chips.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5">

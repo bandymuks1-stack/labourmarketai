@@ -6,7 +6,10 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 import { offerRosterLink, respondToRosterLink } from "@/lib/organization-evidence/import-core";
-import { emitHistoryLinkOfferedNotification } from "@/lib/notifications/event-emitters";
+import {
+  emitHistoryLinkOfferedNotification,
+  emitHistoryLinkWithdrawnNotification,
+} from "@/lib/notifications/event-emitters";
 import { createAndSendInvitations } from "@/lib/invitations/actions";
 import { isRelationshipInviteSlug } from "@/lib/invitations/model";
 
@@ -55,6 +58,21 @@ export async function respondToRosterLinkAction(
     return { ok: false, code: "invalid" };
   }
 
+  // A withdrawal is told to the organization (owner decision 2026-12-09 #1).
+  // Its id is read BEFORE the row stops naming the caller, under their own
+  // access; a failed read only means nobody is told, never a failed answer.
+  let organizationId: string | null = null;
+  if (raw === "withdraw") {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const own = await (supabase as any)
+      .from("organization_people")
+      .select("organization_id")
+      .eq("id", personId)
+      .eq("linked_profile_id", user.id)
+      .maybeSingle();
+    organizationId = (own?.data as { organization_id?: string } | null)?.organization_id ?? null;
+  }
+
   const res = await respondToRosterLink(
     { supabase, userId: user.id, locale: undefined },
     { personId, decision: raw },
@@ -69,6 +87,9 @@ export async function respondToRosterLinkAction(
             ? "not_found"
             : "error",
     };
+  }
+  if (raw === "withdraw" && organizationId) {
+    await emitHistoryLinkWithdrawnNotification({ personId, organizationId, actorProfileId: user.id });
   }
   revalidatePath("/[locale]/dashboard/profile", "page");
   return { ok: true, linkState: res.linkState };

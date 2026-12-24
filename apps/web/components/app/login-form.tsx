@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
+import { useUrlQuery } from "@/lib/auth/use-url-query";
+import { useTypedEarly } from "@/lib/auth/use-typed-early";
+import { companyNeedPasswordLink } from "@/lib/staffing/company-need-auth-return";
 
 import { AuthCarriedIntent } from "@/components/app/auth-carried-intent";
 import { Button } from "@/components/ui/Button";
@@ -90,9 +92,12 @@ export function LoginForm({
   // Honour the `?next=…` the middleware sets when it bounces an
   // unauthenticated user from a protected route to login. Sanitised via
   // `getSafeReturnPath` so an open-redirect query can't survive.
-  const searchParams = useSearchParams();
+  // Read with `useUrlQuery`, not `useSearchParams()`: the latter keeps this
+  // whole form out of the server HTML (see lib/auth/use-url-query.ts).
+  const { searchParams, ready: queryReady } = useUrlQuery();
   const nextParam = searchParams.get("next");
   const nextPath = getSafeReturnPath(nextParam, locale);
+  const forgotHref = companyNeedPasswordLink("/auth/forgot-password", locale, searchParams.size === 1 ? nextParam : null);
   const oauthErrorCode = searchParams.get("error");
   const oauthTrace = searchParams.get("trace");
   // `reset-password` routes here with `?reset=1` after `updateUser` succeeded.
@@ -121,6 +126,12 @@ export function LoginForm({
   // window is over go on every auth page, this one included.
   useEffect(() => pruneExpiredSends(), []);
 
+  // Filled in before React attached: taken before the re-render with the real
+  // query writes "" back.
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  useTypedEarly([emailRef, setEmail], [passwordRef, setPassword]);
+
   // Detect Vercel preview host (e.g. labourmarketai-<sha>.vercel.app)
   // client-side only — the host is window-bound. Production
   // (`labourmarket.ai`) and the Vercel-managed prod alias
@@ -145,6 +156,7 @@ export function LoginForm({
     needsConfirmation || oauthErrorCode === "link_expired" || oauthErrorCode === "confirm_link_opened";
 
   async function resendConfirmation() {
+    if (!queryReady) return;
     if (!isValidEmail(email)) {
       setResendError(t("error_email"));
       setResendState("error");
@@ -179,6 +191,8 @@ export function LoginForm({
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // A replayed submit must use the same return target as the enabled controls.
+    if (!queryReady) return;
     setError(null);
     setPasswordFailed(false);
     setNeedsConfirmation(false);
@@ -254,7 +268,8 @@ export function LoginForm({
     }
   }
 
-  const disabled = status === "signing";
+  const signing = status === "signing";
+  const actionsDisabled = !queryReady || signing;
 
   return (
     /* `method="post"` is the PRE-HYDRATION fallback, not a real endpoint.
@@ -357,7 +372,7 @@ export function LoginForm({
           label={t("google_label")}
           redirectingLabel={t("google_redirecting")}
           errorLabel={t("error_generic")}
-          disabled={disabled}
+          disabled={actionsDisabled}
           nextPath={nextPath}
           context="signup"
           registrationStep="login_page"
@@ -371,7 +386,7 @@ export function LoginForm({
             label={tSocial("continueWithLinkedIn")}
             redirectingLabel={t("google_redirecting")}
             errorLabel={t("error_generic")}
-            disabled={disabled}
+            disabled={actionsDisabled}
             nextPath={nextPath}
             context="signup"
             registrationStep="login_page"
@@ -382,7 +397,7 @@ export function LoginForm({
             label={tSocial("continueWithFacebook")}
             redirectingLabel={t("google_redirecting")}
             errorLabel={t("error_generic")}
-            disabled={disabled}
+            disabled={actionsDisabled}
             nextPath={nextPath}
             context="signup"
             registrationStep="login_page"
@@ -405,6 +420,7 @@ export function LoginForm({
           name="email"
           autoComplete="email"
           required
+          ref={emailRef}
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);
@@ -417,10 +433,8 @@ export function LoginForm({
       <label className="flex flex-col gap-1.5 text-xs text-text-secondary">
         <span className="flex items-center justify-between">
           {t("password_label")}
-          <Link
-            href="/auth/forgot-password"
-            className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne"
-          >
+          {/* Works before the page is interactive too; the way back joins it once the address is read. */}
+          <Link href={forgotHref} className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne" data-testid="login-recover-link">
             {t("forgot_password")}
           </Link>
         </span>
@@ -429,6 +443,7 @@ export function LoginForm({
           name="password"
           autoComplete="current-password"
           required
+          ref={passwordRef}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className={AUTH_INPUT_CLASS}
@@ -457,7 +472,7 @@ export function LoginForm({
               <button
                 type="button"
                 onClick={resendConfirmation}
-                disabled={resendState === "sending" || !isValidEmail(email)}
+                disabled={!queryReady || resendState === "sending" || !isValidEmail(email)}
                 className="self-start rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("resend_confirmation")}
@@ -488,47 +503,24 @@ export function LoginForm({
       {/* One primary action: full width on a phone (the sign-in/sign-up
           link drops beneath it instead of squeezing it), inline from sm up. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Button type="submit" className="w-full sm:w-auto" loading={disabled}>
-          {disabled ? t("signing") : t("submit_label")}
+        <Button type="submit" className="w-full sm:w-auto" disabled={actionsDisabled} loading={signing}>
+          {signing ? t("signing") : t("submit_label")}
         </Button>
         <span className="text-xs text-text-muted">
           {t("no_account")}{" "}
-          <Link
-            // Preserve the `?next=…` the middleware attached, so a user
-            // bounced from /dashboard/journal → login → signup still
-            // returns to /dashboard/journal after onboarding.
-            href={
-              nextParam
-                ? `/auth/signup?next=${encodeURIComponent(nextPath)}`
-                : "/auth/signup"
-            }
-            // Underlined for the same reason as the signup page's sign-in
-            // link: in a sentence, colour alone does not mark a link (WCAG 1.4.1).
-            className="text-brand-blue underline underline-offset-2 hover:text-brand-champagne"
-            data-testid="login-signup-link"
-          >
-            {t("signup_link")}
-          </Link>
+          {/* A bare signup URL would discard a pending invitation or request. */}
+          {queryReady ? (
+            <Link
+              href={nextParam ? `/auth/signup?next=${encodeURIComponent(nextPath)}` : "/auth/signup"}
+              className="text-brand-blue underline underline-offset-2 hover:text-brand-champagne"
+              data-testid="login-signup-link"
+            >
+              {t("signup_link")}
+            </Link>
+          ) : (
+            <span role="link" aria-disabled="true">{t("signup_link")}</span>
+          )}
         </span>
-      </div>
-
-      {/* Prominent, mobile-clear password recovery — the inline link above is
-          easy to miss on a phone. No old password is needed; a reset link is
-          emailed. */}
-      <div
-        className="flex flex-col items-center gap-1 border-t border-ink-600/60 pt-4 text-center"
-        data-testid="login-recover"
-      >
-        <Link
-          href="/auth/forgot-password"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:text-brand-champagne"
-          data-testid="login-recover-link"
-        >
-          {t("reset_password_cta")}
-        </Link>
-        <p className="text-meta leading-relaxed text-text-muted">
-          {t("reset_password_help")}
-        </p>
       </div>
     </form>
   );
