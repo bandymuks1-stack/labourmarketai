@@ -283,6 +283,29 @@ describe("readMyNotificationEvents", () => {
     expect(feed.unreadCountIsWindowOnly).toBe(true);
   });
 
+  it("without the total the rows are the same and the count query is not issued", async () => {
+    const rows = [
+      {
+        id: "a",
+        event_type: "absence_approved",
+        entity_type: "worker_absence",
+        entity_id: "e1",
+        created_at: "2026-08-10T07:00:00Z",
+        read_at: null,
+        metadata: {},
+      },
+    ];
+    const withTotal = fakeDb({ rows, unreadTotal: 57 });
+    const without = fakeDb({ rows, unreadTotal: 57 });
+    const full = await readMyNotificationEvents(withTotal.client);
+    const bell = await readMyNotificationEvents(without.client, undefined, { unreadTotal: false });
+    if (full.kind !== "ready" || bell.kind !== "ready") throw new Error("expected ready");
+    expect(bell.events).toEqual(full.events);
+    expect(bell).toMatchObject({ unreadCount: 1, unreadCountIsWindowOnly: true });
+    const reads = (ops: readonly { kind: string }[]) => ops.filter((o) => o.kind === "select").length;
+    expect(reads(withTotal.ops) - reads(without.ops)).toBe(1);
+  });
+
   it("an absent store is feature_unavailable — the bell renders exactly the pre-migration product", async () => {
     const { client } = fakeDb({ errorCode: "PGRST205" });
     expect(await readMyNotificationEvents(client)).toEqual({

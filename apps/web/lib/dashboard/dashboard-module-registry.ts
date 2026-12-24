@@ -291,6 +291,7 @@ export const DASHBOARD_MODULES: readonly DashboardModule[] = [
     attentionSignalIds: [
       "incoming-service-requests",
       "service-request-responses",
+      "service-request-updates",
     ],
   },
   {
@@ -300,14 +301,15 @@ export const DASHBOARD_MODULES: readonly DashboardModule[] = [
     // safety — sale/rent/wanted). The physical-resource half of the
     // marketplace; the SERVICES half stays the canonical service_offerings
     // (module `services`). Bounded to work & projects, never consumer
-    // classifieds. No attentionSignalIds: an enquiry-follow-up spine signal is
-    // a recorded follow-up, so no badge before real data.
+    // classifieds. Its signals are the goods purchases waiting on this person;
+    // an enquiry is a message and shows as an unread one.
     surfaceRoute: "/dashboard/listings",
     labelKey: "marketplaceListings.pageTitle",
     descriptionKey: "marketplaceListings.pageIntro",
     iconKey: "resources",
     roles: ALL_ROLES,
     surfaces: ["grid", "command"],
+    attentionSignalIds: ["purchase-requests-to-answer", "purchase-handovers-to-mark"],
   },
 
   // ── Manager operations (control room PR G) ───────────────────────────

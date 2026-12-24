@@ -287,6 +287,7 @@ export const CANONICAL_APP_RPCS = [
   "list_team_members_now_v1",
   "list_team_offers_for_request_v1",
   "list_team_offers_for_request_v2",
+  "listing_purchase_counterpart_v1",
   "lmc_admin_grant_v1",
   "lmc_flag_enabled",
   "manages_organization",
@@ -355,6 +356,7 @@ export const CANONICAL_APP_RPCS = [
   "record_management_decision_result_v1",
   "record_org_document_download_v1",
   "record_pilot_outcome_v1",
+  "record_service_request_outcome_v1",
   // 20261208190000 (PR #4001, applied 2026-12-09): the one writer of
   // signup_completed; authenticated, the caller's own account only.
   "record_signup_completed_v1",
@@ -380,6 +382,7 @@ export const CANONICAL_APP_RPCS = [
   "report_defect_v1",
   "request_education_cohort_join_v1",
   "request_email_verification_v1",
+  "request_listing_purchase_v1",
   "request_service_offering",
   "request_worker_absence_v1",
   "request_worker_document_verification",
@@ -526,6 +529,7 @@ export const CANONICAL_APP_RPCS = [
   "sync_timesheet_decision_v1",
   "team_offer_thread_party_v1",
   "transfer_asset_assignment_v1",
+  "transition_listing_purchase_v1",
   "unlink_journal_entry_from_task_v1",
   "unlink_roster_person_v1",
   "unsave_worker_opportunity_v1",

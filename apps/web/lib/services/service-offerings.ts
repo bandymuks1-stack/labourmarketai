@@ -155,15 +155,17 @@ export async function listOwnServiceOfferings(): Promise<ServiceOfferingListResu
 
   let closedSupported = true;
   let publicSearchSupported = true;
-  // Each optional column can be absent independently. At most three reads:
-  // the combined shape, one remaining optional shape, then the base shape.
+  let organizationSupported = true;
+  // Each optional column can be absent independently. At most four reads:
+  // the combined shape, one fewer optional column each time, then the base shape.
   let data: Record<string, unknown>[] | null = null;
   let error: { code?: string; message?: string } | null = null;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
     const columns = [
       OWN_COLUMNS,
       ...(closedSupported ? ["closed_outcome"] : []),
       ...(publicSearchSupported ? ["public_search_enabled"] : []),
+      ...(organizationSupported ? ["organization_id"] : []),
     ].join(", ");
     ({ data, error } = await asAny(supabase)
       .from("service_offerings")
@@ -175,10 +177,13 @@ export async function listOwnServiceOfferings(): Promise<ServiceOfferingListResu
       publicSearchSupported = false;
     } else if (closedSupported && error.message?.includes("closed_outcome")) {
       closedSupported = false;
+    } else if (organizationSupported && error.message?.includes("organization_id")) {
+      organizationSupported = false;
     } else {
-      // An unspecified missing column cannot establish either optional feature.
+      // An unspecified missing column cannot establish any optional feature.
       closedSupported = false;
       publicSearchSupported = false;
+      organizationSupported = false;
     }
   }
   if (error) {
@@ -200,10 +205,11 @@ export async function listOwnServiceOfferings(): Promise<ServiceOfferingListResu
     status: (r.status as ServiceOfferingStatus) ?? "draft",
     closedOutcome: (r.closed_outcome as string | null | undefined) ?? null,
     publicSearchEnabled: publicSearchSupported && r.public_search_enabled === true,
+    organizationId: (r.organization_id as string | null | undefined) ?? null,
     createdAt: String(r.created_at ?? ""),
     updatedAt: String(r.updated_at ?? ""),
   }));
-  return { kind: "ok", rows, closedSupported, publicSearchSupported };
+  return { kind: "ok", rows, closedSupported, publicSearchSupported, organizationSupported };
 }
 
 /**
@@ -309,7 +315,14 @@ export async function createServiceOffering(
   const { data, error } = await asAny(supabase)
     .from("service_offerings")
     // provider_id pinned to the caller; RLS with-check enforces it server-side.
-    .insert({ provider_id: user.id, status: "draft", ...v.values })
+    // organization_id is taken only from somebody who manages that organization
+    // (trigger service_offerings_organization_guard_v1).
+    .insert({
+      provider_id: user.id,
+      status: "draft",
+      ...v.values,
+      ...(input.organizationId ? { organization_id: input.organizationId } : {}),
+    })
     .select("id")
     .single();
   if (error) {
