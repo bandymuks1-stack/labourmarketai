@@ -863,7 +863,7 @@ function housingTerms(hay: string, language: GatedLanguage | null): Accommodatio
   for (const sentence of hay.split(/[;!?\n]|\.(?!\d)/u).filter(names)) {
     const clauses = sentence.replace(DEDUCTED_APPENDED_RE, " ").replace(WORKER_PAYS_APPENDED_RE(), " ").split(",").filter(names);
     // "free transport and paid accommodation": only the part that names the housing.
-    const own = clauses.flatMap((c) => c.split(/\s(?:and|or|plus|but|while|whereas|ir|bei|bet|tačiau|o|og|men|mens|och|samt|medan|и|но|а)\s/u)).filter(names);
+    const own = clauses.flatMap((c) => c.split(/\s(?:and|or|plus|but|while|whereas|ir|bei|bet|tačiau|o|og|men|mens|och|samt|medan|и|но|а|including|incl\.?|inkl\.?|inklusive|įskaitant|включая|(?:with|su|med|с)(?=\s+(?:free|gratis|fri|nemokam|бесплатн)))\s/u)).filter(names);
     // A denied deduction is taken out, so it never cancels another one of the sentence.
     const isDeducted = (c: string) => {
       const said = c.replace(HOUSING_NOT_DEDUCTED_RE(), " ");
