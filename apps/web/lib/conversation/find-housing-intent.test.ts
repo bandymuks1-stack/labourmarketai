@@ -7,6 +7,8 @@ import { rowsForSeeker } from "@/lib/marketplace/federation-model";
 import { marketCategoryPath } from "@/lib/marketplace/market-model";
 import { familyOfIntent, readPublicEntry } from "@/lib/marketing/public-entry";
 import {
+  DA_OCCUPATION_STEM_SOURCE,
+  DA_TRADE_STEM_SOURCE,
   OCCUPATION_STEM_SOURCE,
   SV_OCCUPATION_STEM_SOURCE,
   SV_TRADE_STEM_SOURCE,
@@ -84,6 +86,11 @@ describe("housing looked for opens the housing search", () => {
     // sv
     "Vi söker boende för våra anställda",
     "Var kan vi bo i Oslo?",
+    // da
+    "Vi søger bolig til vores medarbejdere",
+    "Vi har brug for en lejlighed i København",
+    "Hvor kan vi bo i Oslo?",
+    "Jeg søger et værelse i Aarhus fra 1. marts",
   ])("%s", (sentence) => {
     expect(classifyIntent(sentence).intent).toBe("find-housing");
   });
@@ -353,6 +360,8 @@ describe("one unknown word and the message keeps its route", () => {
   /** Every stem of a shared list, as plain text: the first way each one may be written. */
   const stemsOf = (source: string) =>
     source
+      .replace(/\(\?:æ\|ae\)/gu, "æ")
+      .replace(/-\?(?:\\s\?)?/gu, "")
       .split(/\|(?![^(]*\))/u)
       .map((stem) =>
         stem
@@ -361,7 +370,7 @@ describe("one unknown word and the message keeps its route", () => {
           .replace(/\((?:\?:)?([^|)]*)[^)]*\)\??/gu, "$1")
           .replace(/\[(.)[^\]]*\]/gu, "$1"),
       );
-  const OCCUPATIONS = [TRADE_STEM_SOURCE, SV_TRADE_STEM_SOURCE, OCCUPATION_STEM_SOURCE, SV_OCCUPATION_STEM_SOURCE].flatMap(stemsOf);
+  const OCCUPATIONS = [TRADE_STEM_SOURCE, SV_TRADE_STEM_SOURCE, OCCUPATION_STEM_SOURCE, SV_OCCUPATION_STEM_SOURCE, DA_TRADE_STEM_SOURCE, DA_OCCUPATION_STEM_SOURCE].flatMap(stemsOf);
 
   /** A request before and after the unknown word, and the word for whom before it. */
   const PLAIN = {
@@ -372,6 +381,7 @@ describe("one unknown word and the message keeps its route", () => {
     de: { request: ["Wir brauchen Unterkunft", "Ich brauche ein Zimmer in Oslo", "Unterkunft für unser Team", "Wir brauchen Unterkunft für 2 Monate"], whom: "für", unknown: ["und", "mit", "haben", "Arbeit", "Umbau", "Koch", "Kellner", "xyz"] },
     pl: { request: ["Szukamy mieszkania", "Szukam pokoju w Oslo", "Mieszkanie dla ekipy", "Szukamy mieszkania na 2 miesiące"], whom: "dla", unknown: ["i", "z", "mam", "pracy", "wykończenia", "kucharza", "kelnera", "xyz"] },
     sv: { request: ["Vi söker boende", "Jag söker ett rum i Oslo", "Boende för vårt lag", "Vi söker boende i 2 månader"], whom: "för", unknown: ["och", "med", "har", "jobb", "takläggning", "kock", "servitör", "xyz"] },
+    da: { request: ["Vi søger bolig", "Jeg søger et værelse i Oslo", "Bolig til vores sjak", "Vi søger bolig i 2 måneder"], whom: "til", unknown: ["og", "med", "har", "arbejde", "tagdækning", "kok", "tjener", "xyz"] },
   };
 
   it("reads the shared lists whole", () => {
@@ -443,6 +453,11 @@ describe("one request, or not this one", () => {
       join: [" och ", ", ", ", och även ", " också ", " samt ", ". ", "/", " (", " + ", " "],
       also: ["behöver 5 svetsare", "5 arbetare", "en kock för laget", "5 svetsare", "svetsare", "upp till 5 svetsare", "jobb", "ett jobb i Oslo"],
     },
+    da: {
+      housing: ["Vi søger bolig til vores sjak", "Bolig til mit hold", "Jeg søger en lejlighed til min familie", "Vi søger bolig i 3 uger", "Vi har brug for bolig til 5 medarbejdere"],
+      join: [" og ", ", ", ", og også ", " også ", " samt ", ". ", "/", " (", " + ", " "],
+      also: ["har brug for 5 svejsere", "5 medarbejdere", "en kok til holdet", "5 svejsere", "svejsere", "op til 5 svejsere", "arbejde", "et job i Oslo"],
+    },
   };
 
   it.each(Object.entries(SPOKEN))("%s: whatever joins them and in either order", (_language, { housing, join, also }) => {
@@ -481,6 +496,7 @@ describe("who asks, for a visitor without an account", () => {
     "Unterkunft für mein Team", "Zimmer für Arbeiter in Hamburg",
     "Zakwaterowanie dla brygady", "Mieszkanie dla 5 pracowników",
     "Boende för mitt arbetslag", "Vi söker boende för våra anställda",
+    "Bolig til mit sjak", "Vi søger bolig til vores medarbejdere",
   ])("%s → the company card", (sentence) => {
     expect(readPublicEntry(sentence)).toMatchObject({ kind: "recognised", intent: "find-housing", family: "hire" });
   });
@@ -488,6 +504,7 @@ describe("who asks, for a visitor without an account", () => {
   it.each([
     "Reikia kambario Osle", "Reikia buto šeimai", "I need a flat for my family", "Ищу комнату для себя",
     "Ik zoek een kamer in Rotterdam", "Ich brauche ein Zimmer in Oslo", "Potrzebuję pokoju w Oslo", "Jag behöver ett rum i Oslo",
+    "Jeg søger et værelse i Oslo",
   ])("%s → the person card", (sentence) => {
     expect(readPublicEntry(sentence)).toMatchObject({ kind: "recognised", intent: "find-housing", family: "work" });
   });

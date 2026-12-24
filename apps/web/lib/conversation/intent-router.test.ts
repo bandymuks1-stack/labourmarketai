@@ -797,6 +797,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Unterkunft für 5 Arbeiter gesucht",
     pl: "Szukamy zakwaterowania dla pracowników",
     sv: "Vi söker boende för våra anställda",
+    da: "Vi søger bolig til vores medarbejdere",
   },
   context: {
     lt: "Ką tu apie mane žinai?",
