@@ -216,8 +216,8 @@ const DA_BREAK_HOURS_RE = new RegExp(
 const OWN_BREAK_HOURS_RE = { sv: SV_BREAK_HOURS_RE, da: DA_BREAK_HOURS_RE } as const;
 // "pusvalandžio pertrauka", "half an hour break", "halbe Stunde Pause", "en halv
 // times pause": half an hour in words BESIDE the break word, every language.
-const HALF_HOUR = String.raw`(?:pusvaland\p{L}*|pus(?:ę|ės|es)\s+valandos|half\s+an\s+hour(?:['’]?s)?|half[-\s]hour|полчаса|получасов\p{L}*|halbe[nr]?\s+stunde|halbst(?:ü|ue)ndig\p{L}*|p[óo][łl]\s?godzin\p{L}*|half\s*uur(?:tje)?|halv\s?tim\p{L}*)`;
-const ANY_BREAK = String.raw`(?:pertrauk\p{L}*|piet(?:ų|u|us|ums|av\p{L}*)|breaks?|lunch|обед\p{L}*|перерыв\p{L}*|pauze|paus(?:e|en)?|rast(?:en)?|przerw\p{L}*|mittag\p{L}*|frokost\p{L}*)(?!\p{L})`;
+const HALF_HOUR = String.raw`(?:pusvaland\p{L}*|pus(?:ę|ės|es)\s+valandos|half\s+an\s+hour(?:['’]?s)?|half[-\s]hour|полчаса|получасов\p{L}*|halbe[nr]?\s+stunden?|halbst(?:ü|ue)ndig\p{L}*|p[óo][łl]\s?godzin\p{L}*|half\s*uur(?:tje)?|halve?\s?tim\p{L}*)`;
+const ANY_BREAK = String.raw`(?:pertrauk\p{L}*|piet(?:ų|u|us|ums|av\p{L}*)|breaks?|lunch|обед\p{L}*|перерыв\p{L}*|pauzes?|paus(?:e|en|er|erne)?|rast(?:en|er)?|przerw\p{L}*|mittag\p{L}*|frokost\p{L}*)(?!\p{L})`;
 /** What may stand between the figure and the break word; never "before". */
 const BREAK_QUALIFIER = String.raw`(?:of|long|unpaid|paid|lunch|coffee|tea|piet[ųu]|kavos|poilsio|neapmokam\p{L}*|apmokam\p{L}*|обеденн\p{L}*|на|lange|unbezahlte|bezahlte|betaalde|onbetaalde|długiej|bezpłatnej|lång|obetald|betald|lang|ubetalt|betalt)`;
 /** "after lunch half an hour of cleaning", "po pietų pusvalandį valiau": the meal is only a time. */
@@ -233,6 +233,8 @@ const DENIED_AFTER_RE = /^\s+(?:\p{L}+\s+){0,2}(?:nebuvo|netur[ėe]j\p{L}*|nedar
 /** "one and a half", "one-and-a-half", "en og en": the whole hours before the
  *  half. The end of a shift is none ("from 18 to 2 and a half hour break"). */
 const HOURS_AND_HALF_RE = /(?<![\p{L}\d:.]|(?:(?<!\p{L})(?:to|till?|until|iki|bis|tot|do|до|по)|[-–—])\s*)([\p{L}\d]+)[\s-]+(?:and|und|en|og|och|ir|i|и)[\s-]+(?:(?:an?|eine?|en)[\s-]+)?$/iu;
+/** "two half-hour breaks", "dvi pusvalandžio pertraukos". */
+const HALF_HOUR_TIMES_RE = /(?<![\p{L}\d:.]|(?:(?<!\p{L})(?:to|till?|until|iki|bis|tot|do|до|по)|[-–—])\s*)(\p{L}+|\d+)\s+$/iu;
 function halfHourBreakMinutes(raw: string, language: GatedLanguage | null): number {
   const m = HALF_HOUR_BREAK_RE.exec(raw);
   if (!m) return 0;
@@ -240,7 +242,10 @@ function halfHourBreakMinutes(raw: string, language: GatedLanguage | null): numb
   if (DENIED_BEFORE_RE.test(before) || DENIED_AFTER_RE.test(raw.slice(m.index + m[0].length))) return 0;
   const word = HOURS_AND_HALF_RE.exec(before)?.[1] ?? "";
   const hours = /^\d+$/.test(word) ? Number(word) : /^(?:en|ett?|eine?|één)$/iu.test(word) ? 1 : parseWordNumber(word, language);
-  return (hours !== null && hours <= 9 ? hours * 60 : 0) + 30;
+  if (hours !== null && hours <= 9) return hours * 60 + 30;
+  const count = HALF_HOUR_TIMES_RE.exec(before)?.[1] ?? "";
+  const times = /^\d+$/.test(count) ? Number(count) : parseWordNumber(count, language);
+  return (times !== null && times >= 2 && times <= 9 ? times : 1) * 30;
 }
 // explicit "8 valandas / hours / часов"
 // pl "8,5 godziny" / "8 godz." and de "8 Std." were not read (walk 2026-10-11:
