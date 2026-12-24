@@ -398,6 +398,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261223173000_listing_purchases_v1.sql",
       // 2026-12-24 FN-6.21: an organization's own services (service_offerings.organization_id, get_public_business_services_v1). RED, needs-human-gate, NOT applied.
       "20261224100000_service_offerings_organization_v1.sql",
+      // 2026-12-24 the retention purge may read which ads are in use (FN-10.20): one column of two tables. RED draft, needs-human-gate, NOT applied.
+      "20261224120000_vacancy_retention_protected_id_reads_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||
