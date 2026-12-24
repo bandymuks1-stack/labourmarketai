@@ -9,11 +9,13 @@ import {
   splitWrittenProfessions,
   type DeclaredContextItem,
   type ReviewDecision,
+  type ReviewResult,
 } from "@/lib/invitations/model";
 import {
   acceptedTrades,
   itemNeedsReview,
   itemProfileEffect,
+  settledReviewResult,
   type ProfileSnapshot,
 } from "@/lib/invitations/referral-profile-apply";
 import { normalizeClaimLabel } from "@/lib/profile/skill-claim-extractor";
@@ -32,6 +34,8 @@ export type ReviewState = {
   /** The decision reached the profile (`applied_at`, stamped by
    *  `mark_referral_context_applied_v1`). */
   applied: boolean;
+  /** What it did to the profile, for a settled confirmation. */
+  result?: ReviewResult | null;
 };
 
 export type MyReferralContext = {
@@ -96,7 +100,7 @@ export function settleReview(
     const review = reviews[item.key];
     const needs = itemNeedsReview(item, review, snap);
     if (needs) undecided += 1;
-    if (review && !needs) settled[item.key] = review;
+    if (review && !needs) settled[item.key] = { ...review, result: settledReviewResult(item, review, snap) };
   }
   return { settled, undecided };
 }
@@ -139,11 +143,17 @@ export async function readProfileSnapshot(sb: any, profileId: string): Promise<P
   try {
     const { data: worker, error: workerError } = await sb
       .from("workers")
-      .select("id")
+      .select("id, current_location_country, preferred_countries, updated_at")
       .eq("profile_id", profileId)
       .maybeSingle();
     if (workerError) return null;
-    const workerId = (worker as { id?: unknown } | null)?.id;
+    const w = worker as {
+      id?: unknown;
+      current_location_country?: unknown;
+      preferred_countries?: unknown;
+      updated_at?: unknown;
+    } | null;
+    const workerId = w?.id;
     const hasWorker = typeof workerId === "string";
     const none = { data: [], error: null };
     const [profs, langs, claims] = await Promise.all([
@@ -161,6 +171,16 @@ export async function readProfileSnapshot(sb: any, profileId: string): Promise<P
       hasPrimary: pr.some((p) => p.is_primary === true),
       languages: new Set(((langs.data ?? []) as { lang: string }[]).map((l) => l.lang)),
       skillClaimKeys: new Set(((claims.data ?? []) as { label: string }[]).map((c) => normalizeClaimLabel(c.label))),
+      locationCountry:
+        typeof w?.current_location_country === "string" && w.current_location_country.trim() !== ""
+          ? w.current_location_country.trim().toUpperCase()
+          : null,
+      // Exactly as stored: a save adds to this list and must keep every
+      // entry, also one that no longer resolves to a country.
+      preferredCountries: Array.isArray(w?.preferred_countries)
+        ? (w.preferred_countries as unknown[]).filter((c): c is string => typeof c === "string")
+        : [],
+      workerUpdatedAt: typeof w?.updated_at === "string" ? w.updated_at : null,
     };
   } catch {
     return null;

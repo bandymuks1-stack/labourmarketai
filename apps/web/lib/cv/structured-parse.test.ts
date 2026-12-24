@@ -512,3 +512,30 @@ describe("Swedish never changes another language's reading (review #3389 P2-1)",
     });
   }
 });
+
+describe("any spoken language a CV names is proposed, never guessed", () => {
+  const langs = (text: string) => parseCvSections(text).languages.map((l) => [l.lang, l.level]);
+
+  it("a language outside the platform's interface languages, by its name in another language", () => {
+    expect(langs("Turkų kalba – B1")).toEqual([["tr", "B1"]]);
+    expect(langs("Türkçe B2")).toEqual([["tr", "B2"]]);
+    expect(langs("Arabic: native")).toEqual([["ar", "native"]]);
+    expect(langs("English C1, Turkish B2")).toEqual([
+      ["en", "C1"],
+      ["tr", "B2"],
+    ]);
+  });
+
+  it("a name that contains another language's name is not that language", () => {
+    expect(langs("белорусский B2")).toEqual([["be", "B2"]]);
+    expect(langs("Belarussisch B2")).toEqual([["be", "B2"]]);
+  });
+
+  it("without a level it is proposed only under a languages heading, the level left to the person", () => {
+    expect(langs("Languages\nTurkish\nEnglish")).toEqual([
+      ["tr", null],
+      ["en", null],
+    ]);
+    expect(langs("Cook, Turkish restaurant")).toEqual([]);
+  });
+});

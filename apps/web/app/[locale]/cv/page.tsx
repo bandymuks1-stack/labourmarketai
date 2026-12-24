@@ -67,7 +67,7 @@ import {
   buildEuFormatCv,
   resolveEuFormatDocument,
 } from "@/lib/cv-export/eu-format";
-import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
+import { spokenLanguageName } from "@/lib/worker/spoken-language-names";
 import { WORK_CARD_EDITOR_HREF } from "@/lib/worker/editor-anchor";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { workPeriodBounds } from "@/lib/journal/work-intelligence";
@@ -1291,13 +1291,9 @@ export default async function VerifiedCvPage({
               educationType: (slug) => tEduTypes(slug),
               skill: (slug) => tSkill(slug),
               profession: (slug) => tProf(slug),
-              // The native name, falling back to the code: the same rule the
-              // standard template uses, so the two documents never disagree
-              // about which language it is.
-              language: (code) =>
-                WORKER_LANGUAGE_NATIVE_NAMES[
-                  code as keyof typeof WORKER_LANGUAGE_NATIVE_NAMES
-                ] ?? code.toUpperCase(),
+              // The same name the standard template and the profile show, in the
+              // reader's language.
+              language: (code) => spokenLanguageName(code, locale),
               certificateType: (slug) =>
                 tDocTypes.has(slug) ? tDocTypes(slug) : slug,
               // The on-screen CV labels a declared certificate; the EU CV
@@ -1754,11 +1750,9 @@ export default async function VerifiedCvPage({
                   className="inline-flex min-h-11 items-center rounded-full border border-ink-500 bg-ink-700 px-3 py-0.5 text-xs text-text-secondary hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                   paperClassName="rounded-full border border-ink-500 px-3 py-0.5 text-xs print:inline-flex"
                 >
-                  {/* The language's own name, as on the EU template and
-                      the profile; the code only when no name is known. */}
-                  {WORKER_LANGUAGE_NATIVE_NAMES[
-                    l.lang as keyof typeof WORKER_LANGUAGE_NATIVE_NAMES
-                  ] ?? l.lang.toUpperCase()}{" "}
+                  {/* In the reader's language, as on the EU template and the
+                      profile; the code only when no name is known. */}
+                  {spokenLanguageName(l.lang, locale)}{" "}
                   · {l.level}
                 </ScreenLink>
               ))}
