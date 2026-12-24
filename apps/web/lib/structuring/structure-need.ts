@@ -781,6 +781,37 @@ function detectStartPeriod(hay: string, language: GatedLanguage | null): StartPe
   return null;
 }
 
+const HOUSING_DEDUCTED_RE = /deduct|withheld|išskaič|isskaic|atskait|nuskait|удерж|вычет|вычит/iu;
+const OWN_HOUSING_DEDUCTED_RE = {
+  sv: /(?<!\p{L})(?:dras|avdras|avdrag)(?!\p{L})/iu,
+  da: /(?:fra)?tr(?:æ|ae)k(?:kes|ker|ke)?(?!\p{L})|modregn/iu,
+} as const;
+/** Free, or somebody else than the worker pays. */
+const HOUSING_FREE_RE =
+  /nemokam|apmokam|бесплатн|(?<!\p{L})(?:free|gratis|fri(?:tt)?|kostnadsfri\p{L}*)(?!\p{L})|paid\s+(?:for\s+)?by\s+(?:us|(?:the\s+)?(?:employer|company|client))|оплачива\p{L}*|betala[rs]?\s+av\s+(?:oss|företaget|arbetsgivaren)|(?:betales|betalt)\s+af\s+(?:os|firmaet|virksomheden|arbejdsgiveren)/iu;
+const HOUSING_PAID_RE =
+  /(?<!\p{L})(?:paid|for\s+a\s+(?:fee|charge)|at\s+(?:\p{L}+\s+)?own\s+(?:cost|expense)|mokam(?:as|a|ą|o|i|u|ų|am)|u[žz]\s+mokest\p{L}*|savo\s+(?:l[ėe][šs]omis|s[ąa]skaita)|платн\p{L}*|за\s+плату|за\s+свой\s+сч[её]т)(?!\p{L})/iu;
+const OWN_HOUSING_PAID_RE = {
+  sv: /mot\s+(?:betalning|hyra|avgift)|egen\s+bekostnad|egen\s+räkning/iu,
+  da: /mod\s+(?:betaling|leje|husleje|gebyr)|egenbetaling|egen\s+regning|betal(?:es|t)\s+af\s+(?:dig|den\s+ansatte|medarbejder\p{L}*|svejser\p{L}*)/iu,
+} as const;
+/** "housing, rent 300 EUR", "bolig, husleje 2500 kr". */
+const HOUSING_RENT_RE = /(?<!\p{L})(?:rent|nuom(?:a|os)|kaina|аренда|hyran?|huslejen?|leje)(?!\p{L})[^\d.;!?]{0,15}\d/iu;
+const HOUSING_WORD_RE = /accommodation|housing|lodging|apgyvendin|b[ūu]st|жиль|прожив|общежит/iu;
+
+/** Who pays for the housing the need offers: read in the sentence that names
+ *  it, a bare "paid" only in the housing clause ("paid weekly, housing"). */
+function housingTerms(hay: string, language: GatedLanguage | null): AccommodationOffer | null {
+  const names = (part: string) => HOUSING_WORD_RE.test(part) || ownMatch(language, OWN_ACCOMMODATION_RE, part);
+  for (const sentence of hay.split(/[;!?\n]|\.(?!\d)/u).filter(names)) {
+    const clauses = sentence.split(",").filter(names);
+    if (clauses.some((c) => HOUSING_FREE_RE.test(c))) return "provided_free";
+    if (HOUSING_DEDUCTED_RE.test(sentence) || ownMatch(language, OWN_HOUSING_DEDUCTED_RE, sentence)) return "provided_deducted";
+    if (clauses.some((c) => HOUSING_PAID_RE.test(c) || ownMatch(language, OWN_HOUSING_PAID_RE, c)) || HOUSING_RENT_RE.test(sentence) || /accommodation.{0,12}paid(?!\s+(?:weekly|monthly|hourly|by|for))/iu.test(sentence)) return "provided_paid";
+  }
+  return null;
+}
+
 function detectAccommodation(hay: string, language: GatedLanguage | null): AccommodationOffer | null {
   const hasAcc =
     /(accommodation|housing|lodging|apgyvendin\w*|būst\w*|bust\w*|жиль|прожив\w*|общежит)/i.test(hay) ||
@@ -788,9 +819,8 @@ function detectAccommodation(hay: string, language: GatedLanguage | null): Accom
   if (!hasAcc) return null;
   if (/\b(no|without|not provided|be apgyvendin|без жил)\b/i.test(hay)) return "not_provided";
   if (ownMatch(language, OWN_NO_ACCOMMODATION_RE, hay)) return "not_provided";
-  if (/(deducted|deduct|išskaič|isskaic|удержан)/i.test(hay)) return "provided_deducted";
-  if (/(paid accommodation|accommodation.{0,12}paid|mokam\w* apgyvendin|платн\w* жиль)/i.test(hay))
-    return "provided_paid";
+  const terms = housingTerms(hay, language);
+  if (terms) return terms;
   // Plain "with accommodation" / "housing provided" → treated as provided (free).
   return "provided_free";
 }
