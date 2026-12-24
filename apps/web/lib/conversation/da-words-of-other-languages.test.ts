@@ -65,6 +65,9 @@ describe("Danish and Swedish leave whose pay is stated keeps what was stated", (
 describe("a timer is a device, except in a Danish sentence", () => {
   it.each([
     "Log my work today: repaired 1 timer",
+    "Log my work today: fitted a lav and replaced 1 timer",
+    "Repaired the mangler and replaced 1 timer",
+    "Fixed the stilling basin and replaced 1 timer",
     "Replaced 2 timer.",
     "Replaced 2 timer switches",
     "Heute eingebaut: 2 Timer",

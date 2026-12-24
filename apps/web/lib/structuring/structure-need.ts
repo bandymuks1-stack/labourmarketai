@@ -809,6 +809,9 @@ const WORKER_PAYS = [
 const WORKER_PAYS_RE = new RegExp(`(?<!\\p{L})(?:${WORKER_PAYS})(?!\\p{L})`, "iu");
 /** "housing, paid by the worker": said on its own it belongs to what precedes it. */
 const WORKER_PAYS_APPENDED_RE = new RegExp(`,\\s*(?=(?:${WORKER_PAYS})\\s*(?:$|,))`, "giu");
+/** Somebody pays a part: no single term says that, so the person picks it. */
+const HOUSING_PARTLY_RE =
+  /\d\s?(?:%|percent|proc)|(?<!\p{L})(?:half|partly|partially|partial|part\s+of|i[šs]\s+dalies|dalin\p{L}*|dal[įi]|pus[ęe]|частичн\p{L}*|половин\p{L}*|del(?:vis|vist)|halvdel\p{L}*|hälften|halva)(?!\p{L})/iu;
 /** "not free", "not paid by the employer", "neapmokamas": the free reading is denied. */
 const HOUSING_NOT_FREE_RE =
   /(?<!\p{L})(?:(?:not|isn['’]?t|never|ne|n[ėe]ra|не|inte|ikke)\s+(?:(?!(?:but|bet|only|tik|just|но|а|только|utan|men|kun|bara)\s)\p{L}+\s+){0,2}(?:nemokam|apmokam|бесплатн|оплачива|paid\s+(?:for\s+)?by|(?:free|gratis|fri(?:tt)?)(?!\p{L})|a[vf]\s+(?:oss|os|företaget|arbetsgivaren|firmaet|virksomheden|arbejdsgiveren))|nemoka\s+(?:darbdav|įmon)|neapmok|(?:darbdav|įmon)\p{L}*\s+nemoka(?!\p{L}))/iu;
@@ -830,12 +833,13 @@ const HOUSING_WORD_RE = /accommodation|housing|lodging|apgyvendin|b[ūu]st|жи�
 
 /** Who pays for the housing the need offers: read in the sentence that names
  *  it, a bare "paid" only in the housing clause ("paid weekly, housing"). */
-function housingTerms(hay: string, language: GatedLanguage | null): AccommodationOffer | null {
+function housingTerms(hay: string, language: GatedLanguage | null): AccommodationOffer | "partly" | null {
   const names = (part: string) => HOUSING_WORD_RE.test(part) || ownMatch(language, OWN_ACCOMMODATION_RE, part);
   for (const sentence of hay.split(/[;!?\n]|\.(?!\d)/u).filter(names)) {
     const clauses = sentence.replace(WORKER_PAYS_APPENDED_RE, " ").split(",").filter(names);
     // "free transport and paid accommodation": only the part that names the housing.
     const own = clauses.flatMap((c) => c.split(/\s(?:and|or|plus|ir|bei|og|och|samt|и)\s/u)).filter(names);
+    if (clauses.some((c) => HOUSING_PARTLY_RE.test(c))) return "partly";
     if (own.some((c) => WORKER_DENIED_RE.test(c))) return "provided_free";
     const notFree = own.some((c) => HOUSING_NOT_FREE_RE.test(c) || WORKER_PAYS_RE.test(c));
     if (!notFree && own.some((c) => HOUSING_FREE_RE.test(c))) return "provided_free";
@@ -853,6 +857,7 @@ function detectAccommodation(hay: string, language: GatedLanguage | null): Accom
   if (/\b(no|without|not provided(?!\s+(?:for\s+)?free)|be apgyvendin|без жил)\b/i.test(hay)) return "not_provided";
   if (ownMatch(language, OWN_NO_ACCOMMODATION_RE, hay)) return "not_provided";
   const terms = housingTerms(hay, language);
+  if (terms === "partly") return null;
   if (terms) return terms;
   // Plain "with accommodation" / "housing provided" → treated as provided (free).
   return "provided_free";
