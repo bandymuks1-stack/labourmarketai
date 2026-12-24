@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { readStatedProgress } from "./progress-status-phrase";
+
+/** "Not done" used to be written down as done: the completion word was read, the "not" was not. */
+describe("a denied state is never written down as that state", () => {
+  it.each([
+    "Etapas pamatai nebaigtas",
+    "Etapas pamatai dar nėra baigtas",
+    "Užduotis dar ne iki galo atlikta",
+    "The foundation stage is not done",
+    "The foundation stage isn't finished yet",
+    "The foundation stage is unfinished",
+    "The task has not been completed",
+    "Die Etappe Fundament ist noch nicht ganz fertig",
+    "De fase fundering is nog niet klaar",
+    "Этап фундамент не завершён",
+    "Этап фундамент ещё не полностью готов",
+    "Etap fundamenty nie został jeszcze ukończony",
+    "Etap fundamenty nieukończony",
+    "Etappen grund är inte klar",
+    "Etapen fundament er ikke færdig",
+    "The foundation stage has not started",
+    "Užduotis nepradėta",
+    "The task is unblocked",
+  ])("%s", (sentence) => {
+    expect(readStatedProgress(sentence, "stage")).toBeNull();
+    expect(readStatedProgress(sentence, "task")).toBeNull();
+  });
+
+  it.each([
+    ["The stage is not done, it is blocked", "blocked"],
+    ["Etapas nebaigtas, sustojo dėl lietaus", "blocked"],
+    ["The stage is not blocked and done", "done"],
+    ["Etapas pamatai baigtas", "done"],
+    ["The foundation stage is done", "done"],
+    ["Die Etappe Fundament ist fertig", "done"],
+    ["Этап фундамент завершён", "done"],
+    ["Etap fundamenty ukończony", "done"],
+    ["Etappen grund är klar", "done"],
+    ["Etapen fundament er færdig", "done"],
+    ["Užduotis pradėta", "in_progress"],
+    ["Užduotis užstrigo", "blocked"],
+  ] as const)("still reads: %s", (sentence, state) => {
+    expect(readStatedProgress(sentence, "stage")).toBe(state);
+  });
+});
