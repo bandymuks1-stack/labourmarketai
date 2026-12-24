@@ -3005,7 +3005,8 @@
     "empty": "[EN] No languages added yet.",
     "notEnabled": "Pašlaik nav pieejams. Nekas netika saglabāts.",
     "error": "[EN] Saving failed. Please try again.",
-    "invalid": "[EN] Choose a language and a level."
+    "invalid": "[EN] Choose a language and a level.",
+    "added": "Valoda pievienota."
   },
   "externalProfiles": {
     "title": "[EN] External profiles",
@@ -8920,6 +8921,56 @@
       "notices": {
         "same_partner_already_accepted": "Jūs jau esat pieņēmuši šī partnera ieteikumu."
       }
+    },
+    "referralReview": {
+      "title": "Ko {source} norādīja par jums",
+      "intro": "Šīs rindas nosūtītas ar jūsu piekrišanu. Tās ir norādītas ziņas, nevis pārbaudīti fakti. Apstipriniet, izlabojiet vai noraidiet katru. Apstiprināta rinda tiek pievienota jūsu profilam, ja tajā ir tai paredzēts lauks, noraidīta – netiek.",
+      "groups": {
+        "professions": "Arodi",
+        "sectors": "Darba jomas",
+        "skills": "Prasmes",
+        "experience": "Norādītā pieredze, gadi",
+        "languages": "Valodas",
+        "residence": "Dzīvesvieta",
+        "work_status": "Nodarbinātības statuss",
+        "destinations": "Kur vēlaties strādāt",
+        "freeText": "Jūsu vārdiem"
+      },
+      "decisions": {
+        "accepted": "Apstiprināta",
+        "rejected": "Noraidīta",
+        "corrected": "Izlabota"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "ES pilsonis",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "ES pastāvīgais iedzīvotājs",
+        "TEMPORARY_RESIDENCE": "Termiņuzturēšanās atļauja",
+        "TEMPORARY_PROTECTION": "Pagaidu aizsardzība",
+        "WORK_PERMIT_BASED_RESIDENCE": "Uzturēšanās uz darba atļaujas pamata",
+        "EMPLOYED_IN_EU": "Strādā ES",
+        "OTHER": "Cits"
+      },
+      "results": {
+        "added": "Pievienota profilam",
+        "already": "Jau ir profilā",
+        "kept": "Profils nav mainīts",
+        "pending": "Vēl nav pievienota",
+        "not_added": "Nav profilā"
+      },
+      "accept": "Pareizi",
+      "reject": "Tas nav par mani",
+      "correct": "Labot",
+      "save": "Saglabāt",
+      "cancel": "Atcelt",
+      "correctionPlaceholder": "Jūsu formulējums",
+      "failed": {
+        "not_enabled": "Pašlaik nav pieejams.",
+        "error": "Neizdevās saglabāt atbildi. Mēģiniet vēlreiz.",
+        "profile": "Jūsu atbilde ir saglabāta, bet to neizdevās pievienot profilam. Mēģiniet vēlreiz.",
+        "changed": "Jūsu profils pa to laiku mainījās. Mēģiniet vēlreiz."
+      },
+      "boundary": "Apstiprinātās rindas profilā redzamas kā jūsu paša sniegtas ziņas, nevis pārbaudīti fakti. Rindas noraidīšana neko neizdzēš no jūsu profila.",
+      "toProfile": "atvērt manu profilu"
     }
   },
   "candidatePipeline": {
@@ -9397,6 +9448,12 @@
       "error": "Atteikumu neizdevās reģistrēt. Mēģiniet vēlreiz pēc dažām minūtēm.",
       "mailSubject": "Atteikums no līguma saņemts: {addOn}",
       "mailReceived": "Jūsu atteikumu no līguma par {addOn} saņēmām {at}."
+    }
+  },
+  "cvSections": {
+    "languagePicker": {
+      "search": "Meklējiet valodu",
+      "empty": "Valoda nav atrasta."
     }
   }
 }

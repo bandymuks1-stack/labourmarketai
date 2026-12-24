@@ -196,7 +196,7 @@ describe("the printed CV", () => {
       if (search.tab === "divisions") expect(seen.screenLinks.join()).toMatch(/dashboard\/journal\?entry=/);
       for (const words of ["Worker One", "Roof Company", "Roofer"]) expect(seen.paper).toContain(words);
       if (search.template === "profile") return;
-      for (const words of ["Ten years of roofs.", "Trade School", "Lietuvių", "Work at height", "Best crew"])
+      for (const words of ["Ten years of roofs.", "Trade School", "Lithuanian", "Work at height", "Best crew"])
         expect(seen.paper, words).toContain(words);
       // Europass has no list of projects.
       if (search.template !== "eu") expect(seen.paper).toContain("Harbour roof");

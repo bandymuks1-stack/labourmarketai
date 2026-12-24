@@ -3005,7 +3005,8 @@
     "empty": "[EN] No languages added yet.",
     "notEnabled": "Praegu pole saadaval. Midagi ei salvestatud.",
     "error": "[EN] Saving failed. Please try again.",
-    "invalid": "[EN] Choose a language and a level."
+    "invalid": "[EN] Choose a language and a level.",
+    "added": "Keel lisatud."
   },
   "externalProfiles": {
     "title": "[EN] External profiles",
@@ -8920,6 +8921,56 @@
       "notices": {
         "same_partner_already_accepted": "Olete selle partneri soovituse juba vastu võtnud."
       }
+    },
+    "referralReview": {
+      "title": "Mida {source} teie kohta märkis",
+      "intro": "Need read saadeti teie nõusolekul. Need on märgitud andmed, mitte kontrollitud faktid. Kinnitage, parandage või lükake iga rida tagasi. Kinnitatud rida lisatakse teie profiili, kui seal on selle jaoks väli, tagasilükatud rida mitte.",
+      "groups": {
+        "professions": "Ametid",
+        "sectors": "Tegevusalad",
+        "skills": "Oskused",
+        "experience": "Märgitud kogemus, aastad",
+        "languages": "Keeled",
+        "residence": "Elukoht",
+        "work_status": "Töötamise staatus",
+        "destinations": "Kus soovite töötada",
+        "freeText": "Teie enda sõnadega"
+      },
+      "decisions": {
+        "accepted": "Kinnitatud",
+        "rejected": "Tagasi lükatud",
+        "corrected": "Parandatud"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "ELi kodanik",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "ELi pikaajaline või alaline elanik",
+        "TEMPORARY_RESIDENCE": "Tähtajaline elamisluba",
+        "TEMPORARY_PROTECTION": "Ajutine kaitse",
+        "WORK_PERMIT_BASED_RESIDENCE": "Elamine tööloa alusel",
+        "EMPLOYED_IN_EU": "Töötab ELis",
+        "OTHER": "Muu"
+      },
+      "results": {
+        "added": "Profiili lisatud",
+        "already": "Juba profiilis",
+        "kept": "Profiil muutmata",
+        "pending": "Veel lisamata",
+        "not_added": "Ei ole profiilis"
+      },
+      "accept": "Õige",
+      "reject": "See ei ole minu kohta",
+      "correct": "Paranda",
+      "save": "Salvesta",
+      "cancel": "Tühista",
+      "correctionPlaceholder": "Teie sõnastus",
+      "failed": {
+        "not_enabled": "Praegu pole saadaval.",
+        "error": "Vastust ei õnnestunud salvestada. Proovige uuesti.",
+        "profile": "Teie vastus on salvestatud, kuid seda ei õnnestunud profiili lisada. Proovige uuesti.",
+        "changed": "Teie profiil muutus vahepeal. Proovige uuesti."
+      },
+      "boundary": "Kinnitatud read ilmuvad teie profiilis teie enda avaldusena, mitte kontrollitud faktidena. Rea tagasilükkamine ei eemalda teie profiilist midagi.",
+      "toProfile": "ava minu profiil"
     }
   },
   "candidatePipeline": {
@@ -9397,6 +9448,12 @@
       "error": "Taganemist ei saanud registreerida. Proovige mõne minuti pärast uuesti.",
       "mailSubject": "Lepingust taganemine kätte saadud: {addOn}",
       "mailReceived": "Saime teie lepingust taganemise avalduse ({addOn}) kätte {at}."
+    }
+  },
+  "cvSections": {
+    "languagePicker": {
+      "search": "Otsi keelt",
+      "empty": "Keelt ei leitud."
     }
   }
 }

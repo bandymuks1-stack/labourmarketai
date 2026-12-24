@@ -328,7 +328,7 @@ for (const screen of SCREENS) {
     const v = {
       headline: `QA-SYNTHETIC headline ${tag}`,
       bio: `QA-SYNTHETIC bio ${tag}`,
-      language: "Українська",
+      language: "Ukrainian",
       level: "B2",
       job: `QA-SYNTHETIC job ${tag}`,
       school: `QA-SYNTHETIC school ${tag}`,
