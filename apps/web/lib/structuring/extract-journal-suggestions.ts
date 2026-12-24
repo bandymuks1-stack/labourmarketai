@@ -13,6 +13,7 @@ import {
   type SkillClaimSuggestion,
 } from "@/lib/profile/skill-claim-extractor";
 import { looksDanish } from "./looks-danish";
+import { gatedLanguage } from "./sentence-language";
 import { digitizeWordNumbers, parseWordNumber } from "./word-numbers";
 
 /**
@@ -138,14 +139,15 @@ export const HOUR_UNIT_SOURCES: readonly string[] = [
   "godz\\.?(?![\\p{L}])",
   // SV "6 timmar" / "en timme" / "2 tim." (2026-11-12): "Idag svetsade jag rör
   // i 6 timmar" carried no duration here while the chat's own extractor read
-  // it. The bare abbreviation needs its dot — "tim" alone is also a name.
+  // it. The abbreviation needs its dot, or the end of the
+  // phrase (its dot is cut there): "tim" alone is also a name.
   "timm(?:e|es|ar|ars|arna)(?![\\p{L}])",
-  "tim\\.(?![\\p{L}])",
+  "tim(?:\\.(?![\\p{L}])|(?=\\s*(?:$|[,;:!?)])))",
   // DA "6 timer" / "1 time" / "8 timers arbejde" (FN-8.5). "timer" and "time"
   // are English words too, a German "2 Timer" are two devices: they are hours
   // only in a Danish sentence (`isHoursMatch`), where it ends or goes on so.
   `timer(?:ne)?(?=\\s*(?:$|[.,;:!?)])|\\s+(?:i|${DA_AFTER_HOURS})(?![\\p{L}]))`,
-  `time(?=\\s+(?:${DA_AFTER_HOURS})(?![\\p{L}]))`,
+  `time(?=\\s*(?:$|[.,;:!?)])|\\s+(?:i|${DA_AFTER_HOURS})(?![\\p{L}]))`,
   "timers(?=\\s+(?:arbejde|vagt|k[øo]rsel|overarbejde)(?![\\p{L}]))",
 ];
 export const MINUTE_UNIT_SOURCES: readonly string[] = [
@@ -527,12 +529,21 @@ function restoreProtected(fragment: string): string {
  */
 export const ITEMISING_COLON_RX = /:\s+(?=\d)/u;
 
+/** sv "och", da "og" join two items that EACH state their time ("svejsede 3
+ *  timer og malede 2 timer"), in a sentence of that language only. "rør og stål
+ *  i 6 timer" is one item, "8 timer og 30 minutter" one duration. */
+const OWN_DURATION = String.raw`\d\s*(?:tim\.?|t(?!\p{L})|h(?!\p{L})|min)`;
+const ownItemJoin = (word: string): RegExp =>
+  new RegExp(String.raw`(?<=${OWN_DURATION}[^.;!?\n|]*?),?\s+${word}\s+(?!\d+\s*min)(?=[^.;!?\n|]*${OWN_DURATION})`, "giu");
+const OWN_ITEM_JOIN_RX = { sv: ownItemJoin("och"), da: ownItemJoin("og") } as const;
+
 /** Split a free-text entry into discrete work fragments. */
 function splitFragments(text: string): { parts: string[]; headerCount: number } {
-  const danish = looksDanish(text);
+  const language = gatedLanguage(text);
+  const danish = language === "da";
   // RU «и», EN "and", NL "en", DE "und" join work items the same way LT
   // "ir"/"bei" do ("5 hours tiling and 4 hours painting" is two items).
-  const normalized = protectNonBoundaryDots(text.replace(/\r/g, ""))
+  const normalized = protectNonBoundaryDots(language ? text.replace(/\r/g, "").replace(OWN_ITEM_JOIN_RX[language], " | ") : text.replace(/\r/g, ""))
     .replace(/,\s*(ir|bei|и|and|en|und)\s+/gi, " | ")
     .replace(/\s+(ir|bei|и|and|en|und)\s+/gi, " | ");
   // Do not split on plain commas if the next chunk introduces a `tema:`

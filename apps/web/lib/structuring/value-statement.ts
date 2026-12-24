@@ -20,7 +20,7 @@
  */
 import { detectNeedProfession } from "@/lib/market/need-skills";
 import { PROFESSION_HINTS_LT } from "./keywords";
-import { foldText } from "./normalize";
+import { foldText, originalIndex } from "./normalize";
 import { readsSingularOccupation, readsVagueHeadcount } from "./need-headcount";
 import { readRoleLabel } from "./role-label";
 import {
@@ -606,11 +606,11 @@ export function structureValueStatement(
       const oa = sv ? null : folded.match(OFFER_ACTIVITY_RE);
       const pa = sv || oa ? null : folded.match(V.PRESENT_ACTIVITY_RE);
       if (sv?.index !== undefined) {
-        subjectLabel = echoAfter(raw, endOfWord(raw, sv.index + sv[0].length), V);
+        subjectLabel = echoAfter(raw, endOfWord(raw, originalIndex(raw, sv.index + sv[0].length)), V);
       } else if (oa?.index !== undefined) {
-        subjectLabel = echoAfter(raw, endOfWord(raw, oa.index + oa[1].length), V);
+        subjectLabel = echoAfter(raw, endOfWord(raw, originalIndex(raw, oa.index + oa[1].length)), V);
       } else if (pa?.index !== undefined) {
-        subjectLabel = echoAfter(raw, endOfWord(raw, pa.index + pa[0].length), V);
+        subjectLabel = echoAfter(raw, endOfWord(raw, originalIndex(raw, pa.index + pa[0].length)), V);
       }
     } else if (equipmentCapacity) {
       // V10: the MACHINE is free — a goods/equipment capacity, not a person's.
@@ -634,7 +634,7 @@ export function structureValueStatement(
         subject = "goods";
         const m = folded.match(V.STRONG_SELL_RE);
         subjectLabel = m?.index !== undefined
-          ? echoAfter(raw, endOfWord(raw, m.index + m[0].length), V)
+          ? echoAfter(raw, endOfWord(raw, originalIndex(raw, m.index + m[0].length)), V)
           : null;
       } else if (skills.length > 0 || workType) {
         subject = "work_capacity";

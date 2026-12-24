@@ -17,7 +17,7 @@
  * at COUNTRY granularity (the model holds no city), windows stay coarse
  * windows.
  */
-import { foldText } from "./normalize";
+import { foldText, originalIndex } from "./normalize";
 import { COUNTRY_RULES, hayHasNeedle, workTypeRulesFor } from "./structure-need";
 import { parseTimeWindow, type TimeWindow } from "./time-window";
 import type {
@@ -72,9 +72,7 @@ function correctionTail(raw: string): string | null {
   for (const re of language ? [...MARKERS, ...OWN_MARKERS[language]] : MARKERS) {
     const m = folded.match(re);
     if (m && m.index !== undefined) {
-      // fold preserves length for LT/RU/EN input, so the folded index maps
-      // onto the original text (the V9 echo uses the same property).
-      return raw.slice(m.index + m[0].length).trim();
+      return raw.slice(originalIndex(raw, m.index + m[0].length)).trim();
     }
   }
   return null;

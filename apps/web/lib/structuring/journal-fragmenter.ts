@@ -32,7 +32,7 @@
  * whitespace collapsed. `id` = deterministic FNV-1a hex of `normalized`.
  */
 import { looksDanish } from "./looks-danish";
-import { foldText } from "./normalize";
+import { foldText, originalIndex } from "./normalize";
 import {
   DURATION_UNIT_PATTERNS,
   ITEMISING_COLON_RX,
@@ -265,10 +265,8 @@ function splitOnConjunctions(part: string): string[] {
     if (insideInstrumentalEnumeration(leftFolded)) continue;
     const rightStart = firstContentToken(rightFolded);
     if (!rightStart || !isVerbLikeToken(rightStart)) continue;
-    // Folding never changes string LENGTH for the characters involved
-    // (1:1 char map + lowercase), so folded indices align with the original.
-    const left = part.slice(0, m.index);
-    const right = part.slice(m.index + m[0].length);
+    const left = part.slice(0, originalIndex(part, m.index));
+    const right = part.slice(originalIndex(part, m.index + m[0].length));
     return [left, ...splitOnConjunctions(right)];
   }
   return [part];

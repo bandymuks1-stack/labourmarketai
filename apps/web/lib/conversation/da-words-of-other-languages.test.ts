@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { extractJournalSuggestions } from "@/lib/structuring/extract-journal-suggestions";
 import { fragmentJournalText } from "@/lib/structuring/journal-fragmenter";
+import { applyCorrection } from "@/lib/structuring/apply-correction";
+import { foldText, originalIndex } from "@/lib/structuring/normalize";
+import { structureValueStatement } from "@/lib/structuring/value-statement";
 import { looksDanish } from "@/lib/structuring/looks-danish";
 
 import { classifyIntent } from "./intent-router";
@@ -77,6 +80,48 @@ describe("a timer is a device, except in a Danish sentence", () => {
     ["Jeg har arbejdet 8 timer på byggepladsen", 8],
   ])("%s", (said, value) => {
     expect(extractJournalSuggestions(said).time).toEqual({ value, unitSlug: "hours" });
+  });
+});
+
+describe("every stated Danish and Swedish hour is kept", () => {
+  it.each([
+    ["Jeg svejsede 1 time, malede 2 timer", [1, 2]],
+    ["Jeg svejsede 3 timer og malede 2 timer", [3, 2]],
+    ["Jag svetsade 3 timmar och målade 2 timmar", [3, 2]],
+    ["Jag svetsade 5 tim. och målade 2 tim.", [5, 2]],
+    ["Jeg svejsede rør og stål i 6 timer", [6]],
+    ["Jag svetsade rör och stål i 6 timmar", [6]],
+    ["Jeg svejsede 1 time.", [1]],
+  ])("%s", (said, hours) => {
+    expect(extractJournalSuggestions(said).fragments.map((f) => f.time?.value)).toEqual(hours);
+  });
+
+  it("hours and minutes joined by \"og\" stay one duration", () => {
+    expect(extractJournalSuggestions("Jeg arbejdede 8 timer og 30 minutter").time?.value).toBe(8);
+    expect(extractJournalSuggestions("Jeg arbejdede 8 timer og 30 minutter").fragments).toHaveLength(1);
+    expect(extractJournalSuggestions("Jeg arbejdede 8 timer og 30 minutter").fragments[0]!.time).toEqual({ value: 510, unitSlug: "minutes" });
+  });
+});
+
+describe("a letter that folds to two never shifts the cut of the original text", () => {
+  it("maps a folded index back", () => {
+    const raw = "Ikke 500 træpaller, men 300";
+    expect(raw.slice(originalIndex(raw, foldText(raw).indexOf("300")))).toBe("300");
+    expect(originalIndex("abc", 2)).toBe(2);
+    expect(originalIndex("", 0)).toBe(0);
+  });
+
+  it.each([
+    ["Ikke 500 træpaller, men 300", "300"],
+    ["Ikke 500 træpaller fra Ærø, men 300", "300"],
+  ])("%s", (said, next) => {
+    const prev = structureValueStatement("Jeg vil sælge 500 træpaller", "2026-12-24")!;
+    expect(applyCorrection(prev, said, "2026-12-24")?.changes).toEqual([{ field: "quantity", previous: "500", next }]);
+  });
+
+  it("the journal fragmenter cuts a German sentence with ß on the word", () => {
+    expect(fragmentJournalText("Großes Maß gestrichen: painted walls and cleaned floors").map((f) => f.text)).toContain("cleaned floors");
+    expect(fragmentJournalText("Straße painted walls and cleaned floors").map((f) => f.text)).toEqual(["Straße painted walls", "cleaned floors"]);
   });
 });
 
