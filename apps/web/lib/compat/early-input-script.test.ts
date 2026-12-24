@@ -451,6 +451,20 @@ describe("what a person fills in before React attaches", () => {
       expect([changes(now), now.stored]).toEqual([["change:p2"], "p2"]);
     });
 
+    it("also when the person put the new element back to its first value", () => {
+      const p = page();
+      const old = p.field("SELECT", project());
+      p.choose(old, "p1");
+      old.isConnected = false;
+      const now = p.field("SELECT", project());
+      p.attach(now, { value: "" });
+      p.choose(now, "p2");
+      p.choose(now, "");
+      wait(5000);
+      expect(changes(now)).not.toContain("change:p1");
+      expect(now.stored).toBe("");
+    });
+
     it("a field React has already heard from is gone for good when it goes", () => {
       const p = page();
       const old = p.field("SELECT", project());

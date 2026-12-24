@@ -62,6 +62,8 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
   var kept = new w.Map();
   // Fields React has heard a change from: they are not made anew any more.
   var heard = new w.WeakSet();
+  // Fields the person has been in, whatever they left there.
+  var touched = new w.WeakSet();
   var press = null;
   var delivering = false;
   var timer = 0;
@@ -203,7 +205,7 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
     }
     kept.delete(el);
     // The person has been in the new one already, or the component has.
-    if (kept.has(next) || shownIn(next, note.kind) !== note.first) return;
+    if (touched.has(next) || shownIn(next, note.kind) !== note.first) return;
     if (note.kind === "check") next.checked = note.value === "true";
     else next.value = note.value;
     note.next = 0;
@@ -257,6 +259,7 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
   function noteField(el, kind, type) {
     var value = shownIn(el, kind);
     var before = kept.get(el);
+    touched.add(el);
     // Nothing new to React: only a note still waiting can be out of date.
     if (!before && propsOf(el) && isSeen(el, kind)) return;
     // Leaving a text field reports what is in it, and React may just have emptied it.
