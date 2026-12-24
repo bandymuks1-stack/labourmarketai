@@ -85,7 +85,10 @@ describe("route is role-aware + reachable; copy present in LT + EN", () => {
   it("the instructions route renders manager composer or worker view by role", () => {
     expect(page).toMatch(/<ManagerInstructionComposer\b/);
     expect(page).toMatch(/<WorkerInstructionCard\b/);
-    expect(page).toMatch(/MANAGER_ROLES/);
+    // The role gate is the one shared manager-side predicate (FN-3.26): the
+    // stored company / agency role, or managing the active organization.
+    expect(page).toMatch(/const isManager = side\.isManager;/);
+    expect(page).toMatch(/workToolsManagerSide\(profile\?\.active_role, await getWorkspaceContext\(\)\)/);
   });
   it("LT + EN expose the worker + manager + card copy", () => {
     for (const j of [lt, en]) {
