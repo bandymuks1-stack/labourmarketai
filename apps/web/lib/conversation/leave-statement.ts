@@ -57,7 +57,7 @@ const KIND_WORDS: ReadonlyArray<{ kind: AbsenceType; re: RegExp }> = [
   {
     kind: "unpaid",
     re: new RegExp(
-      `${B}(?:nemokam\\p{L}*|unpaid|without\\s+pay|unbezahlt\\p{L}*|onbetaald\\p{L}*|bezplatn\\p{L}*|за\\s+сво\\p{L}*\\s+сч\\p{L}*|без\\s+сохранени\\p{L}*|без\\s+збереженн\\p{L}*|за\\s+власн\\p{L}*|tjanstledig\\p{L}*|obetald\\p{L}*|ulonn\\p{L}*|uden\\s+lon|orlov\\p{L}*|bezalg\\p{L}*|palgata\\p{L}*)`,
+      `${B}(?:nemokam\\p{L}*|be\\s+(?:darbo\\s+)?(?:atlyginim|atlygi|uzmokes|apmokej)\\p{L}*|unpaid|without\\s+(?:any\\s+)?pay|ohne\\s+(?:lohn|gehalt|bezahlung)|zonder\\s+(?:loon|salaris|betaling)|bez\\s+(?:wynagrodz|zaplat)\\p{L}*|без\\s+оплат\\p{L}*|utan\\s+lon|unbezahlt\\p{L}*|onbetaald\\p{L}*|bezplatn\\p{L}*|за\\s+сво\\p{L}*\\s+сч\\p{L}*|без\\s+сохранени\\p{L}*|без\\s+збереженн\\p{L}*|за\\s+власн\\p{L}*|tjanstledig(?!\\p{L}*\\s+med\\s+lon)\\p{L}*|obetald\\p{L}*|ulonn\\p{L}*|uden\\s+lon|bezalg\\p{L}*|palgata\\p{L}*)`,
       "u",
     ),
   },
@@ -75,6 +75,8 @@ const KIND_WORDS: ReadonlyArray<{ kind: AbsenceType; re: RegExp }> = [
       "u",
     ),
   },
+  // Leave whose pay the word itself does not state; the person picks the kind.
+  { kind: "other", re: new RegExp(`${B}(?:orlov|tjanstledig)\\p{L}*`, "u") },
 ];
 
 const HALF_DAY = new RegExp(
@@ -699,7 +701,7 @@ export function readOwnLeaveRequest(text: string, todayIso: string): LeaveStatem
     read.endDate !== null ||
     readDays(folded, todayIso, gatedLanguage(text ?? "")).length > 0;
   if (!namesDays || !I_ASK.test(folded)) return null;
-  if (read.absenceType !== "annual_leave" && read.absenceType !== "unpaid") return null;
+  if (read.absenceType === "sickness" || read.absenceType === "training") return null;
   // "The unpaid invoice" is not leave: unpaid needs a leave word beside it.
   if (read.absenceType === "unpaid" && !UNPAID_LEAVE.test(folded)) return null;
   // "Semester" is leave in Swedish only; elsewhere it is a study term.

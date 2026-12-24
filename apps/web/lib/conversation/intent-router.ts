@@ -51,6 +51,7 @@ import {
 } from "./danish-intent-patterns";
 import { gatedLanguage, ownMatch, type GatedLanguage } from "@/lib/structuring/sentence-language";
 import { SV_WORD_NUMBER_SOURCE, WORD_NUMBER_SOURCE } from "@/lib/structuring/word-numbers";
+import { NOT_WITHOUT_PAY_SOURCE, PAY_FIGURE_SOURCE } from "./pay-figure-source";
 import { CAPABILITY_DOOR_PATTERNS, CAPABILITY_DOOR_WEIGHT } from "./capability-doors";
 import { isHoursReportScheduleRequest } from "./hours-report-statement";
 import { readHousingRequest } from "@/lib/conversation/housing-request";
@@ -3091,17 +3092,17 @@ const SHARED_RULES: IntentRule[] = [
      */
     intent: "pay-statement",
     patterns: [
-      pNoSeek("\\b(atlyginim|atlygi|alg[aoųue]|uzdarb|lukest)\\w*\\b.{0,60}\\d{3,}", 7),
+      pNoSeek(`\\b${NOT_WITHOUT_PAY_SOURCE}(atlyginim|atlygi|alg[aoųue]|uzdarb|lukest)\\w*\\b.{0,60}${PAY_FIGURE_SOURCE}`, 7),
       pNoSeek("\\b(maziausiai|ne\\s+maziau(\\s+(kaip|nei))?|bent)\\s+(€\\s*)?\\d[\\d\\s.]{2,}\\s*(eur|€)", 7),
-      pNoSeek("\\b(salary|pay|wage|wages|earnings)\\b.{0,60}\\d{3,}", 7),
+      pNoSeek(`\\b${NOT_WITHOUT_PAY_SOURCE}(salary|pay|wage|wages|earnings)\\b.{0,60}${PAY_FIGURE_SOURCE}`, 7),
       pNoSeek("\\bat\\s+least\\s+(€\\s*)?\\d[\\d\\s,.]{2,}\\s*(eur|euro|€)", 7),
-      pNoSeek("(зарплат|оплат|заработ|оклад).{0,60}\\d{3,}", 7),
+      pNoSeek(`${NOT_WITHOUT_PAY_SOURCE}(зарплат|оплат|заработ|оклад).{0,60}${PAY_FIGURE_SOURCE}`, 7),
       pNoSeek("(минимум|не\\s+менее)\\s+\\d[\\d\\s.]{2,}\\s*(евро|eur|€)", 7),
-      pNoSeek("\\b(gehalt|lohn|verdienst)\\w*\\b.{0,60}\\d{3,}", 7),
-      pNoSeek("\\b(salaris|loon|verdien)\\w*\\b.{0,60}\\d{3,}", 7),
-      pNoSeek("\\b(wynagrodz|pensj|zarob)\\w*\\b.{0,60}\\d{3,}", 7),
+      pNoSeek(`\\b${NOT_WITHOUT_PAY_SOURCE}(gehalt|lohn|verdienst)\\w*\\b.{0,60}${PAY_FIGURE_SOURCE}`, 7),
+      pNoSeek(`\\b${NOT_WITHOUT_PAY_SOURCE}(salaris|loon|verdien)\\w*\\b.{0,60}${PAY_FIGURE_SOURCE}`, 7),
+      pNoSeek(`\\b${NOT_WITHOUT_PAY_SOURCE}(wynagrodz|pensj|zarob)\\w*\\b.{0,60}${PAY_FIGURE_SOURCE}`, 7),
       // sv — "Min löneförväntan är 30000 till 35000 kr", "minst 30000 kr"
-      svNoSeek("\\b(lon|lonen|lone(forvantan|krav|ansprak)\\w*|manadslon\\w*|timlon\\w*|ersattning\\w*)\\b.{0,60}\\d{3,}", 7),
+      svNoSeek(`\\b${NOT_WITHOUT_PAY_SOURCE}(lon|lonen|lone(forvantan|krav|ansprak)\\w*|manadslon\\w*|timlon\\w*|ersattning\\w*)\\b.{0,60}${PAY_FIGURE_SOURCE}`, 7),
       svNoSeek("\\b(minst|lagst)\\s+\\d[\\d\\s.]{2,}\\s*(kr|kronor|sek)\\b", 7),
     ],
   },

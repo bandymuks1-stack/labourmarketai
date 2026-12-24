@@ -10,6 +10,7 @@ import { DA_PRESENT_ACTIVITY_VERB_SOURCE } from "@/lib/structuring/value-stateme
 import { DA_WORD_NUMBER_SOURCE, WORD_NUMBER_SOURCE } from "@/lib/structuring/word-numbers";
 
 import type { ConversationIntent } from "./intent-router";
+import { NOT_WITHOUT_PAY_SOURCE, PAY_FIGURE_SOURCE } from "./pay-figure-source";
 
 /**
  * THE DANISH PATTERNS OF THE CHAT ROUTER (da activation) — pure data, one list
@@ -357,7 +358,7 @@ export const DANISH_INTENT_PATTERNS: Readonly<Partial<Record<ConversationIntent,
     noSeek("\\b(taler|snakker|kan|behersker)\\b.{0,30}\\b(engelsk|svensk|tysk|russisk|litauisk|lettisk|estisk|nederlandsk|hollandsk|dansk|norsk|polsk|ukrainsk)\\b", 7),
   ],
   "pay-statement": [
-    noSeek("\\b(lon|lonnen|lon(forventning|krav|onske)\\w*|manedslon\\w*|timelon\\w*|vederlag\\w*)\\b.{0,60}\\d{3,}", 7),
+    noSeek(`\\b${NOT_WITHOUT_PAY_SOURCE}(lon|lonnen|lon(forventning|krav|onske)\\w*|manedslon\\w*|timelon\\w*|vederlag\\w*)\\b.{0,60}${PAY_FIGURE_SOURCE}`, 7),
     noSeek("\\b(mindst|minimum)\\s+\\d[\\d\\s.]{2,}\\s*(kr|kroner|dkk)\\b", 7),
   ],
   "availability": [

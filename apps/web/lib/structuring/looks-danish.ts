@@ -86,7 +86,7 @@ const DANISH_WORD_START_RE =
  * a role is typed alone ("Lagerarbejder", "Hjemmehjælper", "Kranfører").
  */
 const DANISH_WORD_END_RE =
-  /\p{L}*(?:arbejder|arbejdere|hjælper|hjælpere|plejerske|plejersker|fører|førere|montør|montører|chauffør|chauffører|operatør|ingeniør|lærer|mægler|sælger|tømrer|frisør|slagter|svejser|lægger|læggere|ighed)(?![\p{L}\p{N}])/u;
+  /\p{L}*(?:arbejder|arbejdere|hjælper|hjælpere|plejerske|plejersker|fører|førere|montør|montører|chauffør|chauffører|operatør|ingeniør|lærer|mægler|sælger|tømrer|frisør|slagter|svejser|lægger|læggere|\p{L}{2}[bdfgklmnprstv]ighed)(?![\p{L}\p{N}])/u;
 
 /** Words that are Danish only TOGETHER: each half is somebody else's word. */
 const DANISH_PAIRS: readonly RegExp[] = [
