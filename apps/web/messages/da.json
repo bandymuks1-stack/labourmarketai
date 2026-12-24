@@ -13697,6 +13697,10 @@
         "skills": "Kompetencekoblinger delvist læst"
       },
       "more": "{count} mere"
+    },
+    "languagePicker": {
+      "search": "Søg efter et sprog",
+      "empty": "Intet sprog fundet."
     }
   },
   "cvImport": {

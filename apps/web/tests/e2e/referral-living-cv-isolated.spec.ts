@@ -1,7 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { WORK_CARD_PARTIAL_STAMP_AVAILABLE } from "../../lib/worker/work-card-state";
-import { WORKER_SPOKEN_LANGUAGES_WIDENED } from "../../lib/worker/worker-languages-model";
 import { BASE, PASSWORD, isolatedStack, lit, sql, userId } from "./isolated-web-a-helpers";
 
 /**
@@ -22,12 +20,11 @@ import { BASE, PASSWORD, isolatedStack, lit, sql, userId } from "./isolated-web-
  *        stamped applied, the rejected one writes nothing. Owner decisions
  *        2026-12-02: a confirmed country to work in is added to
  *        `workers.preferred_countries` without stamping the whole card as
- *        confirmed (once the card's partial save is applied; until then it is
- *        recorded and shown as not added yet); the declared residence, years
+ *        confirmed; the declared residence, years
  *        of experience and work status are shown and decided, and the
  *        residence country onboarding already set is NOT overwritten; years
- *        are never written (decision 0025); a language the database does not
- *        admit yet (Turkish) is recorded, not written; every confirmed line
+ *        are never written (decision 0025); a spoken language that is not an interface language
+ *        (Turkish) is written too; every confirmed line
  *        says what it did to the profile;
  *   RL-4 the Living CV shows the confirmed trade, skill and language, and the
  *        profile has nothing left to review.
@@ -169,8 +166,8 @@ test("RL-2 + RL-3. registering through the link accepts it; the confirmed lines 
   await decide(p, "experience:0", "accept");
   // Each confirmed line says what it did to the profile.
   const result = (key: string) => p.getByTestId(`referral-item-${key}`).getByTestId("referral-item-result");
-  await expect(result("destinations:0")).toHaveAttribute("data-result", WORK_CARD_PARTIAL_STAMP_AVAILABLE ? "added" : "pending");
-  await expect(result("residence:0")).toHaveAttribute("data-result", WORK_CARD_PARTIAL_STAMP_AVAILABLE ? "kept" : "pending");
+  await expect(result("destinations:0")).toHaveAttribute("data-result", "added");
+  await expect(result("residence:0")).toHaveAttribute("data-result", "kept");
   await expect(result("experience:0")).toHaveAttribute("data-result", "not_added");
   await decide(p, "work_status:0", "accept");
   const turkish = p.getByTestId("referral-item-languages:1");
@@ -228,13 +225,8 @@ test("RL-2 + RL-3. registering through the link accepts it; the confirmed lines 
             work_card_confirmed_at::text as confirmed
        from public.workers where profile_id = ${lit(personId)}`,
   );
-  if (WORK_CARD_PARTIAL_STAMP_AVAILABLE) {
-    expect(card?.countries ?? [], "the confirmed country to work in is on the profile").toContain("DE");
-    expect(r["destinations:0"]?.applied_at, "destinations:0 reached the profile").toBeTruthy();
-  } else {
-    expect(card?.countries ?? [], "no card write before the owner's migration").not.toContain("DE");
-    expect(r["destinations:0"]?.applied_at).toBeFalsy();
-  }
+  expect(card?.countries ?? [], "the confirmed country to work in is on the profile").toContain("DE");
+  expect(r["destinations:0"]?.applied_at, "destinations:0 reached the profile").toBeTruthy();
   // A partial confirmation never stamps the whole card as confirmed.
   expect(card?.confirmed ?? null, "the card's confirmation date is untouched").toBe(before?.confirmed ?? null);
   expect(card?.residence, "a residence country the profile holds is never overwritten").toBe("LT");
@@ -243,15 +235,10 @@ test("RL-2 + RL-3. registering through the link accepts it; the confirmed lines 
     expect(r[key]?.decision, key).toBe("accepted");
     expect(r[key]?.applied_at, `${key} is recorded, not written`).toBeFalsy();
   }
-  // Turkish is recorded either way; it reaches the profile only once the
-  // owner's migration is applied and the widening is switched on.
+  // Turkish is not an interface language of the platform; a person speaks it.
   expect(r["languages:1"]?.decision).toBe("accepted");
-  if (WORKER_SPOKEN_LANGUAGES_WIDENED) {
-    expect(langs).toContainEqual({ lang: "tr", level: "B1" });
-  } else {
-    expect(langs.map((l) => l.lang), "Turkish waits for the owner's migration").not.toContain("tr");
-    expect(r["languages:1"]?.applied_at).toBeFalsy();
-  }
+  expect(r["languages:1"]?.applied_at, "languages:1 reached the profile").toBeTruthy();
+  expect(langs, "the confirmed Turkish is on the profile").toContainEqual({ lang: "tr", level: "B1" });
 
   // RL-4: the Living CV.
   await p.goto(`${BASE}/en/cv`);

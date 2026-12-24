@@ -13697,6 +13697,10 @@
         "skills": "Competence links partly read"
       },
       "more": "{count} more"
+    },
+    "languagePicker": {
+      "search": "Search for a language",
+      "empty": "No language found."
     }
   },
   "cvImport": {

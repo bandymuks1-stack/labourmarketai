@@ -1049,7 +1049,7 @@ async function applyRecordedReferralDecision(
             expectedUpdatedAt: card.expectedUpdatedAt,
           },
         );
-        return r.ok ? "ok" : r.code === "stale" ? "stale" : "failed";
+        return r.ok ? "ok" : r.code === "stale" || r.code === "needs_migration" ? r.code : "failed";
       },
     };
     const decision = {

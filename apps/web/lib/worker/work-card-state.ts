@@ -37,13 +37,12 @@
 
 /**
  * Whether `save_worker_card` takes `p_stamp_confirmed` and
- * `p_expected_updated_at` (RED migration 20261202160000, owner decision
- * 2026-12-02 on #3903). OFF until the owner applies it; a guard refuses `true`
- * before docs/APPLIED_LEDGER.md lists that migration. Kept in this PURE
- * module so tests and the isolated e2e can read it. While off, no caller
- * may make a partial (unstamped) or concurrency-checked save.
+ * `p_expected_updated_at` (migration 20261223102300, owner decision 2026-12-02
+ * on #3903). On since it was applied; a guard refuses `true` while
+ * docs/APPLIED_LEDGER.md does not list that migration. Kept in this PURE module
+ * so tests can read it.
  */
-export const WORK_CARD_PARTIAL_STAMP_AVAILABLE = false;
+export const WORK_CARD_PARTIAL_STAMP_AVAILABLE = true;
 
 export type WorkDim = "work" | "availability" | "location" | "pay" | "evidence";
 

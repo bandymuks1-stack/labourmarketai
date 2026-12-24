@@ -12,7 +12,6 @@ import {
   splitWrittenProfessions,
   type ReviewDecision,
 } from "@/lib/invitations/model";
-import { WORK_CARD_PARTIAL_STAMP_AVAILABLE } from "@/lib/worker/work-card-state";
 import {
   acceptedTrades,
   applyReferralDecision,
@@ -891,13 +890,11 @@ describe("owner decisions 2026-12-02: countries, residence, years and work statu
     destinations: ["DE", "NL"],
   };
   const item = (key: string) => findDeclaredItem(OWNER, key)!;
-  // The work-card logic as it runs once the RED migration 20261202160000 is
-  // applied; the switched-off state has its own test below.
   const apply = (
     t: MutableTables,
     key: string,
     decision: ReviewDecision,
-    extra: { correction?: string; languageLevel?: string; workCardWritable?: boolean } = {},
+    extra: { correction?: string; languageLevel?: string } = {},
   ) => {
     const calls: string[] = [];
     return applyReferralDecision(deps(t, calls), snapshot(t), {
@@ -905,7 +902,6 @@ describe("owner decisions 2026-12-02: countries, residence, years and work statu
       decision,
       correction: extra.correction ?? null,
       languageLevel: extra.languageLevel ?? null,
-      workCardWritable: extra.workCardWritable ?? true,
     }).then((outcome) => ({ outcome, calls }));
   };
   const noCountry = () => {
@@ -937,7 +933,7 @@ describe("owner decisions 2026-12-02: countries, residence, years and work statu
     expect(outcome).toBe("written");
     expect(calls).toEqual(["card:-:LT,DE"]);
     expect(t.workers[0].preferred_countries).toEqual(["LT", "DE"]);
-    expect(itemNeedsReview(item("destinations:0"), { decision: "accepted", correction: null }, snapshot(t), true)).toBe(false);
+    expect(itemNeedsReview(item("destinations:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
     // A rejected one writes nothing.
     const r = await apply(t, "destinations:1", "rejected");
     expect(r).toEqual({ outcome: "not_written_rejected", calls: [] });
@@ -951,7 +947,7 @@ describe("owner decisions 2026-12-02: countries, residence, years and work statu
     full.workers[0].preferred_countries = ["LT", "LV", "EE", "PL", "SE", "NO", "DK", "FI", "FR", "BE", "AT", "CH"];
     expect(await apply(full, "destinations:0", "accepted")).toEqual({ outcome: "not_written_profile_kept", calls: [] });
     // Kept by the profile: settled, not asked again.
-    expect(itemNeedsReview(item("destinations:0"), { decision: "accepted", correction: null }, snapshot(full), true)).toBe(false);
+    expect(itemNeedsReview(item("destinations:0"), { decision: "accepted", correction: null }, snapshot(full))).toBe(false);
   });
 
   it("a confirmed residence country fills an EMPTY workers.current_location_country; the city has no field", async () => {
@@ -969,8 +965,8 @@ describe("owner decisions 2026-12-02: countries, residence, years and work statu
     expect(calls).toEqual([]);
     expect(t.workers[0].current_location_country).toBe("LT");
     // Neither waiting nor re-offered: the profile's own value stands.
-    expect(itemNeedsReview(item("residence:0"), undefined, snapshot(t), true)).toBe(false);
-    expect(itemNeedsReview(item("residence:0"), { decision: "accepted", correction: null }, snapshot(t), true)).toBe(false);
+    expect(itemNeedsReview(item("residence:0"), undefined, snapshot(t))).toBe(false);
+    expect(itemNeedsReview(item("residence:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
   });
 
   it("a corrected residence is read like the partner's field: its country is written", async () => {
@@ -1005,16 +1001,22 @@ describe("owner decisions 2026-12-02: countries, residence, years and work statu
     }
   });
 
-  it("a real language the database does not admit yet is recorded, not written, and offered again later", async () => {
+  it("a declared language outside the interface languages is read and written like any other", async () => {
     expect(declaredLanguageCode("Turkish")).toBe("tr");
     expect(declaredLanguageCode("Türkçe")).toBe("tr");
     expect(declaredLanguageCode("Romanian")).toBe("ro");
     expect(declaredLanguageCode("No")).toBeNull();
     expect(declaredLanguageCode("Other")).toBeNull();
+    // An exact name wins over a part of a word: Belarusian is not Russian.
+    expect(declaredLanguageCode("белорусский")).toBe("be");
+    expect(declaredLanguageCode("Belarussisch")).toBe("be");
     const t = tables();
+    expect((await apply(t, "languages:0", "accepted")).outcome).toBe("not_written_needs_level");
+    // Confirmed before the database took it, never applied: offered again.
+    expect(itemNeedsReview(item("languages:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe(true);
     const { outcome, calls } = await apply(t, "languages:0", "accepted", { languageLevel: "B1" });
-    expect(outcome).toBe("not_written_needs_migration");
-    expect(calls).toEqual([]);
+    expect(outcome).toBe("written");
+    expect(calls).toEqual(["language:tr:B1"]);
     expect(itemNeedsReview(item("languages:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
   });
 
@@ -1043,19 +1045,17 @@ describe("owner decisions on #3903: the card, kept countries, concurrency, per-l
   };
   const item = (key: string) => findDeclaredItem(OWNER, key)!;
 
-  it("until the card's partial save exists, residence and destinations are recorded and NOT written", async () => {
-    expect(WORK_CARD_PARTIAL_STAMP_AVAILABLE).toBe(false);
+  it("a database without the card's partial save writes nothing and says so; the line is offered again", async () => {
     for (const key of ["destinations:0", "residence:0"]) {
       const t = tables();
       t.workers[0].current_location_country = null;
-      const calls: string[] = [];
-      const outcome = await applyReferralDecision(deps(t, calls), snapshot(t), { item: item(key), decision: "accepted" });
+      const outcome = await applyReferralDecision(
+        { ...deps(t, []), saveWorkCard: async () => "needs_migration" },
+        snapshot(t),
+        { item: item(key), decision: "accepted" },
+      );
       expect(outcome, key).toBe("not_written_needs_migration");
-      expect(calls, key).toEqual([]);
-      // Settled until then; offered again once the switch is on.
-      expect(itemNeedsReview(item(key), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
-      expect(itemNeedsReview(item(key), { decision: "accepted", correction: null }, snapshot(t), true)).toBe(true);
-      expect(settledReviewResult(item(key), { decision: "accepted", correction: null }, snapshot(t))).toBe("pending");
+      expect(itemNeedsReview(item(key), { decision: "accepted", correction: null }, snapshot(t))).toBe(true);
     }
   });
 
@@ -1066,7 +1066,6 @@ describe("owner decisions on #3903: the card, kept countries, concurrency, per-l
     const outcome = await applyReferralDecision(deps(t, calls), snapshot(t), {
       item: item("destinations:0"),
       decision: "accepted",
-      workCardWritable: true,
     });
     expect(outcome).toBe("written");
     expect(t.workers[0].preferred_countries).toEqual(["lt", "Atlantis", "DE"]);
@@ -1076,7 +1075,6 @@ describe("owner decisions on #3903: the card, kept countries, concurrency, per-l
     const again = await applyReferralDecision(deps(held, []), snapshot(held), {
       item: item("destinations:0"),
       decision: "accepted",
-      workCardWritable: true,
     });
     expect(again).toBe("already_in_profile");
   });
@@ -1089,7 +1087,6 @@ describe("owner decisions on #3903: the card, kept countries, concurrency, per-l
     const outcome = await applyReferralDecision(deps(t, calls), snap, {
       item: item("destinations:0"),
       decision: "accepted",
-      workCardWritable: true,
     });
     expect(outcome).toBe("not_written_profile_changed");
     expect(t.workers[0].preferred_countries).toEqual(["LT"]);
@@ -1097,12 +1094,11 @@ describe("owner decisions on #3903: the card, kept countries, concurrency, per-l
     const fresh = await applyReferralDecision(deps(t, calls), snapshot(t), {
       item: item("destinations:0"),
       decision: "accepted",
-      workCardWritable: true,
     });
     expect(fresh).toBe("written");
   });
 
-  it("the core refuses a partial or checked save until the migration is applied, and maps the RPC's 40001", () => {
+  it("the core sends the partial save only when asked, and maps the RPC's refusal", () => {
     const core = readFileSync(join(__dirname, "..", "worker", "work-card-core.ts"), "utf8");
     expect(core).toMatch(/if \(\(partial \|\| expected !== null\) && !WORK_CARD_PARTIAL_STAMP_AVAILABLE\) \{\s*return \{ ok: false, code: "needs_migration" \};/);
     expect(core).toMatch(/\.\.\.\(partial \? \{ p_stamp_confirmed: false \} : \{\}\)/);
@@ -1118,9 +1114,9 @@ describe("owner decisions on #3903: the card, kept countries, concurrency, per-l
     expect(reviewResultOfOutcome("failed")).toBeNull();
     const t = tables();
     expect(settledReviewResult(item("experience:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe("not_added");
-    expect(settledReviewResult(item("residence:0"), { decision: "accepted", correction: null }, snapshot(t), true)).toBe("kept");
-    expect(settledReviewResult(item("destinations:0"), { decision: "accepted", correction: null, applied: true }, snapshot(t), true)).toBe("added");
-    expect(settledReviewResult(item("destinations:0"), { decision: "rejected", correction: null }, snapshot(t), true)).toBeNull();
+    expect(settledReviewResult(item("residence:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe("kept");
+    expect(settledReviewResult(item("destinations:0"), { decision: "accepted", correction: null, applied: true }, snapshot(t))).toBe("added");
+    expect(settledReviewResult(item("destinations:0"), { decision: "rejected", correction: null }, snapshot(t))).toBeNull();
     const ui = readFileSync(join(__dirname, "..", "..", "components/app/referral-context-review.tsx"), "utf8");
     expect(ui).toContain('data-testid="referral-item-result"');
     expect(ui).toMatch(/r\.profile === "not_written_profile_changed"[\s\S]*?setFailed\("changed"\)/);

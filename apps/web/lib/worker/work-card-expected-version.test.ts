@@ -3,13 +3,6 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-// The checked save as it runs once the RED migration 20261202160000 is
-// applied (the switch is mocked on; production keeps it off until then).
-vi.mock("@/lib/worker/work-card-state", async (orig) => ({
-  ...(await orig<typeof import("@/lib/worker/work-card-state")>()),
-  WORK_CARD_PARTIAL_STAMP_AVAILABLE: true,
-}));
-
 import { readProfileSnapshot } from "@/lib/invitations/my-referral-context";
 import { saveWorkerCardCore } from "@/lib/worker/work-card-core";
 import type { DomainCaller } from "@/lib/domain/caller";
@@ -18,7 +11,7 @@ import type { DomainCaller } from "@/lib/domain/caller";
  * #3904 review P2: `workers.updated_at` is microsecond-precise. The version a
  * checked save sends back must be the RAW string PostgREST returned — never
  * round-tripped through a JS Date / toISOString(), which keeps milliseconds
- * only and would make every checked save fail with 40001.
+ * only and would make every checked save fail with PT409.
  */
 const MICROS = "2026-12-02T10:11:12.123456+00:00";
 
@@ -80,14 +73,28 @@ describe("the work card's expected version reaches the RPC byte for byte", () =>
     expect(rpc).toHaveBeenCalledWith("save_worker_card", expect.not.objectContaining({ p_expected_updated_at: expect.anything() }));
   });
 
-  it("a changed row (40001) is reported as stale, never as an error", async () => {
-    const supabase = { rpc: async () => ({ data: null, error: { code: "40001", message: "Work card changed" } }) };
+  it("a changed row (PT409) is reported as stale, never as an error", async () => {
+    const supabase = { rpc: async () => ({ data: null, error: { code: "PT409", message: "Work card changed" } }) };
     const r = await saveWorkerCardCore({ supabase, userId: "p-1" } as unknown as DomainCaller, {
       locationCountry: "TR",
       stampConfirmed: false,
       expectedUpdatedAt: MICROS,
     });
     expect(r).toEqual({ ok: false, code: "stale" });
+  });
+
+  it("a partial or checked save never goes to the function that cannot take it (v2, pay by the hour)", async () => {
+    const rpc = vi.fn(async () => ({ data: null, error: null }));
+    const caller = { supabase: { rpc }, userId: "p-1" } as unknown as DomainCaller;
+    for (const pay of [{ payUnit: "hour" as const, salaryMin: 20 }, { payBasis: "net" as const }]) {
+      expect(await saveWorkerCardCore(caller, { ...pay, stampConfirmed: false, expectedUpdatedAt: MICROS })).toEqual({
+        ok: false,
+        code: "invalid",
+        message: "partial_pay",
+      });
+      expect(await saveWorkerCardCore(caller, pay)).toEqual({ ok: true });
+    }
+    expect(rpc.mock.calls.map((c) => (c as unknown[])[0])).toEqual(["save_worker_card_v2", "save_worker_card_v2"]);
   });
 
   it("no step on the path converts it through a Date", () => {

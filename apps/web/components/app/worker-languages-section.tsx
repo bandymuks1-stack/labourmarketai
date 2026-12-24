@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
 import { DarkListbox } from "@/components/ui/DarkListbox";
+import { SpokenLanguagePicker, spokenLanguageLabel } from "@/components/app/spoken-language-picker";
 import {
   removeWorkerLanguageAction,
   saveWorkerLanguageAction,
@@ -14,11 +15,10 @@ import {
 } from "@/lib/worker/worker-languages-actions";
 import {
   WORKER_LANGUAGE_LEVELS,
-  WORKER_RECORDABLE_LANGUAGES,
-  workerLanguageName,
   type WorkerLanguageEntry,
   type WorkerLanguageLevel,
 } from "@/lib/worker/worker-languages-model";
+import type { SpokenLanguageOption } from "@/lib/worker/spoken-language-names";
 
 /**
  * "Languages" card (P2-PR3) — the worker-facing list + add/remove UI for the
@@ -30,8 +30,8 @@ import {
  * the v1 preferences card) instead of a form that would fail on save or a
  * fake empty list. Writes go ONLY through the two owner-scoped RPCs.
  *
- * Language names render in their own language (the standard picker
- * convention, same as the demand form). Levels are CEFR codes + "native".
+ * Language names render in the reader's language, from the list the server
+ * built (`spokenLanguageOptionsForLocale`). Levels are CEFR codes + "native".
  * A visible line states these are the worker's own statements — the platform
  * does not check them; nothing here may ever look verified.
  */
@@ -64,12 +64,15 @@ function levelLabel(level: WorkerLanguageLevel, nativeLabel: string): string {
  *  a failed remove reports on that row, and FormData carries the lang). */
 function LanguageRow({
   entry,
+  name,
   labels,
   onOpen,
 }: {
   /** Puts this language in the form below: saving it again changes its level. */
   onOpen: () => void;
   entry: WorkerLanguageEntry;
+  /** The language in the reader's language. */
+  name: string;
   labels: WorkerLanguagesLabels;
 }) {
   const tEdit = useTranslations("cvSections.education");
@@ -88,12 +91,12 @@ function LanguageRow({
         onClick={onOpen}
         className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control text-left text-sm text-text-primary transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
         aria-label={tEdit("editNamed", {
-          name: `${workerLanguageName(entry.lang)} ${levelLabel(entry.level, labels.levelNative)}`,
+          name: `${name} ${levelLabel(entry.level, labels.levelNative)}`,
         })}
         data-testid={`worker-language-open-${entry.lang}`}
       >
         <span className="truncate font-medium">
-          {workerLanguageName(entry.lang)}
+          {name}
         </span>
         <span className="shrink-0 font-mono text-meta uppercase tracking-label text-text-secondary">
           {levelLabel(entry.level, labels.levelNative)}
@@ -121,10 +124,13 @@ function LanguageRow({
 
 export function WorkerLanguagesSection({
   initial,
+  options,
   labels,
   needsMigration = false,
 }: {
   initial: WorkerLanguageEntry[];
+  /** Every language a worker can record, named by the server. */
+  options: readonly SpokenLanguageOption[];
   labels: WorkerLanguagesLabels;
   /** True when the read path reported the table is not applied — the card
    *  shows the honest not-enabled notice instead of a form that would fail
@@ -140,10 +146,6 @@ export function WorkerLanguagesSection({
     FormData
   >(saveWorkerLanguageAction, null);
 
-  const langOptions = WORKER_RECORDABLE_LANGUAGES.map((code) => ({
-    value: code,
-    label: workerLanguageName(code),
-  }));
   const levelOptions = WORKER_LANGUAGE_LEVELS.map((lv) => ({
     value: lv,
     label: levelLabel(lv, labels.levelNative),
@@ -176,6 +178,7 @@ export function WorkerLanguagesSection({
                 <LanguageRow
                   key={entry.lang}
                   entry={entry}
+                  name={spokenLanguageLabel(options, entry.lang)}
                   labels={labels}
                   onOpen={() => {
                     setLang(entry.lang);
@@ -204,12 +207,11 @@ export function WorkerLanguagesSection({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label>{labels.language}</Label>
-                <DarkListbox
+                <SpokenLanguagePicker
                   value={lang}
                   onChange={setLang}
-                  options={langOptions}
+                  options={options}
                   name="lang"
-                  placeholder="—"
                   ariaLabel={labels.language}
                   testId="worker-languages-lang"
                 />

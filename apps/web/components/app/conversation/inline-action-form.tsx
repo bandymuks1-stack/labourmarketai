@@ -19,6 +19,12 @@ import { roleContextForAction } from "@/lib/conversation/action-role-context";
 import { useAuthOptional } from "@/lib/auth/context";
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
 import { CountrySelect, countryReadback } from "@/components/app/country-select";
+import {
+  SpokenLanguagePicker,
+  spokenLanguageLabel,
+  useSpokenLanguageOptions,
+} from "@/components/app/spoken-language-picker";
+import type { SpokenLanguageOption } from "@/lib/worker/spoken-language-names";
 import { formatUtcDate } from "@/lib/time/display";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -116,6 +122,7 @@ export function InlineActionForm({
   const [values, setValues] = useState<FormState>(initialValues ?? {});
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
   const [saving, start] = useTransition();
+  const languages = useSpokenLanguageOptions(locale, spec.fields.some((f) => f.kind === "language"));
 
   // `text-body` (16px) is not only the reading size — iOS Safari AUTO-ZOOMS any
   // input whose font-size is below 16px, which yanks the whole page on focus.
@@ -263,7 +270,7 @@ export function InlineActionForm({
               .map((f) => (
                 <div key={f.name} className="flex justify-between gap-3">
                   <dt className="text-text-muted">{t(f.labelKey)}</dt>
-                  <dd className="text-text-primary">{displayValue(f, values[f.name], t, locale)}</dd>
+                  <dd className="text-text-primary">{displayValue(f, values[f.name], t, locale, languages)}</dd>
                 </div>
               ))}
           </dl>
@@ -281,7 +288,7 @@ export function InlineActionForm({
       ) : (
         <div className="flex flex-col gap-3">
           {spec.fields.map((f) => (
-            <Field key={f.name} f={f} value={values[f.name]} onChange={set} t={t} locale={locale} inputCls={inputCls} />
+            <Field key={f.name} f={f} value={values[f.name]} onChange={set} t={t} locale={locale} languages={languages} inputCls={inputCls} />
           ))}
           <ChatActionRow>
             <ChatAction tone="primary" testId="inline-action-continue" onClick={toReview}>
@@ -306,7 +313,13 @@ export function InlineActionForm({
 
 type T = ReturnType<typeof useTranslations>;
 
-function displayValue(f: FieldSpec, v: string | boolean | undefined, t: T, locale: string): string {
+function displayValue(
+  f: FieldSpec,
+  v: string | boolean | undefined,
+  t: T,
+  locale: string,
+  languages: readonly SpokenLanguageOption[],
+): string {
   if (f.kind === "checkbox") return v === true ? "✓" : "—";
   if (f.kind === "tristate") return t(`conversation.forms.tristate.${v === "yes" ? "yes" : v === "no" ? "no" : "notStated"}`);
   if (f.kind === "select") {
@@ -315,6 +328,7 @@ function displayValue(f: FieldSpec, v: string | boolean | undefined, t: T, local
   }
   if (f.kind === "date") return formatUtcDate(String(v ?? ""), locale, { dateStyle: "medium" }) ?? String(v ?? "");
   if (f.kind === "country") return countryReadback(String(v ?? ""), locale);
+  if (f.kind === "language") return spokenLanguageLabel(languages, String(v ?? ""));
   return String(v ?? "");
 }
 
@@ -324,6 +338,7 @@ function Field({
   onChange,
   t,
   locale,
+  languages,
   inputCls,
 }: {
   f: FieldSpec;
@@ -331,6 +346,7 @@ function Field({
   onChange: (name: string, v: string | boolean) => void;
   t: T;
   locale: string;
+  languages: readonly SpokenLanguageOption[];
   inputCls: string;
 }) {
   const label = t(f.labelKey);
@@ -408,6 +424,21 @@ function Field({
           className={inputCls}
         />
       </label>
+    );
+  }
+  if (f.kind === "language") {
+    // A <label> cannot name a listbox built from a button: it carries its own.
+    return (
+      <div className="flex flex-col gap-1 text-meta text-text-muted">
+        <span>{label}</span>
+        <SpokenLanguagePicker
+          value={typeof value === "string" ? value : ""}
+          onChange={(code) => onChange(f.name, code)}
+          options={languages}
+          ariaLabel={label}
+          testId={`field-${f.name}`}
+        />
+      </div>
     );
   }
   if (f.kind === "date") {

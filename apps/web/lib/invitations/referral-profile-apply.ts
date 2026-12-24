@@ -3,7 +3,7 @@ import "server-only";
 import { declaredLanguageCode } from "@/lib/cv/structured-parse";
 import { splitResidence } from "@/lib/invitations/external-referral-contract";
 import { resolveCountryCode } from "@/lib/location/country-model";
-import { WORK_CARD_PARTIAL_STAMP_AVAILABLE } from "@/lib/worker/work-card-state";
+import { MAX_PREFERRED_COUNTRIES } from "@/lib/worker/work-card-state";
 import {
   WRITTEN_PROFESSION_KEY,
   declaredContextItems,
@@ -20,7 +20,6 @@ import {
   selfDeclaredProfessionKey,
 } from "@/lib/worker/self-declared-profession";
 import {
-  isSpokenLanguage,
   parseWorkerLanguage,
   parseWorkerLanguageLevel,
   type WorkerLanguageCode,
@@ -67,10 +66,7 @@ import {
  * THE WORK CARD (owner decision on #3903, variant 1): the review's save is a
  * PARTIAL confirmation, so it never stamps `work_card_confirmed_at`, and it
  * is refused when the card changed since it was read (`expectedUpdatedAt`;
- * the action re-reads once). Both need the RED migration 20261202160000:
- * until `WORK_CARD_PARTIAL_STAMP_AVAILABLE`, residence and destination lines
- * are recorded and NOT written (`not_written_needs_migration`), and offered
- * again once it is on.
+ * the action re-reads once).
  *
  * "Done" is "applied", not a clock: a confirmed line that was never applied
  * (recorded before P2, or the write failed) and whose effect the profile
@@ -107,7 +103,7 @@ export type ReferralProfileDeps = {
     readonly locationCountry?: string;
     readonly preferredCountriesVerbatim?: readonly string[];
     readonly expectedUpdatedAt: string | null;
-  }) => Promise<"ok" | "stale" | "failed">;
+  }) => Promise<"ok" | "stale" | "needs_migration" | "failed">;
 };
 
 export type ReferralApplyOutcome =
@@ -121,9 +117,9 @@ export type ReferralApplyOutcome =
   /** The profile already holds its own value (a residence country, a full
    *  country list): never overwritten, the decision is recorded. */
   | "not_written_profile_kept"
-  /** The database cannot take this write yet (the read/stamp functions, a
-   *  language outside the 12, the card's partial save): the decision is
-   *  recorded, nothing is written, and it is not shown as a profile error. */
+  /** This database does not have the function the write needs (the
+   *  read/stamp functions, the card's partial save): the decision is recorded,
+   *  nothing is written, and it is not shown as a profile error. */
   | "not_written_needs_migration"
   /** The card changed between the read and the save (also after one
    *  re-read): nothing written, the line stays open. */
@@ -131,9 +127,6 @@ export type ReferralApplyOutcome =
   | "failed";
 
 const REGISTRY = new Set<string>(PROFESSION_SLUGS);
-
-/** The bound `normalizeCountryList` keeps on `workers.preferred_countries`. */
-export const MAX_PREFERRED_COUNTRIES = 12;
 
 /** Answers a form field gives when it has no trade in it. */
 const NOT_A_TRADE = new Set([
@@ -242,18 +235,11 @@ function ownCorrectedTrade(corrected: string): string | null {
   return label && isTradeWords(label) ? label : null;
 }
 
-/** Whether a residence / destination line can reach the work card. */
-function workCardLine(item: DeclaredContextItem): boolean {
-  return item.group === "residence" || item.group === "destinations";
-}
-
 export function itemProfileEffect(
   item: DeclaredContextItem,
   correction?: string | null,
   pickedSlug?: string | null,
-  workCardWritable: boolean = WORK_CARD_PARTIAL_STAMP_AVAILABLE,
 ): ProfileEffect | null {
-  if (workCardLine(item) && !workCardWritable) return null;
   const corrected = (correction ?? "").trim();
   const words = corrected || item.label;
   switch (item.group) {
@@ -354,14 +340,8 @@ export function itemNeedsReview(
   item: DeclaredContextItem,
   review: { decision: ReviewDecision; correction: string | null; applied?: boolean } | undefined,
   snap: ProfileSnapshot | null,
-  workCardWritable: boolean = WORK_CARD_PARTIAL_STAMP_AVAILABLE,
 ): boolean {
-  const effect = itemProfileEffect(
-    item,
-    review?.decision === "corrected" ? review.correction : null,
-    null,
-    workCardWritable,
-  );
+  const effect = itemProfileEffect(item, review?.decision === "corrected" ? review.correction : null);
   if (!review) return !(effect && snap && effectSettledByProfile(effect, snap));
   if (review.decision === "rejected") return false;
   if (review.applied) return false;
@@ -376,18 +356,12 @@ export function settledReviewResult(
   item: DeclaredContextItem,
   review: { decision: ReviewDecision; correction: string | null; applied?: boolean } | undefined,
   snap: ProfileSnapshot | null,
-  workCardWritable: boolean = WORK_CARD_PARTIAL_STAMP_AVAILABLE,
 ): ReviewResult | null {
   if (!review || review.decision === "rejected") return null;
   if (review.applied) return "added";
   const correction = review.decision === "corrected" ? review.correction : null;
-  if (workCardLine(item) && !workCardWritable) return "pending";
-  const effect = itemProfileEffect(item, correction, null, workCardWritable);
-  if (!effect) {
-    if (item.group !== "languages") return "not_added";
-    const code = declaredLanguageCode((correction ?? "").trim() || item.label);
-    return code && isSpokenLanguage(code) ? "pending" : "not_added";
-  }
+  const effect = itemProfileEffect(item, correction);
+  if (!effect) return "not_added";
   if (!snap) return null;
   if (effectInProfile(effect, snap)) return "already";
   if (effectKeptByProfile(effect, snap)) return "kept";
@@ -415,11 +389,8 @@ export async function applyReferralDecision(
     readonly languageLevel?: string | null;
     /** A registry trade the person picked for a corrected trade line. */
     readonly professionSlug?: string | null;
-    /** Defaults to `WORK_CARD_PARTIAL_STAMP_AVAILABLE`. */
-    readonly workCardWritable?: boolean;
   },
 ): Promise<ReferralApplyOutcome> {
-  const workCardWritable = input.workCardWritable ?? WORK_CARD_PARTIAL_STAMP_AVAILABLE;
   if (input.decision === "rejected") return "not_written_rejected";
   const correction = input.decision === "corrected" ? (input.correction ?? null) : null;
   if (
@@ -429,15 +400,8 @@ export async function applyReferralDecision(
   ) {
     return "not_written_no_profile_field";
   }
-  if (workCardLine(input.item) && !workCardWritable) return "not_written_needs_migration";
-  const effect = itemProfileEffect(input.item, correction, correction ? input.professionSlug : null, workCardWritable);
-  if (!effect) {
-    if (input.item.group !== "languages") return "not_written_invalid";
-    // A real language the database does not admit yet (Turkish before the
-    // widening is applied): recorded, not written, offered again after.
-    const code = declaredLanguageCode((correction ?? "").trim() || input.item.label);
-    return code && isSpokenLanguage(code) ? "not_written_needs_migration" : "not_written_unknown_language";
-  }
+  const effect = itemProfileEffect(input.item, correction, correction ? input.professionSlug : null);
+  if (!effect) return input.item.group === "languages" ? "not_written_unknown_language" : "not_written_invalid";
   const level = parseWorkerLanguageLevel(input.languageLevel ?? "");
   if (effect.kind === "language" && !level) return "not_written_needs_level";
   if (effectInProfile(effect, snap)) return "already_in_profile";
@@ -478,7 +442,9 @@ export async function applyReferralDecision(
                 expectedUpdatedAt: snap.workerUpdatedAt,
               },
         );
-        return r === "ok" ? "written" : r === "stale" ? "not_written_profile_changed" : "failed";
+        if (r === "ok") return "written";
+        if (r === "stale") return "not_written_profile_changed";
+        return r === "needs_migration" ? "not_written_needs_migration" : "failed";
       }
     }
   } catch {

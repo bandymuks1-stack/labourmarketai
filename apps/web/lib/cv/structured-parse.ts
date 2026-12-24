@@ -15,8 +15,8 @@
  * into a monthly expectation.
  */
 
-import { COUNTRY_NAME_LOCALES, countryNameKey } from "@/lib/location/country-model";
-import { SPOKEN_LANGUAGE_CODES } from "@/lib/worker/worker-languages-model";
+import { spokenLanguageNamed } from "@/lib/worker/spoken-language-names";
+import { WORKER_LANGUAGES } from "@/lib/worker/worker-languages-model";
 
 // ── Proposal shapes ──────────────────────────────────────────────────────────
 
@@ -58,7 +58,7 @@ export interface CvEducationProposal {
 }
 
 export interface CvLanguageProposal {
-  /** Canonical worker_languages code (closed 11-language set). */
+  /** Canonical worker_languages code (ISO 639-1). */
   lang: string;
   /** CEFR level or 'native' when the text states one — otherwise null and the
    *  user must choose (no invented levels). */
@@ -211,65 +211,69 @@ const SV_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [
 const ALL_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [...LANGUAGE_RULES, ...SV_LANGUAGE_RULES];
 
 /** Names this lexicon reads ONLY for one whole declared language field (never
- *  inside CV prose): Ukrainian is a worker language with no CV rule yet, and a
- *  partner form may answer in French or Spanish. */
+ *  inside CV prose): a partner form may answer in French or Spanish. */
 const DECLARED_LANGUAGE_EXTRA_RULES: ReadonlyArray<[RegExp, string]> = [
   [/ukrain|украин|україн/i, "uk"],
   [/anglais|ingl[eé]s|inglese/i, "en"],
 ];
 
-let spokenLanguageNameIndex: Map<string, string> | null = null;
-
-/** Every ISO 639-1 language's CLDR name in the product's name languages
- *  (`COUNTRY_NAME_LOCALES`) and in itself ("Türkçe"), folded the way country
- *  names are (`countryNameKey`). A name two languages share is no language. */
-function buildSpokenLanguageNameIndex(): Map<string, string> {
-  const index = new Map<string, string>();
-  const ambiguous = new Set<string>();
-  const put = (name: string | undefined, code: string): void => {
-    const key = name ? countryNameKey(name) : "";
-    if (key === "") return;
-    const seen = index.get(key);
-    if (seen !== undefined && seen !== code) ambiguous.add(key);
-    else index.set(key, code);
-  };
-  const nameOf = (locale: string, code: string): string | undefined => {
-    try {
-      return new Intl.DisplayNames([locale], { type: "language", fallback: "none" }).of(code);
-    } catch {
-      return undefined;
-    }
-  };
-  for (const code of SPOKEN_LANGUAGE_CODES) {
-    for (const locale of COUNTRY_NAME_LOCALES) put(nameOf(locale, code), code);
-    put(nameOf(code, code), code);
-  }
-  for (const key of ambiguous) index.delete(key);
-  return index;
-}
-
 /**
  * ONE declared language field ("English", "русский", "Turkish", "ru") → an
- * ISO 639-1 code, or null: first the lexicon the CV import reads, then the
- * exact CLDR name of any ISO 639-1 language (never a substring). Only a
- * LOWER-CASE two-letter value is read as a code (a form's "No" is an answer,
- * not Norwegian); the caller still checks it against what the database
- * admits (`WORKER_RECORDABLE_LANGUAGES`). A value that names no language is
- * null.
+ * ISO 639-1 code, or null: first the exact CLDR name of any ISO 639-1 language,
+ * then the lexicon the CV import reads. The exact name comes first because the
+ * lexicon reads parts of words: "белорусский" contains "русск" and is not
+ * Russian. Only a LOWER-CASE two-letter value is read as a code (a form's "No"
+ * is an answer, not Norwegian); the caller still checks it against what the
+ * database admits (`WORKER_RECORDABLE_LANGUAGES`). A value that names no
+ * language is null.
  */
 export function declaredLanguageCode(value: string): string | null {
   const s = value.trim();
   if (/^[a-z]{2}$/.test(s)) return s;
+  const named = spokenLanguageNamed(s);
+  if (named) return named;
   for (const [re, code] of [...LANGUAGE_RULES, ...DECLARED_LANGUAGE_EXTRA_RULES]) {
     if (re.test(s)) return code;
   }
-  spokenLanguageNameIndex ??= buildSpokenLanguageNameIndex();
-  return spokenLanguageNameIndex.get(countryNameKey(s)) ?? null;
+  return null;
 }
 
 const CEFR_RE = /\b([ABC][12])\b/;
 const NATIVE_RE = /gimtoji|gimtąja|native|moedertaal|muttersprache|modersmål|родной/i;
 const FLUENT_RE = /laisvai|fluent|fließend|vloeiend|flytande|свободно/i;
+
+/** The languages the lexicon above reads (all but Ukrainian have a rule). */
+const LEXICON_LANGUAGES: ReadonlySet<string> = new Set(WORKER_LANGUAGES.filter((c) => c !== "uk"));
+/** Between two languages of a list: "Turkų B1, arabų A2", "Arabic and Farsi". */
+const LANGUAGE_LIST_RE = /[,;/|•·]|\s(?:and|ir|und|en|och|i|и|та)\s/iu;
+/** Between a language's name and what the line says of it: "Arabic: native". */
+const LANGUAGE_NAME_END_RE = /[:()\t–—]|\s-\s/u;
+/** Words that only say "language" or a level, beside the name itself. */
+const LANGUAGE_FILLER_RE =
+  /(?<![\p{L}\d])(?:kalbos?|languages?|sprachen?|taal|talen|języki?|язык|языки|språk|мова|gimtoji|gimtąja|native|moedertaal|muttersprache|modersmål|родной|laisvai|fluent|fließend|vloeiend|flytande|свободно|[abc][12])(?![\p{L}\d])/giu;
+
+/**
+ * Every OTHER spoken language a CV line names (Turkish, Arabic, Ukrainian, …):
+ * the languages the lexicon has no rule for. Only a WHOLE part of the line that
+ * is exactly a language's name counts ("Turkų kalba – B1"), never a word inside
+ * a sentence ("Turkish restaurant"). `rest` is the line without those parts, so
+ * a lexicon rule cannot read a piece of the name ("белорусский" as Russian).
+ */
+function otherLanguagesIn(line: string): { found: { code: string; segment: string }[]; rest: string } {
+  const found: { code: string; segment: string }[] = [];
+  let rest = line;
+  for (const segment of line.split(LANGUAGE_LIST_RE)) {
+    for (const part of segment.split(LANGUAGE_NAME_END_RE)) {
+      const name = part.replace(LANGUAGE_FILLER_RE, " ").replace(/^[\s\-*.]+|[\s\-*.]+$/gu, "");
+      if (name.length < 3) continue;
+      const code = spokenLanguageNamed(name);
+      if (!code || LEXICON_LANGUAGES.has(code)) continue;
+      found.push({ code, segment });
+      rest = rest.replace(name, " ");
+    }
+  }
+  return { found, rest };
+}
 
 const SALARY_LINE_RE =
   /atlyginim|alga|salary|wage|loon|gehalt|lön|зарплат|lūkest|expectation|€|eur/i;
@@ -304,6 +308,7 @@ export const TRAINING_TYPE_SLUG = "course_certificate";
  *  not content — they must never become proposals themselves. */
 const SECTION_HEADER_RE =
   /^(sertifikatai|sertifikatas|pažymėjimai|certificates?|zertifikate|certificaten|сертификаты|certyfikaty|išsilavinimas|education|ausbildung|opleiding|образование|wykształcenie|kalbos|languages|sprachen|talen|языки|języki|pasiekimai|achievements|erfolge|prestaties|достижения|osiągnięcia|apdovanojimai|awards|darbo patirtis|work (history|experience)|berufserfahrung|werkervaring|опыт работы|doświadczenie( zawodowe)?|mokymai|kursai|kvalifikacijos kėlimas|training|trainings|courses|weiterbildung|fortbildung|kurse|cursussen|trainingen|курсы|обучение|szkolenia|kursy|certifikat|utbildning|språk|meriter|arbetslivserfarenhet|arbetserfarenhet|yrkeserfarenhet|kurser|vidareutbildning)\s*:?$/i;
+const LANGUAGES_HEADER_RE = /^(kalbos|languages|sprachen|talen|языки|języki|språk)\s*:?$/i;
 const TRAINING_HEADER_RE =
   /^(mokymai|kursai|kvalifikacijos kėlimas|training|trainings|courses|weiterbildung|fortbildung|kurse|cursussen|trainingen|курсы|обучение|szkolenia|kursy|kurser|vidareutbildning)\s*:?$/i;
 const WORK_HEADER_RE =
@@ -462,15 +467,17 @@ function languageLevelFor(line: string): {
 
 /** The part of a list line that belongs to the language `re` matches: the
  *  comma/semicolon/slash/pipe segment that names it, when the line names more
- *  than one language. Otherwise the whole line. `rules` is the lexicon that
+ *  than one language (`otherLanguages` of them outside the lexicon). Otherwise
+ *  the whole line. `rules` is the lexicon that
  *  counts as "naming a language" — the base rules for a base match, base plus
  *  Swedish for a Swedish match (so a base reading never depends on Swedish). */
 function languageSegment(
   line: string,
   re: RegExp,
   rules: ReadonlyArray<[RegExp, string]> = LANGUAGE_RULES,
+  otherLanguages = 0,
 ): string {
-  const named = rules.filter(([r]) => r.test(line)).length;
+  const named = rules.filter(([r]) => r.test(line)).length + otherLanguages;
   if (named < 2) return line;
   return line.split(/[,;/|]/).find((seg) => re.test(seg)) ?? line;
 }
@@ -496,6 +503,8 @@ interface CvLine {
   /** Joined from several lines: a reading of the layout, never high confidence. */
   stacked: boolean;
   isHeader: boolean;
+  /** Under a "Languages" heading. */
+  inLanguages: boolean;
 }
 
 function isLearningSection(section: CvSection): boolean {
@@ -572,6 +581,7 @@ function joinStackedEntries(input: readonly CvLine[]): CvLine[] {
       section: line.section,
       stacked: true,
       isHeader: false,
+      inLanguages: false,
     });
   });
   return input.flatMap((line, i) => joined.get(i) ?? (used.has(i) ? [] : [line]));
@@ -596,6 +606,7 @@ export function parseCvSections(text: string): CvSectionProposals {
   if (raw.length === 0) return out;
 
   let section: CvSection = null;
+  let inLanguages = false;
   const lines = joinStackedEntries(
     raw
       .split(/\n+/)
@@ -605,6 +616,7 @@ export function parseCvSections(text: string): CvSectionProposals {
       .map((l): CvLine => {
         const isHeader = SECTION_HEADER_RE.test(l);
         if (isHeader) {
+          inLanguages = LANGUAGES_HEADER_RE.test(l);
           section = WORK_HEADER_RE.test(l)
             ? "work"
             : EDUCATION_HEADER_RE.test(l)
@@ -613,7 +625,7 @@ export function parseCvSections(text: string): CvSectionProposals {
                 ? "training"
                 : "other";
         }
-        return { text: numericMonthDates(l), source: l, section, stacked: false, isHeader };
+        return { text: numericMonthDates(l), source: l, section, stacked: false, isHeader, inLanguages };
       }),
   );
 
@@ -621,7 +633,7 @@ export function parseCvSections(text: string): CvSectionProposals {
   const seenAvailability = new Set<CvAvailabilityHintKey>();
   const seenTitles = new Set<string>();
 
-  for (const { text: line, source: sourceLine, section: inSection, stacked, isHeader } of lines) {
+  for (const { text: line, source: sourceLine, section: inSection, stacked, isHeader, inLanguages: underLanguages } of lines) {
     if (isHeader) continue;
     // The heading the line sits under decides when the words alone cannot:
     // "UAB Mokyklų renovacija" under work experience is an employer.
@@ -636,8 +648,9 @@ export function parseCvSections(text: string): CvSectionProposals {
     const range = parseYearRange(line);
 
     // Languages — a line can carry several ("Anglų C1, rusų gimtoji").
+    const others = otherLanguagesIn(line);
     for (const [re, code] of LANGUAGE_RULES) {
-      if (!re.test(line)) continue;
+      if (!re.test(others.rest)) continue;
       if (seenLang.has(code)) continue;
       // Only treat as a language FACT when the line looks like a language
       // statement (has a level marker) or is short (a list line), otherwise
@@ -645,7 +658,7 @@ export function parseCvSections(text: string): CvSectionProposals {
       // The level is read from THIS language's own part of the line: in
       // "Anglų B2, rusų gimtoji" Russian is native, not B2. A line naming one
       // language keeps the whole line ("Anglų kalba – B2").
-      const { level, confidence } = languageLevelFor(languageSegment(line, re));
+      const { level, confidence } = languageLevelFor(languageSegment(line, re, LANGUAGE_RULES, others.found.length));
       if (level === null && line.length > 80) continue;
       seenLang.add(code);
       if (out.languages.length < MAX_PER_SECTION) {
@@ -656,8 +669,23 @@ export function parseCvSections(text: string): CvSectionProposals {
     // level on the line — never a bare "Polska" in an address.
     for (const [re, code] of SV_LANGUAGE_RULES) {
       if (!re.test(line) || seenLang.has(code)) continue;
-      const { level, confidence } = languageLevelFor(languageSegment(line, re, ALL_LANGUAGE_RULES));
+      const { level, confidence } = languageLevelFor(
+        languageSegment(line, re, ALL_LANGUAGE_RULES, others.found.length),
+      );
       if (level === null) continue;
+      seenLang.add(code);
+      if (out.languages.length < MAX_PER_SECTION) {
+        out.languages.push({ lang: code, level, confidence, sourceLine });
+      }
+    }
+
+    // Any other spoken language, named exactly: with a stated level, or in the
+    // CV's own list of languages.
+    for (const { code, segment } of others.found) {
+      if (seenLang.has(code)) continue;
+      const alone = others.found.length === 1 && !ALL_LANGUAGE_RULES.some(([re]) => re.test(others.rest));
+      const { level, confidence } = languageLevelFor(alone ? line : segment);
+      if (level === null && !underLanguages) continue;
       seenLang.add(code);
       if (out.languages.length < MAX_PER_SECTION) {
         out.languages.push({ lang: code, level, confidence, sourceLine });

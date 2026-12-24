@@ -13697,6 +13697,10 @@
         "skills": "Ne visos kompetencijų sąsajos perskaitytos"
       },
       "more": "Dar {count}"
+    },
+    "languagePicker": {
+      "search": "Ieškokite kalbos",
+      "empty": "Kalbos nerasta."
     }
   },
   "cvImport": {

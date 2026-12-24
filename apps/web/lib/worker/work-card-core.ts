@@ -69,11 +69,10 @@ export type WorkCardCoreInput = {
    *  Wins over `preferredCountries`. */
   preferredCountriesVerbatim?: readonly string[] | null;
   /** false: a PARTIAL confirmation — `work_card_confirmed_at` is not
-   *  stamped (owner 2026-12-02, variant 1). Needs the RED migration
-   *  20261202160000; refused as `needs_migration` until it is applied. */
+   *  stamped (owner 2026-12-02, variant 1; migration 20261223102300). */
   stampConfirmed?: boolean;
   /** `workers.updated_at` as the caller read it: the save is refused as
-   *  `stale` when the row changed since (same migration). */
+   *  `stale` when the row changed since. */
   expectedUpdatedAt?: string | null;
 };
 
@@ -82,8 +81,9 @@ export type WorkCardCoreResult =
   | { ok: false; code: "needs_migration" | "invalid" | "error" | "stale"; message?: string };
 
 
-/** The RPC's "row changed since you read it" (SQLSTATE serialization_failure). */
-const WORK_CARD_CHANGED_CODE = "40001";
+/** The RPC's "row changed since you read it" (HTTP 409). Not 40001: PostgREST
+ *  repeats a call that fails with that one, and this refusal never changes. */
+const WORK_CARD_CHANGED_CODE = "PT409";
 const MAX_VERBATIM_COUNTRIES = 40;
 
 /**
@@ -142,6 +142,11 @@ export async function saveWorkerCardCore(
   const expected = input.expectedUpdatedAt ?? null;
   if ((partial || expected !== null) && !WORK_CARD_PARTIAL_STAMP_AVAILABLE) {
     return { ok: false, code: "needs_migration" };
+  }
+  // `save_worker_card_v2` (pay by the hour or day, before or after taxes) has
+  // neither parameter: it would stamp the card and check nothing.
+  if ((partial || expected !== null) && (payUnit || payBasis)) {
+    return { ok: false, code: "invalid", message: "partial_pay" };
   }
 
   // Partial saves merge a snapshot with one reviewed field. Without a row

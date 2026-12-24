@@ -4,10 +4,9 @@
  * extracted so the honesty rules are guard-testable in isolation.
  *
  * The two vocabularies mirror the SQL CHECK constraints EXACTLY:
- *   * lang — what the database admits (`WORKER_RECORDABLE_LANGUAGES`): the 12
- *     codes of `WORKER_LANGUAGES` today, ISO 639-1 (`SPOKEN_LANGUAGE_CODES`)
- *     once the owner applies the widening (owner decision 2026-12-02). Never
- *     the interface locales of `lib/i18n/config.ts`;
+ *   * lang — what the database admits (`WORKER_RECORDABLE_LANGUAGES`): ISO
+ *     639-1 (`SPOKEN_LANGUAGE_CODES`, owner decision 2026-12-02, migration
+ *     20261223102200). Never the interface locales of `lib/i18n/config.ts`;
  *   * level — CEFR A1..C2 plus "native".
  *
  * Honesty invariants:
@@ -18,11 +17,10 @@
  *     state so the UI explains itself instead of crashing or faking a list.
  */
 
-/** Mirrors the CHECK on worker_languages.lang AS APPLIED (PR #720; 'uk' added
- *  by 20261019170000). It is also the language set an employer can REQUIRE in
- *  a structured demand (`demand_structured_v2_public`), which stays as it is.
- *  A worker's spoken languages widen to `SPOKEN_LANGUAGE_CODES` once
- *  `WORKER_SPOKEN_LANGUAGES_WIDENED` is on (see below). */
+/** The languages an employer can REQUIRE in a structured demand
+ *  (`demand_structured_v2_public`): 12 codes, a separate decision from the
+ *  languages a worker speaks (`SPOKEN_LANGUAGE_CODES` below), which include
+ *  them all. */
 export const WORKER_LANGUAGES = [
   "en",
   "lt",
@@ -38,14 +36,14 @@ export const WORKER_LANGUAGES = [
   "uk",
 ] as const;
 
-/** One of the 12 languages the database admits today. */
+/** One of the 12 languages an employer can require. */
 export type BaseWorkerLanguageCode = (typeof WORKER_LANGUAGES)[number];
 
 /**
  * THE LANGUAGES A PERSON SPEAKS (owner decision 2026-12-02): ISO 639-1, the
  * standard two-letter code set `worker_languages.lang` already stores, every
- * name read from the runtime's CLDR data (`displayLanguageName`), exactly as
- * the country model does for ISO 3166 (`lib/location/country-model.ts`).
+ * name read from the runtime's CLDR data (`spoken-language-names.ts`), exactly
+ * as the country model does for ISO 3166 (`lib/location/country-model.ts`).
  *
  * NOT the interface languages: `lib/i18n/config.ts` (`locales`,
  * `activeLocales`, `communicationLocales`) says which languages the PRODUCT
@@ -83,15 +81,13 @@ export const SPOKEN_LANGUAGE_CODES = [
 ] as const;
 
 /**
- * Whether the database admits every `SPOKEN_LANGUAGE_CODES` value yet (RED
- * migration `worker_spoken_languages_iso639_v1`: the `worker_languages.lang`
- * CHECK and `save_worker_language_v1`). OFF until the owner applies it: the
- * pickers, the CV import and the referral review keep the 12 the database
- * takes, and a declared Turkish line is recorded but not written (it is
- * offered again once this is on). Turned on by one line, after the apply; a
- * guard refuses `true` while the ledger does not list the migration.
+ * Whether the database admits every `SPOKEN_LANGUAGE_CODES` value (migration
+ * 20261223102200 `worker_spoken_languages_iso639_v1`: the
+ * `worker_languages.lang` CHECK and `save_worker_language_v1`). On since it was
+ * applied; a guard refuses `true` while docs/APPLIED_LEDGER.md does not list
+ * that migration.
  */
-export const WORKER_SPOKEN_LANGUAGES_WIDENED = false;
+export const WORKER_SPOKEN_LANGUAGES_WIDENED = true;
 
 /** A language a worker can record now. */
 export type WorkerLanguageCode = string;
@@ -101,11 +97,6 @@ export type WorkerLanguageCode = string;
 export const WORKER_RECORDABLE_LANGUAGES: readonly string[] = WORKER_SPOKEN_LANGUAGES_WIDENED
   ? SPOKEN_LANGUAGE_CODES
   : WORKER_LANGUAGES;
-
-/** Whether a code is an ISO 639-1 language (recordable now or not). */
-export function isSpokenLanguage(value: string): boolean {
-  return (SPOKEN_LANGUAGE_CODES as readonly string[]).includes(value);
-}
 
 /** Mirrors the draft CHECK on worker_languages.level (PR #720). */
 export const WORKER_LANGUAGE_LEVELS = [
@@ -120,9 +111,8 @@ export const WORKER_LANGUAGE_LEVELS = [
 
 export type WorkerLanguageLevel = (typeof WORKER_LANGUAGE_LEVELS)[number];
 
-/** Language display names in their own language — locale-independent by
- *  design (the standard picker convention, same as the demand form's
- *  LANGUAGE_NATIVE_NAMES), so no 11-locale key set is needed. */
+/** The 12 languages of the demand form, each named in its own language. A
+ *  worker's languages are named in the reader's (`spokenLanguageName`). */
 export const WORKER_LANGUAGE_NATIVE_NAMES: Record<BaseWorkerLanguageCode, string> = {
   en: "English",
   lt: "Lietuvių",
@@ -138,20 +128,6 @@ export const WORKER_LANGUAGE_NATIVE_NAMES: Record<BaseWorkerLanguageCode, string
   uk: "Українська",
 };
 
-/** A spoken language named in ITSELF ("Türkçe"), the picker convention of
- *  `WORKER_LANGUAGE_NATIVE_NAMES`, from CLDR for every other code; the code
- *  itself when the runtime has no name. */
-export function workerLanguageName(code: string): string {
-  const own = (WORKER_LANGUAGE_NATIVE_NAMES as Record<string, string>)[code];
-  if (own) return own;
-  try {
-    const name = new Intl.DisplayNames([code, "en"], { type: "language", fallback: "none" }).of(code);
-    return name ? name.charAt(0).toLocaleUpperCase(code) + name.slice(1) : code.toUpperCase();
-  } catch {
-    return code.toUpperCase();
-  }
-}
-
 export function isWorkerLanguage(value: string): value is WorkerLanguageCode {
   return WORKER_RECORDABLE_LANGUAGES.includes(value);
 }
@@ -163,8 +139,7 @@ export function isWorkerLanguageLevel(
 }
 
 /** Raw form value → language code or null. Values the database does not
- *  admit yet (`WORKER_RECORDABLE_LANGUAGES`) are rejected to null, never
- *  coerced. */
+ *  admit (`WORKER_RECORDABLE_LANGUAGES`) are rejected to null, never coerced. */
 export function parseWorkerLanguage(
   raw: string | null | undefined,
 ): WorkerLanguageCode | null {
