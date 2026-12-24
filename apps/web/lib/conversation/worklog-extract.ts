@@ -226,8 +226,9 @@ const HALF_HOUR_BREAK_RE = new RegExp(
  *  nebuvo": the break is denied, in its own clause. */
 const DENIED_BEFORE_RE = /(?<!\p{L})(?:no|not|without|never|didn['’]?t|be|ne|nebuvo|netur[ėe]j\p{L}*|nedar\p{L}*|без|не|kein\p{L}*|ohne|nicht|geen|zonder|niet|bez|nie|ingen|inte|(?<!(?:inte|ikke)\s[^,.;]*)utan|uden|ikke)\s+(?:\p{L}+\s+){0,2}$/iu;
 const DENIED_AFTER_RE = /^\s+(?:\p{L}+\s+){0,2}(?:nebuvo|netur[ėe]j\p{L}*|nedar\p{L}*|не\s+было|не\s+делал\p{L}*|nie\s+by[łl]o|nicht|niet|inte|ikke)(?!\p{L})/iu;
-/** "one and a half", "one-and-a-half", "en og en": the whole hours before the half. */
-const HOURS_AND_HALF_RE = /([\p{L}\d]+)[\s-]+(?:and|und|en|og|och|ir|i|и)[\s-]+(?:(?:an?|eine?|en)[\s-]+)?$/iu;
+/** "one and a half", "one-and-a-half", "en og en": the whole hours before the
+ *  half. The end of a shift is none ("from 18 to 2 and a half hour break"). */
+const HOURS_AND_HALF_RE = /(?<![\p{L}\d:.]|(?:(?<!\p{L})(?:to|till?|until|iki|bis|tot|do|до|по)|[-–—])\s*)([\p{L}\d]+)[\s-]+(?:and|und|en|og|och|ir|i|и)[\s-]+(?:(?:an?|eine?|en)[\s-]+)?$/iu;
 function halfHourBreakMinutes(raw: string, language: GatedLanguage | null): number {
   const m = HALF_HOUR_BREAK_RE.exec(raw);
   if (!m) return 0;
@@ -235,8 +236,7 @@ function halfHourBreakMinutes(raw: string, language: GatedLanguage | null): numb
   if (DENIED_BEFORE_RE.test(before) || DENIED_AFTER_RE.test(raw.slice(m.index + m[0].length))) return 0;
   const word = HOURS_AND_HALF_RE.exec(before)?.[1] ?? "";
   const hours = /^\d+$/.test(word) ? Number(word) : /^(?:en|ett?|eine?|één)$/iu.test(word) ? 1 : parseWordNumber(word, language);
-  // A bigger figure is a clock time: "from 7 to 15 and a half hour break".
-  return (hours !== null && hours <= 3 ? hours * 60 : 0) + 30;
+  return (hours !== null && hours <= 9 ? hours * 60 : 0) + 30;
 }
 // explicit "8 valandas / hours / часов"
 // pl "8,5 godziny" / "8 godz." and de "8 Std." were not read (walk 2026-10-11:

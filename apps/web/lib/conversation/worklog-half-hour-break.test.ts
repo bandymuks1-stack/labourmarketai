@@ -62,6 +62,10 @@ describe("half an hour of break said in words is taken off the day", () => {
     ["Fra 7 til 15 svejsede jeg, en og en halv times pause", 90],
     ["Jag svetsade från 7 till 15, en och en halv timmes rast", 90],
     ["I worked from 7 to 15 and a half hour break", 30],
+    ["I worked from 18 to 2 and a half hour break", 30],
+    ["I worked 18-2 and a half hour break", 30],
+    ["I worked 18:00-02:00 and a half hour break", 30],
+    ["Jag jobbade från 18 till 2 och en halvtimmes rast", 30],
   ])("whole hours before the half are counted: %s", (said, minutes) => {
     expect(read(said)[0]).toBe(minutes);
   });
