@@ -222,8 +222,9 @@ const ANY_BREAK = String.raw`(?:pertrauk\p{L}*|piet(?:ų|u|us|ums|av\p{L}*)|brea
 const BREAK_QUALIFIER = String.raw`(?:of|long|unpaid|paid|lunch|coffee|tea|piet[ųu]|kavos|poilsio|neapmokam\p{L}*|apmokam\p{L}*|обеденн\p{L}*|на|lange|unbezahlte|bezahlte|betaalde|onbetaalde|długiej|bezpłatnej|lång|obetald|betald|lang|ubetalt|betalt)`;
 /** "after lunch half an hour of cleaning", "po pietų pusvalandį valiau": the meal is only a time. */
 const NOT_AROUND_IT = String.raw`(?<!(?<!\p{L})(?:after|before|during|over|po|prie[šs]|per|nach|vor|после|до|перед|во\s+время|na|voor|przed|efter|före|før|under)\s+(?:the\s+|der\s+|dem\s+|de\s+|my\s+)?)`;
+// The figure after the break word must end the phrase: never "lunch half an hour ago".
 const HALF_HOUR_BREAK_RE = new RegExp(
-  String.raw`(?<!\p{L})(?:${HALF_HOUR}\s+(?:${BREAK_QUALIFIER}\s+)?${ANY_BREAK}|${NOT_AROUND_IT}${ANY_BREAK}\s*(?:[:–—-]\s*|(?:of|for|på|von|van|в|på\s+en|en|eine)\s+)?${HALF_HOUR})`,
+  String.raw`(?<!\p{L})(?:${HALF_HOUR}\s+(?:${BREAK_QUALIFIER}\s+)?${ANY_BREAK}|${NOT_AROUND_IT}${ANY_BREAK}\s*(?:[:–—-]\s*|(?:of|for|på|von|van|в|på\s+en|en|eine)\s+)?${HALF_HOUR}(?=\s*(?:$|[,.;!?)])))`,
   "iu",
 );
 /** "no half hour break", "be pusvalandžio pertraukos", "pusvalandžio pertraukos
