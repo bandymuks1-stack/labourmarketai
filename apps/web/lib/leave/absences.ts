@@ -5,6 +5,8 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getSessionProfile } from "@/lib/auth/session-profile";
+import { getWorkspaceContext, type WorkspaceContext } from "@/lib/company/active-organization";
+import { workToolsManagerSide } from "@/lib/company/organization-authority";
 import { getWorkerCoreRow, readWorkerCoreRow } from "@/lib/data/worker-core";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { createClient } from "@/lib/supabase/server";
@@ -236,13 +238,19 @@ function managerQueueReadError(code?: string): ManagerAbsencesData {
  * How many absence requests are waiting on THIS person — the notification
  * spine's count.
  *
- * Carries its own role gate on purpose. The absences PAGE only calls
- * `getManagerPendingAbsences` for company/agency roles, but the spine loads
- * every count for every role in one pass, so without this gate a worker's bell
- * would carry a review row the page would never show them.
+ * Carries its own gate on purpose. The absences PAGE shows the review queue
+ * only on the manager side, but the spine loads every count for every role in
+ * one pass, so without this gate a worker's bell would carry a review row the
+ * page would never show them. The gate is THE page's own predicate
+ * (`workToolsManagerSide(...).reviewsLeave`): a company / agency role, or a
+ * person who manages any organization in their list, whichever workspace is
+ * active. The queue is account-wide, so its gate is too: gated on the active
+ * workspace, a manager standing in their personal workspace had a bell that
+ * stayed at zero while a request waited for them.
  *
  * A missing count does not produce a badge. Keep unreadable distinct from
- * the genuine zero for a known role that never reviews.
+ * the genuine zero for a person who never reviews: a workspace that could not
+ * be resolved, or a membership list that did not fully answer, is unknown.
  */
 export async function getPendingAbsenceReviewCount(): Promise<number | null> {
   const supabase = await createClient();
@@ -252,7 +260,19 @@ export async function getPendingAbsenceReviewCount(): Promise<number | null> {
 
   const { profile, profileRead } = await getSessionProfile();
   if (profileRead === "failed") return null;
-  if (!canReviewAbsences(profile?.active_role)) return 0;
+  // The stored role answers alone; only a person without it needs the
+  // (request-cached) workspace the layout already resolved.
+  if (!canReviewAbsences(profile?.active_role)) {
+    let workspace: WorkspaceContext;
+    try {
+      workspace = await getWorkspaceContext();
+    } catch {
+      return null;
+    }
+    if (!workToolsManagerSide(profile?.active_role, workspace).reviewsLeave) {
+      return workspace.membershipsComplete === false ? null : 0;
+    }
+  }
 
   const data = await getManagerPendingAbsences();
   return data.applied ? data.pending.length : null;
