@@ -69,6 +69,7 @@ shape() { db postgres sro1 -c "select 'c', table_name, column_name, data_type, i
   union all select 'r', c.relname, c.relkind::text, coalesce(array_to_string(c.relacl,','),''), c.relrowsecurity::text from pg_class c where c.relnamespace='public'::regnamespace
   union all select 't', tgrelid::regclass::text, tgname, pg_get_triggerdef(oid), '' from pg_trigger where not tgisinternal
   union all select 'k', conrelid::regclass::text, conname, pg_get_constraintdef(oid), '' from pg_constraint where connamespace='public'::regnamespace
+  union all select 'i', tablename, indexname, indexdef, '' from pg_indexes where schemaname='public'
   union all select 'g', table_name, column_name, treatment, coalesce(array_to_string(scrub_columns,','),'-') from public.privacy_erasure_registry_v3 order by 1,2,3,4,5"; }
 
 # One request through the real functions: ask <buyer> <offering> [message]; answer <provider> <id> <decision> [note]
@@ -86,8 +87,9 @@ shape > "$TMP/before"
 echo "== up =========================================================================="
 db postgres sro1 -v ON_ERROR_STOP=1 -f "$UP" >/dev/null 2>"$TMP/e"; check "the migration applies over a table that already holds an accepted request" "" "$(grep -m1 ERROR "$TMP/e")"
 shape > "$TMP/after"
-check "of what existed, only the two rows of the erasure register changed" "g|service_offering_requests|buyer_id|sever_sentinel|- g|service_offering_requests|provider_id|sever_sentinel|-" \
-  "$(grep -vxFf "$TMP/after" "$TMP/before" | paste -sd' ')"
+check "of what existed, two rows of the erasure register and the two rules about the erased person changed" \
+  "g|service_offering_requests|buyer_id g|service_offering_requests|provider_id i|service_offering_requests|service_offering_requests_one_open_idx k|service_offering_requests|service_offering_requests_not_self" \
+  "$(grep -vxFf "$TMP/after" "$TMP/before" | cut -d'|' -f1-3 | paste -sd' ')"
 grep -vxFf "$TMP/before" "$TMP/after" > "$TMP/new"
 check "new: ten nullable columns, one function, no policy, no trigger, no table grant" "10 YES|1 record_service_request_outcome_v1|0" \
   "$(grep -c '^c|service_offering_requests|' "$TMP/new") $(grep '^c|' "$TMP/new" | cut -d'|' -f5 | sort -u | paste -sd,)|$(grep -c '^f|' "$TMP/new") $(grep '^f|' "$TMP/new" | cut -d'|' -f2)|$(grep -cE '^(p|t|r)\|' "$TMP/new")"
@@ -177,22 +179,31 @@ check "with a period the buyer is erased" "erased" "$(erase "$BUY" c1000000-0000
 check "their words are gone; the provider's words, the marks and the order stay" "0 My answer|It rained|true|true|true" \
   "$(su "select count(*) from public.service_offering_requests where buyer_id = public.privacy_erasure_sentinel_profile_id() and num_nonnulls(message, buyer_cancel_reason, buyer_problem) > 0") $(row "$R1" "response_note, provider_problem, (buyer_problem_at is not null)::text, (buyer_completed_at is not null)::text, (provider_completed_at is not null)::text")"
 check "the provider can still act on an order whose buyer is gone" "ok" "$(go "$PROV" "$R0" complete)"
-check "NOT CHANGED HERE: that provider's own erasure is then refused, both sides being the erased person" "service_offering_requests_not_self" \
-  "$(erase "$PROV" c1000000-0000-4000-8000-000000000002 | grep -o 'service_offering_requests_not_self' | head -1)"
+R10=$(ask "$BUY2" 1 'Open'); R11=$(ask "$BUY3" 1 'Open too')
+check "a second open request of the same person to the same offering is still refused" "1" \
+  "$(ask "$BUY3" 1 'Again' >/dev/null; su "select count(*) from public.service_offering_requests where buyer_id = '$BUY3' and offering_id = '$(o 1)' and status = 'sent'")"
+check "nobody can be both sides of their own request" "REFUSED" \
+  "$(refused 'service_offering_requests_not_self' "$(su "insert into public.service_offering_requests (offering_id, provider_id, buyer_id) values ('$(o 1)', '$PROV', '$PROV')")")"
+check "two people with an open request to one offering are both erased" "erased erased sent|sent" \
+  "$(erase "$BUY2" c1000000-0000-4000-8000-000000000004) $(erase "$BUY3" c1000000-0000-4000-8000-000000000005) $(row "$R10" status)|$(row "$R11" status)"
+check "then the provider of those requests is erased too" "erased" "$(erase "$PROV" c1000000-0000-4000-8000-000000000002)"
 check "NOT CHANGED HERE: a provider's erasure deletes their offering and the requests on it" "1 erased 0" \
   "$(su "select count(*) from public.service_offering_requests where id = '$R3'") $(erase "$PROV2" c1000000-0000-4000-8000-000000000003) $(su "select count(*) from public.service_offering_requests where id = '$R3'")"
 
 echo "== rollback ===================================================================="
+fresh; people; db postgres sro1 -v ON_ERROR_STOP=1 -f "$UP" >/dev/null 2>"$TMP/e"
+R12=$(ask "$BUY" 1); answer "$PROV" "$R12" accepted >/dev/null; go "$PROV" "$R12" complete >/dev/null
 db postgres sro1 -v ON_ERROR_STOP=1 -f "$DOWN" >/dev/null 2>"$TMP/e"
 check "it refuses while an outcome is recorded" "REFUSED" "$(refused 'rollback refused' "$(cat "$TMP/e")")"
-check "and changed nothing" "accepted|provider|true|false|false" "$(row "$R7" "$OUTCOME")"
+check "and changed nothing" "accepted|false|false|true" "$(row "$R12" "$OUTCOME")"
 fresh; people
 R9=$(ask "$BUY" 1 'Words'); answer "$PROV" "$R9" accepted 'Note' >/dev/null
 shape > "$TMP/before"
 db postgres sro1 -v ON_ERROR_STOP=1 -f "$UP" >/dev/null 2>"$TMP/e"; db postgres sro1 -v ON_ERROR_STOP=1 -f "$DOWN" >/dev/null 2>>"$TMP/e"
 check "without outcomes it runs over a table with an accepted request" " accepted|Words|Note" "$(grep -m1 ERROR "$TMP/e") $(row "$R9" "status, message, response_note")"
-shape > "$TMP/down"; check "the schema is what it was; only the erasure of the two older texts is kept" "g|service_offering_requests|buyer_id|sever_sentinel|message g|service_offering_requests|provider_id|sever_sentinel|response_note" \
-  "$(grep -vxFf "$TMP/before" "$TMP/down" | paste -sd' ')"
+shape > "$TMP/down"; check "the schema is what it was; what serves erasure is kept" \
+  "g|service_offering_requests|buyer_id g|service_offering_requests|provider_id i|service_offering_requests|service_offering_requests_one_open_idx k|service_offering_requests|service_offering_requests_not_self" \
+  "$(grep -vxFf "$TMP/before" "$TMP/down" | cut -d'|' -f1-3 | paste -sd' ')"
 db postgres sro1 -v ON_ERROR_STOP=1 -f "$UP" >/dev/null 2>"$TMP/e"; check "and the migration applies again" "" "$(grep -m1 ERROR "$TMP/e")"
 
 echo; echo "RESULT: $pass passed, $fail failed"

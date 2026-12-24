@@ -3,7 +3,9 @@
 -- are the two sides' own statements and exist nowhere else. The table is locked
 -- first, so nothing is recorded between the check and the drop.
 -- KEPT on purpose: the erasure of `message` and `response_note` with their
--- author. It only protects; undoing it would let an erased person's words stay.
+-- author, and the two table rules that leave the erased person out. They only
+-- serve erasure; undoing them could leave an erased person's words or stop an
+-- erasure (and the older rules may no longer fit rows erased meanwhile).
 
 begin;
 

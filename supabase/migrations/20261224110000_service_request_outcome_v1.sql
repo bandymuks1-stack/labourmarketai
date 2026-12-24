@@ -36,12 +36,13 @@
 --
 -- ERASURE. The new words go with their author, and so do the two older texts
 -- of this row (message, response_note), which no rule removed until now. Two
--- older behaviours are not changed here: erasing a provider deletes their
--- offering and with it every request on it, and erasing the provider of a
--- request whose buyer was erased before is refused (the table keeps the two
--- sides apart, and both would be the same erased person).
+-- rules of the table now leave the erased person out: "nobody is both sides"
+-- and "one open request per buyer and offering". Erased people share one id
+-- (privacy_erasure_sentinel_profile_id), so a second erasure met these rules
+-- and stopped. Not changed here: erasing a provider deletes their offering and
+-- with it every request on it.
 --
--- NOT TOUCHED. No policy, no existing function, trigger, index or row.
+-- NOT TOUCHED. No policy, no existing function, trigger or row.
 --
 -- @plan-cache-proof: n/a — the one lookup is by primary key
 --
@@ -52,6 +53,17 @@
 -- ════════════════════════════════════════════════════════════════════════
 
 begin;
+
+-- The erased person's id is written out: a rule of the table must not need a
+-- function the caller may not run.
+alter table public.service_offering_requests
+  drop constraint service_offering_requests_not_self,
+  add constraint service_offering_requests_not_self check (
+    buyer_id <> provider_id or buyer_id = '00000000-0000-4000-a000-00000000e5a0'::uuid);
+drop index public.service_offering_requests_one_open_idx;
+create unique index service_offering_requests_one_open_idx
+  on public.service_offering_requests (offering_id, buyer_id)
+  where status = 'sent' and buyer_id <> '00000000-0000-4000-a000-00000000e5a0'::uuid;
 
 alter table public.service_offering_requests
   add column cancelled_at           timestamptz,
@@ -91,7 +103,7 @@ begin
   if v_uid is null then raise exception 'not_authenticated' using errcode = '42501'; end if;
 
   select * into v_row from public.service_offering_requests where id = p_id for update;
-  -- The table keeps the two apart: nobody is both sides of one request.
+  -- The table keeps the two apart: nobody who can sign in is both sides.
   v_side := case v_uid when v_row.buyer_id then 'buyer' when v_row.provider_id then 'provider' end;
   if v_side is null then return 'not_found'; end if;
   if v_row.status <> 'accepted' then return 'not_accepted'; end if;
