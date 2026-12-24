@@ -618,9 +618,9 @@ function validIsoDate(y: string, m: string, d: string): string | null {
 
 /** Duration units, folded stems: weeks / months across the locales. */
 // `\w` is ASCII-only in JS — Cyrillic and Lithuanian endings need `\p{L}`.
-const WEEK_WORD = /^(savait[\p{L}]*|weeks?|недел[\p{L}]*|weken|week|wochen?|tygodn[\p{L}]*)$/u;
+const WEEK_WORD = /^(savait[\p{L}]*|weeks?|недел[\p{L}]*|weken|week|wochen?|tydzien|tygodn[\p{L}]*)$/u;
 // sv twin — used only for a sentence `looksSwedish` reads as Swedish.
-const SV_WEEK_WORD = /^(savait[\p{L}]*|weeks?|недел[\p{L}]*|weken|week|wochen?|tygodn[\p{L}]*|vecka|veckor|veckors)$/u;
+const SV_WEEK_WORD = /^(savait[\p{L}]*|weeks?|недел[\p{L}]*|weken|week|wochen?|tydzien|tygodn[\p{L}]*|vecka|veckor|veckors)$/u;
 const OWN_WEEK_WORD = { sv: SV_WEEK_WORD, da: /^(weeks?|ugen?|ugers?)$/u } as const;
 // LT month forms only — "mėn.", "mėnuo", "mėnesį", "mėnesiams" (folded) —
 // never a bare "men…" stem: Dutch "4 mensen" (people) read as four months.
@@ -659,6 +659,18 @@ function yearDativeDays(prev: string | undefined, language: GatedLanguage | null
   return 365; // a bare "metams" after an ordinary word: one year
 }
 
+/** "for a month", "für einen Monat", "voor een week", "i en måned", "vienam
+ *  mėnesiui": ONE unit, said with the article. Only after the word that makes
+ *  it a duration, never "om en uge" (in a week) or "a week" as a rate. */
+const ONE_ARTICLE = /^(an?|eine[nr]?|een|en|ett?|один|одну|jeden|jedna)$/u;
+const ONE_DATIVE = /^(vienam|vienai)$/u;
+function isOneUnit(folded: readonly string[], unitAt: number, language: GatedLanguage | null): boolean {
+  const one = folded[unitAt - 1] ?? "";
+  if (ONE_DATIVE.test(one)) return true;
+  const before = folded[unitAt - 2] ?? "";
+  return ONE_ARTICLE.test(one) && (DURATION_PREPOSITION.test(before) || (language !== null && /^(i|under)$/u.test(before)));
+}
+
 /**
  * A stated DURATION ("3 savaitėms", "for 3 weeks", "на 3 недели", "3 weken",
  * "3 Wochen", "na 3 tygodnie", "2 mėnesiams", "for two months", "metams",
@@ -693,7 +705,7 @@ export function parseDurationDays(text: string): number | null {
     if (!unit) continue;
     const candidate = tokens[i - 1];
     const digits = /^\d{1,2}$/.test(candidate) ? Number.parseInt(candidate, 10) : null;
-    const value = digits ?? parseWordNumber(candidate, language);
+    const value = digits ?? parseWordNumber(candidate, language) ?? (isOneUnit(folded, i, language) ? 1 : null);
     if (value !== null && value >= 1 && value <= 52) return value * unit;
   }
   return null;
