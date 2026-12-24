@@ -22191,5 +22191,40 @@
       "empty": "Geen uren per soort werk",
       "partial": "Registraties slechts deels gelezen"
     }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV in meer talen",
+      "person_ai_cv_bundle": "AI Plus en CV in meer talen"
+    },
+    "perMonth": "{price} per maand, incl. btw",
+    "perYear": "{price} per jaar, incl. btw",
+    "period": "Betaalperiode",
+    "renews": "Wordt automatisch verlengd totdat u opzegt.",
+    "seller": "Verkoper",
+    "companyCode": "Ondernemingsnummer {code}",
+    "vatCode": "Btw-nummer {code}",
+    "termsLink": "Voorwaarden lezen",
+    "order": "Bestelling met betalingsverplichting",
+    "error": "De bestelling kon niet worden gestart. Probeer het over enkele minuten opnieuw.",
+    "alreadyHeld": "U heeft dit al. Vernieuw de pagina om het te zien.",
+    "openElsewhere": "Een andere bestelling staat nog open. Rond die af of bestel over een uur opnieuw.",
+    "termsStale": "De voorwaarden zijn gewijzigd. Vernieuw de pagina en lees de nieuwe versie.",
+    "withdraw": {
+      "open": "Overeenkomst hier herroepen",
+      "question": "De overeenkomst voor {addOn} herroepen? De bevestiging gaat naar {email}.",
+      "confirm": "Herroeping bevestigen",
+      "keep": "Behouden",
+      "until": "U kunt herroepen tot en met {date}.",
+      "retry": "Opnieuw proberen",
+      "done": "U heeft de overeenkomst herroepen. Het volledige bedrag wordt terugbetaald via de gebruikte betaalmethode.",
+      "doneNoCharge": "U heeft de overeenkomst herroepen. Er is niets afgeschreven en er wordt niets afgeschreven.",
+      "pending": "Uw herroeping is vastgelegd. Ze is nog niet afgerond: een betaling of terugbetaling staat nog open. Probeer het later opnieuw.",
+      "receiptMissing": "De bevestiging kon niet per e-mail worden verzonden.",
+      "over": "De herroepingstermijn is verstreken.",
+      "error": "De herroeping kon niet worden vastgelegd. Probeer het over enkele minuten opnieuw.",
+      "mailSubject": "Herroeping ontvangen: {addOn}",
+      "mailReceived": "Wij hebben uw herroeping van de overeenkomst voor {addOn} ontvangen op {at}."
+    }
   }
 }

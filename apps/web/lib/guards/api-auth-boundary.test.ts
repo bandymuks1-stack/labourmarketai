@@ -82,6 +82,10 @@ const CLASSIFICATION: Record<
     class: "cookie-only",
     why: "Money surface: a person ends, at the end of the paid period, ONE subscription they started themself and can no longer reach in the portal (they left the organization). Input is our own row id, which must be one of the caller's own rows; nothing about the organization is answered. A browser control on the account page, and billing is where a mistake is least recoverable.",
   },
+  "billing/withdraw/route.ts": {
+    class: "cookie-only",
+    why: "Money surface (FN-7.31): a person withdraws, within 14 days, from ONE add-on they bought themself; it is refunded in full and ends. Input is our own row id, which must be one of the caller's own person add-on rows. It refunds money, so it is a browser control on the account page only.",
+  },
   "billing/pilot-pass/route.ts": {
     class: "public",
     why: "RETIRED offer (FN-7.6): the 1 EUR organization pilot pass ended 2026-11-22. The route only answers 410 Gone, reason offer_ended, so an old bookmark or cached form gets an honest answer. It reads no request, resolves no identity, touches no database and creates no provider session (the one-time session was removed from the billing provider).",

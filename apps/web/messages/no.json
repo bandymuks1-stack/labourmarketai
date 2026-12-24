@@ -9446,5 +9446,40 @@
     "viaOrganization": "For organisasjonen din",
     "formerOrganization": "Du handler ikke lenger for denne organisasjonen.",
     "openConversation": "Åpne samtalen"
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV på flere språk",
+      "person_ai_cv_bundle": "AI Plus og CV på flere språk"
+    },
+    "perMonth": "{price} per måned, inkl. mva.",
+    "perYear": "{price} per år, inkl. mva.",
+    "period": "Betalingsperiode",
+    "renews": "Fornyes automatisk til du sier opp.",
+    "seller": "Selger",
+    "companyCode": "Organisasjonsnummer {code}",
+    "vatCode": "MVA-nummer {code}",
+    "termsLink": "Les vilkårene",
+    "order": "Bestilling med betalingsforpliktelse",
+    "error": "Bestillingen kunne ikke startes. Prøv igjen om noen minutter.",
+    "alreadyHeld": "Du har allerede dette. Oppdater siden for å se det.",
+    "openElsewhere": "En annen bestilling er fortsatt åpen. Fullfør den, eller bestill på nytt om en time.",
+    "termsStale": "Vilkårene er endret. Oppdater siden og les den nye versjonen.",
+    "withdraw": {
+      "open": "Gå fra avtalen her",
+      "question": "Gå fra avtalen om {addOn}? Bekreftelsen sendes til {email}.",
+      "confirm": "Bekreft at du går fra avtalen",
+      "keep": "Behold",
+      "until": "Du kan gå fra avtalen til og med {date}.",
+      "retry": "Prøv igjen",
+      "done": "Du har gått fra avtalen. Hele beløpet tilbakebetales til betalingsmåten du brukte.",
+      "doneNoCharge": "Du har gått fra avtalen. Det er ikke trukket penger, og det blir heller ikke trukket noe.",
+      "pending": "Det er registrert at du går fra avtalen. Det er ikke fullført ennå: En betaling eller tilbakebetaling pågår fortsatt. Prøv igjen senere.",
+      "receiptMissing": "Bekreftelsen kunne ikke sendes på e-post.",
+      "over": "Angrefristen er utløpt.",
+      "error": "Vi kunne ikke registrere at du går fra avtalen. Prøv igjen om noen minutter.",
+      "mailSubject": "Bruk av angrerett mottatt: {addOn}",
+      "mailReceived": "Vi mottok meldingen om at du går fra avtalen om {addOn}, {at}."
+    }
   }
 }

@@ -138,7 +138,7 @@ describe("ŠIANDIEN owns the attention it already renders", () => {
       expect(brief.kind).toBe("brief");
       if (brief.kind !== "brief") return;
       expect(brief.lines).toEqual(["briefInstructions"]);
-      expect(brief.chips.map((c) => c.id)).toEqual(["link:/dashboard/instructions"]);
+      expect(brief.chips.map((c) => c.id)).toEqual(["link:/dashboard/instructions?view=received"]);
       // The readers ŠIANDIEN already ran are not run a second time.
       expect(spies.bookings).not.toHaveBeenCalled();
       expect(spies.invitations).not.toHaveBeenCalled();
