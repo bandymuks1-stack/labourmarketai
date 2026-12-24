@@ -602,7 +602,7 @@ describe("organization Living CV — rendered", () => {
     expect(render("lt", "projects", { ...FULL, projects: null })).not.toContain("/dashboard/projects/");
     const publicView = buildCompanyTeamProfile({
       profile: { id: "org-1", displayName: "A", tagline: null, description: null, country: null,
-        website: null, contactEmail: null, contactPhone: null }, listings: [],
+        website: null, contactEmail: null, contactPhone: null }, listings: [], services: null,
     }, "lt");
     expect(renderToStaticMarkup(createElement(CompanyTeamProfile, { view: publicView, t: translator("lt") })))
       .not.toContain("/dashboard/projects/");
@@ -684,6 +684,7 @@ describe("organization Living CV — wiring", () => {
           contactPhone: null,
         },
         listings: [],
+        services: null,
       },
       "lt",
     );

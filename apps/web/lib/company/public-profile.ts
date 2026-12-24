@@ -13,6 +13,7 @@ import {
   type BusinessPublishResult,
   type PublicBusinessListing,
   type PublicBusinessProfileView,
+  type PublicBusinessService,
 } from "@/lib/company/public-profile-model";
 
 /**
@@ -42,6 +43,25 @@ function clean(v: unknown, max: number): string | null {
 }
 
 /**
+ * Only rows that NAME this organization (migration 20261224100000). An answer
+ * without that column is not this organization's, so it reads as unavailable.
+ */
+function organizationServices(rows: unknown, orgId: string): PublicBusinessService[] | null {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  if (!Array.isArray(rows) || rows.some((s: any) => s?.organization_id !== orgId)) return null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return rows.map((s: any) => ({
+    id: s.id,
+    title: s.title,
+    description: s.description ?? null,
+    categorySlug: s.category_slug ?? null,
+    locationCountry: s.location_country ?? null,
+    remote: s.remote === true,
+    rateText: s.rate_text ?? null,
+  }));
+}
+
+/**
  * Public read (anon-safe): the composed public profile for a slug, or null when
  * no opted-in business owns that slug (→ the page renders a 404). Services and
  * listings come from their own canonical stores, active-only.
@@ -59,9 +79,10 @@ export async function getPublicBusinessProfile(
   const p: any = profileRows[0];
   const orgId: string = p.id;
 
-  const { data: lst } = await asAny(supabase).rpc("get_public_business_listings_v1", {
-    p_org_id: orgId,
-  });
+  const [{ data: lst }, { data: svc, error: svcError }] = await Promise.all([
+    asAny(supabase).rpc("get_public_business_listings_v1", { p_org_id: orgId }),
+    asAny(supabase).rpc("get_public_business_services_v1", { p_org_id: orgId }),
+  ]);
 
   const listings: PublicBusinessListing[] = Array.isArray(lst)
     ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -78,6 +99,7 @@ export async function getPublicBusinessProfile(
     : [];
 
   return {
+    services: svcError ? null : organizationServices(svc, orgId),
     profile: {
       id: orgId,
       displayName: p.display_name,

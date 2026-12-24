@@ -411,14 +411,46 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   // Things the person owns or offers on the market.
   { table: "organizations", key: "profile_id", column: "owner_profile_id" },
   { table: "service_offerings", key: "profile_id", column: "provider_id" },
-  { table: "service_offering_requests", key: "profile_id", column: "buyer_id" },
+  // What the OTHER side wrote when it cancelled or reported a problem
+  // (migration 20261224110000) stays out; that it did, and when, is kept.
+  {
+    table: "service_offering_requests",
+    key: "profile_id",
+    column: "buyer_id",
+    omitColumns: ["provider_cancel_reason", "provider_problem"],
+  },
   {
     table: "service_offering_requests",
     key: "profile_id",
     column: "provider_id",
     as: "service_offering_requests_received",
+    omitColumns: ["buyer_cancel_reason", "buyer_problem"],
   },
   { table: "marketplace_listings", key: "profile_id", column: "owner_id" },
+  // Goods purchase requests (migration 20261223173000):
+  // what the person asked to buy, and what others asked to buy from them. Who
+  // the other side is stays out of it, and so do a buyer's note and address.
+  { table: "listing_purchases", key: "profile_id", column: "buyer_id", redactActors: ["seller_id", "carrier_note_by"] },
+  {
+    table: "listing_purchases",
+    key: "profile_id",
+    column: "seller_id",
+    as: "listing_purchases_received",
+    redactActors: ["buyer_id", "carrier_note_by"],
+    omitColumns: ["buyer_note", "delivery_location_label", "delivery_country"],
+    rlsNote: "Requests made to an organization are shown while the person manages that organization.",
+  },
+  // The handover note of a manager who is not the one who accepted: their own
+  // note, without the words and the address of the two sides.
+  {
+    table: "listing_purchases",
+    key: "profile_id",
+    column: "carrier_note_by",
+    as: "listing_purchases_handover_notes",
+    redactActors: ["buyer_id", "seller_id"],
+    omitColumns: ["buyer_note", "seller_note", "delivery_location_label", "delivery_country"],
+    rlsNote: "Handover notes written for an organization are shown while the person manages that organization.",
+  },
   { table: "proposals", key: "profile_id", column: "owner_id" },
   { table: "contracts", key: "profile_id", column: "owner_id" },
   { table: "team_enquiries", key: "profile_id", column: "owner_id" },

@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { computeNewCounts } from "@/lib/marketplace/service-requests-shared";
+import {
+  computeNewCounts,
+  incomingServiceUpdatesSince,
+  outgoingServiceResponsesSince,
+  type RequestOutcome,
+} from "@/lib/marketplace/service-requests-shared";
 import { activeLocales } from "@/lib/i18n/config";
 
 /**
@@ -83,7 +88,7 @@ describe("pure new-count logic — honest, other-party-only", () => {
     const r = computeNewCounts(null, [{ status: "sent", createdAt: AFTER }], [
       { status: "accepted", respondedAt: AFTER },
     ]);
-    expect(r).toEqual({ providerNew: 0, buyerNew: 0 });
+    expect(r).toEqual({ providerNew: 0, providerUpdates: 0, buyerNew: 0 });
   });
 
   it("other-party update AFTER seen counts as new", () => {
@@ -92,7 +97,7 @@ describe("pure new-count logic — honest, other-party-only", () => {
       [{ status: "sent", createdAt: AFTER }], // a buyer sent it after I looked
       [{ status: "accepted", respondedAt: AFTER }], // a provider responded after I looked
     );
-    expect(r).toEqual({ providerNew: 1, buyerNew: 1 });
+    expect(r).toEqual({ providerNew: 1, providerUpdates: 0, buyerNew: 1 });
   });
 
   it("updates BEFORE seen do not count", () => {
@@ -101,7 +106,7 @@ describe("pure new-count logic — honest, other-party-only", () => {
       [{ status: "sent", createdAt: BEFORE }],
       [{ status: "accepted", respondedAt: BEFORE }],
     );
-    expect(r).toEqual({ providerNew: 0, buyerNew: 0 });
+    expect(r).toEqual({ providerNew: 0, providerUpdates: 0, buyerNew: 0 });
   });
 
   it("my OWN action never creates a new badge for me", () => {
@@ -113,7 +118,22 @@ describe("pure new-count logic — honest, other-party-only", () => {
       [{ status: "accepted", createdAt: AFTER }, { status: "withdrawn", createdAt: AFTER }],
       [{ status: "sent", respondedAt: AFTER }],
     );
-    expect(r).toEqual({ providerNew: 0, buyerNew: 0 });
+    expect(r).toEqual({ providerNew: 0, providerUpdates: 0, buyerNew: 0 });
+  });
+
+  it("an outcome counts for the OTHER side only, and only after the visit (6.23)", () => {
+    const none = { cancelledAt: null, cancelledBy: null, cancelReason: null } as const;
+    const nobody = { buyer: null, provider: null };
+    const row = (outcome: RequestOutcome) => ({ status: "accepted" as const, createdAt: BEFORE, respondedAt: BEFORE, outcome });
+    const cancelled = row({ ...none, cancelledAt: AFTER, cancelledBy: "buyer", completedAt: nobody, problemAt: nobody, problem: nobody });
+    const done = row({ ...none, completedAt: { buyer: null, provider: AFTER }, problemAt: nobody, problem: nobody });
+    const problem = row({ ...none, completedAt: nobody, problemAt: { buyer: AFTER, provider: null }, problem: nobody });
+    const old = row({ ...none, completedAt: { buyer: BEFORE, provider: BEFORE }, problemAt: nobody, problem: nobody });
+    const rows = [cancelled, done, problem, old];
+    expect(incomingServiceUpdatesSince(rows, T0)).toEqual([cancelled, problem]);
+    expect(outgoingServiceResponsesSince(rows, T0)).toEqual([done]);
+    expect(incomingServiceUpdatesSince(rows, null)).toEqual([]);
+    expect(computeNewCounts(T0, rows, rows)).toEqual({ providerNew: 0, providerUpdates: 2, buyerNew: 1 });
   });
 
   it("declined response also counts as a new buyer update", () => {
@@ -132,7 +152,7 @@ describe("server helpers are rollout-safe + visit marks seen", () => {
 
   it("new-counts uses the pure compute and degrades when seen is null", () => {
     expect(src).toMatch(/const seenAt = await getServiceRequestsSeenAt\(\);/);
-    expect(src).toMatch(/if \(!seenAt\) return \{ providerNew: 0, buyerNew: 0 \};/);
+    expect(src).toMatch(/if \(!seenAt\) return \{ providerNew: 0, providerUpdates: 0, buyerNew: 0 \};/);
     expect(src).toMatch(/return computeNewCounts\(/);
   });
 

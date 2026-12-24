@@ -48,6 +48,7 @@ const ZERO: SpineCounts = {
   unreadConversations: 0,
   pendingIncomingServiceRequests: 0,
   serviceRequestResponsesNew: 0,
+  serviceRequestUpdatesNew: 0,
   pendingIncomingBookings: 0,
   bookingResponsesNew: 0,
   pendingInvitations: 0,
@@ -59,6 +60,8 @@ const ZERO: SpineCounts = {
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
   openTeamOffers: 0,
+  purchaseRequestsToAnswer: 0,
+  purchaseHandoversToMark: 0,
 };
 
 describe("1. the spine is the page's ONLY data source", () => {
@@ -110,6 +113,7 @@ describe("2. every rendered signal links its real clearing surface", () => {
       unreadConversations: 1,
       pendingIncomingServiceRequests: 2,
       serviceRequestResponsesNew: 3,
+      serviceRequestUpdatesNew: 3,
       pendingIncomingBookings: 4,
       bookingResponsesNew: 5,
       pendingInvitations: 6,
@@ -121,6 +125,8 @@ describe("2. every rendered signal links its real clearing surface", () => {
       sharedRequestsAwaitingOffer: 11,
       openCandidateOffers: 12,
       openTeamOffers: 12,
+      purchaseRequestsToAnswer: 13,
+      purchaseHandoversToMark: 14,
     };
     const rows = buildActivityRows(counts);
     for (const row of rows) {

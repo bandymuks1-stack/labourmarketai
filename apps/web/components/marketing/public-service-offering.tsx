@@ -7,23 +7,26 @@ export function PublicServiceOfferingCard({
   offering,
   remoteLabel,
   locale,
+  heading: Heading = "h2",
 }: {
-  offering: PublicServiceOffering;
+  offering: Omit<PublicServiceOffering, "createdAt">;
   remoteLabel: string;
   locale: string;
+  /** "h3" inside a section that has its own h2. */
+  heading?: "h2" | "h3";
 }) {
   const country = offering.locationCountry ? countryDisplayName(offering.locationCountry, locale) : null;
   const facts = [offering.categorySlug, country, offering.remote ? remoteLabel : null];
   return (
     <li className="min-w-0 border-b border-ink-500 py-4" data-testid="public-service-result">
-      <h2 className="font-display text-lg font-semibold text-text-primary">
+      <Heading className="font-display text-lg font-semibold text-text-primary">
         <Link
           href={"/services/" + offering.id}
           className="inline-flex min-h-11 items-center break-words rounded-sm hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
         >
           {offering.title}
         </Link>
-      </h2>
+      </Heading>
       {offering.description ? (
         <p className="mt-1 line-clamp-2 break-words text-sm leading-relaxed text-text-secondary">{offering.description}</p>
       ) : null}
