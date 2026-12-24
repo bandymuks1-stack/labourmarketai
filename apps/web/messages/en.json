@@ -21747,6 +21747,7 @@
     "back": "All services",
     "delivery": "Delivery",
     "rate": "Rate",
+    "personalService": "Service",
     "signInToRequest": "Sign in to request",
     "manage": "Manage this service",
     "contactUnavailable": "The request action is unavailable. Please try again later.",

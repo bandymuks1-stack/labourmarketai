@@ -59,7 +59,10 @@ export default async function PublicServicePage({ params }: { params: Params }) 
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12" data-testid="public-service-detail">
       <Link href="/services" className={buttonLinkClassName("ghost", "sm")}>{t("back")}</Link>
-      <PageTitle className="break-words">{offering.title}</PageTitle>
+      <header className="space-y-2">
+        <p className="text-xs text-text-muted">{t("personalService")}</p>
+        <PageTitle className="break-words">{offering.title}</PageTitle>
+      </header>
       {facts.length > 0 ? <dl className="grid grid-cols-2 gap-4 border-y border-ink-500 py-4">
         {facts.map(([label, value]) => <div key={label} className="min-w-0">
           <dt className="text-xs text-text-muted">{label}</dt>
