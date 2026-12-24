@@ -460,7 +460,7 @@ describe("the duration-unit vocabulary (#1689, measured 2026-09-12) — ONE list
     ]) {
       expect(afterLists).not.toContain(inline);
     }
-    expect(EXTRACTOR).toMatch(/f\.match\(DIGIT_HOURS_RX\)/);
+    expect(EXTRACTOR).toMatch(/firstHours\(f, DIGIT_HOURS_RX, danish\)/);
     expect(EXTRACTOR).toMatch(/f\.match\(DIGIT_MINUTES_RX\)/);
     expect(EXTRACTOR).toMatch(/f\.match\(DIGIT_DAYS_RX\)/);
     expect(EXTRACTOR).toMatch(/new RegExp\(DIGIT_HOURS_RX, "giu"\)/);

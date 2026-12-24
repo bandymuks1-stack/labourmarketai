@@ -66,12 +66,18 @@ describe("a timer is a device, except in a Danish sentence", () => {
   it.each([
     "Log my work today: repaired 1 timer",
     "Replaced 2 timer.",
+    "Replaced 2 timer switches",
     "Heute eingebaut: 2 Timer",
     "Bytte 3 timer, klart",
   ])("%s", (said) => {
     expect(extractJournalSuggestions(said).time).toBeNull();
     expect(extractJournalSuggestions(said).fragments.every((f) => !f.time)).toBe(true);
     expect(fragmentJournalText(said).some((f) => f.normalized.includes("timer"))).toBe(true);
+  });
+
+  it("the hours beside a device are still read", () => {
+    expect(extractJournalSuggestions("Replaced 2 timer switches in 3 hours").time).toEqual({ value: 3, unitSlug: "hours" });
+    expect(extractJournalSuggestions("Replaced 2 timer switches in 3 hours").fragments[0]!.time).toEqual({ value: 3, unitSlug: "hours" });
   });
 
   it.each([
@@ -95,6 +101,11 @@ describe("every stated Danish and Swedish hour is kept", () => {
     ["Jag svetsade tre timmar och målade två timmar", [3, 2]],
     ["Jeg svejsede 3 timer, malede 2 timer og ryddede op 1 time", [3, 2, 1]],
     ["Jeg svejsede en time, malede to timer", [1, 2]],
+    ["Jeg arbejdede 9 timer: 5 timer svejsning, 4 timer maling", [5, 4]],
+    ["Jeg arbejdede ni timer: fem timer svejsning, fire timer maling", [5, 4]],
+    ["Jeg svejsede tre timer, polerede to timer", [3, 2]],
+    ["Jeg svejsede tre timer og polerede to timer", [3, 2]],
+    ["Jag svetsade tre timmar, polerade två timmar", [3, 2]],
     ["Jeg svejsede en time og malede to timer", [1, 2]],
     ["Jag svetsade en timme och målade två timmar", [1, 2]],
     ["Jeg svejsede en halv time", [0.5]],
@@ -109,6 +120,21 @@ describe("every stated Danish and Swedish hour is kept", () => {
     ["Jeg svejsede 1 time.", [1]],
   ])("%s", (said, hours) => {
     expect(extractJournalSuggestions(said).fragments.map((f) => f.time?.value)).toEqual(hours);
+  });
+
+  it.each([
+    "I worked nine hours: five hours welding, four hours painting",
+    "Dirbau devynias valandas: penkias valandas suvirinau, keturias valandas dažiau",
+    "Jag arbetade nio timmar: fem timmar svetsning, fyra timmar målning",
+  ])("a total and its parts in words are not added up: %s", (said) => {
+    const read = extractJournalSuggestions(said);
+    expect(read.fragments.map((f) => f.time?.value)).toEqual([5, 4]);
+    expect(read.statedTotal?.value).toBe(9);
+  });
+
+  it("a part in words with its own letters splits off the total too", () => {
+    const read = extractJournalSuggestions("Dirbau dešimt valandų: šešias valandas suvirinau, keturias valandas dažiau");
+    expect([read.statedTotal?.value, ...read.fragments.map((f) => f.time?.value)]).toEqual([10, 6, 4]);
   });
 
   it.each(["Jeg arbejdede 8 timer og 30 minutter", "Jeg arbejdede otte timer og tredive minutter"])("%s: one duration", (said) => {

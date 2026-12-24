@@ -341,7 +341,7 @@ function stripTimeAndQuantity(folded: string, danish: boolean): string {
 const DECIMAL_COMMA = "";
 const DECIMAL_DOT = "";
 /** Every itemising colon (the extractor's rule, applied to the whole text). */
-const ITEMISING_COLON_G = new RegExp(ITEMISING_COLON_RX.source, "gu");
+const ITEMISING_COLON_G = new RegExp(ITEMISING_COLON_RX.source, "giu");
 
 /**
  * Fragment a free-text journal entry into discrete work items.
