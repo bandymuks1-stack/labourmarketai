@@ -3126,3 +3126,21 @@ The three files on main that had no production ledger row at this reading were a
 - Do not roll the application back past #3353 while the first two are applied.
 - NOT verified in production: a placement term, a partner agency and a commission, walked in a browser.
 - Rollbacks: not run.
+
+## 2026-12-24 — goods purchases, organization services, request outcome, vacancy retention reads (#4220)
+
+- APPLIED TO PROD on 2026-12-24, 19:51 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order, before #4220 was merged as `43404627`. Owner approval in chat, 2026-12-24: „Tvirtinu", in answer to a question that named both heads and the four migrations, and `owner-approve` on the exact head.
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `listing_purchases_v1` | 20261224195121 | `20261223173000_listing_purchases_v1.sql` | `cdf923827f0d3991b21ee84313e2135bc7aaa068219a69f9222d305f74572bf0` | `c9cfc0b64a8f156c928a841c3c1e726a50ff283c459f0e0701679e45f129c748` | #4220 |
+| `service_offerings_organization_v1` | 20261224195141 | `20261224100000_service_offerings_organization_v1.sql` | `0090da491a2b8052f9ad9c73147c5b74f130c6bfd48faa35988d45feb7b6f0b6` | `cb85f0e8dac3f1e08dfba189138f15e10d4e91b4997912ee1b8567b8d3070196` | #4220 (from #4221) |
+| `service_request_outcome_v1` | 20261224195150 | `20261224110000_service_request_outcome_v1.sql` | `23af444b3c2adc677ff6035744f8ab74769f2ac0b72aa71090e0385b1dfd7396` | `0fc1945a52dcd1cbd05323b66623806696297e58bbc02dab234c2b248287dd51` | #4220 (from #4222) |
+| `vacancy_retention_protected_id_reads_v1` | 20261224195154 | `20261224120000_vacancy_retention_protected_id_reads_v1.sql` | `0b624263c4e3a64b53504e3d0c339cf6823886273e5d0cec6bd8f1af7589f027` | `8364762c75e7833557f75f174a5f572367d08d8726e87433c5f7e8b53f13128e` | #4220 |
+
+- Text sent: the whole text between `begin` and `commit` of each file. Never re-apply by repository filename.
+- Before: none of the objects existed.
+- Read-back: all 6 functions and their grants equal the files; row level security is enabled and forced on the new table; `anon` reads nothing of it and nobody signed in writes it directly; the new columns, checks, trigger and erasure rows exist; the retention role reads the one column of each table and nothing more.
+- Do not roll the application back past #4220 before the rollbacks, which refuse while a purchase, an organization service or an outcome is recorded.
+- NOT verified in production: a purchase, an organization service and an outcome, walked in a browser; a retention dry run.
+- Rollbacks: not run.
