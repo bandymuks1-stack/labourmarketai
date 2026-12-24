@@ -4989,6 +4989,11 @@
     }
   },
   "landing": {
+    "entry": {
+      "understood": {
+        "find-housing": "Jūs meklējat mājokli. Pēc pieslēgšanās redzēsiet izmitināšanas sludinājumus."
+      }
+    },
     "audienceValueEyebrow": "Vērtība katrai darba pusei",
     "audienceValueTitle": "Ko iegūst katra auditorija",
     "how": {

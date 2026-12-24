@@ -4989,6 +4989,11 @@
     }
   },
   "landing": {
+    "entry": {
+      "understood": {
+        "find-housing": "Du leter etter bolig. Når du har logget inn, kan du se annonsene for innkvartering."
+      }
+    },
     "audienceValueEyebrow": "Verdi for alle sider av arbeidet",
     "audienceValueTitle": "Hva hver målgruppe får",
     "how": {

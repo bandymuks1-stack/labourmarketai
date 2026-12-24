@@ -156,6 +156,7 @@ export function MarketplaceListingsSection({
   unavailable = [],
   publisher = null,
   purchasesAvailable = false,
+  category = null,
   locale,
   view = "all",
 }: {
@@ -174,6 +175,9 @@ export function MarketplaceListingsSection({
   /** Goods purchases can be read (registry 6.13): only then is "Request to
    *  buy" offered on a purchasable row. */
   purchasesAvailable?: boolean;
+  /** The one subject the page's address narrows the search to (`?category=`);
+   *  `discoveryRows` were already read with it. */
+  category?: string | null;
   locale: string;
   /** Which block the page shows (decision 0034: one block per screen). */
   view?: "all" | "browse" | "mine";
@@ -417,7 +421,7 @@ export function MarketplaceListingsSection({
     domainTab === "all" ? null : ((groupKeys as string[]).includes(domainTab) ? (domainTab as GroupKey) : groupOf(domainTab));
   const groupLabel = (g: GroupKey) => (g === "personal" ? t("domains.personal") : t(`groups.${g}`));
   const domainRows =
-    domainTab === "all"
+    category || domainTab === "all"
       ? otherRows
       : (groupKeys as string[]).includes(domainTab)
         ? otherRows.filter((r) => (GROUPS[domainTab as GroupKey] as readonly string[]).includes(r.domain))
@@ -456,7 +460,26 @@ export function MarketplaceListingsSection({
           </div>
         )}
 
-        {extended && (
+        {category && (
+          <div role="group" aria-label={t("domainFilterLabel")} data-testid="market-category-filter" className="flex flex-wrap gap-1">
+            <Link
+              href={"/dashboard/listings" as "/dashboard"}
+              data-testid="market-category-clear"
+              className="inline-flex min-h-11 max-w-full items-center rounded-full border border-ink-500 px-3 py-2 text-sm text-text-secondary transition-colors hover:border-text-secondary"
+            >
+              {t("domains.all")}
+            </Link>
+            <span
+              aria-current="true"
+              data-testid={`market-category-${category}`}
+              className="inline-flex min-h-11 max-w-full items-center rounded-full border border-text-primary bg-ink-700 px-3 py-2 text-sm text-text-primary"
+            >
+              {t(`categories.${category}`)}
+            </span>
+          </div>
+        )}
+
+        {extended && !category && (
           <div className="flex flex-col gap-2">
             <div
               role="tablist"
@@ -548,7 +571,7 @@ export function MarketplaceListingsSection({
           </p>
         )}
 
-        {extended && (domainTab === "job" || domainTab === "work") && (
+        {extended && !category && (domainTab === "job" || domainTab === "work") && (
           <Link
             href={"/jobs" as "/dashboard"}
             data-testid="marketplace-all-jobs-link"

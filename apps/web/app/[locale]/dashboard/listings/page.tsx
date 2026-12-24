@@ -15,6 +15,7 @@ import {
   getActiveOrganizationContext,
   governedActiveOrganizationId,
 } from "@/lib/company/active-organization";
+import { isRegisteredSubject } from "@/lib/marketplace/market-model";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -44,7 +45,7 @@ export default async function ListingsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ tab?: string | string[]; focus?: string | string[] }>;
+  searchParams?: Promise<{ tab?: string | string[]; focus?: string | string[]; category?: string | string[] }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
@@ -60,9 +61,12 @@ export default async function ListingsPage({
   if (!user) redirect(`/${locale}/auth/login?next=/${locale}/dashboard/listings`);
 
   const t = await getTranslations("marketplaceListings");
+  // `?category=accommodation`: the search narrowed to one registered subject,
+  // by the same read (a value the registry does not know filters nothing).
+  const category = isRegisteredSubject(query?.category) ? query.category : null;
   const [mine, discovery, orgCtx, purchases] = await Promise.all([
     listMyMarketplaceListings(),
-    discoverMarketplaceListings(),
+    discoverMarketplaceListings(category ? { category } : undefined),
     getActiveOrganizationContext(),
     listMyListingPurchases(),
   ]);
@@ -139,6 +143,7 @@ export default async function ListingsPage({
           unavailable={unavailable}
           publisher={publisher}
           purchasesAvailable={purchasesAvailable}
+          category={category}
           locale={locale}
           view={tab}
         />

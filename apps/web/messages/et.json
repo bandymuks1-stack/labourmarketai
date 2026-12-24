@@ -4989,6 +4989,11 @@
     }
   },
   "landing": {
+    "entry": {
+      "understood": {
+        "find-housing": "Otsite majutust. Pärast sisselogimist näete majutuskuulutusi."
+      }
+    },
     "audienceValueEyebrow": "Väärtus igale töö osapoolele",
     "audienceValueTitle": "Mida iga sihtrühm saab",
     "how": {
