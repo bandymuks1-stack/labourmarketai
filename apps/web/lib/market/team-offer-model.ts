@@ -298,6 +298,8 @@ export type TeamOfferRefusal =
   /** Only the need's own poster can choose a candidate. */
   | "not_need_owner"
   | "connection_conflict"
+  /** The agency states a placement fee and it was not accepted (or changed). */
+  | "placement_term_not_accepted"
   | "client_company_unknown"
   | "needs_migration"
   | "error";
@@ -342,6 +344,7 @@ const STABLE_WORDS: readonly TeamOfferRefusal[] = [
   "agency_not_yours",
   "not_need_owner",
   "connection_conflict",
+  "placement_term_not_accepted",
   "client_company_unknown",
 ];
 

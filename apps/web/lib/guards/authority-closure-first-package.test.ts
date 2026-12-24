@@ -50,6 +50,10 @@ describe("the four migrations ship paired, gated and stated", () => {
     // (invitation signup context, already applied). Every other migration still
     // must sort strictly before these four.
     const SIBLINGS = [
+      // 2026-11-14 Lane H: agency placement term + suggested-agency opt-in (RED draft, needs-human-gate, NOT applied).
+      "20261210120000_",
+      // 2026-11-18 Lane H: agency-to-agency partnerships + commissions (register 4.30; RED draft, needs-human-gate, NOT applied).
+      "20261210121000_",
       "20261006100400_",
       "20261006100500_",
       // 2026-10-07 RED tiers A2-G release: later-train siblings, applied individually.
@@ -386,6 +390,10 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261222170000_need_draft_per_organization_v1.sql",
       // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED, owner-approved, applied 2026-12-23.
       "20261223080000_team_roles_project_role_v1.sql",
+      // 2026-12-23 #3904 FN-10.22: a worker's spoken languages are ISO 639-1 (one CHECK, save_worker_language_v1). RED draft, needs-human-gate, NOT applied.
+      "20261223102200_worker_spoken_languages_iso639_v1.sql",
+      // 2026-12-23 #3904 FN-10.22: a partial save leaves the work card's confirmation date, and a save can be refused when the row changed (save_worker_card). RED draft, needs-human-gate, NOT applied.
+      "20261223102300_save_worker_card_partial_stamp_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||

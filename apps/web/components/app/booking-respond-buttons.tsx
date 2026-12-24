@@ -82,7 +82,7 @@ export function BookingRespondButtons({
     /** `withdrawn` — the refusal is the worker's own withdrawn interest in
      *  this need (20261210091000), not a closed need: the same choices (decline
      *  only), its own sentence. */
-    | { kind: "need-closed"; failed?: "error" | "unavailable"; withdrawn?: boolean }
+    | { kind: "need-closed"; failed?: "error" | "unavailable"; withdrawn?: boolean; agreed?: boolean }
     | { kind: "unavailable" }
     | { kind: "error" }
   >({ kind: "idle" });
@@ -166,12 +166,12 @@ export function BookingRespondButtons({
         // change its dates; the booking itself is still `proposed`.
         setDeclineOpen(false);
         setState({ kind: "overlap-not-recordable" });
-      } else if (res.kind === "need-closed" || res.kind === "interest-withdrawn") {
+      } else if (res.kind === "need-closed" || res.kind === "interest-withdrawn" || res.kind === "already-accepted") {
         // The employer closed the need before the answer arrived; the database
         // refused the accept. Say so, keep decline, and offer no accept again:
         // it can only be refused the same way.
         setAcceptOpen(false);
-        setState({ kind: "need-closed", withdrawn: res.kind === "interest-withdrawn" });
+        setState({ kind: "need-closed", withdrawn: res.kind === "interest-withdrawn", agreed: res.kind === "already-accepted" });
         router.refresh();
       } else if (res.kind === "needs-migration") {
         await failDecline("unavailable");
@@ -332,7 +332,9 @@ export function BookingRespondButtons({
     return (
       <div className="flex flex-col gap-1.5" data-testid="booking-need-closed-decision">
         <span className="text-meta text-state-warning" role="status" data-testid="booking-need-closed">
-          {state.withdrawn ? t("actions.interestWithdrawn") : t("actions.needClosed")}
+          {state.agreed
+            ? t("actions.alreadyAgreed")
+            : state.withdrawn ? t("actions.interestWithdrawn") : t("actions.needClosed")}
         </span>
         {failedNotice(state.failed)}
         {declineOpen ? (

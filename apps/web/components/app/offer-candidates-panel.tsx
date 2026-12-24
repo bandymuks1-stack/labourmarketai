@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { OfferPlacementTermBox } from "@/components/app/offer-placement-term-box";
 import {
   addOfferCandidateAction,
   loadOfferCandidatesAction,
@@ -36,6 +37,7 @@ export function OfferCandidatesPanel({ offerId, side }: { offerId: string; side:
   const [pending, startTransition] = useTransition();
   const [data, setData] = useState<OfferCandidatesData | null>(null);
   const [worker, setWorker] = useState("");
+  const [agreed, setAgreed] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -138,9 +140,30 @@ export function OfferCandidatesPanel({ offerId, side }: { offerId: string; side:
                       onChange={(e) => setNote((n) => ({ ...n, [c.candidateId]: e.target.value }))}
                       className="min-h-11 max-sm:text-base" />
                   </label>
+                  {data.term ? (
+                    <OfferPlacementTermBox
+                      id={c.candidateId}
+                      term={data.term.term}
+                      labels={data.term.labels}
+                      agreed={agreed[c.candidateId] ?? false}
+                      onAgree={(yes) => setAgreed((a) => ({ ...a, [c.candidateId]: yes }))}
+                    />
+                  ) : null}
                   <div>
                     <Button className="min-h-11" type="button" size="sm" disabled={pending}
-                      onClick={() => run(() => selectOfferCandidateAction({ candidateId: c.candidateId, note: note[c.candidateId] ?? null }), t("selected"))}
+                      onClick={() => {
+                        const term = data.term;
+                        // The agency's fee is accepted knowingly, or the choice is not made.
+                        if (term && !agreed[c.candidateId]) {
+                          setMsg({ ok: false, text: refusal("placement_term_not_accepted") });
+                          return;
+                        }
+                        run(() => selectOfferCandidateAction({
+                          candidateId: c.candidateId,
+                          note: note[c.candidateId] ?? null,
+                          acceptedTermId: term?.term.id ?? null,
+                        }), t("selected"));
+                      }}
                       data-testid={`offer-candidate-select-${c.candidateId}`}>
                       {t("select")}
                     </Button>

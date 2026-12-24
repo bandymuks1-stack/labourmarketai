@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { readWithheldOffers } from "@/lib/agency/withheld-offers";
 import { RECEIVER_CANDIDATE_OFFER_LIMIT, readOfferedCandidatesForRequest } from "@/lib/agency/bridge-read";
 import { demandsOfWorkspaceFilter } from "@/lib/demand/demand-org-scope";
 import { isLabourDemandRow } from "@/lib/demand/market-direction";
@@ -140,7 +141,12 @@ export async function readSentCandidateOfferNotice(employer: Employer, offerId: 
       .eq("agency_client_request_shares.status", "active").eq("agency_client_connections.status", "active")
       .maybeSingle();
     if (error) return { kind: "unavailable" } as const;
-    const status = CANDIDATE_STATUSES.find((entry) => entry === data?.status);
+    // A partner's candidate whose worker is still withheld is not readable as a
+    // row; its state is.
+    const hidden = data
+      ? null
+      : ((await readWithheldOffers(client)) ?? []).find((row) => row.offerId === offerId);
+    const status = CANDIDATE_STATUSES.find((entry) => entry === (data?.status ?? hidden?.status));
     return status ? { kind: "sent-candidate", status } as const : { kind: "missing" } as const;
   } catch {
     return { kind: "unavailable" } as const;

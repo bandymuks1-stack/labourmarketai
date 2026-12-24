@@ -168,9 +168,23 @@ describe("(a) recipient scope", () => {
     // The payload supplies reservation dates only. The recipient stays the request owner.
     expect(submit).toContain('.from("customer_requests").select("profile_id, organization_id, payload").eq("id", requestId)');
     expect(submit).toContain("recipientProfileId: needRow?.profile_id ?? null,");
-    // Candidate answered: the offer's own `created_by`.
+    // Candidate answered: the offer's own `created_by`. Signed-in callers cannot
+    // read that column (20261210121000: the client sees only its own agency), so
+    // the notification module resolves it, for the recorded decider only.
     const respond = bridge.slice(bridge.indexOf("export async function respondCandidateOfferAction"));
-    expect(respond).toContain('.from("agency_candidate_offers").select("created_by").eq("id", offerId)');
+    expect(respond).toContain("await emitCandidateOfferAnsweredNotification({ offerId, actorProfileId: auth.user.id, decision, session: supabase });");
+    expect(respond).not.toMatch(/select\("created_by"\)/);
+    const answered = emitters.slice(emitters.indexOf("export async function emitCandidateOfferAnsweredNotification"));
+    expect(answered).toContain('.from("agency_candidate_offers")');
+    expect(answered).toContain('.select("created_by")');
+    expect(answered).toContain('.eq("decided_by", facts.actorProfileId)');
+    expect(answered).toContain('.not("decided_at", "is", null)');
+    // The service role gets exactly these columns with the migration that takes
+    // them from the session; before it, the session answers.
+    expect(answered).toMatch(/if \(read\.error && facts\.session\) read = await proposerBy\(facts\.session\)/);
+    expect(readFileSync(join(process.cwd(), "..", "..", "supabase/migrations/20261210121000_agency_partnerships_commissions_v1.sql"), "utf8")).toContain(
+      "grant select (id, created_by, decided_by, decided_at) on public.agency_candidate_offers to service_role;",
+    );
     expect(bridge).not.toMatch(/createAdminClient/);
   });
 });

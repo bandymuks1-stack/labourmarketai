@@ -2,8 +2,10 @@
 
 import "server-only";
 import { createHash } from "node:crypto";
+import { bookingNeedFingerprint } from "@/lib/booking/read-booking-register";
 
 import { createClient } from "@/lib/supabase/server";
+import { readOffersOfWorkers } from "@/lib/agency/withheld-offers";
 import { readActiveProfileRoles } from "@/lib/auth/profile-roles";
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import { env } from "@/lib/env";
@@ -197,7 +199,7 @@ async function stateFingerprint(
   userId: string,
   actionId: string,
   input: Record<string, unknown>,
-): Promise<string> {
+): Promise<string | null> {
   if (actionId === "worker.respond-booking") {
     const { data } = await supabase
       .from("booking_requests")
@@ -380,31 +382,22 @@ async function stateFingerprint(
      *  second `proposed` event — and, after the worker declined within the
      *  TTL, set the booking back to `proposed`. Bound to that booking's row
      *  state: proposing or answering moves it, so a replay is stale. */
-    const { data, error } = await supabase
-      .from("booking_requests")
-      .select("id, status, updated_at")
-      .eq("request_id", String(input.requestId))
-      .eq("worker_id", String(input.workerId))
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (error) return "booking-pair:unreadable";
-    const rows = (data ?? []) as { id: string; status: string; updated_at: string }[];
-    return rows.length === 0 ? "booking-pair:none" : `booking-pair:${rows[0].id}:${rows[0].status}:${rows[0].updated_at}`;
+    // Read over the entire need, so a stale card is refused without matching
+    // anyone to a masked booking.
+    return bookingNeedFingerprint(untyped(supabase), {
+      userId,
+      requestId: String(input.requestId),
+      workerId: String(input.workerId),
+    });
   }
   if (actionId === "agency.propose-candidate") {
     /** Same rule for an agency's offer: after the client decided within the
      *  TTL, a replay opened a NEW offer. Bound to the newest offer of this
      *  (share, worker). */
-    const { data, error } = await untyped(supabase)
-      .from("agency_candidate_offers")
-      .select("id, status")
-      .eq("request_share_id", String(input.shareId))
-      .eq("worker_id", String(input.workerId))
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (error) return "offer-pair:unreadable";
-    const rows = (data ?? []) as { id: string; status: string }[];
-    return rows.length === 0 ? "offer-pair:none" : `offer-pair:${rows[0].id}:${rows[0].status}`;
+    const offers = await readOffersOfWorkers(untyped(supabase), [String(input.workerId)]);
+    if (!offers) return "offer-pair:unreadable";
+    const newest = offers.find((o) => o.requestShareId === String(input.shareId));
+    return newest ? `offer-pair:${newest.offerId}:${newest.status}` : "offer-pair:none";
   }
   if (actionId === "company.confirm-work") {
     /** ONE CONFIRMATION ROW PER CONFIRMATION. The append-only
@@ -518,10 +511,9 @@ export async function prepareConfirmationAction(
     if (refusal) return { ok: false, code: refusal };
   }
 
-  const fp = workspaceBoundFingerprint(
-    ws.activeWorkspaceId,
-    await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>),
-  );
+  const state = await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>);
+  if (state === null) return { ok: false, code: "error" };
+  const fp = workspaceBoundFingerprint(ws.activeWorkspaceId, state);
   const token = issueConfirmationToken(tokenSecret(), {
     actionId,
     inputHash: canonicalInputHash(parsed.data),
@@ -582,10 +574,9 @@ export async function dispatchWorkerAction(
   if (requiresConfirmation(desc.confirmation)) {
     const token = opts?.confirmationToken;
     if (!token) return { ok: false, code: "confirmation_required" };
-    const currentFp = workspaceBoundFingerprint(
-      ws.activeWorkspaceId,
-      await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>),
-    );
+    const state = await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>);
+    if (state === null) return { ok: false, code: "error" };
+    const currentFp = workspaceBoundFingerprint(ws.activeWorkspaceId, state);
     const verdict = verifyConfirmationToken(tokenSecret(), token, {
       actionId,
       input: parsed.data,

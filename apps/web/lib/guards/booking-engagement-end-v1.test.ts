@@ -1911,6 +1911,13 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
       // OI-198: a worker forbids an agency to propose them (RED draft, needs-human-gate, NOT applied).
       "20261210110000_worker_forbids_agency_proposals_v1.sql",
+      // 2026-11-14 Lane H: an agency's placement term accepted at the hire decision, and a
+      // worker's opt-in to a suggested agency. RED draft, the marker is the human-gate
+      // acknowledgement, NOT applied.
+      "20261210120000_agency_placement_terms_v1.sql",
+      // 2026-11-18 Lane H (register 4.30): agency-to-agency partnerships and commissions. RED draft #3353,
+      // the marker is the human-gate acknowledgement, NOT applied.
+      "20261210121000_agency_partnerships_commissions_v1.sql",
       // 2026-12-10 OI-195 (#4064): a confirmation names the shown crew and terms. Owner approved the SQL by number 2026-12-13. RED, needs-human-gate, NOT applied.
       "20261210161629_offer_shown_crew_consent_v2.sql",
       // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). RED draft, needs-human-gate, NOT applied.
@@ -1928,6 +1935,10 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261222170000_need_draft_per_organization_v1.sql",
       // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED, owner-approved, applied 2026-12-23.
       "20261223080000_team_roles_project_role_v1.sql",
+      // 2026-12-23 #3904 FN-10.22: a worker's spoken languages are ISO 639-1 (one CHECK, save_worker_language_v1). RED draft, needs-human-gate, NOT applied.
+      "20261223102200_worker_spoken_languages_iso639_v1.sql",
+      // 2026-12-23 #3904 FN-10.22: a partial save leaves the work card's confirmation date, and a save can be refused when the row changed (save_worker_card). RED draft, needs-human-gate, NOT applied.
+      "20261223102300_save_worker_card_partial_stamp_v1.sql",
     ]);
   });
 

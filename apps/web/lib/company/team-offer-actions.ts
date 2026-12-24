@@ -1,5 +1,6 @@
 "use server";
 
+import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
@@ -36,6 +37,8 @@ import {
   respondToTeamOffer,
   withdrawTeamOffer,
 } from "@/lib/company/team-offer";
+import { placementTermView, type OfferTermView } from "@/lib/agency/placement-term-view";
+import { readOpenNeedOfferTerm } from "@/lib/agency/placement-terms";
 import {
   acceptStep,
   normalizeTermsInput,
@@ -412,6 +415,9 @@ export type OfferCandidatesData =
       /** The supplier's own active roster when the acting organization is a
        *  staffing agency; null for anyone else (no picker is shown). */
       roster: readonly { workerId: string; label: string }[] | null;
+      /** The agency's placement term the client must accept to choose one of
+       *  its candidates; null when it states none, and for the supplier. */
+      term: OfferTermView | null;
     }
   | { status: "needs_migration" | "unavailable" | "error" };
 
@@ -448,7 +454,12 @@ export async function loadOfferCandidatesAction(input: {
       }
     }
   }
-  return { status: "ok", candidates: r.rows, roster };
+  let term: OfferTermView | null = null;
+  if (input.side === "receiver" && r.rows.some((c) => c.canSelect)) {
+    const stated = await readOpenNeedOfferTerm(input.offerId);
+    if (stated) term = await placementTermView(stated.term, stated.agencyName, await getLocale());
+  }
+  return { status: "ok", candidates: r.rows, roster, term };
 }
 
 export async function addOfferCandidateAction(input: { offerId: string; workerId: string }) {
@@ -492,9 +503,18 @@ export async function setMyAgencyProposalChoiceAction(input: { agencyCompanyId: 
   return result;
 }
 
-export async function selectOfferCandidateAction(input: { candidateId: string; note?: string | null }) {
+export async function selectOfferCandidateAction(input: {
+  candidateId: string;
+  note?: string | null;
+  /** The agency's placement term the client was shown and accepted. */
+  acceptedTermId?: string | null;
+}) {
   if (!UUID.test(input.candidateId)) return BAD;
-  const result = await selectOfferCandidate(input.candidateId, input.note?.trim().slice(0, 500) || null);
+  const result = await selectOfferCandidate(
+    input.candidateId,
+    input.note?.trim().slice(0, 500) || null,
+    input.acceptedTermId && UUID.test(input.acceptedTermId) ? input.acceptedTermId : null,
+  );
   if (result.status === "ok") revalidatePath("/", "layout");
   return result;
 }
