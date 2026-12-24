@@ -9368,5 +9368,40 @@
     "formAmountLabel": "Hind",
     "formExpiryHint": "Pärast seda kuupäeva teised kuulutust enam ei näe.",
     "priceHint": "Makseid siin ei võeta."
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV rohkemates keeltes",
+      "person_ai_cv_bundle": "AI Plus ja CV rohkemates keeltes"
+    },
+    "perMonth": "{price} kuus, koos käibemaksuga",
+    "perYear": "{price} aastas, koos käibemaksuga",
+    "period": "Makseperiood",
+    "renews": "Pikeneb automaatselt, kuni tühistate.",
+    "seller": "Müüja",
+    "companyCode": "Registrikood {code}",
+    "vatCode": "Käibemaksukohustuslase number {code}",
+    "termsLink": "Lugege tingimusi",
+    "order": "Tellimus koos maksekohustusega",
+    "error": "Tellimust ei saanud alustada. Proovige mõne minuti pärast uuesti.",
+    "alreadyHeld": "Teil on see juba olemas. Selle nägemiseks värskendage lehte.",
+    "openElsewhere": "Teine tellimus on veel avatud. Lõpetage see või tellige tunni aja pärast uuesti.",
+    "termsStale": "Tingimused on muutunud. Värskendage lehte ja lugege uut versiooni.",
+    "withdraw": {
+      "open": "Taganege lepingust siin",
+      "question": "Kas taganeda lepingust: {addOn}? Kinnituse saadame aadressile {email}.",
+      "confirm": "Kinnitage lepingust taganemine",
+      "keep": "Jätke alles",
+      "until": "Lepingust saate taganeda kuni {date}.",
+      "retry": "Proovi uuesti",
+      "done": "Olete lepingust taganenud. Kogu summa tagastatakse kasutatud makseviisile.",
+      "doneNoCharge": "Olete lepingust taganenud. Raha ei ole võetud ja ei võeta.",
+      "pending": "Teie taganemine on registreeritud. See ei ole veel lõpetatud: makse või tagasimakse on veel pooleli. Proovige hiljem uuesti.",
+      "receiptMissing": "Kinnitust ei õnnestunud e-postiga saata.",
+      "over": "Taganemistähtaeg on möödas.",
+      "error": "Taganemist ei saanud registreerida. Proovige mõne minuti pärast uuesti.",
+      "mailSubject": "Lepingust taganemine kätte saadud: {addOn}",
+      "mailReceived": "Saime teie lepingust taganemise avalduse ({addOn}) kätte {at}."
+    }
   }
 }

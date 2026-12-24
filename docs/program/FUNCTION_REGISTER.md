@@ -70,6 +70,8 @@ Changes on 2026-12-22: **7.28 FAIL → LIVE_VERIFIED**: the paid B2B terms are p
 
 Changes on 2026-12-23: **3.37, 3.38, 3.40 NOT_IMPLEMENTED → BLOCKED**: decided 2026-11-30 (item 12), code ready, migration not applied; they wait for the owner's approval of the exact head. The dated totals and tables below are not recalculated.
 
+Changes on 2026-12-23: **7.31 NOT_IMPLEMENTED → BLOCKED**: tiers and prices were decided 2026-12-08 and 2026-12-09; the person add-ons are built and off (row evidence). The dated totals and tables below are not recalculated.
+
 Changes on 2026-11-29/30 (owner allowed this update separately from #3865; status metadata only, evidence detail in the private record): **11.8 → LIVE_VERIFIED**, **7.27 → LIVE_VERIFIED**, **13.1 → LIVE_VERIFIED**; **10.6, 10.7, 10.8 BLOCKED → NOT_VERIFIED** (the AI runtime is live; each needs a walk); 7.15 renamed to START with its references; 7.2 gains an isolated proof; 7.28 stays FAIL; 13.16 gains production facts. Working functions: 201 → 204.
 
 Changes on 2026-11-18 (production walks on 62903b2d, owner-approved, one run each, phone): 3.36 NOT_VERIFIED → LIVE_VERIFIED (profile-cv-history 44245341057, 29/29, P-20b member view). 4.30 core path PASS (agency-chain 44241546296, 12/12, A-8) but stays NOT_VERIFIED: agency commissions (RED #3353) and agency-to-agency are not built. 11.8 T-4b/T-4c PASS (company-governance 44243678287, 13/13: certificate picked from the register, scoped to the active workspace; the synthetic document archived) but the row stays BLOCKED on RED #2816 (training for engaged non-members and learners). 2.36 not exercised (register-gaps 44241539906: no active template for the QA worker) and 2.37 not exercisable (no organization evidence record linked to a QA account): both need an owner decision on synthetic production data. Count of working functions: 199 → 200.
@@ -509,7 +511,7 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | 7.26 | LMC spend + reversal | BLOCKED | `OWNER_GATED` | LMC spend + reversal: depends on 7.23 | registry NOT_BUILT | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 7.27 | Free VIP for approved employers | LIVE_VERIFIED | — | verified 2026-11-29 (#3417) | — | — |
 | 7.28 | Payee and terms | LIVE_VERIFIED | — | verified 2026-12-22 (paid terms v4 public, approved by the owner) | — | — |
-| 7.31 | Free + two paid tiers for workers AND for companies | BLOCKED | `OWNER_GATED` | free + two paid tiers: owner final tiers and prices (separate approval) | owner product goal 2026-11-01 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
+| 7.31 | Free + two paid tiers for workers AND for companies | BLOCKED | `OWNER_GATED` | tiers and prices are decided (organizations 2026-12-08, person add-ons 2026-12-09, AGENTS.md). Person add-ons built, off: no approved consumer terms and order texts, refund rule not confirmed, no live prices, never run against Stripe | owner decisions 2026-12-08 and 2026-12-09 | Owner and lawyer: consumer terms, order texts, refund rule. Then a Stripe test-mode walk |
 | 8.3 | Machine translation | BLOCKED | `OWNER_GATED` | machine translation is AI; originals shown and labelled | AI help stays off until security, legal and functional tests pass; the honest off state is proven by prod walk ai-off-honesty 40301607964 (2026-10-26, 13/13) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 8.5 | Nine priority launch markets | BLOCKED | `OWNER_GATED` | five more markets need about 9,400 strings each translated and reviewed; the six active locales are complete | catalog audit 2026-10-28 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 8.13 | Native app | BLOCKED | `OWNER_GATED` | native apps run against production; the store accounts are the owner's | rows 8.17 / 8.18 (Android, iOS on production) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
@@ -1183,7 +1185,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 7.28 | Payee and terms | LIVE_VERIFIED | 2026-12-22 | read signed out on production 2026-12-22: the seller and the paid B2B terms `2026-12-10.v4` (renewal, cancellation, refunds, disputes, VAT) are public on `/legal/terms` since #4048 `d309eb21`; the owner approved the text in chat 2026-12-22, no lawyer review recorded; sold to businesses only; earlier: live terms checked 2026-11-29: the B2B clauses are not published; #2842 `b501c071` is an unpublished draft | yes |  |
 | 7.29 | VAT Stripe Tax | NOT_VERIFIED | 2026-12-02 | #2685 merged through #3887 `c162c199`; migration `billing_tax_evidence_v1` applied (ledger 20261202044044): table empty, RLS on, read-back matches; earlier: sandbox scenarios PASS Stripe-side | unproven | switched off: `BILLING_STRIPE_TAX_ENABLED` OFF, payments not activated; not proven end to end |
 | 7.30 | Invoices + work-acceptance acts from the Work Journal | NOT_VERIFIED | 2026-12-23 | The work acceptance act from the journal is live (#4200, `09e6f694`), not walked. Invoices from the journal are not built (#2203 parked, its SQL not approved). Earlier: vision §10, §19 item 5 (invoice, advance, credit note, acceptance act, accountant export) | no | Coordinator: walk the act; then the invoice part as its own owner-gated change |
-| 7.31 | Free + two paid tiers for workers AND for companies | NOT_IMPLEMENTED | 2026-11-01 | owner product goal (2026-11-01); documented today: worker free only (+1 deferred), company free + one paid tier (amount in the private record) | no | owner: final tiers, limits and prices (separate approval); no pricing change before that |
+| 7.31 | Free + two paid tiers for workers AND for companies | BLOCKED | 2026-12-23 | companies: free + three paid plans (7.1, 7.15). Persons: free + three add-ons, all `deferred` behind `BILLING_PERSON_ENABLED` (off): payment foundation #4053, order box, online withdrawal with full refund, own card and invoices; CI only, never run against Stripe | no | approved consumer terms and order texts, refund rule, live prices; the AI Plus figure; the opt-in for the translated CV. A refund does not yet correct the stored sale record (VAT tracking, SELLER_AND_VAT section 5) |
 
 ## Languages & markets
 
@@ -1576,7 +1578,7 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 7.28 | Pardavėjas ir sąlygos | Matai, kas parduoda ir kokiomis sąlygomis. | įmonė | /legal/terms |  | ne | nenustatyta | Savininkas, paskui koordinatorius | kodas |
 | 7.29 | PVM skaičiavimas | Mokėjimuose skaičiuojamas PVM. | įmonė |  |  | ne | nenustatyta | Savininkas ir teisininkas | registras |
 | 7.30 | Sąskaitos ir priėmimo aktai iš žurnalo | Iš darbo žurnalo parengiama sąskaita ir priėmimo aktas. | savarankiškas specialistas, įmonė |  | savarankiskos-paslaugos,verslo-valdymas | ne | nenustatyta | Niekas dabar; savininkas, jei norės | registras |
-| 7.31 | Planai darbuotojams ir įmonėms | Planai abiem pusėms: nemokamas ir mokami. | darbuotojas, įmonė |  |  | ne | nenustatyta | Savininkas, paskui koordinatorius | registras |
+| 7.31 | Planai darbuotojams ir įmonėms | Planai abiem pusėms: nemokamas ir mokami. | darbuotojas, įmonė |  |  | ne | mokama | Savininkas ir teisininkas | registras |
 | 8.1 | Svetainės kalbos | Naudoji platformą savo kalba. | darbuotojas, ieškantis darbo, įmonė |  |  | ne | nenustatyta | Koordinatorius | registras |
 | 8.2 | Darbas suprantamas keliomis kalbomis | Darbo aprašai suprantami keliomis kalbomis. | darbuotojas, ieškantis darbo, įmonė |  | isidarbinimas | eisena | nenustatyta |  | registras |
 | 8.3 | Automatinis vertimas | Tekstas išverčiamas į tavo kalbą. | darbuotojas, ieškantis darbo, įmonė |  | isidarbinimas | eisena | nenustatyta | Savininkas, paskui koordinatorius | registras |
@@ -2221,7 +2223,7 @@ How it's tested:
 | 47 | 7.27 | Nemokamas VIP patvirtintoms įmonėms | D | walk once unblocked |  |  | Waits; see its row |
 | 48 | 7.29 | PVM skaičiavimas | D | walk once unblocked |  |  | Waits; see its row |
 | 49 | 7.30 | Sąskaitos ir priėmimo aktai iš žurnalo | D | new walk once it exists |  |  | Not built |
-| 50 | 7.31 | Planai darbuotojams ir įmonėms | D | new walk once it exists |  |  | Not built |
+| 50 | 7.31 | Planai darbuotojams ir įmonėms | D | order and withdrawal walk in Stripe test mode once the consumer terms exist |  |  | Built, off |
 | 51 | 1.8 | Viena organizacija, keli veiklos tipai | D | walk once unblocked |  |  | Waits; see its row |
 | 52 | 5.8 | Pranešimai telefone | D | walk once unblocked |  |  | Waits; see its row |
 | 53 | 5.16 | Įspėjimai savininkui | D | walk once unblocked |  |  | Waits; see its row |

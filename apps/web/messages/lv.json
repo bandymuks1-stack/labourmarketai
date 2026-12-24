@@ -9368,5 +9368,40 @@
     "formAmountLabel": "Cena",
     "formExpiryHint": "Pēc šī datuma sludinājums citiem vairs nav redzams.",
     "priceHint": "Maksājumi šeit netiek pieņemti."
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV vairākās valodās",
+      "person_ai_cv_bundle": "AI Plus un CV vairākās valodās"
+    },
+    "perMonth": "{price} mēnesī, ar PVN",
+    "perYear": "{price} gadā, ar PVN",
+    "period": "Maksājuma periods",
+    "renews": "Tiek automātiski pagarināts, līdz to atceļat.",
+    "seller": "Pārdevējs",
+    "companyCode": "Uzņēmuma kods {code}",
+    "vatCode": "PVN numurs {code}",
+    "termsLink": "Lasīt noteikumus",
+    "order": "Pasūtījums ar pienākumu maksāt",
+    "error": "Pasūtījumu neizdevās sākt. Mēģiniet vēlreiz pēc dažām minūtēm.",
+    "alreadyHeld": "Jums tas jau ir. Atsvaidziniet lapu, lai to redzētu.",
+    "openElsewhere": "Cits pasūtījums vēl ir atvērts. Pabeidziet to vai pasūtiet vēlreiz pēc stundas.",
+    "termsStale": "Noteikumi ir mainīti. Atsvaidziniet lapu un izlasiet jauno versiju.",
+    "withdraw": {
+      "open": "Atteikties no līguma šeit",
+      "question": "Vai atteikties no līguma par {addOn}? Apstiprinājumu nosūtīsim uz {email}.",
+      "confirm": "Apstiprināt atteikšanos no līguma",
+      "keep": "Paturēt",
+      "until": "No līguma varat atteikties līdz {date}.",
+      "retry": "Mēģināt vēlreiz",
+      "done": "Jūs esat atteicies no līguma. Visa summa tiek atmaksāta uz izmantoto maksāšanas līdzekli.",
+      "doneNoCharge": "Jūs esat atteicies no līguma. Nauda nav iekasēta un netiks iekasēta.",
+      "pending": "Jūsu atteikums ir reģistrēts. Tas vēl nav pabeigts: maksājums vai atmaksa vēl nav noslēgta. Mēģiniet vēlreiz vēlāk.",
+      "receiptMissing": "Apstiprinājumu neizdevās nosūtīt pa e-pastu.",
+      "over": "Atteikuma termiņš ir beidzies.",
+      "error": "Atteikumu neizdevās reģistrēt. Mēģiniet vēlreiz pēc dažām minūtēm.",
+      "mailSubject": "Atteikums no līguma saņemts: {addOn}",
+      "mailReceived": "Jūsu atteikumu no līguma par {addOn} saņēmām {at}."
+    }
   }
 }

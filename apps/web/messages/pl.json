@@ -22109,5 +22109,40 @@
       "empty": "Brak godzin według rodzaju pracy",
       "partial": "Wpisy odczytane tylko częściowo"
     }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV w większej liczbie języków",
+      "person_ai_cv_bundle": "AI Plus i CV w większej liczbie języków"
+    },
+    "perMonth": "{price} miesięcznie, z VAT",
+    "perYear": "{price} rocznie, z VAT",
+    "period": "Okres płatności",
+    "renews": "Odnawia się automatycznie do czasu rezygnacji.",
+    "seller": "Sprzedawca",
+    "companyCode": "Kod spółki {code}",
+    "vatCode": "Numer VAT {code}",
+    "termsLink": "Przeczytać warunki",
+    "order": "Zamówienie z obowiązkiem zapłaty",
+    "error": "Nie udało się rozpocząć zamówienia. Prosimy spróbować ponownie za kilka minut.",
+    "alreadyHeld": "Ten dodatek jest już aktywny. Prosimy odświeżyć stronę, aby go zobaczyć.",
+    "openElsewhere": "Inne zamówienie jest nadal otwarte. Prosimy je dokończyć albo zamówić ponownie za godzinę.",
+    "termsStale": "Warunki się zmieniły. Prosimy odświeżyć stronę i przeczytać nową wersję.",
+    "withdraw": {
+      "open": "Odstąp od umowy tutaj",
+      "question": "Odstąpić od umowy dotyczącej {addOn}? Potwierdzenie wyślemy na {email}.",
+      "confirm": "Potwierdź odstąpienie od umowy",
+      "keep": "Zachowaj",
+      "until": "Od umowy można odstąpić do {date}.",
+      "retry": "Spróbuj ponownie",
+      "done": "Odstąpienie od umowy zostało przyjęte. Pełna kwota jest zwracana na użytą metodę płatności.",
+      "doneNoCharge": "Odstąpienie od umowy zostało przyjęte. Nic nie pobrano i nic nie zostanie pobrane.",
+      "pending": "Odstąpienie od umowy zostało zapisane. Nie jest jeszcze zakończone: płatność lub zwrot nadal trwa. Prosimy spróbować ponownie później.",
+      "receiptMissing": "Nie udało się wysłać potwierdzenia e-mailem.",
+      "over": "Termin na odstąpienie od umowy minął.",
+      "error": "Nie udało się zapisać odstąpienia. Prosimy spróbować ponownie za kilka minut.",
+      "mailSubject": "Otrzymano odstąpienie od umowy: {addOn}",
+      "mailReceived": "Odstąpienie od umowy dotyczącej {addOn} otrzymaliśmy {at}."
+    }
   }
 }
