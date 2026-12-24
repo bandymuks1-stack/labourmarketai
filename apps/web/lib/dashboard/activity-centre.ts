@@ -26,6 +26,7 @@ import {
 } from "./dashboard-module-registry";
 import {
   SPINE_SIGNALS,
+  spineSignalHref,
   type SpineCounts,
 } from "@/lib/notifications/spine-signals";
 
@@ -95,7 +96,7 @@ export function buildActivityRows(counts: SpineCounts): readonly ActivityRow[] {
       {
         id: s.id,
         typeKey: s.type,
-        href: s.href,
+        href: spineSignalHref(s, counts),
         count: s.count(counts),
         moduleId: m.id,
         moduleLabelKey: m.labelKey,

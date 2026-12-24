@@ -170,8 +170,19 @@ export async function listMyListingPurchases(): Promise<ListingPurchaseListResul
  * tab above lists first. Answering, or marking the handover, clears it. 0 while
  * the table cannot be read (the bell is defensive; the tab says so itself).
  */
-export async function getListingPurchaseAttention(): Promise<{ toAnswer: number; toMark: number }> {
-  const counts = { toAnswer: 0, toMark: 0 };
+export async function getListingPurchaseAttention(): Promise<{
+  toAnswer: number;
+  toMark: number;
+  /** The active organization when some of them are its own: the link names it. */
+  toAnswerOrganizationId: string | null;
+  toMarkOrganizationId: string | null;
+}> {
+  const counts = {
+    toAnswer: 0,
+    toMark: 0,
+    toAnswerOrganizationId: null as string | null,
+    toMarkOrganizationId: null as string | null,
+  };
   try {
     const viewer = await purchaseViewer();
     if (!viewer) return counts;
@@ -194,8 +205,14 @@ export async function getListingPurchaseAttention(): Promise<{ toAnswer: number;
         mayAct: who.mayAct,
         ...handoverMarks(r, who.side),
       });
-      if (waits === "answer") counts.toAnswer += 1;
-      if (waits === "handover") counts.toMark += 1;
+      if (waits === "answer") {
+        counts.toAnswer += 1;
+        if (who.viaOrganization) counts.toAnswerOrganizationId = viewer.activeOrganizationId;
+      }
+      if (waits === "handover") {
+        counts.toMark += 1;
+        if (who.viaOrganization) counts.toMarkOrganizationId = viewer.activeOrganizationId;
+      }
     }
   } catch {
     // The bell never breaks a page.

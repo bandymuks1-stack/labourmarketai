@@ -150,6 +150,8 @@ export const getSpineCounts = cache(async (): Promise<SpineCounts> => {
     openTeamOffers,
     purchaseRequestsToAnswer: purchases.toAnswer,
     purchaseHandoversToMark: purchases.toMark,
+    purchaseRequestsOrganizationId: purchases.toAnswerOrganizationId,
+    purchaseHandoversOrganizationId: purchases.toMarkOrganizationId,
   };
 });
 

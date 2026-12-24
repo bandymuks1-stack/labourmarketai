@@ -7,7 +7,10 @@ import {
   buildSpineNotifications,
   type SpineCounts,
 } from "@/lib/notifications/spine-signals";
+import { buildAttentionItems } from "@/lib/assist/assist-model";
+import { buildActivityRows } from "@/lib/dashboard/activity-centre";
 import { activeLocales } from "@/lib/i18n/config";
+import { workspaceLinkGateApplies } from "@/lib/navigation/workspace-href";
 
 /**
  * Notification spine guard (quality-train PR B).
@@ -208,6 +211,33 @@ describe("visiting the destination IS the read event", () => {
     expect(reads.match(/sideOf\(parties\(r\), viewer\)/g)).toHaveLength(2);
     // A table that cannot be read (the migration is not applied) shows nothing.
     expect(reads).toMatch(/if \(error\) return counts;/);
+  });
+
+  it("an organization's purchases link names it on every surface; the person's own stay bare", () => {
+    const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const own = { ...ZERO, purchaseRequestsToAnswer: 1, purchaseHandoversToMark: 1 };
+    const mixed = { ...own, purchaseRequestsOrganizationId: ORG };
+    const bare = "/dashboard/listings?tab=purchases";
+    const hrefs = (counts: SpineCounts, active: string | null) =>
+      buildSpineNotifications(counts, "worker", active).map((r) => r.href);
+    // Reading as the organization does not make the person's own rows its.
+    expect(hrefs(own, ORG)).toEqual([bare, bare]);
+    expect(hrefs(mixed, ORG)).toEqual([`${bare}&org=${ORG}`, bare]);
+    const activity = buildActivityRows(mixed).filter((r) => r.count > 0).map((r) => r.href);
+    const assist = buildAttentionItems({ counts: mixed, documents: null, finance: null }).map((r) => r.href);
+    expect(activity).toEqual([`${bare}&org=${ORG}`, bare]);
+    expect(assist).toEqual([`${bare}&org=${ORG}`, bare]);
+
+    // The destination compares it before any read; the other tabs never do.
+    const applies = (query: string) => workspaceLinkGateApplies("/lt/dashboard/listings", new URLSearchParams(query));
+    expect(applies(`tab=purchases&org=${ORG}`)).toBe(true);
+    expect(applies("tab=purchases")).toBe(false);
+    expect(applies(`tab=mine&org=${ORG}`)).toBe(false);
+    const page = read("app/[locale]/dashboard/listings/page.tsx");
+    const gate = page.indexOf('await workspaceLinkGate("/dashboard/listings", searchParams)');
+    expect(gate).toBeGreaterThan(-1);
+    expect(gate).toBeLessThan(page.indexOf("await createClient()"));
+    expect(page).toContain("if (linkGate) return linkGate;");
   });
 
   it("unread messages come from the ONE shared unread helper", () => {

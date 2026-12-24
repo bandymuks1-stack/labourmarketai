@@ -73,7 +73,7 @@ describe("goods purchases, read", () => {
     if (list.kind !== "ok") throw new Error(list.kind);
     expect(list.selling[0].id).toBe("ask");
     expect(list.buying[0].id).toBe("mark");
-    expect(await getListingPurchaseAttention()).toEqual({ toAnswer: 1, toMark: 1 });
+    expect(await getListingPurchaseAttention()).toMatchObject({ toAnswer: 1, toMark: 1 });
   });
 
   it("an organization's purchase is named by it, and shown and counted in its workspace alone", async () => {
@@ -85,6 +85,20 @@ describe("goods purchases, read", () => {
     workspace = { ...workspace, activeWorkspaceId: "B" };
     expect(await listMyListingPurchases()).toEqual({ kind: "ok", buying: [], selling: [] });
     expect((await getListingPurchaseAttention()).toAnswer).toBe(0);
+  });
+
+  it("the count names the organization only when a row of it waits", async () => {
+    workspace = { workspaces: [org("A", "manager")], activeWorkspaceId: "A", membershipsComplete: true };
+    rows = [
+      row("mine", {}),
+      row("sale", { seller_id: "p-other", seller_organization_id: "A", status: "accepted", buyer_handed_over_at: "2026-12-02T00:00:00Z" }),
+    ];
+    expect(await getListingPurchaseAttention()).toEqual({
+      toAnswer: 1,
+      toMark: 1,
+      toAnswerOrganizationId: null,
+      toMarkOrganizationId: "A",
+    });
   });
 
   it("an employee of the organization gets no side in it", async () => {
@@ -107,14 +121,14 @@ describe("goods purchases, read", () => {
     if (list.kind !== "ok") throw new Error(list.kind);
     expect(list.selling.map((r) => [r.mayAct, r.organizationName])).toEqual([[true, "Org A"]]);
     expect(list.buying.map((r) => [r.mayAct, r.organizationName])).toEqual([[true, "Org A"]]);
-    expect(await getListingPurchaseAttention()).toEqual({ toAnswer: 1, toMark: 1 });
+    expect(await getListingPurchaseAttention()).toMatchObject({ toAnswer: 1, toMark: 1 });
   });
 
   it("a buyer who left the company reads the purchase and nothing waits on them", async () => {
     rows = [row("a", { buyer_id: ME, seller_id: "p-s", buyer_organization_id: "A", status: "accepted" })];
     const list = await listMyListingPurchases();
     expect(list.kind === "ok" && list.buying.map((r) => [r.mayAct, r.organizationName])).toEqual([[false, null]]);
-    expect(await getListingPurchaseAttention()).toEqual({ toAnswer: 0, toMark: 0 });
+    expect(await getListingPurchaseAttention()).toMatchObject({ toAnswer: 0, toMark: 0 });
   });
 
   it("a failed read is unavailable on the tab and 0 in the bell; so are unknown memberships", async () => {
@@ -122,7 +136,7 @@ describe("goods purchases, read", () => {
     failure = { code: "PGRST205" };
     expect(await listMyListingPurchases()).toEqual({ kind: "unavailable" });
     expect(quiet).toHaveBeenCalledTimes(1);
-    expect(await getListingPurchaseAttention()).toEqual({ toAnswer: 0, toMark: 0 });
+    expect(await getListingPurchaseAttention()).toMatchObject({ toAnswer: 0, toMark: 0 });
     expect(quiet).toHaveBeenCalledTimes(1);
     failure = null;
     workspace = { ...workspace, membershipsComplete: false };

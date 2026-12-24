@@ -110,6 +110,10 @@ export interface SpineCounts {
    *  buyer's from the acceptance on, the seller's once the buyer marked it.
    *  Marking it (or cancelling) on the purchases tab clears it. */
   readonly purchaseHandoversToMark: number;
+  /** The organization some of the two counts above belong to; absent when
+   *  all of them are the person's own. The link then names it. */
+  readonly purchaseRequestsOrganizationId?: string | null;
+  readonly purchaseHandoversOrganizationId?: string | null;
 }
 
 export interface SpineSignalDef {
@@ -128,6 +132,9 @@ export interface SpineSignalDef {
    *  lib/navigation/workspace-href.ts) so a click after a switch elsewhere
    *  says so instead of showing another organization's list. */
   readonly orgScoped?: true;
+  /** For a count that mixes the person's own rows with an organization's:
+   *  the organization the link must name, null when none of them is one's. */
+  readonly organizationOf?: (c: SpineCounts) => string | null;
   readonly count: (c: SpineCounts) => number;
 }
 
@@ -206,15 +213,17 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
   {
     id: "purchase-requests-to-answer",
     type: "purchase_requests_to_answer",
-    // The tab lists the requests to answer first. NOT orgScoped: it shows the
-    // person's own purchases too, so its link is a personal one.
+    // The tab lists the requests to answer first: the person's own in every
+    // workspace, an organization's in its workspace only.
     href: "/dashboard/listings?tab=purchases",
+    organizationOf: (c) => c.purchaseRequestsOrganizationId ?? null,
     count: (c) => c.purchaseRequestsToAnswer,
   },
   {
     id: "purchase-handovers-to-mark",
     type: "purchase_handovers_to_mark",
     href: "/dashboard/listings?tab=purchases",
+    organizationOf: (c) => c.purchaseHandoversOrganizationId ?? null,
     count: (c) => c.purchaseHandoversToMark,
   },
   {
@@ -302,6 +311,11 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
   },
 ];
 
+/** A signal's link, naming the organization its rows belong to (`organizationOf`). */
+export function spineSignalHref(signal: SpineSignalDef, counts: SpineCounts): string {
+  return workspaceHref(signal.href, signal.organizationOf?.(counts));
+}
+
 /** Count-gated assembly: a signal renders ONLY while its count is > 0, so
  *  the bell states exactly what is true right now and nothing else. */
 export function buildSpineNotifications(
@@ -322,7 +336,7 @@ export function buildSpineNotifications(
         read_at: null,
         created_at: "",
         count,
-        href: s.orgScoped ? workspaceHref(s.href, workspaceId) : s.href,
+        href: s.orgScoped ? workspaceHref(s.href, workspaceId) : spineSignalHref(s, counts),
       },
     ];
   });

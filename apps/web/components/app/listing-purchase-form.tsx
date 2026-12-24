@@ -15,6 +15,7 @@ import {
   validatePurchaseInput,
   type FulfilmentMethod,
 } from "@/lib/marketplace/listing-purchase-model";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { parseTypedNumber } from "@/lib/numbers/number-text";
 import { LAST_DATE } from "@/lib/time/last-date";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
@@ -62,7 +63,12 @@ export function ListingPurchaseForm({
       >
         {t("sent")}
         <Link
-          href={"/dashboard/listings?tab=purchases" as "/dashboard"}
+          href={
+            workspaceHref(
+              "/dashboard/listings?tab=purchases",
+              buyerOrganization && asOrg ? buyerOrganization.id : null,
+            ) as "/dashboard"
+          }
           className="inline-flex min-h-11 items-center font-medium text-brand-blue hover:underline"
         >
           {t("sectionTitle")}

@@ -16,6 +16,7 @@ import {
   governedActiveOrganizationId,
 } from "@/lib/company/active-organization";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -47,6 +48,10 @@ export default async function ListingsPage({
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
+  // A link made for an organization's purchases compares its `org` with the
+  // active workspace before any read.
+  const linkGate = await workspaceLinkGate("/dashboard/listings", searchParams);
+  if (linkGate) return linkGate;
 
   const supabase = await createClient();
   const {
