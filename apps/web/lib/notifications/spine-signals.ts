@@ -30,6 +30,9 @@ export interface SpineCounts {
    *  the persistent accepted total lives on the requests page itself — a
    *  bell row that could never clear would just be permanent noise. */
   readonly serviceRequestResponsesNew: number;
+  /** Accepted requests I provide on which the buyer marked, cancelled or
+   *  reported a problem since my last visit (6.23). */
+  readonly serviceRequestUpdatesNew: number;
   /** Pending incoming booking proposals waiting on this worker. */
   readonly pendingIncomingBookings: number;
   /** Responses to own booking proposals since seen (booking_requests_seen). */
@@ -102,6 +105,18 @@ export interface SpineCounts {
    *  `offered` — accepting or declining on the need's scouting page clears
    *  it (state-derived, like openCandidateOffers). 0 for everyone else. */
   readonly openTeamOffers: number;
+  /** SELLER side: requests to buy one of this seller's goods (their own, or
+   *  the active organization's) still `requested`. Accepting or declining on
+   *  the purchases tab clears it. 0 while the purchases cannot be read. */
+  readonly purchaseRequestsToAnswer: number;
+  /** An accepted purchase this side has not marked as handed over: the
+   *  buyer's from the acceptance on, the seller's once the buyer marked it.
+   *  Marking it (or cancelling) on the purchases tab clears it. */
+  readonly purchaseHandoversToMark: number;
+  /** The organization some of the two counts above belong to; absent when
+   *  all of them are the person's own. The link then names it. */
+  readonly purchaseRequestsOrganizationId?: string | null;
+  readonly purchaseHandoversOrganizationId?: string | null;
 }
 
 export interface SpineSignalDef {
@@ -120,6 +135,9 @@ export interface SpineSignalDef {
    *  lib/navigation/workspace-href.ts) so a click after a switch elsewhere
    *  says so instead of showing another organization's list. */
   readonly orgScoped?: true;
+  /** For a count that mixes the person's own rows with an organization's:
+   *  the organization the link must name, null when none of them is one's. */
+  readonly organizationOf?: (c: SpineCounts) => string | null;
   readonly count: (c: SpineCounts) => number;
 }
 
@@ -194,6 +212,28 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     type: "service_request_responses",
     href: "/dashboard/service-requests?view=responses",
     count: (c) => c.serviceRequestResponsesNew,
+  },
+  {
+    id: "service-request-updates",
+    type: "service_request_updates",
+    href: "/dashboard/service-requests?view=updates",
+    count: (c) => c.serviceRequestUpdatesNew,
+  },
+  {
+    id: "purchase-requests-to-answer",
+    type: "purchase_requests_to_answer",
+    // The tab lists the requests to answer first: the person's own in every
+    // workspace, an organization's in its workspace only.
+    href: "/dashboard/listings?tab=purchases",
+    organizationOf: (c) => c.purchaseRequestsOrganizationId ?? null,
+    count: (c) => c.purchaseRequestsToAnswer,
+  },
+  {
+    id: "purchase-handovers-to-mark",
+    type: "purchase_handovers_to_mark",
+    href: "/dashboard/listings?tab=purchases",
+    organizationOf: (c) => c.purchaseHandoversOrganizationId ?? null,
+    count: (c) => c.purchaseHandoversToMark,
   },
   {
     id: "pending-bookings",
@@ -280,6 +320,11 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
   },
 ];
 
+/** A signal's link, naming the organization its rows belong to (`organizationOf`). */
+export function spineSignalHref(signal: SpineSignalDef, counts: SpineCounts): string {
+  return workspaceHref(signal.href, signal.organizationOf?.(counts));
+}
+
 /** Count-gated assembly: a signal renders ONLY while its count is > 0, so
  *  the bell states exactly what is true right now and nothing else. */
 export function buildSpineNotifications(
@@ -300,7 +345,7 @@ export function buildSpineNotifications(
         read_at: null,
         created_at: "",
         count,
-        href: s.orgScoped ? workspaceHref(s.href, workspaceId) : s.href,
+        href: s.orgScoped ? workspaceHref(s.href, workspaceId) : spineSignalHref(s, counts),
       },
     ];
   });

@@ -158,6 +158,11 @@ export function isOrganizationScopedDestination(href: string): boolean {
   if (pathname === "/dashboard/services") {
     return servicesOpensOrganizationBoard(new URLSearchParams(queryAt === -1 ? "" : beforeHash.slice(queryAt + 1)));
   }
+  // The purchases tab shows one organization's purchases (the active one's)
+  // beside the person's own, so a link made for an organization names it.
+  if (pathname === "/dashboard/listings") {
+    return new URLSearchParams(queryAt === -1 ? "" : beforeHash.slice(queryAt + 1)).get("tab") === "purchases";
+  }
   // The composer is the active organization's (FN-3.26); the person's own
   // received instructions, under the same path, are not.
   if (pathname === "/dashboard/instructions") {
@@ -379,9 +384,10 @@ export function workspaceLinkGateApplies(pathname: string, params: ParamReader):
   // Classified by path AND query: `/dashboard/network?invite=1` and the
   // services board (`board=1` / `need=`) are the organization's only by
   // their query (PR #4077), and the instructions page is the person's own by
-  // its `view` / `instruction` (FN-3.26).
+  // its `view` / `instruction` (FN-3.26), and listings are an organization's
+  // on their purchases `tab` only.
   const query = new URLSearchParams();
-  for (const name of ["invite", SERVICES_BOARD_PARAM, "need", "view", "instruction"]) for (const v of params.getAll(name)) query.append(name, v);
+  for (const name of ["invite", SERVICES_BOARD_PARAM, "need", "view", "instruction", "tab"]) for (const v of params.getAll(name)) query.append(name, v);
   const search = query.toString();
   return isOrganizationScopedDestination(search ? `${path}?${search}` : path) && !pageHandlesWorkspaceParam(path, params);
 }

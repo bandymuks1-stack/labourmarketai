@@ -2,11 +2,13 @@
  * Public business profile (Wagon 13 slice 2) — shared client-safe types.
  *
  * A read-composition over canonical entities: identity from `organizations`,
- * listings from `marketplace_listings`.
+ * listings from `marketplace_listings`, services from `service_offerings`.
  * Every field here is part of the allowlisted PUBLIC projection returned by the
  * SECURITY DEFINER read functions — nothing private is represented. No payment,
  * no fake rows.
  */
+
+import type { PublicServiceOffering } from "@/lib/services/public-service-offerings-shared";
 
 export interface PublicBusinessProfile {
   readonly id: string;
@@ -30,9 +32,14 @@ export interface PublicBusinessListing {
   readonly priceText: string | null;
 }
 
+/** The same public projection of a service as on `/services`. */
+export type PublicBusinessService = Omit<PublicServiceOffering, "createdAt">;
+
 export interface PublicBusinessProfileView {
   readonly profile: PublicBusinessProfile;
   readonly listings: PublicBusinessListing[];
+  /** The organization's own public services; null = not readable, never "none". */
+  readonly services: PublicBusinessService[] | null;
 }
 
 /** Owner/manager view of their own publication settings (management UI). */

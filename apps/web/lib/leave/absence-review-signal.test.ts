@@ -49,6 +49,7 @@ const zeroCounts: SpineCounts = {
   unreadConversations: 0,
   pendingIncomingServiceRequests: 0,
   serviceRequestResponsesNew: 0,
+  serviceRequestUpdatesNew: 0,
   pendingIncomingBookings: 0,
   bookingResponsesNew: 0,
   openTaskAttention: 0,
@@ -58,6 +59,8 @@ const zeroCounts: SpineCounts = {
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
   openTeamOffers: 0,
+  purchaseRequestsToAnswer: 0,
+  purchaseHandoversToMark: 0,
 };
 
 describe("who is asked to review an absence", () => {

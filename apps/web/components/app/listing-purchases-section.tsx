@@ -1,0 +1,276 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { MessageSquare } from "lucide-react";
+
+import { countryReadback } from "@/components/app/country-select";
+import { FoldedRows } from "@/components/app/folded-rows";
+import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
+import { transitionListingPurchaseAction } from "@/lib/marketplace/listing-purchases";
+import { openListingPurchaseConversationAction } from "@/lib/marketplace/listing-purchase-conversation";
+import {
+  PURCHASE_LIMITS,
+  availablePurchaseActions,
+  canOpenPurchaseConversation,
+  purchaseMessageKey,
+  type ListingPurchaseListResult,
+  type ListingPurchaseRow,
+  type PurchaseAction,
+  type PurchaseSide,
+} from "@/lib/marketplace/listing-purchase-model";
+import { formatUtcDate } from "@/lib/time/display";
+
+/** Goods purchases of the marketplace (registry 6.13, delivery fields 6.14):
+ *  what I asked to buy, and what others asked to buy from me. Its own tab. */
+
+const inputCls =
+  "w-full min-w-0 rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue";
+const primaryCls =
+  "inline-flex min-h-11 items-center rounded-md border border-brand-blue bg-brand-blue px-3 py-2 text-sm font-semibold text-text-on-brand transition-colors hover:bg-brand-champagne disabled:opacity-60";
+const quietCls =
+  "inline-flex min-h-11 items-center rounded-md border border-ink-500 px-3 py-2 text-sm text-text-secondary transition-colors hover:border-text-secondary disabled:opacity-60";
+
+function formatAmount(amount: number, currency: string | null, locale: string): string {
+  try {
+    return currency
+      ? new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount)
+      : new Intl.NumberFormat(locale).format(amount);
+  } catch {
+    return `${amount} ${currency ?? ""}`.trim();
+  }
+}
+
+/** "Attention" only while this side has something to do. */
+function chipVariant(row: ListingPurchaseRow): StatusChipVariant {
+  if (!row.mayAct && row.status !== "fulfilled") return "neutral";
+  if (row.status === "fulfilled") return "success";
+  if (row.status === "requested") return row.side === "seller" ? "attention" : "waiting";
+  if (row.status === "accepted") return row.handedOverByMe ? "waiting" : "attention";
+  return "neutral";
+}
+
+export function ListingPurchasesSection({
+  result,
+  locale,
+}: {
+  result: ListingPurchaseListResult;
+  locale: string;
+}) {
+  const t = useTranslations("listingPurchases");
+  if (result.kind !== "ok") {
+    return (
+      <p
+        role="status"
+        data-testid="listing-purchases-unavailable"
+        className="rounded-md border border-state-warning/40 bg-state-warning/5 p-3 text-sm text-state-warning"
+      >
+        {t("unavailable")}
+      </p>
+    );
+  }
+  if (result.buying.length === 0 && result.selling.length === 0) {
+    return (
+      <p className="rounded-md border border-ink-500 bg-ink-800/40 p-3 text-sm text-text-muted" data-testid="listing-purchases-empty">
+        {t("empty")}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-5" data-testid="listing-purchases-section">
+      <PurchaseList title={t("sellingTitle")} rows={result.selling} testId="listing-purchases-selling" locale={locale} />
+      <PurchaseList title={t("buyingTitle")} rows={result.buying} testId="listing-purchases-buying" locale={locale} />
+    </div>
+  );
+}
+
+function PurchaseList({
+  title,
+  rows,
+  testId,
+  locale,
+}: {
+  title: string;
+  rows: readonly ListingPurchaseRow[];
+  testId: string;
+  locale: string;
+}) {
+  const tDisclosure = useTranslations("common.disclosure");
+  if (rows.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2" data-testid={testId}>
+      <h2 className="font-display text-lg font-semibold text-text-primary">{title}</h2>
+      <FoldedRows
+        rows={rows}
+        testId={`${testId}-more`}
+        showAll={(count) => tDisclosure("showAll", { count })}
+        render={(row) => <PurchaseCard key={row.id} row={row} locale={locale} />}
+      />
+    </section>
+  );
+}
+
+function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string }) {
+  const t = useTranslations("listingPurchases");
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [note, setNote] = useState("");
+  const [carrier, setCarrier] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const actions = availablePurchaseActions(row);
+  const answering = actions.includes("accept");
+  const delivering =
+    row.side === "seller" && row.fulfilmentMethod === "delivery" && row.carrierNote === null && actions.length > 0;
+
+  function act(action: PurchaseAction) {
+    setError(null);
+    startTransition(async () => {
+      const res = await transitionListingPurchaseAction(row.id, action, { note, carrierNote: carrier });
+      if (res.kind !== "ok") setError(t(purchaseMessageKey(res)));
+      else {
+        setNote("");
+        setCarrier("");
+      }
+      // A refusal means the purchase moved on elsewhere: show where it is now.
+      if (res.kind === "ok" || res.kind === "refused") router.refresh();
+    });
+  }
+
+  // Whose mark is shown as a statement: on an open purchase the other side's
+  // (my own reads "waiting for the other side"), on a cancelled one whoever made it.
+  const other: PurchaseSide = row.side === "seller" ? "buyer" : "seller";
+  const markedBy: PurchaseSide[] = [];
+  if (row.handedOverByMe && (row.status === "cancelled" || (row.status === "accepted" && !row.mayAct))) markedBy.push(row.side);
+  if (row.handedOverByOther && (row.status === "cancelled" || row.status === "accepted")) markedBy.push(other);
+
+  const price =
+    row.priceAmount != null ? formatAmount(row.priceAmount, row.currency, locale) : row.priceText;
+  const facts: [string, string][] = [
+    [t("quantityLabel"), `${new Intl.NumberFormat(locale).format(row.quantity)}${row.unit ? ` ${row.unit}` : ""}`],
+    [t("methodLabel"), t(`methods.${row.fulfilmentMethod}`)],
+  ];
+  const place = [row.deliveryLocationLabel, row.deliveryCountry ? countryReadback(row.deliveryCountry, locale) : null]
+    .filter(Boolean)
+    .join(", ");
+  if (place) facts.push([t("deliveryPlaceLabel"), place]);
+  if (row.requestedDate) facts.push([t("requestedDateLabel"), formatUtcDate(row.requestedDate, locale) ?? row.requestedDate]);
+  if (price) facts.push([t("factPriceAsShown"), price]);
+  facts.push([t("factRequestedOn"), formatUtcDate(row.createdAt, locale) ?? ""]);
+
+  return (
+    <li
+      className="flex min-w-0 flex-col gap-2 rounded-lg border border-ink-500 bg-surface-1 p-3 [overflow-wrap:anywhere]"
+      data-testid="listing-purchase-row"
+      data-purchase={row.id}
+      data-listing={row.listingId ?? undefined}
+      data-status={row.status}
+      data-side={row.side}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 font-medium text-text-primary">{row.listingTitle}</span>
+        <StatusChip variant={chipVariant(row)}>{t(`statuses.${row.status}`)}</StatusChip>
+        {row.viaOrganization && row.mayAct && (
+          <StatusChip variant="neutral">{row.organizationName ?? t("viaOrganization")}</StatusChip>
+        )}
+      </div>
+      <dl className="grid grid-cols-1 gap-1 text-xs text-text-secondary sm:grid-cols-2">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt className="inline text-text-muted">{label}: </dt>
+            <dd className="inline">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {row.buyerNote && <p className="text-sm text-text-secondary">{t("factBuyerNote", { note: row.buyerNote })}</p>}
+      {row.sellerNote && <p className="text-sm text-text-secondary">{t("factSellerNote", { note: row.sellerNote })}</p>}
+      {row.carrierNote && <p className="text-sm text-text-secondary">{t("factCarrierNote", { note: row.carrierNote })}</p>}
+      {row.status === "accepted" && row.handedOverByMe && row.mayAct && (
+        <p className="text-sm text-text-secondary">{t("handedOverByMe")}</p>
+      )}
+      {/* One side marked it and the other cancelled: both statements stay readable. */}
+      {markedBy.map((side) => (
+        <p key={side} className="text-sm text-text-secondary" data-testid={`listing-purchase-marked-${side}`}>
+          {side === "buyer" ? t("handedOverByBuyer") : t("handedOverBySeller")}
+        </p>
+      ))}
+      {row.cancelledBy && (
+        <p className="text-xs text-text-muted">
+          {row.cancelledBy === "buyer" ? t("cancelledByBuyer") : t("cancelledBySeller")}
+        </p>
+      )}
+      {row.listingId === null && <p className="text-xs text-text-muted">{t("listingRemoved")}</p>}
+      {!row.mayAct && <p className="text-xs text-text-muted">{t("formerOrganization")}</p>}
+
+      {answering && (
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
+          <span className="text-text-secondary">{t("sellerNoteLabel")}</span>
+          <input
+            className={inputCls}
+            maxLength={PURCHASE_LIMITS.note}
+            value={note}
+            data-testid="listing-purchase-seller-note"
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
+      )}
+      {delivering && (
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
+          <span className="text-text-secondary">{t("carrierNoteLabel")}</span>
+          <input
+            className={inputCls}
+            maxLength={PURCHASE_LIMITS.carrierNote}
+            value={carrier}
+            data-testid="listing-purchase-carrier"
+            onChange={(e) => setCarrier(e.target.value)}
+          />
+        </label>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-state-danger">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {actions.map((a) =>
+          a === "accept" ? (
+            <button
+              key={a}
+              type="button"
+              disabled={pending}
+              onClick={() => act(a)}
+              data-testid={`listing-purchase-${a}`}
+              className={primaryCls}
+            >
+              {t(`actions.${a}`)}
+            </button>
+          ) : (
+            <InlineConfirm
+              key={a}
+              touch
+              label={t(`actions.${a}`)}
+              question={t(`confirm.${a}`)}
+              confirmLabel={t(`actions.${a}`)}
+              cancelLabel={t("cancelForm")}
+              disabled={pending}
+              onConfirm={() => act(a)}
+              className={a === "handed_over" ? primaryCls : quietCls}
+              testId={`listing-purchase-${a}`}
+            />
+          ),
+        )}
+        {row.mayAct && !row.counterpartLeft && canOpenPurchaseConversation(row.status) && (
+          <form action={openListingPurchaseConversationAction}>
+            <input type="hidden" name="purchaseId" value={row.id} />
+            <input type="hidden" name="locale" value={locale} />
+            <button type="submit" data-testid="listing-purchase-conversation" className={`${quietCls} gap-1.5`}>
+              <MessageSquare aria-hidden className="h-4 w-4" />
+              {t("openConversation")}
+            </button>
+          </form>
+        )}
+      </div>
+    </li>
+  );
+}

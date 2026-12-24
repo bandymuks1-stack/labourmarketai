@@ -376,6 +376,9 @@
         "unread_messages": "Uleste meldinger",
         "incoming_service_requests": "Tjenesteforespørsler venter på svar",
         "service_request_responses": "Svar på forespørslene dine",
+        "service_request_updates": "Nytt om forespørsler du har mottatt",
+        "purchase_requests_to_answer": "Kjøpsforespørsler venter på svaret ditt",
+        "purchase_handovers_to_mark": "Godtatte kjøp venter på at du merker overleveringen",
         "pending_bookings": "Bookingforslag venter på svar",
         "booking_responses": "Svar på bookingforslagene dine",
         "open_task_attention": "Oppgaver som trenger oppmerksomhet",
@@ -3192,7 +3195,24 @@
   },
   "marketplace": {
     "experienceCta": "Beskriv erfaringen",
-    "acceptedNextNotYet": "For tjenesteforespørsler er det ennå ikke mulig å sende et tilbud til kjøperen, følge fremdriften i arbeidet eller lage en arbeidsrapport.",
+    "acceptedNextNotYet": "For tjenesteforespørsler er det ennå ikke mulig å sende et tilbud til kjøperen eller lage en arbeidsrapport.",
+    "outcome": {
+      "buyer": "kjøperen",
+      "provider": "leverandøren",
+      "cancelled": "Avbrutt",
+      "completed": "Utført",
+      "cancelledBy": "Avbrutt av",
+      "completedBy": "Merket som utført av",
+      "problemBy": "Problem meldt av",
+      "complete": "Merk som utført",
+      "completeConfirm": "Merke arbeidet som utført? Det kan ikke angres.",
+      "cancel": "Avbryt forespørselen",
+      "cancelReason": "Årsak (valgfritt). Det kan ikke angres.",
+      "problem": "Meld et problem",
+      "problemReason": "Hva er galt? Den andre parten ser det, og det kan ikke endres.",
+      "close": "Lukk",
+      "changed": "Forespørselen er allerede endret. Nå ser du gjeldende status."
+    },
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -4969,6 +4989,11 @@
     }
   },
   "landing": {
+    "entry": {
+      "understood": {
+        "find-housing": "Du leter etter bolig. Når du har logget inn, kan du se annonsene for innkvartering."
+      }
+    },
     "audienceValueEyebrow": "Verdi for alle sider av arbeidet",
     "audienceValueTitle": "Hva hver målgruppe får",
     "how": {
@@ -8859,8 +8884,8 @@
     }
   },
   "publicServices": {
-    "title": "[EN] Find personal services",
-    "lead": "[EN] Services published by individuals.",
+    "title": "[EN] Find services",
+    "lead": "[EN] Services published by individuals and organizations.",
     "search": "[EN] Search",
     "query": "[EN] Service or keyword",
     "country": "Land",
@@ -8870,7 +8895,7 @@
     "unavailableHint": "[EN] Please try again later.",
     "retry": "[EN] Try again",
     "emptyFiltered": "[EN] No services match these filters",
-    "empty": "[EN] No personal services have been published publicly yet",
+    "empty": "[EN] No services have been published publicly yet",
     "results": "[EN] Services",
     "remote": "[EN] Remote",
     "pagination": "[EN] Search pages",
@@ -8881,7 +8906,7 @@
     "back": "[EN] All services",
     "delivery": "[EN] Delivery",
     "rate": "[EN] Rate",
-    "personalService": "[EN] Personal service",
+    "personalService": "[EN] Service",
     "signInToRequest": "[EN] Sign in to request",
     "manage": "[EN] Manage this service",
     "contactUnavailable": "[EN] The request action is unavailable. Please try again later.",
@@ -8891,7 +8916,7 @@
   },
   "serviceOfferings": {
     "form": {
-      "publicLabel": "[EN] Show this personal service publicly",
+      "publicLabel": "[EN] Show this service publicly",
       "publicHint": "[EN] When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
     },
     "publicAudience": "[EN] Public search selected",
@@ -9414,6 +9439,87 @@
     "formAmountLabel": "Pris",
     "formExpiryHint": "Etter datoen vises ikke annonsen lenger for andre.",
     "priceHint": "Ingen betaling tas imot her."
+  },
+  "listingPurchases": {
+    "sectionTitle": "Kjøp",
+    "paymentHonest": "Betalingen avtales direkte mellom kjøper og selger. LabourMarket.ai tar ikke imot og oppbevarer ingen betaling.",
+    "unavailable": "Kjøpene kunne ikke leses akkurat nå. Prøv igjen om et øyeblikk.",
+    "empty": "Ingen kjøp ennå.",
+    "buyingTitle": "Det jeg har bedt om å kjøpe",
+    "sellingTitle": "Kjøpsforespørsler på annonsene mine",
+    "requestButton": "Be om å kjøpe",
+    "quantityLabel": "Antall",
+    "methodLabel": "Overlevering",
+    "methodChoose": "Velg henting eller levering",
+    "methods": {
+      "pickup": "Henting",
+      "delivery": "Levering"
+    },
+    "deliveryPlaceLabel": "Leveringssted",
+    "deliveryCountryLabel": "Land",
+    "requestedDateLabel": "Ønskes senest",
+    "noteLabel": "Melding til selgeren (valgfritt)",
+    "buyAsLabel": "Kjøper for",
+    "buyAsSelf": "Meg selv",
+    "submit": "Send kjøpsforespørsel",
+    "sending": "Sender…",
+    "cancelForm": "Lukk",
+    "sent": "Kjøpsforespørsel sendt.",
+    "errorGeneric": "Noe gikk galt. Ingenting ble endret. Prøv igjen.",
+    "errors": {
+      "quantity": "Oppgi et antall over null og ikke mer enn selgeren har oppgitt.",
+      "fulfilmentMethod": "Velg henting eller levering.",
+      "deliveryLocationLabel": "Oppgi hvor det skal leveres.",
+      "requestedDate": "Velg i dag eller en senere dato."
+    },
+    "refusals": {
+      "listing_not_active": "Annonsen er ikke lenger aktiv.",
+      "listing_not_purchasable": "Annonsen er ikke et varesalg.",
+      "cannot_purchase_own_listing": "Du kan ikke kjøpe din egen eller organisasjonens annonse.",
+      "not_authorized_for_organization": "Du kan bare kjøpe for en organisasjon du administrerer.",
+      "already_requested": "Du har allerede en åpen forespørsel på denne annonsen.",
+      "too_many_requests": "Du har allerede sendt flere forespørsler på denne annonsen i dag. Prøv igjen i morgen."
+    },
+    "statuses": {
+      "requested": "Forespurt",
+      "accepted": "Godtatt",
+      "fulfilled": "Overlevert",
+      "declined": "Avslått",
+      "cancelled": "Avbrutt"
+    },
+    "actions": {
+      "accept": "Godta",
+      "decline": "Avslå",
+      "handed_over": "Merk som overlevert",
+      "cancel": "Avbryt"
+    },
+    "confirm": {
+      "decline": "Avslå forespørselen? Det kan ikke angres.",
+      "handed_over": "Merke som overlevert? Det kan ikke angres.",
+      "cancel": "Avbryte kjøpet? Det kan ikke angres."
+    },
+    "sellerNoteLabel": "Melding til kjøperen (valgfritt)",
+    "carrierNoteLabel": "Merknad om frakt eller overlevering (valgfritt)",
+    "transitionRefused": {
+      "not_found": "Kjøpet finnes ikke lenger.",
+      "invalid_transition": "Kjøpet er allerede endret. Nå ser du gjeldende status.",
+      "already_handed_over": "Du har merket overleveringen og kan ikke lenger avbryte.",
+      "other_party_left": "Den andre partens konto finnes ikke lenger."
+    },
+    "factPriceAsShown": "Pris vist ved forespørselen",
+    "factRequestedOn": "Forespurt",
+    "factBuyerNote": "Kjøperens melding: {note}",
+    "factSellerNote": "Selgerens melding: {note}",
+    "factCarrierNote": "Fraktmerknad: {note}",
+    "handedOverByMe": "Du har merket overleveringen. Venter på den andre parten.",
+    "handedOverByBuyer": "Kjøperen har merket overleveringen.",
+    "handedOverBySeller": "Selgeren har merket overleveringen.",
+    "cancelledByBuyer": "Avbrutt av kjøperen.",
+    "cancelledBySeller": "Avbrutt av selgeren.",
+    "listingRemoved": "Annonsen er fjernet; kjøpet blir stående.",
+    "viaOrganization": "For organisasjonen din",
+    "formerOrganization": "Du handler ikke lenger for denne organisasjonen.",
+    "openConversation": "Åpne samtalen"
   },
   "personAddOns": {
     "names": {

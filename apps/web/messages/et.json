@@ -376,6 +376,9 @@
         "unread_messages": "Lugemata sõnumid",
         "incoming_service_requests": "Teenusepäringud ootavad vastust",
         "service_request_responses": "Vastused sinu päringutele",
+        "service_request_updates": "Uudised saadud päringute kohta",
+        "purchase_requests_to_answer": "Ostusoovid ootavad teie vastust",
+        "purchase_handovers_to_mark": "Vastu võetud ostud ootavad teie üleandmise märget",
         "pending_bookings": "Broneeringu ettepanekud ootavad vastust",
         "booking_responses": "Vastused sinu broneeringu ettepanekutele",
         "open_task_attention": "Tähelepanu vajavad ülesanded",
@@ -3192,7 +3195,24 @@
   },
   "marketplace": {
     "experienceCta": "Kirjelda kogemust",
-    "acceptedNextNotYet": "Teenusepäringute puhul ei saa veel ostjale pakkumist saata, töö edenemist jälgida ega tööaruannet koostada.",
+    "acceptedNextNotYet": "Teenusepäringute puhul ei saa veel ostjale pakkumist saata ega tööaruannet koostada.",
+    "outcome": {
+      "buyer": "ostja",
+      "provider": "teenusepakkuja",
+      "cancelled": "Tühistatud",
+      "completed": "Tehtud",
+      "cancelledBy": "Tühistas",
+      "completedBy": "Tehtuks märkis",
+      "problemBy": "Probleemist teatas",
+      "complete": "Märgi tehtuks",
+      "completeConfirm": "Kas märkida töö tehtuks? Seda ei saa tagasi võtta.",
+      "cancel": "Tühista päring",
+      "cancelReason": "Põhjus (valikuline). Tühistamist ei saa tagasi võtta.",
+      "problem": "Teata probleemist",
+      "problemReason": "Mis on valesti? Teine pool näeb seda ja teksti ei saa muuta.",
+      "close": "Sulge",
+      "changed": "See päring on juba muutunud. Nüüd näete selle praegust olekut."
+    },
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -4969,6 +4989,11 @@
     }
   },
   "landing": {
+    "entry": {
+      "understood": {
+        "find-housing": "Otsite majutust. Pärast sisselogimist näete majutuskuulutusi."
+      }
+    },
     "audienceValueEyebrow": "Väärtus igale töö osapoolele",
     "audienceValueTitle": "Mida iga sihtrühm saab",
     "how": {
@@ -8859,8 +8884,8 @@
     }
   },
   "publicServices": {
-    "title": "[EN] Find personal services",
-    "lead": "[EN] Services published by individuals.",
+    "title": "[EN] Find services",
+    "lead": "[EN] Services published by individuals and organizations.",
     "search": "[EN] Search",
     "query": "[EN] Service or keyword",
     "country": "Riik",
@@ -8870,7 +8895,7 @@
     "unavailableHint": "[EN] Please try again later.",
     "retry": "[EN] Try again",
     "emptyFiltered": "[EN] No services match these filters",
-    "empty": "[EN] No personal services have been published publicly yet",
+    "empty": "[EN] No services have been published publicly yet",
     "results": "[EN] Services",
     "remote": "[EN] Remote",
     "pagination": "[EN] Search pages",
@@ -8881,7 +8906,7 @@
     "back": "[EN] All services",
     "delivery": "[EN] Delivery",
     "rate": "[EN] Rate",
-    "personalService": "[EN] Personal service",
+    "personalService": "[EN] Service",
     "signInToRequest": "[EN] Sign in to request",
     "manage": "[EN] Manage this service",
     "contactUnavailable": "[EN] The request action is unavailable. Please try again later.",
@@ -8891,7 +8916,7 @@
   },
   "serviceOfferings": {
     "form": {
-      "publicLabel": "[EN] Show this personal service publicly",
+      "publicLabel": "[EN] Show this service publicly",
       "publicHint": "[EN] When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
     },
     "publicAudience": "[EN] Public search selected",
@@ -9414,6 +9439,87 @@
     "formAmountLabel": "Hind",
     "formExpiryHint": "Pärast seda kuupäeva teised kuulutust enam ei näe.",
     "priceHint": "Makseid siin ei võeta."
+  },
+  "listingPurchases": {
+    "sectionTitle": "Ostud",
+    "paymentHonest": "Tasumises lepivad ostja ja müüja kokku otse. LabourMarket.ai ei võta makseid vastu ega hoia neid.",
+    "unavailable": "Oste ei õnnestunud praegu lugeda. Proovige hetke pärast uuesti.",
+    "empty": "Oste veel ei ole.",
+    "buyingTitle": "Mida soovin osta",
+    "sellingTitle": "Ostusoovid minu kuulutustele",
+    "requestButton": "Soovin osta",
+    "quantityLabel": "Kogus",
+    "methodLabel": "Üleandmine",
+    "methodChoose": "Valige järeletulemine või kohaletoomine",
+    "methods": {
+      "pickup": "Järeletulemine",
+      "delivery": "Kohaletoomine"
+    },
+    "deliveryPlaceLabel": "Kohaletoomise koht",
+    "deliveryCountryLabel": "Riik",
+    "requestedDateLabel": "Vajalik hiljemalt",
+    "noteLabel": "Sõnum müüjale (valikuline)",
+    "buyAsLabel": "Ostan",
+    "buyAsSelf": "Endale",
+    "submit": "Saada ostusoov",
+    "sending": "Saatmine…",
+    "cancelForm": "Sulge",
+    "sent": "Ostusoov saadetud.",
+    "errorGeneric": "Midagi läks valesti. Midagi ei muudetud. Proovige uuesti.",
+    "errors": {
+      "quantity": "Sisestage nullist suurem kogus, mis ei ületa müüja märgitut.",
+      "fulfilmentMethod": "Valige järeletulemine või kohaletoomine.",
+      "deliveryLocationLabel": "Märkige, kuhu kaup tuua.",
+      "requestedDate": "Valige tänane või hilisem kuupäev."
+    },
+    "refusals": {
+      "listing_not_active": "See kuulutus ei ole enam aktiivne.",
+      "listing_not_purchasable": "See kuulutus ei ole kauba müük.",
+      "cannot_purchase_own_listing": "Enda ega oma organisatsiooni kuulutust osta ei saa.",
+      "not_authorized_for_organization": "Osta saate ainult organisatsioonile, mida haldate.",
+      "already_requested": "Teil on selle kuulutuse kohta juba avatud ostusoov.",
+      "too_many_requests": "Olete täna selle kuulutuse kohta juba mitu korda ostusoovi saatnud. Proovige homme uuesti."
+    },
+    "statuses": {
+      "requested": "Soov saadetud",
+      "accepted": "Vastu võetud",
+      "fulfilled": "Üle antud",
+      "declined": "Tagasi lükatud",
+      "cancelled": "Tühistatud"
+    },
+    "actions": {
+      "accept": "Võta vastu",
+      "decline": "Lükka tagasi",
+      "handed_over": "Märgi üleantuks",
+      "cancel": "Tühista"
+    },
+    "confirm": {
+      "decline": "Kas lükata ostusoov tagasi? Seda ei saa tagasi võtta.",
+      "handed_over": "Kas märkida üleantuks? Seda ei saa tagasi võtta.",
+      "cancel": "Kas tühistada ost? Seda ei saa tagasi võtta."
+    },
+    "sellerNoteLabel": "Sõnum ostjale (valikuline)",
+    "carrierNoteLabel": "Märkus veo või üleandmise kohta (valikuline)",
+    "transitionRefused": {
+      "not_found": "Seda ostu enam ei ole.",
+      "invalid_transition": "See ost on juba muutunud. Nüüd näete selle praegust olekut.",
+      "already_handed_over": "Olete üleandmise märkinud ega saa enam tühistada.",
+      "other_party_left": "Teise poole kontot enam ei ole."
+    },
+    "factPriceAsShown": "Hind soovi saatmise ajal",
+    "factRequestedOn": "Soov saadetud",
+    "factBuyerNote": "Ostja sõnum: {note}",
+    "factSellerNote": "Müüja sõnum: {note}",
+    "factCarrierNote": "Märkus veo kohta: {note}",
+    "handedOverByMe": "Märkisite üleandmise. Oodatakse teist poolt.",
+    "handedOverByBuyer": "Ostja märkis üleandmise.",
+    "handedOverBySeller": "Müüja märkis üleandmise.",
+    "cancelledByBuyer": "Ostja tühistas.",
+    "cancelledBySeller": "Müüja tühistas.",
+    "listingRemoved": "Kuulutus on eemaldatud; see ost jääb alles.",
+    "viaOrganization": "Teie organisatsioonile",
+    "formerOrganization": "Te ei esinda enam seda organisatsiooni.",
+    "openConversation": "Ava vestlus"
   },
   "personAddOns": {
     "names": {

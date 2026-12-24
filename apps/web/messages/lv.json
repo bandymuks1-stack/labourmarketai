@@ -376,6 +376,9 @@
         "unread_messages": "Nelasītas ziņas",
         "incoming_service_requests": "Pakalpojumu pieprasījumi gaida atbildi",
         "service_request_responses": "Atbildes uz jūsu pieprasījumiem",
+        "service_request_updates": "Jaunumi par saņemtajiem pieprasījumiem",
+        "purchase_requests_to_answer": "Pirkuma pieprasījumi gaida jūsu atbildi",
+        "purchase_handovers_to_mark": "Pieņemtie pirkumi gaida jūsu nodošanas atzīmi",
         "pending_bookings": "Rezervācijas piedāvājumi gaida atbildi",
         "booking_responses": "Atbildes uz jūsu rezervācijas piedāvājumiem",
         "open_task_attention": "Uzdevumi, kam vajadzīga uzmanība",
@@ -3192,7 +3195,24 @@
   },
   "marketplace": {
     "experienceCta": "Aprakstīt pieredzi",
-    "acceptedNextNotYet": "Pakalpojumu pieprasījumiem vēl nevar nosūtīt piedāvājumu pircējam, sekot darba gaitai vai sagatavot darba pārskatu.",
+    "acceptedNextNotYet": "Pakalpojumu pieprasījumiem vēl nevar nosūtīt piedāvājumu pircējam vai sagatavot darba pārskatu.",
+    "outcome": {
+      "buyer": "pircējs",
+      "provider": "pakalpojuma sniedzējs",
+      "cancelled": "Atcelts",
+      "completed": "Paveikts",
+      "cancelledBy": "Atcēla",
+      "completedBy": "Kā paveiktu atzīmēja",
+      "problemBy": "Par problēmu ziņoja",
+      "complete": "Atzīmēt kā paveiktu",
+      "completeConfirm": "Atzīmēt darbu kā paveiktu? To nevarēs atsaukt.",
+      "cancel": "Atcelt pieprasījumu",
+      "cancelReason": "Iemesls (nav obligāts). Atcelšanu nevarēs atsaukt.",
+      "problem": "Ziņot par problēmu",
+      "problemReason": "Kas nav kārtībā? To redzēs otra puse, un tekstu nevarēs mainīt.",
+      "close": "Aizvērt",
+      "changed": "Šis pieprasījums jau ir mainījies. Tagad redzat tā pašreizējo stāvokli."
+    },
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -4969,6 +4989,11 @@
     }
   },
   "landing": {
+    "entry": {
+      "understood": {
+        "find-housing": "Jūs meklējat mājokli. Pēc pieslēgšanās redzēsiet izmitināšanas sludinājumus."
+      }
+    },
     "audienceValueEyebrow": "Vērtība katrai darba pusei",
     "audienceValueTitle": "Ko iegūst katra auditorija",
     "how": {
@@ -8859,8 +8884,8 @@
     }
   },
   "publicServices": {
-    "title": "[EN] Find personal services",
-    "lead": "[EN] Services published by individuals.",
+    "title": "[EN] Find services",
+    "lead": "[EN] Services published by individuals and organizations.",
     "search": "[EN] Search",
     "query": "[EN] Service or keyword",
     "country": "Valsts",
@@ -8870,7 +8895,7 @@
     "unavailableHint": "[EN] Please try again later.",
     "retry": "[EN] Try again",
     "emptyFiltered": "[EN] No services match these filters",
-    "empty": "[EN] No personal services have been published publicly yet",
+    "empty": "[EN] No services have been published publicly yet",
     "results": "[EN] Services",
     "remote": "[EN] Remote",
     "pagination": "[EN] Search pages",
@@ -8881,7 +8906,7 @@
     "back": "[EN] All services",
     "delivery": "[EN] Delivery",
     "rate": "[EN] Rate",
-    "personalService": "[EN] Personal service",
+    "personalService": "[EN] Service",
     "signInToRequest": "[EN] Sign in to request",
     "manage": "[EN] Manage this service",
     "contactUnavailable": "[EN] The request action is unavailable. Please try again later.",
@@ -8891,7 +8916,7 @@
   },
   "serviceOfferings": {
     "form": {
-      "publicLabel": "[EN] Show this personal service publicly",
+      "publicLabel": "[EN] Show this service publicly",
       "publicHint": "[EN] When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
     },
     "publicAudience": "[EN] Public search selected",
@@ -9414,6 +9439,87 @@
     "formAmountLabel": "Cena",
     "formExpiryHint": "Pēc šī datuma sludinājums citiem vairs nav redzams.",
     "priceHint": "Maksājumi šeit netiek pieņemti."
+  },
+  "listingPurchases": {
+    "sectionTitle": "Pirkumi",
+    "paymentHonest": "Par samaksu pircējs un pārdevējs vienojas tieši. LabourMarket.ai nepieņem un neglabā maksājumus.",
+    "unavailable": "Pirkumus pašlaik neizdevās nolasīt. Mēģiniet pēc brīža vēlreiz.",
+    "empty": "Pirkumu vēl nav.",
+    "buyingTitle": "Ko es vēlos nopirkt",
+    "sellingTitle": "Pirkuma pieprasījumi maniem sludinājumiem",
+    "requestButton": "Vēlos pirkt",
+    "quantityLabel": "Daudzums",
+    "methodLabel": "Nodošana",
+    "methodChoose": "Izvēlieties saņemšanu uz vietas vai piegādi",
+    "methods": {
+      "pickup": "Saņemšana uz vietas",
+      "delivery": "Piegāde"
+    },
+    "deliveryPlaceLabel": "Piegādes vieta",
+    "deliveryCountryLabel": "Valsts",
+    "requestedDateLabel": "Vajadzīgs līdz",
+    "noteLabel": "Ziņa pārdevējam (nav obligāti)",
+    "buyAsLabel": "Pērku",
+    "buyAsSelf": "Sev",
+    "submit": "Nosūtīt pirkuma pieprasījumu",
+    "sending": "Sūta…",
+    "cancelForm": "Aizvērt",
+    "sent": "Pirkuma pieprasījums nosūtīts.",
+    "errorGeneric": "Kaut kas nogāja greizi. Nekas netika mainīts. Mēģiniet vēlreiz.",
+    "errors": {
+      "quantity": "Ievadiet daudzumu, kas lielāks par nulli un nepārsniedz pārdevēja norādīto.",
+      "fulfilmentMethod": "Izvēlieties saņemšanu uz vietas vai piegādi.",
+      "deliveryLocationLabel": "Norādiet, kur piegādāt.",
+      "requestedDate": "Izvēlieties šodienu vai vēlāku datumu."
+    },
+    "refusals": {
+      "listing_not_active": "Šis sludinājums vairs nav aktīvs.",
+      "listing_not_purchasable": "Šis sludinājums nav preču pārdošana.",
+      "cannot_purchase_own_listing": "Savu vai savas organizācijas sludinājumu pirkt nevar.",
+      "not_authorized_for_organization": "Pirkt varat tikai organizācijai, kuru pārvaldāt.",
+      "already_requested": "Jums jau ir atvērts pieprasījums par šo sludinājumu.",
+      "too_many_requests": "Šodien par šo sludinājumu jau vairākkārt nosūtījāt pieprasījumu. Mēģiniet rīt."
+    },
+    "statuses": {
+      "requested": "Pieprasīts",
+      "accepted": "Pieņemts",
+      "fulfilled": "Nodots",
+      "declined": "Noraidīts",
+      "cancelled": "Atcelts"
+    },
+    "actions": {
+      "accept": "Pieņemt",
+      "decline": "Noraidīt",
+      "handed_over": "Atzīmēt kā nodotu",
+      "cancel": "Atcelt"
+    },
+    "confirm": {
+      "decline": "Noraidīt šo pieprasījumu? To nevarēs atsaukt.",
+      "handed_over": "Atzīmēt kā nodotu? To nevarēs atsaukt.",
+      "cancel": "Atcelt šo pirkumu? To nevarēs atsaukt."
+    },
+    "sellerNoteLabel": "Ziņa pircējam (nav obligāti)",
+    "carrierNoteLabel": "Piezīme par pārvadātāju vai nodošanu (nav obligāti)",
+    "transitionRefused": {
+      "not_found": "Šī pirkuma vairs nav.",
+      "invalid_transition": "Šis pirkums jau ir mainījies. Tagad redzat tā pašreizējo stāvokli.",
+      "already_handed_over": "Jūs atzīmējāt nodošanu, tāpēc atcelt vairs nevarat.",
+      "other_party_left": "Otras puses konta vairs nav."
+    },
+    "factPriceAsShown": "Cena pieprasījuma brīdī",
+    "factRequestedOn": "Pieprasīts",
+    "factBuyerNote": "Pircēja ziņa: {note}",
+    "factSellerNote": "Pārdevēja ziņa: {note}",
+    "factCarrierNote": "Piezīme par pārvadātāju: {note}",
+    "handedOverByMe": "Jūs atzīmējāt nodošanu. Gaidām otru pusi.",
+    "handedOverByBuyer": "Pircējs atzīmēja nodošanu.",
+    "handedOverBySeller": "Pārdevējs atzīmēja nodošanu.",
+    "cancelledByBuyer": "Atcēla pircējs.",
+    "cancelledBySeller": "Atcēla pārdevējs.",
+    "listingRemoved": "Sludinājums ir noņemts; šis pirkums saglabājas.",
+    "viaOrganization": "Jūsu organizācijai",
+    "formerOrganization": "Jūs vairs nepārstāvat šo organizāciju.",
+    "openConversation": "Atvērt sarunu"
   },
   "personAddOns": {
     "names": {

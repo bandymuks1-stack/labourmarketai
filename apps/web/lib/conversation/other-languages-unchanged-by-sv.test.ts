@@ -387,7 +387,16 @@ const A_DATE_IS_NOT_PAY: readonly Intended[] = [
   { sentence, reader: "payPrefill", now: {} },
 ]);
 
-const INTENDED: readonly Intended[] = [...A_DATE_IS_NOT_PAY, ...WORKING_TIME_IS_NOT_PAY, ...A_RATE_KEEPS_ITS_UNIT, ...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS, ...REGISTERING_OPENS_THE_EDITOR];
+/**
+ * HOUSING IS NOT A WORKER NEED (row 6.22, vision §8). "Brigad" alone sent
+ * somebody looking for beds to the hiring form; what is looked for decides.
+ */
+const HOUSING_IS_NOT_A_WORKER_NEED: readonly Intended[] = [
+  { sentence: "Būstas brigadai", reader: "route", now: ["find-housing", 14] },
+  { sentence: "Būstas brigadai", reader: "turn", now: "unrelated" },
+];
+
+const INTENDED: readonly Intended[] = [...A_DATE_IS_NOT_PAY, ...WORKING_TIME_IS_NOT_PAY, ...A_RATE_KEEPS_ITS_UNIT, ...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS, ...REGISTERING_OPENS_THE_EDITOR, ...HOUSING_IS_NOT_A_WORKER_NEED];
 
 /**
  * (c) A SENTENCE THAT STATES NO STATE WRITES NONE (review finding 4).

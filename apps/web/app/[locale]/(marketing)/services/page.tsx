@@ -102,7 +102,7 @@ export default async function PublicServicesPage({
           aria-label={t("results")}
           data-testid="public-services-results"
         >
-          {result.rows.map((offering) => <PublicServiceOfferingCard key={offering.id} offering={offering} locale={locale} remoteLabel={t("remote")} />)}
+          {result.rows.map((offering) => <PublicServiceOfferingCard key={offering.id} offering={offering} locale={locale} remoteLabel={t("remote")} phoneRow />)}
         </ul>
       )}
       {result.kind === "ok" && (result.page > 1 || result.hasMore) ? (
