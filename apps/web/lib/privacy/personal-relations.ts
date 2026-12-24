@@ -440,6 +440,17 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
     omitColumns: ["buyer_note", "delivery_location_label", "delivery_country"],
     rlsNote: "Requests made to an organization are shown while the person manages that organization.",
   },
+  // The handover note of a manager who is not the one who accepted: their own
+  // note, without the words and the address of the two sides.
+  {
+    table: "listing_purchases",
+    key: "profile_id",
+    column: "carrier_note_by",
+    as: "listing_purchases_handover_notes",
+    redactActors: ["buyer_id", "seller_id"],
+    omitColumns: ["buyer_note", "seller_note", "delivery_location_label", "delivery_country"],
+    rlsNote: "Handover notes written for an organization are shown while the person manages that organization.",
+  },
   { table: "proposals", key: "profile_id", column: "owner_id" },
   { table: "contracts", key: "profile_id", column: "owner_id" },
   { table: "team_enquiries", key: "profile_id", column: "owner_id" },

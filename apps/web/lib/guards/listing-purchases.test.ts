@@ -152,12 +152,18 @@ describe("1. the migration: one table, closed by default", () => {
   });
 
   it("a person's data export names neither the other side nor the buyer's address", () => {
-    const [asked, received] = EXPORTED_RELATIONS.filter((r) => r.table === "listing_purchases");
+    const [asked, received, handover] = EXPORTED_RELATIONS.filter((r) => r.table === "listing_purchases");
     expect(asked).toMatchObject({ column: "buyer_id", redactActors: ["seller_id", "carrier_note_by"] });
     expect(received).toMatchObject({
       column: "seller_id",
       redactActors: ["buyer_id", "carrier_note_by"],
       omitColumns: ["buyer_note", "delivery_location_label", "delivery_country"],
+    });
+    // The author of a handover note gets their own note, and nobody else's words.
+    expect(handover).toMatchObject({
+      column: "carrier_note_by",
+      redactActors: ["buyer_id", "seller_id"],
+      omitColumns: ["buyer_note", "seller_note", "delivery_location_label", "delivery_country"],
     });
   });
 
