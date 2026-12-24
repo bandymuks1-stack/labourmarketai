@@ -13,7 +13,7 @@ import {
   type SkillClaimSuggestion,
 } from "@/lib/profile/skill-claim-extractor";
 import { looksDanish } from "./looks-danish";
-import { gatedLanguage } from "./sentence-language";
+import { gatedLanguage, type GatedLanguage } from "./sentence-language";
 import { digitizeWordNumbers, parseWordNumber } from "./word-numbers";
 
 /**
@@ -532,10 +532,17 @@ export const ITEMISING_COLON_RX = /:\s+(?=\d)/u;
 /** sv "och", da "og" join two items that EACH state their time ("svejsede 3
  *  timer og malede 2 timer"), in a sentence of that language only. "rør og stål
  *  i 6 timer" is one item, "8 timer og 30 minutter" one duration. */
-const OWN_DURATION = String.raw`\d\s*(?:tim\.?|t(?!\p{L})|h(?!\p{L})|min)`;
-const ownItemJoin = (word: string): RegExp =>
-  new RegExp(String.raw`(?<=${OWN_DURATION}[^.;!?\n|]*?),?\s+${word}\s+(?!\d+\s*min)(?=[^.;!?\n|]*${OWN_DURATION})`, "giu");
-const OWN_ITEM_JOIN_RX = { sv: ownItemJoin("och"), da: ownItemJoin("og") } as const;
+const OWN_ITEM_JOIN_RX = { sv: /,?\s+och\s+/giu, da: /,?\s+og\s+/giu } as const;
+const OWN_DURATION_RX = /\d\s*(?:tim|t(?!\p{L})|h(?!\p{L})|min)/iu;
+function splitOwnItems(text: string, language: GatedLanguage): string {
+  return text.replace(OWN_ITEM_JOIN_RX[language], (join: string, at: number) => {
+    // The clause on each side, its written numbers as digits.
+    const before = digitizeWordNumbers(text.slice(0, at).split(/[;!?\n|]|\.(?=\s+\p{Lu})/u).pop()!);
+    const after = digitizeWordNumbers(text.slice(at + join.length).split(/[.;!?\n|]/u)[0]!);
+    const apart = OWN_DURATION_RX.test(before) && OWN_DURATION_RX.test(after) && !/^\d+\s*min/iu.test(after);
+    return apart ? " | " : join;
+  });
+}
 
 /** Split a free-text entry into discrete work fragments. */
 function splitFragments(text: string): { parts: string[]; headerCount: number } {
@@ -543,7 +550,7 @@ function splitFragments(text: string): { parts: string[]; headerCount: number } 
   const danish = language === "da";
   // RU «и», EN "and", NL "en", DE "und" join work items the same way LT
   // "ir"/"bei" do ("5 hours tiling and 4 hours painting" is two items).
-  const normalized = protectNonBoundaryDots(language ? text.replace(/\r/g, "").replace(OWN_ITEM_JOIN_RX[language], " | ") : text.replace(/\r/g, ""))
+  const normalized = protectNonBoundaryDots(language ? splitOwnItems(text.replace(/\r/g, ""), language) : text.replace(/\r/g, ""))
     .replace(/,\s*(ir|bei|и|and|en|und)\s+/gi, " | ")
     .replace(/\s+(ir|bei|и|and|en|und)\s+/gi, " | ");
   // Do not split on plain commas if the next chunk introduces a `tema:`

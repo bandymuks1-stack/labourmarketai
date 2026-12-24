@@ -89,6 +89,10 @@ describe("every stated Danish and Swedish hour is kept", () => {
     ["Jeg svejsede 3 timer og malede 2 timer", [3, 2]],
     ["Jag svetsade 3 timmar och målade 2 timmar", [3, 2]],
     ["Jag svetsade 5 tim. och målade 2 tim.", [5, 2]],
+    ["Jeg svejsede tre timer og malede to timer", [3, 2]],
+    ["Jag svetsade tre timmar och målade två timmar", [3, 2]],
+    ["Jeg svejsede 3 timer, malede 2 timer og ryddede op 1 time", [3, 2, 1]],
+    ["Jeg svejsede rør og stål i seks timer", [6]],
     ["Jeg svejsede rør og stål i 6 timer", [6]],
     ["Jag svetsade rör och stål i 6 timmar", [6]],
     ["Jeg svejsede 1 time.", [1]],
@@ -96,10 +100,8 @@ describe("every stated Danish and Swedish hour is kept", () => {
     expect(extractJournalSuggestions(said).fragments.map((f) => f.time?.value)).toEqual(hours);
   });
 
-  it("hours and minutes joined by \"og\" stay one duration", () => {
-    expect(extractJournalSuggestions("Jeg arbejdede 8 timer og 30 minutter").time?.value).toBe(8);
-    expect(extractJournalSuggestions("Jeg arbejdede 8 timer og 30 minutter").fragments).toHaveLength(1);
-    expect(extractJournalSuggestions("Jeg arbejdede 8 timer og 30 minutter").fragments[0]!.time).toEqual({ value: 510, unitSlug: "minutes" });
+  it.each(["Jeg arbejdede 8 timer og 30 minutter", "Jeg arbejdede otte timer og tredive minutter"])("%s: one duration", (said) => {
+    expect(extractJournalSuggestions(said).fragments.map((f) => f.time)).toEqual([{ value: 510, unitSlug: "minutes" }]);
   });
 });
 
