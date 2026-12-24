@@ -276,6 +276,12 @@ const HOUR_BREAK_RE = new RegExp(
 );
 /** "worked 8 hours lunch included", with no clock times: the figure is the day, not its break. */
 const BREAK_INCLUDED_RE = /^\s*(?:(?:is|was|yra|buvo)\s+)?(?:includ\p{L}*|incl|į?skai[čt]\p{L}*|включ\p{L}*|inklusiv\p{L}*|inkl|inbegriffen|eingerechnet|inbegrepen|meegerekend|wliczon\p{L}*|inräkna\p{L}*|inkludera\p{L}*|inkludere\p{L}*|medregne\p{L}*)(?!\p{L})/iu;
+function isDayWithBreakIncluded(raw: string, index: number, figure: string, language: GatedLanguage | null): boolean {
+  const before = raw.slice(0, index);
+  // "9 hours, 1 hour lunch included": the day is stated already, so this figure is the break.
+  const dayStated = forLanguage(language, EXPLICIT_HOURS_RE, OWN_EXPLICIT_HOURS_RE).test(before) || wordHours(before, language) !== null;
+  return !dayStated && BREAK_INCLUDED_RE.test(raw.slice(index + figure.length));
+}
 /** Words that may stand before a bare "hour break" without changing it; any
  *  other ("a quarter hour break") leaves the length unread, never one hour. */
 const HOUR_BREAK_LEAD_RE = /^(?:with|the|and|had|took|have|my|su|ir|buvo|turėjau|dariau|padariau|dar|с|со|и|был|была|mit|und|met|en|z|ze|i|był|była|miałem|miałam|med|och|og|hade|havde|tog|holdt)$/iu;
@@ -289,7 +295,7 @@ function wholeHourBreakMinutes(raw: string, language: GatedLanguage | null, hasS
     const lead = m[1] && !isCount ? `${before}${m[1]} ` : before;
     if (NOT_THIS_HOUR_RE.test(lead) || DENIED_BEFORE_RE.test(lead)) return sum;
     const after = raw.slice(m.index + m[0].length);
-    if (DENIED_AFTER_RE.test(after) || (!hasSpan && BREAK_INCLUDED_RE.test(after))) return sum;
+    if (DENIED_AFTER_RE.test(after) || (!hasSpan && m[2] && isDayWithBreakIncluded(raw, m.index, m[0], language))) return sum;
     if (HOUR_AND_HALF_WORD_RE.test(word)) return sum + 90;
     // "two one-hour breaks"
     const times = parseWordNumber(HALF_HOUR_TIMES_RE.exec(before)?.[1] ?? "", language);
@@ -675,7 +681,8 @@ export function extractWorkLog(
         const h = Number(bh[1] ?? bh[3]);
         const tenth = Number(bh[2] ?? bh[4] ?? 0);
         const n = Math.round((h + tenth / 10) * 60);
-        const isDay = spanMinutes == null && BREAK_INCLUDED_RE.test(raw.slice(bh.index! + bh[0].length));
+        // Only a figure BEFORE the break word can be the day; "a break of 1 hour included" is the break.
+        const isDay = spanMinutes == null && bh[1] != null && isDayWithBreakIncluded(raw, bh.index!, bh[0], language);
         if (Number.isFinite(n) && n >= 0 && n <= 600 && !isDay) breakMinutes = n;
       }
     }

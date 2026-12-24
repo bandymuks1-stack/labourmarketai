@@ -224,7 +224,7 @@ const RATE_CONNECTORS = [
   "kas", "į", "kiekvieną",
   "elke", "iedere", "de", "een",
   "pro", "je", "im", "der", "die", "jede", "jeden", "jeder",
-  "om", "pr", "hver", "varje", "i",
+  "om", "pr", "hver", "hvert", "varje", "i",
   "na", "w", "co", "każdy", "każdego",
   "в", "за", "на", "каждый", "каждую", "каждые", "каждого",
 ];
@@ -236,6 +236,7 @@ const RATE_LEAD_INS = [
   "elke", "iedere",
   "pro", "je", "jede", "jeden", "jeder",
   "co", "każdy", "każdego", "na",
+  "hver", "hvert", "varje", "pr",
   "в", "за", "каждый", "каждую", "каждые", "каждого",
 ];
 
@@ -246,6 +247,7 @@ const RATE_FILLERS = [
   "slechts", "maar", "ongeveer", "circa", "ca",
   "nur", "etwa", "ungefähr", "rund",
   "tylko", "około", "ok",
+  "kun", "cirka", "omkring", "højst", "endast", "bara", "ungefär", "högst",
   "по", "только", "около", "примерно", "всего", "до",
 ];
 
@@ -257,6 +259,7 @@ const BOUND_PHRASES: readonly (readonly [SourceDurationBound, readonly string[]]
     "minstens", "ten minste", "meer dan",
     "mindestens", "mehr als", "über",
     "co najmniej", "conajmniej", "ponad", "więcej niż",
+    "mindst", "mere end", "minst", "mer än", "över",
     "не менее", "как минимум", "минимум", "более", "больше", "свыше",
   ]],
   ["at_most", [
@@ -265,6 +268,7 @@ const BOUND_PHRASES: readonly (readonly [SourceDurationBound, readonly string[]]
     "hoogstens", "maximaal", "minder dan",
     "höchstens", "bis zu", "weniger als",
     "maksymalnie", "mniej niż",
+    "højst", "op til", "mindre end", "högst", "upp till", "mindre än",
     "не более", "максимум", "менее", "меньше",
   ]],
   ["about", [
@@ -273,6 +277,7 @@ const BOUND_PHRASES: readonly (readonly [SourceDurationBound, readonly string[]]
     "ongeveer",
     "etwa", "ungefähr", "rund",
     "około", "ok",
+    "cirka", "omkring", "omtrent", "ungefär",
     "около", "примерно", "приблизительно",
   ]],
 ];
@@ -294,7 +299,7 @@ const CONNECTORS = foldedSet(RATE_CONNECTORS);
 const LEAD_INS = foldedSet(RATE_LEAD_INS);
 const FILLERS = foldedSet(RATE_FILLERS);
 /** "every 2 weeks" — a recurrence, never a duration. */
-const RECURRENCE = foldedSet(["each", "every", "kas", "elke", "iedere", "alle", "je", "co", "каждые"]);
+const RECURRENCE = foldedSet(["each", "every", "kas", "elke", "iedere", "alle", "je", "co", "hver", "hvert", "varje", "каждые"]);
 /** Longest phrase first: "not less than" must win over "less than". */
 const BOUNDS: readonly { readonly bound: SourceDurationBound; readonly words: readonly string[] }[] = BOUND_PHRASES
   .flatMap(([bound, phrases]) => phrases.map((p) => ({ bound, words: fold(p).split(" ") })))
@@ -364,6 +369,8 @@ function findRate(text: string, toks: readonly Token[]): SourceStatedRate | null
       for (let k = h.next; k <= h.next + 2 && k < toks.length; k += 1) {
         const unit = UNIT_OF.get(toks[k].f);
         if (unit) {
+          // "8 timer i uge 12", "8 hours in week 12": the number of a week, not a rate.
+          if (unit === "week" && /^(?:i|in)$/.test(toks[k - 1].f) && toks[k + 1]?.n != null) break;
           if (rateOf(h.hours, unit)) return { hours: h.hours, per: unit, words: words(i, k) };
           break;
         }

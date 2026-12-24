@@ -31,4 +31,14 @@ describe("a Danish or Swedish hour table is read by its own headers", () => {
     expect(periodWordsIn("3 måneder")).toBe("maneder");
     expect(periodWordsIn("dirbo ar nedirbo")).toBeNull();
   });
+
+  it("keeps how often apart from how long", () => {
+    expect(extractSourceTimeCues("hver 2 uger i 6 måneder")?.duration).toMatchObject({ count: 6, unit: "month", bound: "exact" });
+    expect(extractSourceTimeCues("varje 2 veckor i 6 månader")?.duration).toMatchObject({ count: 6, unit: "month" });
+    expect(extractSourceTimeCues("mindst 3 måneder")?.duration).toMatchObject({ count: 3, unit: "month", bound: "at_least" });
+    expect(extractSourceTimeCues("upp till 3 veckor")?.duration).toMatchObject({ count: 3, unit: "week", bound: "at_most" });
+    expect(extractSourceTimeCues("hver måned kun 50 timer")?.rate).toMatchObject({ hours: 50, per: "month" });
+    expect(extractSourceTimeCues("8 timer i uge 12")).toBeNull();
+    expect(extractSourceTimeCues("8 hours in week 12")).toBeNull();
+  });
 });
