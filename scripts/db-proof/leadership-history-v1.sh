@@ -109,6 +109,17 @@ check "not signed in" "REFUSED REFUSED" "$(refused 'permission denied' "$(as ano
 check "read-only: both are stable" "s s" "$(su "select string_agg(provolatile::text, ' ') from pg_proc where proname in ('my_leadership_history_v1','my_worked_organization_periods_v1')")"
 check "the person still has no access to the organization" "f" "$(as "$MGR" "select public.manages_organization('$ORG')")"
 
+echo "== a full audit log, both plan modes ==========================================="
+seed "insert into public.audit_logs (action, entity, entity_id, payload) select case when g % 100 = 0 then 'membership_change_role' else 'other' end, 'company_memberships', gen_random_uuid(), '{\"result\":\"role_changed\",\"from_role\":\"manager\"}'::jsonb from generate_series(1, 300000) g; analyze public.audit_logs;"
+CALL="select count(l.relationship) from (select set_config('request.jwt.claim.sub', %L, true) offset 0) s left join lateral (select * from public.my_leadership_history_v1()) l on true"
+probe() { PGOPTIONS="--client-min-messages=notice" db postgres lh1 -v ON_ERROR_STOP=1 -v call="$CALL" -v terms="{$OWN,$MGR,$OUT}" -f "$HERE/plan-cache-probe.sql" 2>&1 | grep -o 'PROOF.*'; }
+worst() { sed 's/.*worst_ms=//' | sort -g | tail -1; }
+probe > "$TMP/p"; cat "$TMP/p"; W=$(worst < "$TMP/p")
+check "ten calls each for an owner, a former manager and a stranger, every call under 50 ms (worst $W)" "6 t" "$(wc -l < "$TMP/p" | tr -d ' ') $(su "select $W < 50")"
+su "drop index public.audit_logs_membership_role_change_idx" >/dev/null
+echo "  without the index the worst call is $(probe | worst) ms"
+su "create index audit_logs_membership_role_change_idx on public.audit_logs (entity_id, occurred_at) where action = 'membership_change_role'" >/dev/null
+
 echo "== rollback ===================================================================="
 db postgres lh1 -v ON_ERROR_STOP=1 -f "$DOWN" >/dev/null 2>"$TMP/e"; check "the rollback runs" "" "$(grep -m1 ERROR "$TMP/e")"
 shape > "$TMP/down"; check "the schema is exactly what it was" "" "$(diff "$TMP/before" "$TMP/down" | head -3)"
