@@ -297,6 +297,7 @@ export const CANONICAL_APP_RPCS = [
   "my_email_verification_v1",
   "my_historical_organization_names_v1",
   "my_historical_organization_names_v2",
+  "my_leadership_history_v1",
   "my_worked_organization_periods_v1",
   "mark_invitation_delivery_v1",
   "mark_overdue_workflow_steps_v1",

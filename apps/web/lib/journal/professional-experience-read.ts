@@ -28,7 +28,10 @@ import {
  *  · the organizations the person leads through a governing membership
  *    (`readMyLedOrganizations`: owner / manager, with the organization's
  *    stated business periods, e.g. an earlier trading name of the same
- *    business) — a leader with no engagement row is still a leader.
+ *    business) — a leader with no engagement row is still a leader;
+ *  · the period of that leadership, and leadership that ENDED or changed
+ *    (`my_leadership_history_v1`, the person's own membership rows and role
+ *    changes): losing access does not take the role out of their history.
  *
  * A trigger-provisioned personal context (no organization, no title, no
  * dates) is not a relationship and is dropped by the same rule the profile
@@ -102,6 +105,28 @@ export async function readWorkedOrganizationPeriods(
     return out;
   }
   return out;
+}
+
+/** One owner / manager role the caller holds or held through a membership. */
+type LeadershipRow = {
+  organization_id: string;
+  display_name: string | null;
+  legal_name: string | null;
+  relationship: string;
+  started_on: string | null;
+  ended_on: string | null;
+};
+
+/** The caller's own leadership with its periods. Function absent or a failed
+ *  read → none: current leadership then stays as it is, undated. */
+async function readLeadershipHistory(supabase: SupabaseClient): Promise<LeadershipRow[]> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase as any).rpc("my_leadership_history_v1");
+    return error || !Array.isArray(data) ? [] : (data as LeadershipRow[]);
+  } catch {
+    return [];
+  }
 }
 
 /** Engagement rows → relationships: the ONE mapping both readers use (a
@@ -184,7 +209,7 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
   supabase: SupabaseClient,
   userId: string,
 ): Promise<ExperienceRelationship[] | null> {
-  const [contexts, led, roster] = await Promise.all([
+  const [contexts, led, roster, leadership] = await Promise.all([
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("engagement_contexts")
@@ -195,6 +220,7 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
       .limit(READ_LIMIT) as Promise<{ data: ContextRow[] | null; error: { code?: string } | null }>,
     readMyLedOrganizations().catch(() => ({ kind: "unavailable" }) as const),
     readOwnConfirmedRosterRows(supabase, userId),
+    readLeadershipHistory(supabase),
   ]);
   if (contexts.error) {
     console.error("[experience] engagement read failed:", contexts.error.code);
@@ -227,9 +253,11 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
   // there, not only its managers. Absent function / failed read → none.
   const workedOnly = [
     ...new Set(
-      [...(contexts.data ?? []).map((r) => r.organization_id), ...roster.map((r) => r.organizationId)].filter(
-        (id): id is string => !!id && !periodsByOrg.has(id),
-      ),
+      [
+        ...(contexts.data ?? []).map((r) => r.organization_id),
+        ...roster.map((r) => r.organizationId),
+        ...leadership.map((r) => r.organization_id),
+      ].filter((id): id is string => !!id && !periodsByOrg.has(id)),
     ),
   ];
   for (const [id, periods] of await readWorkedOrganizationPeriods(supabase, workedOnly)) {
@@ -252,7 +280,10 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
       organizationName: o.name || null,
       relationship: o.relationship,
       title: null,
-      startedAt: null,
+      startedAt:
+        leadership.find(
+          (l) => l.organization_id === o.organizationId && l.relationship === o.relationship && !l.ended_on,
+        )?.started_on ?? null,
       endedAt: null,
       current: true,
       source: "membership",
@@ -288,8 +319,50 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
       });
     }
   }
+  // Leadership that ended — the membership was closed, or the role changed —
+  // stays in the history with its period, beside every other relationship. An
+  // engagement row of the same role and time already says it, and a manager's
+  // grant during a recorded engagement is access, not a role, exactly as for
+  // a current one. An engagement of another time says nothing about this one.
+  for (const l of leadership) {
+    if (!l.ended_on) continue;
+    const during = out.filter(
+      (r) =>
+        r.source === "engagement" &&
+        r.organizationId === l.organization_id &&
+        engagementCoversLeadership(r, { startedOn: l.started_on, endedOn: l.ended_on! }),
+    );
+    if (during.some((r) => r.relationship === l.relationship)) continue;
+    if (managerMembershipIsAccessOnly(l.relationship, l.organization_id, during)) continue;
+    out.push({
+      engagementContextId: null,
+      organizationId: l.organization_id,
+      organizationName: orgDisplayName(l.display_name, l.legal_name),
+      relationship: l.relationship,
+      title: null,
+      startedAt: l.started_on,
+      endedAt: l.ended_on,
+      current: false,
+      source: "membership",
+      businessPeriods: periodsByOrg.get(l.organization_id) ?? [],
+    });
+  }
   return out;
 });
+
+/** Whether an engagement and an ended leadership were at the same time. A
+ *  start the leadership does not state cannot place it before the engagement:
+ *  then the engagement must reach its end. An undated engagement is not
+ *  proof of another time. */
+export function engagementCoversLeadership(
+  engagement: Pick<ExperienceRelationship, "startedAt" | "endedAt">,
+  leadership: { readonly startedOn: string | null; readonly endedOn: string },
+): boolean {
+  const from = engagement.startedAt?.slice(0, 10) ?? null;
+  const to = engagement.endedAt?.slice(0, 10) ?? null;
+  if (from !== null && from > leadership.endedOn) return false;
+  return to === null || to >= (leadership.startedOn ?? leadership.endedOn);
+}
 
 /**
  * ACCESS IS NOT A PROFESSIONAL ROLE (owner order 2026-10-24). A `manager`

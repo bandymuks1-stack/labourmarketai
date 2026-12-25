@@ -18,6 +18,9 @@ const LED_ORG = "00000000-0000-4000-8000-0000000000aa";
 type Row = Record<string, unknown>;
 let engagementRows: Row[] = [];
 let failEngagementRead = false;
+let leadershipRows: Row[] = [];
+let leadershipFails = false;
+let rosterRows: Row[] = [];
 
 function query(table: string) {
   const state: { inList?: string[]; limit?: number } = {};
@@ -34,6 +37,7 @@ function query(table: string) {
       return builder;
     },
     then: (resolve: (v: { data: Row[] | null; error: { code: string } | null }) => unknown) => {
+      if (table === "organization_people") return resolve({ data: rosterRows, error: null });
       if (table !== "engagement_contexts") return resolve({ data: [], error: null });
       if (failEngagementRead) return resolve({ data: null, error: { code: "XX000" } });
       let rows = engagementRows;
@@ -48,7 +52,12 @@ function query(table: string) {
 const fakeClient = {
   auth: { getUser: async () => ({ data: { user: { id: USER } } }) },
   from: (table: string) => query(table),
-  rpc: async () => ({ data: [], error: null }),
+  rpc: async (fn: string) =>
+    fn !== "my_leadership_history_v1"
+      ? { data: [], error: null }
+      : leadershipFails
+        ? { data: null, error: { code: "PGRST202" } }
+        : { data: leadershipRows, error: null },
 };
 
 vi.mock("react", async (orig) => ({
@@ -91,6 +100,98 @@ async function load() {
 beforeEach(() => {
   failEngagementRead = false;
   engagementRows = [];
+  leadershipRows = [];
+  leadershipFails = false;
+  rosterRows = [];
+});
+
+describe("leadership stays in the history when the access ends (OI-155)", () => {
+  const OLD_ORG = "30000000-0000-4000-8000-000000000003";
+  const row = (organization_id: string, relationship: string, started_on: string | null, ended_on: string | null, display_name = "Old Org") => ({
+    organization_id,
+    display_name,
+    legal_name: null,
+    relationship,
+    started_on,
+    ended_on,
+  });
+
+  it("an ended role is listed with its period, not as current; the same role held twice is two entries", async () => {
+    leadershipRows = [
+      row(OLD_ORG, "manager", "2025-03-01", "2025-09-30"),
+      row(OLD_ORG, "manager", null, "2024-01-31"),
+    ];
+    const { relationships, card } = await load();
+    const ended = (relationships ?? []).filter((r) => r.organizationId === OLD_ORG);
+    expect(ended).toHaveLength(2);
+    expect(ended[0]).toMatchObject({
+      organizationName: "Old Org",
+      relationship: "manager",
+      startedAt: "2025-03-01",
+      endedAt: "2025-09-30",
+      current: false,
+      source: "membership",
+    });
+    // an unknown start stays unknown
+    expect(ended[1]).toMatchObject({ startedAt: null, endedAt: "2024-01-31" });
+    if (card.status !== "ok") throw new Error("card read failed");
+    expect(new Set(card.entries.map((e) => e.id)).size).toBe(card.entries.length);
+  });
+
+  it("a changed role: the earlier one ended, the present one says since when", async () => {
+    leadershipRows = [
+      row(LED_ORG, "owner", "2026-02-01", null, "Led Org"),
+      row(LED_ORG, "manager", "2025-05-01", "2026-02-01", "Led Org"),
+    ];
+    const { relationships } = await load();
+    const led = (relationships ?? []).filter((r) => r.organizationId === LED_ORG);
+    expect(led.map((r) => [r.relationship, r.startedAt, r.endedAt, r.current])).toEqual([
+      ["owner", "2026-02-01", null, true],
+      ["manager", "2025-05-01", "2026-02-01", false],
+    ]);
+  });
+
+  it("access beside a recorded engagement is not a role, ended or not; a recorded manager is not said twice", async () => {
+    engagementRows = [
+      { ...engagement(1, "consultant"), started_at: "2024-01-01", ended_at: null, status: "active" },
+      { ...engagement(2, "manager"), started_at: null, ended_at: null },
+    ];
+    leadershipRows = [
+      row(engagementRows[0]!.organization_id as string, "manager", "2025-01-01", "2025-06-01"),
+      row(engagementRows[1]!.organization_id as string, "manager", "2025-01-01", "2025-06-01"),
+      row(engagementRows[0]!.organization_id as string, "owner", null, "2025-07-01"),
+    ];
+    const { relationships } = await load();
+    const added = (relationships ?? []).filter((r) => r.source === "membership" && r.organizationId !== LED_ORG);
+    expect(added.map((r) => r.relationship)).toEqual(["owner"]);
+  });
+
+  it("an engagement of another time does not take an earlier leadership out", async () => {
+    engagementRows = [
+      { ...engagement(1, "manager"), organization_id: OLD_ORG, started_at: "2025-01-01", ended_at: null, status: "active" },
+      { ...engagement(2, "consultant"), organization_id: OLD_ORG, started_at: "2025-01-01", ended_at: null, status: "active" },
+    ];
+    leadershipRows = [row(OLD_ORG, "manager", "2022-02-01", "2023-06-30"), row(OLD_ORG, "manager", "2024-12-01", "2025-03-01")];
+    const { relationships } = await load();
+    const added = (relationships ?? []).filter((r) => r.source === "membership" && r.organizationId === OLD_ORG);
+    expect(added.map((r) => [r.startedAt, r.endedAt])).toEqual([["2022-02-01", "2023-06-30"]]);
+  });
+
+  it("the working relationship the person confirmed stays beside the leadership that ended", async () => {
+    rosterRows = [{ organization_id: OLD_ORG, relationship_kind: "employee" }];
+    leadershipRows = [row(OLD_ORG, "manager", "2025-03-01", "2025-09-30")];
+    const { relationships } = await load();
+    const there = (relationships ?? []).filter((r) => r.organizationId === OLD_ORG);
+    expect(there.map((r) => r.relationship).sort()).toEqual(["employee", "manager"]);
+  });
+
+  it("without the function the present leadership reads as before", async () => {
+    leadershipFails = true;
+    const { relationships } = await load();
+    expect(relationships).toEqual([
+      expect.objectContaining({ organizationId: LED_ORG, relationship: "owner", startedAt: null, current: true }),
+    ]);
+  });
 });
 
 describe("the profile card's history = the decision-0025 reading", () => {
