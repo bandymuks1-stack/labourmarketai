@@ -49,6 +49,7 @@ const PLAN_TONE: Record<PlanningSourceType, string> = {
   trip: "border-brand-cyan/40 bg-brand-cyan/[0.05] text-brand-cyan",
   // CAL-8: planned work — dashed, a forecast and never a fact.
   plan: "border-dashed border-brand-blue/50 bg-brand-blue/[0.05] text-brand-blue",
+  stay: "border-brand-violet/40 bg-brand-violet/[0.05] text-brand-violet",
 };
 
 export async function WorkWeek({

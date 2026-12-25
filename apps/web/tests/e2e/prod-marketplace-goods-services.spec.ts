@@ -18,8 +18,7 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  *   H   housing: a company publishes an accommodation listing as itself, and
  *       a private person finds it in the market search opened on the category
  *       `accommodation` — the address the chat's housing answer opens (6.22).
- *       Nobody enquires, and the listing is DELETED at the end: no row of H
- *       stays, not even a closed one, and no thread.
+ *       Nobody enquires, and the listing is DELETED at the end, with no thread.
  *   S   a service found by another organization, requested, accepted with a
  *       note, and the conversation continuing both ways after acceptance;
  *       then the order's outcome (registry 6.23, needs migration
@@ -27,9 +26,11 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  *       reports a problem and cancels, and both sides read all three;
  *   P   a purchase of the listed chair (rows 6.13 / 6.14): asked for with a
  *       delivery place, accepted with the carrier named, marked as handed over
- *       by both sides, invisible to a third person. No money moves. Last on
- *       purpose: until its migration is applied these steps are red and the
- *       ones above still run.
+ *       by both sides, invisible to a third person. No money moves;
+ *   R   the room of H is rented for a week, on a phone: asked for,
+ *       accepted, handed over by both, ended early by the renter (row 6.25,
+ *       needs migration 20261225080000). Last on purpose: until its migration
+ *       is applied these steps are red and the ones above still run.
  *
  * Several locales on purpose: the seller works in lt, the company in pl, the
  * other organization in de and the private buyer in ru — the market is one,
@@ -487,10 +488,10 @@ test("S-8. the provider reads the problem and the cancellation beside the conver
 const PLACE = say("Kaunas, sandėlio vartai");
 
 /** The caller's own purchase of the chair, on the purchases tab. */
-async function openPurchase(page: Page, l: string, side: "buying" | "selling"): Promise<Locator> {
+async function openPurchase(page: Page, l: string, side: "buying" | "selling", title = SALE): Promise<Locator> {
   await page.goto(`/${l}/dashboard/listings?tab=purchases`);
   await expect(inMain(page).getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
-  const row = inMain(page).getByTestId(`listing-purchases-${side}`).getByTestId("listing-purchase-row").filter({ hasText: SALE });
+  const row = inMain(page).getByTestId(`listing-purchases-${side}`).getByTestId("listing-purchase-row").filter({ hasText: title });
   await expect(row, "the purchases tab shows this purchase").toHaveCount(1, { timeout: 30_000 });
   // The buttons are onClick server actions: they need the hydrated page.
   await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
@@ -499,7 +500,7 @@ async function openPurchase(page: Page, l: string, side: "buying" | "selling"): 
 
 /** Press a purchase button (a second press confirms the ones that cannot be
  *  undone) and wait for the state the page itself then shows. */
-async function press(row: Locator, action: "accept" | "handed_over" | "cancel", status: string): Promise<void> {
+async function press(row: Locator, action: "accept" | "handed_over" | "cancel" | "end_rental", status: string): Promise<void> {
   await row.getByTestId(`listing-purchase-${action}`).click();
   if (action !== "accept") await row.getByTestId(`listing-purchase-${action}-yes`).click();
   await expect(row.getByTestId(`listing-purchase-${action}`)).toHaveCount(0, { timeout: 30_000 });
@@ -575,6 +576,45 @@ test("P-4. a third person sees nothing of the purchase", async ({ browser }) => 
   await expect(inMain(page)).not.toContainText(PLACE);
   await expect(inMain(page).getByTestId("listing-purchase-row").filter({ hasText: SALE })).toHaveCount(0);
   await ctx.close();
+});
+
+// ── R: the room is rented ─────────────────────────────────────────────────
+
+const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+test("R-1. a private person asks to rent the room for a week, on a phone", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker2");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const room = await findInMarket(page, l, "work_resource", HOUSING);
+  await room.getByTestId(`listing-purchase-open-${housingId}`).click();
+  await expect(room.getByTestId("listing-purchase-method"), "a room has no pickup or delivery").toHaveCount(0);
+  await room.getByTestId("listing-purchase-date").fill(inDays(1));
+  await room.getByTestId("listing-rental-until").fill(inDays(8));
+  expect(await fitsPhone(page), "the open form does not widen the phone page").toBe(true);
+  await room.getByTestId(`listing-purchase-submit-${housingId}`).click();
+  await expect(room.getByTestId(`listing-purchase-sent-${housingId}`)).toBeVisible({ timeout: 30_000 });
+  await expect(await openPurchase(page, l, "buying", HOUSING)).toHaveAttribute("data-status", "requested");
+  await ctx.close();
+});
+
+test("R-2. the company accepts, both mark the handover, the renter ends it early and the company sees that", async ({ browser }) => {
+  const owner = await as(browser, "owner");
+  await useWorkspace(owner.page, owner.l, ALFA);
+  const asked = await openPurchase(owner.page, owner.l, "selling", HOUSING);
+  await press(asked, "accept", "accepted");
+  await press(asked, "handed_over", "accepted");
+
+  const renter = await as(browser, "worker2");
+  const mine = await openPurchase(renter.page, renter.l, "buying", HOUSING);
+  await press(mine, "handed_over", "fulfilled");
+  await press(mine, "end_rental", "fulfilled");
+  await expect(mine.getByTestId("listing-rental-ended")).toBeVisible({ timeout: 30_000 });
+  await renter.ctx.close();
+
+  const seen = await openPurchase(owner.page, owner.l, "selling", HOUSING);
+  await expect(seen.getByTestId("listing-rental-ended")).toBeVisible({ timeout: 30_000 });
+  await expect(seen.getByTestId("listing-purchase-end_rental")).toHaveCount(0);
+  await owner.ctx.close();
 });
 
 // ── Z: leave nothing published ─────────────────────────────────────────────
@@ -671,6 +711,7 @@ test.afterAll(async ({ browser }) => {
   test.setTimeout(300_000);
   const jobs: { what: string; slot: string; org: string | null; id: string; run: (p: Page, l: string, id: string) => Promise<void> }[] = [
     { what: "purchase", slot: "worker2", org: null, id: saleId, run: cancelPurchase },
+    { what: "rental request", slot: "worker2", org: null, id: housingId, run: cancelPurchase },
     { what: "sale listing", slot: "worker", org: null, id: saleId, run: closeListing },
     { what: "rental listing", slot: "owner", org: ALFA, id: rentalId, run: closeListing },
     { what: "housing listing", slot: "owner", org: ALFA, id: HOUSING, run: deleteHousingListings },

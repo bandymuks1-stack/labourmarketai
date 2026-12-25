@@ -159,6 +159,9 @@ describe("1. read-only composition of existing RLS-scoped reads", () => {
         "project_worker_assignments",
         "project_stages",
         "business_trips",
+        // Registry 6.25: the caller's OWN days in a place their organization
+        // rents; no other surface reads them. No terms of the rental.
+        "listing_rental_people",
       ]),
     );
     expect(COMPOSE).toMatch(/\.limit\(PLANNING_PROJECT_READ_LIMIT\)/);
@@ -409,6 +412,8 @@ describe("5. real sources only — nothing that does not exist is simulated", ()
       "trip",
       // CAL-8: the organization's planned work windows (work_plan_entries).
       "plan",
+      // Registry 6.25: where the person stays, never a claim on working time.
+      "stay",
     ]);
   });
 

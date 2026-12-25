@@ -383,6 +383,8 @@ export const CANONICAL_APP_RPCS = [
   "request_education_cohort_join_v1",
   "request_email_verification_v1",
   "request_listing_purchase_v1",
+  "request_listing_rental_v1",
+  "set_listing_rental_person_v1",
   "request_service_offering",
   "request_worker_absence_v1",
   "request_worker_document_verification",

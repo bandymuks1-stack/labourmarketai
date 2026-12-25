@@ -1,16 +1,24 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
   PURCHASE_STATUSES,
+  RENTAL_PERSON_RESULTS,
+  canNameRentalPeople,
+  rentalPersonMessageKey,
   availablePurchaseActions,
   orderPurchases,
   purchaseWaitsFor,
   canOpenPurchaseConversation,
   isPurchasableListing,
+  isRentableListing,
   purchaseMessageKey,
   requestRefusalFrom,
   sideOf,
   validatePurchaseInput,
+  validateRentalInput,
+  type ListingRental,
   type ListingPurchaseRow,
   type PurchaseSide,
   type PurchaseStatus,
@@ -99,6 +107,70 @@ describe("input validation mirrors the RPC bounds", () => {
       ok: false,
       field: "fulfilmentMethod",
     });
+  });
+});
+
+describe("rentals: housing, premises, equipment (mirrors request_listing_rental_v1)", () => {
+  const rental: ListingRental = {
+    startsOn: "2026-10-20",
+    endsOn: "2026-11-20",
+    endedOn: null,
+    endedBy: null,
+    projectTitle: null,
+    running: true,
+    people: [],
+  };
+
+  it("a rental listing of property, equipment or goods, and nothing else", () => {
+    for (const subject of ["accommodation", "premises", "machinery", "goods_other"]) {
+      expect(isRentableListing({ listingKind: "rental", subject }), subject).toBe(true);
+      expect(isRentableListing({ listingKind: "sale", subject }), subject).toBe(false);
+      expect(isRentableListing({ listingKind: "wanted", subject }), subject).toBe(false);
+    }
+    for (const subject of ["personal", "project_work", "service_trade", "unknown_subject", null]) {
+      expect(isRentableListing({ listingKind: "rental", subject }), String(subject)).toBe(false);
+    }
+  });
+
+  it("either side may end a running rental early once both marked the handover; a purchase has no such step", () => {
+    const row = { status: "fulfilled" as const, side: "buyer" as const, handedOverByMe: true, mayAct: true };
+    expect(availablePurchaseActions({ ...row, rental })).toEqual(["end_rental"]);
+    expect(availablePurchaseActions({ ...row, side: "seller", rental })).toEqual(["end_rental"]);
+    expect(availablePurchaseActions({ ...row, rental: { ...rental, running: false } })).toEqual([]);
+    expect(availablePurchaseActions({ ...row, rental: null })).toEqual([]);
+    expect(availablePurchaseActions({ ...row, mayAct: false, rental })).toEqual([]);
+    expect(availablePurchaseActions({ ...row, status: "accepted", handedOverByMe: true, rental })).toEqual([]);
+  });
+
+  it("needs two real days in order, a night for property, a handover method for a machine", () => {
+    const base = { listingId: ID, quantity: 2, fulfilmentMethod: null, startsOn: TODAY, endsOn: "2026-10-24" };
+    const check = (over: Partial<typeof base>, property: boolean | null, stock: number | null = null) =>
+      validateRentalInput({ ...base, ...over }, { today: TODAY, property, stock });
+    const period = { ok: false, field: "rentalPeriod" };
+    expect(check({}, true)).toEqual({ ok: true });
+    expect(check({ endsOn: TODAY }, true)).toEqual(period);
+    expect(check({ endsOn: "2026-10-22" }, false)).toEqual({ ok: false, field: "fulfilmentMethod" });
+    for (const over of [{ startsOn: "" }, { endsOn: "" }, { startsOn: "2026-10-22" }, { endsOn: "2026-13-40" }, { startsOn: "2026-10-25" }]) {
+      expect(check(over, true), JSON.stringify(over)).toEqual(period);
+    }
+    expect(check({}, true, 1)).toEqual({ ok: false, field: "quantity" });
+    expect(
+      validateRentalInput(
+        { ...base, endsOn: TODAY, fulfilmentMethod: "pickup" },
+        { today: TODAY, property: false, stock: null },
+      ),
+    ).toEqual({ ok: true });
+  });
+
+  it("its refusals have their own words", () => {
+    expect(requestRefusalFrom({ message: "period_not_available" })).toBe("period_not_available");
+    expect(purchaseMessageKey({ kind: "refused", reason: "period_not_available" })).toBe(
+      "transitionRefused.period_not_available",
+    );
+    expect(purchaseMessageKey({ kind: "refused", reason: "invalid_rental_period" })).toBe("errors.rentalPeriod");
+    expect(purchaseMessageKey({ kind: "refused", reason: "cannot_rent_own_listing" })).toBe(
+      "refusals.cannot_rent_own_listing",
+    );
   });
 });
 
@@ -194,5 +266,37 @@ describe("side resolution and the conversation gate", () => {
   });
   it("the thread opens for live or done purchases only", () => {
     expect(PURCHASE_STATUSES.filter(canOpenPurchaseConversation)).toEqual(["requested", "accepted", "fulfilled"]);
+  });
+});
+
+describe("who stays in a rented place (mirrors set_listing_rental_person_v1)", () => {
+  const en = JSON.parse(readFileSync(join(__dirname, "..", "..", "messages", "en.json"), "utf8")).listingPurchases;
+  it("every answer has its words", () => {
+    for (const r of [...RENTAL_PERSON_RESULTS.filter((x) => x !== "ok"), "error"] as const) {
+      const key = rentalPersonMessageKey(r as Parameters<typeof rentalPersonMessageKey>[0]);
+      const words = key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], en);
+      expect(typeof words, key).toBe("string");
+    }
+  });
+  it("only the renting organization, for a place, while the rental runs", () => {
+    const row = {
+      side: "buyer",
+      mayAct: true,
+      viaOrganization: true,
+      fulfilmentMethod: null,
+      status: "accepted",
+      rental: { running: true },
+    } as unknown as Parameters<typeof canNameRentalPeople>[0];
+    expect(canNameRentalPeople(row)).toBe(true);
+    const no: Partial<Record<keyof typeof row, unknown>>[] = [
+      { side: "seller" },
+      { mayAct: false },
+      { viaOrganization: false },
+      { fulfilmentMethod: "pickup" },
+      { status: "requested" },
+      { rental: null },
+      { rental: { running: false } },
+    ];
+    for (const over of no) expect(canNameRentalPeople({ ...row, ...over } as typeof row), JSON.stringify(over)).toBe(false);
   });
 });

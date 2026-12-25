@@ -11,6 +11,9 @@ import {
 import { MarketplaceListingsSection } from "@/components/app/marketplace-listings-section";
 import { ListingPurchasesSection } from "@/components/app/listing-purchases-section";
 import { listMyListingPurchases } from "@/lib/marketplace/listing-purchases-read";
+import { canNameRentalPeople } from "@/lib/marketplace/listing-purchase-model";
+import { listPlannableWorkers } from "@/lib/planning/work-plan";
+import { listManagedProjects } from "@/lib/projects/projects";
 import {
   getActiveOrganizationContext,
   governedActiveOrganizationId,
@@ -107,6 +110,20 @@ export default async function ListingsPage({
     tabs.push(["purchases", (await getTranslations("listingPurchases"))("sectionTitle")]);
   }
 
+  // A company may rent for one of its projects; read only when a rental is shown.
+  const projects =
+    tab === "browse" && purchasesAvailable && publisher && discoveryRows.some((r) => r.rentable && !r.isMine)
+      ? (await listManagedProjects({ organizationId: publisher.id }))
+          .filter((p) => p.status !== "completed" && p.title)
+          .map((p) => ({ id: p.id, title: p.title as string }))
+      : [];
+
+  // Its own people, for the places it rents; read only when there is such a place.
+  const people =
+    tab === "purchases" && publisher && purchases.kind === "ok" && purchases.buying.some(canNameRentalPeople)
+      ? await listPlannableWorkers(publisher.id)
+      : [];
+
   return (
     <div className="flex flex-col gap-4" data-testid="listings-page">
       <header className="flex flex-col gap-1">
@@ -132,7 +149,7 @@ export default async function ListingsPage({
       </nav>
 
       {tab === "purchases" ? (
-        <ListingPurchasesSection result={purchases} locale={locale} />
+        <ListingPurchasesSection result={purchases} people={people} locale={locale} />
       ) : (
         <MarketplaceListingsSection
           myRows={myRows}
@@ -143,6 +160,7 @@ export default async function ListingsPage({
           unavailable={unavailable}
           publisher={publisher}
           purchasesAvailable={purchasesAvailable}
+          projects={projects}
           category={category}
           locale={locale}
           view={tab}
