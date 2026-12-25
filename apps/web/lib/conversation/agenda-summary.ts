@@ -18,6 +18,7 @@ import {
 } from "@/lib/conversation/context-intelligence";
 import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * A suggestion as the chat renders it. The day chip carries the planning
@@ -129,7 +130,7 @@ export async function loadContextBrief(
     return { kind: "summary", text, conflictCount: 0, suggestions };
   }
 
-  const dayFmt = new Intl.DateTimeFormat(locale, {
+  const dayFmt = new Intl.DateTimeFormat(dateLocale(locale), {
     month: "2-digit",
     day: "2-digit",
     weekday: "short",

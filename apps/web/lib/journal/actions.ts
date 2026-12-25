@@ -23,6 +23,7 @@ import {
 } from "@/lib/journal/journal-write-core";
 import { MODULE_METRICS_FIELD } from "@/lib/journal/journal-module-fields";
 import { checkWorkDate } from "@/lib/journal/work-date";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 // The write implementation and its whole vocabulary moved to
 // `journal-write-core.ts` (owner-approved transport extraction, 2026-08-29
@@ -138,7 +139,8 @@ export async function supersedeJournalEntry(
   const rejectedSlugs = parseRejectedSlugs(
     String(formData.get("rejected_slugs_json") ?? ""),
   );
-  const quantity = quantityRaw === "" ? null : Number(quantityRaw);
+  // Unreadable text is NaN, so the check below refuses it.
+  const quantity = quantityRaw === "" ? null : (parseTypedNumber(quantityRaw) ?? NaN);
   // The same time fields the create core reads (journal-write-core): the
   // entry-level quantity's provenance and the clock span. Before, an edit
   // turned an `ai_extracted` duration into the worker's input and dropped

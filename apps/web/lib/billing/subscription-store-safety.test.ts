@@ -244,9 +244,9 @@ describe("recordWebhookEvent — event_created_at fallback", () => {
 
 describe("findScopedSubscription", () => {
   it("organization scope filters organization_id + plan + MODE", async () => {
-    const calls = installFakeAdmin(() => ({ data: { provider_subscription_id: "sub_1", status: "active", test_mode: false } }));
+    const calls = installFakeAdmin(() => ({ data: { provider_subscription_id: "sub_1", status: "active", test_mode: false, current_period_end: "2027-01-01T00:00:00Z" } }));
     const r = await findScopedSubscription({ scope: { type: "organization", id: "org_1" }, planKey: "company_pilot", testMode: false });
-    expect(r).toEqual({ status: "found", row: { providerSubscriptionId: "sub_1", status: "active", testMode: false } });
+    expect(r).toEqual({ status: "found", row: { providerSubscriptionId: "sub_1", status: "active", testMode: false, currentPeriodEnd: "2027-01-01T00:00:00Z" } });
     expect(calls[0].filters).toEqual(expect.arrayContaining([["organization_id", "org_1"], ["plan_key", "company_pilot"], ["test_mode", false]]));
   });
 

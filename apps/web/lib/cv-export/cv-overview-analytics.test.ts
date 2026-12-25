@@ -1,8 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CvEvidenceMix, CvProjectCards, CvSkillOverview, CvTimeline, type CvEvidenceSlice, type CvSkillOverviewRow } from "@/components/app/cv/cv-overview-analytics";
 import { deriveHoursLedger, type LedgerLine } from "@/lib/journal/hours-ledger";
+
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement: h } = await import("react");
+  return { Link: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => h("a", props as never) };
+});
 
 const line = (patch: Partial<LedgerLine> & Pick<LedgerLine, "key" | "hours">): LedgerLine => ({
   source: "organization_period", counted: true, from: "2025-01-01", to: "2025-01-10", confirmedHours: 0, ...patch,
@@ -72,10 +77,10 @@ describe("Living CV overview: evidence, never a person rating", () => {
     detail: null, share: null, shareLabel: null, level: "recorded", connections: [], ...patch,
   });
 
-  it("a skill whose own time is unknown has no bar and no figure; its row opens what is known", () => {
+  it("a skill with only shared time states it at once, without a bar or a share", () => {
     const html = skillOverview([row({
       key: "welding", name: "Welding", activity: "Fitted steel pipe supports",
-      involvementHours: "Involved in 8 h of work; this skill's part is unknown.", detail: "4 work entries",
+      involvementHours: "8 h together with other work", detail: "4 work entries",
     })]);
     expect(html).toContain('data-node-id="skill:welding"');
     expect(html).toContain('data-level="recorded"');
@@ -83,7 +88,7 @@ describe("Living CV overview: evidence, never a person rating", () => {
     expect(html).not.toContain("0%");
     expect(html).not.toContain("<details open");
     expect(html.indexOf("Fitted steel pipe supports")).toBeGreaterThan(html.indexOf("</summary>"));
-    expect(html.indexOf("Involved in 8 h")).toBeGreaterThan(html.indexOf("</summary>"));
+    expect(html.indexOf("8 h together with other work")).toBeLessThan(html.indexOf("</summary>"));
   });
 
   it("the bar is the share of attributed time, and the row opens its own work records", () => {

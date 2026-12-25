@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { PageBack } from "@/components/app/premium/page-back";
 import { Thermometer, Trophy, Users } from "lucide-react";
@@ -5,6 +6,8 @@ import { Thermometer, Trophy, Users } from "lucide-react";
 import { requireSuperadmin } from "@/lib/auth/superadmin";
 import { getLeague, type LeagueCell } from "@/lib/admin/league";
 import { UNKNOWN_BUCKET } from "@/lib/admin/market-analysis";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -113,6 +116,22 @@ export default async function AdminLeaguePage({
   );
 }
 
+/** A number that opens its own people; a zero has nobody behind it. */
+function CountLink({ href, className, children }: { href: "/dashboard" | null; className: string; children: ReactNode }) {
+  const look = cn("inline-flex min-h-11 items-center gap-1.5 font-mono text-meta", className);
+  return href ? (
+    <Link
+      href={href}
+      prefetch={false}
+      className={cn(look, "relative z-20 rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue")}
+    >
+      {children}
+    </Link>
+  ) : (
+    <span className={look}>{children}</span>
+  );
+}
+
 function LeagueRow({
   cell,
   name,
@@ -128,15 +147,26 @@ function LeagueRow({
     declaredN: string;
   };
 }) {
+  // The people behind each number: the matching board's own filters, located
+  // in the same country, so the list has as many rows as the number says.
+  const people = (extra?: Record<string, string>) =>
+    `/dashboard/admin/matching?${new URLSearchParams({
+      country: cell.country,
+      located: "1",
+      profession: cell.professionSlug,
+      ...extra,
+    })}#supply` as "/dashboard";
   const score = cell.thermometer.kind === "score" ? cell.thermometer : null;
   return (
     <li
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2.5"
+      className="relative flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2.5"
       data-testid="league-row"
     >
       <span className="min-w-0 flex-1">
         <span className="block truncate font-display text-sm font-semibold text-text-primary">
-          {name}
+          <Link href={people()} prefetch={false} className={`hover:text-brand-blue ${CARD_LINK_CLASS}`}>
+            {name}
+          </Link>
         </span>
         {cell.smallSample ? (
           <span className="font-mono text-meta uppercase tracking-label text-state-warning">
@@ -148,20 +178,16 @@ function LeagueRow({
         <Users className="h-3.5 w-3.5 text-brand-cyan" aria-hidden />
         {cell.workers}
       </span>
-      <span className="inline-flex items-center gap-1.5 font-mono text-meta text-text-secondary">
+      <CountLink href={cell.availableNow > 0 ? people({ availability: "available" }) : null} className="text-text-secondary">
         <span className="live-dot" aria-hidden />
         {cell.availableNow} {labels.available}
-      </span>
-      <span
-        className={cn(
-          "font-mono text-meta",
-          cell.confirmedSkillWorkers > 0
-            ? "text-state-success"
-            : "text-text-muted",
-        )}
+      </CountLink>
+      <CountLink
+        href={cell.confirmedSkillWorkers > 0 ? people({ confirmed: "1" }) : null}
+        className={cell.confirmedSkillWorkers > 0 ? "text-state-success" : "text-text-muted"}
       >
         {cell.confirmedSkillWorkers} {labels.confirmed}
-      </span>
+      </CountLink>
       {/* Thermometer — a number ONLY when both components really exist. */}
       {score ? (
         <span

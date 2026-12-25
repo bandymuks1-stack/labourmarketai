@@ -511,11 +511,13 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
 
           if (slot === "worker" && categoryViewport.width === 375) {
             await groups.nth(1).click();
-            const profile = visibleFunctions.first();
+            // By name, not by place: cards may be added before them.
+            const card = (id: string) => page.getByTestId("function-rail").locator(`a[data-rail-card][data-card-id="${id}"]`);
+            const profile = card("profile");
             await expect(profile).toHaveAttribute("href", "/lt/dashboard/profile");
             await profile.focus();
             await profile.press("ArrowRight");
-            const numbers = visibleFunctions.nth(1);
+            const numbers = card("numbers");
             await expect(numbers).toBeFocused();
             await expect(numbers).toHaveAttribute("href", "/lt/dashboard/work-in-numbers");
             await numbers.press("Enter");
@@ -530,7 +532,7 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
             await page.reload();
             await expect(groups.nth(1)).toHaveAttribute("aria-current", "page");
             await expect(numbers).toBeInViewport({ ratio: 1 });
-            await expect(profile).toBeFocused();
+            await expect(visibleFunctions.first()).toBeFocused();
           }
           await expectHydrated(page, "goal-panel-close");
           await page.getByTestId("goal-panel-close").click();

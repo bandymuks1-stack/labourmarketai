@@ -1,5 +1,6 @@
 import { Layers, Eye, NotebookPen } from "lucide-react";
 
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import type { OwnTrustSignals } from "@/lib/profile/trust-signals";
 import { CountUp } from "@/components/app/today/count-up";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ export function TrustBlock({
     signals.managerConfirmations,
     signals.journalEntries,
   ];
+  const today = new Date().toISOString().slice(0, 10);
   const anyUnread = counts.some((c) => c === null);
   // Every count CHECKED, and every one of them zero. An unread count makes
   // this unknowable, so the growth hint stays away rather than guessing.
@@ -63,6 +65,7 @@ export function TrustBlock({
           icon={<Layers className="h-3.5 w-3.5" aria-hidden />}
           highlight={(signals.verifiedSkills ?? 0) > 0}
           testId="trust-verified-skills"
+          href="/dashboard/profile?tab=skills#capabilities"
         />
         <Stat
           value={signals.managerConfirmations}
@@ -70,6 +73,7 @@ export function TrustBlock({
           icon={<Eye className="h-3.5 w-3.5" aria-hidden />}
           highlight={(signals.managerConfirmations ?? 0) > 0}
           testId="trust-confirmations"
+          href={journalRecordReviewHref("confirmed", { startIso: null, endIso: today })}
         />
         <Stat
           value={signals.journalEntries}
@@ -77,6 +81,7 @@ export function TrustBlock({
           icon={<NotebookPen className="h-3.5 w-3.5" aria-hidden />}
           highlight={false}
           testId="trust-entries"
+          href="/dashboard/journal#journal-entries"
         />
       </dl>
       {anyUnread ? (
@@ -105,7 +110,10 @@ function Stat({
   icon,
   highlight,
   testId,
+  href,
 }: {
+  /** The records counted. A zero or an unread count leads nowhere. */
+  readonly href: string;
   /** null = the read failed. Rendered as an em dash, never as 0. */
   readonly value: number | null;
   readonly label: string;
@@ -116,7 +124,7 @@ function Stat({
   return (
     <div
       className={cn(
-        "rounded-md border bg-ink-800/30 p-3",
+        "relative rounded-md border bg-ink-800/30 p-3",
         // Silent-trust rule: no green "verified" glow. A non-zero count gets a
         // quiet neutral emphasis only — never a certification/trust badge.
         highlight ? "border-ink-500 bg-ink-800/50" : "border-ink-600",
@@ -137,6 +145,14 @@ function Stat({
         ) : (
           <CountUp text={String(value)} />
         )}
+        {value ? (
+          <Link
+            href={href as "/dashboard"}
+            aria-label={`${label}: ${value}`}
+            className="absolute inset-0 min-h-11 rounded-md border border-transparent transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+            data-testid={`${testId}-link`}
+          />
+        ) : null}
       </dd>
     </div>
   );

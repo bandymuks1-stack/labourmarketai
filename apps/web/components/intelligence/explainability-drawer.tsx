@@ -73,7 +73,7 @@ export async function ExplainabilityDrawer({
       className="group rounded-md border border-ink-600 bg-ink-800/40"
       data-testid="intelligence-explainability-drawer"
     >
-      <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium text-text-primary marker:text-text-muted">
+      <summary className="cursor-pointer select-none rounded-md px-3 py-3.5 text-xs font-medium text-text-primary marker:text-text-muted">
         {t("explain.toggle")}
       </summary>
       <dl className="flex flex-col gap-2 px-3 pb-3 text-xs leading-relaxed text-text-secondary">

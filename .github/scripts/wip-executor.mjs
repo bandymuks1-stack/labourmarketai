@@ -11,7 +11,8 @@
 //      (readWorkRegistry from work-in-progress.mjs); the one exception is its
 //      own last write that GitHub stamped one to three seconds after the
 //      signed second, which it reads as signed so the next accepted request
-//      can write a valid revision (writerView; the gates never accept it);
+//      can write a valid revision (writerView), the one-time recovery
+//      reads a separate, strictly verified archive instead;
 //   2. validates one transition or opening binding with the shared WIP rules;
 //   3. signs the complete next snapshot with encodeCoordinatorRegister and
 //      PATCHes the one configured register comment on #3265;
@@ -41,7 +42,7 @@
 // While any id is missing the executor and the queue baseline stay off.
 
 import { execFileSync } from "node:child_process";
-import { createPrivateKey, createPublicKey } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
@@ -251,6 +252,98 @@ export function writerView({ comments, owner, config }) {
   const view = comments.map((c) => (c === entry ? { ...c, updated_at: githubSecond(signedAt) } : c));
   readWorkRegistry(view, owner, config);
   return { comments: view, crossed: true };
+}
+
+// Owner-authorized restore for #3265, run 51802252670 only. The incident
+// is a compare-before-write lock, NEVER the source of the restored claims.
+// The earlier, independently signed backup was committed by #4055. Run
+// 51779486124 finished its FN-4.8 reservation. Subsequent temporary claims
+// were finished (51788632326, 51793791278), except the now merged #4235.
+// Both the backup and the complete intended result are pinned by review.
+const recovery = Object.freeze({
+  commentId: 7873288875,
+  updated: "2026-12-25T14:49:40Z",
+  digest: "3647719e81bdf009cafe5f4606d4def49a86439b282a87b52112fd63adca8332",
+  revision: "e32d730022900e2d11797bbc1f1150fb5389f80e52b457c20d3c696323c1a504",
+  output: "9c0892c232bf8f030e382061f5b256e9eb554acef1d7ed2e0b14ca1c406a3a7e",
+});
+
+const hash = (s) => createHash("sha256").update(s).digest("hex");
+
+// Additional evidence only. Does not confer registry authority or replace
+// readWorkRegistry. Neither this function nor the caller edits timestamps.
+function signedByWriter(entry, config) {
+  if (entry?.id !== config.commentId || entry.issue_url !== "https://api.github.com/repos/" + REPO + "/issues/3265" ||
+      entry.user?.type !== "Bot" || entry.user.id !== config.botId ||
+      entry.performed_via_github_app?.id !== config.appId ||
+      typeof entry.body !== "string" || !entry.body.startsWith(registerPrefix)) return false;
+  try {
+    const { payload, signature } = JSON.parse(entry.body.slice(registerPrefix.length));
+    const key = createPublicKey(config.publicKey);
+    return key.asymmetricKeyType === "ed25519" && typeof payload === "string" &&
+      typeof signature === "string" && verify(null, Buffer.from(payload), key, Buffer.from(signature, "base64url"));
+  } catch {
+    return false;
+  }
+}
+
+export function recoveryView({ comments, owner, config, request, session, backup }, pin = recovery) {
+  const invalid = () => { throw new Error("WIP_RECOVERY_REFUSED"); };
+  const entries = comments.filter(c => c?.id === pin.commentId);
+  const [entry] = entries;
+  if (entries.length !== 1 || config.commentId !== pin.commentId ||
+      entry.updated_at !== pin.updated || !signedByWriter(entry, config) || hash(entry.body) !== pin.digest ||
+      request.action !== "finish" || request.item !== "FN-4.8" || request.branch !== "codex/public-need-worker-count" ||
+      request.expectedRevision !== pin.revision) invalid();
+  // Use only the protected checkout's snapshot and today's public key and
+  // queue policy. A change to any owner reservation invalidates the restore.
+  const verified = readWorkRegistry(backup, owner, config);
+  const old = verified.claims.find(c => c.item === request.item);
+  if (verified.revision !== pin.revision || !old || old.branch !== request.branch ||
+      old.session !== session || old.pull !== null || old.state !== "WAITING" ||
+      JSON.stringify(readClaims(comments, owner)) !== JSON.stringify(readClaims(backup, owner))) invalid();
+  return { comments: backup, recoveryOutput: pin.output };
+}
+
+export function checkRecoveryResult(view, facts, comments, owner, claims) {
+  if (view.recoveryOutput === undefined) return;
+  if (facts.pullStates?.[4235] !== "merged" ||
+      facts.pulls.some(pr => pr.number === 4235 || (pr.head?.repo?.full_name === REPO &&
+        ["codex/public-need-worker-count", "feat/cc/inquiry-path-priority-markets",
+          "codex/stripe-hosted-test-forms", "codex/market-listing-kind"].includes(pr.head.ref))) ||
+      hash(JSON.stringify({ ownerClaims: readClaims(comments, owner), claims })) !== view.recoveryOutput) {
+    throw new Error("WIP_RECOVERY_CONFLICT");
+  }
+}
+
+// A slow ack does NOT authorize this or any later request. Only the same
+// serialized process may retry its already authorized, unmodified plan.
+// A lost response, changed owner lines, conflicting read or clock jump
+// cannot establish an echo. The next iteration rechecks policy and PRs.
+export function attemptReceipt(input, timing) {
+  try {
+    return verifyWriteReceipt(input);
+  } catch (e) {
+    if (e.message !== "WIP_WRITE_CLOCK_DRIFT") throw e;
+    const { written, comments, owner, config, signedAt } = input;
+    // verifyWriteReceipt already checked exact id, body and server time
+    // against the single readback. Verify the publisher and signature too.
+    const entry = comments.find(c => c?.id === config.commentId);
+    const stamp = Date.parse(written.updated_at);
+    if (!timing || ![1, 2, 3].includes(timing.attempt) || !Number.isFinite(timing.elapsed) || !Number.isFinite(timing.receivedAt) ||
+        !Number.isFinite(stamp) || githubSecond(stamp) !== written.updated_at ||
+        stamp <= signedAt || stamp > timing.receivedAt || stamp - signedAt > timing.elapsed ||
+        !signedByWriter(entry, config) || written.issue_url !== entry.issue_url ||
+        written.user?.type !== "Bot" || written.user.id !== config.botId ||
+        (written.performed_via_github_app != null && written.performed_via_github_app.id !== config.appId) ||
+        JSON.stringify(readClaims(comments, owner)) !== timing.ownerBaseline) throw e;
+    if (timing.attempt === 3) {
+      throw new Error("WIP_RECOVERY_REQUIRED: final slow receipt unverified; stop and retain the source revision");
+    }
+    // No late read is returned as a valid state. Only a strictly verified
+    // receipt in the exact server second can complete the write.
+    return null;
+  }
 }
 
 /**
@@ -548,7 +641,9 @@ async function main() {
   try {
     view = writerView({ comments, owner, config });
   } catch (e) {
-    fail(e.message);
+    if (e.message !== "WIP_COORDINATOR_SNAPSHOT_INVALID") fail(e.message);
+    const backup = JSON.parse(readFileSync(".github/scripts/work-in-progress.replay.json", "utf8")).comments;
+    view = recoveryView({ comments, owner, config, request, session, backup });
   }
   if (view.crossed) {
     console.log("::warning::wip-executor: the last write crossed a GitHub second; this write re-signs the same claims with the accepted change.");
@@ -558,13 +653,14 @@ async function main() {
   const current = registry.claims.find((c) => c.item === request.item || c.branch === request.branch);
   const readFacts = () => {
     const pulls = pages(`repos/${REPO}/pulls?state=open&per_page=100`).map((pr) => ({
-      number: pr.number, state: pr.state, body: pr.body, created_at: pr.created_at,
+      number: pr.number, state: pr.state, draft: pr.draft, body: pr.body, created_at: pr.created_at,
       user: { id: pr.user?.id, login: pr.user?.login, type: pr.user?.type },
       head: { ref: pr.head.ref, sha: pr.head.sha, repo: { full_name: pr.head.repo?.full_name, id: pr.head.repo?.id } },
     })).sort((a, b) => a.number - b.number);
     // Same commit-provenance check as the read-only gates (fail closed).
-    loadDependabotEvidence(pulls, pages);
+    loadDependabotEvidence(pulls, pages, (path) => gh(["api", "-H", "Accept: application/vnd.github.raw+json", path]));
     const pullStates = {};
+    if (view.recoveryOutput) pullStates[4235] = pullState(4235);
     if (current?.pull && !pulls.some((p) => p.number === current.pull)) pullStates[current.pull] = pullState(current.pull);
     return {
       pulls, pullStates, openings: liveOpenings(pulls, request.branch),
@@ -586,6 +682,7 @@ async function main() {
   // own lines are unchanged.
   const plan = planWrite({ comments: view.comments, owner, config, snapshotExtras, request, session, dispatch, privateKey, now: Date.now() });
   if (plan.problems.length) fail(plan.problems.join("; "));
+  checkRecoveryResult(view, facts, comments, owner, plan.claims);
   console.log(`wip-executor: ${request.action} ${request.item} ${request.branch} accepted against revision ${plan.revision}.`);
   const ownerBaseline = JSON.stringify(readClaims(comments, owner));
   let previous = comments.find((c) => c?.id === config.commentId);
@@ -606,6 +703,7 @@ async function main() {
     const wait = writeAt - Date.now();
     if (wait > 4000) fail("WIP_WRITE_CLOCK_DRIFT");
     if (wait > 0) await sleep(wait);
+    const started = performance.now();
     const signedAt = Date.now();
     const body = signRegister({ comments, owner, config, claims: plan.claims, privateKey, now: signedAt });
     if (!body) fail("the signed register is not a single WIP-REGISTER-V1 line");
@@ -613,9 +711,10 @@ async function main() {
       ["api", "--method", "PATCH", `repos/${REPO}/issues/comments/${config.commentId}`, "--input", "-"],
       JSON.stringify({ body }),
     ));
+    const timing = { attempt, ownerBaseline, elapsed: performance.now() - started, receivedAt: Date.now() };
     previous = written;
     comments = laneComments();
-    const back = verifyWriteReceipt({ comments, owner, config, body, written, signedAt });
+    const back = attemptReceipt({ comments, owner, config, body, written, signedAt }, timing);
     if (!back) {
       console.log(`::warning::wip-executor: attempt ${attempt} crossed a GitHub timestamp second.`);
       continue;

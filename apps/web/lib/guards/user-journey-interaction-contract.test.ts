@@ -36,8 +36,8 @@ describe("RC1 — operation counter cards are real controls", () => {
     for (const key of ["all", "ready", "needsSkillInfo", "needsEvidence", "followUp", "missingDocs", "docsChecked"]) {
       expect(board, `counter → ${key}`).toContain(`applyCounterFilter("${key}")`);
     }
-    // Instructions counter navigates to the instructions page.
-    expect(board).toMatch(/href=\{`\/\$\{locale\}\/dashboard\/instructions`\}/);
+    // Instructions counter navigates to the composer of the project's organization.
+    expect(board).toMatch(/instructionsSent\}[\s\S]{0,200}?href=\{keepWorkspaceParam\(`\/\$\{locale\}\/dashboard\/instructions`, workspaceId\)\}/);
   });
   it("activation scrolls the worker list into view (mobile: result must be visible)", () => {
     expect(board).toMatch(/getElementById\("ops-workers-section"\)/);

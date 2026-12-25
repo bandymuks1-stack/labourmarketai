@@ -118,6 +118,15 @@ test("D-1 (2.18). a worker records a credential that runs out in 20 days; the in
   expect(slug, "a document type is offered").not.toBe("");
   await type.selectOption(slug);
   await form.locator('select[name="country"]').selectOption("LT");
+  // An earlier run left this document: it opens for editing, never replaced.
+  const held = form.getByTestId("worker-document-open-held");
+  const save = form.getByTestId("worker-document-save");
+  await expect(held.or(save)).toBeVisible({ timeout: 30_000 });
+  if (await held.isVisible()) {
+    await held.click();
+    await page.waitForURL(/[?&]edit=/, { timeout: 30_000 });
+    await expect(form.locator("select").first()).toBeDisabled({ timeout: 30_000 });
+  }
   await form.locator('input[name="status"][value="ready"]').check({ force: true });
   await form.locator('input[name="valid_from"]').fill(dayFromToday(-300));
   await form.locator('input[name="valid_until"]').fill(dayFromToday(20));

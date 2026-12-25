@@ -4,6 +4,7 @@ import {
   DEFAULT_VOICE_LIMITS,
   RECORDER_BITS_PER_SECOND,
   checkAudioSize,
+  classifyDictationError,
   classifyMicError,
   classifyUploadFailure,
   decodeVoiceHandoff,
@@ -257,5 +258,27 @@ describe("provenance hand-off", () => {
     );
     expect(d?.language).toBe("auto");
     expect(d?.disclosureVersion.length).toBe(40);
+  });
+});
+
+describe("browser dictation - each browser error code says what really happened", () => {
+  it("a refused or missing microphone is a microphone state, not a failed text", () => {
+    expect(classifyDictationError("not-allowed", null)).toEqual({
+      mic: "permission_denied",
+    });
+    expect(classifyDictationError("not-allowed", false)).toEqual({
+      mic: "policy_blocked",
+    });
+    expect(classifyDictationError("audio-capture", true)).toEqual({
+      mic: "no_device",
+    });
+  });
+  it("silence is an empty recording; no speech service is a dictation failure", () => {
+    for (const quiet of [null, "no-speech", "aborted"])
+      expect(classifyDictationError(quiet, true)).toEqual({ failure: "empty" });
+    for (const broken of ["network", "service-not-allowed", "unknown"])
+      expect(classifyDictationError(broken, true)).toEqual({
+        failure: "dictation_failed",
+      });
   });
 });

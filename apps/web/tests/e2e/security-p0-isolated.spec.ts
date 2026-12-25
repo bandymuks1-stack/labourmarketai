@@ -1,3 +1,7 @@
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import {
@@ -15,6 +19,7 @@ import {
   sql,
   userId,
 } from "./isolated-web-a-helpers";
+import { LOCAL_DB_CONTAINER } from "./local-db-container";
 
 /**
  * Owner P0 security directive (2026-11-21), on the THROWAWAY local stack of
@@ -31,6 +36,12 @@ import {
  *   SEC-3 a worker cannot "correct" another person's journal entry
  *         (20261121100100 journal_entries_lineage_guard_v1); the same insert
  *         without the foreign link is accepted (positive control).
+ *   SEC-4 the four access checks answer the same before and after
+ *         20261221120000 (the REAL rollback, then the REAL migration, in one
+ *         transaction that is rolled back): 9 people x 400 workers x 6 checks,
+ *         the same worker rows read through row-level security, the owner,
+ *         grants and settings of production, a withdrawn right seen at once,
+ *         and the check is faster.
  */
 
 test.skip(!isolatedStack(), "local stack only (SIGNUP_ISOLATED=1, app and Supabase on 127.0.0.1)");
@@ -163,4 +174,31 @@ test("SEC-3. a worker cannot correct another person's journal entry", async ({ b
     body: row(`QA-SYNTHETIC plain insert ${RUN}`, {}),
   });
   expect(plain.status, `the same insert without the foreign link is accepted (${await plain.text()})`).toBe(201);
+});
+
+test("SEC-4 the access checks keep every answer, owner and grant when they keep their plan", () => {
+  const name = "20261221120000_access_check_plan_cache";
+  const file = (path: string) => readFileSync(join(process.cwd(), "../../supabase", path), "utf8");
+  const input = [
+    file(`tests/${name}_before.sql`),
+    file(`rollbacks/${name}_v1.down.sql`),
+    file(`tests/${name}_between.sql`),
+    file(`migrations/${name}_v1.sql`),
+    file(`tests/${name}_after.sql`),
+  ].join("\n");
+  // One psql session, so the closing ROLLBACK covers every part; an error ends the session with it open.
+  const run = spawnSync(
+    "docker",
+    ["exec", "-i", LOCAL_DB_CONTAINER, "psql", "-U", "postgres", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", "-"],
+    { input, encoding: "utf8" },
+  );
+  const notices = run.stderr
+    .split("\n")
+    .filter((line) => /PASS PC|TIME |FAIL PC|ERROR/.test(line))
+    .join("\n");
+  console.log(notices);
+  expect(run.status, notices).toBe(0);
+  expect(notices).toContain("PASS PC1, PC2");
+  expect(notices).toContain("PASS PC3..PC9, PC11");
+  expect(notices).toContain("TIME can_view_worker x 400");
 });

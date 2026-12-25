@@ -52,7 +52,7 @@ describe("scouting: proposing dates is offered only where the database accepts i
   it("every propose-dates button on the page sits behind the author check", () => {
     const buttons = page.split("<ProposeBookingButton").length - 1;
     expect(buttons).toBe(3);
-    const guarded = page.match(/\{result(\?\.kind === "ok" && result)?\.demand\.ownedByCaller \? \(\s+<ProposeBookingButton/g);
+    const guarded = page.match(/\{result(\?\.kind === "ok" && result)?\.demand\.ownedByCaller( && oc\.offerStatus !== "accepted")? \? \(\s+<ProposeBookingButton/g);
     expect(guarded?.length).toBe(buttons);
   });
 });

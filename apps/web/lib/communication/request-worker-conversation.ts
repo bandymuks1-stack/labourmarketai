@@ -64,7 +64,7 @@ export type RequestWorkerConversationResult =
         | "needs_migration"
         | "rate_limited"
         // The worker withdrew from THIS need (candidateActionability rule 3).
-        | "worker_withdrew"
+        | "worker_unavailable"
         // Their raised hand could not be read: nothing was opened.
         | "interest_unreadable"
         | "error";
@@ -178,7 +178,7 @@ export async function requestWorkerConversationAction(input: {
   //    gate above, and a page may be stale or skipped. Re-read here; an
   //    unread hand fails closed (decision 0022). No row is not a refusal.
   const interest = await interestGateForEmployerAction(supabase, requestId, workerId);
-  if (interest === "withdrawn") return { ok: false, reason: "worker_withdrew" };
+  if (interest === "withdrawn") return { ok: false, reason: "worker_unavailable" };
   if (interest === "unreadable") return { ok: false, reason: "interest_unreadable" };
 
   // A found worker's profile id only through the shortlist/interest door of THIS demand.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
-import { buildPageMetadataFor } from "@/lib/seo/metadata";
+import { buildPageMetadataFor, resolveActiveLocale } from "@/lib/seo/metadata";
 import { CompanyNeedAuthLinks } from "@/components/app/company-need-auth-links";
 
 export async function generateMetadata({
@@ -16,7 +16,10 @@ import {
   CompanyNeedForm,
   type CompanyNeedFormLabels,
 } from "@/components/app/company-need-form";
+import { EMPLOYER_MARKETS } from "@/lib/marketing/employer-markets";
+import { nonstopInquiryUrl } from "@/lib/marketing/nonstop-link";
 import {
+  ACTIVE_MARKETS,
   buildWorkCategoryOptions,
 } from "@/lib/taxonomy/work-categories";
 import { Link } from "@/lib/i18n/navigation";
@@ -39,6 +42,7 @@ export default async function CompanyNeedPage({
   // need, doctrine §17; employer path P0 2026-11-15, F5). What that door asked
   // and said comes along in its own words: the phone field and the privacy notice.
   const tDoor = await getTranslations("landing.requestDoors");
+  const tDetails = await getTranslations("opportunities.discovery.details");
   // Rendered here, on the server: the client form gets finished markup, not a function.
   const privacyNotice = tDoor.rich("notice", {
     privacy: (chunks) => (
@@ -102,6 +106,7 @@ export default async function CompanyNeedPage({
     aiNone: t("aiNone"),
     statusInvalid: t("statusInvalid"),
     statusError: t("statusError"),
+    moreDetails: tDetails("show"),
     changeLanguageQuestion: t("changeLanguageQuestion"),
     changeLanguageDiscard: t("changeLanguageDiscard"),
     changeLanguageCancel: t("changeLanguageCancel"),
@@ -143,33 +148,30 @@ export default async function CompanyNeedPage({
   // behind this form now accepts any code in public.countries (20260922130000), so the
   // select offers the world; MARKET_COUNTRIES only orders it. Labels come from CLDR
   // (countryDisplayName) for the 232 countries that have no translation key.
-  const countryOptions = countryOptionsForLocale(locale).map((o) => ({ code: o.value, label: o.label }));
+  // Luxembourg has its own employer page and adverts but is not one of the
+  // ACTIVE_MARKETS, so it sat far down the alphabetical list. The markets the
+  // employer pages sell to come first together with the active ones.
+  const countryOptions = countryOptionsForLocale(locale, {
+    priority: [...new Set<string>([...ACTIVE_MARKETS, ...Object.values(EMPLOYER_MARKETS).map((m) => m.country)])],
+  }).map((o) => ({ code: o.value, label: o.label }));
 
   return (
     <div
       className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-14 sm:px-12"
       id="main-content"
     >
-      {/* Honest-capability note ABOVE the form (nav/funnel consistency PR):
-          the inquiry is structured and stored for follow-up; nothing is
-          published automatically. */}
-      <p
-        className="card-border p-4 text-sm leading-relaxed text-text-secondary"
-        data-testid="company-need-honest-note"
-      >
-        {t("honestNote")}
-      </p>
-
       <CompanyNeedForm
         labels={labels}
         categories={categories}
         countryOptions={countryOptions}
         phone={{ label: tDoor("phone"), optional: tDoor("optional") }}
         notice={privacyNotice}
+        honestNote={t("honestNote")}
+        partnerUrl={nonstopInquiryUrl(resolveActiveLocale(locale))}
       />
 
       {/* Funnel bridge: sending the form already stores the inquiry for
-          follow-up (no account needed). The account is the next step — to
+          follow-up. The account is the next step — to
           follow and manage the inquiry, post jobs and save candidates — never
           a condition for the inquiry to count. */}
       <div className="card-border flex flex-col gap-3 p-5" data-testid="need-bridge">

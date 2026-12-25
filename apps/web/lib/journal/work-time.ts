@@ -159,6 +159,12 @@ export type EntryWorkTime = {
   readonly conflict: WorkTimeConflict | null;
 };
 
+/** Whether the entry states how long the work took, in hours or in days. The
+ *  one rule behind every "without a duration" count and list. */
+export function statesDuration(time: Pick<EntryWorkTime, "lines">): boolean {
+  return time.lines.length > 0;
+}
+
 export type WorkTimeEntryInput = {
   readonly entryId: string;
   /** ISO timestamp — the fallback day when the entry carries no `work_date`. */
@@ -399,7 +405,7 @@ export function workTimeHoursByDay(
  * duration at all.
  */
 export function workTimeDurationLabel(entry: EntryWorkTime): string | null {
-  if (entry.lines.length === 0) return null;
+  if (!statesDuration(entry)) return null;
   if (entry.lines.length === 1) {
     const only = entry.lines[0]!;
     return `${only.value}|${only.unit}`;

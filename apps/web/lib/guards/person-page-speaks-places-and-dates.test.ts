@@ -95,34 +95,24 @@ describe("1. a country is named, never printed as its code", () => {
 });
 
 describe("2. an availability date is written, not stamped", () => {
-  const format = {
-    dateTime: (d: Date) =>
-      new Intl.DateTimeFormat("en-GB", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        timeZone: "UTC",
-      }).format(d),
-  };
-
   it("the stored date column is formatted for the reader", () => {
     expect(page).toContain("availabilityDateLabel(");
-    expect(availabilityDateLabel("2026-07-31", format)).toBe("31 July 2026");
+    expect(availabilityDateLabel("2026-07-31", "en")).toBe("31 July 2026");
   });
 
   it("the calendar date does not slip a day across time zones", () => {
     // Parsed and formatted at UTC. A local-midnight parse would render
     // "30 July 2026" for any viewer west of the server.
-    expect(availabilityDateLabel("2026-07-31", format)).not.toContain("30");
-    expect(availabilityDateLabel("2026-01-01", format)).toBe("1 January 2026");
+    expect(availabilityDateLabel("2026-07-31", "en")).not.toContain("30");
+    expect(availabilityDateLabel("2026-01-01", "en")).toBe("1 January 2026");
   });
 
   /** NEGATIVE CONTROL — an unparseable value degrades to the stored string,
    *  never to "Invalid Date" and never to nothing. The person DID state an
    *  availability; losing it reads as "none given". */
   it("a value the formatter cannot read keeps the stored text", () => {
-    expect(availabilityDateLabel("not-a-date", format)).toBe("not-a-date");
-    expect(availabilityDateLabel("", format)).toBe("");
-    expect(availabilityDateLabel("not-a-date", format)).not.toContain("Invalid");
+    expect(availabilityDateLabel("not-a-date", "en")).toBe("not-a-date");
+    expect(availabilityDateLabel("", "en")).toBe("");
+    expect(availabilityDateLabel("not-a-date", "en")).not.toContain("Invalid");
   });
 });

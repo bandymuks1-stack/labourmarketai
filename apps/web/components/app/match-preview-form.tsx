@@ -6,6 +6,7 @@ import {
   type MatchPreviewState,
 } from "@/lib/staffing/match-preview-actions";
 import type { WorkCategoryOptionGroup } from "@/lib/taxonomy/work-categories";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Match preview form (Staffing Operating Model v1, PR8). NON-PERSISTED: enter a
@@ -217,7 +218,7 @@ export function MatchPreviewForm({
         <fieldset className="flex flex-col gap-3 rounded-xl border border-border-default p-4">
           <legend className="px-1 text-xs font-semibold text-text-secondary">{labels.workerSection}</legend>
           <label className={LBL}><span className="text-text-secondary">{labels.trade}</span><ProfessionSelect name="w_profession" defaultValue={initialAnswers?.w_profession} categories={categories} /></label>
-          <label className={LBL}><span className="text-text-secondary">{labels.wAvailable}</span><input type="date" name="w_available_from" defaultValue={initialAnswers?.w_available_from} className={FIELD} /></label>
+          <label className={LBL}><span className="text-text-secondary">{labels.wAvailable}</span><input type="date" name="w_available_from" defaultValue={initialAnswers?.w_available_from} max={LAST_DATE} className={FIELD} /></label>
           <label className={LBL}><span className="text-text-secondary">{labels.wAccommodation}</span>
             <select name="w_accommodation" defaultValue={initialAnswers?.w_accommodation ?? "needs_accommodation"} className={FIELD}>
               <option value="" disabled hidden>—</option>
@@ -239,7 +240,7 @@ export function MatchPreviewForm({
           <legend className="px-1 text-xs font-semibold text-text-secondary">{labels.needSection}</legend>
           <label className={LBL}><span className="text-text-secondary">{labels.trade}</span><ProfessionSelect name="n_profession" defaultValue={initialAnswers?.n_profession} id="match-need-profession" categories={categories} /></label>
           <label className={LBL}><span className="text-text-secondary">{labels.nCountry}</span><input type="text" name="n_country" defaultValue={initialAnswers?.n_country} required maxLength={2} placeholder="NL" className={FIELD} /></label>
-          <label className={LBL}><span className="text-text-secondary">{labels.nStart}</span><input type="date" name="n_start_date" defaultValue={initialAnswers?.n_start_date} id="match-need-start_date" className={FIELD} /></label>
+          <label className={LBL}><span className="text-text-secondary">{labels.nStart}</span><input type="date" name="n_start_date" defaultValue={initialAnswers?.n_start_date} id="match-need-start_date" max={LAST_DATE} className={FIELD} /></label>
           <label className={LBL}><span className="text-text-secondary">{labels.nAccommodation}</span>
             <select name="n_accommodation" id="match-need-accommodation" defaultValue={initialAnswers?.n_accommodation ?? "not_provided"} className={FIELD}>
               <option value="" disabled hidden>—</option>

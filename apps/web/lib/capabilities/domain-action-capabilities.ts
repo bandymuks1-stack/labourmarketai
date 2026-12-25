@@ -462,7 +462,7 @@ export const DOMAIN_ACTION_CAPABILITIES: readonly CapabilityDescriptor[] = [
   read(
     "marketplace_listing.discover",
     "Discover marketplace listings",
-    "Active listings in the universal marketplace, optionally filtered by domain, category or listing kind.",
+    "Active listings in the universal marketplace, optionally filtered by domain, category or listing kind. Housing somebody looks for (a room, a flat, beds for a crew) is category accommodation. Finding a listing reserves nothing.",
     z.object({ domain: z.string().max(64).optional(), category: z.string().max(64).optional(), listingKind: z.enum(LISTING_KINDS).optional() }).strict(),
     async (f) => (await listingsMod()).discoverMarketplaceListings(f),
   ),
@@ -706,7 +706,9 @@ export const DOMAIN_ACTION_CAPABILITIES: readonly CapabilityDescriptor[] = [
   }),
   read("finance.records.list", "Finance records", "The caller's finance records (costs, invoices, expenses) and the summary.", none, async () => {
     const f = await import("@/lib/finance/finance");
-    const [records, summary] = await Promise.all([f.listMyFinanceRecords(), f.getFinanceSummary()]);
+    // The active workspace only, like the finance page (decision 0024).
+    const workspace = { companyId: await (await import("@/lib/projects/projects")).callerCompanyId() };
+    const [records, summary] = await Promise.all([f.listMyFinanceRecords(workspace), f.getFinanceSummary(workspace)]);
     return { kind: "ok", records, summary };
   }),
   read("cv.verified.get", "My verified CV (export data)", "The caller's verified Living CV as structured data — the same content the printable CV page renders — with each item's evidence state.", none, async () =>

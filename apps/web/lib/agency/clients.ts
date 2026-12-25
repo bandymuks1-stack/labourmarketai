@@ -139,7 +139,7 @@ async function readAgencyDemands(): Promise<AgencyDemandsState> {
       linkable,
       rows: (data ?? [])
         .filter((r: Record<string, unknown>) =>
-          isLabourDemandRow({ kind: r.kind as string | null, payload: r.payload }),
+          isLabourDemandRow({ kind: r.kind as string | null, status: r.status as string | null, payload: r.payload }),
         )
         .map(
         (r: Record<string, unknown>): AgencyDemandRow => ({

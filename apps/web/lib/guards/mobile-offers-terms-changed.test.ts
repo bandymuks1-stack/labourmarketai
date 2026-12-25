@@ -16,7 +16,7 @@ const offers = read("apps", "mobile", "src", "screens", "offers.tsx");
 const shapes = read("apps", "mobile", "src", "capability-shapes.ts");
 const messages = read("apps", "mobile", "src", "i18n", "messages.ts");
 const bookingActions = read("apps", "web", "lib", "booking", "booking-actions.ts");
-const MOBILE_LOCALES = ["en", "lt", "ru", "nl", "de", "pl", "sv"] as const;
+const MOBILE_LOCALES = ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"] as const;
 
 describe("the phone names changed booking terms", () => {
   it("the web's booking row still carries changedFrom with the same fields", () => {

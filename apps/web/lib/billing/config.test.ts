@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { resolveBillingConfig, providerKindFor } from "./config-core";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { LIVE_ACTIVATION_TOKEN, resolveBillingConfig, providerKindFor } from "./config-core";
 
 const base = {
   paymentsEnabled: "true" as string | undefined,
@@ -133,5 +133,33 @@ describe("billing config — live activation (D3)", () => {
     const c = resolveBillingConfig({ ...liveInput, liveActivation: armed });
     expect(JSON.stringify(c)).not.toContain(LIVE_SK);
     expect(JSON.stringify(c)).not.toContain(LIVE_PK);
+  });
+});
+
+describe("the publishable key is read on the server at run time (lm-stripe-arm.sh live)", () => {
+  async function stateWith(server: string | undefined, built: string | undefined) {
+    vi.resetModules();
+    for (const [name, value] of Object.entries({
+      PAYMENTS_ENABLED: "true", BILLING_PROVIDER: "stripe", STRIPE_MODE: "live",
+      STRIPE_SECRET_KEY: LIVE_SK, STRIPE_WEBHOOK_SECRET: "whsec_fixture",
+      STRIPE_LIVE_ACTIVATION: LIVE_ACTIVATION_TOKEN,
+      STRIPE_PUBLISHABLE_KEY: server, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: built,
+    })) vi.stubEnv(name, value);
+    const cfg = (await import("./config")).getBillingConfig();
+    return [cfg.state, cfg.reason];
+  }
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+
+  it("the server value arms live when the build carries none (an unset variable is built in as an empty string)", async () => {
+    expect(await stateWith(LIVE_PK, "")).toEqual(["stripe_live", "ok"]);
+    expect(await stateWith(LIVE_PK, undefined)).toEqual(["stripe_live", "ok"]);
+  });
+  it("the server value goes first, the built one is the fallback", async () => {
+    expect(await stateWith("pk_test_fixture", LIVE_PK)).toEqual(["stripe_live_blocked", "live_keys_incomplete"]);
+    expect(await stateWith(undefined, LIVE_PK)).toEqual(["stripe_live", "ok"]);
+  });
+  it("without any live publishable key live stays blocked", async () => {
+    expect(await stateWith(undefined, undefined)).toEqual(["stripe_live_blocked", "live_keys_incomplete"]);
+    expect(await stateWith("", "")).toEqual(["stripe_live_blocked", "live_keys_incomplete"]);
   });
 });

@@ -178,7 +178,7 @@ describe("G — activity and relationship are different axes", () => {
   it("the setup names the field as the main activity, with no help paragraph (owner 2026-12-20)", () => {
     // The capability question stays its own control on the company profile;
     // the activity field no longer carries a paragraph explaining the axes.
-    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const setup = (
         JSON.parse(read(join("messages", `${locale}.json`))) as {
           roleDashboards: { company: { setup: Record<string, string> } };

@@ -16,6 +16,7 @@
 
 import type { ProjectStage } from "@/lib/projects/stages-model";
 import type { ProjectRiskRow } from "@/lib/conversation/project-risk-contract";
+import { OPS_BOARD_ANCHOR } from "@/lib/projects/operations-centre-model";
 import type {
   CustomerRequestRow,
   CustomerRequestsListResult,
@@ -398,4 +399,22 @@ export function splitDecisionEntries<T extends { readonly count: number | null }
     unread: candidates.filter((e) => e.count === null),
     entries: candidates.map((e) => ({ ...e, count: e.count ?? 0 })).filter((e) => e.count > 0),
   };
+}
+
+/** Where a project's risk line opens: the records the line counts. */
+export function riskSignalHref(projectId: string, code: RiskSignal["code"]): string {
+  switch (code) {
+    case "overdue_tasks":
+      return `/dashboard/tasks?project=${projectId}&status=overdue`;
+    case "blocked_stages":
+      return `/dashboard/projects/${projectId}/operations#project-stages`;
+    case "missing_documents":
+    case "nobody_on_live_project":
+      return `/dashboard/projects/${projectId}/operations${OPS_BOARD_ANCHOR}`;
+  }
+}
+
+/** A team's own card (members, capability, availability, editing) on People. */
+export function teamCardHref(teamId: string): string {
+  return `/dashboard/company/people#team-brigade-${teamId}`;
 }

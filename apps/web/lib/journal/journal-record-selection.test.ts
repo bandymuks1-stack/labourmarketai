@@ -5,7 +5,9 @@ import {
   isAwaitingEvidenceReview,
   journalAwaitingRecordsHref,
   journalCheckRecordsHref,
+  journalMonthRecordsHref,
   journalRecordHref,
+  isReviewedRecord,
   journalRecordReviewHref,
   requestedJournalRecordIds,
   requestedJournalRecordReview,
@@ -76,11 +78,83 @@ describe("focused Journal records", () => {
     const { searchParams } = untimed;
     expect(requestedJournalRecordReview(searchParams.get("review"), searchParams.get("from"), searchParams.get("to")))
       .toEqual({ review: "untimed", ...week });
-    expect(requestedJournalRecordReview("untimed", "2026-10-03", DAY)).toBeNull();
     expect(requestedJournalRecordReview("untimed", "2026-02-30", DAY)).toBeNull();
     expect(requestedJournalRecordReview("unlabelled", week.startIso, DAY)).toBeNull();
     expect(requestedJournalRecordReview("unlabelled", DAY, DAY))
       .toEqual({ review: "unlabelled", startIso: DAY, endIso: DAY });
+  });
+
+  it("opens the records behind a figure for any window, or for all time", () => {
+    for (const review of ["recorded", "confirmed", "actual", "untimed"] as const) {
+      const quarter = { startIso: "2026-07-13", endIso: DAY };
+      const url = new URL(journalRecordReviewHref(review, quarter, "tile-setting"), "https://example.test");
+      expect(url.hash).toBe("#journal-focused-records");
+      expect(url.searchParams.get("skill")).toBe("tile-setting");
+      const read = (href: string) => {
+        const q = new URL(href, "https://example.test").searchParams;
+        return requestedJournalRecordReview(q.get("review"), q.get("from") ?? undefined, q.get("to"));
+      };
+      expect(read(url.href)).toEqual({ review, ...quarter });
+      const allTime = { startIso: null, endIso: DAY };
+      expect(read(journalRecordReviewHref(review, allTime))).toEqual({ review, ...allTime });
+      // A malformed or reversed bound is refused, never widened to all time.
+      expect(requestedJournalRecordReview(review, "2026-02-30", DAY)).toBeNull();
+      expect(requestedJournalRecordReview(review, "2026-10-11", DAY)).toBeNull();
+      expect(requestedJournalRecordReview(review, undefined, undefined)).toBeNull();
+    }
+    expect(requestedJournalRecordReview("unlabelled", undefined, DAY)).toBeNull();
+  });
+
+  it("opens one line of the hours ledger: a job and a project, or records that name neither", () => {
+    const read = (href: string) => {
+      const q = new URL(href, "https://example.test").searchParams;
+      return requestedJournalRecordReview(q.get("review"), q.get("from") ?? undefined, q.get("to"), q.get("job") ?? undefined, q.get("project") ?? undefined);
+    };
+    const allTime = { startIso: null, endIso: DAY };
+    for (const work of [
+      { engagementContextId: entries[0].id, projectId: entries[1].id },
+      { engagementContextId: entries[0].id, projectId: null },
+      { engagementContextId: null, projectId: null },
+    ]) {
+      expect(read(journalRecordReviewHref("actual", { ...allTime, work }))).toEqual({ review: "actual", ...allTime, work });
+    }
+    // Half an address, or a broken one, is refused, never widened to every job.
+    expect(requestedJournalRecordReview("actual", undefined, DAY, "none", undefined)).toBeNull();
+    expect(requestedJournalRecordReview("actual", undefined, DAY, "x", "none")).toBeNull();
+  });
+
+  it("a review holds exactly the records its count was made of", () => {
+    const [JOB, PROJECT] = [entries[0].id, entries[1].id];
+    const base = {
+      day: DAY, createdAt: `${DAY}T08:00:00Z`, engagementContextId: JOB, projectId: PROJECT,
+      confirmed: false, hours: 8, hasDuration: true, hasUnlabelledHours: false,
+    };
+    const records = {
+      own: base,
+      confirmed: { ...base, confirmed: true },
+      untimed: { ...base, hours: 0, hasDuration: false },
+      // Recorded in days: a duration, but not hours.
+      days: { ...base, hours: 0 },
+      otherJob: { ...base, engagementContextId: null },
+      otherProject: { ...base, projectId: null },
+      long: { ...base, day: "2024-01-05", hours: 0, hasDuration: false },
+      tomorrow: { ...base, day: "2026-10-11" },
+    };
+    const held = (review: "recorded" | "confirmed" | "actual" | "untimed", work?: { engagementContextId: string | null; projectId: string | null }) =>
+      Object.entries(records).filter(([, r]) => isReviewedRecord({ review, startIso: null, endIso: DAY, work }, r)).map(([name]) => name);
+    expect(held("untimed")).toEqual(["untimed", "long"]);
+    expect(held("actual")).toEqual(["own", "otherJob", "otherProject"]);
+    const work = { engagementContextId: JOB, projectId: PROJECT };
+    expect(held("actual", work)).toEqual(["own"]);
+    expect(held("confirmed", work)).toEqual(["confirmed"]);
+    expect(held("actual", { ...work, projectId: null })).toEqual(["otherProject"]);
+    expect(isReviewedRecord({ review: "untimed", startIso: "2026-01-01", endIso: DAY }, records.long)).toBe(false);
+  });
+
+  it("bounds a month by its own last day", () => {
+    const q = new URL(journalMonthRecordsHref("confirmed", "2028-02"), "https://example.test").searchParams;
+    expect(requestedJournalRecordReview(q.get("review"), q.get("from"), q.get("to")))
+      .toEqual({ review: "confirmed", startIso: "2028-02-01", endIso: "2028-02-29" });
   });
 
   it("retains the date and selects only the single record named by the warning", () => {

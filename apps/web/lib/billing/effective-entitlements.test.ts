@@ -376,3 +376,41 @@ describe("platform admin acting inside an organization — the ORGANIZATION's pl
     expect(ent.source).toBe("admin");
   });
 });
+
+describe("an organization that pays by invoice", () => {
+  const row = (end: string | null, extra = {}) => ({
+    plan_key: "company_business", status: "active", provider_subscription_id: "manual_1",
+    current_period_end: end, cancel_at_period_end: true, updated_at: "2026-12-21T08:00:00.000Z", ...extra,
+  });
+  const FUTURE = new Date(Date.now() + 86_400_000).toISOString();
+  const PAST = new Date(Date.now() - 1000).toISOString();
+  const orgRows = (rows: unknown[]) => {
+    state.handler = (c) => {
+      const f = filtersOf(c);
+      const data = c.client === "admin" && f.organization_id === "org-1" && f.test_mode === false && !f.status ? rows : [];
+      return { data, count: data.length };
+    };
+  };
+
+  it("holds the plan for everyone who acts there, until its last day", async () => {
+    orgRows([row(FUTURE)]);
+    const ent = await getEffectiveEntitlements();
+    expect(ent).toMatchObject({ source: "manual_override", effectivePlanKey: "company_business", active: true, enforced: true, currentPeriodEnd: FUTURE });
+    expect(entitlementAllows(ent, "company_create_needs")).toBe(true);
+  });
+
+  it("ends by itself on that day: back to free", async () => {
+    orgRows([row(PAST)]);
+    expect(await getEffectiveEntitlements()).toMatchObject({ source: "free", effectivePlanKey: "free_organization", active: false });
+  });
+
+  it("shows its own end, not the end of an older card subscription", async () => {
+    orgRows([row(FUTURE), { ...ORG_ROW, status: "cancelled", current_period_end: PAST }]);
+    expect(await getEffectiveEntitlements()).toMatchObject({ source: "manual_override", currentPeriodEnd: FUTURE });
+  });
+
+  it("a grant without an end date stays in force, as before", async () => {
+    orgRows([row(null)]);
+    expect(await getEffectiveEntitlements()).toMatchObject({ source: "manual_override", currentPeriodEnd: null, cancelAtPeriodEnd: false });
+  });
+});

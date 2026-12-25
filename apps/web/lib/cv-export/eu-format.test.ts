@@ -42,8 +42,7 @@ const EMPTY: VerifiedCvData = {
   organizationHistory: null,
   professionalExperience: null,
   privateDetails: {
-    salaryMinEur: null,
-    salaryMaxEur: null,
+    pay: null,
     availabilityStatus: null,
     availableFrom: null,
     willingToRelocate: null,

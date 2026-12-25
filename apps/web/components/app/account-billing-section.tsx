@@ -20,12 +20,21 @@ import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-sta
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
 import { paidTermsConsentLabels } from "@/lib/billing/paid-terms-labels";
 import { AccountBillingInvoices } from "@/components/app/account-billing-invoices";
-import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
+import { PersonAddOnSection } from "@/components/app/person-addon-section";
+import { readOrganizationInvoices, readPersonInvoices } from "@/lib/billing/org-invoices";
+import type { OrgInvoicesResult } from "@/lib/billing/org-invoices-core";
+import { readPersonAddOnAccount, type PersonAddOnAccount } from "@/lib/billing/person-addon-account";
+import { personAddOnName } from "@/lib/billing/person-addons-core";
+import { getPersonAddOn } from "@/lib/commercial/plan-catalogue";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { getPlan, ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { paidOrdersOpen } from "@/lib/legal/paid-terms";
-import { readOrderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
-import { paidOrganizationPlanRank } from "@/lib/billing/plan-change-core";
+import { readLiveOrdersOpen } from "@/lib/commercial/live-payments-flag";
+import { orderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
+import { paidOrganizationPlanDbSlug, paidOrganizationPlanRank } from "@/lib/billing/plan-change-core";
+import { getPlans } from "@/lib/marketing/plans";
+import { Link } from "@/lib/i18n/navigation";
+import { buttonLinkClassName } from "@/components/ui/Button";
 import { ChangePlanButton } from "@/components/app/change-plan-button";
 import { CHECKOUT_WINDOW_MINUTES, subscriptionBlocksCheckout } from "@/lib/billing/checkout-operations-core";
 import {
@@ -37,6 +46,7 @@ import { AccountBillingTaxLine } from "@/components/app/account-billing-tax-line
 import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
 import { openNeedsUsageReading } from "@/lib/navigation/account-plan-view";
 import { billingHoldNotice } from "@/lib/billing/billing-notice-copy";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * Account → billing/subscription state (commercial safe-prep v1; harvested
@@ -111,7 +121,8 @@ export async function AccountBillingSection({
   const locale = await getLocale();
   // OI-190: why the paid plan is held — a payment dispute (open, or lost and
   // not yet followed by a new payment). Said in the page's language.
-  const disputeNotice = ent.disputeHold ? billingHoldNotice(ent.disputeHold, locale) : null;
+  // A plan paid by invoice is not held by a dispute over an old card payment.
+  const disputeNotice = ent.disputeHold && ent.source !== "manual_override" ? billingHoldNotice(ent.disputeHold, locale) : null;
   const endsOnDate = formatPeriodEnd(ent.currentPeriodEnd, locale);
   const hasSubscription = ent.source === "subscription";
   // D3: the section is live for BOTH adapter states; the TEST badge only in test.
@@ -152,8 +163,14 @@ export async function AccountBillingSection({
   const profileCheck = portalOn && !readOnly && ent.profileId && ent.source !== "vip" &&
     workspace.subject?.type === "profile" && workspace.subject.id === ent.profileId &&
     workspace.payerProfileId === ent.profileId && workspace.billingAuthority
-    ? canOpenPersonalPortal(ent.profileId, portalCfg.testMode)
-    : false;
+    ? personalPortalCustomer(ent.profileId, portalCfg.testMode)
+    : null;
+  // The person's own add-ons, in their personal workspace only. Nothing is on
+  // sale, so today both lists are empty and nothing is rendered.
+  const personAddOns = portalOn && !readOnly && ent.profileId &&
+    workspace.subject?.type === "profile" && workspace.subject.id === ent.profileId
+    ? await ownAddOns({ userId: ent.profileId, locale, testMode: portalCfg.testMode, justOrdered: returnKind === "success" })
+    : null;
   const organizationId =
     workspace.subject?.type === "organization" && workspace.billingAuthority ? workspace.subject.id : null;
   let portalAvailable = false;
@@ -183,7 +200,17 @@ export async function AccountBillingSection({
     if (own.status === "ok") cancelOnly = own.subscriptions;
   }
   const tCancelPlan = cancelOnly.some((s) => getPlan(s.planKey)) ? await getTranslations("planBoundary") : null;
-  const personalPortalAvailable = await profileCheck;
+  const cancelNames = new Map<string, string>();
+  for (const s of cancelOnly) {
+    const addOn = getPersonAddOn(s.planKey);
+    if (addOn) {
+      const tAddOns = await getTranslations("personAddOns");
+      cancelNames.set(s.planKey, personAddOnName(addOn.labelKey, (key) => tAddOns(key as never)));
+    }
+    else if (tCancelPlan && getPlan(s.planKey)) cancelNames.set(s.planKey, tCancelPlan(`plans.${s.planKey}` as never));
+  }
+  const personalCustomer = await profileCheck;
+  const personalPortalAvailable = personalCustomer !== null;
   const portalControl = (
     <>
       {portalAvailable && !readOnly ? (
@@ -215,7 +242,7 @@ export async function AccountBillingSection({
             subscriptionId={s.id}
             labels={{
               open: t("cancelOwn.open", {
-                plan: tCancelPlan && getPlan(s.planKey) ? tCancelPlan(`plans.${s.planKey}` as never) : "",
+                plan: cancelNames.get(s.planKey) ?? "",
               }),
               confirm: t("cancelOwn.confirm"),
               keep: t("cancelOwn.keep"),
@@ -232,7 +259,11 @@ export async function AccountBillingSection({
   // Registry 7.20: the organization's own Stripe invoices, read live for its
   // billing managers only (org-invoices.ts resolves the organization, the
   // authority and the customers on the server; a non-manager gets nothing).
-  const invoices = readOnly ? null : await readOrganizationInvoices();
+  // A person's own purchases: the invoices of the customer their portal opens.
+  const personInvoices = personalCustomer
+    ? await ownInvoices(personalCustomer, portalCfg.testMode)
+    : null;
+  const invoices = readOnly ? null : personInvoices ?? await readOrganizationInvoices();
   // Owner launch pricing 2026-09-05: the ONE paid plan (ORGANIZATION, €99 —
   // the figure lives in plans.price_eur_monthly, never here) is ordered HERE,
   // server-bound to the organization the person acts for with billing
@@ -244,11 +275,20 @@ export async function AccountBillingSection({
   // refuses those with `subscription_exists` regardless; this keeps the UI
   // honest about it. The Customer Portal is the path to fix or cancel.
   // No LIVE order while the paid terms are a draft (the server refuses it too).
-  const ordersOpen = paidOrdersOpen(cfg);
+  const termsOpen = paidOrdersOpen(cfg);
+  // Nor while the owner's live switch is off (the server refuses that too).
+  // Read only for a person who could order.
+  const switchOn = !organizationId || (await readLiveOrdersOpen(cfg.state));
+  const ordersOpen = termsOpen && switchOn;
+  // The organization pays this plan by invoice: named with its end date, and no
+  // card order is offered beside it.
+  // While billing is off, the read-only view names it here too (showEffectivePlan needs billing on).
+  const invoicePlan = ent.source === "manual_override" && (!readOnly || !billingOn);
   const canOrder =
     ordersOpen &&
     Boolean(subject && subject.subject?.type === "organization" && subject.billingAuthority) &&
     !hasSubscription &&
+    ent.source !== "manual_override" &&
     !subscriptionBlocksCheckout(status) &&
     !syncing;
 
@@ -275,21 +315,67 @@ export async function AccountBillingSection({
     (ent.source === "manual_override" || ent.source === "free");
   // A plan is named by its localized name only (planBoundary.plans.*), never
   // by its raw key; a key outside the plan catalogue names nothing.
-  const tBoundary = billingOn && (hasSubscription || showEffectivePlan) && getPlan(ent.effectivePlanKey)
+  const tBoundary = (invoicePlan || (billingOn && (hasSubscription || showEffectivePlan))) && getPlan(ent.effectivePlanKey)
     ? await getTranslations("planBoundary")
     : null;
   const planName = tBoundary ? tBoundary(`plans.${ent.effectivePlanKey}` as never) : null;
   const effectivePlanName = showEffectivePlan ? planName : null;
-  // OI-189: BUSINESS / PREMIUM are offered (order or plan change) ONLY while
-  // orderable — price slot set AND plan row active (deny by default). Read
-  // only when a control could be shown at all.
-  const mayManage =
-    billingOn && !readOnly && Boolean(subject?.subject?.type === "organization" && subject.billingAuthority);
+  const invoicePlanLine = invoicePlan && planName ? (
+    <>
+      <p className="text-sm text-text-primary" data-testid="account-billing-invoice-plan"
+        data-plan-key={ent.effectivePlanKey}>
+        {t("planLabel")}: {planName}
+      </p>
+      {endsOnDate ? <p className="text-sm text-text-secondary">{t("validUntil", { date: endsOnDate })}</p> : null}
+    </>
+  ) : null;
+  // OI-189: a paid plan is offered (order or plan change) ONLY while orderable
+  // — price slot set AND plan row active (deny by default), START included.
+  // Read only when a control could be shown at all.
+  const managesBilling =
+    billingOn && Boolean(subject?.subject?.type === "organization" && subject.billingAuthority);
+  const mayManage = managesBilling && !readOnly;
+  const planRows = managesBilling && ordersOpen ? await getPlans() : null;
+  const orderablePaid = ordersOpen ? orderablePaidPlanKeys(planRows) : [];
+  const orderPlans = canOrder ? orderablePaid : [];
+  // A plan list that could not be read is said, never shown as "nothing to order".
+  const plansUnread = canOrder && planRows === null;
   // Said in plain words instead of silently missing buttons (OI-192).
-  const ordersClosed = mayManage && !ordersOpen && !syncing;
-  const orderablePaid = mayManage && ordersOpen ? await readOrderablePaidPlanKeys() : [];
-  // Order: START keeps its own button above; the larger plans follow.
-  const extraOrder = canOrder ? orderablePaid.filter((k) => k !== ORGANIZATION_PLAN_KEY) : [];
+  const ordersClosed = managesBilling && !termsOpen && !syncing;
+  const paymentClosed = managesBilling && termsOpen && !switchOn && !syncing &&
+    !hasSubscription && ent.source !== "manual_override" && ent.source !== "unknown" && !subscriptionBlocksCheckout(status);
+  // The way that is open then: the order by request, paid by invoice.
+  const tOrderRequest = paymentClosed ? await getTranslations("accountPlan") : null;
+  // A member who may not order is told who does, only while there is a plan to order.
+  const ownerOrders =
+    workspace.subject?.type === "organization" &&
+    !workspace.billingAuthority &&
+    (ent.source === "free" || ent.source === "billing_disabled") &&
+    !subscriptionBlocksCheckout(status) &&
+    !syncing;
+  const ownerOrdersLine = ownerOrders ? (
+    <p className="text-sm text-text-secondary" data-testid="account-billing-owner-orders">
+      {t("ownerOrders")}
+    </p>
+  ) : null;
+  // The figure lives in plans.price_eur_monthly only; without one, none is said.
+  const amounts = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const withPrice = (label: string, planKey: string): string => {
+    const slug = paidOrganizationPlanDbSlug(planKey);
+    const monthly = planRows?.find((row) => row.slug === slug)?.price_eur_monthly;
+    return monthly == null
+      ? label
+      : `${label} · ${t("subscribe.priceExclVat", { price: amounts.format(monthly) })}`;
+  };
+  // The read-only view leads to the ONE place the plan is ordered or managed
+  // (design audit 2026-12-21), only for a person who may do it there.
+  const planDoor = !(readOnly && managesBilling)
+    ? null
+    : hasSubscription || subscriptionBlocksCheckout(status)
+      ? t("manage.open")
+      : orderPlans.length > 0
+        ? t("manage.choosePlan")
+        : null;
   // Change: an active (not past-due) paid organization subscription moves to
   // any OTHER orderable paid plan (the €1 pilot pass is retired, FN-7.6).
   const currentRank = paidOrganizationPlanRank(ent.effectivePlanKey);
@@ -305,7 +391,7 @@ export async function AccountBillingSection({
   // Every order button carries the Paid Services Terms + B2B consent (OI-188);
   // the checkout route refuses an order without it, whatever the plan.
   const consentLabels = await paidTermsConsentLabels();
-  const tNames = extraOrder.length > 0 || changeTargets.length > 0 ? await getTranslations("planBoundary") : null;
+  const tNames = orderPlans.length > 0 || changeTargets.length > 0 ? await getTranslations("planBoundary") : null;
   const nameOf = (k: string) => (tNames ? tNames(`plans.${k}` as never) : k);
   // A count that could not be read is shown as nothing, never as "0 of 1".
   const usageReading = openNeedsUsage ? openNeedsUsageReading(openNeedsUsage) : null;
@@ -320,6 +406,7 @@ export async function AccountBillingSection({
         data-testid="account-billing-status"
         data-billing-state={cfg.state}
         data-subscription-status={status}
+        data-test-billing-manager={cfg.state === "stripe_test" && !readOnly && organizationId ? organizationId : undefined}
       >
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
@@ -361,9 +448,10 @@ export async function AccountBillingSection({
         </p>
       ) : !billingOn ? (
         <div className="mt-2 flex flex-col gap-2">
-          {!personalPortalAvailable ? (
+          {invoicePlanLine ?? (!personalPortalAvailable && !personAddOns ? (
             <p className="text-sm leading-relaxed text-text-secondary">{t("disabled")}</p>
-          ) : null}
+          ) : null)}
+          {ownerOrdersLine}
           {portalControl}
         </div>
       ) : (
@@ -399,9 +487,12 @@ export async function AccountBillingSection({
                         planKey={k}
                         labels={{
                           start:
-                            paidOrganizationPlanRank(k) > currentRank
-                              ? t("change.upgrade", { plan: nameOf(k) })
-                              : t("change.downgrade", { plan: nameOf(k) }),
+                            withPrice(
+                              paidOrganizationPlanRank(k) > currentRank
+                                ? t("change.upgrade", { plan: nameOf(k) })
+                                : t("change.downgrade", { plan: nameOf(k) }),
+                              k,
+                            ),
                           working: t("change.working"),
                           error: t("change.error"),
                           doneNow: t("change.doneNow"),
@@ -457,21 +548,22 @@ export async function AccountBillingSection({
                   ) : null}
                 </>
               ) : (
-                <p className="text-sm text-text-secondary">{t("none")}</p>
+                invoicePlanLine ?? <p className="text-sm text-text-secondary">{t("none")}</p>
               )}
-              {canOrder && !readOnly ? (
+              {canOrder && !readOnly ? (orderPlans.length > 0 && (
                 <div className="flex flex-col gap-1" data-testid="account-billing-order">
-                  <p className="text-sm font-semibold text-text-primary">{t("subscribe.title")}</p>
-                  <TestCheckoutButton
-                    planKey={ORGANIZATION_PLAN_KEY}
-                    labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
-                    consent={consentLabels}
-                  />
-                  {extraOrder.map((k) => (
+                  {orderPlans.includes(ORGANIZATION_PLAN_KEY) ? (
+                    <TestCheckoutButton
+                      planKey={ORGANIZATION_PLAN_KEY}
+                      labels={{ start: withPrice(t("subscribe.cta"), ORGANIZATION_PLAN_KEY), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
+                      consent={consentLabels}
+                    />
+                  ) : null}
+                  {orderPlans.filter((k) => k !== ORGANIZATION_PLAN_KEY).map((k) => (
                     <TestCheckoutButton
                       key={k}
                       planKey={k}
-                      labels={{ start: t("subscribe.ctaPlan", { plan: nameOf(k) }), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
+                      labels={{ start: withPrice(t("subscribe.ctaPlan", { plan: nameOf(k) }), k), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
                       consent={consentLabels}
                     />
                   ))}
@@ -484,7 +576,7 @@ export async function AccountBillingSection({
                     </p>
                   )}
                 </div>
-              ) : null}
+              )) : null}
             </>
           )}
 
@@ -492,6 +584,30 @@ export async function AccountBillingSection({
             <p className="text-sm text-text-secondary" data-testid="account-billing-orders-closed">
               {t("ordersClosed")}
             </p>
+          ) : null}
+
+          {paymentClosed ? (
+            <p className="text-sm text-text-secondary" data-testid="account-billing-payment-closed">
+              {t("disabled")} {tOrderRequest?.("prepared")}
+            </p>
+          ) : null}
+
+          {ownerOrdersLine}
+
+          {plansUnread ? (
+            <p className="text-sm text-state-warning" data-testid="account-billing-plans-unread">
+              {t("refresh.tryLater")}
+            </p>
+          ) : null}
+
+          {planDoor ? (
+            <Link
+              href="/dashboard/account#account-plan"
+              className={`${buttonLinkClassName("primary", "sm")} w-fit`}
+              data-testid="account-billing-open-plan"
+            >
+              {planDoor}
+            </Link>
           ) : null}
 
           {/* Stripe Tax: VAT of the last payment — renders nothing unless the
@@ -535,8 +651,12 @@ export async function AccountBillingSection({
         </div>
       )}
 
+      {personAddOns ? await PersonAddOnSection({ account: personAddOns }) : null}
+
+      {/* Paid by invoice outside Stripe: "payments are off" and "no payment account"
+          would contradict the plan above. Card invoices it already has stay listed. */}
       <AccountBillingInvoices
-        result={invoices}
+        result={invoicePlan && (invoices?.state === "billing_off" || invoices?.state === "no_customer") ? null : invoices}
         locale={await getLocale()}
         labels={{
           title: t("invoices.title"),
@@ -544,7 +664,8 @@ export async function AccountBillingSection({
           noCustomer: t("invoices.noCustomer"),
           unknown: t("invoices.unknown"),
           empty: t("invoices.empty"),
-          coverage: t("invoices.coverage"),
+          // "If the payer changed …" is an organization's case.
+          coverage: personInvoices ? null : t("invoices.coverage"),
           incomplete: t("invoices.incomplete"),
           number: t("invoices.number"),
           noNumber: t("invoices.noNumber"),
@@ -571,23 +692,50 @@ export async function AccountBillingSection({
   );
 }
 
-/** Only offer the same self-only portal that the POST route will re-authorize. */
-async function canOpenPersonalPortal(profileId: string, testMode: boolean): Promise<boolean> {
+/** The customer behind the self-only portal that the POST route will re-authorize; null = no portal. */
+async function personalPortalCustomer(profileId: string, testMode: boolean): Promise<string | null> {
   const config = getPersonBillingConfig();
   if ((config.state !== "stripe_test" && config.state !== "stripe_live") || config.testMode !== testMode) {
-    return false;
+    return null;
   }
   try {
     const lookup = await findSubjectBillingCustomer({ subject: { type: "profile", id: profileId }, testMode });
-    return lookup.status === "found" && (await portalCustomerAccess({
+    if (lookup.status !== "found") return null;
+    const access = await portalCustomerAccess({
       caller: { supabase: await createClient(), userId: profileId },
       customerId: lookup.customerId,
       testMode,
       profileOnly: true,
-    })) === "allowed";
+    });
+    return access === "allowed" ? lookup.customerId : null;
   } catch {
     // An unavailable personal mapping must not remove access to the payer's portal.
-    return false;
+    return null;
+  }
+}
+
+/** null = nothing to order and nothing to withdraw from. Never breaks the page. */
+async function ownAddOns(input: {
+  userId: string;
+  locale: string;
+  testMode: boolean;
+  justOrdered: boolean;
+}): Promise<PersonAddOnAccount | null> {
+  try {
+    const account = await readPersonAddOnAccount({ supabase: await createClient(), ...input });
+    return account.offers.length > 0 || account.withdrawable.length > 0 ? account : null;
+  } catch {
+    return null;
+  }
+}
+
+/** null = no invoice to show; an unreadable list says so in the invoice block. */
+async function ownInvoices(customerId: string, testMode: boolean): Promise<OrgInvoicesResult | null> {
+  try {
+    const result = await readPersonInvoices({ customerId, testMode });
+    return result.state === "list" && result.invoices.length === 0 && !result.incomplete ? null : result;
+  } catch {
+    return { state: "unknown" };
   }
 }
 
@@ -596,5 +744,5 @@ export function formatPeriodEnd(iso: string | null, locale: string): string | nu
   if (!iso) return null;
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return null;
-  return new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(at);
+  return new Intl.DateTimeFormat(dateLocale(locale), { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(at);
 }

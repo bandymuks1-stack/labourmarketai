@@ -1,5 +1,6 @@
 "use client";
 
+import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -138,11 +139,11 @@ export function ProfileTextFirstFlow({
   const [chosenProfession, setChosenProfession] = useState<string | null>(null);
   const [professionSet, setProfessionSet] = useState(false);
   // The chip shows the catalogue name in the person's language when the
-  // label maps to one catalogue skill; the extractor's own label otherwise.
+  // label maps to one catalogue skill; the label's own translation otherwise.
   const localizedLabel = (label: string): string => {
     const mapped = mapClaimLabelsToCatalogSlugs([label]).get(label) ?? [];
     if (mapped.length === 1 && tSkillNames.has(mapped[0])) return tSkillNames(mapped[0]);
-    return label;
+    return localizeCapabilityLabel(label, locale);
   };
 
   // Activation funnel (P0-A): worker opened the profile edit/compose flow.

@@ -1,5 +1,6 @@
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, ownMatch } from "@/lib/structuring/sentence-language";
 import { foldText } from "@/lib/structuring/normalize";
+import { DENIED_REACH_WORD_SOURCE, NOT_ONLY_SOURCE } from "@/lib/structuring/not-only";
 
 /**
  * WHICH STATE A SENTENCE PUTS A TASK OR A STAGE IN (pure).
@@ -55,17 +56,49 @@ const SV_STARTED_RE =
 const SV_DONE_RE =
   /(?<![\p{L}])(?:klar|klart|klara|fardig|fardigt|fardiga|gjord|gjort|avslutad|avslutat|avslutade|utford|utfort|slutford|slutfort|slutforde)(?![\p{L}])/u;
 
+// da — the same, for a Danish sentence. "sidder fast" / "gået i stå" is stuck;
+// a bare `fast` ("fast arbejde" — permanent work) is not.
+const DA_BLOCKED_RE =
+  /(?<![\p{L}])(?:blokeret|blokerede|stoppet|gaet\s+i\s+sta)(?![\p{L}])|(?<![\p{L}])(?:sidder|star|er\s+kort|korte)\s+fast(?![\p{L}])/u;
+const DA_STARTED_RE =
+  /(?<![\p{L}])(?:pabegyndt|pabegyndte|begyndt|begyndte|startet|startede|i\s+gang|igang)(?![\p{L}])/u;
+const DA_DONE_RE =
+  /(?<![\p{L}])(?:faerdig|faerdigt|faerdige|klar|klart|afsluttet|afsluttede|udfort|udforte|gennemfort|gennemforte|lavet)(?![\p{L}])/u;
+
+const OWN_BLOCKED = { sv: SV_BLOCKED_RE, da: DA_BLOCKED_RE } as const;
+const OWN_STARTED = { sv: SV_STARTED_RE, da: DA_STARTED_RE } as const;
+const OWN_DONE = { sv: SV_DONE_RE, da: DA_DONE_RE } as const;
+
+/**
+ * A state word the sentence DENIES says no state: "the stage is not done",
+ * "nebaigta", "noch nicht ganz fertig", "не готово", "unblocked". Such words
+ * are taken out before reading, so "not done, blocked by rain" is blocked and
+ * "not done" alone is `null` (nothing is written).
+ */
+const STATE_WORDS = [
+  BLOCKED_RE, STARTED_RE.task, DONE_RE, ...Object.values(OWN_BLOCKED), ...Object.values(OWN_STARTED), ...Object.values(OWN_DONE),
+].map((re) => re.source).join("|");
+const DENIED_RE = new RegExp(
+  "(?<![\\p{L}])(?:" +
+    "(?:ne|nėra|nera|not|never|\\p{L}+n['’]t|(?:is|are|was|were|has|have|did|does)nt|nicht|nie|niet|nooit|не|inte|ej|ikke|aldrig)" +
+    NOT_ONLY_SOURCE +
+    `(?:\\s+${DENIED_REACH_WORD_SOURCE}){0,2}?\\s+|` +
+    "(?:ne|nie|не|un|in))" +
+    `(?:${STATE_WORDS})\\p{L}*`,
+  "gu",
+);
+
 export function readStatedProgress(sentence: string, subject: ProgressSubject): StatedProgress | null {
   const raw = sentence ?? "";
-  const lower = raw.toLowerCase();
+  const lower = raw.toLowerCase().replace(DENIED_RE, " ");
   if (BLOCKED_RE.test(lower)) return "blocked";
-  // A Swedish QUESTION states nothing ("Är etappen grund klar?").
-  const swedish = looksSwedish(raw) && !/\?\s*$/u.test(raw);
-  const folded = swedish ? foldText(lower) : "";
-  if (swedish && SV_BLOCKED_RE.test(folded)) return "blocked";
+  // A QUESTION states nothing (sv "Är etappen grund klar?", da "Er etapen fundament færdig?").
+  const language = /\?\s*$/u.test(raw) ? null : gatedLanguage(raw);
+  const folded = language ? foldText(raw.toLowerCase()).replace(DENIED_RE, " ") : "";
+  if (ownMatch(language, OWN_BLOCKED, folded)) return "blocked";
   if (STARTED_RE[subject].test(lower)) return "in_progress";
-  if (swedish && SV_STARTED_RE.test(folded)) return "in_progress";
+  if (ownMatch(language, OWN_STARTED, folded)) return "in_progress";
   if (DONE_RE.test(lower)) return "done";
-  if (swedish && SV_DONE_RE.test(folded)) return "done";
+  if (ownMatch(language, OWN_DONE, folded)) return "done";
   return null;
 }

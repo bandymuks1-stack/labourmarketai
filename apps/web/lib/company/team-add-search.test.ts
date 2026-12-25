@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement: h } = await import("react");
+  return { Link: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => h("a", props as never) };
+});
 
 import { matchingAddable } from "@/components/app/team-brigades-panel";
 

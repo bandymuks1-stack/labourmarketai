@@ -108,7 +108,7 @@ describe("states, in every catalog locale", () => {
     const en = render({ state: "list", invoices: [PASS], incomplete: false });
     expect(en).toContain("€1.00");
     expect(en).toContain("€0.00");
-    expect(en).toContain("October 23, 2025");
+    expect(en).toContain("23 October 2025");
   });
   it("an unreported VAT reads 'not reported', never 0; a partial list says it may be incomplete", () => {
     const html = render({ state: "list", invoices: [{ ...PASS, tax: null, amountExcludingTax: null }], incomplete: true });
@@ -127,7 +127,7 @@ describe("states, in every catalog locale", () => {
       invoices: [{ ...PASS, status: "open", periodStart: 1_761_000_000, periodEnd: 1_763_600_000, hostedInvoiceUrl: null, invoicePdfUrl: null }],
       incomplete: false,
     });
-    expect(html).toContain("October 20, 2025 – November 20, 2025");
+    expect(html).toContain("20 October 2025 – 20 November 2025");
     expect(html).toContain('data-invoice-status="open"');
     expect(html).not.toContain("href=");
   });

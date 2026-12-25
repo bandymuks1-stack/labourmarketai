@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { PersonName } from "@/components/app/identity/person-name";
 import { MessageButton } from "@/components/app/message-button";
 import {
   addOrgMember,
@@ -165,7 +166,7 @@ export function OrgMembersPanel({
                 >
                   {m.reviewEnabled ? labels.reviewEnabledBadge : labels.reviewDisabledBadge}
                 </span>
-                {m.name}
+                <PersonName name={m.name} workerId={m.workerId} testId={`org-member-person-${m.engagementId}`} />
               </span>
               <span className="flex flex-wrap items-center gap-2">
                 {/* WRITE — a team member opens the ONE conversation with a

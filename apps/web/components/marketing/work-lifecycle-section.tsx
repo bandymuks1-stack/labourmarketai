@@ -47,10 +47,13 @@ export async function WorkLifecycleSection({ audience }: { audience: "workers" |
   // A signed-out visitor's stage link opens SIGN-UP (guestHref), so its note
   // is the menus' existing "Sign up", not "For signed-in users".
   const tNav = await getTranslations("siteNav");
+  // "Need" opens the public form, not a workspace, so it says what it does.
+  const tNeed = await getTranslations("calculators.projectCost.result");
   const defs = audience === "workers" ? WORKER : COMPANY;
   const stages: LifecycleStage[] = defs.map((d) => ({
     ...d,
     guestHref: guestHref(d.href),
+    action: d.href === "/company-need" ? tNeed("ctaCompanyNeed") : undefined,
     label: t(`${audience}.${d.key}.label`),
     detail: t(`${audience}.${d.key}.detail`),
   }));

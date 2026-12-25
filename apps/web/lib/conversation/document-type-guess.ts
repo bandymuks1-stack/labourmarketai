@@ -1,4 +1,4 @@
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage } from "@/lib/structuring/sentence-language";
 
 /**
  * PURE — client-safe (the chat imports it): the document TYPE a sentence
@@ -39,6 +39,20 @@ const SV_DOCUMENT_TYPE_NEEDLES: Readonly<Record<string, readonly string[]>> = {
   professional_certificate: ["yrkesbevis", "examensbevis", "utbildningsbevis", "kursintyg", "yrkesintyg", "gesällbrev", "gesallbrev", "truckkort", "heta arbeten"],
 };
 
+/** The DANISH document words, on the same terms. "Pas" (passport) stands
+ *  alone: it opens "passer" and is a verb elsewhere. */
+const DA_DOCUMENT_TYPE_NEEDLES: Readonly<Record<string, readonly string[]>> = {
+  residence_permit: ["opholdstillad", "opholdsbevis"],
+  work_permit: ["arbejdstillad"],
+  id_document: ["=pas", "=passet", "id-kort", "idkort", "legitimation"],
+  employment_contract: ["ansættelsesbevis", "ansaettelsesbevis", "kontrakt", "aftale"],
+  posting_notification: ["udstationering"],
+  tax_registration: ["skattekort", "skat"],
+  professional_certificate: ["kursusbevis", "uddannelsesbevis", "svendebrev", "eksamensbevis", "bevis", "truckkort", "varme arbejder", "certifikat"],
+};
+
+const OWN_DOCUMENT_TYPE_NEEDLES = { sv: SV_DOCUMENT_TYPE_NEEDLES, da: DA_DOCUMENT_TYPE_NEEDLES } as const;
+
 /**
  * Words that CONTAIN a document needle but name no document. "Noriu
  * persikvalifikuoti į elektriką" (I want to retrain as an electrician) holds
@@ -51,9 +65,9 @@ const NOT_A_DOCUMENT_RE = /persikvalifik\p{L}*/gu;
 
 export function guessDocumentType(text: string): string | null {
   const hay = ` ${(text ?? "").toLowerCase().replace(NOT_A_DOCUMENT_RE, " ")} `;
-  const swedish = looksSwedish(text);
+  const language = gatedLanguage(text);
   for (const { slug, needles } of DOCUMENT_TYPE_NEEDLES) {
-    const all = swedish ? [...needles, ...(SV_DOCUMENT_TYPE_NEEDLES[slug] ?? [])] : needles;
+    const all = language ? [...needles, ...(OWN_DOCUMENT_TYPE_NEEDLES[language][slug] ?? [])] : needles;
     for (const n of all) {
       // Short codes ("a1", "cv", "vca") must stand alone; longer stems may sit inside a word.
       const word = n.startsWith("=") ? n.slice(1) : n;

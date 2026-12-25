@@ -13,7 +13,7 @@ const t = createTranslator({ locale: "en", messages: en as never, namespace: "le
 const row = (activityKey: string, confirmedHours: number, recordedHours: number, step: number | null): ActivityDivision =>
   ({
     activityKey, confirmedHours, recordedHours, step, nextStep: null, hoursToNextStep: null,
-    entries: 1, lastWorkedDay: null, projectIds: [],
+    entries: 1, lastWorkedDay: null, projectIds: [], entryIds: [],
   }) as unknown as ActivityDivision;
 const reading = (divisions: ActivityDivision[], withoutDivision: ActivityDivision[] = []): PersonDivisions => ({
   status: "read",

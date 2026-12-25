@@ -791,6 +791,7 @@ export function ProjectAssignmentManager({
                       variant="assignment"
                       density="compact"
                       testid={`assignment-identity-${key}`}
+                          nameHref={a.workerId ? `/dashboard/people/${a.workerId}` : undefined}
                       name={a.name}
                       initials={playerInitials(a.name)}
                       avatarUrl={a.avatarUrl ?? null}

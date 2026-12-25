@@ -101,6 +101,7 @@ function cardWithMet(n: number) {
     availableFrom: null,
     professionSlug: met(0) ? "bricklayer" : null,
     latestEvidenceAt: null,
+    latestEvidenceId: null,
     workHistory: [],
   };
 }

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { HomeTrace } from "@/components/app/home/home-trace";
 import { HomeEmployerVisibility } from "@/components/app/home/home-employer-visibility";
+import { HomeAgencySuggestion } from "@/components/app/home/home-agency-suggestion";
 import {
   HomeAvailability,
   HomeBecause,
@@ -13,13 +14,18 @@ import {
   HomeWaiting,
 } from "@/components/app/home/home-regions";
 import type { ActiveLocale } from "@/lib/i18n/config";
+import { Link } from "@/lib/i18n/navigation";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { AreaSwitcher } from "@/components/app/area-switcher";
+import { fmtHours, hoursKnown } from "@/components/app/work-in-numbers/format";
 import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 import { TodayIdentity, TodayPortrait } from "@/components/app/today/today-identity";
 import { getWorkerCoreRow } from "@/lib/data/worker-core";
 import { getOwnAvatar } from "@/lib/profile/avatar";
 import { utcTodayKey } from "@/lib/time/display";
 import { deriveStatedWorkFacts } from "@/lib/today/stated-work-facts";
+import { workCardValuesFromRow } from "@/lib/worker/work-card";
+import { workCardFieldLabels } from "@/lib/worker/work-card-labels";
 import { statedWorkFactLines } from "@/lib/today/stated-work-facts-labels";
 import { deriveTodayState } from "@/lib/today/today-model";
 import { PERSONAL_WORK_AREAS } from "@/lib/navigation/work-areas";
@@ -152,11 +158,12 @@ export function TodayScreen({ locale }: { locale: ActiveLocale }) {
  *  (`home-cls-stability.test.ts` pins both, and that no player-card read is
  *  awaited here). The slow readers stream inside the frame it draws. */
 async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
-  const [t, tNav, tCard, tPay, displayName, workerRow] = await Promise.all([
+  const [t, tNav, tCard, tDemand, tAvatar, displayName, workerRow] = await Promise.all([
     getTranslations("todayScreen.home"),
     getTranslations("common.nav"),
     getTranslations("auth.dashboard.workCard"),
-    getTranslations("cvImport"),
+    getTranslations("structuredDemand"),
+    getTranslations("profileAvatar"),
     loadTodayDisplayName(),
     getWorkerCoreRow(),
   ]);
@@ -193,7 +200,9 @@ async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
               </Suspense>
             </>
           }
-          facts={statedWorkFactLines(deriveStatedWorkFacts(workerRow, utcTodayKey()), locale, tCard, tPay("perMonth"))}
+          facts={statedWorkFactLines(deriveStatedWorkFacts(workerRow, utcTodayKey()), locale, tCard)}
+          values={workCardValuesFromRow(workerRow)}
+          labels={workCardFieldLabels(tCard, tDemand, tAvatar("remove"), locale)}
         />
       </header>
 
@@ -306,6 +315,15 @@ async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
           there can no longer push the painted home down, as it did from
           above the regions (it was the one `fallback={null}` boundary that
           could move everything). */}
+      {/* A RECRUITMENT AGENCY the worker may choose to join (admin-kept list,
+          database-gated: only a worker no agency represents, never again after
+          they left that agency). Never pre-selected, never blocking. AFTER the
+          stations, so arriving late it moves nothing that is already painted;
+          for everyone else it renders nothing. */}
+      <Suspense fallback={null}>
+        <HomeAgencySuggestion />
+      </Suspense>
+
       <Suspense fallback={null}>
         <HomeAvailability />
       </Suspense>
@@ -313,10 +331,25 @@ async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
   );
 }
 
+/** A header fact is also its door; the vertical padding makes it a full touch
+ *  target without moving the line it sits in. */
+const LINE_LINK =
+  "-my-3 inline-flex items-center rounded-control underline-offset-4 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+
 /** The person's own photo, or their monogram — never a stand-in face. */
 async function TodayOwnPhoto({ name }: { name: string | null }) {
-  const avatar = await getOwnAvatar();
-  return <TodayPortrait name={name} url={avatar.signedUrl} />;
+  const [avatar, t] = await Promise.all([getOwnAvatar(), getTranslations("profileAvatar")]);
+  return (
+    <Link
+      href="/dashboard/profile?tab=details#profile-identity"
+      aria-label={t(avatar.signedUrl ? "change" : "upload")}
+      data-testid="today-portrait-change"
+      className="min-h-11 shrink-0 rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+      prefetch={false}
+    >
+      <TodayPortrait name={name} url={avatar.signedUrl} />
+    </Link>
+  );
 }
 
 /** The person's profession, in the header line — from the ONE cached
@@ -339,7 +372,11 @@ async function TodayProfession() {
     (head.professionSlug && tProf.has(head.professionSlug)
       ? tProf(head.professionSlug)
       : null);
-  return <span data-testid="today-profession">{professionLabel ?? t("professionUnknown")}</span>;
+  return (
+    <Link href="/dashboard/profile?tab=edit#profile-edit" data-testid="today-profession" className={`min-h-11 ${LINE_LINK}`} prefetch={false}>
+      {professionLabel ?? t("professionUnknown")}
+    </Link>
+  );
 }
 
 /** A same-line placeholder for an inline header fact: it holds the line's
@@ -358,21 +395,32 @@ function InlinePending() {
  *  region streams (request-cached), so the header and the figures can never
  *  disagree. */
 async function TodayStateLine({ locale }: { locale: ActiveLocale }) {
-  const [t, wi] = await Promise.all([
+  const [t, tRegion, wi] = await Promise.all([
     getTranslations("todayScreen.home"),
+    getTranslations("homeRegions.running"),
     loadTodayWorkIntelligence(),
   ]);
   const state = deriveTodayState(wi);
+  const today = wi?.periods.find((p) => p.key === "today");
+  const href =
+    state.kind === "recorded" && today
+      ? journalRecordReviewHref("recorded", today)
+      : state.kind === "nothing"
+        ? "/dashboard/journal#journal-composer"
+        : null;
   const text =
     state.kind === "recorded"
-      ? t("state.recorded", {
-          entries: state.entries,
-          hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(state.hours),
-        })
+      ? hoursKnown(state)
+        ? t("state.recorded", { entries: state.entries, hours: fmtHours(state.hours, locale) })
+        : `${tRegion("today")}: ${tRegion("entries", { n: state.entries })}`
       : state.kind === "nothing"
         ? t("state.nothing")
         : t("state.unknown");
-  return (
+  return href ? (
+    <Link href={href as "/dashboard"} className={`min-h-11 text-text-secondary ${LINE_LINK}`} data-testid="today-state" data-state={state.kind} prefetch={false}>
+      {text}
+    </Link>
+  ) : (
     <span className="text-text-secondary" data-testid="today-state" data-state={state.kind}>
       {text}
     </span>

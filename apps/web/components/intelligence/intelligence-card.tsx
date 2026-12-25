@@ -12,6 +12,7 @@ import {
   INTEL_STATE_TONE,
 } from "./badge-styles";
 import { ExplainabilityDrawer } from "./explainability-drawer";
+import { Link } from "@/lib/i18n/navigation";
 import { createUtcFormatter } from "@/lib/time/display";
 
 /**
@@ -32,6 +33,11 @@ import { createUtcFormatter } from "@/lib/time/display";
  *    drawer's confidence/freshness/observation rows degrade to their honest
  *    "unknown" states rather than disappearing.
  */
+
+/** Where a suggested next step is done. A step without a place stays text. */
+const NEXT_ACTION_HREF: Readonly<Record<string, string>> = {
+  "intelligence.nextAction.logJournalEvidence": "/dashboard/journal",
+};
 
 /** valueClass → i18n leaf under intelligence.valueClass.* */
 const VALUE_CLASS_KEY: Record<IntelligenceValueClass, string> = {
@@ -159,7 +165,16 @@ export async function IntelligenceCard({
           <span className="font-mono text-meta uppercase tracking-label text-text-muted">
             {t("explain.nextAction")}:
           </span>{" "}
-          {tc(card.nextActionCode)}
+          {NEXT_ACTION_HREF[card.nextActionCode] ? (
+            <Link
+              href={NEXT_ACTION_HREF[card.nextActionCode] as "/dashboard"}
+              className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+            >
+              {tc(card.nextActionCode)}
+            </Link>
+          ) : (
+            tc(card.nextActionCode)
+          )}
         </p>
       ) : null}
 

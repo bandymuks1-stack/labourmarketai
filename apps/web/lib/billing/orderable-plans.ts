@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getPlans } from "@/lib/marketing/plans";
+import { getPlans, type PlanRow } from "@/lib/marketing/plans";
 import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
 import { testPriceIdFor } from "@/lib/billing/prices";
 import { isPlanOrderable, planRowActive } from "@/lib/billing/plan-change-core";
@@ -14,7 +14,11 @@ import { isPlanOrderable, planRowActive } from "@/lib/billing/plan-change-core";
  * default. One plans read per call; reads nothing else and writes nothing.
  */
 export async function readOrderablePaidPlanKeys(): Promise<readonly string[]> {
-  const rows = await getPlans();
+  return orderablePaidPlanKeys(await getPlans());
+}
+
+/** The same rule over rows the caller already read (it shows their prices too). */
+export function orderablePaidPlanKeys(rows: readonly PlanRow[] | null): readonly string[] {
   return PAID_ORGANIZATION_PLAN_KEYS.filter((planKey) =>
     isPlanOrderable({
       planKey,

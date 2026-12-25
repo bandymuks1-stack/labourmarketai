@@ -169,6 +169,25 @@ Resume an existing PR before starting a duplicate of it. Check the registers, re
 
 The admission gate allows **20 open PRs** including drafts and approval waits, and **10 active work items** across all sessions (owner order 2026-12-05, raised 2026-12-09 with #3801). Until the lm-wip-executor queue is verified, every open PR counts, Dependabot's included; afterwards the limit counts the charged queue. Per the owner directive of 2026-12-09 above, these numbers are a tool against uncontrolled coding, not a cap on needed work. When they block rational work, propose a change through the protection-mechanism gate. Never close a needed PR or bypass the gate to meet them.
 
+**An open PR is its own reservation (owner order 2026-12-22).** A PR from a
+branch of this repository with exactly one known `Work item:` line needs no
+register write when no other open PR and no live claim holds its item or
+branch and a place is free. Places go in the order they were taken, so a
+later event on another PR never takes the place of an admitted one; two PRs
+naming one item are both refused. Such a PR uses an active place while it is a
+draft; ready for review, it uses only its open place. A claim whose PR is
+merged or closed holds nothing. A claim without a PR keeps its item until a
+dispatcher finishes it.
+
+**Parking (owner order 2026-12-09).** To park work, set its WIP claim to
+WAITING and convert its PR to draft. A parked PR stays open and does not use
+one of the 20 open PR slots; at most 30 PRs may be parked, and above that no
+new work is admitted until parked work is finished or closed. A parked PR
+takes no commits: its check stays refused until it is marked ready for review,
+which takes a free open place, or its claim is activated. A WAITING claim on a ready PR, an ACTIVE
+claim on a draft, or an unclaimed draft still counts in the 20. Never close
+PRs to free slots (`.github/scripts/work-in-progress.mjs`).
+
 Follow the reservation and branch preflight in
 [Coordination §1.2](docs/program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits).
 Only a separately authorized critical production or security incident may

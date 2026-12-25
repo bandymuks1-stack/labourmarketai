@@ -294,6 +294,8 @@ export interface WorldObject {
   readonly weight: number;
   /** A project's own organization, when it is one of the viewer's workspaces. */
   readonly workspaceId?: string | null;
+  /** The record's own page for THIS viewer; absent = there is none to open. */
+  readonly href?: string;
   /** The dates the record states; absent = none stated. */
   readonly period?: WorldPeriod;
 }
@@ -306,11 +308,30 @@ export function projectIdOfMember(memberId: string): string | null {
   return /^project:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(memberId)?.[1] ?? null;
 }
 
+/** Projects one crew read may ask about. */
+export const WORLD_CREW_PROJECTS_MAX = 60;
+
+/** The project ids a crew read may ask for: well-formed, each once, bounded. */
+export function parseCrewRequest(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  const ids = input.filter((id): id is string => typeof id === "string" && projectIdOfMember(`project:${id}`) !== null);
+  return [...new Set(ids)].slice(0, WORLD_CREW_PROJECTS_MAX);
+}
+
+/** Every project in view, in requests the read accepts whole. */
+export function crewRequests(projectIds: readonly string[]): string[][] {
+  const ids = [...new Set(projectIds)];
+  return Array.from({ length: Math.ceil(ids.length / WORLD_CREW_PROJECTS_MAX) }, (_, i) =>
+    ids.slice(i * WORLD_CREW_PROJECTS_MAX, (i + 1) * WORLD_CREW_PROJECTS_MAX),
+  );
+}
+
 export interface WorldClusterMember {
   readonly id: string;
   readonly label: string;
   readonly weight: number;
   readonly workspaceId?: string | null;
+  readonly href?: string;
   readonly period?: WorldPeriod;
 }
 
@@ -441,6 +462,7 @@ export function clusterWorldObjects(
         label: o.label,
         weight: o.weight,
         ...(o.workspaceId ? { workspaceId: o.workspaceId } : {}),
+        ...(o.href ? { href: o.href } : {}),
         ...(o.period ? { period: o.period } : {}),
       })),
       moreMembers: Math.max(0, members.length - WORLD_LIST_MEMBERS_MAX),

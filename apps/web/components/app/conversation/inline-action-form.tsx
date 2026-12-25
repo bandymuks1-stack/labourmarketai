@@ -6,6 +6,7 @@ import { useRouter } from "@/lib/i18n/navigation";
 import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import {
+  numberField,
   type FieldSpec,
   type FormState,
   type WorkerFormSpec,
@@ -17,8 +18,18 @@ import {
 import { roleContextForAction } from "@/lib/conversation/action-role-context";
 import { useAuthOptional } from "@/lib/auth/context";
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
+import { CountrySelect, countryReadback } from "@/components/app/country-select";
+import {
+  SpokenLanguagePicker,
+  spokenLanguageLabel,
+  useSpokenLanguageOptions,
+} from "@/components/app/spoken-language-picker";
+import type { SpokenLanguageOption } from "@/lib/worker/spoken-language-names";
+import { formatUtcDate } from "@/lib/time/display";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
+import { NumberInput } from "@/components/ui/NumberInput";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 type Phase =
   | { kind: "form" }
@@ -47,6 +58,9 @@ const REFUSAL_KEYS: Readonly<Record<string, string>> = {
   workspace_changed: "conversation.forms.ui.errorStale",
   // A place was given without a country the server can resolve.
   country_required: "conversation.forms.ui.errorCountryRequired",
+  // The worker withdrew from this need (app re-check or the database,
+  // 20261210091000): the same sentence the buttons show.
+  worker_unavailable: "candidatePipeline.recheck.notAvailable",
   // An offer (partner) carrying a demand-only field — the direction is the
   // person's to restate, never guessed (OI-194). Nothing was created.
   intent_direction_conflict: "conversation.forms.ui.errorIntentDirectionConflict",
@@ -108,6 +122,7 @@ export function InlineActionForm({
   const [values, setValues] = useState<FormState>(initialValues ?? {});
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
   const [saving, start] = useTransition();
+  const languages = useSpokenLanguageOptions(locale, spec.fields.some((f) => f.kind === "language"));
 
   // `text-body` (16px) is not only the reading size — iOS Safari AUTO-ZOOMS any
   // input whose font-size is below 16px, which yanks the whole page on focus.
@@ -122,14 +137,19 @@ export function InlineActionForm({
   function requiredMissing(): boolean {
     return spec.fields.some(
       (f) =>
-        "required" in f &&
-        f.required &&
+        (("required" in f && f.required) ||
+          (f.kind === "select" && f.requiredWith?.some((n) => String(values[n] ?? "").trim() !== ""))) &&
         (values[f.name] == null || String(values[f.name]).trim() === ""),
     );
   }
 
+  /** A number field holding "7,5" or "1.000" — `build` would only be refused later. */
+  function numberUnreadable(): boolean {
+    return spec.fields.some((f) => f.kind === "number" && typeof numberField(values[f.name], f.decimals) === "string");
+  }
+
   function toReview() {
-    if (requiredMissing()) {
+    if (requiredMissing() || numberUnreadable()) {
       setPhase({ kind: "error", message: t("conversation.forms.ui.errorInvalid") });
       return;
     }
@@ -250,7 +270,7 @@ export function InlineActionForm({
               .map((f) => (
                 <div key={f.name} className="flex justify-between gap-3">
                   <dt className="text-text-muted">{t(f.labelKey)}</dt>
-                  <dd className="text-text-primary">{displayValue(f, values[f.name], t)}</dd>
+                  <dd className="text-text-primary">{displayValue(f, values[f.name], t, locale, languages)}</dd>
                 </div>
               ))}
           </dl>
@@ -268,7 +288,7 @@ export function InlineActionForm({
       ) : (
         <div className="flex flex-col gap-3">
           {spec.fields.map((f) => (
-            <Field key={f.name} f={f} value={values[f.name]} onChange={set} t={t} inputCls={inputCls} />
+            <Field key={f.name} f={f} value={values[f.name]} onChange={set} t={t} locale={locale} languages={languages} inputCls={inputCls} />
           ))}
           <ChatActionRow>
             <ChatAction tone="primary" testId="inline-action-continue" onClick={toReview}>
@@ -293,13 +313,22 @@ export function InlineActionForm({
 
 type T = ReturnType<typeof useTranslations>;
 
-function displayValue(f: FieldSpec, v: string | boolean | undefined, t: T): string {
+function displayValue(
+  f: FieldSpec,
+  v: string | boolean | undefined,
+  t: T,
+  locale: string,
+  languages: readonly SpokenLanguageOption[],
+): string {
   if (f.kind === "checkbox") return v === true ? "✓" : "—";
   if (f.kind === "tristate") return t(`conversation.forms.tristate.${v === "yes" ? "yes" : v === "no" ? "no" : "notStated"}`);
   if (f.kind === "select") {
     const opt = f.options.find((o) => o.value === v);
     return opt ? (opt.labelKey ? t(opt.labelKey) : opt.label ?? String(v)) : String(v ?? "");
   }
+  if (f.kind === "date") return formatUtcDate(String(v ?? ""), locale, { dateStyle: "medium" }) ?? String(v ?? "");
+  if (f.kind === "country") return countryReadback(String(v ?? ""), locale);
+  if (f.kind === "language") return spokenLanguageLabel(languages, String(v ?? ""));
   return String(v ?? "");
 }
 
@@ -308,12 +337,16 @@ function Field({
   value,
   onChange,
   t,
+  locale,
+  languages,
   inputCls,
 }: {
   f: FieldSpec;
   value: string | boolean | undefined;
   onChange: (name: string, v: string | boolean) => void;
   t: T;
+  locale: string;
+  languages: readonly SpokenLanguageOption[];
   inputCls: string;
 }) {
   const label = t(f.labelKey);
@@ -379,6 +412,50 @@ function Field({
       </label>
     );
   }
+  if (f.kind === "country") {
+    return (
+      <label className="flex flex-col gap-1 text-meta text-text-muted">
+        {label}
+        <CountrySelect
+          value={typeof value === "string" ? value : ""}
+          onChange={(code) => onChange(f.name, code)}
+          locale={locale}
+          testId={`field-${f.name}`}
+          className={inputCls}
+        />
+      </label>
+    );
+  }
+  if (f.kind === "language") {
+    // A <label> cannot name a listbox built from a button: it carries its own.
+    return (
+      <div className="flex flex-col gap-1 text-meta text-text-muted">
+        <span>{label}</span>
+        <SpokenLanguagePicker
+          value={typeof value === "string" ? value : ""}
+          onChange={(code) => onChange(f.name, code)}
+          options={languages}
+          ariaLabel={label}
+          testId={`field-${f.name}`}
+        />
+      </div>
+    );
+  }
+  if (f.kind === "date") {
+    return (
+      <label className="flex flex-col gap-1 text-meta text-text-muted">
+        {label}
+        <input
+          type="date"
+          value={typeof value === "string" ? value : ""}
+          onChange={(e) => onChange(f.name, e.target.value)}
+          data-testid={`field-${f.name}`}
+          max={LAST_DATE}
+          className={inputCls}
+        />
+      </label>
+    );
+  }
   if (f.kind === "textarea") {
     return (
       <label className="flex flex-col gap-1 text-meta text-text-muted">
@@ -395,16 +472,31 @@ function Field({
       </label>
     );
   }
-  // text | number
+  if (f.kind === "number") {
+    return (
+      <label className="flex flex-col gap-1 text-meta text-text-muted">
+        {label}
+        <NumberInput
+          bare
+          decimals={f.decimals ?? 0}
+          min={f.min}
+          max={f.max}
+          value={typeof value === "string" ? value : ""}
+          onValueChange={(v) => onChange(f.name, v)}
+          placeholder={f.placeholderKey ? t(f.placeholderKey) : undefined}
+          data-testid={`field-${f.name}`}
+          className={inputCls}
+        />
+      </label>
+    );
+  }
   return (
     <label className="flex flex-col gap-1 text-meta text-text-muted">
       {label}
       <input
-        type={f.kind === "number" ? "number" : "text"}
-        inputMode={f.kind === "number" ? "numeric" : f.inputMode}
-        min={f.kind === "number" ? f.min : undefined}
-        max={f.kind === "number" ? f.max : undefined}
-        maxLength={f.kind === "text" ? f.maxLength : undefined}
+        type="text"
+        inputMode={f.inputMode}
+        maxLength={f.maxLength}
         value={typeof value === "string" ? value : ""}
         onChange={(e) => onChange(f.name, e.target.value)}
         placeholder={f.placeholderKey ? t(f.placeholderKey) : undefined}

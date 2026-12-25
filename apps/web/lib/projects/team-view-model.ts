@@ -133,6 +133,16 @@ export interface TeamViewPerson {
   readonly confirmedSkills: number | null;
   readonly openReviewItems: number | null;
   readonly lastEntryDay: string | null;
+  /** The person's own (not a team's) assignment and the role stated on it.
+   *  Absent = no own assignment, or roles are not in the database. */
+  readonly projectRole?: ProjectPersonRole;
+}
+
+/** What a person does on ONE project, in the manager's words. A label. */
+export interface ProjectPersonRole {
+  readonly assignmentId: string;
+  /** `null` = none stated. */
+  readonly role: string | null;
 }
 
 export interface TeamViewLane {
@@ -216,6 +226,8 @@ export interface TeamViewInput {
   readonly photos: ReadonlyMap<string, string | null>;
   /** Worker ids whose person page this viewer may open; `null` = not read. */
   readonly openable: ReadonlySet<string> | null;
+  /** Worker id → own assignment and role; absent / `null` = not read. */
+  readonly roles?: ReadonlyMap<string, ProjectPersonRole> | null;
   /** Keeps the page's workspace on its links. */
   readonly bind: (href: string) => string;
   /** The project's status is `completed` (its roster is closed). */
@@ -475,6 +487,7 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
                 atLeast: journaled.truncated || w.viaTeam === true,
               };
       const mayOpen = input.openable ? input.openable.has(w.workerId) : w.workerId !== w.workerProfileId;
+      const projectRole = input.roles?.get(w.workerId);
       return {
         workerId: w.workerId,
         profileId: w.workerProfileId,
@@ -494,6 +507,7 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
         confirmedSkills: w.confirmedSkills,
         openReviewItems: w.openReviewItems,
         lastEntryDay: dayOf(w.lastActivity),
+        ...(projectRole ? { projectRole } : {}),
       };
     });
 

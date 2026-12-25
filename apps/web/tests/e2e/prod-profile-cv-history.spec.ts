@@ -6,6 +6,8 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
 
 import { makeDocx, makeUnicodePdf } from "../../lib/cv/__fixtures__/cv-fixtures";
 import { mapClaimLabelsToCatalogSlugs } from "../../lib/profile/claim-catalog-promotion";
+import { clickUntilVisible } from "./click-until-visible";
+import { setPreferredCountries } from "./preferred-countries";
 
 /** The profile's block that holds a section (decision 0034: one block per screen, `?tab=`). */
 function profileTabOf(hash: string): string {
@@ -298,7 +300,7 @@ test("P-4 (2.2). the work card's availability, pay and locations persist, then r
   console.info(`[work-card] walked=${Object.keys(next).join(",")} not_walked_never_saved=${skipped.join(",") || "none"}`);
 
   if (next.status) await form.locator(CARD_FIELDS.status).selectOption(next.status);
-  await form.locator(CARD_FIELDS.countries).fill(next.countries);
+  await setPreferredCountries(form, next.countries);
   if (next.min) await form.locator(CARD_FIELDS.min).fill(next.min);
   if (next.max) await form.locator(CARD_FIELDS.max).fill(next.max);
   await saveWorkCard(form);
@@ -310,6 +312,73 @@ test("P-4 (2.2). the work card's availability, pay and locations persist, then r
   if (next.max) await expect(form.locator(CARD_FIELDS.max)).toHaveValue(next.max);
   await ctx.close();
 });
+
+for (const [name, viewport] of [
+  ["phone", { width: 390, height: 844 }],
+  ["desktop", { width: 1280, height: 900 }],
+] as const) {
+  test(`P-4b (2.2). ${name}: start date, countries and pay open for editing where the home shows them`, async ({ browser }) => {
+    const { ctx, page } = await as(browser, "worker2");
+    await page.setViewportSize(viewport);
+    for (const [fact, field] of [
+      ["availability", CARD_FIELDS.from],
+      ["location", '[data-testid="work-card-country-add"]'],
+      ["pay", CARD_FIELDS.min],
+    ] as const) {
+      await page.goto("/lt/dashboard");
+      const form = page.getByTestId(`work-card-fact-form-${fact}`);
+      await clickUntilVisible(page.getByTestId(`today-fact-${fact}`), form);
+      await expect(form.locator(field), `${fact}: its own field`).toBeVisible();
+      await expect(page).toHaveURL(/\/lt\/dashboard$/);
+    }
+    // One real save: the countries, put back as they were.
+    const form = page.getByTestId("work-card-fact-form-location");
+    const press = page.getByTestId("today-fact-location");
+    const save = async (codes: string) => {
+      await clickUntilVisible(press, form);
+      await setPreferredCountries(form, codes);
+      await form.getByTestId("work-card-save").click();
+      await expect(form).toHaveCount(0, { timeout: 30_000 });
+    };
+    await clickUntilVisible(press, form);
+    const before = await form.locator(CARD_FIELDS.countries).inputValue();
+    try {
+      await save("LV, EE");
+      await page.reload();
+      await expect(press).toContainText("Latvija, Estija", { timeout: 30_000 });
+    } finally {
+      await save(before);
+    }
+    // And the pay with its unit: an hour's rate with cents, put back as it was
+    // (a unit with no figures is "no pay stated").
+    const payPress = page.getByTestId("today-fact-pay");
+    const payForm = page.getByTestId("work-card-fact-form-pay");
+    const unit = payForm.getByTestId("work-card-pay-unit");
+    const savePay = async (was: { unit: string; min: string; max: string }) => {
+      await clickUntilVisible(payPress, payForm);
+      await payForm.locator(CARD_FIELDS.min).fill(was.min);
+      await payForm.locator(CARD_FIELDS.max).fill(was.max);
+      await unit.selectOption(was.unit);
+      await payForm.getByTestId("work-card-save").click();
+      await expect(payForm).toHaveCount(0, { timeout: 30_000 });
+    };
+    await clickUntilVisible(payPress, payForm);
+    const pay = {
+      unit: (await unit.inputValue()) || "month",
+      min: await payForm.locator(CARD_FIELDS.min).inputValue(),
+      max: await payForm.locator(CARD_FIELDS.max).inputValue(),
+    };
+    try {
+      await savePay({ unit: "hour", min: "20,4", max: "50,0" });
+      await page.reload();
+      await expect(payPress).toContainText("20,4", { timeout: 30_000 });
+      await expect(payPress).toContainText("€/val.");
+    } finally {
+      await savePay(pay);
+    }
+    await ctx.close();
+  });
+}
 
 async function languagesSection(page: Page): Promise<Locator> {
   const main = await profileAt(page, "cv-languages");
@@ -347,7 +416,7 @@ test("P-5 (2.9). Ukrainian is added with a level, persists, and is removed again
 
   // Already there → prove remove first, then add it back as it was.
   if (present) await removeUkrainian(page);
-  await addLanguage(page, "Українська", level);
+  await addLanguage(page, "Ukrainiečių", level);
   const persisted = (await languagesSection(page)).getByTestId("worker-language-uk");
   await expect(persisted, "the added language survives a reload").toBeVisible({ timeout: 30_000 });
   await expect(persisted).toContainText(level === "Gimtoji" ? /Gimtoji/ : level);
@@ -896,14 +965,15 @@ test("P-18 (2.26). one continuous professional history: one total, every hour co
           hours: await num(total, "data-hours"),
           journal: await num(total, "data-journal-hours"),
           organization: await num(total, "data-organization-hours"),
+          excess: await num(total, "data-capacity-excess-hours"),
           text: (await total.innerText()).trim(),
         }
       : null;
   if (wi) {
-    const addsUp = Math.abs(wi.hours - (wi.journal + wi.organization)) < 0.01;
+    const addsUp = wi.excess >= 0 && Math.abs(wi.hours - (wi.journal + wi.organization - wi.excess)) < 0.01;
     console.info(`[history] work-in-numbers total shown; parts add up=${addsUp}`);
     expect(wi.text.length, "the total is shown as text, not only as data").toBeGreaterThan(0);
-    expect(addsUp, "the total is exactly journal + organization records").toBe(true);
+    expect(addsUp, "journal + organization records minus the capacity correction must equal the total").toBe(true);
   } else {
     // No organization-supplied history: the journal figure IS the history.
     await expect(inMain(page).getByTestId("wi-experience-journal")).toBeVisible();
@@ -915,6 +985,7 @@ test("P-18 (2.26). one continuous professional history: one total, every hour co
   const cvTotal = cv.getByTestId("cv-professional-experience-total");
   const cvShown = (await cvTotal.count()) > 0;
   console.info(`[history] living CV total shown=${cvShown} work-in-numbers total shown=${wi !== null}`);
+  expect(cvShown, "both history views show the total when available").toBe(wi !== null);
   if (cvShown) {
     expect(wi, "the Living CV shows a combined total that Work in numbers does not").not.toBeNull();
     const same =
@@ -1297,7 +1368,7 @@ test.afterAll(async ({ browser }) => {
         const section = await languagesSection(page);
         const has = (await section.getByTestId("worker-language-uk").count()) > 0;
         if (has && !ukrainianOriginal.present) await removeUkrainian(page);
-        if (!has && ukrainianOriginal.present) await addLanguage(page, "Українська", ukrainianOriginal.level);
+        if (!has && ukrainianOriginal.present) await addLanguage(page, "Ukrainiečių", ukrainianOriginal.level);
         return "restored";
       },
     },
@@ -1308,7 +1379,7 @@ test.afterAll(async ({ browser }) => {
         const o = workCardOriginal;
         const form = await openWorkCard(page);
         if (o.status) await form.locator(CARD_FIELDS.status).selectOption(o.status);
-        await form.locator(CARD_FIELDS.countries).fill(o.countries);
+        await setPreferredCountries(form, o.countries);
         if (o.min) await form.locator(CARD_FIELDS.min).fill(o.min);
         if (o.max) await form.locator(CARD_FIELDS.max).fill(o.max);
         await saveWorkCard(form);

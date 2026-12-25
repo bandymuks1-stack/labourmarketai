@@ -27,6 +27,7 @@ const s = vi.hoisted(() => ({
   readError: null as { code: string } | null,
   roles: {} as Record<string, string>,
   opened: [] as string[],
+  scopes: [] as string[],
 }));
 
 vi.mock("server-only", () => ({}));
@@ -72,7 +73,8 @@ vi.mock("@/lib/company/employer-company-context", () => ({
 }));
 vi.mock("@/lib/billing/provider", () => ({
   getBillingProvider: async () => ({
-    createPortalSession: async ({ customerId }: { customerId: string }) => {
+    createPortalSession: async ({ customerId, scope }: { customerId: string; scope: string }) => {
+      s.scopes.push(scope);
       s.opened.push(customerId);
       return { ok: true, url: "https://portal.example.test" };
     },
@@ -111,6 +113,7 @@ beforeEach(() => {
   s.readError = null;
   s.roles = { "org-1": "admin" };
   s.opened = [];
+  s.scopes = [];
 });
 
 describe("explicit personal add-on portal", () => {
@@ -131,6 +134,7 @@ describe("explicit personal add-on portal", () => {
     expect(s.profileLookup).toHaveBeenCalledWith({ subject: { type: "profile", id: "u-manager" }, testMode: false });
     expect((await post()).status).toBe(200);
     expect(s.opened).toEqual(["cus_profile", "cus_payer"]);
+    expect(s.scopes).toEqual(["profile", "organization_or_legacy"]);
   });
 
   it("selects only the active mode, including a one-time purchase", async () => {

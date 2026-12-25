@@ -12,6 +12,7 @@ import {
   setUpCompany,
   signUp,
   sql,
+  sqlExec,
   stackMailLink,
   verifyCompanyAsLocalAdmin,
 } from "./isolated-web-a-helpers";
@@ -66,6 +67,12 @@ async function verifyEmail(page: Page, address: string) {
   await expect(prompt.getByTestId("verify-email-sent")).toBeVisible({ timeout: 30_000 });
   await page.goto(await stackMailLink(address));
   await page.waitForURL((u) => !u.pathname.includes("/auth/callback"), { timeout: 60_000 });
+}
+/** 6.12: the need's work country opens its requirements beside the unfolded terms. */
+async function expectCountryRequirements(p: Page) {
+  const link = p.getByTestId(`team-offer-terms-country-${s.offer}`);
+  await expect(link).toBeVisible({ timeout: 30_000 });
+  await expect(link).toHaveAttribute("href", "/en/labour-market/lt");
 }
 async function openOfferForm(p: Page) {
   await p.goto(`${B}/en/dashboard/services`); await p.waitForLoadState("networkidle").catch(() => {});
@@ -145,9 +152,21 @@ test("2. the contractor finds the open need under What we offer and offers its c
   s.offer = sql<{ id: string }>(`select id from public.team_demand_offers where request_id = ${lit(s.need)} order by offered_at desc limit 1`)[0]!.id;
 });
 
-test("3. the client says a preliminary yes", async () => {
-  await co.goto(`${B}/en/dashboard/company/scouting?request=${s.need}`); await co.waitForLoadState("networkidle").catch(() => {});
-  await co.getByTestId(`team-offer-accept-${s.offer}`).click();
+test("3. the client says a preliminary yes, pressing twice before the page's scripts arrive", async () => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const chunks = "**/_next/static/chunks/**";
+  await co.route(chunks, async (route) => { await held; await route.continue().catch(() => {}); });
+  await co.goto(`${B}/en/dashboard/company/scouting?request=${s.need}`, { waitUntil: "commit" });
+  const accept = co.getByTestId(`team-offer-accept-${s.offer}`);
+  await expect(accept).toBeVisible({ timeout: 30_000 });
+  await accept.evaluate((button: HTMLElement) => { button.click(); setTimeout(() => button.click(), 150); });
+  // One answer, recorded and said with no script loaded at all.
+  await expect(co.getByTestId(`team-offer-received-${s.offer}`).getByRole("status").filter({ hasText: /agreed in principle/i })).toBeVisible({ timeout: 30_000 });
+  const answers = sql<{ n: number }>(`select count(*)::int as n from public.audit_logs where entity_id = ${lit(s.offer)} and action = 'team_demand_offer_accepted_v1'`)[0]!.n;
+  expect(answers, "a double press is one answer").toBe(1);
+  release();
+  await co.unroute(chunks);
   await expect(co.getByTestId(`offer-progress-${s.offer}`)).toBeVisible({ timeout: 30_000 });
   await co.getByTestId(`team-offer-received-${s.offer}`).scrollIntoViewIfNeeded();
   await shot(co, "c3-client-after-yes");
@@ -164,8 +183,9 @@ test("4. the contractor proposes the terms with the place, names its crew and co
   await terms.locator("summary").click();
   const form = sub.getByTestId(`team-offer-terms-form-${s.offer}`);
   await expect(form).toBeVisible({ timeout: 30_000 });
-  await form.locator('input[type="number"]').fill("2");
-  await form.locator('input[type="text"]').first().fill("1450 € fixed price");
+  await expectCountryRequirements(sub);
+  await form.locator('input[data-number-input]').fill("2");
+  await form.locator('input[type="text"]:not([data-number-input])').first().fill("1450 € fixed price");
   await form.locator("input[maxlength='300']").fill("Vilnius, the client's site");
   await form.locator("textarea").first().fill("Tile two bathrooms, materials by the client.");
   await sub.getByTestId(`team-offer-terms-propose-${s.offer}`).click();
@@ -176,12 +196,59 @@ test("4. the contractor proposes the terms with the place, names its crew and co
   await shot(sub, "c4-sub-terms-confirmed");
 });
 
+test("4b. the parties must have seen the same crew summary for one agreement", async () => {
+  // Synthetic fixture only. Each party reads its OWN current display before
+  // deciding. Distinct presentations of the same version cannot be combined.
+  const read = async (party: string) => {
+    const result = await rpcAs(party, "team_demand_offer_progress_v2", { p_offer_id: s.offer });
+    expect(result.status).toBe(200);
+    const [row] = result.json as Array<{
+      crew_token: string; unit_name: string; latest_version: number;
+      supplier_confirmed: boolean; receiver_confirmed: boolean; agreed: boolean;
+    }>;
+    expect(row?.crew_token).toMatch(/^[a-f0-9]{64}$/);
+    return row!;
+  };
+  const confirm = async (party: string, shown: Awaited<ReturnType<typeof read>>) => {
+    const result = await rpcAs(party, "confirm_team_demand_offer_terms_v2", {
+      p_offer_id: s.offer, p_expected_version: shown.latest_version, p_expected_crew_token: shown.crew_token,
+    });
+    expect(result.status).toBe(200);
+    expect(result.json).toMatchObject({ outcome: "confirmed", version: shown.latest_version });
+  };
+  const original = await read(SUB);
+  expect(original).toMatchObject({ supplier_confirmed: true, receiver_confirmed: false });
+  const renamed = CREW + " West";
+  const setName = (name: string) => sqlExec(
+    `update public.organizations set display_name = ${lit(name)} where id = ${lit(s.team)} and organization_type = 'team'`,
+  );
+  setName(renamed);
+  try {
+    const shown = await read(CO);
+    expect(shown.unit_name).toBe(renamed);
+    expect(shown.crew_token).not.toBe(original.crew_token);
+    // The confirmation given for the old summary is no longer shown as given:
+    // the supplier can confirm the changed crew without waiting for the client.
+    expect(shown).toMatchObject({ supplier_confirmed: false, receiver_confirmed: false, agreed: false });
+    expect(await read(SUB)).toMatchObject({ supplier_confirmed: false, receiver_confirmed: false, agreed: false });
+    await confirm(CO, shown);
+    expect(await read(CO)).toMatchObject({ supplier_confirmed: false, receiver_confirmed: true, agreed: false });
+  } finally {
+    setName(original.unit_name);
+  }
+  const restored = await read(SUB);
+  expect(restored.unit_name).toBe(original.unit_name);
+  await confirm(SUB, restored);
+  expect(await read(SUB)).toMatchObject({ supplier_confirmed: true, receiver_confirmed: false, agreed: false });
+});
+
 test("5. the client confirms the same version, creates the project and the work starts", async () => {
   await co.goto(`${B}/en/dashboard/company/scouting?request=${s.need}`); await co.waitForLoadState("networkidle").catch(() => {});
   const blocked = co.getByTestId(`offer-progress-blocked-${s.offer}`);
   await expect(blocked, "no start before both confirm").toBeVisible({ timeout: 30_000 });
   const terms = co.getByTestId(`team-offer-terms-${s.offer}`);
   await terms.locator("summary").click();
+  await expectCountryRequirements(co);
   await expect(co.getByTestId(`team-offer-terms-confirm-submit-${s.offer}`)).toBeVisible({ timeout: 30_000 });
   await co.getByTestId(`team-offer-terms-confirm-submit-${s.offer}`).click();
   await expect(co.getByTestId(`team-offer-terms-confirm-${s.offer}`)).toContainText(/Agreed by both sides/, { timeout: 30_000 });
@@ -193,6 +260,9 @@ test("5. the client confirms the same version, creates the project and the work 
   await co.waitForURL(/\/dashboard\/projects\/[0-9a-f-]{36}/, { timeout: 60_000 });
   s.project = co.url().match(/projects\/([0-9a-f-]{36})/)![1]!;
   await co.waitForLoadState("networkidle").catch(() => {});
+  // 3.42: the client sees its crew and the direct supplier that brought it.
+  await expect(co.getByTestId("stadium-team")).toContainText(CREW, { timeout: 30_000 });
+  await expect(co.getByTestId("stadium-team-company")).toHaveText(SUB_ORG);
   await shot(co, "c5-client-project");
   const a = sql<{ team_org_id: string }>(`select team_org_id from public.team_assignments where project_id = ${lit(s.project)} and ended_at is null`);
   expect(a.map((r) => r.team_org_id), "the CREW is on the project, not the company").toEqual([s.team]);
@@ -218,6 +288,7 @@ test("7. decision 0033: the crew member and an outside company read nothing of t
   const readers: Array<[string, Record<string, unknown>]> = [
     ["list_team_demand_offer_terms_v2", { p_offer_id: s.offer }],
     ["team_demand_offer_progress_v1", { p_offer_id: s.offer }],
+    ["team_demand_offer_progress_v2", { p_offer_id: s.offer }],
     ["list_offer_crew_options_v1", { p_offer_id: s.offer }],
   ];
   for (const who of [W, OUT]) {

@@ -293,6 +293,16 @@ describe("the old ŠIANDIEN test ids are all still emitted by the regions", () =
     expect(outside).not.toContain("bg-gradient-cta");
   });
 
+  it("a period whose entries state no hours says its entries, never 0 h; an empty one is 0 h", async () => {
+    const work = (today: object, week: object) =>
+      HomeRunningView({ locale: "en", running: deriveRunning({ kind: "known", today, week, truncated: true } as never, { kind: "known", projects: [] } as never, { kind: "unknown" }) });
+    const text = async (today: object, week: object) => html(await work(today, week)).replace(/<[^>]+>/g, " ");
+    const untimed = { hours: 0, entries: 3, untimed: 3 };
+    expect(await text(untimed, untimed)).not.toMatch(/\b0 h\b/);
+    expect(await text(untimed, untimed)).toMatch(/3 entr/);
+    expect(await text({ hours: 0, entries: 0, untimed: 0 }, untimed)).toMatch(/\b0 h\b/);
+  });
+
   it("empty answers are left out ('Tuščia = tvarkinga'); a clear waiting region says so once", async () => {
     expect(await HomeOutsideView({ outside: deriveOutside({ kind: "none" }) })).toBeNull();
     expect(await HomeBecauseView({ locale: "en", because: deriveBecause([]) })).toBeNull();

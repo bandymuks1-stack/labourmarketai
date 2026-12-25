@@ -184,7 +184,9 @@ describe("company-need prefill bridge — bounded and validated", () => {
   it("accepts only in-range worker counts", () => {
     expect(parse("number_of_workers=5").numberOfWorkers).toBe(5);
     expect(parse("number_of_workers=0").numberOfWorkers).toBeUndefined();
-    expect(parse("number_of_workers=10001").numberOfWorkers).toBeUndefined();
+    expect(parse("number_of_workers=10001").numberOfWorkers).toBe(10001);
+    expect(parse("number_of_workers=100000").numberOfWorkers).toBe(100000);
+    expect(parse("number_of_workers=100001").numberOfWorkers).toBeUndefined();
     expect(parse("number_of_workers=abc").numberOfWorkers).toBeUndefined();
     expect(parse("number_of_workers=2.5").numberOfWorkers).toBeUndefined();
   });
@@ -237,6 +239,7 @@ describe("company-need prefill bridge — bounded and validated", () => {
       pl: /dołącz/i,
       ru: /прилож/i,
       sv: /bifoga/i,
+      da: /vedhæft/i,
     };
     for (const locale of activeLocales) {
       const body = (JSON.parse(read(`messages/${locale}.json`)) as {

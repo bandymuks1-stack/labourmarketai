@@ -68,11 +68,11 @@
           "q": "[EN] How much does it cost agencies?"
         },
         {
-          "a": "[EN] Yes — public, agencies-only or direct, per worker and per demand.",
+          "a": "[EN] Each person decides whether employers can find their profile. You decide which client to propose them to, and the person accepts or declines the job.",
           "q": "[EN] Can we control worker visibility?"
         },
         {
-          "a": "[EN] Yes, with assignment status tracking so nothing is double-booked.",
+          "a": "[EN] Yes, you can propose the same person for several clients' needs. The platform does not stop double-booking, so check availability before you propose.",
           "q": "[EN] Can one worker serve multiple clients?"
         }
       ]
@@ -90,21 +90,21 @@
           "title": "[EN] Connect to client demand"
         },
         {
-          "desc": "[EN] Track active, pending and available.",
-          "title": "[EN] Manage assignments"
+          "desc": "[EN] Propose a person for a shared need and see the client's decision.",
+          "title": "[EN] Propose candidates"
         },
         {
-          "desc": "[EN] Add capacity where demand is rising.",
-          "title": "[EN] Grow your pool"
+          "desc": "[EN] Invite more client companies.",
+          "title": "[EN] Add clients"
         }
       ]
     },
     "pool": {
       "bullets": [
-        "[EN] Pool size — every managed worker at a glance.",
-        "[EN] Trade breakdown — capacity by skill, live.",
-        "[EN] Assignment status — Active, Pending, Available.",
-        "[EN] Multi-client — place the right people across clients."
+        "[EN] Roster — every person you manage, with their link status.",
+        "[EN] Availability — as each person has stated it.",
+        "[EN] Client needs — the needs connected clients have shared with you.",
+        "[EN] Offers — the candidates you proposed and each client's decision."
       ],
       "eyebrow": "[EN] Your control room",
       "headline": {
@@ -376,6 +376,9 @@
         "unread_messages": "Uleste meldinger",
         "incoming_service_requests": "Tjenesteforespørsler venter på svar",
         "service_request_responses": "Svar på forespørslene dine",
+        "service_request_updates": "Nytt om forespørsler du har mottatt",
+        "purchase_requests_to_answer": "Forespørsler på annonsene dine venter på svar fra deg",
+        "purchase_handovers_to_mark": "Godtatte forespørsler venter på at du merker overleveringen",
         "pending_bookings": "Bookingforslag venter på svar",
         "booking_responses": "Svar på bookingforslagene dine",
         "open_task_attention": "Oppgaver som trenger oppmerksomhet",
@@ -790,7 +793,6 @@
     "cookies": {
       "title": "[EN] Cookie Policy"
     },
-    "draftNote": "[EN] This document is a draft. The final, binding text will be reviewed by legal counsel before public launch (M5).",
     "privacy": {
       "title": "[EN] Privacy Policy"
     },
@@ -898,18 +900,18 @@
           "title": "[EN] Manage your pool"
         },
         {
-          "body": "[EN] Share client needs and place the right people faster with explainable fit direction.",
+          "body": "[EN] Propose people for client needs, with the fit direction explained.",
           "title": "[EN] Broker with leverage"
         },
         {
-          "body": "[EN] Choose what is public, agencies-only, or direct — you control exposure.",
-          "title": "[EN] Visibility controls"
+          "body": "[EN] Invite a client company. The client shares a need with you, and you propose candidates for it.",
+          "title": "[EN] Client connections"
         }
       ],
       "cta": "[EN] Create an agency account",
       "eyebrow": "[EN] For agencies",
       "screenshot": "[EN] Agency mode flow",
-      "subcopy": "[EN] Manage your managed workers, post demand on behalf of clients, and broker introductions — all in one place.",
+      "subcopy": "[EN] Manage your workers, prepare needs for your clients, and propose candidates — all in one place.",
       "title": "[EN] Your pool,",
       "titleAccent": "[EN] in motion."
     },
@@ -1043,7 +1045,6 @@
     ],
     "faqTitle": "Vanlige spørsmål om priser",
     "featuresLabel": "Inkluderer",
-    "planCta": "Meld deg på ventelisten for denne planen",
     "plans": {
       "agency": {
         "features": [
@@ -1112,7 +1113,7 @@
     },
     "subcopyLive": "Prisene gjelder. Aktivering skjer i organisasjonskontoen via en sikker Stripe-betaling; ingenting belastes på denne siden.",
     "subcopy": "Prisene er ikke endelige, og fakturering startes aldri for deg på denne siden. Nivåene nedenfor beskriver omfang; aktiveringen er manuell – ta kontakt, så bekrefter vi pris og omfang med deg før noe starter.",
-    "subcopyConfirmed": "Prisene er bekreftet. Aktivering på nett er ikke åpnet ennå – meld deg på ventelisten, så kontakter vi deg for å starte organisasjonen din manuelt; ingenting belastes på denne siden.",
+    "subcopyConfirmed": "Registrering er gratis for personer og organisasjoner, og det er gratis å publisere behov for arbeidskraft. Fire planer tilbys: Gratis og de betalte planene START, BUSINESS og PREMIUM. Nettbetaling er ikke åpnet ennå: velg en plan og send en bestillingsforespørsel.",
     "trialNote": "En organisasjons første abonnement starter med en 14 dagers prøveperiode. Etter prøveperioden belastes kortet med månedsprisen, og du kan si opp før den utløper.",
     "title": "Enkle nivåer,",
     "titleAccent": "satt rettferdig.",
@@ -1126,6 +1127,9 @@
     "priceFree": "€0",
     "pricePerMonth": "€{price}/måned",
     "ctaStartFree": "Kom i gang gratis i organisasjonskontoen din",
+    "ctaCreateAccount": "Opprett konto",
+    "ctaOrder": "Bestill {plan}",
+    "ctaInvoice": "Betal med faktura",
     "ctaSubscribe": "Aktiver i organisasjonskontoen din",
     "priceState": {
       "owner_confirmed": "Prisene er bekreftet. Ingenting belastes på denne siden."
@@ -1928,6 +1932,7 @@
       "more": "+ {count} more in the full register below",
       "untitled": "Work without a name in the source"
     },
+    "professionalExperienceTotalRange": "Faglig aktivitetstid totalt: {min}–{max} t — {journal} t i arbeidsjournalen og {organization} t i organisasjonshistorikken. Opptil {hours} t kan være den samme aktiviteten registrert to ganger, derfor vises totalen som et intervall; kildene vises hver for seg.",
     "skillsEmptyCta": "Legg til ferdigheter"
   },
   "todayScreen": {
@@ -2094,6 +2099,7 @@
       "label": "Aktive eller fullførte prosjekter",
       "active": "Aktive",
       "archived": "Fullførte",
+      "responsible": "Mitt ansvar",
       "empty": "Ingen fullførte prosjekter ennå.",
       "partial": "Viser de nyeste {shown} av {total}.",
       "range": "Viser {from}–{to} av {total}.",
@@ -2203,6 +2209,7 @@
       "assignmentActive": "Aktiv tildeling",
       "assignmentEnded": "Tildeling avsluttet",
       "viaTeam": "via team {team}",
+      "role": "Din rolle: {role}",
       "projectRestricted": "Prosjektdetaljer er ikke tilgjengelige for deg nå. Tildelingen din forblir synlig.",
       "journalCta": "Skriv journalinnlegg",
       "chatCta": "Send melding",
@@ -2556,7 +2563,7 @@
     "title": "[EN] Scouting",
     "intro": "[EN] Pick one of your structured needs to see matching workers, why they fit, and shortlist them.",
     "pickDemand": "[EN] Pick a need",
-    "noDemands": "[EN] You have no needs yet. Create a need first, then structure its required skills.",
+    "noDemands": "Du har ingen behov ennå. Beskriv arbeidet og se hvem som passer.",
     "unstructuredTag": "[EN] not structured",
     "notStructured": "[EN] This need has no structured skills yet, so no match can be computed. Structure the required skills first.",
     "needsSetup": "[EN] Scouting is not available yet on this environment.",
@@ -2674,14 +2681,17 @@
       "done": "{count, plural, one {# person lagret på kortlisten deres.} other {# personer lagret på kortlisten deres.}}",
       "partial": "Ikke alle ble lagret: Noen er det tatt stilling til i mellomtiden, eller de passer ikke lenger. Listen nedenfor er oppdatert.",
       "closed": "Dette behovet er lukket, så ingen ble lagret."
-    }
+    },
+    "needNotAvailable": "Dette behovet er ikke tilgjengelig her."
   },
   "waze": {
     "open": "Åpne i Waze"
   },
   "accountBilling": {
+    "validUntil": "Gjelder til og med {date}",
     "manage": {
-      "personalOpen": "Betalingsmåter og fakturaer for private kjøp"
+      "personalOpen": "Betalingsmåter og fakturaer for private kjøp",
+      "choosePlan": "Velg en plan"
     },
     "cancelOwn": {
       "open": "Si opp abonnementet {plan}",
@@ -2745,6 +2755,9 @@
       "donePeriodEnd": "Byttet er planlagt til slutten av gjeldende periode.",
       "keep": "Behold {plan} (avbryter et planlagt bytte til en mindre plan)",
       "kept": "Det planlagte byttet er avbrutt. Den nåværende planen fortsetter."
+    },
+    "subscribe": {
+      "priceExclVat": "{price} €/md. ekskl. mva."
     }
   },
   "structuredDemand": {
@@ -2974,11 +2987,6 @@
     "needsMigration": "Ikke tilgjengelig akkurat nå. Ingenting ble lagret.",
     "v2": {
       "title": "[EN] More work preferences",
-      "payBasis": "[EN] Pay expectation basis",
-      "payBasisOptions": {
-        "gross": "[EN] Gross (before taxes)",
-        "net": "[EN] Net (take-home)"
-      },
       "nightShifts": "[EN] Willing to work night shifts",
       "weekendShifts": "[EN] Willing to work weekends",
       "overtime": "[EN] Willing to work overtime",
@@ -3001,7 +3009,8 @@
     "empty": "[EN] No languages added yet.",
     "notEnabled": "Ikke tilgjengelig akkurat nå. Ingenting ble lagret.",
     "error": "[EN] Saving failed. Please try again.",
-    "invalid": "[EN] Choose a language and a level."
+    "invalid": "[EN] Choose a language and a level.",
+    "added": "Språket er lagt til."
   },
   "externalProfiles": {
     "title": "[EN] External profiles",
@@ -3063,7 +3072,9 @@
     "actions": {
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
-      "needClosed": "Arbeidsgiveren har lukket dette behovet, så forslaget kan ikke lenger godtas. Du kan fortsatt avslå det."
+      "needClosed": "Arbeidsgiveren har lukket dette behovet, så forslaget kan ikke lenger godtas. Du kan fortsatt avslå det.",
+      "alreadyAgreed": "Du har allerede godtatt et annet forslag for det samme behovet, så dette kan ikke godtas i tillegg. Du kan avslå det.",
+      "interestWithdrawn": "Du har trukket tilbake interessen din for dette behovet, så forslaget kan ikke godtas nå. Vis interesse for behovet igjen for å godta det, eller avslå det."
     },
     "propose": {
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
@@ -3129,9 +3140,22 @@
       "notRecordable": "Disse datoene overlapper en booking du allerede har godtatt, og overlappet kan ikke registreres ennå, så du kan avslå dette tilbudet eller la det stå åpent slik at bedriften kan endre datoene."
     },
     "proposedBy": "Foreslått av {name}",
-    "termsChanged": "Bedriften endret vilkårene. Du hadde godtatt: {previous}. Bestem deg på nytt for de nye datoene."
+    "termsChanged": "Bedriften endret vilkårene. Du hadde godtatt: {previous}. Bestem deg på nytt for de nye datoene.",
+    "ledByOther": "Byrået ditt {agency} har foreslått deg til en annen organisasjon, som leder denne plasseringen og snakker med bedriften. Hvis du godtar, får også den organisasjonen vite navnet ditt.",
+    "ledByOtherUnknown": "Vi kunne ikke kontrollere om en annen organisasjon leder denne plasseringen. Last inn siden på nytt før du godtar."
   },
   "adminBilling": {
+    "invoicePlan": {
+      "title": "Abonnement på faktura",
+      "organization": "Organisasjon",
+      "until": "Gjelder til og med",
+      "invoice": "Fakturanummer",
+      "end": "Avslutt nå",
+      "invalid": "Kontroller datoen og fakturanummeret.",
+      "noOwner": "Organisasjonen har ingen eier.",
+      "hasSubscription": "Organisasjonen har et abonnement med kortbetaling. Si det først opp i Stripe.",
+      "openCheckout": "Organisasjonen har en uavsluttet kortbetaling. Prøv igjen om 45 minutter."
+    },
     "tax": {
       "title": "[EN] Stripe Tax review",
       "switchOn": "[EN] Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",
@@ -3171,7 +3195,25 @@
     }
   },
   "marketplace": {
-    "acceptedNextNotYet": "For tjenesteforespørsler er det ennå ikke mulig å sende et tilbud til kjøperen, følge fremdriften i arbeidet eller lage en arbeidsrapport.",
+    "experienceCta": "Beskriv erfaringen",
+    "acceptedNextNotYet": "For tjenesteforespørsler er det ennå ikke mulig å sende et tilbud til kjøperen eller lage en arbeidsrapport.",
+    "outcome": {
+      "buyer": "kjøperen",
+      "provider": "leverandøren",
+      "cancelled": "Avbrutt",
+      "completed": "Utført",
+      "cancelledBy": "Avbrutt av",
+      "completedBy": "Merket som utført av",
+      "problemBy": "Problem meldt av",
+      "complete": "Merk som utført",
+      "completeConfirm": "Merke arbeidet som utført? Det kan ikke angres.",
+      "cancel": "Avbryt forespørselen",
+      "cancelReason": "Årsak (valgfritt). Det kan ikke angres.",
+      "problem": "Meld et problem",
+      "problemReason": "Hva er galt? Den andre parten ser det, og det kan ikke endres.",
+      "close": "Lukk",
+      "changed": "Forespørselen er allerede endret. Nå ser du gjeldende status."
+    },
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -3187,7 +3229,7 @@
     "available": "Tilgjengelig",
     "availableFrom": "Fra {date}",
     "experienceYears": "{n} års erfaring",
-    "recordedExperienceHours": "Tilgjengelige arbeidsregistreringer: {hours} t",
+    "recordedExperienceHours": "Yrkesaktivitet i tilgjengelige registreringer: {hours} t",
     "skillsTitle": "Ferdigheter",
     "skillsEmpty": "Ingen ferdigheter du har lov til å se.",
     "skillVerified": "[EN] Confirmed by a manager's record",
@@ -3500,6 +3542,7 @@
     },
     "missing": {
       "workerProfile": "Arbeiderprofil",
+      "monthlyPay": "Lønnsforventning per måned",
       "salaryExpectation": "Lønnsforventning i profilen din",
       "country": "Land i profilen din",
       "primaryProfession": "Hovedyrke i profilen din",
@@ -3639,6 +3682,7 @@
       "empty": "Observasjonslageret er aktivert, men inneholder ingen rader ennå.",
       "readError": "Observasjonslageret kunne ikke leses. Sjekk serverloggene.",
       "unknownValue": "ukjent",
+      "superseded": "Erstattet {at}",
       "field": {
         "id": "Observasjons-ID",
         "hash": "Innholdshash",
@@ -4149,10 +4193,10 @@
         "description": "[EN] Description (optional)",
         "availability": "[EN] Availability",
         "notStated": "[EN] Not stated",
-        "locationCountry": "[EN] Your country",
+        "locationCountry": "Landet ditt",
         "countryCodePlaceholder": "[EN] e.g. LT",
         "preferredCountries": "[EN] Preferred countries",
-        "preferredCountriesPlaceholder": "[EN] e.g. NL, DE",
+        "preferredCountriesPlaceholder": "f.eks. Nederland, Tyskland",
         "salaryMin": "[EN] Salary from (€)",
         "salaryMax": "[EN] Salary to (€)",
         "willingToRelocate": "[EN] Willing to relocate?",
@@ -4160,7 +4204,7 @@
         "needsAccommodation": "[EN] Need accommodation?",
         "availabilityNote": "[EN] Note (optional)",
         "availabilityNotePlaceholder": "[EN] e.g. available from August, prefer 2-week rotations",
-        "availableFrom": "Tilgjengelig fra (ÅÅÅÅ-MM-DD)",
+        "availableFrom": "Tilgjengelig fra",
         "demandDescription": "Beskriv behovet",
         "demandDescriptionPlaceholder": "F.eks.: trenger 4 murere i Kaunas fra august, 3 måneders arbeid, erfaring kreves",
         "demandRole": "Rolle",
@@ -4946,6 +4990,11 @@
     }
   },
   "landing": {
+    "entry": {
+      "understood": {
+        "find-housing": "Du leter etter bolig. Når du har logget inn, kan du se annonsene for innkvartering."
+      }
+    },
     "audienceValueEyebrow": "Verdi for alle sider av arbeidet",
     "audienceValueTitle": "Hva hver målgruppe får",
     "how": {
@@ -6096,6 +6145,7 @@
     "uploadFirst": "[EN] Upload file",
     "expiresOn": "[EN] valid until {date}",
     "ackProgress": "[EN] {done}/{total} confirmed",
+    "ackFormerMember": "[EN] Former member",
     "assign": {
       "assigneeLabel": "[EN] Ask to confirm:",
       "requiredByLabel": "[EN] by",
@@ -6250,9 +6300,18 @@
       "not_found": "Timeliste ikke funnet.",
       "limit_reached": "For mange åpne timelister — send inn eller rydd opp i de eksisterende først.",
       "error": "Noe gikk galt. Ingenting ble lagret.",
-      "schedule_saved": "Tidsplanen er lagret."
+      "schedule_saved": "Tidsplanen er lagret.",
+      "unconfirmed": "Det er ukjent om tidsplanen ble lagret. Sjekk den under timelistene."
     },
     "taskAmbiguous": "{count} oppgaver koblet — timer ikke tilordnet én",
+    "rules": {
+      "title": "Automatiseringer",
+      "lastRun": "Siste kjøring: {date} ({zone})",
+      "disabled": "Deaktivert",
+      "savedSearch": "Lagret søk",
+      "accessEnded": "Du har ikke lenger tilgang til denne organisasjonen.",
+      "turnOff": "Deaktiver"
+    },
     "schedule": {
       "title": "Automatiske timelister",
       "consent": "Send mitt registrerte arbeid fra forrige dag, sju dager eller kalendermåned til valgt godkjenningsflyt. Arbeid godkjennes ikke automatisk.",
@@ -7185,7 +7244,12 @@
     },
     "correct": "Rett",
     "correctCancel": "Avbryt",
-    "correctHint": "Lagring oppretter en ny oppføring, og den opprinnelige beholdes ved siden av — ingenting slettes."
+    "correctHint": "Lagring oppretter en ny oppføring, og den opprinnelige beholdes ved siden av — ingenting slettes.",
+    "exportLink": "Last ned arbeidstakernes timer",
+    "noWorkers": "Ingen arbeidstaker er knyttet til bedriften ennå.",
+    "unconnected": "Importert, men ennå ikke tilknyttet: {count, plural, one {# person} other {# personer}}.",
+    "unconnectedError": "Antallet importerte personer kunne ikke leses.",
+    "inviteWorkers": "Inviter arbeidstakere"
   },
   "companyHome": {
     "eyebrow": "Organisasjonen din nå",
@@ -7335,6 +7399,17 @@
       "limitDaily": "[EN] You have sent 30 booking proposals in the last 24 hours — the daily limit. Accept this candidate later; nothing was sent and the agency's offer stays open.",
       "limitUnknown": "[EN] The booking proposal limit is reached (10 waiting for an answer, 30 per day). Withdraw proposals you no longer need or try later; the agency's offer stays open.",
       "openBookings": "[EN] Open bookings"
+    },
+    "placementTerm": {
+      "title": "[EN] {agency}'s placement fee",
+      "feeLine": "[EN] Placement fee – {fee} per successfully placed worker.",
+      "conditionLabel": "[EN] Condition:",
+      "termsLink": "[EN] The agency's full terms",
+      "termsPending": "[EN] The agency has not published its full terms yet.",
+      "onlyOnPlacement": "[EN] Due only if this worker is actually placed with you — not for viewing, contacting or this offer.",
+      "accept": "[EN] I accept this agency's placement fee and condition for this candidate.",
+      "mustAccept": "[EN] To accept this candidate, first accept the agency's placement fee.",
+      "changed": "[EN] The agency's placement fee has changed. Reload the page to see it before deciding."
     }
   },
   "roleDashboards": {
@@ -8459,6 +8534,10 @@
     "due": "innen {date}",
     "overdue": "forsinket",
     "responsible": "Ansvarlig for etappen: {stage}",
+    "role": "Rolle på prosjektet",
+    "roleSave": "Lagre",
+    "roleSaved": "Lagret",
+    "roleFailed": "Kunne ikke lagre. Prøv igjen.",
     "close": "Lukk",
     "recordedHere": "Registrert på prosjektet",
     "confirmed": "Bekreftet {value}",
@@ -8782,6 +8861,7 @@
       "title": "Teamstruktur",
       "scopeNote": "Viser teamene du leder og bedriftens aktive personer.",
       "kindTeam": "arbeidslag",
+      "lead": "Teamleder",
       "teamEmpty": "Ingen medlemmer ennå.",
       "company": "Bedrift",
       "teamsCount": "{count, plural, one {arbeidslag} other {arbeidslag}}",
@@ -8805,8 +8885,8 @@
     }
   },
   "publicServices": {
-    "title": "[EN] Find personal services",
-    "lead": "[EN] Services published by individuals.",
+    "title": "[EN] Find services",
+    "lead": "[EN] Services published by individuals and organizations.",
     "search": "[EN] Search",
     "query": "[EN] Service or keyword",
     "country": "Land",
@@ -8816,7 +8896,7 @@
     "unavailableHint": "[EN] Please try again later.",
     "retry": "[EN] Try again",
     "emptyFiltered": "[EN] No services match these filters",
-    "empty": "[EN] No personal services have been published publicly yet",
+    "empty": "[EN] No services have been published publicly yet",
     "results": "[EN] Services",
     "remote": "[EN] Remote",
     "pagination": "[EN] Search pages",
@@ -8827,7 +8907,7 @@
     "back": "[EN] All services",
     "delivery": "[EN] Delivery",
     "rate": "[EN] Rate",
-    "personalService": "[EN] Personal service",
+    "personalService": "[EN] Service",
     "signInToRequest": "[EN] Sign in to request",
     "manage": "[EN] Manage this service",
     "contactUnavailable": "[EN] The request action is unavailable. Please try again later.",
@@ -8837,7 +8917,7 @@
   },
   "serviceOfferings": {
     "form": {
-      "publicLabel": "[EN] Show this personal service publicly",
+      "publicLabel": "[EN] Show this service publicly",
       "publicHint": "[EN] When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
     },
     "publicAudience": "[EN] Public search selected",
@@ -8867,11 +8947,61 @@
       "notices": {
         "same_partner_already_accepted": "Du har allerede godtatt en henvisning fra denne partneren."
       }
+    },
+    "referralReview": {
+      "title": "Hva {source} oppga om deg",
+      "intro": "Disse linjene ble sendt med ditt samtykke. De er oppgitte opplysninger, ikke kontrollerte fakta. Bekreft, rett eller avvis hver enkelt. En bekreftet linje legges til i profilen din hvis den har et felt for den, en avvist ikke.",
+      "groups": {
+        "professions": "Yrker",
+        "sectors": "Arbeidsområder",
+        "skills": "Ferdigheter",
+        "experience": "Oppgitt erfaring, år",
+        "languages": "Språk",
+        "residence": "Bosted",
+        "work_status": "Arbeidsstatus",
+        "destinations": "Hvor du vil arbeide",
+        "freeText": "Med dine egne ord"
+      },
+      "decisions": {
+        "accepted": "Bekreftet",
+        "rejected": "Avvist",
+        "corrected": "Rettet"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "EU-borger",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Varig eller permanent bosatt i EU",
+        "TEMPORARY_RESIDENCE": "Midlertidig oppholdstillatelse",
+        "TEMPORARY_PROTECTION": "Midlertidig beskyttelse",
+        "WORK_PERMIT_BASED_RESIDENCE": "Opphold basert på arbeidstillatelse",
+        "EMPLOYED_IN_EU": "Ansatt i EU",
+        "OTHER": "Annet"
+      },
+      "results": {
+        "added": "Lagt til i profilen",
+        "already": "Finnes allerede i profilen",
+        "kept": "Profilen er uendret",
+        "pending": "Ikke lagt til ennå",
+        "not_added": "Ikke i profilen"
+      },
+      "accept": "Stemmer",
+      "reject": "Gjelder ikke meg",
+      "correct": "Rett",
+      "save": "Lagre",
+      "cancel": "Avbryt",
+      "correctionPlaceholder": "Din formulering",
+      "failed": {
+        "not_enabled": "Ikke tilgjengelig akkurat nå.",
+        "error": "Kunne ikke lagre svaret ditt. Prøv igjen.",
+        "profile": "Svaret ditt er lagret, men det kunne ikke legges til i profilen. Prøv igjen.",
+        "changed": "Profilen din ble endret i mellomtiden. Prøv igjen."
+      },
+      "boundary": "Bekreftede linjer vises i profilen din som din egen uttalelse, ikke som kontrollerte fakta. Å avvise en linje fjerner ikke noe fra profilen din.",
+      "toProfile": "åpne profilen min"
     }
   },
   "candidatePipeline": {
     "recheck": {
-      "withdrew": "Denne personen har trukket seg fra dette behovet. Ingenting ble sendt.",
+      "notAvailable": "Denne personen er ikke tilgjengelig for dette behovet. Ingenting ble sendt eller endret.",
       "interestUnread": "Rakte hender kunne ikke leses akkurat nå, så ingenting ble sendt. Prøv igjen om et øyeblikk."
     }
   },
@@ -8889,7 +9019,8 @@
     },
     "sourceNotes": {
       "bookingError": "Bookingene kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
-      "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
+      "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
+      "stayError": "Innkvarteringen kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
     }
   },
   "telemetry": {
@@ -8995,12 +9126,12 @@
     "summary": "{count, plural, one {# åpen stillingsannonse} other {# åpne stillingsannonser}} for {profession} i {countries, plural, one {# land} other {# land}}.",
     "none": "Det er ingen annonser for {profession} akkurat nå.",
     "derived": "fra oppføringer",
-    "countriesTitle": "Land — åpne jobbene der",
+    "countriesTitle": "Land",
     "ads": "{count, plural, one {# annonse} other {# annonser}}",
     "scopeWindow": "Land og ferdigheter telt over de {window} nyeste annonsene.",
-    "provenTitle": "Dine dokumenterte ferdigheter som arbeidsgivere spør etter",
-    "onCvTitle": "På CV-en din, ennå ikke bekreftet av arbeid",
-    "notYetTitle": "Ofte etterspurt, ennå ikke på CV-en din",
+    "provenTitle": "Dokumenterte ferdigheter",
+    "onCvTitle": "Ennå ikke bekreftet",
+    "notYetTitle": "Ikke på CV-en",
     "askedIn": "{count, plural, one {i # annonse} other {i # annonser}}",
     "allJobs": "Alle jobber: {profession}",
     "openMap": "Åpne markedskartet",
@@ -9070,5 +9201,404 @@
   "qualificationRecognitions": {
     "seeOnCv": "Se det på Deres levende CV",
     "seeWork": "Åpent arbeid for {profession}"
+  },
+  "teamDemandOffer": {
+    "refusal": {
+      "crew_not_available": "Dette arbeidslaget er ikke tilgjengelig for dette behovet. Ingenting ble endret."
+    }
+  },
+  "agencySuggestion": {
+    "eyebrow": "Rekrutteringsbyrå",
+    "title": "{agency} – vil du stå på kandidatlisten?",
+    "body": "Hvis du blir med, ser {agency} profilen din og kan foreslå deg for passende arbeid.",
+    "leave": "Du kan forlate listen når som helst på profilen din.",
+    "consent": "Jeg samtykker til å stå på kandidatlisten til {agency}.",
+    "join": "Bli med på listen",
+    "joining": "Blir med…",
+    "notNow": "Ikke nå",
+    "joined": "Du står på kandidatlisten til {agency}. Du kan forlate den på profilen din.",
+    "errors": {
+      "consentRequired": "Kryss først av i boksen hvis du vil bli med.",
+      "consentTextChanged": "Teksten er endret. Last inn siden på nytt og les den igjen.",
+      "representedElsewhere": "Et annet byrå representerer deg allerede, så denne listen tilbys ikke.",
+      "alreadyKnown": "Du har allerede svart dette byrået.",
+      "notAvailable": "Dette er ikke tilgjengelig nå.",
+      "noWorkerProfile": "Gjør først ferdig profilen din.",
+      "auth": "Logg inn igjen.",
+      "error": "Det gikk ikke. Prøv igjen."
+    }
+  },
+  "agencyPlacementTerm": {
+    "title": "Din formidlingsavgift",
+    "intro": "Det arbeidsgivere ser ved kandidatene dine. En arbeidsgiver godtar den bare når de tar imot en av kandidatene dine, og den gjelder bare en person som faktisk blir ansatt – aldri en visning, kontakt eller søknad.",
+    "current": "Vises for arbeidsgivere nå",
+    "none": "Du har ikke oppgitt noen formidlingsavgift. Arbeidsgivere ser ingen.",
+    "amount": "Beløp",
+    "currency": "Valuta",
+    "condition": "Når avgiften gjelder",
+    "conditionHint": "Dine egne ord, vist til arbeidsgiveren slik de er skrevet.",
+    "termsUrl": "Lenke til de fullstendige vilkårene (valgfritt)",
+    "termsUrlHint": "Hvis feltet står tomt, får arbeidsgivere beskjed om at de fullstendige vilkårene ikke er publisert.",
+    "save": "Lagre",
+    "saving": "Lagrer…",
+    "retire": "Slutt å vise en avgift",
+    "saved": "Lagret. Arbeidsgivere ser nå avgiften ved kandidatene dine.",
+    "retired": "Arbeidsgivere ser ikke lenger noen avgift.",
+    "unavailable": "Formidlingsavgifter er ikke tilgjengelige ennå.",
+    "feeLine": "Formidlingsavgift – {fee} per vellykket ansatt arbeidstaker.",
+    "errors": {
+      "invalid": "Sjekk beløpet, valutaen med tre bokstaver og lenken (https://).",
+      "notAgency": "Bare et byrå kan oppgi en formidlingsavgift.",
+      "notFound": "Du kan ikke endre avgiften til denne organisasjonen.",
+      "auth": "Logg inn igjen.",
+      "error": "Det ble ikke lagret. Prøv igjen."
+    }
+  },
+  "agencyPartnerships": {
+    "title": "Partnerbyråer",
+    "intro": "Send en kundes behov videre til et annet byrå. Når kandidaten deres formidles, får byrået den avtalte andelen av formidlingsavgiften din.",
+    "unavailable": "Partnerbyråer er ikke tilgjengelige ennå.",
+    "empty": "Ingen partnerbyråer ennå.",
+    "working": "Lagrer…",
+    "side": {
+      "lead": "Du leder",
+      "partner": "Du er partner",
+      "invited": "Invitasjon til deg"
+    },
+    "status": {
+      "pending": "Invitert",
+      "active": "Aktiv",
+      "declined": "Avslått",
+      "ended": "Avsluttet"
+    },
+    "shareLine": "Partnerens andel av avgiften: {percent} %",
+    "acceptConsequence": "Hvis du godtar, kan {agency} sende kundenes behov til deg. Når kandidaten din formidles, får du {percent} % av formidlingsavgiften til {agency}.",
+    "accept": "Godta",
+    "accepted": "Godtatt.",
+    "decline": "Avslå",
+    "declined": "Avslått.",
+    "end": "Avslutt partnerskapet",
+    "withdrawInvite": "Trekk tilbake invitasjonen",
+    "ended": "Avsluttet. Behov sendt via det er tatt tilbake, og åpne tilbud er trukket tilbake.",
+    "invite": {
+      "email": "Partnerbyråets e-post",
+      "share": "Partnerens andel, %",
+      "submit": "Inviter",
+      "sent": "Invitasjon opprettet. Byrået ser den når det er logget inn med denne e-posten."
+    },
+    "pass": {
+      "title": "Send en kundes behov videre",
+      "none": "Ingen kunde har delt et behov med deg ennå.",
+      "need": "Kundens behov",
+      "choose": "Velg et behov",
+      "submit": "Send til {agency}",
+      "done": "Sendt.",
+      "takeBack": "Ta tilbake"
+    },
+    "passedToMe": {
+      "title": "Behov sendt til deg",
+      "from": "Fra {agency} · din andel {percent} %",
+      "noRoster": "Listen din har ingen aktiv arbeidstaker å tilby.",
+      "worker": "Din kandidat",
+      "choose": "Velg en arbeidstaker",
+      "offer": "Foreslå for det ledende byrået",
+      "offered": "Foreslått. Det ledende byrået går gjennom kandidaten før kunden deres ser den.",
+      "note": "Merknad til det ledende byrået (valgfritt)",
+      "withdraw": "Trekk tilbake",
+      "returnedWhy": "Returnert: {reason}",
+      "noteHint": "Ikke skriv navnet på personen her: det ledende byrået får vite det først når personen takker ja."
+    },
+    "offerStatus": {
+      "offered": "Tilbudt",
+      "withdrawn": "Trukket tilbake",
+      "accepted": "Godtatt",
+      "declined": "Avslått"
+    },
+    "commissions": {
+      "title": "Provisjoner",
+      "intro": "Forfaller først når arbeidstakeren er formidlet. Ingenting belastes her.",
+      "empty": "Ingen formidlingsavgift godtatt ennå.",
+      "need": "Kundens behov",
+      "role": {
+        "direct": "Din kandidat",
+        "lead": "Kandidat fra {agency}",
+        "partner": "Din kandidat via {agency}"
+      },
+      "amount": "{amount} ({percent} % av {fee})",
+      "status": {
+        "pending": "Venter på formidling",
+        "placed": "Forfalt",
+        "unresolved": "Tilknytning til tilbudet er uavklart",
+        "not_placed": "Ikke formidlet"
+      },
+      "due": "Forfaller: {total}"
+    },
+    "errors": {
+      "not_owner": "Bare byråets eier kan gjøre dette.",
+      "not_agency": "Dette selskapet er ikke et byrå.",
+      "invalid_email": "Skriv inn en gyldig e-postadresse.",
+      "invalid_share": "Skriv inn en andel over 0 og under 100 %.",
+      "already_invited": "Denne adressen har allerede en åpen invitasjon.",
+      "invitation_not_found": "Invitasjonen er ikke lenger åpen.",
+      "same_agency": "Et byrå kan ikke være sin egen partner.",
+      "already_partners": "Byråene er allerede partnere.",
+      "partnership_not_found": "Partnerskapet ble ikke funnet.",
+      "partnership_not_open": "Partnerskapet er allerede avsluttet.",
+      "partnership_not_active": "Partnerskapet er ikke aktivt.",
+      "share_not_active": "Behovet deles ikke lenger.",
+      "partner_share_not_found": "Behovet er allerede tatt tilbake.",
+      "worker_not_on_roster": "Arbeidstakeren er ikke på den aktive listen din.",
+      "invalid_note": "Notatet er for langt.",
+      "needs_migration": "Partnerbyråer er ikke tilgjengelige ennå.",
+      "error": "Det gikk ikke. Prøv igjen.",
+      "proposal_not_open": "Kandidaten venter ikke lenger på gjennomgang.",
+      "rate_limited": "For mange tilbud akkurat nå. Prøv igjen senere.",
+      "worker_not_discoverable": "Denne personen har ikke valgt å være synlig for bedrifter. Det kan slås på i personverninnstillingene.",
+      "worker_unavailable": "Denne personen er ikke tilgjengelig for dette behovet."
+    },
+    "proposalStatus": {
+      "proposed": "Venter på det ledende byråets gjennomgang",
+      "forwarded": "Videresendt til kunden",
+      "returned": "Returnert",
+      "withdrawn": "Trukket tilbake"
+    },
+    "review": {
+      "title": "Partneres kandidater til gjennomgang",
+      "candidate": "{worker} · fra {agency}",
+      "partnerNote": "Partnerens merknad, vises ikke for kunden din: {note}",
+      "forward": "Videresend til kunden din",
+      "forwardConsequence": "Kunden din ser kandidaten som din, med merknaden din nedenfor. Du står ansvarlig overfor kunden din for denne kandidaten.",
+      "yourNote": "Merknaden din til kunden (valgfritt)",
+      "confirm": "Videresend",
+      "forwarded": "Videresendt.",
+      "return": "Returner til partneren",
+      "reason": "Årsak, vises for partneren (valgfritt)",
+      "returned": "Returnert."
+    }
+  },
+  "reports": {
+    "org": {
+      "hours": {
+        "title": "Arbeidstakernes timer",
+        "from": "Fra",
+        "to": "Til",
+        "failed": "Timene kunne ikke leses. Prøv igjen.",
+        "act": {
+          "download": "Last ned godkjenningsprotokoll",
+          "empty": "Organisasjonen din har ingen bekreftede timer i perioden som kan tas med i protokollen.",
+          "title": "Godkjenningsprotokoll for utført arbeid",
+          "contractor": "Utførende",
+          "customer": "Kunde",
+          "period": "Periode",
+          "people": "Antall arbeidstakere",
+          "total": "Totalt",
+          "leftOut": "Ikke tatt med i denne protokollen",
+          "unconfirmed": "Ikke bekreftede timer",
+          "otherConfirmed": "Andre bekreftede timer på prosjektet",
+          "withoutDuration": "Oppføringer uten varighet",
+          "name": "Navn og stilling",
+          "signature": "Underskrift",
+          "signedOn": "Dato"
+        },
+        "file": {
+          "columns": {
+            "worker": "Arbeidstaker",
+            "date": "Dato",
+            "site": "Arbeidssted",
+            "project": "Prosjekt",
+            "hours": "Timer",
+            "days": "Dager",
+            "confirmation": "Bekreftelse",
+            "source": "Kilde",
+            "notCountedHours": "Timer som ikke er talt med",
+            "notCountedDays": "Dager som ikke er talt med",
+            "notCountedReason": "Hvorfor ikke talt med",
+            "workerId": "Arbeidstaker-ID"
+          },
+          "unknown": "Ukjent",
+          "confirmation": {
+            "approved": "Bekreftet",
+            "awaiting": "Venter på bekreftelse",
+            "recorded": "Registrert, ikke bekreftet",
+            "returned": "Sendt tilbake for retting",
+            "rejected": "Avvist"
+          },
+          "source": {
+            "company": "Bedriftens registrering",
+            "journal": "Arbeidsjournal"
+          },
+          "notCounted": {
+            "rejected": "Avvist",
+            "companyRecord": "Bedriften har registrert timer for dagen"
+          }
+        }
+      }
+    }
+  },
+  "marketplaceListings": {
+    "formPriceNoteLabel": "Pris i ord",
+    "formPriceNotePlaceholder": "f.eks. etter avtale",
+    "formAmountLabel": "Pris",
+    "formExpiryHint": "Etter datoen vises ikke annonsen lenger for andre.",
+    "priceHint": "Ingen betaling tas imot her."
+  },
+  "listingPurchases": {
+    "sectionTitle": "Kjøp og leie",
+    "paymentHonest": "Betalingen avtales direkte mellom kjøper og selger. LabourMarket.ai tar ikke imot og oppbevarer ingen betaling.",
+    "unavailable": "Forespørslene kunne ikke leses akkurat nå. Prøv igjen om et øyeblikk.",
+    "empty": "Ingen forespørsler ennå.",
+    "buyingTitle": "Mine forespørsler",
+    "sellingTitle": "Forespørsler på annonsene mine",
+    "requestButton": "Be om å kjøpe",
+    "quantityLabel": "Antall",
+    "methodLabel": "Overlevering",
+    "methodChoose": "Velg henting eller levering",
+    "methods": {
+      "pickup": "Henting",
+      "delivery": "Levering"
+    },
+    "deliveryPlaceLabel": "Leveringssted",
+    "deliveryCountryLabel": "Land",
+    "requestedDateLabel": "Ønskes senest",
+    "noteLabel": "Melding til selgeren (valgfritt)",
+    "buyAsLabel": "Kjøper for",
+    "buyAsSelf": "Meg selv",
+    "submit": "Send kjøpsforespørsel",
+    "sending": "Sender…",
+    "cancelForm": "Lukk",
+    "sent": "Kjøpsforespørsel sendt.",
+    "errorGeneric": "Noe gikk galt. Ingenting ble endret. Prøv igjen.",
+    "errors": {
+      "quantity": "Oppgi et antall over null og ikke mer enn annonsen oppgir.",
+      "fulfilmentMethod": "Velg henting eller levering.",
+      "deliveryLocationLabel": "Oppgi hvor det skal leveres.",
+      "requestedDate": "Velg i dag eller en senere dato.",
+      "rentalPeriod": "Velg en start fra i dag og en senere slutt."
+    },
+    "refusals": {
+      "listing_not_active": "Annonsen er ikke lenger aktiv.",
+      "listing_not_purchasable": "Annonsen er ikke et varesalg.",
+      "cannot_purchase_own_listing": "Du kan ikke kjøpe din egen eller organisasjonens annonse.",
+      "not_authorized_for_organization": "Du kan bare kjøpe for en organisasjon du administrerer.",
+      "already_requested": "Du har allerede en åpen forespørsel på denne annonsen.",
+      "too_many_requests": "Du har allerede sendt flere forespørsler på denne annonsen i dag. Prøv igjen i morgen.",
+      "listing_not_rentable": "Annonsen er ikke en utleie.",
+      "cannot_rent_own_listing": "Du kan ikke leie fra din egen eller organisasjonens annonse.",
+      "period_not_available": "Så mange er ikke ledige i perioden."
+    },
+    "statuses": {
+      "requested": "Forespurt",
+      "accepted": "Godtatt",
+      "fulfilled": "Overlevert",
+      "declined": "Avslått",
+      "cancelled": "Avbrutt"
+    },
+    "actions": {
+      "accept": "Godta",
+      "decline": "Avslå",
+      "handed_over": "Merk som overlevert",
+      "cancel": "Avbryt",
+      "end_rental": "Avslutt leien i dag"
+    },
+    "confirm": {
+      "decline": "Avslå forespørselen? Det kan ikke angres.",
+      "handed_over": "Merke som overlevert? Det kan ikke angres.",
+      "cancel": "Avbryte kjøpet? Det kan ikke angres.",
+      "end_rental": "Avslutte leien i dag? Det kan ikke angres."
+    },
+    "sellerNoteLabel": "Melding til kjøperen (valgfritt)",
+    "carrierNoteLabel": "Merknad om frakt eller overlevering (valgfritt)",
+    "transitionRefused": {
+      "not_found": "Forespørselen finnes ikke lenger.",
+      "invalid_transition": "Forespørselen er allerede endret. Nå ser du gjeldende status.",
+      "already_handed_over": "Du har merket overleveringen og kan ikke lenger avbryte.",
+      "other_party_left": "Den andre partens konto finnes ikke lenger.",
+      "period_not_available": "Så mange er ikke ledige i perioden."
+    },
+    "factPriceAsShown": "Pris vist ved forespørselen",
+    "factRequestedOn": "Forespurt",
+    "factBuyerNote": "Kjøperens melding: {note}",
+    "factSellerNote": "Selgerens melding: {note}",
+    "factCarrierNote": "Fraktmerknad: {note}",
+    "handedOverByMe": "Du har merket overleveringen. Venter på den andre parten.",
+    "handedOverByBuyer": "Kjøperen har merket overleveringen.",
+    "handedOverBySeller": "Selgeren har merket overleveringen.",
+    "cancelledByBuyer": "Avbrutt av kjøperen.",
+    "cancelledBySeller": "Avbrutt av selgeren.",
+    "listingRemoved": "Annonsen er fjernet; forespørselen blir stående.",
+    "viaOrganization": "For organisasjonen din",
+    "formerOrganization": "Du handler ikke lenger for denne organisasjonen.",
+    "openConversation": "Åpne samtalen",
+    "rental": {
+      "requestButton": "Be om å leie",
+      "fromLabel": "Fra",
+      "toLabel": "Til",
+      "noteLabel": "Melding til eieren (valgfritt)",
+      "forLabel": "Leier for",
+      "projectLabel": "Prosjekt",
+      "projectNone": "Uten prosjekt",
+      "submit": "Send leieforespørsel",
+      "sent": "Leieforespørsel sendt.",
+      "paymentHonest": "Betalingen avtales direkte mellom leietaker og eier. LabourMarket.ai tar ikke imot og oppbevarer ingen betaling.",
+      "factPeriod": "Periode",
+      "factRenterNote": "Leietakerens melding: {note}",
+      "factOwnerNote": "Eierens melding: {note}",
+      "ownerNoteLabel": "Melding til leietakeren (valgfritt)",
+      "handedOverByRenter": "Leietakeren har merket overleveringen.",
+      "handedOverByOwner": "Eieren har merket overleveringen.",
+      "cancelledByRenter": "Avbrutt av leietakeren.",
+      "cancelledByOwner": "Avbrutt av eieren.",
+      "endedByRenter": "Leietakeren har registrert at leien ble avsluttet {date}.",
+      "endedByOwner": "Eieren har registrert at leien ble avsluttet {date}.",
+      "confirmCancel": "Avbryte leien? Det kan ikke angres.",
+      "peopleTitle": "Hvem bor her",
+      "personLabel": "Navn på personen",
+      "personSave": "Lagre",
+      "personRemove": "Fjern",
+      "personUnnamed": "Navnet er ikke tilgjengelig",
+      "invalidDays": "Dagene må ligge innenfor leieperioden, minst én natt.",
+      "personNotInOrganization": "Denne personen arbeider ikke for organisasjonen din."
+    }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV på flere språk",
+      "person_ai_cv_bundle": "AI Plus og CV på flere språk"
+    },
+    "perMonth": "{price} per måned, inkl. mva.",
+    "perYear": "{price} per år, inkl. mva.",
+    "period": "Betalingsperiode",
+    "renews": "Fornyes automatisk til du sier opp.",
+    "seller": "Selger",
+    "companyCode": "Organisasjonsnummer {code}",
+    "vatCode": "MVA-nummer {code}",
+    "termsLink": "Les vilkårene",
+    "order": "Bestilling med betalingsforpliktelse",
+    "error": "Bestillingen kunne ikke startes. Prøv igjen om noen minutter.",
+    "alreadyHeld": "Du har allerede dette. Oppdater siden for å se det.",
+    "openElsewhere": "En annen bestilling er fortsatt åpen. Fullfør den, eller bestill på nytt om en time.",
+    "termsStale": "Vilkårene er endret. Oppdater siden og les den nye versjonen.",
+    "withdraw": {
+      "open": "Gå fra avtalen her",
+      "question": "Gå fra avtalen om {addOn}? Bekreftelsen sendes til {email}.",
+      "confirm": "Bekreft at du går fra avtalen",
+      "keep": "Behold",
+      "until": "Du kan gå fra avtalen til og med {date}.",
+      "retry": "Prøv igjen",
+      "done": "Du har gått fra avtalen. Hele beløpet tilbakebetales til betalingsmåten du brukte.",
+      "doneNoCharge": "Du har gått fra avtalen. Det er ikke trukket penger, og det blir heller ikke trukket noe.",
+      "pending": "Det er registrert at du går fra avtalen. Det er ikke fullført ennå: En betaling eller tilbakebetaling pågår fortsatt. Prøv igjen senere.",
+      "receiptMissing": "Bekreftelsen kunne ikke sendes på e-post.",
+      "over": "Angrefristen er utløpt.",
+      "error": "Vi kunne ikke registrere at du går fra avtalen. Prøv igjen om noen minutter.",
+      "mailSubject": "Bruk av angrerett mottatt: {addOn}",
+      "mailReceived": "Vi mottok meldingen om at du går fra avtalen om {addOn}, {at}."
+    }
+  },
+  "cvSections": {
+    "languagePicker": {
+      "search": "Søk etter et språk",
+      "empty": "Fant ikke noe språk."
+    }
   }
 }

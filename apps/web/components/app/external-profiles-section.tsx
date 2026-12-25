@@ -104,7 +104,19 @@ function ProfileRow({
           </span>
           {/* Host only — the full URL is the worker's own data and does not
               need to be printed prominently on a shared screen. */}
-          <span className="truncate font-medium">{maskedUrlHost(entry.url)}</span>
+          {validateExternalProfileUrl(entry.url).ok ? (
+            <a
+              href={entry.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 min-w-0 items-center rounded-control font-medium underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              data-testid={`external-profile-open-${entry.id}`}
+            >
+              <span className="truncate">{maskedUrlHost(entry.url)}</span>
+            </a>
+          ) : (
+            <span className="truncate font-medium">{maskedUrlHost(entry.url)}</span>
+          )}
         </span>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">

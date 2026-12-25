@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 import {
   WORKFLOW_DEADLINE_HOURS_MAX,
   WORKFLOW_DEADLINE_HOURS_MIN,
@@ -218,9 +219,9 @@ export async function createWorkflowDefinitionAction(
     const deadlineRaw = String(formData.get(`step${i}DeadlineHours`) ?? "").trim();
     let deadlineHours: number | null = null;
     if (deadlineRaw.length > 0) {
-      if (!/^\d{1,4}$/.test(deadlineRaw)) finish(ctx, "invalid");
-      deadlineHours = Number(deadlineRaw);
+      deadlineHours = parseTypedInteger(deadlineRaw);
       if (
+        deadlineHours === null ||
         deadlineHours < WORKFLOW_DEADLINE_HOURS_MIN ||
         deadlineHours > WORKFLOW_DEADLINE_HOURS_MAX
       ) {
@@ -365,9 +366,9 @@ export async function createWorkflowVersionAction(
     ).trim();
     let deadlineHours: number | null = null;
     if (deadlineRaw.length > 0) {
-      if (!/^\d{1,4}$/.test(deadlineRaw)) finish(ctx, "invalid");
-      deadlineHours = Number(deadlineRaw);
+      deadlineHours = parseTypedInteger(deadlineRaw);
       if (
+        deadlineHours === null ||
         deadlineHours < WORKFLOW_DEADLINE_HOURS_MIN ||
         deadlineHours > WORKFLOW_DEADLINE_HOURS_MAX
       ) {

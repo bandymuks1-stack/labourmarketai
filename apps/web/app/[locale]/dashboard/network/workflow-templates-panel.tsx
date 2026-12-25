@@ -24,6 +24,7 @@ import {
   type WorkflowTemplateAdminRow,
 } from "@/lib/approvals/approvals-model";
 import type { WorkflowTemplateAdminResult } from "@/lib/approvals/approvals";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 /**
  * Workflow templates administration panel (template management v1).
@@ -193,7 +194,7 @@ export async function WorkflowTemplatesPanel({
               </div>
             ) : (
               <details className="rounded-md border border-ink-600 bg-ink-800/30 p-2">
-                <summary className="cursor-pointer text-xs text-text-secondary">
+                <summary className="cursor-pointer py-3.5 text-xs text-text-secondary">
                   {t("tpl.installTitle")}
                 </summary>
                 <div className="mt-2 flex flex-col gap-2">
@@ -418,7 +419,7 @@ export async function WorkflowTemplatesPanel({
                     className="rounded-md border border-ink-600 bg-ink-800/20 p-2"
                     data-testid={`approvals-template-new-version-${d.slug}`}
                   >
-                    <summary className="cursor-pointer text-xs text-text-secondary">
+                    <summary className="cursor-pointer py-3.5 text-xs text-text-secondary">
                       {t("tpl.newVersionTitle")}
                     </summary>
                     <form
@@ -487,9 +488,9 @@ export async function WorkflowTemplatesPanel({
                             </label>
                             <label className="flex flex-col gap-1">
                               <Label>{t("templates.deadlineLabel")}</Label>
-                              <Input
+                              <NumberInput
                                 name={`step${n}DeadlineHours`}
-                                type="number"
+                                decimals={0}
                                 min={WORKFLOW_DEADLINE_HOURS_MIN}
                                 max={WORKFLOW_DEADLINE_HOURS_MAX}
                                 defaultValue={

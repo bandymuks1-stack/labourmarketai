@@ -105,6 +105,9 @@ describe("3. `/dashboard/projects?org=A` lists and counts A's projects only", ()
     expect(src).toMatch(/const readScope = await linkedReadScopeOf\(searchParams\);/);
     expect(src).toMatch(/listProjectMap\(\{ activePage, finishedPage, organizationId: readScope \}\)/);
     expect(src).toMatch(/countManagedProjects\(\{ organizationId: readScope \}\)/);
+    // A report figure's own list and count keep the same scope.
+    expect(src).toMatch(/listProjectMap\(\{ view: statusFilter, activePage: pageIndex, organizationId: readScope \}\)/);
+    expect(src).toMatch(/countManagedProjectView\(statusFilter, readScope\)/);
   });
   it("the switch and the pages open the set their counts read (round 17)", () => {
     const src = read("app", "[locale]", "dashboard", "projects", "page.tsx");
@@ -112,9 +115,9 @@ describe("3. `/dashboard/projects?org=A` lists and counts A's projects only", ()
     // on its archive switch or its pages: the scope is `readScope`, not `currentOrg`.
     expect(src).toContain('keepWorkspaceParam("/dashboard/projects", readScope)');
     expect(src).toContain('keepWorkspaceParam("/dashboard/projects?archived=1" as "/dashboard", readScope)');
-    expect(src).toContain("const activePage = showArchived ? 0 : pageIndex");
+    expect(src).toContain("const activePage = showArchived || statusFilter !== null ? 0 : pageIndex");
     expect(src).toContain("const finishedPage = showArchived ? pageIndex : 0");
-    expect(src).toMatch(/const pageHref = \(number: number\) => keepWorkspaceParam\(\s*`\/dashboard\/projects\?\$\{showArchived \? "archived=1&" : ""\}page=\$\{number\}` as "\/dashboard", readScope,/);
+    expect(src).toMatch(/const pageHref = \(number: number\) => keepWorkspaceParam\(\s*`\/dashboard\/projects\?\$\{showArchived \? "archived=1&" : statusFilter \? `status=\$\{statusFilter\}&` : ""\}page=\$\{number\}` as "\/dashboard", readScope,/);
     expect(src).toContain("href={pageHref(pageIndex)}");
     expect(src).toContain("href={pageHref(pageIndex + 2)}");
     expect(src).not.toMatch(/keepWorkspaceParam\([^)]*\/dashboard\/projects[?"`][^)]*currentOrg\)/);

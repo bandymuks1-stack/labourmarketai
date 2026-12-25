@@ -210,7 +210,9 @@ const PLANNABLE_ENGAGEMENT_SLUGS = ["employee", "collaborator", "freelancer"] as
  *  lib/guards/agency-workers-not-api-exposed.test.ts), plus — for the active organization — the
  *  people engaged through it (a "join as employee" invitation writes
  *  engagement_contexts only; walk 2026-10-11 found them unplannable although
- *  the RPC already accepts them). Names come from the worker's own display name. */
+ *  the RPC already accepts them), and its plain members (`company_memberships`,
+ *  role `member`; review of #4230). A person whose worker row the caller may not
+ *  read is not listed. Names come from the worker's own display name. */
 export async function listPlannableWorkers(
   organizationId?: string | null,
 ): Promise<readonly PlannableWorker[]> {
@@ -220,7 +222,7 @@ export async function listPlannableWorkers(
   } = await supabase.auth.getUser();
   if (!user) return [];
   const select = "worker_id, workers(id, display_name, profiles(full_name))";
-  const [cw, ec] = await Promise.all([
+  const [cw, ec, cm] = await Promise.all([
     asAny(supabase).from("company_workers").select(select).eq("status", "active").limit(200),
     organizationId
       ? asAny(supabase)
@@ -231,14 +233,27 @@ export async function listPlannableWorkers(
           .in("relationship_slug", [...PLANNABLE_ENGAGEMENT_SLUGS])
           .limit(200)
       : Promise.resolve({ data: [] }),
+    organizationId
+      ? asAny(supabase)
+          .from("company_memberships")
+          .select("profile_id")
+          .eq("organization_id", organizationId)
+          .eq("status", "active")
+          .eq("role", "member")
+          .limit(200)
+      : Promise.resolve({ data: [] }),
   ]);
   type R = {
     worker_id: string;
     workers: { id: string; display_name: string | null; profiles: { full_name: string | null } | null } | null;
   };
-  const engagedProfiles = ((ec.data ?? []) as { profile_id: string | null }[])
-    .map((r) => r.profile_id)
-    .filter((p): p is string => Boolean(p));
+  const engagedProfiles = [
+    ...new Set(
+      ([...(ec.data ?? []), ...(cm.data ?? [])] as { profile_id: string | null }[])
+        .map((r) => r.profile_id)
+        .filter((p): p is string => Boolean(p)),
+    ),
+  ];
   let engaged: R[] = [];
   if (engagedProfiles.length > 0) {
     const { data } = await asAny(supabase)

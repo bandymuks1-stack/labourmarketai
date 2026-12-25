@@ -5,6 +5,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { PrintButton } from "@/components/app/print-button";
 import { createClient } from "@/lib/supabase/server";
 import { buildVerifiedCv } from "@/lib/cv-export/verified-cv";
+import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
 import { buildEvidenceReport } from "@/lib/reports/evidence-report";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -56,7 +57,7 @@ export default async function EvidenceReportPage({
   const supported = cv.tiers.evidence.map(skillName);
   const unsupported = [
     ...cv.tiers.declared.map(skillName),
-    ...cv.declaredClaims.map((c) => c.label),
+    ...cv.declaredClaims.map((c) => localizeCapabilityLabel(c.label, locale)),
   ];
 
   const report = buildEvidenceReport({

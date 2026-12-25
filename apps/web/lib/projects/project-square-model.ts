@@ -21,6 +21,8 @@ export interface SquarePersonCard {
   readonly workerProfileId: string;
   readonly name: string;
   readonly avatarUrl: string | null;
+  /** The person's own page id, when the assignment row carries it. */
+  readonly workerId?: string;
 }
 
 export interface SquareTeamMember {
@@ -65,6 +67,7 @@ export interface SquareAssignmentInput {
   readonly workerProfileId: string;
   readonly name: string;
   readonly avatarUrl?: string | null;
+  readonly workerId?: string | null;
 }
 
 export function buildSquareColumns(input: {
@@ -96,6 +99,7 @@ export function buildSquareColumns(input: {
           workerProfileId: a.workerProfileId,
           name: a.name,
           avatarUrl: a.avatarUrl ?? null,
+          ...(a.workerId ? { workerId: a.workerId } : {}),
         });
       }
       const counted = new Set(seen);

@@ -1,9 +1,9 @@
 "use client";
 
 import { Link } from "@/lib/i18n/navigation";
+import { WORK_CARD_OPEN_EDITOR_EVENT } from "@/lib/worker/editor-anchor";
 
-/** Fired by an inline-dim "+" chip; WorkCardEditor listens and opens. */
-export const WORK_CARD_OPEN_EDITOR_EVENT = "work-card:open-editor";
+export { WORK_CARD_OPEN_EDITOR_EVENT };
 
 /**
  * A missing-dimension "+" chip that ACTS (dead-UI rule A). Page dims link to

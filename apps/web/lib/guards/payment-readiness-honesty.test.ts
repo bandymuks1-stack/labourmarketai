@@ -25,6 +25,23 @@ describe("account surface states payment readiness honestly", () => {
     expect(page).toMatch(/account-payment-readiness/);
     expect(page).toMatch(/featureNotes\.paymentReadiness/);
   });
+  it("an organization that holds a plan is not told it is free or cannot be bought", () => {
+    const page = read("app/[locale]/dashboard/account/page.tsx");
+    expect(page).toMatch(/\{!billingLive && !holdsPlan && \(\s*<FeatureNote testId="account-payment-readiness">/);
+    expect(page).toMatch(/\{!billingLive && \(holdsPlan \? null :/);
+    expect(page).toMatch(/const holdsPlan = entitlements\?\.active === true/);
+    // The way to order is said only to a person who may order for an organization.
+    expect(page).toMatch(/\{mayOrderPlan \? \(\s*<p[^>]*>\s*\{tRoot\("accountPlan\.prepared"\)\}/);
+    expect(page).toMatch(/const mayOrderPlan = billingWorkspace\?\.type === "organization" && billingContext\.billingAuthority;/);
+  });
+  it("the admin billing page says live is blocked only while it is", () => {
+    const page = read("app/[locale]/dashboard/admin/billing/page.tsx");
+    expect(page).toContain('const live = o.configState === "stripe_live";');
+    for (const key of ["eyebrow", "intro", "liveNever"]) {
+      const at = page.indexOf(`t("${key}")`);
+      expect(page.slice(at - 200, at), key).toContain("live ? null :");
+    }
+  });
   for (const loc of ["lt", "en", "ru"] as const) {
     it(`${loc}: payment readiness says not active / being prepared`, () => {
       const txt = (JSON.parse(read(`messages/${loc}.json`)).featureNotes.paymentReadiness as string).toLowerCase();

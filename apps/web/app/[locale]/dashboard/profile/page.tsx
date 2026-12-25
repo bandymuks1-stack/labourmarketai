@@ -1,3 +1,4 @@
+import { STATED_PAY_COLUMNS, statedPayOf } from "@/lib/worker/stated-pay";
 import { liveJournalEntriesOnly } from "@/lib/journal/journal-list-core";
 import { readTimer } from "@/lib/ops/read-timing";
 import { OrganizationsLeadership } from "@/components/app/organization/organizations-leadership";
@@ -28,6 +29,7 @@ import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
 import { IntakeDraftOpensEditor } from "@/components/app/intake-draft-opens-editor";
 import { SkillClarifySection } from "@/components/app/skill-clarify-section";
+import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
 import { listProfileSkillClaims } from "@/lib/profile/profile-skill-claims";
 import { type CvSkill } from "@/components/app/cv-preview";
 import type {
@@ -102,6 +104,7 @@ import {
 } from "@/lib/player-card/player-card-result";
 import { WorkCardEditor } from "@/components/app/work-card-editor";
 import { RequirementLedgerRows } from "@/components/app/instruction-project-asks";
+import { spokenLanguageOptionsForLocale } from "@/lib/worker/spoken-language-names";
 import { OWN_ROLE_LEDGERS_LIMIT, loadOwnRoleLedgers } from "@/lib/player-card/requirement-ledger-server";
 import { buildRequirementLedgerLabels } from "@/lib/player-card/requirement-ledger-labels";
 import { countryDisplayName } from "@/lib/location/country-model";
@@ -201,6 +204,7 @@ const PROFILE_TAB_BY_ANCHOR: Readonly<Record<string, ProfileTab>> = {
   "cv-education": "background",
   "cv-achievements": "background",
   capabilities: "skills",
+  "work-experience": "skills",
   "candidate-skills": "skills",
   "profile-about": "about",
   "future-command": "direction",
@@ -378,7 +382,7 @@ export default async function ProfilePage({
     supabase
       .from("workers")
       .select(
-        "id, availability_status, available_from, current_location_country, preferred_countries, salary_min_eur, salary_max_eur, headline, bio",
+        `id, availability_status, available_from, current_location_country, preferred_countries, ${STATED_PAY_COLUMNS}, headline, bio`,
       )
       .eq("profile_id", user.id)
       .maybeSingle(),
@@ -492,6 +496,7 @@ export default async function ProfilePage({
   // The ONE continuous professional history's total (decision 0025): every
   // work hour once over the journal and the organization history.
   let professionalExperienceHours: number | null = null;
+  let professionalExperienceMinHours: number | null = null;
   // The projects of that SAME history (journal and organization-supplied
   // records alike): what the CV's "projects" section is judged by.
   let experienceProjects: ExperienceProjects | null = null;
@@ -758,7 +763,7 @@ export default async function ProfilePage({
       const all = workIntelligence?.periods.find((p) => p.key === "all");
       // Imported organization history counts as experience (#2169): the ONE
       // all-time rule, day + period records, no invoice consulted.
-      ({ organizationHistoryHours, professionalExperienceHours } = experienceFiguresOf(
+      ({ organizationHistoryHours, professionalExperienceHours, professionalExperienceMinHours } = experienceFiguresOf(
         workIntelligence,
         experienceRelationships,
       ));
@@ -934,6 +939,7 @@ export default async function ProfilePage({
       })),
       practice,
       nameOf: (slug) => tSkill(slug),
+      claimNameOf: (label) => localizeCapabilityLabel(label, locale),
     });
 
     // An organization without a name the person no longer works with is
@@ -1081,7 +1087,7 @@ export default async function ProfilePage({
       },
       {
         key: "salary",
-        filled: worker?.salary_min_eur != null || worker?.salary_max_eur != null,
+        filled: statedPayOf(worker) !== null,
         href: `/${locale}/dashboard`,
       },
       {
@@ -1487,6 +1493,7 @@ export default async function ProfilePage({
         workAllTime={workAllTime}
         organizationHistoryHours={organizationHistoryHours}
         professionalExperienceHours={professionalExperienceHours}
+        professionalExperienceMinHours={professionalExperienceMinHours}
         unrecordedHours={unrecordedHours}
         // Identity-essential presence sourced from the ONE minimum card contract
         // (launch audit §7.3) — only data already fetched above, no new reads.
@@ -1772,11 +1779,6 @@ export default async function ProfilePage({
               needsMigration: tPrefs("needsMigration"),
               v2: {
                 title: tPrefs("v2.title"),
-                payBasis: tPrefs("v2.payBasis"),
-                payBasisOptions: {
-                  gross: tPrefs("v2.payBasisOptions.gross"),
-                  net: tPrefs("v2.payBasisOptions.net"),
-                },
                 nightShifts: tPrefs("v2.nightShifts"),
                 weekendShifts: tPrefs("v2.weekendShifts"),
                 overtime: tPrefs("v2.overtime"),
@@ -1822,6 +1824,7 @@ export default async function ProfilePage({
         <div id="cv-languages" className="scroll-mt-20">
         <WorkerLanguagesSection
           initial={workerLanguages.kind === "ok" ? workerLanguages.languages : []}
+          options={spokenLanguageOptionsForLocale(locale)}
           needsMigration={workerLanguages.kind === "needs-migration"}
           labels={
             {

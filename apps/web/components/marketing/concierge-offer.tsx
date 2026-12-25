@@ -1,8 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { TrackedCta } from "@/components/app/tracked-cta";
-import { getBillingConfigFor } from "@/lib/billing/config";
-import { isStripeActive } from "@/lib/billing/config-core";
 
 /**
  * Concierge-first commercial offer (launch repair Scope C).
@@ -11,8 +9,8 @@ import { isStripeActive } from "@/lib/billing/config-core";
  * console: no PAYMENTS_ENABLED states, no Stripe test mode, no price IDs or
  * plan slugs. These two components replace the technical billing surfaces:
  *
- * - `ConciergeAccessBanner` — honest early-access line + CTA to /company-need
- *   (replaces the BillingStatusBanner state machine on the public page).
+ * - `ConciergeAccessBanner` — early-access line + CTA to /company-need, rendered
+ *   only while online payment is open; while it is closed the hero says so once.
  * - `ConciergeOfferSection` — how the first paid service works: free need
  *   submission, human operator review, manually checked shortlist (no fee
  *   without a suitable shortlist, no promise a candidate is always found),
@@ -26,22 +24,18 @@ import { isStripeActive } from "@/lib/billing/config-core";
 
 export async function ConciergeAccessBanner() {
   const t = await getTranslations("conciergeOffer.banner");
-  // With Stripe LIVE the sentence "public payments are not enabled yet" would
-  // be false (prod walk b6a2e7bf, 2026-09-05). The concierge offer itself stays:
-  // the live variant keeps the direct-service promise without the claim.
-  const live = isStripeActive(getBillingConfigFor(null));
 
   return (
     <section
-      className="mx-auto max-w-container px-6 pt-6 sm:px-12"
+      className="mx-auto max-w-container px-6 py-6 sm:px-12"
       data-testid="concierge-access-banner"
     >
       <div className="flex flex-wrap items-center gap-3 rounded-md border border-brand-blue/40 bg-brand-blue/5 px-4 py-3">
         <span className="rounded-sm border border-brand-blue/40 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-brand-blue">
           {t("badge")}
         </span>
-        <p className="min-w-0 basis-full text-xs leading-relaxed text-text-secondary sm:basis-0 sm:flex-1" data-billing-live={live ? "true" : "false"}>
-          {live ? t("bodyLive") : t("body")}
+        <p className="min-w-0 basis-full text-xs leading-relaxed text-text-secondary sm:basis-0 sm:flex-1">
+          {t("bodyLive")}
         </p>
         <TrackedCta
           href="/company-need"

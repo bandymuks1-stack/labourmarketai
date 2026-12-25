@@ -31,14 +31,18 @@ describe("work-card editor keep-only contract", () => {
 
   it("a saved place outside the country list stays selectable as itself, never replaced by the first country", () => {
     expect(editor).toMatch(
-      /!labels\.locationOptions\.some\(\(c\) => c\.code === values\.locationCountry\)[\s\S]{0,40}<option value=\{values\.locationCountry\}>\{values\.locationCountry\}<\/option>/,
+      /!labels\.locationOptions\.some\(\s*\(c\) => c\.code === values\.locationCountry,?\s*\)[\s\S]{0,40}<option value=\{values\.locationCountry\}>\s*\{values\.locationCountry\}\s*<\/option>/,
     );
   });
 
   it("every saved figure is required, so an empty field is refused, not silently kept", () => {
-    for (const field of ["availableFrom", "locationCountry", "salaryMin", "salaryMax"]) {
+    for (const field of ["availableFrom", "locationCountry"]) {
       expect(editor, field).toContain(`required={values.${field} !== null}`);
     }
+    // The pay is one whole statement (2026-12-22): its unit always travels with it,
+    // so emptied figures clear it (save_worker_card_v2) and are never silently kept.
+    expect(editor).toMatch(/name="pay_unit"[\s\S]{0,60}required=\{stated\}/);
+    expect(editor).toMatch(/pay === null \? <option value="">/);
   });
 
   it("no explaining sentence: the hint is gone from the editor and every catalogue", () => {

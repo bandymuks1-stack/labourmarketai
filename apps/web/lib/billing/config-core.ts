@@ -53,10 +53,14 @@ export const LIVE_KEY = /^(sk|pk|rk)_live_/i;
 // The live SECRET may be a full key (sk_live_) or a LIVE RESTRICTED key
 // (rk_live_) — least privilege in production (owner decision 2026-09-05).
 // The permissions the code needs on a restricted key:
-//   Write: Checkout Sessions, Customers, Customer portal, Subscriptions and
-//          Subscription Schedules (plan change);
-//   Read:  Prices (the check before EVERY order and plan change), Invoices,
-//          Charges and Payment Intents (dispute link), Tax IDs.
+//   Write: Checkout Sessions, Customers, Tax IDs (an organization's VAT number
+//          at checkout), Customer portal, Subscriptions and Subscription
+//          Schedules (plan change), Invoices (the hold of a renewal whose VAT
+//          number is no longer valid);
+//   Read:  Prices (the check before EVERY order and plan change), Charges and
+//          Payment Intents (dispute link), Events (the missed-event repair,
+//          and a scheduled move to a lower plan that was cut off).
+// Person add-ons (off) also need Write: Refunds, for a consumer's withdrawal.
 // A missing permission fails that call honestly, never silently; without
 // "Prices: Read" no order can start, and the log names that permission
 // (checkout-price-check).
@@ -73,6 +77,26 @@ const WEBHOOK_SECRET = /^whsec_/;
  * (PRICING_READINESS_STATE) and every live key is present.
  */
 export const LIVE_ACTIVATION_TOKEN = "approved-by-owner";
+
+/**
+ * Constant-time comparison of the env value with the recorded decision
+ * (audit 2026-10-16, B-1). The token is a recorded owner decision rather
+ * than a secret, but the comparison must not leak length or prefix through
+ * timing either — this is the one place the live arm is decided. Pure: no
+ * node:crypto, so the core stays importable everywhere config-core is.
+ */
+export function activationTokenMatches(token: string | undefined): boolean {
+  if (typeof token !== "string") return false;
+  const expected = LIVE_ACTIVATION_TOKEN;
+  const n = Math.max(token.length, expected.length);
+  let diff = token.length ^ expected.length;
+  for (let i = 0; i < n; i++) {
+    // charCodeAt past the end is NaN → 0; the loop length never depends on
+    // which string is shorter.
+    diff |= (token.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
 
 export interface LiveActivationInput {
   /** `PRICING_READINESS_STATE === "owner_confirmed"` (code constant, gate G-7). */
@@ -135,7 +159,7 @@ export function resolveBillingConfig(input: BillingConfigInput): BillingConfig {
       reason,
     });
     const act = input.liveActivation;
-    if (!act || act.token !== LIVE_ACTIVATION_TOKEN) return blocked("live_blocked");
+    if (!act || !activationTokenMatches(act.token)) return blocked("live_blocked");
     if (!act.pricingConfirmed) return blocked("live_pricing_not_confirmed");
     if (!enabled) return blocked("payments_disabled");
     if (input.provider !== "stripe") return blocked("no_provider");

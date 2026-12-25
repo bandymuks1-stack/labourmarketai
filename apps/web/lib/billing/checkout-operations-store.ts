@@ -29,6 +29,8 @@ import {
 
 const RELATION_ABSENT = "42P01";
 const UNIQUE_VIOLATION = "23505";
+/** Stripe retries an event for three days: until then a closed session may turn out paid. */
+const EVENT_RETRY_MS = 3 * 24 * 60 * 60_000;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function admin(): any {
@@ -62,6 +64,7 @@ interface OpRow {
   expires_at: string;
   provider_session_id: string | null;
   status: string;
+  test_mode?: boolean;
 }
 
 function toOperation(r: OpRow): CheckoutOperation {
@@ -86,6 +89,8 @@ export async function openCheckoutOperation(input: {
   testMode: boolean;
   source?: string;
   now?: Date;
+  /** Asks the provider: has this session ended UNPAID? Anything uncertain is false. */
+  endedUnpaid: (sessionId: string) => Promise<boolean>;
 }): Promise<OpenOperationResult> {
   const sb = admin();
   const scopeKey = scopeKeyFor(input.scope);
@@ -131,7 +136,7 @@ export async function openCheckoutOperation(input: {
     // Collision: an open operation already exists for this scope + plan.
     const { data: held, error: selErr } = await sb
       .from("billing_checkout_operations")
-      .select("id, owner_id, scope_key, plan_key, idempotency_key, expires_at, provider_session_id, status")
+      .select("id, owner_id, scope_key, plan_key, idempotency_key, expires_at, provider_session_id, status, test_mode")
       .eq("scope_key", scopeKey)
       .eq("plan_key", input.planKey)
       .eq("provider", "stripe")
@@ -143,10 +148,21 @@ export async function openCheckoutOperation(input: {
       if (isOperationReusable({ status: row.status, expiresAt: row.expires_at }, now)) {
         return { kind: "reused", operation: toOperation(row) };
       }
-      // Window passed: close it (only if still open) and insert a fresh one.
+      // Window passed. Only the provider knows whether the session was paid (the
+      // webhook can be late): a second one is opened only after it says "ended
+      // unpaid". Nothing to ask without a session id, for a session of the other
+      // Stripe mode, or after Stripe's three-day event retries: `superseded`, not
+      // `expired`, so the invoice grant (20261221231000) can tell them apart.
+      const askable =
+        row.provider_session_id !== null &&
+        row.test_mode === input.testMode &&
+        Date.parse(row.expires_at) > now.getTime() - EVENT_RETRY_MS;
+      if (askable && !(await input.endedUnpaid(row.provider_session_id!))) {
+        return { kind: "error", reason: "payment_unresolved" };
+      }
       await sb
         .from("billing_checkout_operations")
-        .update({ status: "expired", updated_at: now.toISOString() })
+        .update({ status: askable ? "expired" : "superseded", updated_at: now.toISOString() })
         .eq("id", row.id)
         .eq("status", "open");
     }
@@ -226,7 +242,7 @@ export async function openPersonAddOnCheckoutOperation(input: {
 }
 
 /**
- * S1 (review of #4056, 2026-12-09) — is an OPEN, unexpired checkout operation
+ * S1 (review of #4056, 2026-12-09) — is an OPEN checkout operation
  * held for ANOTHER plan in the same billing scope? The one-open index is per
  * (scope, plan), so a START session and a BUSINESS session could both be open
  * and both be paid (two subscriptions, double charge). The route refuses a
@@ -238,30 +254,40 @@ export async function findOpenCheckoutForOtherPlan(input: {
   scope: BillingScope;
   /** The plans that collide with this checkout (every OTHER paid org plan). */
   otherPlanKeys: readonly string[];
+  testMode: boolean;
   now?: Date;
 }): Promise<{ kind: "none" } | { kind: "open"; planKey: string } | { kind: "needs-migration" } | { kind: "error" }> {
   if (input.otherPlanKeys.length === 0) return { kind: "none" };
-  const now = (input.now ?? new Date()).toISOString();
+  const now = (input.now ?? new Date()).getTime();
   const { data, error } = await admin()
     .from("billing_checkout_operations")
-    .select("plan_key, expires_at")
+    .select("plan_key, expires_at, provider_session_id")
     .eq("scope_key", scopeKeyFor(input.scope))
     .eq("provider", "stripe")
     .eq("status", "open")
+    .eq("test_mode", input.testMode)
     .in("plan_key", [...input.otherPlanKeys])
-    .gt("expires_at", now)
-    .limit(1);
+    .gt("expires_at", new Date(now - EVENT_RETRY_MS).toISOString())
+    .limit(20);
   if (error) return error.code === RELATION_ABSENT ? { kind: "needs-migration" } : { kind: "error" };
-  const row = Array.isArray(data) ? (data[0] as { plan_key?: unknown } | undefined) : undefined;
-  return row && typeof row.plan_key === "string" ? { kind: "open", planKey: row.plan_key } : { kind: "none" };
+  // Payable now, or its session closed and was perhaps paid (the event can be
+  // late; the route first closes the ones Stripe says ended unpaid).
+  const row = ((data ?? []) as { plan_key: string; expires_at: string; provider_session_id: string | null }[]).find(
+    (r) => Date.parse(r.expires_at) > now || r.provider_session_id !== null,
+  );
+  return row ? { kind: "open", planKey: row.plan_key } : { kind: "none" };
 }
 
-/** Record the Stripe session the operation produced (evidence link). */
-export async function attachProviderSession(operationId: string, sessionId: string): Promise<void> {
-  await admin()
+/** Record the Stripe session an OPEN operation produced. False: it is no longer
+ *  open (or could not be written), so nothing guards that session's payment. */
+export async function attachProviderSession(operationId: string, sessionId: string): Promise<boolean> {
+  const { data, error } = await admin()
     .from("billing_checkout_operations")
     .update({ provider_session_id: sessionId, updated_at: new Date().toISOString() })
-    .eq("id", operationId);
+    .eq("id", operationId)
+    .eq("status", "open")
+    .select("id");
+  return !error && Array.isArray(data) && data.length === 1;
 }
 
 /** The provider refused to create the session: close the operation so the next click gets a fresh identity. */
@@ -271,6 +297,46 @@ export async function markCheckoutOperationFailed(operationId: string, reason: s
     .update({ status: "failed", failure_reason: reason.slice(0, 200), updated_at: new Date().toISOString() })
     .eq("id", operationId)
     .eq("status", "open");
+}
+
+/**
+ * The provider's create call failed. A concurrent request may have found and
+ * attached the session meanwhile (it can be paid): then the operation stays open.
+ */
+export async function markCheckoutOperationFailedWithoutSession(operationId: string, reason: string): Promise<void> {
+  await admin()
+    .from("billing_checkout_operations")
+    .update({ status: "failed", failure_reason: reason.slice(0, 200), updated_at: new Date().toISOString() })
+    .eq("id", operationId)
+    .eq("status", "open")
+    .is("provider_session_id", null);
+}
+
+/**
+ * An organization's operations past their window whose sessions the
+ * provider says ended unpaid are closed (the expired event may never arrive).
+ * Returns how many; an unreadable store or provider closes nothing.
+ */
+export async function closeEndedOrganizationCheckouts(input: {
+  organizationId: string;
+  testMode: boolean;
+  endedUnpaid: (sessionId: string) => Promise<boolean>;
+}): Promise<number> {
+  const { data, error } = await admin()
+    .from("billing_checkout_operations")
+    .select("provider_session_id")
+    .eq("scope_key", scopeKeyFor({ type: "organization", id: input.organizationId }))
+    .eq("test_mode", input.testMode)
+    .eq("status", "open")
+    .lt("expires_at", new Date().toISOString())
+    .limit(10);
+  if (error || !Array.isArray(data)) return 0;
+  let closed = 0;
+  for (const { provider_session_id: sessionId } of data as Array<{ provider_session_id: string | null }>) {
+    if (!sessionId || !(await input.endedUnpaid(sessionId))) continue;
+    if ((await expireCheckoutOperationBySession(sessionId)) === "ok") closed += 1;
+  }
+  return closed;
 }
 
 export type OperationBookkeepingResult = "ok" | "needs-migration" | "error";

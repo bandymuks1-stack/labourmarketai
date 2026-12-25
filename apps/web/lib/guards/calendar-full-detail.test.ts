@@ -145,6 +145,7 @@ describe("§7.2 every agreed source is really composed", () => {
         "plan",
         "project",
         "stage",
+        "stay",
         "task",
         "trip",
       ].sort(),

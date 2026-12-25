@@ -264,7 +264,7 @@ Signed out, every `/dashboard/*`, `/cv` and `/onboarding` GET is redirected to s
 | `/api/waitlist` | `api/waitlist/route.ts` | MAIN | — | — |
 | `/api/client-errors` | `api/client-errors/route.ts` | MAIN | — | writes only to the server log (route header) |
 | `/api/billing/*` (checkout, portal, refresh, pilot pass, webhook, reconcile) | `api/billing/*` | MAIN | — | live payments are off (§8) |
-| `/api/cron/{weekly-digest,commercial-handoffs,job-alerts,privacy-erasure,forecast-recompute}` | `api/cron/*` | MAIN | schedule in `ops/vps/labourmarket.cron` | run results are in the VPS log only |
+| `/api/cron/{weekly-digest,commercial-handoffs,job-alerts,privacy-erasure,forecast-recompute,eurostat-import}` | `api/cron/*` | MAIN | schedule in `ops/vps/labourmarket.cron` | run results are in the VPS log only |
 | `/api/cron/billing-recovery` | `api/cron/billing-recovery/route.ts` | MAIN | — | not in `labourmarket.cron`. It runs by hand only; `.github/workflows/billing-recovery-cadence.yml` fails on purpose (file header). |
 | `/api/cron/{invitation-delivery-retry,referral-reprocess}` | `api/cron/*` | MAIN | `ops/vps/lm-invitation-delivery-retry.sh`, `lm-referral-reprocess.sh` | — |
 | `/api/internal/capability-readback/v1` | `api/internal/capability-readback/v1/route.ts` | PROD | integration-probe 45085333428 | — |

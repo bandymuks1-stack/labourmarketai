@@ -41,7 +41,7 @@ Für diese Elemente ist keine Einwilligung erforderlich. Ohne sie kann der von I
 | `sb-<project>-auth-token` (kann in `.0`, `.1`, … aufgeteilt sein) | Cookie | solange Sie angemeldet bleiben; wird automatisch erneuert [OWNER: maximale Laufzeit prüfen] | hält Sie angemeldet |
 | `sb-<project>-auth-token-code-verifier` | Cookie | kurz, nur für den Anmeldeschritt | sichert die Anmeldung mit Google ab (PKCE) |
 | `lm_active_workspace` | Cookie (für Skripte der Seite nicht lesbar) | 180 Tage | merkt sich, in welchem Arbeitsbereich (persönlich oder Organisation) Sie arbeiten |
-| `lmai:command-finder-speech-consent:v1` | lokaler Speicher | bis Sie ihn löschen | hält fest, dass Sie den Hinweis zur Sprachdiktierfunktion akzeptiert haben |
+| `lmai:browser-dictation-consent:browser-2026-12-23.v1` | lokaler Speicher | bis Sie die Einwilligung widerrufen oder ihn löschen | hält fest, dass Sie den Hinweis zur Sprachdiktierfunktion akzeptiert haben |
 | `lm.consent.analytics.v1` | lokaler Speicher | Entscheidung für 365 Tage gültig | Die Entscheidung und ihr Datum werden gespeichert, damit wir sie berücksichtigen können. Nach Ablauf fragen wir erneut. Gespeicherte Einträge werden dadurch nicht automatisch gelöscht. |
 | `lm-chunk-reload` | Sitzungsspeicher | bis der Tab geschlossen wird | verhindert, dass die Seite nach einem Update in einer Schleife neu lädt |
 
@@ -91,7 +91,7 @@ Wir verarbeiten Analysedaten aus Ihrem Browser nur mit Ihrer ausdrücklichen Ein
 ## 5. Dienste, die Ihr Browser direkt kontaktiert
 
 - **OpenStreetMap-Kartenkacheln** (`tile.openstreetmap.org`). Die Marktkarte lädt ihre Kartenteile von den Servern der OpenStreetMap Foundation. Ihr Browser übermittelt Ihre IP-Adresse, Browserangaben und den angezeigten Kartenausschnitt. Es ist kein Cookie von uns beteiligt. Es gilt die eigene Datenschutzerklärung der OpenStreetMap Foundation.
-- **Sprachdiktat.** Wenn Sie im Befehlsfinder die Diktierfunktion verwenden, sendet Ihr Browser Ihre Audioaufnahme an den Spracherkennungsdienst seines Herstellers (zum Beispiel Google bei Chrome, Apple bei Safari). Wir erhalten die Audioaufnahme nicht. Vor der ersten Nutzung sehen Sie einen Hinweis.
+- **Sprachdiktat.** Wenn Sie im Befehlsfinder, im Sprachjournal oder im Chat die Diktierfunktion verwenden, sendet Ihr Browser Ihre Audioaufnahme an den Spracherkennungsdienst seines Herstellers (zum Beispiel Google bei Chrome, Apple bei Safari). Wir erhalten die Audioaufnahme nicht. Vor der ersten Nutzung sehen Sie einen Hinweis.
 - **Zahlungsseiten.** Wenn eine Organisation bezahlt, gelten auf den Seiten von Stripe die eigenen Bedingungen und Cookies von Stripe. [OWNER: gehosteten Checkout bestätigen]
 - **Schriftarten** werden von unserer eigenen Website ausgeliefert. Es erfolgt kein Aufruf von Google Fonts.
 

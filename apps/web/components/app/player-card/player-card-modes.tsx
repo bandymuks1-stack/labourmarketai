@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { PLAYER_CARD_MODES, type PlayerCardMode } from "@/lib/player-card/card-modes";
+
+const ChooseMode = createContext<((next: PlayerCardMode) => void) | null>(null);
 
 /**
  * THE SAME PERSON, SEEN AS … — the Professional Player Card's modes
@@ -103,7 +105,7 @@ export function PlayerCardModes({
   );
 
   return (
-    <>
+    <ChooseMode.Provider value={choose}>
       {stage}
       {tabs()}
       {/* IDENTITY is the card closed: its section slot is empty by design, so
@@ -122,6 +124,30 @@ export function PlayerCardModes({
           {sections[mode]}
         </div>
       ) : null}
-    </>
+    </ChooseMode.Provider>
+  );
+}
+
+/** Something on the stage that opens one of the card's own lenses. */
+export function PlayerCardModeButton({
+  mode,
+  label,
+  children,
+}: {
+  mode: PlayerCardMode;
+  label: string;
+  children: ReactNode;
+}) {
+  const choose = useContext(ChooseMode);
+  return (
+    <button
+      type="button"
+      onClick={() => choose?.(mode)}
+      aria-label={label}
+      data-testid={`player-card-open-${mode}`}
+      className="inline-flex min-h-11 min-w-11 items-center rounded-card text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+    >
+      {children}
+    </button>
   );
 }

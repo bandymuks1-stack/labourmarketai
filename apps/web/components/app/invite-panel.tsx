@@ -32,6 +32,8 @@ import {
   relationshipChoiceBlocked,
   type InvitationType,
 } from "@/lib/invitations/model";
+import { NumberInput } from "@/components/ui/NumberInput";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 /**
  * THE canonical "Pakviesti" action (core-network area B). One panel, every
@@ -553,12 +555,16 @@ function InvitePanelForm({
                 context permits and re-checked by the database. */}
             <label className="flex flex-col gap-1 text-xs text-text-secondary">
               {t("seatsLabel", { max: maxSeats })}
-              <input
-                type="number"
+              <NumberInput
+                bare
+                decimals={0}
                 min={1}
                 max={maxSeats}
                 value={seats}
-                onChange={(e) => setSeats(clampCampaignUses(type, Number(e.target.value)))}
+                onValueChange={(v) => {
+                  const n = parseTypedInteger(v);
+                  if (n !== null || v === "") setSeats(clampCampaignUses(type, n ?? 1));
+                }}
                 data-testid="invite-seats"
                 className={`${fieldHeight} rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary`}
               />

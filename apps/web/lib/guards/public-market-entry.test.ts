@@ -181,16 +181,9 @@ describe("plan boundary carries no dead pseudo-buttons", () => {
     expect(src).not.toMatch(/<a\b/);
   });
 
-  it("inert plan labels are statements, not imperative dead CTAs", () => {
+  it("the inert plan labels are gone from every catalogue", () => {
     for (const loc of activeLocales) {
-      const cta = get(catalog(loc), ["planBoundary", "cta"]) as Record<
-        string,
-        string
-      >;
-      expect(cta.request_pilot_access).not.toMatch(
-        /^(request|prašyti|запросить)/i,
-      );
-      expect(cta.contact).not.toMatch(/^(contact|susisiek|свяжитесь)/i);
+      expect(get(catalog(loc), ["planBoundary", "cta"]), loc).toBeUndefined();
     }
   });
 });

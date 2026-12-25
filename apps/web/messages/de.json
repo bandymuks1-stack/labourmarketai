@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Beschreibung",
     "formDescriptionPlaceholder": "Zustand, Verfügbarkeit, Bedingungen…",
     "formCountryLabel": "Land",
-    "formCountryPlaceholder": "z. B. DE",
     "formLabelLabel": "Standort",
     "formLabelPlaceholder": "Stadt oder Region",
     "formPriceLabel": "Preis",
-    "priceHint": "Der Preis ist optional und beschreibend. Zahlungen werden hier nicht abgewickelt.",
+    "priceHint": "Zahlungen werden hier nicht abgewickelt.",
     "save": "Speichern",
     "saving": "Speichern…",
     "cancel": "Abbrechen",
@@ -314,14 +313,14 @@
       "project_work": "Projekt- oder Auftragsarbeit"
     },
     "formDomainLabel": "Bereich",
-    "formAmountLabel": "Preisbetrag",
+    "formAmountLabel": "Preis",
     "formCurrencyLabel": "Währung",
     "formQuantityLabel": "Menge",
     "formQuantityPlaceholder": "z. B. 30",
     "formUnitLabel": "Einheit",
     "formUnitPlaceholder": "z. B. kg, Stk.",
     "formExpiryLabel": "Verfügbar bis",
-    "formExpiryHint": "Optional. Betrag, Menge und Datum sind beschreibend — Zahlungen werden hier nicht abgewickelt. Nach dem Datum wird die Anzeige anderen nicht mehr angezeigt.",
+    "formExpiryHint": "Nach dem Datum wird die Anzeige anderen nicht mehr angezeigt.",
     "domainFilterLabel": "Nach Bereich filtern",
     "actorFilterLabel": "Nach Anbieter bzw. Suchendem filtern",
     "actorKinds": {
@@ -400,6 +399,126 @@
       "paused": "Pausiert — aus der Suche ausgeblendet. Veröffentlichen Sie es erneut, wenn es wieder aktuell ist.",
       "closed": "Abgeschlossen — aus der Suche ausgeblendet; Gespräche und Verlauf bleiben erhalten.",
       "expired": "Abgelaufen — aus der Suche ausgeblendet. Ändern Sie das Ablaufdatum und veröffentlichen Sie es erneut."
+    },
+    "formPriceNoteLabel": "Preis in Worten",
+    "formPriceNotePlaceholder": "z. B. nach Vereinbarung"
+  },
+  "listingPurchases": {
+    "sectionTitle": "Kauf und Miete",
+    "paymentHonest": "Die Zahlung vereinbaren Käufer und Verkäufer direkt miteinander. LabourMarket.ai nimmt keine Zahlungen an und verwahrt keine.",
+    "unavailable": "Die Anfragen konnten gerade nicht gelesen werden. Bitte gleich erneut versuchen.",
+    "empty": "Noch keine Anfragen.",
+    "buyingTitle": "Meine Anfragen",
+    "sellingTitle": "Anfragen zu meinen Anzeigen",
+    "requestButton": "Kaufen anfragen",
+    "quantityLabel": "Menge",
+    "methodLabel": "Übergabe",
+    "methodChoose": "Abholung oder Lieferung wählen",
+    "methods": {
+      "pickup": "Abholung",
+      "delivery": "Lieferung"
+    },
+    "deliveryPlaceLabel": "Lieferort",
+    "deliveryCountryLabel": "Land",
+    "requestedDateLabel": "Benötigt bis",
+    "noteLabel": "Nachricht an den Verkäufer (optional)",
+    "buyAsLabel": "Kauf für",
+    "buyAsSelf": "Mich selbst",
+    "submit": "Kaufanfrage senden",
+    "sending": "Wird gesendet…",
+    "cancelForm": "Schließen",
+    "sent": "Kaufanfrage gesendet.",
+    "errorGeneric": "Etwas ist schiefgelaufen. Nichts wurde geändert — bitte erneut versuchen.",
+    "errors": {
+      "quantity": "Geben Sie eine Menge über null an, höchstens so viel wie in der Anzeige.",
+      "fulfilmentMethod": "Wählen Sie Abholung oder Lieferung.",
+      "deliveryLocationLabel": "Geben Sie für die Lieferung den Lieferort an.",
+      "requestedDate": "Wählen Sie heute oder ein späteres Datum.",
+      "rentalPeriod": "Wählen Sie einen Beginn ab heute und ein späteres Ende."
+    },
+    "refusals": {
+      "listing_not_active": "Diese Anzeige ist nicht mehr aktiv.",
+      "listing_not_purchasable": "Diese Anzeige ist kein Warenverkauf.",
+      "cannot_purchase_own_listing": "Sie können Ihre eigene Anzeige (oder die Ihrer Organisation) nicht kaufen.",
+      "not_authorized_for_organization": "Sie können nur für eine Organisation kaufen, die Sie verwalten.",
+      "already_requested": "Sie haben für diese Anzeige bereits eine offene Anfrage.",
+      "too_many_requests": "Sie haben zu dieser Anzeige heute schon mehrmals angefragt. Versuchen Sie es morgen wieder.",
+      "listing_not_rentable": "Diese Anzeige ist keine Vermietung.",
+      "cannot_rent_own_listing": "Sie können Ihre eigene Anzeige (oder die Ihrer Organisation) nicht mieten.",
+      "period_not_available": "So viele sind in diesem Zeitraum nicht frei."
+    },
+    "statuses": {
+      "requested": "Angefragt",
+      "accepted": "Angenommen",
+      "fulfilled": "Übergeben",
+      "declined": "Abgelehnt",
+      "cancelled": "Storniert"
+    },
+    "actions": {
+      "accept": "Annehmen",
+      "decline": "Ablehnen",
+      "handed_over": "Als übergeben markieren",
+      "cancel": "Stornieren",
+      "end_rental": "Miete heute beenden"
+    },
+    "confirm": {
+      "decline": "Diese Anfrage ablehnen? Das lässt sich nicht rückgängig machen.",
+      "handed_over": "Als übergeben markieren? Das lässt sich nicht rückgängig machen.",
+      "cancel": "Diesen Kauf stornieren? Das lässt sich nicht rückgängig machen.",
+      "end_rental": "Miete heute beenden? Das lässt sich nicht rückgängig machen."
+    },
+    "sellerNoteLabel": "Nachricht an den Käufer (optional)",
+    "carrierNoteLabel": "Hinweis zu Spediteur oder Übergabe (optional)",
+    "transitionRefused": {
+      "not_found": "Diese Anfrage gibt es nicht mehr.",
+      "invalid_transition": "Diese Anfrage hat sich schon geändert. Sie sehen jetzt den aktuellen Stand.",
+      "already_handed_over": "Sie haben die Übergabe markiert und können nicht mehr stornieren.",
+      "other_party_left": "Das Konto der anderen Seite existiert nicht mehr.",
+      "period_not_available": "So viele sind in diesem Zeitraum nicht frei."
+    },
+    "factPriceAsShown": "Preis zum Zeitpunkt der Anfrage",
+    "factRequestedOn": "Angefragt am",
+    "factBuyerNote": "Nachricht des Käufers: {note}",
+    "factSellerNote": "Nachricht des Verkäufers: {note}",
+    "factCarrierNote": "Spediteurhinweis: {note}",
+    "handedOverByMe": "Sie haben die Übergabe markiert. Die andere Seite fehlt noch.",
+    "handedOverByBuyer": "Der Käufer hat die Übergabe markiert.",
+    "handedOverBySeller": "Der Verkäufer hat die Übergabe markiert.",
+    "cancelledByBuyer": "Vom Käufer storniert.",
+    "cancelledBySeller": "Vom Verkäufer storniert.",
+    "listingRemoved": "Die Anzeige wurde entfernt; diese Anfrage bleibt erfasst.",
+    "viaOrganization": "Für Ihre Organisation",
+    "formerOrganization": "Sie handeln nicht mehr für diese Organisation.",
+    "openConversation": "Gespräch öffnen",
+    "rental": {
+      "requestButton": "Mieten anfragen",
+      "fromLabel": "Von",
+      "toLabel": "Bis",
+      "noteLabel": "Nachricht an den Eigentümer (optional)",
+      "forLabel": "Miete für",
+      "projectLabel": "Projekt",
+      "projectNone": "Kein Projekt",
+      "submit": "Mietanfrage senden",
+      "sent": "Mietanfrage gesendet.",
+      "paymentHonest": "Die Zahlung vereinbaren Mieter und Eigentümer direkt miteinander. LabourMarket.ai nimmt keine Zahlungen an und verwahrt keine.",
+      "factPeriod": "Zeitraum",
+      "factRenterNote": "Nachricht des Mieters: {note}",
+      "factOwnerNote": "Nachricht des Eigentümers: {note}",
+      "ownerNoteLabel": "Nachricht an den Mieter (optional)",
+      "handedOverByRenter": "Der Mieter hat die Übergabe markiert.",
+      "handedOverByOwner": "Der Eigentümer hat die Übergabe markiert.",
+      "cancelledByRenter": "Vom Mieter storniert.",
+      "cancelledByOwner": "Vom Eigentümer storniert.",
+      "endedByRenter": "Der Mieter hat eingetragen, dass die Miete am {date} endete.",
+      "endedByOwner": "Der Eigentümer hat eingetragen, dass die Miete am {date} endete.",
+      "confirmCancel": "Diese Miete stornieren? Das lässt sich nicht rückgängig machen.",
+      "peopleTitle": "Wer hier wohnt",
+      "personLabel": "Name der Person",
+      "personSave": "Speichern",
+      "personRemove": "Entfernen",
+      "personUnnamed": "Name nicht verfügbar",
+      "invalidDays": "Die Tage müssen im Mietzeitraum liegen, mindestens eine Nacht.",
+      "personNotInOrganization": "Diese Person arbeitet nicht für Ihre Organisation."
     }
   },
   "quality": {
@@ -913,7 +1032,7 @@
     "voiceStart": "Sprachsuche",
     "voiceStop": "Spracheingabe stoppen",
     "voiceListening": "Zuhören... sagen Sie, was Sie suchen — der Text erscheint im Suchfeld.",
-    "voiceConsentText": "Das Diktieren im Suchfeld nutzt die eingebaute Spracherkennung Ihres Browsers. Je nach Browser (z. B. Chrome oder Safari) wird das Audio an den Sprachdienst des Browser-Herstellers gesendet, nicht an LabourMarket.ai. Wir speichern nichts. Für Audio, das auf dem eigenen Server von LabourMarket.ai verarbeitet wird, nutzen Sie das Sprach-Journal.",
+    "voiceConsentText": "Das Diktieren nutzt die eingebaute Spracherkennung Ihres Browsers. Je nach Browser (z. B. Chrome oder Safari) wird das Audio an den Sprachdienst des Browser-Herstellers gesendet, nicht an LabourMarket.ai. Wir erhalten und speichern das Audio nicht.",
     "voiceConsentAllow": "Mit Browser-Diktat fortfahren",
     "voiceConsentCancel": "Jetzt nicht",
     "voiceFailed": "Diktat beendet - der Browser konnte Mikrofon oder Sprachdienst nicht nutzen."
@@ -1014,25 +1133,81 @@
         "link": "Finanzeinträge öffnen"
       },
       "journal": {
-        "title": "Arbeitsjournal (letzte sieben Tage)",
-        "recorded": "Erfasste Einträge",
+        "title": "Arbeitsjournal",
+        "recorded": "Erfasste Einträge (letzte sieben Tage)",
         "awaitingReview": "Wartet auf Prüfung (alle Daten)",
-        "confirmed": "Bestätigt",
+        "confirmed": "Bestätigt (letzte sieben Tage)",
         "link": "Journalbericht öffnen"
       },
       "league": {
         "title": "Divisionen und Ligen"
+      },
+      "hours": {
+        "title": "Arbeitsstunden der Mitarbeiter",
+        "from": "Von",
+        "to": "Bis",
+        "failed": "Die Stunden konnten nicht gelesen werden. Bitte versuchen Sie es erneut.",
+        "act": {
+          "download": "Abnahmeprotokoll herunterladen",
+          "empty": "Ihre Organisation hat in diesem Zeitraum keine bestätigten Stunden, die in das Protokoll aufgenommen werden können.",
+          "title": "Abnahmeprotokoll",
+          "contractor": "Auftragnehmer",
+          "customer": "Auftraggeber",
+          "period": "Zeitraum",
+          "people": "Anzahl der Mitarbeiter",
+          "total": "Summe",
+          "leftOut": "In diesem Protokoll nicht enthalten",
+          "unconfirmed": "Nicht bestätigte Stunden",
+          "otherConfirmed": "Andere bestätigte Stunden des Projekts",
+          "withoutDuration": "Einträge ohne Dauer",
+          "name": "Name und Funktion",
+          "signature": "Unterschrift",
+          "signedOn": "Datum"
+        },
+        "file": {
+          "columns": {
+            "worker": "Mitarbeiter",
+            "date": "Datum",
+            "site": "Objekt",
+            "project": "Projekt",
+            "hours": "Stunden",
+            "days": "Tage",
+            "confirmation": "Bestätigung",
+            "source": "Quelle",
+            "notCountedHours": "Nicht gezählte Stunden",
+            "notCountedDays": "Nicht gezählte Tage",
+            "notCountedReason": "Grund der Nichtzählung",
+            "workerId": "Mitarbeiter-ID"
+          },
+          "unknown": "Unbekannt",
+          "confirmation": {
+            "approved": "Bestätigt",
+            "awaiting": "Wartet auf Bestätigung",
+            "recorded": "Erfasst, nicht bestätigt",
+            "returned": "Zur Korrektur zurückgegeben",
+            "rejected": "Abgelehnt"
+          },
+          "source": {
+            "company": "Aufzeichnungen des Unternehmens",
+            "journal": "Arbeitsjournal"
+          },
+          "notCounted": {
+            "rejected": "Abgelehnt",
+            "companyRecord": "Das Unternehmen hat die Stunden für diesen Tag erfasst"
+          }
+        }
       }
     },
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# Eintrag wurde} other {# Einträge wurden}} dort erfasst, wo die Arbeitsbestätigung nicht eingeschaltet ist – sie warten nicht auf Prüfung.",
       "title": "Arbeitsjournal-Bericht",
-      "intro": "Arbeitszeit und erfasste Einträge je Mitglied über ein festes Kalenderfenster – aus den eigenen Aufzeichnungen dieser Organisation. Nur Stunden, Zahlen und Daten – kein Eintragstext, keine Bewertung.",
+      "intro": "Arbeitszeit und erfasste Einträge je Mitglied im gewählten Zeitraum – aus den eigenen Aufzeichnungen dieser Organisation. Nur Stunden, Zahlen und Daten – kein Eintragstext, keine Bewertung.",
       "windowLabel": "Berichtszeitfenster",
       "window": {
         "today": "Heute",
         "week": "Letzte sieben Tage",
-        "month": "Letzte dreißig Tage"
+        "month": "Letzte dreißig Tage",
+        "all": "Gesamter Zeitraum"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Dieser Bericht benötigt einen Organisationskontext. Wechseln Sie in den Arbeitsbereich Ihres Unternehmens.",
@@ -1534,6 +1709,8 @@
       "accommodationNote": "Unterkunftsstandorte sind noch keine eigene Datenebene — sie erscheinen als echte Signale, sobald diese Ebene hinzugefügt wird."
     },
     "world": {
+      "crewUnread": "Personen konnten nicht geladen werden",
+      "crewUnnamed": "Person ohne Namen",
       "layersLabel": "Kartenebenen",
       "layers": {
         "demand": "Bedarf",
@@ -2486,7 +2663,7 @@
           }
         },
         "coordinationHeading": "Rollenkoordination",
-        "coordinationBody": "Polier-, Brigadier- und Manager-Rollen sind noch nicht aktiviert. Teams stellen Sie auf dieser Seite zusammen.",
+        "coordinationBody": "Polier-, Brigadier- und Manager-Rollen mit eigenen Rechten sind noch nicht aktiviert. Teams stellen Sie auf dieser Seite zusammen.",
         "coordinationNextAction": "Laden Sie unten Arbeitskräfte ein und weisen Sie jeder eine Betriebsrolle zu.",
         "inviteEmailLabel": "E-Mail-Adresse",
         "inviteEmailPlaceholder": "z. B. john@example.com",
@@ -4347,8 +4524,6 @@
       "email_label": "E-Mail-Adresse",
       "password_label": "Passwort",
       "forgot_password": "Passwort vergessen?",
-      "reset_password_cta": "Passwort zurücksetzen",
-      "reset_password_help": "Wir senden Ihnen einen Link zum Zurücksetzen per E-Mail — Ihr altes Passwort brauchen Sie nicht.",
       "reset_success": "Passwort aktualisiert. Melden Sie sich mit Ihrem neuen Passwort an.",
       "submit_label": "Anmelden",
       "signing": "Anmeldung läuft...",
@@ -4853,9 +5028,17 @@
         },
         "value": {
           "from": "ab {date}",
-          "payRange": "{min}–{max} €/Monat",
-          "payFrom": "ab {min} €/Monat",
-          "payTo": "bis {max} €/Monat",
+          "payFrom": "ab {min} {unit}",
+          "payTo": "bis {max} {unit}",
+          "unit": {
+            "hour": "€/Std.",
+            "day": "€/Tag",
+            "month": "€/Monat"
+          },
+          "basis": {
+            "gross": "brutto",
+            "net": "netto"
+          },
           "skills": "Fähigkeiten: {n}",
           "entries": "Arbeitseinträge: {n}",
           "set": "Festgelegt"
@@ -4874,9 +5057,9 @@
           "locationLabel": "Land, in dem ich bin",
           "locationHint": "LT",
           "preferredLabel": "Länder, in denen ich arbeiten möchte",
-          "preferredHint": "LT, DE, NL",
-          "salaryMinLabel": "Gehaltsvorstellung ab (€/Monat)",
-          "salaryMaxLabel": "Gehaltsvorstellung bis (€/Monat)",
+          "countryAdd": "Land hinzufügen",
+          "salaryMinLabel": "Gehaltsvorstellung ab (€)",
+          "salaryMaxLabel": "Gehaltsvorstellung bis (€)",
           "save": "Speichern",
           "saving": "Wird gespeichert...",
           "saved": "Gespeichert",
@@ -4887,7 +5070,7 @@
           "eyebrow": "Prüfen Sie, ob Sie das gemeint haben",
           "keep": "So lassen",
           "correct": "Korrigieren",
-          "salary_below_monthly_floor": "{min}–{max} € wird als MONATLICHE Vorstellung gespeichert und angezeigt. Als Monat liegt das unter jedem Mindestlohn — wenn Sie einen Stunden- oder Tagessatz meinten, tragen Sie den Monatsbetrag ein. Ist es ein Monatsbetrag, lassen Sie es so.",
+          "salary_below_monthly_floor": "{min}–{max} € wird als MONATLICHE Vorstellung gespeichert und angezeigt. Als Monat liegt das unter jedem Mindestlohn — wenn es ein Stunden- oder Tagessatz ist, wählen Sie diese Einheit. Ist es ein Monatsbetrag, lassen Sie es so.",
           "salary_reads_annual": "{min} € pro Monat liest sich wie ein Jahresbetrag. Wenn ja, tragen Sie den Monatsbetrag ein; wenn nicht, lassen Sie es so.",
           "available_from_past": "Ihr Datum „kann beginnen ab“ ({date}) ist vorbei — es wird als „jetzt“ gelesen. Stimmt das nicht mehr, setzen Sie ein neues Datum.",
           "available_from_far": "Ihr Startdatum ({date}) liegt mehr als ein Jahr voraus. Ist das Jahr ein Tippfehler, korrigieren Sie es; sonst lassen Sie es so.",
@@ -5084,6 +5267,9 @@
         "unread_messages": "Ungelesene Nachrichten",
         "incoming_service_requests": "Serviceanfragen, die auf eine Antwort warten",
         "service_request_responses": "Antworten auf Ihre Anfragen",
+        "service_request_updates": "Neues zu Anfragen an Sie",
+        "purchase_requests_to_answer": "Anfragen zu Ihren Anzeigen warten auf Ihre Antwort",
+        "purchase_handovers_to_mark": "Angenommene Anfragen warten auf Ihre Übergabemarkierung",
         "pending_bookings": "Buchungsvorschläge, die auf eine Antwort warten",
         "booking_responses": "Antworten auf Ihre Buchungsvorschläge",
         "open_task_attention": "Aufgaben, die Aufmerksamkeit brauchen",
@@ -5356,10 +5542,10 @@
       },
       "subcopy": "Verwalten Sie Ihre Arbeitskräfte, verbinden Sie sie mit Kundenbedarfen und vermitteln Sie Kontakte — ohne Übersicht oder Kontrolle zu verlieren.",
       "bullets": [
-        "Poolgröße — jede verwaltete Arbeitskraft auf einen Blick.",
-        "Aufschlüsselung nach Beruf — Kapazität nach Fähigkeit, wie in den Profilen angegeben.",
-        "Einsatzstatus — Aktiv, Ausstehend, Verfügbar.",
-        "Mehrere Kunden — setzen Sie die richtigen Leute bei verschiedenen Kunden ein."
+        "Liste — jede Person, die Sie betreuen, mit ihrem Verbindungsstatus.",
+        "Verfügbarkeit — so, wie jede Person sie selbst angegeben hat.",
+        "Kundenanfragen — die Anfragen, die verbundene Kunden mit Ihnen geteilt haben.",
+        "Vorschläge — die von Ihnen vorgeschlagenen Kandidaten und die Entscheidung jedes Kunden."
       ]
     },
     "journey": {
@@ -5375,12 +5561,12 @@
           "desc": "Lenken Sie Ihre Leute zu offenen Positionen bei Kunden."
         },
         {
-          "title": "Einsätze verwalten",
-          "desc": "Verfolgen Sie Aktiv, Ausstehend und Verfügbar."
+          "title": "Kandidaten vorschlagen",
+          "desc": "Schlagen Sie eine Person für eine geteilte Anfrage vor und sehen Sie die Entscheidung des Kunden."
         },
         {
-          "title": "Pool vergrößern",
-          "desc": "Bauen Sie Kapazität dort auf, wo die Nachfrage steigt."
+          "title": "Kunden hinzufügen",
+          "desc": "Laden Sie weitere Kundenunternehmen ein."
         }
       ]
     },
@@ -5398,11 +5584,11 @@
         },
         {
           "q": "Können wir die Sichtbarkeit der Arbeitskräfte steuern?",
-          "a": "Ja — öffentlich, nur für Personalagenturen oder direkt, pro Arbeitskraft und pro Bedarf."
+          "a": "Ob Arbeitgeber ihr Profil finden können, entscheidet jede Person selbst. Sie entscheiden, welchem Kunden Sie jemanden vorschlagen, und die Person nimmt die Arbeit an oder lehnt sie ab."
         },
         {
           "q": "Kann eine Arbeitskraft mehrere Kunden bedienen?",
-          "a": "Ja, mit Einsatzstatus-Verfolgung, damit nichts doppelt gebucht wird."
+          "a": "Ja, Sie können dieselbe Person für Anfragen mehrerer Kunden vorschlagen. Die Plattform verhindert Doppelbuchungen nicht; prüfen Sie daher vorher die Verfügbarkeit."
         }
       ]
     },
@@ -5614,7 +5800,7 @@
           "subcopy": "Für Bauunternehmen und Subunternehmer. Sagen Sie uns, welche Fachkräfte Sie brauchen — Schweißer, Elektriker, Zimmerer, Gerüstbauer —, wie viele, wo und ab wann.",
           "cta": "Benötigte Arbeitskräfte beschreiben",
           "points": [
-            "Eine Anfrage zu senden ist kostenlos und braucht kein Konto, nur eine Kontakt-E-Mail. Nichts wird automatisch veröffentlicht.",
+            "Eine Anfrage zu senden ist kostenlos. Nichts wird automatisch veröffentlicht.",
             "Wir suchen Menschen, deren erfasste Arbeit zu Ihrem Bedarf passt. Gibt es noch keine passende Person, sagen wir es Ihnen.",
             "Bei Bauanfragen kann unser Partnerunternehmen Unterlagen und Einarbeitung koordinieren — jeden Schritt begleitet ein Mensch."
           ]
@@ -5628,7 +5814,7 @@
           "subcopy": "Für Bauunternehmen und Subunternehmer. Sagen Sie uns, welche Fachkräfte Sie brauchen — Schweißer, Elektriker, Zimmerer, Gerüstbauer —, wie viele, wo und ab wann.",
           "cta": "Benötigte Arbeitskräfte beschreiben",
           "points": [
-            "Eine Anfrage zu senden ist kostenlos und braucht kein Konto, nur eine Kontakt-E-Mail. Nichts wird automatisch veröffentlicht.",
+            "Eine Anfrage zu senden ist kostenlos. Nichts wird automatisch veröffentlicht.",
             "Wir suchen Menschen, deren erfasste Arbeit zu Ihrem Bedarf passt. Gibt es noch keine passende Person, sagen wir es Ihnen.",
             "Bei Bauanfragen kann unser Partnerunternehmen Unterlagen und Einarbeitung koordinieren — jeden Schritt begleitet ein Mensch."
           ]
@@ -5642,7 +5828,7 @@
           "subcopy": "Für Bauunternehmen und Subunternehmer. Sagen Sie uns, welche Fachkräfte Sie brauchen — Schweißer, Elektriker, Zimmerer, Gerüstbauer —, wie viele, wo und ab wann.",
           "cta": "Benötigte Arbeitskräfte beschreiben",
           "points": [
-            "Eine Anfrage zu senden ist kostenlos und braucht kein Konto, nur eine Kontakt-E-Mail. Nichts wird automatisch veröffentlicht.",
+            "Eine Anfrage zu senden ist kostenlos. Nichts wird automatisch veröffentlicht.",
             "Wir suchen Menschen, deren erfasste Arbeit zu Ihrem Bedarf passt. Gibt es noch keine passende Person, sagen wir es Ihnen.",
             "Bei Bauanfragen kann unser Partnerunternehmen Unterlagen und Einarbeitung koordinieren — jeden Schritt begleitet ein Mensch."
           ]
@@ -5658,7 +5844,7 @@
           "subcopy": "Für Generalunternehmer und Firmen, die ein Gewerk vergeben. Nennen Sie Gewerk, Umfang, Ort und Termine — und ob Sie einen Subunternehmer oder einen ganzen Trupp brauchen.",
           "cta": "Gewerk beschreiben",
           "points": [
-            "Das Gewerk zu senden ist kostenlos und braucht kein Konto, nur eine Kontakt-E-Mail. Nichts wird automatisch veröffentlicht.",
+            "Das Gewerk zu senden ist kostenlos. Nichts wird automatisch veröffentlicht.",
             "Mit einem kostenlosen Firmenkonto können Subunternehmer und Agenturen Ihnen einen Trupp als eine Einheit anbieten. Sie vergleichen die Angebote und vereinbaren die Bedingungen direkt mit ihnen.",
             "Arbeitet ein Trupp in Ihrem Projekt, erfassen seine Mitglieder dort ihre Stunden, und Sie sehen sie. Gibt es noch keinen passenden Trupp, sagen wir es Ihnen."
           ]
@@ -5672,7 +5858,7 @@
           "subcopy": "Für Firmen, die Arbeitskräfte über eine Agentur überlassen oder vermitteln lassen möchten. Sagen Sie uns, wen Sie brauchen, wie viele, wo und ab wann, und wählen Sie die Überlassung durch eine Personalagentur.",
           "cta": "Benötigte Arbeitskräfte beschreiben",
           "points": [
-            "Eine Anfrage zu senden ist kostenlos und braucht kein Konto, nur eine Kontakt-E-Mail. Nichts wird automatisch veröffentlicht.",
+            "Eine Anfrage zu senden ist kostenlos. Nichts wird automatisch veröffentlicht.",
             "Personalagenturen auf LabourMarket.ai geben an, welche Arbeitskräfte sie stellen können. Mit einem kostenlosen Firmenkonto sehen Sie dieses Angebot.",
             "Arbeitskräfte, Firmen und Agenturen nutzen dieselbe Plattform. Gibt es noch keinen passenden Partner, sagen wir es Ihnen — wir erfinden keinen Treffer."
           ]
@@ -5683,7 +5869,7 @@
       "eyebrow": "Für Personalagenturen",
       "title": "Ihr Pool,",
       "titleAccent": "in Bewegung.",
-      "subcopy": "Verwalten Sie Ihre betreuten Arbeitskräfte, veröffentlichen Sie Bedarf im Auftrag von Kunden und vermitteln Sie Kontakte — alles an einem Ort.",
+      "subcopy": "Verwalten Sie Ihre betreuten Arbeitskräfte, bereiten Sie Anfragen für Ihre Kunden vor und schlagen Sie Kandidaten vor — alles an einem Ort.",
       "benefits": [
         {
           "title": "Pool verwalten",
@@ -5691,11 +5877,11 @@
         },
         {
           "title": "Mit Vorsprung vermitteln",
-          "body": "Teilen Sie Kundenbedarfe und platzieren Sie die richtigen Personen schneller — mit erklärbarer Passungsrichtung."
+          "body": "Schlagen Sie Personen für Kundenanfragen vor — mit erklärter Passungsrichtung."
         },
         {
-          "title": "Sichtbarkeitssteuerung",
-          "body": "Wählen Sie, was öffentlich, nur für Agenturen oder direkt sichtbar ist — Sie steuern die Sichtbarkeit."
+          "title": "Kundenverbindungen",
+          "body": "Laden Sie ein Kundenunternehmen ein. Der Kunde teilt eine Anfrage mit Ihnen, und Sie schlagen Kandidaten dafür vor."
         }
       ],
       "screenshot": "Agenturmodus-Ablauf",
@@ -5752,9 +5938,8 @@
     "titleAccent": "fair angesetzt.",
     "subcopyLive": "Die Preise sind gültig. Die Aktivierung erfolgt im Organisationskonto über eine sichere Stripe-Zahlung; auf dieser Seite wird nichts abgebucht.",
     "subcopy": "Die Preise sind noch nicht endgültig, und die Abrechnung wird auf dieser Seite niemals für Sie gestartet. Die Stufen unten beschreiben den Umfang; die Aktivierung erfolgt manuell — melden Sie sich, und wir bestätigen Preis und Umfang mit Ihnen, bevor irgendetwas startet.",
-    "subcopyConfirmed": "Die Registrierung ist für Personen und für Organisationen kostenlos, und das Veröffentlichen von Personalbedarf ist kostenlos. Angeboten werden vier Pläne: Kostenlos sowie die bezahlten Pläne START, BUSINESS und PREMIUM, sie sind unten dargestellt. Sie können noch nicht online gekauft werden, und auf dieser Seite wird nichts belastet.",
+    "subcopyConfirmed": "Die Registrierung ist für Personen und für Organisationen kostenlos, und das Veröffentlichen von Personalbedarf ist kostenlos. Angeboten werden vier Pläne: Kostenlos sowie die bezahlten Pläne START, BUSINESS und PREMIUM. Die Online-Zahlung ist noch nicht geöffnet: Wählen Sie einen Plan und senden Sie eine Bestellanfrage.",
     "trialNote": "Das erste Abonnement einer Organisation beginnt mit einer 14-tägigen Testphase. Danach wird Ihre Karte mit dem Monatspreis belastet; vor Ablauf können Sie kündigen.",
-    "planCta": "Für diesen Plan auf die Warteliste",
     "featuresLabel": "Enthält",
     "plans": {
       "free": {
@@ -5850,7 +6035,7 @@
     "priceState": {
       "draft_pricing": "Die Preise sind nicht endgültig — es kann noch nichts gekauft werden.",
       "owner_confirmed": "Die Preise sind bestätigt. Auf dieser Seite wird nichts abgebucht. Preise verstehen sich zuzüglich MwSt.",
-      "owner_confirmed_closed": "Die Online-Zahlung ist noch nicht geöffnet; auf dieser Seite wird nichts belastet. Preise verstehen sich zuzüglich MwSt."
+      "owner_confirmed_closed": "Preis zuzüglich MwSt."
     },
     "individual": {
       "name": "Besondere Anforderungen",
@@ -5862,12 +6047,15 @@
     "priceFree": "0 €",
     "pricePerMonth": "{price} €/Monat",
     "ctaStartFree": "Kostenlos im Organisationskonto starten",
+    "ctaCreateAccount": "Konto erstellen",
+    "ctaOrder": "{plan} bestellen",
+    "ctaInvoice": "Auf Rechnung zahlen",
     "ctaSubscribe": "Im Organisationskonto aktivieren",
     "faqClosed": [
-      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: START, BUSINESS und PREMIUM sind bezahlt; BUSINESS und PREMIUM bieten einen größeren Umfang, und PREMIUM ergänzt priorisierten Support. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, sind in jedem Plan enthalten, auch im kostenlosen, ohne Kundengrenze.",
+      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: START, BUSINESS und PREMIUM sind bezahlt; BUSINESS und PREMIUM bieten einen größeren Umfang, und PREMIUM ergänzt priorisierten Support. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, sind in jedem Plan enthalten, auch im kostenlosen, ohne Kundengrenze.",
       "Ja. Personen bleiben kostenlos, und die Registrierung einer Organisation sowie das Veröffentlichen ihres Personalbedarfs sind kostenlos.",
-      "Die Online-Zahlung ist für die Öffentlichkeit noch nicht geöffnet, hier kann also nichts gekauft werden. Registrierung und das Veröffentlichen von Personalbedarf sind kostenlos.",
-      "Die Pläne START, BUSINESS und PREMIUM haben keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
+      "Ein Plan wird per Anfrage bestellt: Wählen Sie den Plan und geben Sie Unternehmensname und E-Mail-Adresse an. Auf dieser Seite wird nichts abgebucht.",
+      "Die Pläne START, BUSINESS und PREMIUM haben keine feste Obergrenze für aktive Positionen. Eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
     ]
   },
   "privacySelfService": {
@@ -6646,6 +6834,7 @@
       "label": "Aktive oder abgeschlossene Projekte",
       "active": "Aktiv",
       "archived": "Abgeschlossen",
+      "responsible": "Meine Verantwortung",
       "empty": "Noch keine abgeschlossenen Projekte.",
       "partial": "Angezeigt werden die neuesten {shown} von {total}.",
       "range": "{from}–{to} von {total} angezeigt.",
@@ -6959,6 +7148,7 @@
       "assignmentActive": "Aktive Zuweisung",
       "assignmentEnded": "Zuweisung beendet",
       "viaTeam": "über Team {team}",
+      "role": "Ihre Rolle: {role}",
       "projectRestricted": "Projektdetails sind für Sie derzeit nicht verfügbar. Ihre Zuweisung bleibt sichtbar.",
       "journalCta": "Journaleintrag schreiben",
       "chatCta": "Nachricht senden",
@@ -7112,7 +7302,25 @@
     "decline": "Ablehnen",
     "withdraw": "Zurückziehen",
     "messageCta": "Nachricht senden",
-    "acceptedNextNotYet": "Ein Angebot an den Käufer senden, die Arbeit verfolgen und ein Arbeitsbericht sind für Serviceanfragen noch nicht verfügbar.",
+    "experienceCta": "Erfahrung schildern",
+    "acceptedNextNotYet": "Ein Angebot an den Käufer senden und ein Arbeitsbericht sind für Serviceanfragen noch nicht verfügbar.",
+    "outcome": {
+      "buyer": "Käufer",
+      "provider": "Anbieter",
+      "cancelled": "Storniert",
+      "completed": "Erledigt",
+      "cancelledBy": "Storniert von",
+      "completedBy": "Als erledigt markiert von",
+      "problemBy": "Problem gemeldet von",
+      "complete": "Als erledigt markieren",
+      "completeConfirm": "Die Arbeit als erledigt markieren? Das lässt sich nicht rückgängig machen.",
+      "cancel": "Anfrage stornieren",
+      "cancelReason": "Grund (optional). Eine Stornierung lässt sich nicht rückgängig machen.",
+      "problem": "Problem melden",
+      "problemReason": "Was stimmt nicht? Die andere Seite sieht es, und es lässt sich nicht ändern.",
+      "close": "Schließen",
+      "changed": "Diese Anfrage hat sich schon geändert. Sie sehen jetzt den aktuellen Stand."
+    },
     "errorGeneric": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "duplicate": "Sie haben bereits eine offene Anfrage für diese Dienstleistung.",
     "requestAgain": "Erneut anfragen",
@@ -7219,7 +7427,7 @@
     "pageTitle": "Dienstleistungen",
     "pageLead": "Listen Sie die echten Dienstleistungen auf, die Sie anbieten, und verwalten Sie Ihre eigenen Angebote.",
     "title": "Ihre Dienstleistungsangebote",
-    "intro": "Echte Dienstleistungen, die Sie anbieten. Aktivieren Sie eine, damit angemeldete Mitglieder sie finden können; Entwürfe und pausierte Dienstleistungen bleiben nur für Sie sichtbar.",
+    "intro": "Aktivieren Sie eine Dienstleistung, damit angemeldete Mitglieder sie finden können; Entwürfe und pausierte Dienstleistungen bleiben nur für Sie sichtbar.",
     "notAvailable": "Derzeit nicht verfügbar.",
     "empty": "Noch keine Dienstleistungsangebote. Fügen Sie die erste echte Dienstleistung hinzu, die Sie anbieten.",
     "addButton": "Dienstleistung hinzufügen",
@@ -7232,11 +7440,10 @@
       "categoryLabel": "Kategorie",
       "categoryPlaceholder": "z. B. Ausbau",
       "countryLabel": "Land",
-      "countryPlaceholder": "z. B. LT",
       "remoteLabel": "Kann remote erledigt werden",
       "rateLabel": "Preis (optional)",
       "rateHint": "Nur Freitext — zum Beispiel ein Richtwert für den Stundensatz.",
-      "publicLabel": "Diese persönliche Dienstleistung öffentlich anzeigen",
+      "publicLabel": "Diese Dienstleistung öffentlich anzeigen",
       "publicHint": "Wenn sie aktiv und nicht abgelaufen ist, sind Titel, Beschreibung, Kategorie, Land, Fernleistung und Preis ohne Anmeldung sichtbar. Geben Sie keine privaten Kontaktdaten an. Entfernen Sie das Häkchen und speichern Sie, um die öffentliche Anzeige zu beenden."
     },
     "save": "Speichern",
@@ -7762,6 +7969,7 @@
       "title": "Teamstruktur",
       "scopeNote": "Zeigt die Teams, die Sie verwalten, und die aktiven Personen des Unternehmens.",
       "kindTeam": "Team",
+      "lead": "Teamleiter",
       "teamEmpty": "Noch keine Mitglieder.",
       "company": "Unternehmen",
       "teamsCount": "{count, plural, one {Team} other {Teams}}",
@@ -7782,6 +7990,11 @@
       "done": "Aus dem Team entfernt.",
       "notAllowed": "Sie können dieses Mitglied nicht entfernen.",
       "failed": "Entfernen fehlgeschlagen. Bitte erneut versuchen."
+    },
+    "memberRole": {
+      "label": "{name}: Rolle im Team",
+      "member": "Mitglied",
+      "failed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut."
     }
   },
   "teamEnquiries": {
@@ -8350,7 +8563,7 @@
       "recorded": "Std. erfasst",
       "confirmed": "Std. mit Eintrag der Leitung",
       "organizationHistory": "Std. in der Organisationshistorie",
-      "experienceTotal": "Std. Berufserfahrung insgesamt",
+      "experienceTotal": "Std. berufliche Tätigkeit insgesamt",
       "days": "{count, plural, one {Tag mit Stunden} other {Tage mit Stunden}}",
       "modes": {
         "label": "Teile der Karte",
@@ -8686,6 +8899,7 @@
     "uploadFirst": "Datei hochladen",
     "expiresOn": "gültig bis {date}",
     "ackProgress": "{done}/{total} bestätigt",
+    "ackFormerMember": "Ehemaliges Mitglied",
     "assign": {
       "assigneeLabel": "Um Bestätigung bitten:",
       "requiredByLabel": "bis",
@@ -8851,9 +9065,7 @@
     "privateDetails": {
       "toggle": "Gehaltsvorstellung & Verfügbarkeit im Ausdruck aufnehmen",
       "title": "Gehaltsvorstellung & Verfügbarkeit",
-      "salaryFrom": "Ab {amount}",
-      "salaryTo": "Bis {amount}",
-      "salary": "Gehaltsvorstellung (EUR/Monat)",
+      "salary": "Gehaltsvorstellung",
       "availability": "Verfügbarkeit",
       "availableFrom": "Verfügbar ab",
       "relocate": "Umzugsbereit",
@@ -8870,7 +9082,7 @@
       "eyebrow": "Vor dem Drucken prüfen",
       "keep": "So lassen",
       "correct": "Auf der Arbeitskarte korrigieren",
-      "salary_below_monthly_floor": "Die Gehaltsvorstellung {min}–{max} € wird als MONATSBETRAG gedruckt (EUR/Monat). Als Monat liegt das unter jedem Mindestlohn — wenn Sie einen Stunden- oder Tagessatz meinten, korrigieren Sie auf einen Monatsbetrag. Dieser Hinweis wird nicht gedruckt.",
+      "salary_below_monthly_floor": "Die Gehaltsvorstellung {min}–{max} € wird als MONATSBETRAG gedruckt (EUR/Monat). Als Monat liegt das unter jedem Mindestlohn — wenn es ein Stunden- oder Tagessatz ist, wählen Sie diese Einheit. Dieser Hinweis wird nicht gedruckt.",
       "salary_reads_annual": "Die Gehaltsvorstellung {min} € pro Monat liest sich wie ein Jahresbetrag. Wenn ja, korrigiere auf einen Monatsbetrag. Dieser Hinweis wird nicht gedruckt.",
       "available_from_past": "Das Datum „kann beginnen ab“ ({date}) ist vorbei — ein Leser versteht es als „jetzt“. Stimmt das nicht mehr, aktualisieren Sie es.",
       "available_from_far": "Das Startdatum ({date}) liegt mehr als ein Jahr voraus. Ist das Jahr ein Tippfehler, korrigiere es.",
@@ -8893,8 +9105,8 @@
     "skillHoursOwn": "{hours} Std., Ihr eigener Eintrag",
     "skillHoursConfirmed": "{hours} Std., davon {confirmed} Std. vom Vorgesetzten bestätigt",
     "skillHoursHint": "Stunden aus Arbeitsjournal-Einträgen, die nur mit dieser Fähigkeit verknüpft sind",
-    "skillInvolvedHours": "beteiligt an {hours} Std. Arbeit, die nicht allein dieser Fähigkeit zugeordnet ist — ihr eigener Anteil ist unbekannt",
-    "skillInvolvedHoursAlso": "dazu beteiligt an {hours} Std., nicht allein ihr zugeordnet",
+    "skillInvolvedHours": "{hours} Std. zusammen mit anderer Arbeit",
+    "skillInvolvedHoursAlso": "{hours} Std. zusammen mit anderer Arbeit",
     "skillInvolvedHoursHint": "Zeit von Journaleinträgen, an denen diese Fähigkeit beteiligt war, die die Nachweise ihr aber nicht allein zuordnen können — der Eintrag nutzte auch andere Fähigkeiten, oder die Zeit wurde ohne Angabe auf Tätigkeiten verteilt. Nie aufgeteilt und nie zu Ihrer Gesamtsumme addiert.",
     "selfStatedTitle": "Selbst angegeben, noch keine Einträge",
     "variantsFolded": "{count} Schreibweisen",
@@ -8905,8 +9117,9 @@
     "recordedHoursScopeTruncated": "Aus den letzten {count} Einträgen; ältere Einträge sind in diesen Zahlen nicht enthalten.",
     "organizationRecordedHours": "Erfassung der Organisation: {hours} Std. an {days, plural, one {# Tag} other {# Tagen}} in Stundenzetteln oder importierten Dokumenten ({imported} Std. importiert, {approved} Std. genehmigt) — getrennt von der Journalzahl geführt und keiner Fähigkeit zugeordnet.",
     "organizationRecordedHoursWithPeriods": "Aufzeichnungen von Organisationen: insgesamt {total} Std. — {hours} Std. an {days, plural, one {# Tag} other {# Tagen}} und {periodHours} Std. als Zeitraumsumme ({from} – {to}) in Stundenzetteln oder importierten Dokumenten ({approved} Std. bestätigt). Getrennt von der Journalzahl geführt und keiner Fähigkeit zugeordnet.",
-    "professionalExperienceTotal": "Berufserfahrung insgesamt: {total} Std. — {journal} Std. im Arbeitsjournal und {organization} Std. in der Organisationshistorie. Jede Arbeit einmal gezählt; Quellen getrennt ausgewiesen.",
+    "professionalExperienceTotal": "Berufliche Tätigkeitszeit insgesamt: {total} Std. — {journal} Std. im Arbeitsjournal und {organization} Std. in der Organisationshistorie. Jede Tätigkeit einmal gezählt; Quellen getrennt ausgewiesen.",
     "professionalExperienceNotCounted": "Weitere {hours} Std. werden angezeigt, aber nicht addiert, weil dieselbe Arbeit bereits gezählt ist.",
+    "professionalExperienceTotalRange": "Berufliche Tätigkeitszeit insgesamt: {min}–{max} Std. — {journal} Std. im Arbeitsjournal und {organization} Std. in der Organisationshistorie. Bis zu {hours} Std. können dieselbe Tätigkeit sein, die zweimal erfasst wurde, daher wird die Summe als Spanne angegeben; Quellen getrennt ausgewiesen.",
     "organizationPeriodInProgress": "Eine Organisation hat Stunden für einen noch laufenden Zeitraum erfasst. Solange der Zeitraum läuft, wird seine Stundensumme nicht mitgerechnet.",
     "durationPending": "{organization} hat {records, plural, one {# Arbeitsnachweis} other {# Arbeitsnachweise}} ({span}) erfasst, deren Dauer noch nicht angegeben ist — ohne Stunden gezeigt; in keiner Summe gezählt.",
     "durationPendingUnnamed": "eine Organisation",
@@ -8932,7 +9145,7 @@
         "recorded": "im Arbeitsjournal erfasst",
         "confirmed": "mit Eintrag der Leitung",
         "organization": "in Aufzeichnungen von Organisationen",
-        "experienceTotal": "Berufserfahrung insgesamt",
+        "experienceTotal": "berufliche Tätigkeit insgesamt",
         "languages": "Sprachen",
         "projects": "Projekte",
         "span": "erster und letzter Eintrag"
@@ -9253,7 +9466,7 @@
     "intro": "Wählen Sie einen Ihrer strukturierten Bedarfe, um passende Arbeitskräfte, ihre Eignungsgründe und eine Shortlist zu sehen.",
     "visibilityNote": "Die Sichtbarkeit basiert auf Bereitschaft, Vertrauen und Berechtigungen — nicht auf Zahlungen. Bezahlter erweiterter Zugriff ist noch nicht aktiv. Es werden nur sichere, anonymisierte Vorschauen angezeigt — keine gefälschten Einträge.",
     "pickDemand": "Bedarf wählen",
-    "noDemands": "Sie haben noch keine Bedarfe. Erstellen Sie zuerst einen Bedarf und strukturieren Sie dann die benötigten Fähigkeiten.",
+    "noDemands": "Sie haben noch keinen Bedarf erfasst. Beschreiben Sie die Arbeit und sehen Sie, wer dazu passt.",
     "noDemandsCta": "Bedarf erstellen",
     "teamOffersWaiting": "{count, plural, one {# Teamangebot wartet auf Ihre Antwort} other {# Teamangebote warten auf Ihre Antwort}}",
     "unstructuredTag": "Anforderungen nicht bestätigt",
@@ -9264,7 +9477,7 @@
       "badge": "Berufliche Passung nicht bewertet",
       "ownWords": "Alles, was über diese Person angezeigt wird, stammt aus ihrem eigenen Profil; nichts davon wurde mit dem Bedarf verglichen."
     },
-    "needsSetup": "Scouting ist in dieser Umgebung noch nicht verfügbar.",
+    "needsSetup": "Laden nicht möglich. Bitte versuchen Sie es erneut.",
     "noCandidates": "Noch keine passenden Arbeitskräfte für diesen Bedarf.",
     "namePlaceholder": "Arbeitskraft",
     "skillFit": "{matched}/{total} benötigte Fähigkeiten, {confirmed} vom Manager bestätigt",
@@ -9330,7 +9543,6 @@
       "unavailable": "Nicht verfügbar",
       "unknown": "Nicht angegeben"
     },
-    "rateFrom": "ab {min} €/Monat",
     "noRate": "Nicht angegeben",
     "comms": {
       "eligible": "Diese Arbeitskraft hat eine offene Verfügbarkeit — Sie können sie über die Plattform kontaktieren.",
@@ -9572,12 +9784,11 @@
       "done": "{count, plural, one {# Person in Ihrer Auswahlliste gespeichert.} other {# Personen in Ihrer Auswahlliste gespeichert.}}",
       "partial": "Nicht alle wurden gespeichert: Über einige wurde inzwischen entschieden, oder sie passen nicht mehr. Die Liste unten ist aktuell.",
       "closed": "Dieser Bedarf ist geschlossen, daher wurde niemand gespeichert."
-    }
+    },
+    "needNotAvailable": "Dieser Bedarf ist hier nicht verfügbar."
   },
   "planBoundary": {
     "title": "Was jeder Plan umfasst",
-    "subcopy": "Auf dieser Seite kann nichts gekauft werden, und es wird keine Karte verlangt. Die bezahlten Pläne werden gezeigt, damit Sie wissen, was jeder umfasst.",
-    "note": "Die Pläne beschreiben den Umfang, keine aktive Abrechnung. Auf dieser Seite wird nichts berechnet.",
     "plans": {
       "free_worker": "Arbeitskraft (kostenlos)",
       "worker_plus": "Zusatzfunktionen für Personen (nicht angeboten)",
@@ -9588,36 +9799,12 @@
       "company_business": "BUSINESS",
       "company_premium": "PREMIUM"
     },
-    "access": {
-      "free": "Kostenlos",
-      "payment_not_enabled": "Noch nicht kaufbar",
-      "internal": "Intern"
-    },
-    "audience": {
-      "worker": "Arbeitskraft",
-      "company": "Unternehmen",
-      "agency": "Personalagentur",
-      "admin": "Admin"
-    },
-    "cta": {
-      "use": "Jetzt verfügbar",
-      "request_pilot_access": "Erste Kunden richtet das Team ein",
-      "contact": "Individuell vereinbart"
-    },
     "readiness": {
       "draft_pricing": "Kein Preis hier ist endgültig, und es kann noch nichts gekauft werden.",
-      "owner_confirmed": "Die bezahlten Pläne können nicht gekauft werden, bis die Online-Zahlung geöffnet ist."
+      "owner_confirmed": "Die Online-Zahlung ist noch nicht geöffnet."
     },
     "featuresLabel": "Enthält",
     "limitValue": "bis zu {count}, sobald bezahlte Pläne starten",
-    "freeToday": {
-      "freeTitle": "Heute kostenlos",
-      "free": "Alles, was Sie heute im Produkt nutzen können, ist kostenlos, und es wird keine Karte verlangt.",
-      "paidTitle": "Bezahlter Plan",
-      "paid": "Noch nicht kaufbar.",
-      "preparedTitle": "Kostenpflichtig, noch nicht kaufbar",
-      "prepared": "Es gibt keine Zahlungsseite, und es kann nichts gekauft werden. Ersten Kunden schaltet das Team die Funktionen des bezahlten Plans direkt frei."
-    },
     "features": {
       "worker_profile": "Arbeitskraft-Profil",
       "worker_journal": "Arbeitsjournal",
@@ -9719,6 +9906,8 @@
       "findAnother": "Andere Arbeitskraft finden",
       "proposeAgain": "Erneut mit neuen Terminen vorschlagen",
       "needClosed": "Der Arbeitgeber hat diesen Bedarf geschlossen, daher kann der Vorschlag nicht mehr angenommen werden. Ablehnen ist weiterhin möglich.",
+      "alreadyAgreed": "Sie haben für denselben Bedarf bereits einem anderen Vorschlag zugestimmt, daher kann dieser nicht zusätzlich angenommen werden. Sie können ihn ablehnen.",
+      "interestWithdrawn": "Sie haben Ihr Interesse an diesem Bedarf zurückgezogen, daher kann dieser Vorschlag jetzt nicht angenommen werden. Zeigen Sie erneut Interesse am Bedarf, um ihn anzunehmen, oder lehnen Sie ihn ab.",
       "planning": "Im Kalender ansehen"
     },
     "connections": {
@@ -9798,7 +9987,9 @@
       "notRecordable": "Diese Termine überschneiden sich mit einer Buchung, die Sie bereits angenommen haben, und diese Überschneidung kann noch nicht erfasst werden – Sie können dieses Angebot ablehnen oder es offen lassen, damit das Unternehmen die Termine ändern kann."
     },
     "proposedBy": "Vorgeschlagen von {name}",
-    "termsChanged": "Das Unternehmen hat die Bedingungen geändert. Sie hatten zugestimmt: {previous}. Entscheiden Sie neu über die neuen Daten."
+    "termsChanged": "Das Unternehmen hat die Bedingungen geändert. Sie hatten zugestimmt: {previous}. Entscheiden Sie neu über die neuen Daten.",
+    "ledByOther": "Ihre Agentur {agency} hat Sie einer anderen Organisation vorgeschlagen, die diese Vermittlung leitet und mit dem Unternehmen spricht. Wenn Sie zusagen, erfährt auch diese Organisation Ihren Namen.",
+    "ledByOtherUnknown": "Wir konnten nicht prüfen, ob eine andere Organisation diese Vermittlung leitet. Laden Sie die Seite neu, bevor Sie zusagen."
   },
   "adminReadiness": {
     "eyebrow": "ZAHLUNGSBEREITSCHAFT",
@@ -9940,6 +10131,17 @@
       "empty": "Noch keine Abonnements.",
       "manual": "manuelle Übersteuerung"
     },
+    "invoicePlan": {
+      "title": "Plan auf Rechnung",
+      "organization": "Organisation",
+      "until": "Gültig bis",
+      "invoice": "Rechnungsnummer",
+      "end": "Jetzt beenden",
+      "invalid": "Prüfen Sie Datum und Rechnungsnummer.",
+      "noOwner": "Diese Organisation hat keinen Inhaber.",
+      "hasSubscription": "Diese Organisation hat ein Abonnement mit Kartenzahlung. Kündigen Sie es zuerst in Stripe.",
+      "openCheckout": "Diese Organisation hat eine noch offene Kartenzahlung. Versuchen Sie es in 45 Minuten erneut."
+    },
     "override": {
       "title": "Manueller Pilotzugang",
       "help": "Gewähren Sie eine TEST-Berechtigung ohne Stripe-Abonnement. Nur Testmodus — niemals live.",
@@ -10029,7 +10231,6 @@
     "banner": {
       "badge": "Early Access",
       "bodyLive": "Der Plan „START“ kann im Konto per sicherer Zahlung aktiviert werden. Die ersten Kunden betreuen wir weiterhin direkt: eine Personalanfrage ist kostenlos, der endgültige Umfang wird vor Beginn vereinbart.",
-      "body": "Öffentliche Zahlungen sind noch nicht aktiviert. Die ersten Kunden werden direkt betreut: Das Einreichen einer Personalanfrage ist kostenlos, und der endgültige Preis wird immer mit Ihnen bestätigt, bevor bezahlte Arbeit beginnt.",
       "cta": "Personalanfrage einreichen"
     },
     "title": "Personalvermittlung der UAB „Nonstop Group“",
@@ -10052,7 +10253,7 @@
         "body": "Eine Gebühr für eine erfolgreiche Einstellung gilt nur, wenn sie vorab mit Ihnen vereinbart wurde. Höhe und Bedingungen werden Ihnen schriftlich bestätigt, bevor bezahlte Arbeit beginnt. Eine separate Koordinationsgebühr fällt nur an, wenn Dokumenten- oder Onboarding-Koordination tatsächlich erbracht wird."
       }
     ],
-    "note": "Zwei Dinge laufen nebeneinander, und diese Seite beschreibt das zweite. Die Plattform selbst arbeitet automatisch: die Stellenübersicht ist öffentlich, die Match-Vorschau ist ohne Konto zugänglich, und eine gestellte Anfrage ergibt eine sortierte Kandidatenliste mit Begründung, warum jemand passt — eine Anfrage zu stellen ist kostenlos. Der bezahlte Service oben ist der menschliche Teil: ein Mitarbeiter liest Ihre Anfrage, nimmt Kontakt auf und prüft die Liste von Hand, bevor jemand vorgeschlagen wird. Ein ganzes Team kann sich bereits als eine Einheit auf Ihre Anfrage anbieten und, sobald beide Seiten einig sind, Ihrem Projekt als ein Team beitreten; die automatische Kandidatenliste schlägt noch nicht ganze Teams vor — sie ordnet Personen einzeln.",
+    "note": "Zwei Dinge laufen nebeneinander, und diese Seite beschreibt das zweite. Die Plattform selbst arbeitet automatisch: die Stellenübersicht und die Match-Vorschau sind öffentlich, und eine gestellte Anfrage ergibt eine sortierte Kandidatenliste mit Begründung, warum jemand passt — eine Anfrage zu stellen ist kostenlos. Der bezahlte Service oben ist der menschliche Teil: ein Mitarbeiter liest Ihre Anfrage, nimmt Kontakt auf und prüft die Liste von Hand, bevor jemand vorgeschlagen wird. Ein ganzes Team kann sich bereits als eine Einheit auf Ihre Anfrage anbieten und, sobald beide Seiten einig sind, Ihrem Projekt als ein Team beitreten; die automatische Kandidatenliste schlägt noch nicht ganze Teams vor — sie ordnet Personen einzeln.",
     "ctaLabel": "Personalanfrage einreichen →"
   },
   "adminLaunchReadiness": {
@@ -10838,7 +11039,7 @@
     "profession": "Benötigte Branche & Arbeitsart",
     "country": "Land",
     "countryHelp": "Wählen Sie das Land, in dem die Arbeitskräfte benötigt werden.",
-    "honestNote": "Tragen Sie Ihre Anfrage ein — wir strukturieren sie sauber und bereiten sie für die Nachverfolgung vor. Nichts wird automatisch veröffentlicht.",
+    "honestNote": "Nichts wird automatisch veröffentlicht.",
     "countries": {
       "LT": "Litauen",
       "LV": "Lettland",
@@ -10899,12 +11100,12 @@
     "aiNone": "Es wurde kein Vorschlag erstellt — bitte prüfen Sie Ihre Angaben.",
     "statusInvalid": "Einige Angaben müssen korrigiert werden. Bitte prüfen Sie das Formular.",
     "statusError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
-    "bridgeNote": "Für die Anfrage benötigen Sie kein Konto. Sobald wir den Eingang bestätigt haben, können Sie die Anfrage mit einem kostenlosen Unternehmenskonto mit derselben E-Mail-Adresse übernehmen. Bestätigen Sie zuerst diese Adresse. Im Konto können Sie auch Stellen ausschreiben und Kandidaten speichern.",
+    "bridgeNote": "Sobald wir den Eingang bestätigt haben, können Sie die Anfrage mit einem kostenlosen Unternehmenskonto mit derselben E-Mail-Adresse übernehmen. Bestätigen Sie zuerst diese Adresse. Im Konto können Sie auch Stellen ausschreiben und Kandidaten speichern.",
     "bridgeSignup": "Kostenloses Konto erstellen",
     "bridgeLogin": "Sie haben bereits ein Konto? Anmelden",
     "autoSuggested": "Aus Ihrer Beschreibung vorgeschlagen — bitte prüfen und bei Bedarf anpassen. Nichts wird automatisch eingereicht.",
     "preparedTitle": "Wir konnten den Eingang Ihrer Anfrage nicht bestätigen",
-    "preparedBody": "Überprüfen Sie Ihre Angaben und versuchen Sie es in einigen Minuten erneut. Dafür benötigen Sie kein Konto.",
+    "preparedBody": "Überprüfen Sie Ihre Angaben und versuchen Sie es in einigen Minuten erneut.",
     "receivedTitle": "Anfrage erhalten",
     "receivedBody": "Wir haben Ihre Anfrage erhalten und bewahren sie für die Nachverfolgung mit Ihnen auf. Um sie in einem Konto zu sehen, erstellen Sie ein Unternehmenskonto oder melden Sie sich mit derselben E-Mail-Adresse an, die Sie hier angegeben haben. Sobald Sie gezeigt haben, dass die Adresse Ihnen gehört, erscheint die Anfrage unter den Anfragen in Ihrem Konto, und Sie können sie dort übernehmen. Sie wird nicht automatisch verknüpft, und ein Konto mit einer anderen Adresse sieht sie nicht.",
     "partnerRouteTitle": "Für Bauanfragen — ein Weg über Partnerunternehmen",
@@ -11543,6 +11744,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gültig bis {date}",
     "ordersClosed": "Neue kostenpflichtige Bestellungen und Tarifwechsel sind noch nicht möglich: Die Bedingungen für kostenpflichtige Dienste sind noch nicht veröffentlicht. Es wird nichts berechnet.",
     "invoices": {
       "title": "Rechnungen",
@@ -11580,7 +11782,8 @@
       "successLive": "Checkout abgeschlossen. Der Abonnementstatus unten wird aus der signaturgeprüften Bestätigung des Zahlungsanbieters übernommen und kann einen Moment dauern.",
       "syncing": "Abgleich mit dem Zahlungsanbieter läuft — Ihr Abonnement erscheint hier in Kürze. Eine erneute Bestellung ist nicht nötig."
     },
-    "disabled": "Zahlungen sind nicht aktiviert. Hier ist nichts kaufbar und keine Zahlungsmethode nötig.",
+    "disabled": "Die Online-Zahlung ist nicht geöffnet, eine Zahlungsmethode ist nicht nötig.",
+    "ownerOrders": "Den Plan bestellt der Inhaber oder Administrator der Organisation.",
     "none": "Kein Abonnement auf diesem Konto.",
     "planLabel": "Tarif",
     "statusLabel": "Abostatus",
@@ -11611,7 +11814,8 @@
       "open": "Abonnement verwalten",
       "opening": "Wird geöffnet…",
       "error": "Das Abrechnungsportal konnte nicht geöffnet werden",
-      "hint": "Öffnet das Portal des Zahlungsanbieters zum Kündigen oder Ändern der Zahlungsmethode."
+      "hint": "Öffnet das Portal des Zahlungsanbieters zum Kündigen oder Ändern der Zahlungsmethode.",
+      "choosePlan": "Tarif wählen"
     },
     "refresh": {
       "cta": "Abrechnungsstatus aktualisieren",
@@ -11623,11 +11827,11 @@
       "hint": "Fragt den Zahlungsanbieter einmal für diesen Arbeitsbereich ab. Nur lesend - nichts wird abgebucht oder geändert."
     },
     "subscribe": {
-      "title": "Plan „START“",
       "cta": "Plan „START“ aktivieren",
       "note": "Sie werden zu Stripe Checkout weitergeleitet; das Abonnement ist an diese Organisation gebunden.",
       "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag.",
-      "ctaPlan": "Tarif {plan} aktivieren"
+      "ctaPlan": "Tarif {plan} aktivieren",
+      "priceExclVat": "{price} €/Monat zzgl. MwSt."
     },
     "tax": {
       "lastPayment": "USt. der letzten Zahlung",
@@ -11658,8 +11862,8 @@
   },
   "accountPlan": {
     "title": "Ihr Plan",
-    "freePilot": "Kostenloses Pilotprogramm — alles, was derzeit im Produkt verfügbar ist, ist für Sie kostenlos.",
-    "prepared": "Bezahlte Pläne sind noch nicht kaufbar. Zahlungen sind nicht aktiviert und es wird keine Zahlungsmethode benötigt.",
+    "freePilot": "Sie nutzen den kostenlosen Plan.",
+    "prepared": "Wählen Sie auf der Preisseite einen bezahlten Plan und senden Sie eine Bestellanfrage.",
     "pricingLink": "Sehen Sie, was kostenlos ist und was kostenpflichtig sein wird"
   },
   "privacyConsent": {
@@ -11769,6 +11973,7 @@
       "withdrawGrant": "Kontaktdaten zurückziehen",
       "withdrawGrantNote": "Sie können dies jederzeit zurückziehen. Das Unternehmen verliert dann den Zugriff auf die geteilten Daten; was es bereits gelesen hat, bleibt gelesen.",
       "withdrawnNote": "Zurückgezogen. Dieses Unternehmen hat keinen Zugriff mehr auf Ihre Kontaktdaten.",
+      "interestWithdrawn": "Sie haben Ihr Interesse an diesem Bedarf zurückgezogen, daher kann dies jetzt nicht angenommen werden. Zeigen Sie zuerst erneut Interesse am Bedarf.",
       "grantedNote": "Erlaubt. Diese Erlaubnis steht unten in Ihrer Einwilligungshistorie.",
       "declinedNote": "Abgelehnt. Es wurde nichts weitergegeben.",
       "error": "Ihre Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.",
@@ -11891,7 +12096,8 @@
       "invitation": "Einladung",
       "absence": "Urlaub",
       "stage": "Phasen",
-      "plan": "Geplante Arbeit"
+      "plan": "Geplante Arbeit",
+      "stay": "Unterkunft"
     },
     "sourceNotes": {
       "bookingError": "Buchungen konnten gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig.",
@@ -11902,7 +12108,8 @@
       "financeError": "Finanzeinträge konnten gerade nicht geladen werden. Der Rest des Plans wird wie gewohnt angezeigt.",
       "invitationError": "Einladungen konnten gerade nicht geladen werden. Der Rest des Plans wird wie gewohnt angezeigt.",
       "absenceError": "Urlaubseinträge konnten nicht gelesen werden — der Plan wird ohne sie angezeigt.",
-      "stageError": "Projektphasen konnten nicht gelesen werden — der Plan wird ohne sie angezeigt."
+      "stageError": "Projektphasen konnten nicht gelesen werden — der Plan wird ohne sie angezeigt.",
+      "stayError": "Die Unterkunft konnte gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig."
     },
     "week": {
       "label": "Nächste 7 Tage"
@@ -11938,7 +12145,8 @@
       "invitation": "Einladung",
       "absence": "Urlaub / Abwesenheit",
       "stage": "Projektphase",
-      "plan": "Geplante Arbeit"
+      "plan": "Geplante Arbeit",
+      "stay": "Unterkunft"
     },
     "projectStatus": {
       "draft": "Entwurf",
@@ -12815,6 +13023,7 @@
     "draftSaveButton": "Entwurf privat speichern",
     "draftSaving": "Wird gespeichert…",
     "draftSavedPrivate": "Entwurf privat gespeichert — nur für Sie sichtbar",
+    "draftOtherOrganization": "Sie haben einen unfertigen Bedarfsentwurf in einer anderen Organisation. Schließen Sie ihn dort zuerst ab oder verwerfen Sie ihn.",
     "draftSaveError": "Entwurf konnte nicht gespeichert werden. Bitte erneut versuchen."
   },
   "workerPrefs": {
@@ -12847,11 +13056,6 @@
     "needsMigration": "Derzeit nicht verfügbar. Nichts wurde gespeichert.",
     "v2": {
       "title": "Weitere Arbeitspräferenzen",
-      "payBasis": "Basis der Lohnerwartung",
-      "payBasisOptions": {
-        "gross": "Brutto (vor Steuern)",
-        "net": "Netto (ausgezahlt)"
-      },
       "nightShifts": "Ich bin bereit, Nachtschichten zu arbeiten",
       "weekendShifts": "Ich bin bereit, am Wochenende zu arbeiten",
       "overtime": "Ich bin bereit, Überstunden zu machen",
@@ -13195,19 +13399,38 @@
     },
     "referralReview": {
       "title": "Was {source} über Sie angegeben hat",
-      "intro": "Diese Angaben wurden mit Ihrer Einwilligung übermittelt. Es sind Erklärungen, keine geprüften Fakten. Bestätigen, korrigieren oder verwerfen Sie jede einzelne. Ein bestätigter Beruf, eine Fähigkeit oder Sprache wird Ihrem Profil hinzugefügt, eine verworfene nicht.",
+      "intro": "Diese Angaben wurden mit Ihrer Einwilligung übermittelt. Es sind Erklärungen, keine geprüften Fakten. Bestätigen, korrigieren oder verwerfen Sie jede einzelne. Eine bestätigte Angabe wird Ihrem Profil hinzugefügt, wenn es dafür ein Feld hat, eine verworfene nicht.",
       "groups": {
         "professions": "Gewerke",
         "sectors": "Arbeitsbereiche",
         "skills": "Fähigkeiten",
+        "experience": "Angegebene Erfahrung, Jahre",
         "languages": "Sprachen",
-        "destinations": "Länder",
+        "residence": "Wohnort",
+        "work_status": "Arbeitsstatus",
+        "destinations": "Wo Sie arbeiten möchten",
         "freeText": "In Ihren Worten"
       },
       "decisions": {
         "accepted": "Bestätigt",
         "rejected": "Verworfen",
         "corrected": "Korrigiert"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "EU-Bürger",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Langfristig oder dauerhaft in der EU ansässig",
+        "TEMPORARY_RESIDENCE": "Befristete Aufenthaltserlaubnis",
+        "TEMPORARY_PROTECTION": "Vorübergehender Schutz",
+        "WORK_PERMIT_BASED_RESIDENCE": "Aufenthalt aufgrund einer Arbeitserlaubnis",
+        "EMPLOYED_IN_EU": "In der EU beschäftigt",
+        "OTHER": "Sonstiges"
+      },
+      "results": {
+        "added": "Zum Profil hinzugefügt",
+        "already": "Bereits im Profil",
+        "kept": "Profil unverändert",
+        "pending": "Noch nicht hinzugefügt",
+        "not_added": "Nicht im Profil"
       },
       "accept": "Stimmt",
       "reject": "Nicht ich",
@@ -13218,7 +13441,8 @@
       "failed": {
         "not_enabled": "Derzeit nicht verfügbar.",
         "error": "Ihre Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        "profile": "Ihre Antwort ist gespeichert, konnte aber nicht ins Profil übernommen werden. Bitte versuchen Sie es erneut."
+        "profile": "Ihre Antwort ist gespeichert, konnte aber nicht ins Profil übernommen werden. Bitte versuchen Sie es erneut.",
+        "changed": "Ihr Profil wurde inzwischen geändert. Bitte versuchen Sie es erneut."
       },
       "boundary": "Bestätigte Angaben erscheinen in Ihrem Profil als Ihre eigene Angabe, nicht als geprüfte Fakten. Wenn Sie eine Angabe verwerfen, wird nichts aus Ihrem Profil entfernt.",
       "toProfile": "mein Profil öffnen"
@@ -13232,7 +13456,7 @@
     "available": "Verfügbar",
     "availableFrom": "Ab {date}",
     "experienceYears": "{n} J. Erfahrung",
-    "recordedExperienceHours": "Einsehbare Arbeitsnachweise: {hours} Std.",
+    "recordedExperienceHours": "Berufliche Tätigkeit in einsehbaren Nachweisen: {hours} Std.",
     "skillsTitle": "Fähigkeiten",
     "skillsEmpty": "Keine Fähigkeiten, die Sie sehen dürfen.",
     "skillVerified": "Durch einen Manager-Eintrag bestätigt",
@@ -13325,7 +13549,7 @@
       "assignToProject": "Einem Projekt zuweisen"
     },
     "recheck": {
-      "withdrew": "Diese Person hat sich von diesem Bedarf zurückgezogen. Es wurde nichts gesendet.",
+      "notAvailable": "Diese Person ist für diesen Bedarf nicht verfügbar. Es wurde nichts gesendet oder geändert.",
       "interestUnread": "Gemeldetes Interesse konnte gerade nicht gelesen werden, daher wurde nichts gesendet. Versuchen Sie es gleich noch einmal."
     }
   },
@@ -13475,6 +13699,17 @@
       "declined": "Arbeitskraft hat abgelehnt",
       "withdrawn": "Angebot zurückgezogen",
       "expired": "Angebot abgelaufen"
+    },
+    "placementTerm": {
+      "title": "Vermittlungsgebühr von {agency}",
+      "feeLine": "Vermittlungsgebühr – {fee} pro erfolgreich vermittelter Arbeitskraft.",
+      "conditionLabel": "Bedingung:",
+      "termsLink": "Vollständige Bedingungen der Agentur",
+      "termsPending": "Die Agentur hat ihre vollständigen Bedingungen noch nicht veröffentlicht.",
+      "onlyOnPlacement": "Fällig nur, wenn diese Person tatsächlich bei Ihnen eingestellt wird – nicht für Ansicht, Kontakt oder dieses Angebot.",
+      "accept": "Ich akzeptiere die Vermittlungsgebühr und die Bedingung dieser Agentur für diesen Kandidaten.",
+      "mustAccept": "Um diesen Kandidaten anzunehmen, akzeptieren Sie zuerst die Vermittlungsgebühr der Agentur.",
+      "changed": "Die Vermittlungsgebühr der Agentur hat sich geändert. Laden Sie die Seite neu, um sie vor der Entscheidung zu sehen."
     }
   },
   "cvSections": {
@@ -13604,6 +13839,10 @@
         "skills": "Kompetenzbezüge teilweise gelesen"
       },
       "more": "{count} weitere"
+    },
+    "languagePicker": {
+      "search": "Sprache suchen",
+      "empty": "Keine Sprache gefunden."
     }
   },
   "cvImport": {
@@ -13787,6 +14026,7 @@
     },
     "missing": {
       "workerProfile": "Arbeitskräfteprofil",
+      "monthlyPay": "Gehaltsvorstellung pro Monat",
       "salaryExpectation": "Gehaltsvorstellung im Profil",
       "country": "Land im Profil",
       "primaryProfession": "Hauptberuf im Profil",
@@ -13926,6 +14166,7 @@
       "empty": "Der Beobachtungsspeicher ist aktiviert, enthält aber noch keine Zeilen.",
       "readError": "Der Beobachtungsspeicher konnte nicht gelesen werden. Prüfen Sie die Serverprotokolle.",
       "unknownValue": "unbekannt",
+      "superseded": "Ersetzt am {at}",
       "field": {
         "id": "Beobachtungs-ID",
         "hash": "Inhalts-Hash",
@@ -14143,7 +14384,7 @@
       },
       "sectionTitle": "Europäischer Arbeitsmarktkontext",
       "sectionIntro": "Offizielle Eurostat-Aggregate für die EU und ausgewählte europäische Märkte.",
-      "asOf": "Eurostat-Veröffentlichung vom {date} — diese Zahlen aktualisieren sich hier nicht von selbst.",
+      "asOf": "Eurostat-Veröffentlichung vom {date}",
       "dataBasis": "Offizielles Eurostat-Aggregat (Quelle: Eurostat)",
       "whyVisible": "Angezeigt als offizieller europäischer Arbeitsmarktkontext.",
       "headline": {
@@ -14282,7 +14523,7 @@
   "calculators": {
     "projectCost": {
       "title": "Arbeits- und Projektkostenrechner",
-      "lede": "Berechnen Sie die Kosten einer Arbeit oder eines Projekts aus Ihren eigenen Zahlen — Arbeitskräfte, Stunden, Sätze, Material und Zusatzkosten. Geeignet für Bau, Logistik, Reinigung, Gastgewerbe, Produktion, Pflege, Verwaltung, IT-Dienstleistungen und mehr. Kostenlos, ohne Konto, nichts wird gespeichert.",
+      "lede": "Berechnen Sie die Kosten einer Arbeit oder eines Projekts aus Ihren eigenen Zahlen — Arbeitskräfte, Stunden, Sätze, Material und Zusatzkosten. Geeignet für Bau, Logistik, Reinigung, Gastgewerbe, Produktion, Pflege, Verwaltung, IT-Dienstleistungen und mehr. Kostenlos, nichts wird gespeichert.",
       "honesty": {
         "title": "So funktioniert dieser Rechner",
         "body": "Jede Zahl wird ausschließlich aus Ihren eigenen Eingaben berechnet, mit transparenter Arithmetik. Das Ergebnis ist eine vorläufige Schätzung zur Planung — kein Angebot, und es werden keine Marktpreise angenommen.",
@@ -14355,9 +14596,9 @@
         "csv": "CSV herunterladen",
         "print": "Drucken / als PDF speichern",
         "ctaTitle": "Machen Sie aus dieser Schätzung eine echte Personalanfrage",
-        "ctaBody": "Mit Konto werden Arbeitskräftezahl und Land in die Personalanfrage übernommen; den Rest der Schätzung können Sie dort ergänzen. Ohne Konto nutzen Sie das öffentliche Formular.",
+        "ctaBody": "Mit Konto werden Arbeitskräftezahl und Land in die Personalanfrage übernommen; den Rest der Schätzung können Sie dort ergänzen.",
         "ctaDashboard": "Personalbedarf anlegen (mit Konto)",
-        "ctaCompanyNeed": "Bedarf ohne Konto beschreiben",
+        "ctaCompanyNeed": "Bedarf beschreiben",
         "ctaCompanyNeedHelp": "Das öffentliche Formular erhält nur Ihre Arbeitskräftezahl und das Land — keine Preise und keine Beschreibungen."
       }
     }
@@ -14673,7 +14914,7 @@
         "locationCountry": "Ihr Land",
         "countryCodePlaceholder": "z. B. LT",
         "preferredCountries": "Wunschländer",
-        "preferredCountriesPlaceholder": "z. B. NL, DE",
+        "preferredCountriesPlaceholder": "z. B. Niederlande, Deutschland",
         "salaryMin": "Lohn ab (€)",
         "salaryMax": "Lohn bis (€)",
         "willingToRelocate": "Umzugsbereit?",
@@ -14681,7 +14922,7 @@
         "needsAccommodation": "Unterkunft nötig?",
         "availabilityNote": "Notiz (optional)",
         "availabilityNotePlaceholder": "z. B. verfügbar ab August, bevorzugt 2-Wochen-Rotationen",
-        "availableFrom": "Verfügbar ab (JJJJ-MM-TT)",
+        "availableFrom": "Verfügbar ab",
         "demandDescription": "Beschreiben Sie die Anfrage",
         "demandDescriptionPlaceholder": "Z. B.: 4 Maurer in Kaunas ab August, 3 Monate, Erfahrung erforderlich",
         "demandRole": "Rolle",
@@ -15130,11 +15371,8 @@
         "status_blocked": "blockiert"
       },
       "pay": {
-        "understoodRange": "Verstanden: Gehaltswunsch {min}–{max} € pro Monat. Ich habe die Beträge in Ihre Arbeitskarte eingetragen — prüfen und speichern. Bis Sie speichern, ändert sich nichts.",
-        "understoodMin": "Verstanden: Gehaltswunsch mindestens {min} € pro Monat. Ich habe den Betrag in Ihre Arbeitskarte eingetragen — prüfen und speichern. Bis Sie speichern, ändert sich nichts.",
-        "understoodMax": "Verstanden: Gehaltswunsch bis {max} € pro Monat. Ich habe den Betrag in Ihre Arbeitskarte eingetragen — prüfen und speichern. Bis Sie speichern, ändert sich nichts.",
-        "notMonthly": "Ihre Arbeitskarte speichert ein Monatsgehalt in Euro, Sie haben einen Stunden- oder Tagessatz genannt. Tragen Sie den Monatsbetrag ein und speichern Sie.",
-        "askFigure": "Ich öffne Ihre Arbeitskarte — tragen Sie Ihren monatlichen Gehaltswunsch (von / bis) ein und speichern Sie.",
+        "understood": "Verstanden: Gehaltswunsch {pay}. Ich habe den Betrag in Ihre Arbeitskarte eingetragen — prüfen und speichern. Bis Sie speichern, ändert sich nichts.",
+        "askFigure": "Ich öffne Ihre Arbeitskarte — tragen Sie Ihren Gehaltswunsch (von / bis) ein und speichern Sie.",
         "notInCompany": "Ihr Gehaltswunsch ist Ihre eigene Angabe, nicht die des Unternehmens. Wechseln Sie in Ihren persönlichen Bereich und sagen Sie es noch einmal."
       },
       "findWorkInCompanyContext": "Die Jobsuche ist Ihre eigene Sache — im Unternehmensbereich führe ich sie nicht aus. Wechseln Sie in Ihren persönlichen Bereich und fragen Sie noch einmal.",
@@ -15825,7 +16063,6 @@
       "fieldSkills": "Fähigkeiten",
       "fieldDemands": "Offene Anfragen",
       "fieldWorkspace": "Arbeitsbereich",
-      "fieldProject": "Bedarf",
       "unitKindNeed": "offener Bedarf",
       "unitKindProject": "Projektbedarf",
       "evalDemand": "Bedarf",
@@ -15841,8 +16078,6 @@
       "evalSkillsUnresolved": "{count} Fähigkeits-ID(s) konnten keinem Namen zugeordnet werden.",
       "evalNoJudgement": "Dies ist eine deterministische Erläuterung des Filters, kein Urteil: über Attraktivität, Erfolgswahrscheinlichkeit oder Eignung des Projekts wird hier nichts behauptet.",
       "findPeople": "Passende Menschen finden",
-      "peopleNotYet": "Das Matching von Menschen ist noch nicht ausgeliefert — das ist das nächste Ziel. Dieser Kontext wird weitergegeben:",
-      "openCandidates": "Passende Personen für diesen Bedarf ansehen",
       "openNeed": "Bedarf öffnen",
       "workspacePersonal": "Persönlicher Bereich",
       "missing": {
@@ -15964,7 +16199,7 @@
       "pulseTitle": "Was gerade passiert",
       "pulseToday": "Einträge heute",
       "pulseEvidence": "Nachweise",
-      "pulseEvidenceValue": "{entries, plural, one {# Eintrag} other {# Einträge}} · {photos, plural, one {# Foto} other {# Fotos}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# Eintrag} other {# Einträge}}</list> · <gallery>{photos, plural, one {# Foto} other {# Fotos}}</gallery>",
       "pulseTasks": "Aufgaben",
       "pulseTasksValue": "{open} offen · {overdue} überfällig",
       "pulseReadiness": "Bereitschaft",
@@ -16338,6 +16573,7 @@
         "find-work": "Sie suchen Arbeit. Wir zeigen Ihnen Möglichkeiten, die zu Ihrem Beruf und Ort passen.",
         "opportunities": "Sie suchen Arbeit, ein Praktikum oder andere berufliche Möglichkeiten.",
         "need-service": "Sie brauchen jemanden, der eine Arbeit ausführt. Nach der Anmeldung sehen Sie, wer diese Dienstleistung anbietet.",
+        "find-housing": "Sie suchen eine Unterkunft. Nach der Anmeldung sehen Sie die Anzeigen für Unterkünfte.",
         "offer-value": "Sie möchten Dienstleistungen oder Ihre Kompetenz anbieten. Sie können auf der Plattform ein Angebot einreichen.",
         "create-project": "Sie möchten ein Projekt oder Objekt mit Ort, Terminen und Personen anlegen.",
         "projects": "Sie möchten die Projekte Ihres Unternehmens sehen.",
@@ -16680,6 +16916,7 @@
       "wiSkillNoEntries": "{period}: kein Eintrag ist mit dieser Fähigkeit verknüpft.",
       "chipSkillEntries": "Einträge mit {skill}",
       "wiActivityHours": "{activity}: {hours} Std. von {total} Std. erfasster Arbeit ({period}), {entries, plural, one {# Eintrag} other {# Einträge}}; zuletzt am {day}.",
+      "wiSubjectNothing": "{subject}: {period} nichts darunter erfasst.",
       "wiSubjectNone": "{subject}: {period} nichts darunter erfasst — insgesamt {total} Std. erfasst aus {entries, plural, one {# Eintrag} other {# Einträgen}}.",
       "wiSkillsNone": "{period}: {total} Std. erfasst aus {entries, plural, one {# Eintrag} other {# Einträgen}}, aber noch keine Stunde ist einer Fähigkeit zugeordnet — verknüpfen Sie Fähigkeiten mit Ihren Einträgen, dann werden sie gezählt.",
       "wiSkillsIntro": "{period}: {attributed} Std. Fähigkeiten zugeordnet von {total} Std. erfasster Arbeit ({entries, plural, one {# Eintrag} other {# Einträge}}). Am meisten verwendet:",
@@ -17440,9 +17677,18 @@
       "not_found": "Stundenzettel nicht gefunden.",
       "limit_reached": "Zu viele offene Stundenzettel — reichen Sie bestehende zuerst ein oder räumen Sie sie auf.",
       "error": "Etwas ist schiefgelaufen. Nichts wurde gespeichert.",
-      "schedule_saved": "Zeitplan gespeichert."
+      "schedule_saved": "Zeitplan gespeichert.",
+      "unconfirmed": "Es ist nicht bekannt, ob der Zeitplan gespeichert wurde. Prüfen Sie ihn bei den Stundenzetteln."
     },
     "taskAmbiguous": "{count} Aufgaben verknüpft — Stunden keiner einzelnen zugeordnet",
+    "rules": {
+      "title": "Automatisierungen",
+      "lastRun": "Zuletzt ausgeführt: {date} ({zone})",
+      "disabled": "Deaktiviert",
+      "savedSearch": "Gespeicherte Suche",
+      "accessEnded": "Sie haben keinen Zugriff mehr auf diese Organisation.",
+      "turnOff": "Deaktivieren"
+    },
     "schedule": {
       "title": "Automatische Stundennachweise",
       "consent": "Meine erfasste Arbeit des Vortags, der letzten sieben Tage oder des vorherigen Kalendermonats an den gewählten Freigabeprozess senden. Arbeit wird nicht automatisch genehmigt.",
@@ -18450,7 +18696,12 @@
     "correct": "Korrigieren",
     "correctCancel": "Abbrechen",
     "correctHint": "Beim Speichern entsteht ein neuer Eintrag, der ursprüngliche bleibt daneben erhalten — nichts wird gelöscht.",
-    "rejectedNotCounted": "abgelehnt, nicht gezählt"
+    "rejectedNotCounted": "abgelehnt, nicht gezählt",
+    "exportLink": "Arbeitsstunden herunterladen",
+    "noWorkers": "Mit dem Unternehmen ist noch kein Mitarbeiter verbunden.",
+    "unconnected": "Importiert, aber noch nicht verbunden: {count, plural, one {# Person} other {# Personen}}.",
+    "unconnectedError": "Die Anzahl der importierten Personen konnte nicht gelesen werden.",
+    "inviteWorkers": "Mitarbeiter einladen"
   },
   "oauthConsent": {
     "title": "Zugriff bestätigen",
@@ -20328,6 +20579,7 @@
       "already_withdrawn": "Dieses Angebot war bereits zurückgezogen."
     },
     "refusal": {
+      "crew_not_available": "Diese Kolonne ist für diesen Bedarf nicht verfügbar. Es wurde nichts geändert.",
       "not_authed": "Bitte melden Sie sich erneut an.",
       "not_authorized": "Das dürfen Sie für dieses Team oder diesen Bedarf nicht tun.",
       "demand_not_offerable": "Für diesen Bedarf kann kein Team angeboten werden (geschlossen, kein Personalbedarf oder Ihr eigener).",
@@ -20338,6 +20590,8 @@
       "offer_not_accepted": "Nehmen Sie das Angebot an, bevor Sie das Team zuweisen.",
       "demand_closed": "Dieser Bedarf ist geschlossen, das Angebot kann nicht angenommen werden.",
       "project_not_of_demand_owner": "Wählen Sie eines Ihrer eigenen Projekte.",
+      "need_unreadable": "Das Angebot konnte gerade nicht geprüft werden. Nichts wurde geändert; versuchen Sie es erneut.",
+      "crew_changed": "Die Kolonne in diesem Angebot hat sich geändert. Sehen Sie sich die Kolonne an und bestätigen Sie erneut.",
       "project_completed": "Dieses Projekt ist abgeschlossen.",
       "task_not_assignable": "Dieser Aufgabe kann kein Team zugewiesen werden.",
       "object_not_assignable": "Diesem Einsatzort kann kein Team zugewiesen werden.",
@@ -20374,7 +20628,9 @@
       "candidate_limit_reached": "Auf einem Angebot können höchstens 10 Kandidaten vorgeschlagen werden.",
       "not_an_agency_offer": "Nur das Angebot einer Personalagentur kann Kandidaten nennen.",
       "worker_declined": "Diese Person hat gebeten, für diesen Bedarf nicht vorgeschlagen zu werden.",
-      "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen."
+      "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen.",
+      "agency_not_yours": "Dieses Unternehmen ist nicht Ihre Agentur.",
+      "placement_term_not_accepted": "Um diesen Kandidaten anzunehmen, akzeptieren Sie zuerst die Vermittlungsgebühr der Agentur."
     },
     "received": {
       "title": "Für diesen Bedarf angebotene Teams",
@@ -20470,6 +20726,7 @@
       "propose": "Bedingungen senden",
       "proposed": "Version {version} gesendet.",
       "place": "Arbeitsort",
+      "countryRequirements": "{country}: Anforderungen an die Arbeit",
       "placePlaceholder": "z. B. Vilnius, Žirmūnų g. 1, Baustelle des Kunden",
       "confirm": "Version {version} bestätigen",
       "confirmedMine": "Bestätigt. Warten auf die andere Seite.",
@@ -20565,6 +20822,16 @@
       "add": "Diese Person vorschlagen",
       "added": "Kandidat vorgeschlagen.",
       "unavailable": "Nicht mehr verfügbar: nicht in Ihrem Bestand oder nicht für Unternehmen sichtbar"
+    },
+    "agencyChoice": {
+      "heading": "Welche Agenturen Sie vorschlagen dürfen",
+      "intro": "Sie entscheiden, ob eine Agentur Sie Unternehmen vorschlagen darf. Wenn Sie es untersagen, kann die Agentur Sie nicht mehr vorschlagen, bis Sie es wieder erlauben. Bereits gemachte Vorschläge und Buchungen bleiben, wie sie sind.",
+      "allowed": "darf Sie vorschlagen",
+      "forbidden": "darf Sie nicht vorschlagen",
+      "forbid": "Mich nicht vorschlagen",
+      "allow": "Wieder erlauben",
+      "savedForbidden": "Diese Agentur kann Sie nicht mehr vorschlagen.",
+      "savedAllowed": "Diese Agentur darf Sie wieder vorschlagen."
     }
   },
   "teamAssignment": {
@@ -21267,6 +21534,10 @@
     "due": "fällig {date}",
     "overdue": "überfällig",
     "responsible": "Verantwortlich für die Phase: {stage}",
+    "role": "Rolle im Projekt",
+    "roleSave": "Speichern",
+    "roleSaved": "Gespeichert",
+    "roleFailed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "close": "Schließen",
     "recordedHere": "In diesem Projekt erfasst",
     "confirmed": "Bestätigt {value}",
@@ -21621,8 +21892,8 @@
     "more": "Mehr"
   },
   "publicServices": {
-    "title": "Persönliche Dienstleistungen finden",
-    "lead": "Von Einzelpersonen öffentlich veröffentlichte Dienstleistungen.",
+    "title": "Dienstleistungen finden",
+    "lead": "Von Einzelpersonen und Organisationen öffentlich veröffentlichte Dienstleistungen.",
     "search": "Suchen",
     "query": "Dienstleistung oder Stichwort",
     "country": "Land",
@@ -21632,7 +21903,7 @@
     "unavailableHint": "Bitte versuchen Sie es später erneut.",
     "retry": "Erneut versuchen",
     "emptyFiltered": "Keine Dienstleistungen für diese Filter gefunden",
-    "empty": "Noch keine persönlichen Dienstleistungen öffentlich veröffentlicht",
+    "empty": "Noch keine Dienstleistungen öffentlich veröffentlicht",
     "results": "Dienstleistungen",
     "remote": "Aus der Ferne",
     "pagination": "Suchseiten",
@@ -21643,7 +21914,7 @@
     "back": "Alle Dienstleistungen",
     "delivery": "Ausführung",
     "rate": "Preis",
-    "personalService": "Persönliche Dienstleistung",
+    "personalService": "Dienstleistung",
     "signInToRequest": "Anmelden und anfragen",
     "manage": "Diese Dienstleistung verwalten",
     "contactUnavailable": "Die Anfrage ist derzeit nicht möglich. Bitte versuchen Sie es später erneut.",
@@ -21690,19 +21961,41 @@
     "terms": "Ich akzeptiere die Bedingungen für kostenpflichtige Leistungen (Version {version}).",
     "termsLink": "Bedingungen lesen",
     "business": "Ich bin berechtigt, diese Organisation zu verpflichten, die als Unternehmen kauft, nicht als Verbraucher.",
-    "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
+    "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen.",
+    "addVat": "EU-Umsatzsteuer-ID angeben",
+    "billingAddress": "Rechnungsanschrift",
+    "country": "Land",
+    "street": "Straße und Hausnummer",
+    "city": "Ort",
+    "postCode": "Postleitzahl",
+    "vatNumber": "Umsatzsteuer-ID mit Länderkürzel",
+    "vatHint": "Wenn VIES eine USt-IdNr. aus einem anderen EU-Land nicht bestätigen kann, gelten die üblichen Umsatzsteuerregeln. Prüfen Sie vor der Zahlung den Gesamtbetrag.",
+    "vatError": "Prüfen Sie Land, Adresse und USt-IdNr. Sie können auch ohne Nummer fortfahren.",
+    "replaceVat": "Laut VIES ist die gespeicherte USt-IdNr. ungültig. Ich möchte sie von künftigen Rechnungen entfernen und ohne sie fortfahren.",
+    "checkoutError": "Die Zahlung konnte nicht gestartet werden. Prüfen Sie vor einem erneuten Versuch den Abostatus.",
+    "changeError": "Der Tarif konnte nicht geändert werden. Prüfen Sie den aktuellen Tarif und die geplanten Änderungen.",
+    "vatUnavailable": "Die gespeicherte USt-IdNr. konnte nicht geprüft werden. Sie bleibt unverändert. Bitte versuchen Sie es später erneut.",
+    "vatCorrection": "Bitte kontaktieren Sie den Verkäufer, um Ihre Rechnungsdaten zu korrigieren.",
+    "pendingDowngrade": "Ein günstigerer Tarif ist bereits vorgemerkt. Um den Wechsel aufzuheben, wählen Sie zuerst, dass Sie Ihren aktuellen Tarif behalten. Danach können Sie einen anderen bestellen.",
+    "scheduleUnknown": "Die geplante Änderung konnte nicht sicher aktualisiert werden. Prüfen Sie Ihr Abonnement oder kontaktieren Sie den Verkäufer.",
+    "vatUnconfirmed": "VIES hat diese USt-IdNr. nicht bestätigt. Prüfen Sie sie und versuchen Sie es erneut oder fahren Sie ohne sie fort: Dann gelten die üblichen Umsatzsteuerregeln.",
+    "vatContinue": "Ohne USt-IdNr. fortfahren",
+    "liveNotEnabled": "Die Online-Zahlung ist derzeit nicht geöffnet. Es wurde nichts abgebucht.",
+    "subscriptionExists": "Diese Organisation hat bereits einen Plan. Laden Sie die Seite neu, um ihn zu sehen.",
+    "termsStale": "Die Bedingungen für bezahlte Dienste wurden geändert. Laden Sie die Seite neu und akzeptieren Sie die neue Version.",
+    "billingTaxChanged": "Eine Zahlung mit anderen Rechnungsdaten ist bereits offen. Sie können sie abschließen, sonst läuft sie innerhalb von {minutes} Minuten ab; danach können Sie mit diesen Daten bestellen."
   },
   "cvMarketReach": {
     "title": "Wo Ihre Arbeit gefragt ist",
     "summary": "{count, plural, one {# offene Stellenanzeige} other {# offene Stellenanzeigen}} für {profession} in {countries, plural, one {# Land} other {# Ländern}}.",
     "none": "Für {profession} wird gerade nichts ausgeschrieben.",
     "derived": "aus Einträgen",
-    "countriesTitle": "Länder — die Stellen dort öffnen",
+    "countriesTitle": "Länder",
     "ads": "{count, plural, one {# Anzeige} other {# Anzeigen}}",
     "scopeWindow": "Länder und Fähigkeiten gezählt über die {window} neuesten Anzeigen.",
-    "provenTitle": "Ihre nachgewiesenen Fähigkeiten, nach denen Arbeitgeber fragen",
-    "onCvTitle": "In Ihrem Lebenslauf, noch nicht durch bestätigte Arbeit belegt",
-    "notYetTitle": "Oft gefragt, noch nicht in Ihrem Lebenslauf",
+    "provenTitle": "Nachgewiesene Fähigkeiten",
+    "onCvTitle": "Noch nicht bestätigt",
+    "notYetTitle": "Nicht im Lebenslauf",
     "askedIn": "{count, plural, one {in # Anzeige} other {in # Anzeigen}}",
     "allJobs": "Alle Stellen: {profession}",
     "openMap": "Marktkarte öffnen",
@@ -21769,6 +22062,175 @@
       "open": "Finanzen öffnen"
     }
   },
+  "agencySuggestion": {
+    "eyebrow": "Personalvermittlung",
+    "title": "{agency} – möchten Sie in die Kandidatenliste aufgenommen werden?",
+    "body": "Wenn Sie beitreten, sieht {agency} Ihr Profil und kann Sie für passende Arbeit vorschlagen.",
+    "leave": "Sie können die Liste jederzeit in Ihrem Profil verlassen.",
+    "consent": "Ich bin einverstanden, auf der Kandidatenliste von {agency} zu stehen.",
+    "join": "Der Liste beitreten",
+    "joining": "Wird beigetreten…",
+    "notNow": "Nicht jetzt",
+    "joined": "Sie stehen auf der Kandidatenliste von {agency}. Sie können sie in Ihrem Profil verlassen.",
+    "errors": {
+      "consentRequired": "Kreuzen Sie zuerst das Kästchen an, wenn Sie beitreten möchten.",
+      "consentTextChanged": "Der Text hat sich geändert. Laden Sie die Seite neu und lesen Sie ihn erneut.",
+      "representedElsewhere": "Eine andere Agentur vertritt Sie bereits, daher wird diese Liste nicht angeboten.",
+      "alreadyKnown": "Sie haben dieser Agentur bereits geantwortet.",
+      "notAvailable": "Das ist derzeit nicht verfügbar.",
+      "noWorkerProfile": "Richten Sie zuerst Ihr Profil fertig ein.",
+      "auth": "Bitte melden Sie sich erneut an.",
+      "error": "Das hat nicht geklappt. Versuchen Sie es erneut."
+    }
+  },
+  "agencyPlacementTerm": {
+    "title": "Ihre Vermittlungsgebühr",
+    "intro": "Was Arbeitgeber bei Ihren Kandidaten sehen. Ein Arbeitgeber akzeptiert sie nur, wenn er einen Ihrer Kandidaten annimmt, und sie gilt nur für eine tatsächlich vermittelte Person – nie für eine Ansicht, einen Kontakt oder eine Bewerbung.",
+    "current": "Arbeitgebern derzeit angezeigt",
+    "none": "Sie haben keine Vermittlungsgebühr angegeben. Arbeitgeber sehen keine.",
+    "amount": "Betrag",
+    "currency": "Währung",
+    "condition": "Wann die Gebühr gilt",
+    "conditionHint": "Ihre eigenen Worte, dem Arbeitgeber so gezeigt, wie geschrieben.",
+    "termsUrl": "Link zu Ihren vollständigen Bedingungen (optional)",
+    "termsUrlHint": "Bleibt das Feld leer, wird Arbeitgebern gesagt, dass die vollständigen Bedingungen noch nicht veröffentlicht sind.",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "retire": "Keine Gebühr mehr anzeigen",
+    "saved": "Gespeichert. Arbeitgeber sehen diese Gebühr jetzt bei Ihren Kandidaten.",
+    "retired": "Arbeitgeber sehen keine Gebühr mehr.",
+    "unavailable": "Vermittlungsgebühren sind noch nicht verfügbar.",
+    "feeLine": "Vermittlungsgebühr – {fee} pro erfolgreich vermittelter Arbeitskraft.",
+    "errors": {
+      "invalid": "Prüfen Sie den Betrag, die dreistellige Währung und den Link (https://).",
+      "notAgency": "Nur eine Agentur kann eine Vermittlungsgebühr angeben.",
+      "notFound": "Sie können die Gebühr dieser Organisation nicht ändern.",
+      "auth": "Bitte melden Sie sich erneut an.",
+      "error": "Nicht gespeichert. Versuchen Sie es erneut."
+    }
+  },
+  "agencyPartnerships": {
+    "title": "Partneragenturen",
+    "intro": "Geben Sie den Bedarf eines Kunden an eine andere Agentur weiter. Wird deren Kandidat vermittelt, erhält sie den vereinbarten Anteil Ihrer Vermittlungsgebühr.",
+    "unavailable": "Partneragenturen sind noch nicht verfügbar.",
+    "empty": "Noch keine Partneragenturen.",
+    "working": "Wird gespeichert…",
+    "side": {
+      "lead": "Sie führen",
+      "partner": "Sie sind Partner",
+      "invited": "Einladung an Sie"
+    },
+    "status": {
+      "pending": "Eingeladen",
+      "active": "Aktiv",
+      "declined": "Abgelehnt",
+      "ended": "Beendet"
+    },
+    "shareLine": "Anteil des Partners an der Gebühr: {percent} %",
+    "acceptConsequence": "Wenn Sie annehmen, kann {agency} Ihnen den Bedarf ihrer Kunden weitergeben. Wird Ihr Kandidat vermittelt, erhalten Sie {percent} % der Vermittlungsgebühr von {agency}.",
+    "accept": "Annehmen",
+    "accepted": "Angenommen.",
+    "decline": "Ablehnen",
+    "declined": "Abgelehnt.",
+    "end": "Partnerschaft beenden",
+    "withdrawInvite": "Einladung zurückziehen",
+    "ended": "Beendet. Darüber weitergegebener Bedarf ist zurückgenommen, offene Angebote sind zurückgezogen.",
+    "invite": {
+      "email": "E-Mail der Partneragentur",
+      "share": "Anteil des Partners, %",
+      "submit": "Einladen",
+      "sent": "Einladung erstellt. Die Agentur sieht sie, wenn sie mit dieser E-Mail angemeldet ist."
+    },
+    "pass": {
+      "title": "Bedarf eines Kunden weitergeben",
+      "none": "Noch hat kein Kunde einen Bedarf mit Ihnen geteilt.",
+      "need": "Bedarf des Kunden",
+      "choose": "Bedarf wählen",
+      "submit": "An {agency} weitergeben",
+      "done": "Weitergegeben.",
+      "takeBack": "Zurücknehmen"
+    },
+    "passedToMe": {
+      "title": "An Sie weitergegebener Bedarf",
+      "from": "Von {agency} · Ihr Anteil {percent} %",
+      "noRoster": "In Ihrem Bestand ist keine aktive Arbeitskraft, die Sie anbieten können.",
+      "worker": "Ihr Kandidat",
+      "choose": "Arbeitskraft wählen",
+      "offer": "Der Hauptagentur vorschlagen",
+      "offered": "Vorgeschlagen. Die Hauptagentur prüft den Kandidaten, bevor ihr Kunde ihn sieht.",
+      "note": "Notiz für die Hauptagentur (optional)",
+      "withdraw": "Zurückziehen",
+      "returnedWhy": "Zurückgegeben: {reason}",
+      "noteHint": "Nennen Sie hier nicht den Namen der Person: Die führende Agentur erfährt ihn erst, wenn die Person das Angebot annimmt."
+    },
+    "offerStatus": {
+      "offered": "Angeboten",
+      "withdrawn": "Zurückgezogen",
+      "accepted": "Angenommen",
+      "declined": "Abgelehnt"
+    },
+    "commissions": {
+      "title": "Provisionen",
+      "intro": "Fällig erst, wenn die Arbeitskraft vermittelt ist. Hier wird nichts abgerechnet.",
+      "empty": "Noch keine Vermittlungsgebühr angenommen.",
+      "need": "Bedarf des Kunden",
+      "role": {
+        "direct": "Ihr Kandidat",
+        "lead": "Kandidat von {agency}",
+        "partner": "Ihr Kandidat über {agency}"
+      },
+      "amount": "{amount} ({percent} % von {fee})",
+      "status": {
+        "pending": "Wartet auf Vermittlung",
+        "placed": "Fällig",
+        "unresolved": "Zuordnung zum Angebot ungeklärt",
+        "not_placed": "Nicht vermittelt"
+      },
+      "due": "Fällig: {total}"
+    },
+    "errors": {
+      "not_owner": "Das kann nur der Inhaber der Agentur.",
+      "not_agency": "Dieses Unternehmen ist keine Agentur.",
+      "invalid_email": "Geben Sie eine gültige E-Mail-Adresse ein.",
+      "invalid_share": "Geben Sie einen Anteil über 0 und unter 100 % ein.",
+      "already_invited": "Für diese Adresse gibt es bereits eine offene Einladung.",
+      "invitation_not_found": "Diese Einladung ist nicht mehr offen.",
+      "same_agency": "Eine Agentur kann nicht ihr eigener Partner sein.",
+      "already_partners": "Diese Agenturen sind bereits Partner.",
+      "partnership_not_found": "Die Partnerschaft wurde nicht gefunden.",
+      "partnership_not_open": "Diese Partnerschaft ist bereits beendet.",
+      "partnership_not_active": "Diese Partnerschaft ist nicht aktiv.",
+      "share_not_active": "Dieser Bedarf wird nicht mehr geteilt.",
+      "partner_share_not_found": "Dieser Bedarf wurde bereits zurückgenommen.",
+      "worker_not_on_roster": "Diese Arbeitskraft ist nicht in Ihrem aktiven Bestand.",
+      "invalid_note": "Die Notiz ist zu lang.",
+      "needs_migration": "Partneragenturen sind noch nicht verfügbar.",
+      "error": "Das hat nicht geklappt. Versuchen Sie es erneut.",
+      "proposal_not_open": "Dieser Kandidat wartet nicht mehr auf Prüfung.",
+      "rate_limited": "Zu viele Angebote. Bitte später erneut versuchen.",
+      "worker_not_discoverable": "Diese Person hat nicht gewählt, für Unternehmen sichtbar zu sein. Sie kann das in ihren Datenschutzeinstellungen einschalten.",
+      "worker_unavailable": "Diese Person ist für diesen Bedarf nicht verfügbar."
+    },
+    "proposalStatus": {
+      "proposed": "Wartet auf Prüfung durch die Hauptagentur",
+      "forwarded": "An den Kunden weitergeleitet",
+      "returned": "Zurückgegeben",
+      "withdrawn": "Zurückgezogen"
+    },
+    "review": {
+      "title": "Kandidaten von Partnern zur Prüfung",
+      "candidate": "{worker} · von {agency}",
+      "partnerNote": "Notiz des Partners, für Ihren Kunden nicht sichtbar: {note}",
+      "forward": "An Ihren Kunden weiterleiten",
+      "forwardConsequence": "Ihr Kunde sieht diesen Kandidaten als Ihren, mit Ihrer Notiz unten. Gegenüber Ihrem Kunden stehen Sie für diesen Kandidaten ein.",
+      "yourNote": "Ihre Notiz an den Kunden (optional)",
+      "confirm": "Weiterleiten",
+      "forwarded": "Weitergeleitet.",
+      "return": "An den Partner zurückgeben",
+      "reason": "Grund, für den Partner sichtbar (optional)",
+      "returned": "Zurückgegeben."
+    }
+  },
   "leagues": {
     "person": {
       "title": "Divisionen",
@@ -21812,6 +22274,41 @@
       "teamsUnknown": "Teams nicht gelesen",
       "empty": "Keine Stunden nach Art der Arbeit",
       "partial": "Einträge nur teilweise gelesen"
+    }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "Lebenslauf in weiteren Sprachen",
+      "person_ai_cv_bundle": "AI Plus und Lebenslauf in weiteren Sprachen"
+    },
+    "perMonth": "{price} pro Monat, inkl. USt.",
+    "perYear": "{price} pro Jahr, inkl. USt.",
+    "period": "Zahlungszeitraum",
+    "renews": "Verlängert sich automatisch, bis Sie kündigen.",
+    "seller": "Verkäufer",
+    "companyCode": "Handelsregisternummer {code}",
+    "vatCode": "USt-IdNr. {code}",
+    "termsLink": "Bedingungen lesen",
+    "order": "Zahlungspflichtig bestellen",
+    "error": "Die Bestellung konnte nicht gestartet werden. Versuchen Sie es in einigen Minuten erneut.",
+    "alreadyHeld": "Das haben Sie bereits. Laden Sie die Seite neu, um es zu sehen.",
+    "openElsewhere": "Eine andere Bestellung ist noch offen. Schließen Sie sie ab oder bestellen Sie in einer Stunde erneut.",
+    "termsStale": "Die Bedingungen wurden geändert. Laden Sie die Seite neu und lesen Sie die neue Version.",
+    "withdraw": {
+      "open": "Vertrag widerrufen",
+      "question": "Vertrag über {addOn} widerrufen? Die Bestätigung geht an {email}.",
+      "confirm": "Widerruf bestätigen",
+      "keep": "Behalten",
+      "until": "Sie können bis zum {date} widerrufen.",
+      "retry": "Erneut versuchen",
+      "done": "Sie haben den Vertrag widerrufen. Der volle Betrag wird auf das verwendete Zahlungsmittel erstattet.",
+      "doneNoCharge": "Sie haben den Vertrag widerrufen. Es wurde nichts abgebucht, und es wird nichts abgebucht.",
+      "pending": "Ihr Widerruf ist erfasst. Er ist noch nicht abgeschlossen: Eine Zahlung oder Erstattung ist noch offen. Versuchen Sie es später erneut.",
+      "receiptMissing": "Die Bestätigung konnte nicht per E-Mail gesendet werden.",
+      "over": "Die Widerrufsfrist ist abgelaufen.",
+      "error": "Der Widerruf konnte nicht erfasst werden. Versuchen Sie es in einigen Minuten erneut.",
+      "mailSubject": "Widerruf eingegangen: {addOn}",
+      "mailReceived": "Ihr Widerruf des Vertrags über {addOn} ist am {at} bei uns eingegangen."
     }
   }
 }

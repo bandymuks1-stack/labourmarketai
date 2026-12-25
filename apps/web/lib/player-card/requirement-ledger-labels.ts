@@ -1,8 +1,9 @@
 import "server-only";
 
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import type { InstructionLedgerLabels } from "@/components/app/instruction-project-asks";
+import { spokenLanguageName } from "@/lib/worker/spoken-language-names";
 
 /**
  * THE requirement-ledger copy, in one place.
@@ -20,7 +21,8 @@ import type { InstructionLedgerLabels } from "@/components/app/instruction-proje
  * rename a namespace would risk the copy itself for no reader-visible gain.
  */
 export async function buildRequirementLedgerLabels(): Promise<InstructionLedgerLabels> {
-  const [t, tDocs, tSkills, tLm] = await Promise.all([
+  const [locale, t, tDocs, tSkills, tLm] = await Promise.all([
+    getLocale(),
     getTranslations("instructions"),
     getTranslations("documents"),
     // The skill CATALOGUE (`messages/<locale>/skill-names.json`), the one
@@ -84,6 +86,7 @@ export async function buildRequirementLedgerLabels(): Promise<InstructionLedgerL
     availability: t("card.ledger.availability"),
     documentType: (slug) =>
       tDocs.has(`types.${slug}`) ? tDocs(`types.${slug}`) : slug.replace(/_/g, " "),
+    language: (code) => spokenLanguageName(code, locale),
     skill: (slug) => (tSkills.has(slug) ? tSkills(slug) : slug.replace(/[-_]/g, " ")),
     resolution: (r) => {
       switch (r.kind) {

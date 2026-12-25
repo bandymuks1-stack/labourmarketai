@@ -150,6 +150,29 @@ describe("D. VIES", () => {
     expect(normalizeViesResponse({ isValid: false, userError: "MS_UNAVAILABLE" })).toBe("unavailable");
     expect(normalizeViesResponse(null)).toBe("unavailable");
   });
+  it.each([
+    { userError: "VALID", isValid: false }, { userError: "INVALID", valid: true },
+    { isValid: true, valid: false }, { isValid: "false", valid: true },
+    { isValid: false, errorWrappers: [{ error: "MS_UNAVAILABLE" }] },
+    { isValid: true, error: "TIMEOUT" }, { userError: 0, isValid: true },
+  ])("preserves uncertainty on inconsistent VIES responses %j", (body) => {
+    expect(normalizeViesResponse(body)).toBe("unavailable");
+  });
+  it("uncached lookups bind fiscal answers to the requested business when echoed", async () => {
+    for (const [vatNumber, countryCode, expected] of [
+      ["123456789", "DE", "valid"], ["DE123456789", "DE", "valid"],
+      ["123456780", "DE", "unavailable"], ["123456789", "PL", "unavailable"],
+    ] as const) {
+      const http = vi.fn(async (_url: string, init?: RequestInit) => {
+        expect(init?.cache).toEqual("no-store");
+        expect(init?.redirect).toEqual("error");
+        return Response.json({ isValid: true, userError: "VALID", vatNumber, countryCode });
+      });
+      const result = await createViesLookup(http as unknown as typeof fetch)({ countryCode: "DE", number: "123456789" });
+      expect(result).toBe(expected);
+      expect(http).toHaveBeenCalledOnce();
+    }
+  });
   it("the client calls the EC REST URL through the injected fetch (no live call)", async () => {
     const fetchDouble = vi.fn(async () => new Response(JSON.stringify({ isValid: true, userError: "VALID" }), { status: 200 }));
     const lookup = createViesLookup(fetchDouble as unknown as typeof fetch);

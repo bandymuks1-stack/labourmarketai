@@ -48,6 +48,7 @@ import { buildWorkRhythm, compactHours } from "@/lib/planning/work-rhythm";
 import { createUtcFormatter } from "@/lib/time/display";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { PageBack } from "@/components/app/premium/page-back";
 import { PremiumActionCard } from "@/components/ui/premium-action-card";
 import { TIMESHEETS_PATH, calendarReturnHref, planningOriginParams } from "@/lib/planning/timesheets-navigation";
@@ -57,6 +58,7 @@ import { planningFocusItemId, planningFocusNote } from "@/lib/booking/clash-cale
 import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
 import { linkedReadScopeOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 type PlanningPageProps = {
   params: Promise<{ locale: string }>;
@@ -144,6 +146,7 @@ const SOURCE_TONE: Record<PlanningSourceType, string> = {
   trip: "border-brand-cyan/40 text-brand-cyan",
   // CAL-8: a planned work window — a FORECAST in the plan family's own tone.
   plan: "border-brand-blue/40 text-brand-blue",
+  stay: "border-brand-violet/40 text-brand-violet",
 };
 
 /** Preserve an explicitly selected view while navigating dates and sources. */
@@ -240,6 +243,8 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   const result = planningRead.status === "ok"
     ? { ...planningRead, items: planningItemsKeepWorkspace(planningRead.items, currentOrg) }
     : planningRead;
+  const workloadLink =
+    "inline-flex min-h-11 items-center gap-3 rounded-control transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
   const workloadWeeks =
     result.status === "ok" && workloadActuals?.status === "ok"
       ? buildWorkloadWeeks(
@@ -723,6 +728,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
             type="date"
             name="date"
             defaultValue={anchor}
+            max={LAST_DATE}
             className="min-h-[2.75rem] rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-xs text-text-primary"
           />
           <button type="submit" className={`${CHIP_BASE} ${CHIP_IDLE}`}>
@@ -806,15 +812,29 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
                 className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-ink-600 bg-ink-800/20 px-3 py-2 text-xs text-text-secondary"
                 data-testid={`planning-workload-${w.weekStart}`}
               >
-                <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                  {fmtShort(w.weekStart)} – {fmtShort(w.weekEnd)}
-                </span>
-                <span data-testid={`planning-workload-planned-${w.weekStart}`}>
+                <Link
+                  href={planningHref({ view: "week", date: w.weekStart, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
+                  className={workloadLink}
+                  data-testid={`planning-workload-planned-${w.weekStart}`}
+                >
+                  <span className="font-mono text-meta uppercase tracking-label text-text-muted">
+                    {fmtShort(w.weekStart)} – {fmtShort(w.weekEnd)}
+                  </span>
                   {t("workload.plannedDays", { count: w.plannedDays })}
-                </span>
-                <span data-testid={`planning-workload-actual-${w.weekStart}`}>
-                  {t("workload.actualHours", { hours: w.actualHours })}
-                </span>
+                </Link>
+                {w.actualHours !== 0 ? (
+                  <Link
+                    href={journalRecordReviewHref("recorded", { startIso: w.weekStart, endIso: w.weekEnd }) as "/dashboard"}
+                    className={workloadLink}
+                    data-testid={`planning-workload-actual-${w.weekStart}`}
+                  >
+                    {t("workload.actualHours", { hours: w.actualHours ?? "—" })}
+                  </Link>
+                ) : (
+                  <span data-testid={`planning-workload-actual-${w.weekStart}`}>
+                    {t("workload.actualHours", { hours: w.actualHours ?? "—" })}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -1296,6 +1316,12 @@ function SourceNotes({
     notes.push({
       key: "sourceNotes.planError",
       testid: "planning-source-note-plan-error",
+    });
+  }
+  if (sources.stay.status === "error") {
+    notes.push({
+      key: "sourceNotes.stayError",
+      testid: "planning-source-note-stay-error",
     });
   }
   if (notes.length === 0) return null;

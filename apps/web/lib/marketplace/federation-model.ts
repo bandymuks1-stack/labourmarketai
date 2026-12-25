@@ -179,6 +179,20 @@ export function filterByActorKind(
   return kind ? rows.filter((r) => r.actorKind === kind) : [...rows];
 }
 
+/**
+ * The rows somebody who LOOKS FOR this subject reads first: offers before
+ * other people's own requests, the named country's before the rest. The
+ * index's order is kept inside each; the caller's own rows are left out.
+ */
+export function rowsForSeeker<R extends Pick<MarketplaceDiscoveryRow, "isMine" | "direction" | "locationCountry">>(
+  rows: readonly R[],
+  country: string | null,
+): R[] {
+  const rank = (r: R) =>
+    (r.direction === "offer" ? 0 : 2) + (country !== null && r.locationCountry === country ? 0 : 1);
+  return rows.filter((r) => !r.isMine).sort((a, b) => rank(a) - rank(b));
+}
+
 // ── helpers ────────────────────────────────────────────────────────────────
 
 function text(v: unknown): string | null {

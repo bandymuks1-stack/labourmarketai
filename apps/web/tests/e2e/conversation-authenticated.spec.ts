@@ -306,7 +306,8 @@ test.describe("Conversation UI — authenticated /dashboard (desktop)", () => {
 
     const form = page.getByTestId("inline-action-form-worker.add-language");
     await expect(form).toBeVisible({ timeout: 20_000 });
-    await form.getByTestId("field-lang").selectOption("en");
+    await form.getByTestId("field-lang").click();
+    await page.getByRole("listbox").locator("[role=option]").filter({ hasText: /^(English|Anglų)$/ }).click();
     await form.getByTestId("field-level").selectOption("B2");
     await form.getByTestId("inline-action-continue").click();
     await expect(form.getByTestId("inline-action-review")).toBeVisible();

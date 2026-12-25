@@ -9,7 +9,7 @@ import {
   timesheetExportRows,
   timesheetXlsxFilename,
   type TimesheetLine,
-  type TimesheetRow,
+  type TimesheetExportSheet,
 } from "@/lib/timesheets/timesheets-model";
 
 function line(partial: Partial<TimesheetLine>): TimesheetLine {
@@ -34,11 +34,13 @@ function line(partial: Partial<TimesheetLine>): TimesheetLine {
   };
 }
 
-function sheetOf(lines: TimesheetLine[]): TimesheetRow {
+function sheetOf(lines: TimesheetLine[]): TimesheetExportSheet {
   return {
     id: "t-1",
     organizationId: "o-1",
     workerId: "w-1",
+    workerName: "Šarūnas Žukas",
+    organizationName: "Statyba, UAB",
     periodStart: "2026-08-01",
     periodEnd: "2026-08-31",
     status: "approved",
@@ -91,8 +93,18 @@ describe("the one export table", () => {
     expect(sum).toBe(sheet.snapshot.totals.totalHours);
   });
 
+  it("every row names the worker and the organization; an unreadable name is said", () => {
+    for (const row of rows) expect(row.slice(0, 2)).toEqual(["Šarūnas Žukas", "Statyba, UAB"]);
+    const nameless = { ...sheet, workerName: null, organizationName: null };
+    expect(timesheetExportRows(nameless)[0].slice(0, 2)).toEqual(["unknown", "unknown"]);
+    expect(timesheetXlsxFilename({ ...nameless, workerId: "abcdef12-0000" })).toBe(
+      "timesheet-abcdef12-2026-08-01-2026-08-31.xlsx",
+    );
+  });
+
   it("the CSV is the same table, aligned to its header", () => {
-    const csvRows = buildTimesheetCsv(sheet).trim().split("\r\n");
+    // The organization's comma is quoted, so it is taken out before splitting.
+    const csvRows = buildTimesheetCsv({ ...sheet, organizationName: "Statyba" }).trim().split("\r\n");
     expect(csvRows).toHaveLength(rows.length + 1);
     const total = csvRows[csvRows.length - 2].split(",");
     expect(total[col("value")]).toBe("9.5");
@@ -113,6 +125,8 @@ describe("Excel download", () => {
     const rows = timesheetExportRows(sheet);
     expect(ws.rowCount).toBe(rows.length + 1);
     const first = read(2);
+    expect(first[col("worker")]).toBe("Šarūnas Žukas");
+    expect(first[col("organization")]).toBe("Statyba, UAB");
     expect(first[col("value")]).toBe(8);
     expect(first[col("hours")]).toBe(8);
     expect(read(3)[col("hours")]).toBe(1.5);
@@ -138,7 +152,7 @@ describe("Excel download", () => {
     expect(ws.getRow(2).getCell(col("value") + 1).value).toBe(0);
   });
 
-  it("filename is period-stable", () => {
-    expect(timesheetXlsxFilename(sheet)).toBe("timesheet-2026-08-01-2026-08-31.xlsx");
+  it("filename names the worker and the period", () => {
+    expect(timesheetXlsxFilename(sheet)).toBe("timesheet-sarunas-zukas-2026-08-01-2026-08-31.xlsx");
   });
 });

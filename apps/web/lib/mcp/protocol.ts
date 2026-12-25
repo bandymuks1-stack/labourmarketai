@@ -91,8 +91,10 @@ const MCP_2026_CAPABILITIES = { tools: { listChanged: false } } as const;
  * module-level array — it cannot change without a deploy. `public` is
  * correct and load-bearing: the list contains no user data, no caller
  * identity and no authorization decision, only the capability descriptions
- * every authorized client is shown. A result that DID vary by caller would
- * have to say `private`, and none of these do.
+ * every authorized client is shown. A door whose list DOES vary by caller
+ * (the curated ChatGPT door: a signed-out caller is shown fewer tools) passes
+ * `listCacheScope: "private"`, so a shared cache can never hand one caller's
+ * list to another.
  *
  * Five minutes, not a day: a deploy changes the list, and a client holding a
  * day-old list would offer tools this server no longer has.
@@ -118,7 +120,16 @@ export type McpToolDef = {
   readonly annotations?: McpToolAnnotations;
   /** Host-specific metadata (`_meta`), e.g. `openai/fileParams`. */
   readonly _meta?: Readonly<Record<string, unknown>>;
+  /**
+   * Per-tool auth requirement (OpenAI Apps SDK): `noauth` and/or `oauth2`.
+   * Absent = the door's own rule (every call needs a credential).
+   */
+  readonly securitySchemes?: readonly McpSecurityScheme[];
 };
+
+export type McpSecurityScheme =
+  | { readonly type: "noauth" }
+  | { readonly type: "oauth2"; readonly scopes?: readonly string[] };
 
 export type McpToolOutcome = {
   readonly isError: boolean;
@@ -131,9 +142,21 @@ export type McpToolOutcome = {
    * in full (both in the text and as `structuredContent`), never destroyed.
    */
   readonly humanText?: string;
+  /** Result-level `_meta`, e.g. `mcp/www_authenticate` asking the host to
+   *  link the account before a tool that needs it is run. */
+  readonly meta?: Readonly<Record<string, unknown>>;
 };
 
 export type McpServerDeps = {
+  /** Cache scope of the list-shaped results. Absent = `public`. */
+  readonly listCacheScope?: "public" | "private";
+  /**
+   * The answer to a `tools/call` naming a tool this caller is not listed.
+   * Absent = the protocol error "Unknown tool". It is given no name on
+   * purpose: a tool that exists for somebody else and a tool that does not
+   * exist must get the same answer.
+   */
+  readonly refuseUnlistedTool?: () => McpToolOutcome;
   readonly serverInfo: { readonly name: string; readonly version: string };
   readonly instructions?: string;
   readonly tools: readonly McpToolDef[];
@@ -259,7 +282,7 @@ export async function handleMcpMessage(
           capabilities: MCP_2026_CAPABILITIES,
           ...(deps.instructions ? { instructions: deps.instructions } : {}),
           ttlMs: LIST_CACHE_TTL_MS,
-          cacheScope: LIST_CACHE_SCOPE,
+          cacheScope: deps.listCacheScope ?? LIST_CACHE_SCOPE,
           _meta: { [SERVER_INFO_META_KEY]: deps.serverInfo },
         },
       };
@@ -289,17 +312,19 @@ export async function handleMcpMessage(
             description: t.description,
             inputSchema: t.inputSchema,
             ...(t.annotations ? { annotations: t.annotations } : {}),
+            ...(t.securitySchemes ? { securitySchemes: t.securitySchemes } : {}),
             ...(t._meta ? { _meta: t._meta } : {}),
           })),
           // 2026-07-28 cache directives. Additive: an older client ignores
           // unknown result fields, exactly as JSON has always worked.
           ttlMs: LIST_CACHE_TTL_MS,
-          cacheScope: LIST_CACHE_SCOPE,
+          cacheScope: deps.listCacheScope ?? LIST_CACHE_SCOPE,
         },
       };
     case "tools/call": {
       const name = typeof params.name === "string" ? params.name : "";
-      if (!deps.tools.some((t) => t.name === name)) {
+      const listed = deps.tools.some((t) => t.name === name);
+      if (!listed && !deps.refuseUnlistedTool) {
         return rpcError(id, INVALID_PARAMS, `Unknown tool "${name}".`);
       }
       const args =
@@ -308,7 +333,8 @@ export async function handleMcpMessage(
         !Array.isArray(params.arguments)
           ? (params.arguments as Record<string, unknown>)
           : {};
-      const outcome = await deps.callTool(name, args);
+      const outcome =
+        !listed && deps.refuseUnlistedTool ? deps.refuseUnlistedTool() : await deps.callTool(name, args);
       // Tool-level failures are RESULTS with isError, not protocol errors —
       // the model is supposed to read them and adjust.
       const jsonText = JSON.stringify(outcome.payload);
@@ -327,6 +353,7 @@ export async function handleMcpMessage(
           ],
           structuredContent: outcome.payload,
           isError: outcome.isError,
+          ...(outcome.meta ? { _meta: outcome.meta } : {}),
         },
       };
     }

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { readBookingRegister } from "@/lib/booking/read-booking-register";
 
 import { summarizeNeedProgress, type NeedProgress, type NeedProgressFact } from "./need-progress";
 
@@ -27,7 +28,7 @@ function asAny(c: SupabaseClient): any {
   return c;
 }
 
-/** Bound the reads (the needs list is itself bounded upstream). The server
+/** Needs per request: a longer list is read in parts. The server
  *  answers at most 1000 rows per request: a full answer may be cut, so it is
  *  treated as unread rather than counted short. */
 const MAX_NEEDS = 200;
@@ -43,7 +44,20 @@ export type NeedProgressRead =
   | { readonly kind: "unreadable" };
 
 export async function loadNeedProgress(requestIds: readonly string[]): Promise<NeedProgressRead> {
-  const ids = [...new Set(requestIds.filter(Boolean))].slice(0, MAX_NEEDS);
+  const ids = [...new Set(requestIds.filter(Boolean))];
+  if (ids.length > MAX_NEEDS) {
+    const parts: NeedProgressRead[] = await Promise.all(
+      Array.from({ length: Math.ceil(ids.length / MAX_NEEDS) }, (_, i) =>
+        loadNeedProgress(ids.slice(i * MAX_NEEDS, (i + 1) * MAX_NEEDS)),
+      ),
+    );
+    const byNeed = new Map<string, NeedProgress>();
+    for (const part of parts) {
+      if (part.kind !== "ok") return { kind: "unreadable" };
+      for (const [id, progress] of part.byNeed) byNeed.set(id, progress);
+    }
+    return { kind: "ok", byNeed };
+  }
   if (ids.length === 0) return { kind: "ok", byNeed: new Map() };
   try {
     const supabase = await createClient();
@@ -59,12 +73,10 @@ export async function loadNeedProgress(requestIds: readonly string[]): Promise<N
         .eq("owner_id", user.id)
         .in("request_id", ids)
         .limit(MAX_ROWS),
-      asAny(supabase)
-        .from("booking_requests")
-        .select("request_id, worker_id, status")
-        .eq("owner_id", user.id)
-        .in("request_id", ids)
-        .limit(MAX_ROWS),
+      readBookingRegister<{ id: string; request_id: string; worker_id: string | null; status: string }[]>((source) =>
+        asAny(supabase).from(source).select("id, request_id, worker_id, status")
+          .eq("owner_id", user.id).in("request_id", ids).limit(MAX_ROWS),
+      ),
     ]);
     if (readFailed(shortlist.error) || readFailed(bookings.error)) return { kind: "unreadable" };
     if ((shortlist.data?.length ?? 0) >= MAX_ROWS || (bookings.data?.length ?? 0) >= MAX_ROWS) {
@@ -78,9 +90,9 @@ export async function loadNeedProgress(requestIds: readonly string[]): Promise<N
         facts.push({ requestId: r.request_id, workerId: r.worker_id, shortlistStatus: r.status, bookingStatus: null });
       }
     }
-    for (const r of (bookings.data ?? []) as Row[]) {
-      if (r.request_id && r.worker_id) {
-        facts.push({ requestId: r.request_id, workerId: r.worker_id, shortlistStatus: null, bookingStatus: r.status });
+    for (const r of bookings.data ?? []) {
+      if (r.request_id) {
+        facts.push({ requestId: r.request_id, workerId: r.worker_id, bookingId: r.id, shortlistStatus: null, bookingStatus: r.status });
       }
     }
     return { kind: "ok", byNeed: summarizeNeedProgress(facts) };

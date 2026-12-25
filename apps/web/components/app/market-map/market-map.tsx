@@ -17,6 +17,8 @@ import {
   type MarketMapView,
   type MarketRegion,
 } from "./market-map-model";
+import type { CrewAtPlace } from "@/lib/projects/project-crew-model";
+import { crewPinHtml } from "./crew-pin";
 import { mountLeafletMap } from "./leaflet-engine";
 import {
   drawOwnLocation,
@@ -26,6 +28,10 @@ import {
 
 /** How far (px) the asked place may sit from the centre and still be the view. */
 const FOCUS_HELD_WITHIN_PX = 12;
+
+/** A circle's radius: area encodes the aggregate; a place with no quantity is fixed. */
+const anchorRadius = (weight: number | undefined): number =>
+  typeof weight === "number" ? 4 + Math.sqrt(Math.max(weight, 1)) * 1.7 : 7;
 
 /**
  * THE CANONICAL MARKET MAP.
@@ -48,8 +54,9 @@ const FOCUS_HELD_WITHIN_PX = 12;
  * their true colours. That keeps one tile source and one component.
  *
  * PRIVACY. `people` anchors are area aggregates (city/region centroids with a
- * count). Individuals are never plotted — `spatial-entities.ts` keeps the person
- * type structurally coordinate-free and a guard asserts it stays that way.
+ * count). A person's own location is never plotted — `spatial-entities.ts` keeps the
+ * person type structurally coordinate-free and a guard asserts it stays that way.
+ * `crews` puts the people of a project at the PROJECT'S place, nowhere else.
  */
 export function MarketMap({
   view,
@@ -65,6 +72,7 @@ export function MarketMap({
   own,
   focus = null,
   onFocusLeft,
+  crews,
 }: {
   view: MarketMapView;
   mode?: MarketMapMode;
@@ -130,6 +138,12 @@ export function MarketMap({
    * stop saying (in the address, in a link back) that the map is on it.
    */
   onFocusLeft?: () => void;
+  /**
+   * The people at an anchor's place, by anchor id: the crew of the viewer's own
+   * projects there, never a person's own location. Drawn over the circle, which
+   * stays the control.
+   */
+  crews?: ReadonlyMap<string, CrewAtPlace>;
 }) {
   // Origin labels live in the small `map` namespace — the one root every
   // surface that mounts this component (marketing landing, dashboard,
@@ -142,6 +156,7 @@ export function MarketMap({
   const [ready, setReady] = useState(false);
   const viewportRef = useRef(onViewportChange);
   viewportRef.current = onViewportChange;
+  const crewGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const ownGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const previewGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const onPickRef = useRef(own?.onPick);
@@ -183,6 +198,7 @@ export function MarketMap({
       }
       LRef.current = L;
       layerGroupRef.current = L.layerGroup().addTo(map);
+      crewGroupRef.current = L.layerGroup().addTo(map);
       ownGroupRef.current = L.layerGroup().addTo(map);
       previewGroupRef.current = L.layerGroup().addTo(map);
       map.on("click", (e: LeafletTypes.LeafletMouseEvent) => {
@@ -245,6 +261,7 @@ export function MarketMap({
       mapRef.current?.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
+      crewGroupRef.current = null;
       ownGroupRef.current = null;
       previewGroupRef.current = null;
     };
@@ -334,9 +351,7 @@ export function MarketMap({
         // public coverage map). It draws at a fixed radius and its label
         // carries no number — see the note on `MarketAnchor.weight`.
         const hasWeight = typeof a.weight === "number";
-        const radius = hasWeight
-          ? 4 + Math.sqrt(Math.max(a.weight as number, 1)) * 1.7
-          : 7;
+        const radius = anchorRadius(a.weight);
         // An APPROXIMATE country aggregate must not look like a city pin.
         // Dashed and hollow, so precision is legible without reading the
         // tooltip — and it is never colour alone that carries the difference.
@@ -393,6 +408,33 @@ export function MarketMap({
       }
     }
   }, [ready, view, layer, selectedCode, onSelectRegion, onSelectAnchor, revealCount]);
+
+  // ── the people at those places: their own layer, so an answer that arrives
+  //    later never redraws a circle someone is standing on with the keyboard ──
+  useEffect(() => {
+    const L = LRef.current;
+    const group = crewGroupRef.current;
+    if (!ready || !L || !group) return;
+    group.clearLayers();
+    if (!crews) return;
+    const drawn = view.regions
+      .flatMap((region) => anchorsForLayer(region, layer))
+      .slice(0, revealCount ?? undefined);
+    for (const a of drawn) {
+      const crew = crews.get(a.id);
+      if (!crew || crew.faces.length === 0) continue;
+      L.marker([a.lat, a.lng], {
+        icon: L.divIcon({
+          html: crewPinHtml(crew),
+          className: "lm-map-crew-pin",
+          iconSize: [130, 32],
+          iconAnchor: [65, 32 + anchorRadius(a.weight) + 6],
+        }),
+        interactive: false,
+        keyboard: false,
+      }).addTo(group);
+    }
+  }, [ready, view, layer, revealCount, crews]);
 
   // ── frame the market: the anchors drawn, or Europe when there are none ────
   //

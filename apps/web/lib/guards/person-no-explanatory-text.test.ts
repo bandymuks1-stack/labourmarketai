@@ -148,7 +148,11 @@ describe("opportunities — nothing above the list, no per-row notes", () => {
       expect(v, file).toBeTruthy();
       expect(v.split(/\s+/).length, file).toBeLessThanOrEqual(3);
     }
-    expect(src).toMatch(/<Link href=\{profileHref\}[^>]*>\s*\{t\(`ready\.\$\{key\}`\)\} · \{t\("ready\.missing"\)\} →/);
+    // Stated or missing, each fact is a door to where it is changed; none is a dead chip.
+    expect(src).toMatch(
+      /<Link href=\{href\}[^>]*>\s*\{t\(`ready\.\$\{key\}`\)\} · \{ok \? t\("ready\.set"\) : `\$\{t\("ready\.missing"\)\} →`\}/,
+    );
+    expect(src).toMatch(/const workCardHref = `\$\{profileHref\}#work-card-editor-section`;/);
   });
 });
 
@@ -171,7 +175,7 @@ describe("person home — first value and today regions", () => {
     expect(src).not.toMatch(/tFocus\("(unlockAssistNote|learnBasis)"\)/);
     expect(src).not.toContain('t("work.truncated")');
     expect(src).toMatch(/<Lock aria-label=\{labels\.onlyYou\} role="img"/);
-    expect(src).toContain('{work.truncated ? "≥ " : ""}');
+    expect(src).toMatch(/work\.truncated && hoursKnown\(p\) \? "≥ " : ""/);
     goneFromCatalogues([
       "homeRegions.outside.unlockAssistNote",
       "homeRegions.outside.learnBasis",

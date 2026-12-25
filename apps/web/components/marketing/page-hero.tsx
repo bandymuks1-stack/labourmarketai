@@ -13,7 +13,7 @@ export function PageHero({
   accent,
   subcopy,
   ctaKind,
-  ctaLabel,
+  ctaLabel = "",
   ctaSource,
   ctaNext,
   ctaAudience,
@@ -23,8 +23,9 @@ export function PageHero({
   title: string;
   accent: string;
   subcopy: string;
-  ctaKind: "signup" | "companyNeed" | "waitlist";
-  ctaLabel: string;
+  /** "none": the page's own first block carries the action. */
+  ctaKind: "signup" | "companyNeed" | "waitlist" | "none";
+  ctaLabel?: string;
   ctaSource: string;
   /**
    * OPT-IN post-signup destination for a `signup` CTA, as an internal path.
@@ -84,6 +85,7 @@ export function PageHero({
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-text-secondary sm:text-base">
         {subcopy}
       </p>
+      {ctaKind === "none" ? null : (
       <div className="mt-6">
         {ctaKind === "signup" ? (
           <TrackedCta
@@ -112,6 +114,7 @@ export function PageHero({
           />
         )}
       </div>
+      )}
     </section>
   );
 }

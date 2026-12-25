@@ -1,11 +1,12 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type Route } from "./prod-walk";
+import { test, expect, type Browser, type BrowserContext, type Frame, type Locator, type Page, type Route } from "./prod-walk";
 import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 
-import { bearerOf, qaApi } from "./prod-qa-api";
+import { bearerOf, qaApi, subOf } from "./prod-qa-api";
 import { ORGANIZATION_PLAN_KEY } from "../../lib/billing/plans";
+import { PAID_SERVICES_TERMS } from "../../lib/billing/paid-terms-core";
 import lt from "../../messages/lt.json";
 import { PROD_QA_MANAGER_EMAIL, PROD_QA_OWNER_EMAIL } from "../../lib/testing/prod-qa-guard";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
@@ -25,11 +26,11 @@ import { chooseDemandCountryIfEmpty } from "./demand-country";
  *
  * Registry processes walked (owner area 13):
  *   7.4  Stripe test checkout / portal / refresh / webhook — the armed chain end to end
- *   7.2  Free organization limit: 1 open need — the limit line before payment
+ *   7.2  The original, pre-sale FREE organization retains its existing open-need capacity
  *   7.15 Subscription checkout for the one approved paid plan — Stripe Checkout, billing address
  *   7.16 Webhook signature verification and test/live mode check — the plan appears only via the webhook
  *   7.17 No double charge — a second checkout for the same organization is refused
- *   7.3 / 7.22 Entitlement resolver + paid-feature limits — the open-need limit is lifted, then back
+ *   7.3 / 7.22 The named START plan and working need creation; the new-organization ceiling is walked in isolation
  *   7.18 Payment confirmation and cancellation change the organization's rights
  *   7.21 Billing portal — opens for the payer, cancellation inside the portal
  *   7.19 Refunds — MANUAL (Stripe Dashboard), annotated, never automated here
@@ -81,6 +82,8 @@ test.use({ actionTimeout: 30_000 });
 /** The only two Stripe hosts this walk may ever be on. */
 const STRIPE_CHECKOUT_HOST = "checkout.stripe.com";
 const STRIPE_PORTAL_HOST = "billing.stripe.com";
+// Only a direct child frame of the proven TEST Checkout document may use this origin.
+const STRIPE_PAYMENT_FRAME_ORIGIN = "https://js.stripe.com";
 /** Stripe's documented always-succeeds TEST card. No other card number is in this file. */
 const STRIPE_TEST_CARD = "4242 4242 4242 4242";
 const APP_HOST = new URL(process.env.E2E_BASE_URL ?? "https://labourmarket.ai").hostname;
@@ -121,8 +124,9 @@ interface BillingView {
 }
 
 /** Open /lt/dashboard/account fresh, unfold "Your plan", read the billing section's states. */
-async function openAccount(page: Page): Promise<BillingView> {
-  await page.goto("/lt/dashboard/account");
+async function openAccount(page: Page, organizationId?: string): Promise<BillingView> {
+  const query = organizationId ? `?org=${encodeURIComponent(organizationId)}` : "";
+  await page.goto(`/lt/dashboard/account${query}`);
   const fold = page.getByTestId("account-plan-fold");
   await expect(fold).toBeVisible({ timeout: 30_000 });
   if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
@@ -155,12 +159,12 @@ async function acceptPaidTerms(page: Page): Promise<void> {
  * the page itself offers "Refresh billing status" (only while it is waiting on
  * the provider) the walk presses it, as a person would. Returns the last view.
  */
-async function pollAccount(page: Page, want: (status: string) => boolean): Promise<BillingView> {
+async function pollAccount(page: Page, want: (status: string) => boolean, allowRefresh = true): Promise<BillingView> {
   const deadline = Date.now() + POLL_MS;
   let view = await openAccount(page);
   while (!want(view.status) && Date.now() < deadline) {
     const refresh = page.getByTestId("billing-refresh-button");
-    if (await refresh.isVisible().catch(() => false)) {
+    if (allowRefresh && await refresh.isVisible().catch(() => false)) {
       await refresh.click();
       await expect(page.getByTestId("billing-refresh-status")).not.toBeEmpty({ timeout: 25_000 }).catch(() => undefined);
     }
@@ -181,9 +185,9 @@ async function readUsage(page: Page): Promise<{ used: number; limit: number; atL
 }
 
 /** Post one run-tagged need through the canonical demand intake. */
-async function createNeed(page: Page, n: number): Promise<"done" | "limit"> {
+async function createNeed(page: Page, n: number, phase = "paid"): Promise<"done" | "limit"> {
   await page.goto("/lt/dashboard/company/needs?audience=need#demand-intake");
-  await page.getByTestId("demand-role").fill(`${NEED_LABEL} ${RUN} #${n}`);
+  await page.getByTestId("demand-role").fill(`${NEED_LABEL} ${RUN} ${phase} #${n}`);
   await page.getByTestId("demand-description").fill(`${NOTE}: synthetic need for the production billing walk, 1 person.`);
   await page.getByTestId("demand-next").click();
   const size = page.getByTestId("demand-team-size");
@@ -256,9 +260,22 @@ async function closeNeedsMatching(page: Page, text: string): Promise<[number, nu
  * `cs_live_` / `session/live_`) and, on Checkout, Stripe shows its test badge.
  * Called before ANY card field is touched.
  */
-async function proveStripeTestMode(page: Page, kind: "checkout" | "portal"): Promise<void> {
+function onStripeHost(url: URL, host: string): boolean {
+  return url.origin === "https://" + host && !url.username && !url.password;
+}
+
+function isTestPortalEntry(raw: unknown): raw is string {
+  if (typeof raw !== "string" || !URL.canParse(raw)) return false;
+  const url = new URL(raw);
+  if (!onStripeHost(url, STRIPE_PORTAL_HOST) || raw !== url.href || url.hash) return false;
+  if (url.pathname === "/p/session") return /^\?secret=test_[A-Za-z0-9_-]+$/.test(url.search);
+  return !url.search && /^\/(?:p\/)?session\/test_[A-Za-z0-9_-]+\/?$/.test(url.pathname);
+}
+
+async function proveStripeTestMode(page: Page, kind: "checkout" | "portal", verifiedPortalDocument?: string): Promise<void> {
   const url = new URL(page.url());
   if (kind === "checkout") {
+    expect(onStripeHost(url, STRIPE_CHECKOUT_HOST) && /^\/c\/pay\/cs_test_[a-zA-Z0-9]+$/.test(url.pathname), "verified TEST Checkout origin and path").toBe(true);
     expect(url.hostname, "the order button opened Stripe Checkout").toBe(STRIPE_CHECKOUT_HOST);
     expect(url.pathname, "live_mode_refused: the Checkout session is not a TEST session").toMatch(/\/cs_test_/);
     await expect(
@@ -268,7 +285,11 @@ async function proveStripeTestMode(page: Page, kind: "checkout" | "portal"): Pro
     evidence(`7.15 checkout host=${url.hostname} session=cs_test_ badge=test-mode`);
   } else {
     expect(url.hostname, "the manage button opened the Stripe customer portal").toBe(STRIPE_PORTAL_HOST);
-    expect(url.pathname, "live_mode_refused: the portal session is not a TEST session").toMatch(/\/session\/test_/);
+    expect(onStripeHost(url, STRIPE_PORTAL_HOST), "the portal stayed on the pinned HTTPS origin").toBe(true);
+    expect(isTestPortalEntry(url.href) && url.href === verifiedPortalDocument, "the current portal still has the issued TEST entry").toBe(true);
+    if (url.pathname !== "/p/session") {
+      expect(url.pathname, "live_mode_refused: the portal session is not a TEST session").toMatch(/\/session\/test_/);
+    }
     const badge = await page
       .getByText(/^\s*(test mode|sandbox)\s*$/i)
       .first()
@@ -278,12 +299,6 @@ async function proveStripeTestMode(page: Page, kind: "checkout" | "portal"): Pro
   }
 }
 
-/** A visible Stripe field, filled only when the hosted page asks for it. */
-async function fillIfShown(page: Page, selector: string, value: string): Promise<void> {
-  const field = page.locator(selector);
-  if (await field.isVisible().catch(() => false)) await field.fill(value);
-}
-
 /**
  * Pay on Stripe Checkout with the TEST card. The test-mode proof is the first
  * statement — no card field is touched before it passes (guard-pinned:
@@ -291,55 +306,91 @@ async function fillIfShown(page: Page, selector: string, value: string): Promise
  */
 async function payWithTestCard(page: Page): Promise<void> {
   await proveStripeTestMode(page, "checkout");
+  const checkoutDocument = await page.evaluateHandle(() => document);
+  const legacyCard = page.locator("#cardNumber");
+  const legacyChoice = page.getByRole("button", { name: /^card$/i }).or(page.getByRole("radio", { name: /^card$/i })).first();
+  let paymentFrame: Frame | undefined;
+  await expect.poll(async () => {
+    const matches: Frame[] = [];
+    for (const frame of page.frames()) {
+      if (frame.parentFrame() !== page.mainFrame() || new URL(frame.url(), page.url()).origin !== STRIPE_PAYMENT_FRAME_ORIGIN) continue;
+      if (await frame.locator("#paymentForm-businessNameInput").isVisible()) matches.push(frame);
+    }
+    const legacy = await legacyCard.isVisible() || await legacyChoice.isVisible();
+    if (matches.length + Number(legacy) !== 1) return false;
+    paymentFrame = matches[0];
+    return true;
+  }, { message: "one supported Stripe checkout form", timeout: 30_000 }).toBe(true);
+  const form: Page | Frame = paymentFrame ?? page;
+  // An ElementHandle belongs to one document. A locator alone can retry on a
+  // replacement document after iframe navigation. Bind each field before use.
+  const doc = paymentFrame ? await paymentFrame.evaluateHandle(() => document) : checkoutDocument;
+  const expectedOrigin = paymentFrame ? STRIPE_PAYMENT_FRAME_ORIGIN : "https://" + STRIPE_CHECKOUT_HOST;
+  if (await doc.evaluate(d => d.location.origin) !== expectedOrigin) throw new Error("Unexpected payment document");
+  const pinned = async (target: Locator, document = doc) => {
+    const element = await target.elementHandle();
+    if (!element || !await element.evaluate((e, d) => e.ownerDocument === d, document)) throw new Error("Payment document changed");
+    return element;
+  };
+  const fillIfShown = async (selector: string, value: string) => {
+    const field = form.locator(selector);
+    if (await field.isVisible()) await (await pinned(field)).fill(value);
+  };
   const email = page.locator("#email");
-  if ((await email.isVisible().catch(() => false)) && (await email.inputValue()) === "") await email.fill(PAYER.email);
-  const card = page.locator("#cardNumber");
-  if (!(await card.isVisible().catch(() => false))) {
-    await page.getByRole("button", { name: /^card$/i }).or(page.getByRole("radio", { name: /^card$/i })).first().click();
+  if (await email.isVisible()) {
+    await proveStripeTestMode(page, "checkout");
+    const emailField = await pinned(email, checkoutDocument);
+    if ((await emailField.inputValue()) === "") await emailField.fill(PAYER.email);
+  }
+  const card = paymentFrame ? form.locator("#payment-numberInput") : legacyCard;
+  if (paymentFrame) {
+    await (await pinned(form.locator("#paymentForm-businessNameInput"))).fill(PAYER.org);
+    if (!(await card.isVisible())) await (await pinned(form.getByText("Card", { exact: true }))).click();
+  } else if (!(await card.isVisible())) {
+    await legacyChoice.click();
   }
   await expect(card, "Stripe Checkout shows the card form").toBeVisible({ timeout: 30_000 });
-  await card.fill(STRIPE_TEST_CARD);
+  await proveStripeTestMode(page, "checkout");
+  if (paymentFrame) expect(new URL(paymentFrame.url()).origin === STRIPE_PAYMENT_FRAME_ORIGIN, "trusted Stripe payment frame").toBe(true);
+  await (await pinned(card)).fill(STRIPE_TEST_CARD);
   const yy = String((new Date().getUTCFullYear() + 3) % 100).padStart(2, "0");
-  await page.locator("#cardExpiry").fill(`12 / ${yy}`);
-  await page.locator("#cardCvc").fill("123");
-  await fillIfShown(page, "#billingName", "QA-SYNTHETIC Walk");
-  const country = page.locator("#billingCountry");
-  if (await country.isVisible().catch(() => false)) await country.selectOption("LT");
-  const manual = page.getByRole("button", { name: /enter address manually/i });
-  if (await manual.isVisible().catch(() => false)) await manual.click();
-  await fillIfShown(page, "#billingAddressLine1", "Gedimino pr. 1");
-  await fillIfShown(page, "#billingLocality", "Vilnius");
-  await fillIfShown(page, "#billingPostalCode", "01103");
+  await (await pinned(form.locator(paymentFrame ? "#payment-expiryInput" : "#cardExpiry"))).fill(`12 / ${yy}`);
+  await (await pinned(form.locator(paymentFrame ? "#payment-cvcInput" : "#cardCvc"))).fill("123");
+  await fillIfShown(paymentFrame ? "#billingAddress-nameInput" : "#billingName", "QA-SYNTHETIC Walk");
+  const country = form.locator(paymentFrame ? "#billingAddress-countryInput" : "#billingCountry");
+  if (await country.isVisible().catch(() => false)) await (await pinned(country)).selectOption("LT");
+  await expect(country, "the TEST buyer bills in Lithuania").toHaveValue("LT");
+  const manual = form.getByRole("button", { name: /enter address manually/i });
+  if (await manual.isVisible().catch(() => false)) await (await pinned(manual)).click();
+  await fillIfShown(paymentFrame ? "#billingAddress-addressLine1Input" : "#billingAddressLine1", "Gedimino pr. 1");
+  await fillIfShown(paymentFrame ? "#billingAddress-localityInput" : "#billingLocality", "Vilnius");
+  await fillIfShown(paymentFrame ? "#billingAddress-postalCodeInput" : "#billingPostalCode", "01103");
+  if (paymentFrame) {
+    const optIn = form.locator("#payment-linkOptInInput");
+    if (await optIn.isVisible()) {
+      await (await pinned(optIn)).uncheck();
+      await expect(optIn).not.toBeChecked();
+    }
+  }
   await proveTestTotal(page);
-  await page.locator('button[type="submit"]').first().click();
+  if (paymentFrame) {
+    expect(new URL(paymentFrame.url()).origin === STRIPE_PAYMENT_FRAME_ORIGIN, "trusted Stripe payment frame").toBe(true);
+    await (await pinned(form.getByRole("button", { name: "Pay and subscribe", exact: true }))).click();
+  } else {
+    await page.locator('button[type="submit"]').first().click();
+  }
 }
 
-/**
- * VAT logic (owner 2026-10-21): the START price (€95/month since the owner decision of
- * 2026-11-29; €99 while the TEST price id still points at the former ORGANIZATION price)
- * is tax-exclusive and Checkout runs Stripe Tax. With the LT address filled, the total due
- * is exactly the net price (no tax registration in the sandbox → 0%) or net + LT 21%.
- * Any other total stops the walk BEFORE the pay button: nothing is submitted.
- */
+/** English Stripe TEST Checkout, Lithuanian billing address, START billed immediately. */
 async function proveTestTotal(page: Page): Promise<void> {
-  // [net, gross with LT 21%] — START €95 first, the former €99 price until the TEST price id moves.
-  const totals = [
-    ["95.00", "114.95"],
-    ["99.00", "119.79"],
-  ] as const;
-  const shown = (t: string, amount: string) => new RegExp(`€\\s?${amount.replace(".", "\\.")}\\b`).test(t);
-  let seen: string | null = null;
-  let taxed = false;
-  for (let i = 0; i < 15 && !seen; i += 1) {
-    const text = await page.locator("body").innerText().catch(() => "");
-    for (const [net, gross] of totals) {
-      if (shown(text, gross)) { seen = gross; taxed = true; break; }
-      if (shown(text, net)) { seen = net; break; }
-    }
-    if (!seen) await page.waitForTimeout(1_000);
-  }
-  expect(seen, "vat_total_unexpected: Checkout total is none of €95.00 / €114.95 / €99.00 / €119.79 — not paying").not.toBeNull();
-  evidence(`7.15 checkout total=EUR ${seen} (${taxed ? "LT VAT 21% applied" : "0% VAT: no test tax registration"})`);
+  const due = page.getByText(/^(?:total|amount) due today$/i).filter({ visible: true });
+  await expect(due, "vat_total_unexpected: exactly one current amount due must be visible").toHaveCount(1);
+  // Only the visible label's own row is authoritative, even if a different subtotal or future invoice is visible.
+  await expect(due.locator(".."), "vat_total_unexpected: START in Lithuania must charge EUR 114.95 today").toHaveText(
+    /^\s*(?:total|amount) due today\s*(?:€\s*114\.95|114\.95\s*€)\s*$/i,
+    { useInnerText: true, timeout: 15_000 },
+  );
+  evidence("7.15 LT START payable today EUR 114.95");
 }
 
 /**
@@ -348,19 +399,63 @@ async function proveTestTotal(page: Page): Promise<void> {
  * (the portal configuration decides; the app is not asked).
  */
 async function cancelInPortal(page: Page): Promise<"immediately" | "at_period_end" | "unknown"> {
-  await page.getByTestId("account-billing-status").getByTestId("billing-organization-portal-open").click();
-  await page.waitForURL((u) => u.hostname === STRIPE_PORTAL_HOST, { timeout: 60_000 });
-  await proveStripeTestMode(page, "portal");
+  await requirePayerStart(page);
+  // The ?org= view is read-only. Open the management view in this same selected workspace.
+  const managerView = await openTestManager(page);
+  await expect(managerView.section.getByTestId("account-billing-plan")).toHaveAttribute("data-plan-key", ORGANIZATION_PLAN_KEY);
+  let entry: string | undefined;
+  await page.route("**/api/billing/portal", async route => {
+    const response = await route.fetch({ maxRedirects: 0 });
+    const body = await response.json().catch(() => null);
+    if (!response.ok() || body?.ok !== true || body.testMode !== true || !isTestPortalEntry(body.url)) {
+      await route.fulfill({ status: 409, json: { ok: false, reason: "walk_refused_not_test_mode" } });
+      return;
+    }
+    entry = body.url;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  const [landing] = await Promise.all([
+    page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 60_000 }),
+    managerView.section.getByTestId("billing-organization-portal-open").click(),
+  ]).catch(() => { throw new Error("TEST portal navigation failed"); });
+  if (!landing?.ok() || !entry) throw new Error("Missing verified TEST portal navigation");
+  const request = landing.request();
+  expect(!request.redirectedFrom() && request.frame() === page.mainFrame() && request.isNavigationRequest() &&
+    request.url() === entry && landing.url() === entry, "portal navigation used the exact issued TEST entry").toBe(true);
+  const portalDocument = await page.evaluateHandle(() => document);
+  await proveStripeTestMode(page, "portal", entry);
+  const portalControl = async (locator: Locator) => {
+    const control = await locator.elementHandle();
+    if (!control || !await control.evaluate((e, doc) => e.ownerDocument === doc, portalDocument)) {
+      throw new Error("Portal document changed before the action");
+    }
+    return control;
+  };
   const cancelName = /^\s*cancel (plan|subscription)\s*$/i;
-  const open = page.getByRole("link", { name: cancelName }).or(page.getByRole("button", { name: cancelName })).first();
-  await expect(open, "the portal offers cancellation (portal configuration)").toBeVisible({ timeout: 30_000 });
+  const openControl = page.getByRole("link", { name: cancelName }).or(page.getByRole("button", { name: cancelName })).first();
+  const plans = page.getByText("Active plans", { exact: true });
+  await expect(openControl.or(plans).first()).toBeVisible({ timeout: 30_000 });
+  if (!(await openControl.isVisible())) {
+    await expect(plans).toBeVisible();
+    const name = "LabourMarket.ai — Organization";
+    const active = page.locator("section, [role=region], div").filter({ has: plans })
+      .filter({ has: page.getByText(name, { exact: true }) })
+      .filter({ hasNot: page.getByText("History", { exact: true }) }).last();
+    const plan = active.getByText(name, { exact: true }).filter({ visible: true });
+    await expect(plan, "one synthetic organization plan on the portal overview").toHaveCount(1);
+    await (await portalControl(plan)).click();
+    await expect(page.getByText("Upcoming payment", { exact: true })).toBeVisible();
+    await expect(page.getByText(name, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  }
+  await expect(openControl, "the portal offers cancellation (portal configuration)").toBeVisible({ timeout: 30_000 });
+  const open = await portalControl(openControl);
   await open.click();
   const confirm = page.getByRole("button", { name: cancelName }).first();
   await expect(confirm, "the portal asks to confirm the cancellation").toBeVisible({ timeout: 30_000 });
-  await confirm.click();
+  await (await portalControl(confirm)).click();
   // An optional cancellation-reason survey: a person may skip it.
   const skip = page.getByRole("button", { name: /^\s*(skip|no thanks)\s*$/i }).first();
-  if (await skip.isVisible({ timeout: 5_000 }).catch(() => false)) await skip.click();
+  if (await skip.isVisible({ timeout: 5_000 }).catch(() => false)) await (await portalControl(skip)).click();
   await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
   const text = await page.locator("body").innerText();
   const mode = /cancels on|will be cancel+ed|renew (plan|subscription)/i.test(text)
@@ -371,20 +466,146 @@ async function cancelInPortal(page: Page): Promise<"immediately" | "at_period_en
   // Back to the product through the portal's own return link (the return_url
   // the portal route set); a direct load of the same URL when Stripe hides it.
   const back = page.locator('a[href*="billing=portal_return"]').first();
-  if (await back.isVisible().catch(() => false)) await back.click();
+  if (await back.isVisible().catch(() => false)) await (await portalControl(back)).click();
   else await page.goto("/lt/dashboard/account?billing=portal_return");
   await page.waitForURL((u) => u.hostname === APP_HOST && /\/dashboard\/account/.test(u.pathname), { timeout: 60_000 });
   return mode;
 }
 
 let cancelMode: "immediately" | "at_period_end" | "unknown" | "not-run" = "not-run";
+// A previous receipt or a free trial is not evidence that this run paid.
+// Keep numbers only in the serial worker, never in the evidence or test output.
+let priorInvoices: Set<string> | null = null;
+
+// ?org= proves the active billing subject but intentionally hides invoices and
+// portal controls. Recheck the server-resolved payer on the management response.
+async function openTestManager(page: Page): Promise<BillingView> {
+  const manager = await openAccount(page);
+  expect(manager.state).toBe("stripe_test");
+  const org = await manager.section.getAttribute("data-test-billing-manager");
+  expect(Boolean(payerOrganizationId) && org === payerOrganizationId, "same synthetic organization with billing authority").toBe(true);
+  return manager;
+}
+
+async function visibleReceipts(page: Page) {
+  const panel = page.getByTestId("account-billing-invoices");
+  const state = await panel.getAttribute("data-invoices-state");
+  if (state === "no_customer") return [];
+  expect(state, "the payer's invoice list is available").toBe("list");
+  return panel.getByTestId("account-billing-invoice").evaluateAll((rows) =>
+    rows.map((row) => ({
+      number: row.querySelector("p")?.lastChild?.textContent?.trim() ?? "",
+      status: row.getAttribute("data-invoice-status"),
+      money: Array.from(row.querySelectorAll("dd")).slice(2, 5)
+        .map(cell => (cell.textContent ?? "").replace(/[\s\u200e\u200f]/g, "")),
+      visible: row.getClientRects().length > 0,
+    })),
+  );
+}
+
+async function verifyPaidReceipt(page: Page) {
+  if (!priorInvoices) throw new Error("Missing pre-payment receipt baseline");
+  const prior = priorInvoices;
+  await expect.poll(async () => {
+    const current = await openAccount(page, payerOrganizationId);
+    expect(current.state).toBe("stripe_test");
+    if (current.status !== "active") return false;
+    const manager = await openTestManager(page);
+    if (manager.status !== "active") return false;
+    const plan = manager.section.getByTestId("account-billing-plan");
+    await expect(plan).toHaveAttribute("data-plan-key", ORGANIZATION_PLAN_KEY);
+    const receipts = await visibleReceipts(page);
+    const fresh = receipts.filter(row => row.visible && row.status === "paid" && row.number &&
+      !prior.has(row.number) && row.money.length === 3);
+    return fresh.length === 1 && fresh[0].money.every((text, idx) => {
+      const expected = ["95.00", "19.95", "114.95"][idx];
+      const normalized = text.replace(",", ".");
+      return normalized === "€" + expected || normalized === expected + "€";
+    });
+  }, { message: "one new paid START invoice with net, VAT and gross totals must be visible", timeout: POLL_MS,
+    intervals: [1500, 3000, 5000] }).toBe(true);
+  evidence("7.20 new paid START invoice EUR 95.00 + 19.95 = 114.95 in exact TEST workspace");
+}
+
 let paidStatus = "";
+let payerOrganizationId = "";
+
+/** Both named synthetic organizations existed before public sales. Refuse a replaced fixture. */
+async function existingPayerOrganization(): Promise<string> {
+  const token = bearerOf(PAYER.slot);
+  const self = await qaApi("/auth/v1/user", token);
+  expect(self.status).toBe(200);
+  expect((await self.json()).email === PAYER.email, "the payer is the expected synthetic owner").toBe(true);
+  const response = await qaApi(
+    `/rest/v1/organizations?select=id,created_at&owner_profile_id=eq.${subOf(token)}&display_name=eq.${encodeURIComponent(PAYER.org + " (testinis subjektas)")}`,
+    token,
+  );
+  expect(response.status).toBe(200);
+  const rows = await response.json() as { id: string; created_at: string }[];
+  expect(rows.length, "exactly one matching organization of the signed-in owner").toBe(1);
+  const row = rows[0]!;
+  // Dec 9 introduced the future public-sale cutoff; it must never be backdated (G-8 step 9).
+  // The new-organization one-need limit has its own server-verified S10 in billing-isolated.
+  expect(Date.parse(row.created_at) < Date.UTC(2026, 11, 9), "requires the original pre-sale organization").toBe(true);
+  expect(/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(row.id), "canonical organization id").toBe(true);
+  return row.id;
+}
+
+/** Select the exact allowlisted id instead of a similarly named workspace. A named
+ * account view renders billing only when the server also resolved that active subject. */
+async function selectTestPayerWorkspace(page: Page): Promise<void> {
+  if (!payerOrganizationId) throw new Error("Missing verified synthetic payer organization");
+  await page.goto("/lt/dashboard/company/people");
+  const button = page.getByTestId("workspace-chip").filter({ visible: true }).getByRole("button").first();
+  await button.click();
+  const option = page.getByTestId("workspace-chip-menu").getByTestId(`workspace-option-${payerOrganizationId}`);
+  await expect(option).toBeVisible();
+  if (await option.getAttribute("aria-current") !== "true") {
+    await option.click();
+    await expect(button).toContainText(PAYER.org);
+    await expect(button).not.toHaveAttribute("aria-busy", "true");
+  } else {
+    await button.click();
+  }
+  const exact = await openAccount(page, payerOrganizationId);
+  expect(exact.state, "the current session resolves the exact named organization in TEST").toBe("stripe_test");
+}
+
+async function requirePayerStart(page: Page): Promise<void> {
+  const view = await openAccount(page, payerOrganizationId);
+  expect(view.state).toBe("stripe_test");
+  expect(["active", "trialing"]).toContain(view.status);
+  const plan = view.section.getByTestId("account-billing-plan");
+  await expect(plan).toHaveAttribute("data-plan-key", ORGANIZATION_PLAN_KEY);
+  await expect(plan).toContainText(PLAN_NAME);
+}
+
+async function proveExistingFreePlan(page: Page, phase: string): Promise<void> {
+  const scoped = await openAccount(page, payerOrganizationId);
+  expect(scoped.state).toBe("stripe_test");
+  await expect(scoped.section.getByTestId("account-billing-effective-plan")).toHaveAttribute("data-plan-key", "free_organization");
+  expect(await readUsage(page), "this pre-sale FREE organization has no open-need ceiling").toBeNull();
+  const marker = `${NEED_LABEL} ${RUN} ${phase}`;
+  let created = 0;
+  try {
+    expect(await createNeed(page, 1, phase)).toBe("done");
+    created++;
+    expect(await createNeed(page, 2, phase)).toBe("done");
+    created++;
+  } finally {
+    const [seen, closed] = await closeNeedsMatching(page, marker);
+    expect(seen, "all created needs were found for cleanup").toBeGreaterThanOrEqual(created);
+    expect(closed, "all matching QA needs were closed").toBe(seen);
+  }
+  evidence("7.2 pre-sale FREE organization: two needs accepted");
+}
 
 test("0 (7.4). precondition: the pilot organization has billing armed in Stripe TEST mode — never live", async ({ browser }) => {
   test.setTimeout(420_000);
   expect(["alfa", "gama"], "PROD_QA_BILLING_ORG names a QA-SYNTHETIC organization").toContain(BILLING_ORG);
   const { ctx, page } = await as(browser, PAYER.slot, "en-US");
-  await useWorkspace(page, PAYER.org);
+  payerOrganizationId = await existingPayerOrganization();
+  await selectTestPayerWorkspace(page);
   let view = await openAccount(page);
   evidence(`7.4 precondition billing_state=${view.state} subscription_status=${view.status}`);
   // LIVE: abort before anything can be clicked. This walk never pays for real.
@@ -422,43 +643,49 @@ test("0 (7.4). precondition: the pilot organization has billing armed in Stripe 
   await ctx.close();
 });
 
-test("1 (7.2). free state: no subscription, the order button, and the 1-open-need limit", async ({ browser }) => {
+test("1 (7.2). free state: the pre-sale organization can order and keeps its open-need capacity", async ({ browser }) => {
   const { ctx, page } = await as(browser, PAYER.slot);
-  await useWorkspace(page, PAYER.org);
+  await selectTestPayerWorkspace(page);
   const view = await openAccount(page);
+  expect(view.state).toBe("stripe_test");
   expect(HOLDS_SUBSCRIPTION, "the organization holds no subscription").not.toContain(view.status);
   await expect(page.getByTestId("account-billing-plan"), "no paid plan is shown").toHaveCount(0);
   await expect(orderButton(page)).toBeVisible();
   const chargedToday = await page.getByTestId("billing-charged-today").isVisible().catch(() => false);
   evidence(`7.2 free status=${view.status} order_button=visible charged_today_notice=${chargedToday ? "shown(trial off)" : "hidden(trial on)"}`);
 
-  const usage = await readUsage(page);
-  expect(usage, "the free plan's open-need usage line is shown on the demand form").not.toBeNull();
-  expect(usage!.limit, "the free organization limit is 1 open need").toBe(1);
-  evidence(`7.2 free open-needs used=${usage!.used} limit=${usage!.limit} at_limit=${usage!.atLimit}`);
+  await proveExistingFreePlan(page, "before-order");
   await ctx.close();
 });
 
 test("2 (7.15). the owner orders the Organization plan and pays in Stripe TEST Checkout with the 4242 card", async ({ browser }) => {
   test.setTimeout(300_000);
   const { ctx, page } = await as(browser, PAYER.slot, "en-US");
-  await useWorkspace(page, PAYER.org);
-  const view = await openAccount(page);
+  await selectTestPayerWorkspace(page);
+  const view = await openTestManager(page);
   expect(view.state, "live_mode_refused: billing is not in TEST mode").toBe("stripe_test");
+
+  priorInvoices = new Set((await visibleReceipts(page)).map(r => r.number));
 
   // The checkout answer is checked BEFORE the browser may follow it: a session
   // that is not a TEST one is replaced by a refusal, so Stripe is never opened.
   let checkout = "not-called";
   await page.route("**/api/billing/test-checkout", async (route: Route) => {
-    const res = await route.fetch();
-    const body = (await res.json().catch(() => ({}))) as { ok?: boolean; url?: string; testMode?: boolean; reason?: string };
+    const submitted = route.request().postDataJSON();
+    expect(submitted).toMatchObject({
+      planKey: ORGANIZATION_PLAN_KEY, acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true,
+    });
+    const res = await route.fetch({ postData: { ...submitted, requireTestMode: true }, maxRedirects: 0 });
+    const body = (await res.json().catch(() => ({}))) as { ok?: boolean; url?: string; testMode?: boolean; reason?: string; trialDays?: number | null; reused?: boolean };
     let host = "";
     try {
       host = new URL(body.url ?? "").hostname;
     } catch {
       host = "";
     }
-    const isTest = body.ok === true && body.testMode === true && host === STRIPE_CHECKOUT_HOST && /\/cs_test_/.test(body.url ?? "");
+    const isTest = body.ok === true && body.testMode === true && host === STRIPE_CHECKOUT_HOST && /\/cs_test_/.test(body.url ?? "") &&
+      body.trialDays === null && body.reused === false &&
+      /^https:\/\/checkout\.stripe\.com\/c\/pay\/cs_test_[a-zA-Z0-9]+(?:[?#]|$)/.test(body.url ?? "");
     checkout = body.ok ? (isTest ? "test-session" : "refused-not-test") : `refused:${body.reason ?? "unknown"}`;
     if (!isTest) {
       await route.fulfill({ status: 409, json: { ok: false, reason: body.ok ? "walk_refused_not_test_mode" : (body.reason ?? "error") } });
@@ -484,10 +711,13 @@ test("2 (7.15). the owner orders the Organization plan and pays in Stripe TEST C
 test("3 (7.16, 7.18, 7.17). the webhook activates the plan; a second checkout is refused", async ({ browser }) => {
   test.setTimeout(240_000);
   const { ctx, page } = await as(browser, PAYER.slot);
-  await useWorkspace(page, PAYER.org);
-  const view = await pollAccount(page, (s) => s === "active" || s === "trialing");
+  await selectTestPayerWorkspace(page);
+  // Wait for delivery itself; the account refresh can reconcile the subscription separately.
+  const view = await pollAccount(page, (s) => s === "active" || s === "trialing", false);
   evidence(`7.16/7.18 after webhook status=${view.status} within<=${POLL_MS / 1000}s`);
   expect(["active", "trialing"], `webhook_not_arrived: status=${view.status} after ${POLL_MS / 1000}s`).toContain(view.status);
+  expect(view.status, "a trial is not a paid START purchase").toBe("active");
+  await verifyPaidReceipt(page);
   paidStatus = view.status;
   await expect(page.getByTestId("account-billing-plan"), "the paid plan is named").toContainText(PLAN_NAME);
   await expect(page.getByTestId("account-billing-order"), "no second order button while subscribed").toHaveCount(0);
@@ -495,24 +725,31 @@ test("3 (7.16, 7.18, 7.17). the webhook activates the plan; a second checkout is
 
   // 7.17 — the route itself refuses a second subscription for this organization
   // (admission reads only; no Stripe session is created on refusal).
-  const res = await page.request.post("/api/billing/test-checkout", { data: { planKey: ORGANIZATION_PLAN_KEY } });
-  const body = (await res.json().catch(() => ({}))) as { ok?: boolean; reason?: string };
+  await requirePayerStart(page);
+  const res = await page.request.post("/api/billing/test-checkout", {
+    maxRedirects: 0,
+    data: { planKey: ORGANIZATION_PLAN_KEY, acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true, requireTestMode: true },
+  });
+  const body = (await res.json()) as { ok: boolean; reason: string; testMode: boolean };
+  expect(res.status()).toBe(409);
+  expect(body.testMode).toBe(true);
   evidence(`7.17 second checkout http=${res.status()} ok=${body.ok} reason=${body.reason ?? "-"}`);
   expect(body.ok, "a second checkout for the subscribed organization is refused").toBe(false);
   expect(body.reason).toBe("subscription_exists");
   await ctx.close();
 });
 
-test("4 (7.3, 7.22). the paid plan lifts the open-need limit: two run needs accepted, then closed", async ({ browser }) => {
+test("4 (7.3, 7.22). the pre-sale organization holds START and can create and close two needs", async ({ browser }) => {
   test.setTimeout(300_000);
   const { ctx, page } = await as(browser, PAYER.slot);
-  await useWorkspace(page, PAYER.org);
+  await selectTestPayerWorkspace(page);
+  await requirePayerStart(page);
   const usage = await readUsage(page);
   expect(usage, "the paid plan has no open-need ceiling, so no usage line is shown").toBeNull();
   const outcomes = [await createNeed(page, 1), await createNeed(page, 2)];
   evidence(`7.22 paid open-needs usage_line=hidden creates=${outcomes.join(",")}`);
-  expect(outcomes, "both run needs were accepted (limit lifted)").toEqual(["done", "done"]);
-  const [seen, closed] = await closeNeedsMatching(page, `${NEED_LABEL} ${RUN}`);
+  expect(outcomes, "both run needs were accepted while START was active").toEqual(["done", "done"]);
+  const [seen, closed] = await closeNeedsMatching(page, `${NEED_LABEL} ${RUN} paid`);
   evidence(`cleanup run needs seen=${seen} closed=${closed}`);
   expect(seen, "both run needs are listed").toBe(2);
   expect(closed, "both run needs were closed").toBe(2);
@@ -521,7 +758,7 @@ test("4 (7.3, 7.22). the paid plan lifts the open-need limit: two run needs acce
 
 test("5 (7.18). persistence: a new browser context still shows the plan active", async ({ browser }) => {
   const { ctx, page } = await as(browser, PAYER.slot);
-  await useWorkspace(page, PAYER.org);
+  await selectTestPayerWorkspace(page);
   const view = await openAccount(page);
   evidence(`7.18 fresh context status=${view.status}`);
   expect(view.status, "the subscription persists").toBe(paidStatus || "active");
@@ -539,17 +776,28 @@ test("6 (7.21, 7.15). other people never see or act on this organization's billi
     await expect(page.getByTestId("billing-organization-portal-open"), "the worker gets no organization portal").toHaveCount(0);
     await expect(page.getByTestId("account-billing-order"), "the worker gets no order button").toHaveCount(0);
     const portal = (await (await page.request.post("/api/billing/portal")).json().catch(() => ({}))) as { ok?: boolean; reason?: string };
-    const order = (await (
-      await page.request.post("/api/billing/test-checkout", { data: { planKey: ORGANIZATION_PLAN_KEY } })
-    )
-      .json()
-      .catch(() => ({}))) as { ok?: boolean; reason?: string };
-    expect(portal.ok, "the portal route refuses the worker").not.toBe(true);
-    expect(order.ok, "the checkout route refuses the worker").not.toBe(true);
+    const orderResponse = await page.request.post("/api/billing/test-checkout", {
+      maxRedirects: 0, data: { planKey: ORGANIZATION_PLAN_KEY, requireTestMode: true },
+    });
+    const order = await orderResponse.json() as { ok: boolean; reason: string; testMode?: boolean };
+    expect(portal.ok, "the portal route refuses the worker").toBe(false);
+    expect(["no_billing_customer", "not_billing_manager"]).toContain(portal.reason);
+    expect(order.ok, "the checkout route refuses the worker").toBe(false);
+    if (view.state === "disabled") {
+      expect(orderResponse.status()).toBe(412);
+      expect(order.reason).toBe("test_mode_required");
+      evidence("7.21 worker checkout stopped at the pilot boundary; checkout authority was not exercised in this workspace");
+    } else {
+      expect(view.state).toBe("stripe_test");
+      expect(order.testMode).toBe(true);
+      expect(orderResponse.status()).toBe(403);
+      expect(["not_eligible", "not_organization_member"]).toContain(order.reason);
+    }
     // RLS: the worker's own token reads zero billing rows (owner-or-admin policy).
     const rows = await qaApi("/rest/v1/billing_subscriptions?select=status", bearerOf("worker"));
-    const visible = rows.status === 200 ? ((await rows.json()) as unknown[]).length : -1;
-    expect(visible, "the worker reads no billing subscription row").toBeLessThanOrEqual(0);
+    expect(rows.status, "the worker RLS read succeeded").toBe(200);
+    const visible = ((await rows.json()) as unknown[]).length;
+    expect(visible, "the worker reads no billing subscription row").toBe(0);
     evidence(
       `7.21 worker billing_state=${view.state} status=${view.status} portal=${portal.reason ?? "refused"} checkout=${order.reason ?? "refused"} rls_rows=${visible} (http ${rows.status})`,
     );
@@ -570,20 +818,22 @@ test("6 (7.21, 7.15). other people never see or act on this organization's billi
 test("7 (7.21, 7.18). the payer cancels in the Stripe TEST portal; the rights follow", async ({ browser }) => {
   test.setTimeout(300_000);
   const { ctx, page } = await as(browser, PAYER.slot, "en-US");
-  await useWorkspace(page, PAYER.org);
+  await selectTestPayerWorkspace(page);
   const before = await openAccount(page);
+  expect(before.state).toBe("stripe_test");
   expect(["active", "trialing"], "a subscription to cancel").toContain(before.status);
   cancelMode = await cancelInPortal(page);
   await expect(page.getByTestId("account-billing-return")).toHaveAttribute("data-return", "portal_return", { timeout: 30_000 });
   evidence(`7.21 portal cancellation portal_mode=${cancelMode}`);
 
   if (cancelMode === "at_period_end") {
-    // App rule (lib/billing/entitlements-v1.ts): a subscription stays `active`
-    // and entitling until Stripe ends it at the period end. The account page
-    // does not display the scheduled end (cancel_at_period_end is stored, not
-    // shown) — recorded as a finding, not asserted as a change.
     const view = await openAccount(page);
-    evidence(`7.18 period-end cancellation: status=${view.status} (rights continue until period end; scheduled end not shown on the account page)`);
+    await expect.poll(async () => {
+      const current = await openAccount(page, payerOrganizationId);
+      return current.state === "stripe_test" && ["active", "trialing"].includes(current.status) &&
+        await current.section.getByTestId("account-billing-ends-on").isVisible();
+    }, { timeout: POLL_MS }).toBe(true);
+    evidence(`7.18 period-end cancellation: status=${view.status}; the scheduled end is visible`);
     test.info().annotations.push({
       type: "manual",
       description: "7.18 portal is configured to cancel at period end: the owner ends the TEST subscription immediately in the Stripe Dashboard before the next run",
@@ -599,10 +849,7 @@ test("7 (7.21, 7.18). the payer cancels in the Stripe TEST portal; the rights fo
   expect(HOLDS_SUBSCRIPTION, `cancellation_not_synced: status=${view.status} after ${POLL_MS / 1000}s`).not.toContain(view.status);
   await expect(page.getByTestId("account-billing-plan"), "no paid plan after cancellation").toHaveCount(0);
   await expect(orderButton(page), "the order button returns").toBeVisible();
-  const usage = await readUsage(page);
-  expect(usage, "the free limit applies again").not.toBeNull();
-  expect(usage!.limit).toBe(1);
-  evidence(`7.18/7.22 back to free open-needs used=${usage!.used} limit=${usage!.limit}`);
+  await proveExistingFreePlan(page, "after-cancellation");
   await ctx.close();
 });
 
@@ -626,7 +873,7 @@ test("8 (7.18). payment failure → past_due grace: not automatable from the pro
 
 test("9 (7.19). cleanup: subscription ended, run needs closed; refunds are a manual Dashboard step", async ({ browser }) => {
   const { ctx, page } = await as(browser, PAYER.slot);
-  await useWorkspace(page, PAYER.org);
+  await selectTestPayerWorkspace(page);
   const view = await openAccount(page);
   const [seen, closed] = await closeNeedsMatching(page, `${NEED_LABEL} ${RUN}`);
   evidence(`cleanup final status=${view.status} cancel_mode=${cancelMode} run_needs_open_closed_now=${closed}/${seen}`);

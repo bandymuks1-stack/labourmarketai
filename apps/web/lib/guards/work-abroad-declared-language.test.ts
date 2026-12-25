@@ -12,7 +12,7 @@ const crawl = readFileSync(join(root, "scripts/public-cta-crawl.mjs"), "utf8");
 // every undeclared crossing.
 describe("work-abroad guide links declare their language", () => {
   it("each guide-list section carries lang and each guide link carries hreflang", () => {
-    expect(page).toMatch(/<section key=\{language\} lang=\{language\}/);
+    expect(page).toMatch(/<section lang=\{language\}/);
     expect(page).toMatch(/locale=\{g\.homeLocale\}\s+hrefLang=\{language\}/);
   });
 
@@ -26,7 +26,7 @@ describe("work-abroad guide links declare their language", () => {
   it("the declared-crossing rule needs hreflang, a different locale, a matching lang and the right landing locale", () => {
     const body = crawl.match(/function declaresLanguageCrossing\(link, from, to\) \{\n([\s\S]*?)\n\}/)?.[1] ?? "";
     expect(body).not.toBe("");
-    const activeLocaleSet = new Set(["en", "lt", "ru", "de", "nl", "pl", "sv"]);
+    const activeLocaleSet = new Set(["en", "lt", "ru", "de", "nl", "pl", "sv", "da"]);
     const rule = new Function("activeLocaleSet", "link", "from", "to", body) as (
       s: Set<string>,
       l: { hreflang: string; lang: string },

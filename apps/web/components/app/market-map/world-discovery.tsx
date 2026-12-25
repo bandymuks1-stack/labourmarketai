@@ -4,6 +4,7 @@ import { PlacePrecision } from "@/components/app/work-world/primitives";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { Select } from "@/components/ui/Select";
 import { Link } from "@/lib/i18n/navigation";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
@@ -21,9 +22,11 @@ import {
   useOwnLocation,
 } from "./map-location-controls";
 import type { MapIdentity } from "./own-location-layer";
+import { ProjectCrewRow } from "./project-crew-row";
 import { createUtcFormatter } from "@/lib/time/display";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
-import { loadWorldViewAction } from "@/lib/market-map/world-actions";
+import { loadProjectCrewsAction, loadWorldViewAction } from "@/lib/market-map/world-actions";
+import { crewAtPlace, type ProjectCrewsRead } from "@/lib/projects/project-crew-model";
 import {
   DEFAULT_WORLD_BOUNDS,
   DEFAULT_WORLD_ZOOM,
@@ -32,6 +35,7 @@ import {
   WORLD_LAYER_TO_MAP_LAYER,
   WORLD_ROW_LIMIT,
   askedWorldTime,
+  crewRequests,
   projectIdOfMember,
   type WorldCluster,
   type WorldLayer,
@@ -291,9 +295,24 @@ export function WorldDiscovery({
     setSelectedKey(null);
   };
 
-  const onSelectAnchor = useCallback((anchor: MarketAnchor) => {
-    setSelectedKey((k) => (k === anchor.id ? null : anchor.id));
+  const listRef = useRef<HTMLOListElement | null>(null);
+  const toggleSelected = useCallback((key: string) => {
+    setSelectedKey((k) => (k === key ? null : key));
   }, []);
+  // Read through a ref: a changing callback would make the map redraw its markers.
+  const selectedKeyRef = useRef(selectedKey);
+  selectedKeyRef.current = selectedKey;
+  const onSelectAnchor = useCallback(
+    (anchor: MarketAnchor) => {
+      const letGo = selectedKeyRef.current === anchor.id;
+      toggleSelected(anchor.id);
+      if (letGo) return;
+      // What the marker holds opens in the list, which may be below the fold.
+      const row = [...(listRef.current?.children ?? [])].find((el) => el.getAttribute("data-place") === anchor.id);
+      row?.scrollIntoView({ block: "nearest" });
+    },
+    [toggleSelected],
+  );
 
   // Places of ANOTHER layer or time are never shown under this one's name.
   const otherView = result.kind === "ok" && (result.view.layer !== layer || result.view.time !== askedTime);
@@ -340,6 +359,45 @@ export function WorldDiscovery({
         members: c.members,
         moreMembers: c.moreMembers,
       }));
+  // Who is on the projects in view TODAY, so asked only when no other time is
+  // chosen. Asked once per set of projects.
+  const crewKey =
+    layerKey === "projects" && (askedTime === "any" || askedTime === "now")
+      ? worldClusters.flatMap((c) => c.members.map((m) => projectIdOfMember(m.id)).filter((id) => id !== null)).sort().join(",")
+      : "";
+  // The last answer stays for the projects still in view while the next one is
+  // on its way; another layer or time never shows it.
+  const [crewRead, setCrewRead] = useState<ProjectCrewsRead | null>(null);
+  useEffect(() => {
+    if (!crewKey) return;
+    let current = true;
+    const asked = crewRequests(crewKey.split(","));
+    void Promise.all(
+      asked.map((ids) => loadProjectCrewsAction(ids).catch((): ProjectCrewsRead => ({ crews: [], unread: ids }))),
+    ).then((reads) => {
+      if (!current) return;
+      setCrewRead({ crews: reads.flatMap((r) => r.crews), unread: reads.flatMap((r) => r.unread) });
+    });
+    return () => {
+      current = false;
+    };
+  }, [crewKey]);
+  const crewShown = crewKey ? crewRead : null;
+  const crewByProject = useMemo(
+    () => new Map((crewShown?.crews ?? []).map((crew) => [crew.projectId, crew])),
+    [crewShown],
+  );
+  const crewUnread = useMemo(() => new Set(crewShown?.unread ?? []), [crewShown]);
+  const crewByPlace = useMemo(
+    () =>
+      new Map(
+        (view?.layer === "projects" ? view.clusters : []).map((c) => [
+          c.key,
+          crewAtPlace(c.members.map((m) => crewByProject.get(projectIdOfMember(m.id) ?? "")), c.moreMembers === 0),
+        ]),
+      ),
+    [view, crewByProject],
+  );
   const counts = staticLayer ? null : (view?.counts ?? null);
   const stateKind: LayerStateKind = staticLayer
     ? rows.length > 0
@@ -467,6 +525,7 @@ export function WorldDiscovery({
         onFocusLeft={leavePlace}
         onViewportChange={onViewportChange}
         onSelectAnchor={onSelectAnchor}
+        crews={crewByPlace}
         own={
           ownLocation
             ? overlayFor(own, {
@@ -556,26 +615,46 @@ export function WorldDiscovery({
           <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
             {t("list.title", { count: rows.length })}
           </h3>
-          <ol className="flex flex-col divide-y divide-ink-700 rounded-md border border-ink-600 bg-ink-800/30">
+          <ol ref={listRef} className="flex flex-col divide-y divide-ink-700 rounded-md border border-ink-600 bg-ink-800/30">
             {rows.map((c) => {
               const selected = c.key === selectedKey;
+              const membersListed =
+                layerKey === "projects" || layerKey === "work" || (dated && askedTime !== "any");
+              // What the place holds opens from its name, as from its marker.
+              const expandable = c.members.length > 0 && !membersListed;
+              const placeName = (
+                <>
+                  {c.label}
+                  {c.country !== c.label ? (
+                    <span className="font-normal text-text-secondary"> · {countryName(c.country)}</span>
+                  ) : null}
+                </>
+              );
               return (
                 <li
                   key={c.key}
+                  data-place={c.key}
                   data-testid="world-list-row"
                   data-provenance={c.provenance}
                   aria-current={selected ? "true" : undefined}
-                  className={`flex flex-col gap-0.5 px-3 py-2 text-sm ${
+                  className={`relative flex flex-col gap-0.5 px-3 py-2 text-sm ${
                     selected ? "bg-brand-cyan/10" : ""
                   }`}
                 >
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                    <span className="font-semibold text-text-primary">
-                      {c.label}
-                      {c.country !== c.label ? (
-                        <span className="font-normal text-text-secondary"> · {countryName(c.country)}</span>
-                      ) : null}
-                    </span>
+                  <div className="relative flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-sm">
+                    {expandable ? (
+                      <button
+                        type="button"
+                        aria-expanded={selected}
+                        onClick={() => toggleSelected(c.key)}
+                        data-testid="world-place-open"
+                        className={`min-h-11 text-left font-semibold text-text-primary hover:text-brand-blue ${CARD_LINK_CLASS}`}
+                      >
+                        {placeName}
+                      </button>
+                    ) : (
+                      <span className="font-semibold text-text-primary">{placeName}</span>
+                    )}
                     <span className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-text-secondary">
                       {/* WHERE-precision (work-world grammar): a stated city is
                           cyan fact, a country-only position is a dashed
@@ -590,12 +669,13 @@ export function WorldDiscovery({
                       ) : null}
                     </span>
                   </div>
-                  {(selected || layerKey === "projects" || layerKey === "work" || (dated && askedTime !== "any")) && c.members.length > 0 ? (
+                  {(selected || membersListed) && c.members.length > 0 ? (
                     <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-text-secondary">
                       {c.members.map((m) => {
                         // A project opens from its place; access is decided by the
                         // project page itself, exactly as from the project list.
                         const projectId = projectIdOfMember(m.id);
+                        const crew = projectId ? crewByProject.get(projectId) : undefined;
                         return (
                           <li key={m.id}>
                             {projectId ? (
@@ -612,6 +692,14 @@ export function WorldDiscovery({
                               >
                                 {m.label}
                               </Link>
+                            ) : m.href ? (
+                              <Link
+                                href={m.href as "/dashboard"}
+                                data-testid="world-member-link"
+                                className="inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] font-medium text-brand-blue underline-offset-4 hover:underline"
+                              >
+                                {m.label}
+                              </Link>
                             ) : (
                               m.label
                             )}
@@ -620,6 +708,12 @@ export function WorldDiscovery({
                                 {" "}
                                 {periodText(m.period)}
                               </span>
+                            ) : null}
+                            {crew ? <ProjectCrewRow crew={crew} workspaceId={m.workspaceId} /> : null}
+                            {projectId && crewUnread.has(projectId) ? (
+                              <p className="text-text-muted" data-testid="world-crew-unread">
+                                {t("crewUnread")}
+                              </p>
                             ) : null}
                           </li>
                         );
@@ -632,7 +726,10 @@ export function WorldDiscovery({
                       href={placeLink.hrefTemplate.replace("{country}", c.country)}
                       data-testid="world-place-link"
                       data-country={c.country}
-                      className="inline-flex min-h-11 w-fit items-center text-xs font-medium text-brand-blue underline-offset-4 hover:underline"
+                      // A place with nothing to unfold is one press: the whole row.
+                      className={`inline-flex min-h-11 w-fit items-center text-xs font-medium text-brand-blue underline-offset-4 hover:underline ${
+                        c.members.length === 0 ? CARD_LINK_CLASS : ""
+                      }`}
                     >
                       {placeLink.label} →
                     </a>
@@ -655,7 +752,7 @@ interface ListRow {
   readonly provenance: "fact" | "derived";
   /** `null` = the place stands for itself, no quantity (UNKNOWN is not zero). */
   readonly count: number | null;
-  readonly members: readonly { id: string; label: string; workspaceId?: string | null; period?: WorldPeriod }[];
+  readonly members: readonly { id: string; label: string; workspaceId?: string | null; href?: string; period?: WorldPeriod }[];
   readonly moreMembers: number;
 }
 

@@ -220,6 +220,53 @@ export const SCOPED_OWNER_WAIVERS = [
   },
 
   {
+    id: "public-jobs-danish",
+    axioms: ["A-01"],
+    // Owner decision 21 (coordination register, 2026-11-30): only fully translated and checked
+    // languages are activated. #4224 activates Danish and adds one Danish line per text on the
+    // three jobs surfaces. First among the jobs records, because `decideWaiver` answers from the
+    // first record that names a finding. Same axiom, codes, surfaces and files; one PR.
+    scope:
+      "The Danish texts of the public job board /jobs, /jobs/[id] and the public vacancy card, for PR #4224 only (owner decision 21)",
+    pullRequests: [4224],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/jobs",
+      "/jobs/[id]",
+      "components/marketing/public-vacancy-card.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/page.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/[id]/page.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/jobs" },
+      { code: "not_reflected_on_map", file: "/jobs" },
+      { code: "not_ai_controlled", file: "/jobs" },
+      { code: "requires_leaving_workspace", file: "/jobs" },
+      { code: "requires_new_page", file: "/jobs" },
+      { code: "world_state_cannot_control_it", file: "/jobs" },
+      { code: "not_world_state_driven", file: "/jobs/[id]" },
+      { code: "not_reflected_on_map", file: "/jobs/[id]" },
+      { code: "not_ai_controlled", file: "/jobs/[id]" },
+      { code: "requires_leaving_workspace", file: "/jobs/[id]" },
+      { code: "requires_new_page", file: "/jobs/[id]" },
+      { code: "world_state_cannot_control_it", file: "/jobs/[id]" },
+      { code: "not_world_state_driven", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_reflected_on_map", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_ai_controlled", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_leaving_workspace", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_new_page", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "world_state_cannot_control_it", file: "components/marketing/public-vacancy-card.tsx" },
+    ],
+    reason:
+      "A pre-authentication public acquisition route cannot satisfy questions that presuppose an authenticated workspace. #4224 only adds Danish texts to the three jobs surfaces; this record excuses the same six answers on them for that one PR and nothing else.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-12-24",
+    owner:
+      "Owner decision 21 (2026-11-30) and the owner's approval of this record's PR head — one PR, eighteen named findings; no other authority.",
+  },
+
+  {
     id: "public-jobs-behaviour-not-notes",
     axioms: ["A-01"],
     /**
@@ -1255,6 +1302,46 @@ export const SCOPED_OWNER_WAIVERS = [
     approvedAt: "2026-09-30",
     owner:
       "Owner decision 2026-09-30, in chat — selected 'Scoped owner waiver #2026 (Recommended)' for the Journal photo viewer modal (scope: #2026 / journal-photo-viewer.tsx only).",
+  },
+  {
+    id: "public-services-phone-row",
+    axioms: ["A-01"],
+    // Decision 0013 (accepted; kept by decision 0014 as a secondary surface): provider cards are
+    // swiped. #4223 shows the existing /services results one card at a time on a phone. First
+    // among the services records, for the same reason as above; one PR.
+    scope:
+      "The phone layout of the public service results on /services, for PR #4223 only (decision 0013)",
+    pullRequests: [4223],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/services",
+      "/services/[id]",
+      "apps/web/app/[locale]/(marketing)/services/page.tsx",
+      "apps/web/app/[locale]/(marketing)/services/search-form.tsx",
+      "apps/web/app/[locale]/(marketing)/services/[id]/page.tsx",
+      "apps/web/app/[locale]/(marketing)/services/[id]/not-found.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/services" },
+      { code: "not_reflected_on_map", file: "/services" },
+      { code: "not_ai_controlled", file: "/services" },
+      { code: "requires_leaving_workspace", file: "/services" },
+      { code: "requires_new_page", file: "/services" },
+      { code: "world_state_cannot_control_it", file: "/services" },
+      { code: "not_world_state_driven", file: "/services/[id]" },
+      { code: "not_reflected_on_map", file: "/services/[id]" },
+      { code: "not_ai_controlled", file: "/services/[id]" },
+      { code: "requires_leaving_workspace", file: "/services/[id]" },
+      { code: "requires_new_page", file: "/services/[id]" },
+      { code: "world_state_cannot_control_it", file: "/services/[id]" },
+    ],
+    reason:
+      "A pre-authentication public acquisition route cannot satisfy questions that presuppose an authenticated workspace. #4223 only changes how the existing results are laid out on a phone; this record excuses the same six answers on the two services routes for that one PR and nothing else.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-12-24",
+    owner:
+      "Decision 0013, kept by the owner's decision of 2026-07-25 (0014), and the owner's approval of this record's PR head — one PR, twelve named findings; no other authority.",
   },
   {
     id: "public-acquisition-route-services",

@@ -5,9 +5,9 @@ import { extractWorkLog } from "../conversation/worklog-extract";
 import { structureValueStatement } from "./value-statement";
 
 /**
- * DETERMINISTIC ENTITY RECOGNITION IN THE 7 ACTIVE LOCALES (2026-11-22).
+ * DETERMINISTIC ENTITY RECOGNITION IN THE ACTIVE LOCALES (2026-11-22).
  *
- * One representative phrase set per locale (lt, en, ru, de, nl, pl, sv) for
+ * One representative phrase set per locale (lt, en, ru, de, nl, pl, sv, da) for
  * the entities the assistant turns into a draft without any model: NUMBERS
  * (hours as digits and as words, a headcount), DATES (today, yesterday, the
  * day before, a weekday, "last <weekday>", dd.mm and dd/mm), PROFESSIONS (the
@@ -24,7 +24,7 @@ const DAY_BEFORE = "2026-11-16";
 const MONDAY = "2026-11-16";
 const NOV_15 = "2026-11-15";
 
-type Locale = "lt" | "en" | "ru" | "de" | "nl" | "pl" | "sv";
+type Locale = "lt" | "en" | "ru" | "de" | "nl" | "pl" | "sv" | "da";
 interface JournalCase {
   readonly today: string;
   readonly yesterday: string;
@@ -108,6 +108,16 @@ const JOURNAL: Record<Locale, JournalCase> = {
     slashed: "Den 15/11 jobbade jag 8 timmar",
     hoursAsWord: "Igår jobbade jag åtta timmar",
   },
+  da: {
+    today: "I dag arbejdede jeg 8 timer",
+    yesterday: "I går arbejdede jeg 8 timer",
+    dayBefore: "I forgårs arbejdede jeg 8 timer",
+    weekday: "I mandags arbejdede jeg 8 timer",
+    lastWeekday: "Sidste mandag arbejdede jeg 8 timer",
+    dotted: "Den 15.11 arbejdede jeg 8 timer",
+    slashed: "Den 15/11 arbejdede jeg 8 timer",
+    hoursAsWord: "I går arbejdede jeg otte timer",
+  },
 };
 
 const EXPECTED_DAY: Record<keyof JournalCase, string> = {
@@ -172,7 +182,7 @@ describe("dates: what is not a day stays the default", () => {
 
 describe("hours: half a day is NOT turned into a number of hours", () => {
   // How long the person's day is, the sentence does not say: the draft asks.
-  for (const sentence of ["Vakar dirbau pusę dienos", "Yesterday I worked half a day", "Вчера работал полдня", "Gestern habe ich einen halben Tag gearbeitet", "Gisteren heb ik een halve dag gewerkt", "Wczoraj pracowałem pół dnia", "Igår jobbade jag en halv dag"]) {
+  for (const sentence of ["Vakar dirbau pusę dienos", "Yesterday I worked half a day", "Вчера работал полдня", "Gestern habe ich einen halben Tag gearbeitet", "Gisteren heb ik een halve dag gewerkt", "Wczoraj pracowałem pół dnia", "Igår jobbade jag en halv dag", "I går arbejdede jeg en halv dag"]) {
     it(`"${sentence}" → no invented hours`, () => expect(extractWorkLog(sentence, TODAY).workedMinutes).toBeNull());
   }
 });
@@ -227,6 +237,14 @@ const NEED: Record<Locale, ReadonlyArray<readonly [string, number, string, strin
     ["Vi behöver 2 murare i Sverige", 2, "mason", "SE"],
     ["Vi behöver 2 svetsare i Litauen", 2, "welder", "LT"],
     ["Vi behöver 2 svetsare i Danmark", 2, "welder", "DK"],
+  ],
+  da: [
+    ["Vi har brug for 5 svejsere i Tyskland", 5, "welder", "DE"],
+    ["Vi har brug for 3 elektrikere i Nederlandene", 3, "electrician", "NL"],
+    ["Vi mangler 2 kokke i Polen", 2, "cook", "PL"],
+    ["Vi søger 2 murere i Sverige", 2, "mason", "SE"],
+    ["Vi har brug for 2 svejsere i Litauen", 2, "welder", "LT"],
+    ["Vi har brug for 2 svejsere i Danmark", 2, "welder", "DK"],
   ],
 };
 

@@ -163,7 +163,7 @@ export async function TrustInsightCard({
       {linkToWorkspace ? (
         <Link
           href={`/${locale}/dashboard/intelligence`}
-          className="inline-flex w-fit items-center text-xs font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+          className="inline-flex min-h-11 w-fit items-center text-xs font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
           data-testid={`trust-card-${card.id}-link`}
         >
           {t("contextual.link")} →

@@ -40,7 +40,8 @@ export function getBillingConfig(): BillingConfig {
     mode: env.STRIPE_MODE,
     secretKey: env.STRIPE_SECRET_KEY,
     webhookSecret: env.STRIPE_WEBHOOK_SECRET,
-    publishableKey: env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+    // The server value first; `||` because an unset GitHub variable is built in as "".
+    publishableKey: env.STRIPE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
     // D3: live arms ONLY with the owner token (env) + the confirmed price
     // table (code). Both are owner actions; neither alone changes anything.
     liveActivation: {

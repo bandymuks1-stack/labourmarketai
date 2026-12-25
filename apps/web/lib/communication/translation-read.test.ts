@@ -16,8 +16,11 @@ vi.mock("server-only", () => ({}));
 const runAiAgent = vi.fn();
 vi.mock("@/lib/ai/run-agent-server", () => ({ runAiAgent: (...a: unknown[]) => runAiAgent(...a) }));
 // The egress pre-check (audit 2026-10-16) is answered by the faked runtime here.
-vi.mock("@/lib/ai/egress-precheck-server", () => ({ aiTaskServableNow: async () => true }));
+vi.mock("@/lib/ai/egress-precheck-server", () => ({
+  aiTaskServableNow: (_task: string, languages: { source: string | null; target: string }) => servable(languages),
+}));
 
+const servable = vi.fn<(languages: { source: string | null; target: string }) => Promise<boolean>>(async () => true);
 const { resolveViewerTexts, __clearTranslationCache, isTransientProviderRefusal } = await import("./translation-read");
 
 const lt = { id: "m1", body: "Rytoj pradedame 7 val. objekte Hoofdgracht 3.", original_language: "lt" };
@@ -371,4 +374,23 @@ describe("a source longer than the provider input limit", () => {
     expect(runAiAgent).not.toHaveBeenCalled();
   });
 
+});
+
+describe("a language no engine has", () => {
+  it("runs nothing, and does not stop the messages in other languages below it", async () => {
+    servable.mockImplementation(async ({ source, target }) => source !== "ka" && target !== "ka");
+    runAiAgent.mockResolvedValue({
+      status: "suggestion", agent: "translation_copy", provider: "libretranslate", model: "x",
+      value: { data: { localized_copy: "Good morning", plain_language_version: null, wording_warnings: [] } },
+    });
+    const thread = [
+      ...Array.from({ length: 5 }, (_, i) => ({ id: `g${i}`, body: `დილა ${"ა".repeat(i + 1)}`, original_language: "ka" })),
+      { id: "l1", body: "Labas rytas", original_language: "lt" },
+    ];
+    const out = await resolveViewerTexts(thread, "en", "viewer-gap");
+    for (const m of thread.slice(0, 5)) expect(out.get(m.id)).toMatchObject({ kind: "original", unavailable: "declined" });
+    expect(out.get("l1")).toMatchObject({ kind: "translated", text: "Good morning" });
+    expect(runAiAgent).toHaveBeenCalledTimes(1);
+    servable.mockImplementation(async () => true);
+  });
 });

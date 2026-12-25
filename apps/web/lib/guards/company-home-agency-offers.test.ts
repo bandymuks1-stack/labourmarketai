@@ -92,8 +92,11 @@ describe("one read, two directions", () => {
   it("the page reads the own requests ONCE and hands both directions to the field", () => {
     const src = strip(read(HOME));
     expect(src.match(/listOwnCustomerRequests\(/g) ?? []).toHaveLength(1);
-    expect(src).toMatch(/needs=\{homeReadbackRows\(demandReadback, "demand"\)\}/);
-    expect(src).toMatch(/offers=\{homeReadbackRows\(demandReadback, "supply"\)\}/);
+    // One pending read, split into its two directions, awaited by the field's boundary.
+    expect(src).toMatch(/needs: started\(readback\.then\(\(r\) => homeReadbackRows\(r, "demand"\)\)\)/);
+    expect(src).toMatch(/offers: started\(readback\.then\(\(r\) => homeReadbackRows\(r, "supply"\)\)\)/);
+    expect(src).toMatch(/needs=\{home\.needs\}/);
+    expect(src).toMatch(/offers=\{home\.offers\}/);
   });
 
   it("the field reads nothing itself — no second reader, no client, no store", () => {

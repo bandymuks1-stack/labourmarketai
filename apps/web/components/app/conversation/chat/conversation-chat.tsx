@@ -66,6 +66,9 @@ import { acceptStep } from "@/lib/market/team-offer-model";
 import { openTeamOfferThreadForChat } from "@/lib/company/team-offer-conversation";
 import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
 import { listDiscoverableOfferings } from "@/lib/marketplace/service-requests";
+import { discoverMarketplaceListings } from "@/lib/marketplace/listings";
+import { rowsForSeeker } from "@/lib/marketplace/federation-model";
+import { marketCategoryPath } from "@/lib/marketplace/market-model";
 import { loadClientBridgeForChat } from "@/lib/conversation/client-bridge";
 import { loadDocumentFormOptionsForChat } from "@/lib/conversation/documents-form";
 import { guessDocumentType } from "@/lib/conversation/document-type-guess";
@@ -133,7 +136,8 @@ import { loadCompanyStagesForChat } from "@/lib/conversation/company-stages";
 import { loadProjectMoveOptionsForChat, loadProjectMoveWhatIfForChat } from "@/lib/conversation/project-move";
 import type { StageStatus } from "@/lib/projects/stages-model";
 import { OVERRIDE_REASON_CODES, type OverrideReasonCode } from "@/lib/projects/override-receipt-model";
-import { stripEndDatePhrase, parseEndDate, parseStartDate } from "@/lib/structuring/time-window";
+import { stripEndDatePhrase, parseAvailabilityStart, parseEndDate, parseStartDate } from "@/lib/structuring/time-window";
+import { statedPayText } from "@/lib/worker/stated-pay";
 import { payPrefill, readPayStatement } from "@/lib/conversation/pay-statement";
 import { readStatedLanguages } from "@/lib/conversation/language-statement";
 import { readSkillStatement } from "@/lib/conversation/skill-statement";
@@ -148,7 +152,7 @@ import {
   vacancyChipTarget,
 } from "@/lib/conversation/vacancy-chip";
 import { saveStatedSkillAction } from "@/lib/profile/stated-skill-actions";
-import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
+import { spokenLanguageName } from "@/lib/worker/spoken-language-names";
 import { pastWorkOwnWords, readPastWorkPeriod } from "@/lib/conversation/past-work-period";
 import { correctionHref, readCorrectionAsk } from "@/lib/conversation/correct-work-model";
 import { loadLatestOwnEntryForCorrection } from "@/lib/conversation/correct-work";
@@ -180,6 +184,7 @@ import { extractWorkLog, journalDraftReadiness } from "@/lib/conversation/worklo
 import { VOICE_TRANSCRIPT_DRAFT_KEY } from "@/lib/voice/constants";
 import { decodeVoiceHandoff } from "@/lib/voice/capture-model";
 import { isVoiceTranscriptionConfigured } from "@/lib/voice/transcribe-action";
+import { isBrowserDictationSupported } from "@/lib/voice/browser-dictation";
 import { VoiceCapturePanel, type VoiceCaptureResult } from "@/components/app/voice/voice-capture-panel";
 import {
   preRouteDisposition,
@@ -215,6 +220,9 @@ import { WorkerInvitationAction } from "@/components/app/conversation/worker-inv
 import { LeaveRequestAction } from "@/components/app/conversation/leave-request-action";
 import { isExistingLeaveChange, readLeaveStatement, readOwnLeaveRequest } from "@/lib/conversation/leave-statement";
 import { loadLeaveChatContextAction } from "@/lib/conversation/leave-request-chat";
+import { HoursReportScheduleAction } from "@/components/app/conversation/hours-report-schedule-action";
+import { readHoursReportSchedule } from "@/lib/conversation/hours-report-statement";
+import { loadHoursReportChatAction } from "@/lib/conversation/hours-report-chat";
 import { confirmCapabilityDoorAction, prepareCapabilityDoorAction } from "@/lib/conversation/capability-door-actions";
 import {
   readCapabilityDoor,
@@ -282,7 +290,7 @@ import { PersonalWorkspaceIntro } from "@/components/app/workspace/personal-work
 import type { PersonalWorkspaceIntro as PersonalWorkspaceIntroModel } from "@/lib/workspace/personal-workspace-intro";
 import type { PersonalWorkspaceLabels } from "@/lib/workspace/personal-workspace-labels";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
-import { formatUtcDate } from "@/lib/time/display";
+import { dateLocale, formatUtcDate } from "@/lib/time/display";
 import {
   isSpecificMapRequest,
   mapRequestHref,
@@ -853,7 +861,7 @@ function keepClashChips(
 
 function formatDay(iso: string, locale: string): string {
   try {
-    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(
+    return new Intl.DateTimeFormat(dateLocale(locale), { day: "numeric", month: "long", timeZone: "UTC" }).format(
       new Date(`${iso}T00:00:00.000Z`),
     );
   } catch {
@@ -1130,6 +1138,7 @@ export function ConversationChat({
    * invented one.
    */
   const t = useTranslations("conversation.chat");
+  const tWorkCard = useTranslations("auth.dashboard.workCard");
   const tOfferTerms = useTranslations("teamDemandOffer.terms");
   const tSummary = useTranslations("conversation.summary");
   /** V9 value-intent: slug → localized work-type label for honest readbacks
@@ -1144,6 +1153,8 @@ export function ConversationChat({
   const tRelationships = useTranslations("relationshipTypes");
   const tInvitePage = useTranslations("network.invitePage");
   const tMarket = useTranslations("marketplace");
+  const tListings = useTranslations("marketplaceListings");
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   /** The leave request the conversation prepares from a sentence. */
   const tLeave = useTranslations("conversation.leave");
   /** The capability doors reuse the names their own pages already give:
@@ -1261,15 +1272,18 @@ export function ConversationChat({
   // routing, authority and confirmation are the typed path's, unchanged.
   const turnOriginRef = useRef<TurnOrigin>("typed");
   const voiceProvenanceRef = useRef<{ language: string; disclosureVersion: string } | null>(null);
-  const [voiceAvailable, setVoiceAvailable] = useState(false);
+  // null = not answered yet: no microphone until the server has said which.
+  const [voiceService, setVoiceService] = useState<boolean | null>(null);
+  const voiceAvailable =
+    voiceService === true || (voiceService === false && isBrowserDictationSupported());
   useEffect(() => {
     let alive = true;
     isVoiceTranscriptionConfigured()
       .then((ok) => {
-        if (alive) setVoiceAvailable(ok);
+        if (alive) setVoiceService(ok);
       })
       .catch(() => {
-        /* honest absence: no microphone button when the service is not there */
+        /* honest absence: no microphone button without an answer */
       });
     return () => {
       alive = false;
@@ -2788,6 +2802,57 @@ export function ConversationChat({
   }, [assistant, auth?.activeWorkspaceId, auth?.workspaces, identity, labels.chipCreateOrganization, showPartnerDoors, t, workspaceLabelOf]);
 
   /**
+   * "REIKIA KAMBARIO OSLE" / "BŪSTAS BRIGADAI" (FN-6.22) — the market search
+   * with the category `accommodation`: the same read the listings page and
+   * `marketplace_listing.discover` use, offers first and the named country's
+   * first among them, then the door to the whole search. A failed read is
+   * never "no listings".
+   */
+  const startFindHousing = useCallback((sentence: string) => {
+    const door = { id: `link:${marketCategoryPath("accommodation")}`, label: t("valueIntent.chipListings") };
+    const country = readMapRequest(sentence, todayIso()).place?.country ?? null;
+    setTyping(true);
+    discoverMarketplaceListings({ category: "accommodation" })
+      .then((res) => {
+        setTyping(false);
+        if (res.kind !== "ok") {
+          assistant(tListings("readUnavailable"), [door]);
+          return;
+        }
+        const rows = rowsForSeeker(res.rows, country);
+        if (rows.length === 0) {
+          assistant(`${tListings("categories.accommodation")}: ${tListings("browseEmpty")}`, [
+            door,
+            { id: "link:/dashboard/listings?tab=mine", label: tListings("addButton") },
+          ]);
+          return;
+        }
+        assistant(
+          [
+            tListings("categories.accommodation"),
+            ...rows
+              .slice(0, 5)
+              .map((r) =>
+                [
+                  `• ${r.title}`,
+                  r.direction === "offer" ? null : tListings(`directions.${r.direction}`),
+                  [r.locationLabel, r.locationCountry].filter(Boolean).join(", "),
+                  r.priceText ?? (r.priceAmount === null ? null : `${r.priceAmount} ${r.currency ?? ""}`.trim()),
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              ),
+          ].join("\n"),
+          [door],
+        );
+      })
+      .catch(() => {
+        setTyping(false);
+        assistant(tListings("readUnavailable"), [door]);
+      });
+  }, [assistant, t, tListings]);
+
+  /**
    * "PARAŠYK JONUI" / "ATIDARYK POKALBĮ SU JONU" (owner 2026-10-01). The chat
    * owns NO message logic: it asks the conversation system WHO the person
    * means (their existing counterparts and their own team, nobody else), and
@@ -3557,7 +3622,9 @@ export function ConversationChat({
             if (answeredStaleContext(res)) return;
             setTyping(false);
             assistant(
-              res.ok ? (decision === "accepted" ? labels.offerAccepted : labels.offerDeclined) : labels.offerDecisionFailed,
+              res.ok
+                ? decision === "accepted" ? labels.offerAccepted : labels.offerDeclined
+                : res.code === "worker_unavailable" ? tRecheck("notAvailable") : labels.offerDecisionFailed,
               [{ id: "candidates", label: labels.chipCandidates }],
             );
           });
@@ -3567,7 +3634,7 @@ export function ConversationChat({
           assistant(labels.offerDecisionFailed);
         });
     },
-    [assistant, locale, labels.offerAccepted, labels.offerDeclined, labels.offerDecisionFailed, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext],
+    [assistant, locale, labels.offerAccepted, labels.offerDeclined, labels.offerDecisionFailed, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext, tRecheck],
   );
 
   /** The receiver's answer to a brigade / company offer — the same confirmed
@@ -3695,6 +3762,36 @@ export function ConversationChat({
       return true;
     },
     [assistant, pushEmbed, tLeave, labels.adminRouteHint, labels.adminRequestsChip, labels.absencesChip],
+  );
+
+  /**
+   * "EVERY FRIDAY SEND MY HOURS REPORT" — the person's own report schedule.
+   * The sentence fills the card; the card's button saves it through the
+   * timesheets form's own write. Without a published approval template there
+   * is nobody to send to, and the answer says so. Switching it off is the
+   * timesheets page's own control.
+   */
+  const startHoursReportSchedule = useCallback(
+    (sentence: string) => {
+      const chip = [{ id: "link:/dashboard/planning?section=timesheets", label: labels.timesheetsChip }];
+      const draft = readHoursReportSchedule(sentence);
+      if (draft.stop) {
+        assistant(labels.adminRouteHint, chip);
+        return;
+      }
+      setTyping(true);
+      loadHoursReportChatAction()
+        .then((ctx) => {
+          setTyping(false);
+          assistant(ctx.text, chip);
+          if (ctx.kind === "ok") pushEmbed(<HoursReportScheduleAction draft={draft} context={ctx} />);
+        })
+        .catch(() => {
+          setTyping(false);
+          assistant(labels.adminRouteHint, chip);
+        });
+    },
+    [assistant, pushEmbed, labels.adminRouteHint, labels.timesheetsChip],
   );
 
   /**
@@ -4058,6 +4155,7 @@ export function ConversationChat({
             title={o.title || bookingLabels.offerFrom}
             subtitle={o.subtitle}
             proposerLine={o.proposerLine}
+            leadLine={o.leadLine}
             changedLine={o.changedLine}
             startDate={o.startDate}
             labels={bookingLabels}
@@ -7758,8 +7856,8 @@ export function ConversationChat({
          * availability fact the work card holds. The ONE work-card form opens
          * (the same `worker.save-work-card` the chip "Nurodyti, kada galiu
          * dirbti" opens) with the status set to available and the parsed
-         * date in `availableFrom` (`parseStartDate`, the same reader the
-         * demand intake uses for "nuo spalio 5"). Editable, reviewed, then
+         * date in `availableFrom` (`parseAvailabilityStart`: the demand
+         * intake's reader for "nuo spalio 5", plus a bare "nuo pirmadienio"). Editable, reviewed, then
          * saved by the form — nothing is persisted from the sentence itself.
          * In the company space the fact belongs to the person, so the answer
          * is the door to the personal space.
@@ -7773,7 +7871,7 @@ export function ConversationChat({
             );
             return;
           }
-          const from = parseStartDate(text, todayIso());
+          const from = parseAvailabilityStart(text, todayIso());
           // A CHANGE REQUEST STATES NOTHING (owner P0 2026-09-22, section A).
           // "Pakeisk mano prieinamumą" asks to edit the fact; it does not
           // claim availability. Pre-filling `available` there would record a
@@ -7785,7 +7883,7 @@ export function ConversationChat({
             changeRequest
               ? t("availability.changeRequested")
               : from
-                ? t("availability.understoodFrom", { date: from })
+                ? t("availability.understoodFrom", { date: formatUtcDate(from, locale, { dateStyle: "medium" }) ?? from })
                 : t("availability.understood"),
           );
           openForm(
@@ -7803,10 +7901,10 @@ export function ConversationChat({
         /**
          * "Mano atlyginimo lūkestis nuo 2500 iki 3500 eurų" (2026-09-29): the
          * person states a PAY EXPECTATION. Its one home is the work card's
-         * monthly range, so the SAME `worker.save-work-card` form opens with
-         * the figures laid over what the card holds; nothing is written until
-         * the person saves it. An hourly rate or an unreadable figure is
-         * asked about, never stored as a monthly one.
+         * pay, so the SAME `worker.save-work-card` form opens with the
+         * figures and their unit laid over what the card holds; nothing is
+         * written until the person saves it. An unreadable figure is asked
+         * about, never guessed.
          */
         /**
          * "Kalbu angliškai ir rusiškai" (2026-09-29): the languages the person
@@ -7953,7 +8051,7 @@ export function ConversationChat({
           }
           assistant(
             t("languageStatement.understood", {
-              list: langs.map((l) => WORKER_LANGUAGE_NATIVE_NAMES[l.lang]).join(", "),
+              list: langs.map((l) => spokenLanguageName(l.lang, locale)).join(", "),
             }),
           );
           for (const l of langs) {
@@ -7974,17 +8072,12 @@ export function ConversationChat({
           }
           const pay = readPayStatement(text);
           assistant(
-            pay.kind === "range"
-              ? t("pay.understoodRange", { min: pay.min, max: pay.max })
-              : pay.kind === "min"
-                ? t("pay.understoodMin", { min: pay.min })
-                : pay.kind === "max"
-                  ? t("pay.understoodMax", { max: pay.max })
-                  : pay.kind === "not-monthly"
-                    ? t("pay.notMonthly")
-                    : t("pay.askFigure"),
+            pay.kind === "pay"
+              ? t("pay.understood", { pay: statedPayText(pay.pay, locale, tWorkCard) })
+              : t("pay.askFigure"),
           );
-          openForm("worker.save-work-card", undefined, undefined, payPrefill(pay));
+          // One statement: a side the sentence does not name is not kept from the card.
+          openForm("worker.save-work-card", undefined, undefined, pay.kind === "pay" ? { salaryMin: "", salaryMax: "", ...payPrefill(pay) } : {});
         },
         /**
          * "Ne 5, o 6 valandas" / "Tai buvo vakar" (2026-09-29): a correction of
@@ -8080,7 +8173,7 @@ export function ConversationChat({
               }
               const active = res.kind === "ok" ? res.engagements.filter((e) => e.orgName) : [];
               const ended =
-                res.kind === "ok" ? (res.endedOrgNames ?? []) : [];
+                res.kind === "ok" || res.kind === "no-context" ? (res.endedOrgNames ?? []) : [];
               const lines = [
                 active.length > 0
                   ? t("currentWork.now", { list: active.map((e) => e.label).join("; ") })
@@ -8330,6 +8423,7 @@ export function ConversationChat({
         // company context → the marketplace doors; personal context → which
         // company, then the same doors. Never the job search.
         findPartners: () => startFindPartners(text),
+        findHousing: () => startFindHousing(text),
         // "Kaip pridėti žmogų?" / "Kur mano valandos?" - HOW to use the product,
         // in plain words WITH the way to do it (chips to the existing surfaces).
         // The topic is read from the same sources the router rule is built from.
@@ -8508,6 +8602,7 @@ export function ConversationChat({
               label: labels.timesheetsChip,
             },
           ]),
+        hoursReportSchedule: () => startHoursReportSchedule(text),
         // ── §9 chat-first coverage ────────────────────────────────────────
         // Six domains the product already ships, each of which could only be
         // reached by KNOWING ITS URL until now. Every one answers the same
@@ -8968,19 +9063,21 @@ export function ConversationChat({
           askToClarify(t("answerFailed"));
         });
     },
-    [startLeaveRequest, startCapabilityDoor, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
+    [startLeaveRequest, startHoursReportSchedule, startCapabilityDoor, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startFindHousing, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
   );
 
   /**
    * THE VOICE DOOR. One reusable capture panel enters the thread as a card
    * (like every other flow); the REVIEWED text is sent through the same
    * `handleSend` a typed sentence takes, tagged "voice". The panel imports no
-   * action module (guard: voice-door-adapter-boundary).
+   * action module (guard: voice-door-adapter-boundary). Without a speech
+   * server the panel listens through the browser's own dictation.
    */
   const openVoiceDoor = useCallback(() => {
     pushEmbed(
       <VoiceCapturePanel
-        serviceConfigured
+        serviceConfigured={voiceService === true}
+        target="chat"
         onUse={(r: VoiceCaptureResult) => {
           voiceProvenanceRef.current = { language: r.language, disclosureVersion: r.disclosureVersion };
           handleSend(r.text, "voice");
@@ -8988,7 +9085,7 @@ export function ConversationChat({
         }}
       />,
     );
-  }, [pushEmbed, handleSend]);
+  }, [pushEmbed, handleSend, voiceService]);
 
   /**
    * Public entry hand-off (frozen design contract §5 P1, #1528): the landing

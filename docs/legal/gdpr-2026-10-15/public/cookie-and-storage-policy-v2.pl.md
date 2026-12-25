@@ -41,7 +41,7 @@ Elementy te nie wymagają zgody. Bez nich usługa, o którą prosisz, nie może 
 | `sb-<project>-auth-token` (może być podzielony na `.0`, `.1`, …) | plik cookie | dopóki pozostajesz zalogowany(-a); odnawiany automatycznie [OWNER: zweryfikować maksymalny okres ważności] | utrzymuje Twoje zalogowanie |
 | `sb-<project>-auth-token-code-verifier` | plik cookie | krótki, wyłącznie na etapie logowania | zabezpiecza logowanie przez Google (PKCE) |
 | `lm_active_workspace` | plik cookie (niedostępny dla skryptów strony) | 180 dni | zapamiętuje, w której przestrzeni roboczej (osobistej lub organizacji) pracujesz |
-| `lmai:command-finder-speech-consent:v1` | pamięć lokalna | do czasu wyczyszczenia | rejestruje, że zaakceptowałeś(-aś) informację o dyktowaniu głosowym |
+| `lmai:browser-dictation-consent:browser-2026-12-23.v1` | pamięć lokalna | do czasu wycofania zgody lub wyczyszczenia | rejestruje, że zaakceptowałeś(-aś) informację o dyktowaniu głosowym |
 | `lm.consent.analytics.v1` | pamięć lokalna | Decyzja ważna przez 365 dni | Zapisujemy decyzję i jej datę, aby ją respektować. Po upływie terminu pytamy ponownie. Dane nie są wtedy automatycznie usuwane. |
 | `lm-chunk-reload` | pamięć sesji | do zamknięcia karty | zapobiega zapętlonemu przeładowywaniu strony po aktualizacji |
 
@@ -91,7 +91,7 @@ Dane analityczne z przeglądarki przetwarzamy tylko za Twoją wyraźną zgodą. 
 ## 5. Usługi, z którymi Twoja przeglądarka łączy się bezpośrednio
 
 - **Kafelki map OpenStreetMap** (`tile.openstreetmap.org`). Mapa rynku pobiera fragmenty mapy z serwerów OpenStreetMap Foundation. Twoja przeglądarka przesyła Twój adres IP, dane przeglądarki i oglądany obszar mapy. Nie są przy tym używane żadne nasze pliki cookie. Zastosowanie ma własna polityka prywatności OpenStreetMap Foundation.
-- **Dyktowanie głosowe.** Jeśli korzystasz z dyktowania w wyszukiwarce poleceń, Twoja przeglądarka wysyła nagranie do usługi rozpoznawania mowy swojego producenta (na przykład Google w przypadku Chrome, Apple w przypadku Safari). Nie otrzymujemy nagrania. Przed pierwszym użyciem wyświetlana jest informacja.
+- **Dyktowanie głosowe.** Jeśli korzystasz z dyktowania w wyszukiwarce poleceń, dzienniku głosowym lub czacie, Twoja przeglądarka wysyła nagranie do usługi rozpoznawania mowy swojego producenta (na przykład Google w przypadku Chrome, Apple w przypadku Safari). Nie otrzymujemy nagrania. Przed pierwszym użyciem wyświetlana jest informacja.
 - **Strony płatności.** Gdy organizacja dokonuje płatności, na stronach Stripe obowiązują własne warunki i pliki cookie Stripe. [OWNER: potwierdzić hostowany Checkout]
 - **Czcionki** są serwowane z naszej własnej witryny. Nie następuje żadne połączenie z Google Fonts.
 

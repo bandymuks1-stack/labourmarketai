@@ -15,6 +15,7 @@ import type { ContextWorkTime, WorkPeriodTotals } from "@/lib/journal/work-intel
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
 import { buildIdentityFacts } from "@/lib/player-card/identity-facts";
 import { mobilityLabels } from "@/lib/people/person-page-labels";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * One place that turns the player-card's REAL data into resolved viewer-locale
@@ -43,6 +44,7 @@ export async function buildPlayerCardLabels(
      *  profile hub passes; absent → the strip shows the journal only. */
     readonly organizationHistoryHours?: number | null;
     readonly professionalExperienceHours?: number | null;
+    readonly professionalExperienceMinHours?: number | null;
   } = {},
 ): Promise<PlayerCardLabels> {
   const locale = await getLocale();
@@ -91,7 +93,7 @@ export async function buildPlayerCardLabels(
     (best, m) => (m.entries > 0 && (best === null || m.entries > best.entries) ? m : best),
     null,
   );
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const dateFmt = new Intl.DateTimeFormat(dateLocale(locale), {
     dateStyle: "medium",
     timeZone: "UTC",
   });
@@ -143,12 +145,15 @@ export async function buildPlayerCardLabels(
   const tQuickNav = await getTranslations("quickNav");
   const tMap = await getTranslations("marketMap");
   const identityFacts = buildIdentityFacts({
+    // This card is only ever the person's own (the sample drops the links).
+    own: true,
     allTime: opts.allTime,
     truncated: opts.allTimeTruncated ?? false,
     locale,
     t: (key, values) => tIdentity(key, values),
     organizationHistoryHours: opts.organizationHistoryHours ?? null,
     professionalExperienceHours: opts.professionalExperienceHours ?? null,
+    professionalExperienceMinHours: opts.professionalExperienceMinHours ?? null,
   });
 
   return {

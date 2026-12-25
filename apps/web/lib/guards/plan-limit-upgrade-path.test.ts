@@ -231,7 +231,7 @@ describe("plan limits link to the plan of the organization that refused", () => 
     expect(fold).not.toContain("accountPlanHref(");
     expect(page).toContain('const tRetry = planReadFailed ? await getTranslations("homeRegions") : null;');
     expect(read("components/app/home/home-retry.tsx")).toContain("onClick={() => start(() => router.refresh())}");
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       expect(typeof JSON.parse(read(`messages/${loc}.json`)).accountBilling?.refresh?.tryLater, loc).toBe("string");
     }
     for (const loc of LOCALES) {

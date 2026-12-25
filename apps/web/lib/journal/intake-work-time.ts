@@ -61,6 +61,7 @@
 import { extractJournalSuggestions } from "@/lib/structuring/extract-journal-suggestions";
 import { extractWorkLog } from "@/lib/conversation/worklog-extract";
 import { isWorkTimeUnit } from "@/lib/journal/work-time";
+import { writeNumberText } from "@/lib/numbers/number-text";
 
 export type IntakeFragment = {
   readonly rawPhrase: string;
@@ -99,19 +100,28 @@ const MAX_FRAGMENTS = 20;
 
 /** A timed fragment that names the BREAK, not work — "30 min pertrauka",
  *  "30 min break", "перерыв 30 мин". Never work time. */
-const BREAK_RX = /pertrauk|\bbreak\b|перерыв|обед|pietų|pietu|lunch|przerw|pause|pauze|mittag/i;
+// sv "rast" / "paus"; da "frokost".
+const BREAK_RX =
+  /pertrauk|\bbreak\b|перерыв|обед|pietų|pietu|pietū|pieta[uv]|lunch|przerw|pause|pauze|mittag|(?<!\p{L})(?:rast|paus)(?:en|er)?(?!\p{L})|frokost/iu;
+/** The meal is the WORK — "lavede frokost til 20 børn", "prepared lunch for 20
+ *  children", "gaminau pietus", "Mittagessen gekocht" — never the worker's break. */
+const MEAL = String.raw`(?:lunch|piet(?:us|ų|u)|обед|mittagess|obiad|frokost)`;
+const MEAL_WORK_RX = new RegExp(
+  String.raw`(?<!\p{L})(?:prepar|cook|serv(?:ed|ing|er)|made|making|gamin|vir(?:iau|ė|e)(?!\p{L})|ruoš|paruoš|patiek|(?:при)?готов|подав|gotow|przygot|koch|bereit|kook|laga|lagade|lave|tilbered|forbered|anret|smurt|smør|pakke|uddel)\p{L}*\s+(?:[\p{L}\d]+\s+){0,3}${MEAL}|${MEAL}\p{L}*\s+(?:[\p{L}\d]+\s+){0,4}(?:gekocht|zubereitet|gekookt|bereid|klaargemaakt)(?!\p{L})|frokost\p{L}*\s+til\s+(?:\d+\s+)?(?:børn|gæst|elev|beboer|patient|person|kunde|medarbejder|deltager)`,
+  "iu",
+);
 /** A break that is NEGATED — "be pertraukos", "without a break", "no break",
  *  "без перерыва", "bez przerwy", "ohne Pause", "zonder pauze" — is part of
  *  a WORK clause; that clause keeps its duration (Codex review on #2893:
  *  "Klijavau plyteles 6 val. be pertraukos" lost its 6 h). */
 const NEGATED_BREAK_RX =
-  /(?<!\p{L})(?:be\s+(?:pertrauk|piet)|without\s+(?:a\s+|any\s+)?(?:break|lunch)|no\s+(?:break|lunch)|non-?stop|без\s+(?:перерыв|обед)|bez\s+przerw|ohne\s+(?:pause|mittag)|zonder\s+(?:pauze|lunch))/iu;
+  /(?<!\p{L})(?:be\s+(?:pertrauk|piet)|without\s+(?:a\s+|any\s+)?(?:break|lunch)|no\s+(?:break|lunch)|non-?stop|без\s+(?:перерыв|обед)|bez\s+przerw|ohne\s+(?:pause|mittag)|zonder\s+(?:pauze|lunch)|utan\s+(?:någon\s+)?(?:rast|paus|lunch)|uden\s+(?:nogen\s+)?(?:pause|frokost)|ingen\s+(?:rast|paus|lunch|frokost))/iu;
 
 /** True for a clause that states the BREAK itself ("30 min pertrauka",
  *  "pietų pertrauka 1 val.") — never for a work clause that only mentions or
  *  negates one. The one rule every reader here uses. */
 export function isBreakClause(phrase: string): boolean {
-  return BREAK_RX.test(phrase) && !NEGATED_BREAK_RX.test(phrase);
+  return BREAK_RX.test(phrase) && !NEGATED_BREAK_RX.test(phrase) && !MEAL_WORK_RX.test(phrase);
 }
 
 export function deriveIntakeWorkTime(notes: string, todayIso: string): IntakeWorkTime {
@@ -321,7 +331,7 @@ export function intakeOutputFields(notes: string): Record<string, string> {
   if (!q || !Number.isFinite(q.value) || q.value <= 0) return {};
   if (isWorkTimeUnit(q.unitSlug)) return {};
   return {
-    quantity: String(q.value),
+    quantity: writeNumberText(q.value),
     unit_slug: q.unitSlug,
     quantity_source: "ai_extracted",
   };

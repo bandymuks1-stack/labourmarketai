@@ -145,12 +145,13 @@ export function WorkMilestones({
       ))}
 
       {printAll && hasFacts ? (
-        // Paper: every fact of all time, nothing folded, no period state.
+        // Paper: every fact of all time, nothing folded, no period state and
+        // no address (a printed link would carry a private one into the PDF).
         <div className="hidden print:flex print:flex-col print:gap-2" data-testid={`${testId}-print`}>
           {rowsOf("all").length > 0 ? (
             <ul className="flex flex-col gap-2">
               {rowsOf("all").map((row) => (
-                <MilestoneRow key={row.key} row={row} testId={`${testId}-print`} />
+                <MilestoneRow key={row.key} row={{ ...row, href: null }} testId={`${testId}-print`} />
               ))}
             </ul>
           ) : null}
@@ -161,7 +162,7 @@ export function WorkMilestones({
               </p>
               <ul className="flex flex-col gap-2">
                 {competencesOf("all").map((row) => (
-                  <CompetenceRow key={row.key} row={row} testId={`${testId}-print`} />
+                  <CompetenceRow key={row.key} row={{ ...row, href: null }} testId={`${testId}-print`} />
                 ))}
               </ul>
             </>

@@ -6,11 +6,13 @@ import { createClient } from "@/lib/supabase/server";
 import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
 import { countedOnce } from "@/lib/journal/counted-once";
 import { readAllPages } from "@/lib/journal/journal-list-core";
+import { NO_READABLE_NAME, resolveWorkerName, WORKER_NAME_FIELDS } from "@/lib/journal/worker-name";
 import {
   TIMESHEET_READ_LIMIT,
   isTimesheetMigrationMissingCode,
   isValidTimesheetStatus,
   parseTimesheetSnapshot,
+  type TimesheetExportSheet,
   type TimesheetRow,
 } from "@/lib/timesheets/timesheets-model";
 import {
@@ -125,6 +127,9 @@ export type TimesheetsOverviewResult =
       readonly templates: ReadonlyMap<string, TimesheetTemplateState>;
       /** Organizations the caller could open a timesheet for. */
       readonly orgOptions: readonly TimesheetOrgOption[];
+      /** `false` when a membership read failed: an organization missing from
+       *  `orgOptions` is then unread, not left. */
+      readonly orgOptionsComplete: boolean;
       readonly error: string | null;
     };
 
@@ -241,7 +246,7 @@ async function readWorkflowStates(
 async function readOrgOptions(
   supabase: SupabaseClient,
   userId: string,
-): Promise<TimesheetOrgOption[]> {
+): Promise<{ options: TimesheetOrgOption[]; complete: boolean }> {
   const [ecRes, cmRes] = await Promise.all([
     asAny(supabase)
       .from("engagement_contexts")
@@ -299,7 +304,9 @@ async function readOrgOptions(
       canGovern: governs,
     });
   }
-  return [...options.values()];
+  const read = (res: { error: unknown; data?: unknown[] | null }) =>
+    !res.error && (res.data?.length ?? 0) < TIMESHEET_READ_LIMIT;
+  return { options: [...options.values()], complete: read(ecRes) && read(cmRes) };
 }
 
 /** Timesheet approval templates for the caller's OWN organizations
@@ -389,6 +396,7 @@ export async function getTimesheetsOverview(
       workflows: new Map(),
       templates: new Map(),
       orgOptions: [],
+      orgOptionsComplete: false,
       error: String(listRes.error.message ?? "read failed"),
     };
   }
@@ -466,7 +474,7 @@ export async function getTimesheetsOverview(
     }
   }
 
-  const orgOptions = await readOrgOptions(supabase, user.id);
+  const { options: orgOptions, complete: orgOptionsComplete } = await readOrgOptions(supabase, user.id);
   // Template states are asked ONLY for the orgs on this page (the caller's
   // options plus every visible document's org) — never a global window.
   const templateOrgIds = [
@@ -494,6 +502,7 @@ export async function getTimesheetsOverview(
     workflows,
     templates,
     orgOptions,
+    orgOptionsComplete,
     error: null,
   };
 }
@@ -502,7 +511,7 @@ export type TimesheetExportResult =
   | { readonly status: "not-authed" }
   | { readonly status: "needs-migration" }
   | { readonly status: "not-found" }
-  | { readonly status: "ok"; readonly sheet: TimesheetRow };
+  | { readonly status: "ok"; readonly sheet: TimesheetExportSheet };
 
 /** One document for the CSV route — the SAME RLS-scoped read the section
  *  uses; whoever may view the document may export it. */
@@ -530,7 +539,72 @@ export async function getTimesheetForExport(
   if (!res.data) return { status: "not-found" };
   const sheet = toTimesheet(res.data as RawRow);
   if (!sheet) return { status: "not-found" };
-  return { status: "ok", sheet };
+  // Whose hours, for which organization: names the same caller may read. A
+  // name that cannot be read is `null`, and the file says "unknown".
+  const [worker, organization] = await Promise.all([
+    asAny(supabase)
+      .from("workers")
+      .select(WORKER_NAME_FIELDS)
+      .eq("id", sheet.workerId)
+      .maybeSingle(),
+    asAny(supabase)
+      .from("organizations")
+      .select("display_name, legal_name")
+      .eq("id", sheet.organizationId)
+      .maybeSingle(),
+  ]);
+  const workerName = resolveWorkerName(worker.data ?? null);
+  const org = organization.data as { display_name: string | null; legal_name: string | null } | null;
+  return {
+    status: "ok",
+    sheet: {
+      ...sheet,
+      workerName: workerName === NO_READABLE_NAME ? null : workerName,
+      organizationName: org?.display_name?.trim() || org?.legal_name?.trim() || null,
+    },
+  };
+}
+
+/** Pages of 100 documents: each carries its frozen lines. */
+const PERIOD_SHEETS_PAGE = 100;
+const PERIOD_SHEETS_MAX_PAGES = 20;
+
+/**
+ * Every timesheet of ONE organization that touches [start, end] and has been
+ * submitted — what the crew hours file reads as the confirmation of a line.
+ * The same table under the same RLS (the organization's managers). A failed
+ * or unfinished read is an error, never "nothing approved".
+ */
+export async function readOrganizationTimesheetsInPeriod(
+  organizationId: string,
+  start: string,
+  end: string,
+): Promise<
+  | { readonly status: "ok"; readonly sheets: readonly TimesheetRow[] }
+  | { readonly status: "error" }
+> {
+  const supabase = await createClient();
+  const read = await readAllPages<RawRow>(
+    () =>
+      asAny(supabase)
+        .from("timesheets")
+        .select(TIMESHEET_COLUMNS)
+        .eq("organization_id", organizationId)
+        .in("status", ["submitted", "approved", "rejected"])
+        .lte("period_start", end)
+        .gte("period_end", start)
+        .order("id", { ascending: true }),
+    { pageSize: PERIOD_SHEETS_PAGE, maxPages: PERIOD_SHEETS_MAX_PAGES },
+  );
+  if (read.error) {
+    const code = (read.error as { code?: string }).code;
+    return isTimesheetMigrationMissingCode(code) ? { status: "ok", sheets: [] } : { status: "error" };
+  }
+  if (read.truncated) return { status: "error" };
+  return {
+    status: "ok",
+    sheets: read.rows.map(toTimesheet).filter((s): s is TimesheetRow => s !== null),
+  };
 }
 
 /* ------------------------------------------------------------------ */

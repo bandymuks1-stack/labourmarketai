@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { collectPageErrors, expectRenderedOnce } from "./render-once";
+import { agencyPlacementTermsJourney } from "./agency-placement-terms-journey";
 import { onboardInvited } from "./isolated-web-a-helpers";
 
 /**
@@ -577,3 +578,6 @@ test("A-7. on sign-in the agency sees its business: needs to fill, proposals, re
   await expect(page.getByTestId("agency-bridge-invite-form")).toBeVisible({ timeout: 30_000 });
   await ctx.close();
 });
+
+// P-1 … P-8: the placement term, the hire decision and the partner chain.
+agencyPlacementTermsJourney();

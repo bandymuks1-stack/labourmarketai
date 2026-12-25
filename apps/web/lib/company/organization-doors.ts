@@ -2,11 +2,13 @@ import "server-only";
 import { cache } from "react";
 
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import { isEducationInstitution } from "@/lib/organizations/capabilities";
 import { actsAsAgency } from "@/lib/company/agency-capability";
 import { listMyClientBridgeConnections } from "@/lib/agency/bridge-read";
+import { started } from "@/lib/perf/started";
 
 /**
  * THE ORGANIZATION'S DOORS (owner IA correction 2026-09-16, design/final/03 §2).
@@ -105,12 +107,23 @@ export const loadOrganizationDoors = cache(
     // A READ: which doors this organization has. Any governance membership
     // the employer resolver accepted (owner/admin/manager) opens them — the
     // owner/admin-only read used to leave a manager with no doors at all.
-    const company = await getAccessibleCompanyById(ctx.companyId);
+    const companyRead = started(getAccessibleCompanyById(ctx.companyId));
+    const [capabilities, workspace] = await Promise.all([
+      readOrganizationCapabilities(ctx.organizationId),
+      getWorkspaceContext(),
+    ]);
+    // The clients' bridge is asked beside the company row, not after it (perf
+    // 2026-12-21): the strip stands above every organization page, so its last
+    // read is what they all wait for. The workspace list already carries the
+    // company type, which only spares an agency the read; the company row
+    // below decides whether the answer is used, or asked after all.
+    const listedType = workspace.workspaces.find((w) => w.id === ctx.organizationId)?.companyType;
+    const early = actsAsAgency(listedType, capabilities) ? null : started(listMyClientBridgeConnections(ctx.companyId));
+    const company = await companyRead;
     const companyType = company.kind === "ok" ? (company.row?.companyType ?? null) : null;
-    const capabilities = await readOrganizationCapabilities(ctx.organizationId);
     // The ONE agency rule (lib/company/agency-capability): type OR declared role.
     const isStaffingAgency = actsAsAgency(companyType, capabilities);
-    const invites = isStaffingAgency ? null : await listMyClientBridgeConnections(ctx.companyId);
+    const invites = isStaffingAgency ? null : await (early ?? listMyClientBridgeConnections(ctx.companyId));
     // The ONE education gate — the header (I-1) and the company home (I-2) ask
     // the same predicate over the same capability read.
     const hasEducation = isEducationInstitution({ roleSlugs: capabilities });

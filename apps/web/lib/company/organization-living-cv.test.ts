@@ -4,6 +4,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { OrganizationLivingActivity } from "@/components/app/organization/organization-living-activity";
 import { buildBusinessHistory } from "@/lib/organization-evidence/business-history";
 
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: ({ children, prefetch: _p, ...rest }: Record<string, unknown> & { children?: unknown }) =>
+    createElement("a", rest, children as never),
+}));
+
 const state = vi.hoisted(() => ({
   rosterRows: [] as {
     id: string;

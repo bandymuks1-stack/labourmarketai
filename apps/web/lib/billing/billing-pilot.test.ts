@@ -90,12 +90,14 @@ describe("billing pilot list (owner 2026-10-21)", () => {
       "app/[locale]/(marketing)/pricing/page.tsx",
       "components/marketing/pricing-table.tsx",
       "components/marketing/billing-test-checkout.tsx",
-      "components/marketing/concierge-offer.tsx",
       "app/llms.txt/route.ts",
     ]) {
       const src = readFileSync(join(root, rel), "utf8");
       expect(src, rel).toMatch(/getBillingConfigFor\(/);
       expect(src, rel).not.toMatch(/getBillingConfig\(\)/);
     }
+    // The /pricing page decides when this one renders; it reads no config of its own.
+    const offer = readFileSync(join(root, "components/marketing/concierge-offer.tsx"), "utf8");
+    expect(offer).not.toMatch(/getBillingConfig/);
   });
 });

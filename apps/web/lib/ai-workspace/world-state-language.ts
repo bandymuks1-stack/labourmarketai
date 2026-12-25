@@ -41,7 +41,7 @@ import {
   EMPTY_DISCOVERY_FILTERS,
   type DiscoveryFilterState,
 } from "@/lib/opportunities/discovery-filters";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, type GatedLanguage } from "@/lib/structuring/sentence-language";
 
 /** The dimensions a sentence may set, and the canonical filter field each one
  *  writes. Keys are the lock's vocabulary; values are `DiscoveryFilterState`. */
@@ -73,18 +73,18 @@ export interface VocabularyTerm {
   /** The canonical value written into World State (ISO-2 code, slug, enum). */
   readonly value: string;
   /** Localized names for it, in every language the person might use — except
-   *  Swedish, see `svTerms`. */
+   *  Swedish and Danish, see `ownTerms`. */
   readonly terms: readonly string[];
   /**
-   * The names only SWEDISH contributes (its catalogue labels and everyday
-   * words). Matched only against a sentence `looksSwedish` reads as Swedish:
+   * The names only SWEDISH or only DANISH contributes (catalogue labels and
+   * everyday words). Matched only against a sentence of that language:
    * a Swedish word in the shared list is matched by its stem at any word
    * start, and "logi" (lodging) read "logistics", "Logistik" and "Login" as
    * "accommodation provided" (independent review of PR 3261, finding 10).
    */
-  readonly svTerms?: readonly string[];
+  readonly ownTerms?: Readonly<Partial<Record<GatedLanguage, readonly string[]>>>;
   /** What to SHOW for the value when it differs from `terms[0]` (a Swedish
-   *  reader's own label, which lives in `svTerms`). */
+   *  or Danish reader's own label, which lives in `ownTerms`). */
   readonly displayName?: string;
   /** False when the value is NOT present on the person's own board — the
    *  caller recognises the word but reports honestly that nothing matches. */
@@ -175,11 +175,12 @@ export function readWorldState(
     return { filters: EMPTY_DISCOVERY_FILTERS, matches: [], unsupported: [] };
   }
 
-  // Swedish names are matched against a Swedish sentence only.
-  const swedish = looksSwedish(sentence);
+  // Swedish and Danish names are matched against a sentence of that language only.
+  const language = gatedLanguage(sentence);
   const best = new Map<WorldStateDimension, WorldStateMatch>();
   for (const entry of vocabulary) {
-    const names = swedish && entry.svTerms ? [...entry.terms, ...entry.svTerms] : entry.terms;
+    const own = language ? entry.ownTerms?.[language] : undefined;
+    const names = own ? [...entry.terms, ...own] : entry.terms;
     for (const term of names) {
       const matchedText = findTerm(sentence, term);
       if (!matchedText) continue;

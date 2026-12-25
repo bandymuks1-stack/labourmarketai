@@ -16,12 +16,14 @@ import {
   toCanonicalDemand,
   type CanonicalDemand,
 } from "@/lib/demand/canonical-demand-model";
+import { opportunityBoardHref } from "@/lib/home/opportunity-focus";
 import { COUNTRY_CENTROID, listKnownCities } from "@/lib/location/city-coordinates";
 import { readOwnExperienceRelationships } from "@/lib/journal/professional-experience-read";
 import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
 import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { getOwnMarketSignals } from "./signals";
+import { ownNeedHref } from "./demand-locations";
 import { buildPersonPresenceLayer } from "./spatial-entities";
 import {
   WORLD_ROW_LIMIT,
@@ -221,6 +223,7 @@ interface OwnRequestRow {
    *  offer from a need without it — the four columns it draws are identical
    *  for both (`@/lib/demand/market-direction`). */
   readonly kind: string | null;
+  readonly organization_id: string | null;
   readonly stated_time: unknown;
 }
 
@@ -283,7 +286,7 @@ async function readDemand(
   const employer = await requireEmployerCompany();
   const own = await supabase
     .from("customer_requests")
-    .select("id, role_or_work_type, country, team_size, location, created_at, kind, stated_time:payload->structured_v2->time")
+    .select("id, role_or_work_type, country, team_size, location, created_at, kind, organization_id, stated_time:payload->structured_v2->time")
     .eq("status", "submitted")
     .in("country", [...countries])
     .or(employer.ok ? DEMAND_KIND_OR_FILTER : NON_EMPLOYER_DEMAND_KIND_OR_FILTER)
@@ -293,6 +296,9 @@ async function readDemand(
 
   const ownRows = (own.data ?? []) as unknown as OwnRequestRow[];
   if (ownRows.length > WORLD_ROW_LIMIT) out.truncated = true;
+  // The viewer's needs may span organizations: each opens in ITS own.
+  const context = ownRows.some((r) => r.organization_id) ? await getWorkspaceContext() : null;
+  const needHrefs = new Map<string, string>();
   for (const row of ownRows.slice(0, WORLD_ROW_LIMIT)) {
     // Belt and braces on the direction: the database filtered, and a row that
     // still does not classify as demand is dropped rather than guessed at. An
@@ -306,10 +312,17 @@ async function readDemand(
       cityLabel: row.location,
       quantity: row.team_size,
       roleText: row.role_or_work_type,
+      ownedByViewer: true,
       createdAt: row.created_at,
     });
     if (!mapped) continue;
     rows.push(mapped);
+    const workspaces = context?.workspaces ?? [];
+    // A workspace list that was not read in full cannot say whose need this is.
+    if (context?.membershipsComplete === false && row.organization_id && !rowWorkspaceOf(row.organization_id, workspaces)) {
+      return { ...emptyRead(), error: "workspaces_read_incomplete" };
+    }
+    needHrefs.set(mapped.key, ownNeedHref(mapped.id, row.organization_id, { employer: employer.ok, workspaces }));
     keepPeriod(mapped.key, row.stated_time);
   }
 
@@ -335,6 +348,9 @@ async function readDemand(
       precision: placed.precision,
       provenance: placed.provenance,
       weight: row.quantity ?? 1,
+      // The viewer's own need opens where they manage it; any other need came
+      // through the worker board, so it opens there.
+      href: row.ownedByViewer ? needHrefs.get(row.key) : opportunityBoardHref(row.id),
       period,
     });
   }
@@ -443,6 +459,8 @@ async function readWork(
       precision: placed.precision,
       provenance: placed.provenance,
       weight: 1,
+      // The person's own work history, where this record stands.
+      href: "/cv?tab=experience#cv-work-history",
       period,
     });
   }

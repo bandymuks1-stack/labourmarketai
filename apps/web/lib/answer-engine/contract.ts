@@ -207,8 +207,9 @@ export const EDUCATION_LEVELS = [
  * a review that did not happen.
  *
  * sv: added 2026-11-12 with the Swedish activation; awaiting a Swedish editor.
+ * da: added with the Danish activation (FN-8.5); awaiting a Danish editor.
  */
-export const ANSWER_LOCALES_AWAITING_REVIEW: ReadonlySet<string> = new Set(["sv"]);
+export const ANSWER_LOCALES_AWAITING_REVIEW: ReadonlySet<string> = new Set(["sv", "da"]);
 
 /** The review status a content file may honestly stamp on a locale's answer. */
 export function answerReviewStatusFor(

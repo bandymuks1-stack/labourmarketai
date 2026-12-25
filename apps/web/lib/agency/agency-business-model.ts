@@ -297,6 +297,9 @@ export function buildAgencyBusinessView(input: {
   const proposedOn = new Map<string, Set<string>>();
   if (input.progress.kind === "ok") {
     for (const o of input.progress.rows) {
+      // A partner's candidate is not named until the worker accepts: nobody of
+      // this agency's own base can be matched to that row.
+      if (o.workerId === null) continue;
       const set = proposedOn.get(o.requestId) ?? new Set<string>();
       set.add(o.workerId);
       proposedOn.set(o.requestId, set);

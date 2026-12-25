@@ -70,67 +70,72 @@ export async function CompanyModelScreen({
         {t("title")}
       </h2>
       {/* What needs the owner first: the real reviewable-entry queue, approved
-          right here (honest unknown when unreadable, says why when empty). */}
-      <OrganizationApprovalsCard />
-      {learnerInviteOrganizationId ? (
-        <Link
-          href={learnerInviteHref(learnerInviteOrganizationId) as "/dashboard/network"}
-          data-testid="company-model-primary"
-          data-primary="learner-invite"
-          className={primaryClassName}
-        >
-          {tAll("roleDashboards.company.learners.invite")}
-        </Link>
-      ) : agency ? (
-        // A STAFFING AGENCY OFFERS PEOPLE (SEP-4, owner P0 2026-11-24): its one
-        // primary is the offer intake, the same address and label as the
-        // partners page's "Offer workers" door, never the employer's need.
-        <Link
-          href={COMPANY_OFFER_INTAKE_HREF as "/dashboard/company/needs"}
-          data-testid="company-model-primary"
-          data-primary="agency-offer"
-          className={primaryClassName}
-        >
-          {tAll("roleDashboards.company.agencyMode.actions.offer.label")}
-        </Link>
-      ) : (
-        <NeedDoorLink surface="company_model" testId="company-model-primary" className={primaryClassName} />
-      )}
-      {/* AN AGENCY'S BUSINESS (owner priority 2026-12-14): needs its pool can
-          fill and who fits, its proposals' pipeline, recorded earnings and up
-          to three one-click next steps — right under its one primary. Streams
-          in its own boundary so the home never waits on it. */}
-      {agency && !learnerInviteOrganizationId ? (
-        <Suspense fallback={<div data-testid="agency-business-pending" className="min-h-[12rem]" aria-hidden />}>
-          <AgencyBusinessCard />
+          right here (honest unknown when unreadable, says why when empty).
+          Its own boundary: the assistant does not wait for the review queue.
+          The card's height depends on what waits, so everything under it
+          appears with it: no control moves after it is on the screen. */}
+      <Suspense fallback={<div data-testid="organization-approvals-pending" className="min-h-[32rem]" aria-hidden />}>
+        <OrganizationApprovalsCard />
+        {learnerInviteOrganizationId ? (
+          <Link
+            href={learnerInviteHref(learnerInviteOrganizationId) as "/dashboard/network"}
+            data-testid="company-model-primary"
+            data-primary="learner-invite"
+            className={primaryClassName}
+          >
+            {tAll("roleDashboards.company.learners.invite")}
+          </Link>
+        ) : agency ? (
+          // A STAFFING AGENCY OFFERS PEOPLE (SEP-4, owner P0 2026-11-24): its one
+          // primary is the offer intake, the same address and label as the
+          // partners page's "Offer workers" door, never the employer's need.
+          <Link
+            href={COMPANY_OFFER_INTAKE_HREF as "/dashboard/company/needs"}
+            data-testid="company-model-primary"
+            data-primary="agency-offer"
+            className={primaryClassName}
+          >
+            {tAll("roleDashboards.company.agencyMode.actions.offer.label")}
+          </Link>
+        ) : (
+          <NeedDoorLink surface="company_model" testId="company-model-primary" className={primaryClassName} />
+        )}
+        {/* AN AGENCY'S BUSINESS (owner priority 2026-12-14): needs its pool can
+            fill and who fits, its proposals' pipeline, recorded earnings and up
+            to three one-click next steps — right under its one primary. Streams
+            in its own boundary so the home never waits on it. */}
+        {agency && !learnerInviteOrganizationId ? (
+          <Suspense fallback={<div data-testid="agency-business-pending" className="min-h-[12rem]" aria-hidden />}>
+            <AgencyBusinessCard />
+          </Suspense>
+        ) : null}
+        {/* THE SIX GOALS (owner P0 2026-11-23, CAROUSEL_NAVIGATION_SPEC N4):
+            the public home's navigator, each goal opening what this
+            organization may use. After the approvals and the one primary
+            action, which stay on the first screen (owner P0 2026-11-07); the
+            area switcher below stays until N6 retires it. */}
+        <Suspense fallback={<div data-testid="signed-in-goals-pending" className="min-h-[13rem]" aria-hidden />}>
+          <SignedInGoalNavigation />
         </Suspense>
-      ) : null}
-      {/* THE SIX GOALS (owner P0 2026-11-23, CAROUSEL_NAVIGATION_SPEC N4):
-          the public home's navigator, each goal opening what this
-          organization may use. After the approvals and the one primary
-          action, which stay on the first screen (owner P0 2026-11-07); the
-          area switcher below stays until N6 retires it. */}
-      <Suspense fallback={<div data-testid="signed-in-goals-pending" className="min-h-[13rem]" aria-hidden />}>
-        <SignedInGoalNavigation />
+        {/* Every door of the company, by priority (the everyday six first),
+            as the light 3D area switcher — one source: ORGANIZATION_WORK_AREAS.
+            The carousel replaces the six-tile grid + "More" disclosure: the
+            rest is one arrow, swipe or Tab away instead of behind a fold. */}
+        <AreaSwitcher
+          title={t("areasTitle")}
+          prevLabel={tNav("previous")}
+          nextLabel={tNav("next")}
+          hereLabel={tNav("youAreHere")}
+          testId="company-model-areas"
+          items={ORGANIZATION_WORK_AREAS.map((a) => ({
+            id: a.id,
+            href: a.id === "people" ? PEOPLE_MENU_HREF : a.href,
+            iconKey: a.iconKey,
+            label: tAll(a.labelKey),
+            testId: `company-model-${a.id}`,
+          }))}
+        />
       </Suspense>
-      {/* Every door of the company, by priority (the everyday six first),
-          as the light 3D area switcher — one source: ORGANIZATION_WORK_AREAS.
-          The carousel replaces the six-tile grid + "More" disclosure: the
-          rest is one arrow, swipe or Tab away instead of behind a fold. */}
-      <AreaSwitcher
-        title={t("areasTitle")}
-        prevLabel={tNav("previous")}
-        nextLabel={tNav("next")}
-        hereLabel={tNav("youAreHere")}
-        testId="company-model-areas"
-        items={ORGANIZATION_WORK_AREAS.map((a) => ({
-          id: a.id,
-          href: a.id === "people" ? PEOPLE_MENU_HREF : a.href,
-          iconKey: a.iconKey,
-          label: tAll(a.labelKey),
-          testId: `company-model-${a.id}`,
-        }))}
-      />
     </section>
   );
 }

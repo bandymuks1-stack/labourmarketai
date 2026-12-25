@@ -86,6 +86,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Kommerziell (Angebote, Verträge)",
       pl: "Komercja (oferty, umowy)",
       sv: "Affärer (offerter, avtal)",
+      da: "Kommercielt (tilbud, kontrakter)",
     },
     synonyms: {
       en: ["proposal", "quote", "contract", "crm", "commercial", "deal"],
@@ -95,6 +96,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["angebot", "vertrag", "kommerziell", "deal"],
       pl: ["oferta", "umowa", "komercja", "kontrakt", "crm"],
       sv: ["offert", "avtal", "kontrakt", "affär", "affärer", "crm", "anbud"],
+      da: ["tilbud", "kontrakt", "kontrakter", "aftale", "aftaler", "crm", "bud"],
     },
   },
   {
@@ -109,6 +111,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Betriebsmittel & Logistik",
       pl: "Zasoby i logistyka",
       sv: "Tillgångar och logistik",
+      da: "Aktiver og logistik",
     },
     synonyms: {
       en: ["assets", "tools", "equipment", "vehicles", "logistics", "issue", "return"],
@@ -118,6 +121,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["betriebsmittel", "werkzeuge", "ausrüstung", "fahrzeuge", "logistik"],
       pl: ["zasoby", "narzędzia", "sprzęt", "pojazdy", "logistyka"],
       sv: ["tillgångar", "verktyg", "utrustning", "fordon", "logistik", "utlämning", "återlämning"],
+      da: ["aktiver", "værktøj", "udstyr", "køretøjer", "logistik", "udlevering", "returnering"],
     },
   },
   {
@@ -135,6 +139,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Arbeitsstunden",
       pl: "Godziny pracy",
       sv: "Arbetstid",
+      da: "Arbejdstid",
     },
     synonyms: {
       en: ["hours", "work hours", "timesheet", "time tracking", "worked hours"],
@@ -144,6 +149,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["stunden", "arbeitsstunden", "stundenzettel", "zeiterfassung", "arbeitszeit"],
       pl: ["godziny", "godziny pracy", "ewidencja czasu", "karta czasu pracy", "przepracowane godziny"],
       sv: ["timmar", "arbetstid", "arbetade timmar", "tidrapport", "tidrapportering", "stämpla"],
+      da: ["timer", "arbejdstid", "arbejdstimer", "timeseddel", "tidsregistrering", "stempel ind"],
     },
   },
   {
@@ -158,6 +164,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Urlaub & Abwesenheit",
       pl: "Urlopy i nieobecności",
       sv: "Ledighet och frånvaro",
+      da: "Ferie og fravær",
     },
     synonyms: {
       en: ["leave", "holiday", "time off", "absence", "sick leave", "vacation"],
@@ -167,6 +174,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["urlaub", "abwesenheit", "krankheit", "freistellung"],
       pl: ["urlop", "nieobecność", "zwolnienie", "wolne", "chorobowe"],
       sv: ["ledighet", "semester", "frånvaro", "sjukfrånvaro", "sjuk", "ledig", "vab"],
+      da: ["fravær", "ferie", "sygefravær", "syg", "fri", "orlov", "barns sygedag"],
     },
   },
   {
@@ -181,6 +189,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Marktplatz-Anzeigen",
       pl: "Ogłoszenia (zasoby)",
       sv: "Marknadsplatsannonser",
+      da: "Annoncer på markedspladsen",
     },
     synonyms: {
       en: ["marketplace", "listings", "rental", "accommodation", "housing", "premises", "vehicle", "tools", "equipment", "machinery"],
@@ -207,6 +216,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "verktyg",
         "maskiner",
       ],
+      da: ["markedsplads", "annoncer", "udlejning", "bolig", "lokaler", "køretøjer", "værktøj", "maskiner"],
     },
   },
   {
@@ -221,6 +231,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Mein Profil",
       pl: "Mój profil",
       sv: "Min profil",
+      da: "Min profil",
     },
     synonyms: {
       en: ["profile", "my page", "identity"],
@@ -230,6 +241,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["profil", "meine seite", "persönliche daten"],
       pl: ["profil", "moja strona", "tożsamość"],
       sv: ["profil", "min profil", "min sida", "identitet"],
+      da: ["profil", "min profil", "min side", "identitet"],
     },
   },
   {
@@ -246,6 +258,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Berufskarte (Arbeitskarte)",
       pl: "Karta zawodowa (karta pracy)",
       sv: "Yrkesprofil (arbetskort)",
+      da: "Fagprofil (arbejdskort)",
     },
     synonyms: {
       en: ["professional profile", "work card", "card"],
@@ -255,6 +268,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["berufskarte", "arbeitskarte", "karte"],
       pl: ["karta zawodowa", "karta pracy", "karta"],
       sv: ["yrkesprofil", "arbetskort", "kort", "visitkort"],
+      da: ["fagprofil", "arbejdskort", "kort", "visitkort"],
     },
   },
   {
@@ -269,6 +283,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Lebenslauf (drucken / exportieren)",
       pl: "CV (druk / eksport)",
       sv: "CV (skriv ut / exportera)",
+      da: "CV (udskriv / eksportér)",
     },
     synonyms: {
       en: ["cv", "resume", "curriculum vitae", "print cv", "create cv"],
@@ -278,6 +293,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["lebenslauf", "cv", "lebenslauf drucken", "lebenslauf erstellen"],
       pl: ["cv", "życiorys", "curriculum vitae", "drukuj cv", "stwórz cv"],
       sv: ["cv", "meritförteckning", "levande cv", "skriv ut cv", "skapa cv", "ladda ner cv"],
+      da: ["cv", "levende cv", "udskriv cv", "lav cv", "opret cv", "download cv"],
     },
   },
   // "Pridėti patirtį" — experience lives on the profile (the journal feeds
@@ -295,6 +311,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Erfahrung hinzufügen (Profil)",
       pl: "Dodaj doświadczenie (profil)",
       sv: "Lägg till erfarenhet (profil)",
+      da: "Tilføj erfaring (profil)",
     },
     synonyms: {
       en: ["add experience", "experience", "work history"],
@@ -304,6 +321,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["erfahrung hinzufügen", "erfahrung", "berufserfahrung"],
       pl: ["dodaj doświadczenie", "doświadczenie", "historia pracy"],
       sv: ["lägg till erfarenhet", "erfarenhet", "arbetslivserfarenhet", "tidigare jobb"],
+      da: ["tilføj erfaring", "erfaring", "erhvervserfaring", "tidligere job"],
     },
   },
   {
@@ -318,6 +336,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Arbeitsjournal",
       pl: "Dziennik pracy",
       sv: "Arbetsjournal",
+      da: "Arbejdsjournal",
     },
     synonyms: {
       en: ["journal", "diary", "log work", "record work"],
@@ -327,6 +346,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["journal", "arbeitsjournal", "tagebuch", "arbeit erfassen"],
       pl: ["dziennik", "dziennik pracy", "zapisz pracę", "raport dnia"],
       sv: ["arbetsjournal", "journal", "dagbok", "logga arbete", "registrera arbete"],
+      da: ["arbejdsjournal", "journal", "dagbog", "arbejdsdagbog", "registrer arbejde", "log arbejde"],
     },
   },
   // Photo report = a work JOURNAL entry mode (owner clarification 2026-07-05,
@@ -344,6 +364,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Fotobericht (Arbeitsjournal)",
       pl: "Raport zdjęciowy (dziennik pracy)",
       sv: "Fotorapport (arbetsjournal)",
+      da: "Fotorapport (arbejdsjournal)",
     },
     synonyms: {
       en: ["photo report", "work photos", "photo entry"],
@@ -353,6 +374,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["fotobericht", "fotoreport", "arbeitsfotos"],
       pl: ["raport zdjęciowy", "zdjęcia z pracy", "wpis ze zdjęciem"],
       sv: ["fotorapport", "arbetsfoton", "bilder", "foto", "fotopost"],
+      da: ["fotorapport", "arbejdsfotos", "billeder", "foto", "fotopost"],
     },
   },
   // Work gallery = the manager-side read of those SAME journal photos on the
@@ -372,6 +394,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Arbeitsgalerie (Projekt-Fotoberichte)",
       pl: "Galeria prac (raporty zdjęciowe projektów)",
       sv: "Arbetsgalleri (projektets fotorapporter)",
+      da: "Arbejdsgalleri (projektets fotorapporter)",
     },
     synonyms: {
       en: ["gallery", "work gallery", "project photos"],
@@ -381,6 +404,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["galerie", "arbeitsgalerie", "projektfotos"],
       pl: ["galeria", "galeria prac", "zdjęcia projektu"],
       sv: ["galleri", "arbetsgalleri", "projektfoton"],
+      da: ["galleri", "arbejdsgalleri", "projektfotos"],
     },
   },
   {
@@ -396,6 +420,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Fähigkeiten",
       pl: "Umiejętności",
       sv: "Färdigheter",
+      da: "Færdigheder",
     },
     synonyms: {
       en: ["skills", "abilities", "competences"],
@@ -405,6 +430,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["fähigkeiten", "kompetenzen", "qualifikationen"],
       pl: ["umiejętności", "kompetencje", "zdolności"],
       sv: ["färdigheter", "kompetenser", "kunskaper", "förmågor"],
+      da: ["færdigheder", "kompetencer", "kundskaber", "evner"],
     },
   },
   {
@@ -419,6 +445,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Arbeit finden (Angebote)",
       pl: "Znajdź pracę (możliwości)",
       sv: "Hitta arbete (möjligheter)",
+      da: "Find arbejde (muligheder)",
     },
     synonyms: {
       en: ["job", "work", "find work", "vacancies", "opportunities", "job opportunities"],
@@ -428,6 +455,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["arbeit", "job", "stellenangebote", "arbeit suchen", "jobangebote"],
       pl: ["praca", "znajdź pracę", "oferty pracy", "wakaty", "możliwości"],
       sv: ["jobb", "arbete", "hitta jobb", "hitta arbete", "lediga jobb", "platsannonser", "möjligheter"],
+      da: ["job", "arbejde", "find job", "find arbejde", "ledige job", "jobannoncer", "muligheder"],
     },
   },
   // "Paraiškos / susidomėjimai" — the worker's expressions of interest live
@@ -446,6 +474,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Bewerbungen und Interessen",
       pl: "Aplikacje i zainteresowania",
       sv: "Ansökningar och intressen",
+      da: "Ansøgninger og interesser",
     },
     synonyms: {
       en: ["applications", "interests", "expressed interest", "my applications"],
@@ -455,6 +484,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["bewerbungen", "interessen", "interesse zeigen", "meine bewerbungen"],
       pl: ["aplikacje", "zainteresowania", "moje aplikacje", "zgłoszenia"],
       sv: ["ansökningar", "intressen", "intresseanmälan", "mina ansökningar", "sökt"],
+      da: ["ansøgninger", "interesser", "interessetilkendegivelse", "mine ansøgninger", "søgt"],
     },
   },
   // Transport / tools / accommodation are honest work-condition fields on
@@ -472,6 +502,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Transport (Arbeitsbedingungen)",
       pl: "Transport (warunki pracy)",
       sv: "Transport (arbetsvillkor)",
+      da: "Transport (arbejdsvilkår)",
     },
     synonyms: {
       en: ["transport", "travel", "commute"],
@@ -481,6 +512,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["transport", "anfahrt", "fahrt", "pendeln"],
       pl: ["transport", "dojazd", "podróż"],
       sv: ["transport", "resor", "pendling", "resa till jobbet"],
+      da: ["transport", "rejser", "pendling", "transport til arbejde"],
     },
   },
   {
@@ -495,6 +527,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Werkzeuge und Ausrüstung (Arbeitsbedingungen)",
       pl: "Narzędzia i sprzęt (warunki pracy)",
       sv: "Verktyg och utrustning (arbetsvillkor)",
+      da: "Værktøj og udstyr (arbejdsvilkår)",
     },
     synonyms: {
       en: ["tools", "equipment"],
@@ -504,6 +537,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["werkzeug", "werkzeuge", "ausrüstung", "geräte"],
       pl: ["narzędzia", "sprzęt"],
       sv: ["verktyg", "utrustning", "arbetsverktyg"],
+      da: ["værktøj", "udstyr", "arbejdsværktøj"],
     },
   },
   {
@@ -518,6 +552,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Unterkunft (Arbeitsbedingungen)",
       pl: "Zakwaterowanie (warunki pracy)",
       sv: "Boende (arbetsvillkor)",
+      da: "Bolig (arbejdsvilkår)",
     },
     synonyms: {
       en: ["accommodation", "housing", "lodging"],
@@ -527,6 +562,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["unterkunft", "wohnung", "wohnen"],
       pl: ["zakwaterowanie", "nocleg", "mieszkanie"],
       sv: ["boende", "bostad", "logi", "övernattning"],
+      da: ["bolig", "indkvartering", "logi", "overnatning"],
     },
   },
 
@@ -543,6 +579,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Team und Kolonnen (Firmenbereich)",
       pl: "Zespół i brygady (przestrzeń firmy)",
       sv: "Team och arbetslag (företagets arbetsyta)",
+      da: "Teams og sjak (virksomhedens arbejdsområde)",
     },
     synonyms: {
       en: ["team", "brigade", "crew", "company", "workers list"],
@@ -552,6 +589,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["team", "kolonne", "brigade", "firma", "mitarbeiterliste"],
       pl: ["zespół", "brygada", "ekipa", "firma", "lista pracowników"],
       sv: ["team", "arbetslag", "lag", "företag", "medarbetare", "personallista"],
+      da: ["team", "sjak", "hold", "virksomhed", "medarbejdere", "personaleliste"],
     },
   },
   {
@@ -568,6 +606,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Personalplanung",
       pl: "Planowanie kadr",
       sv: "Personalplanering",
+      da: "Personaleplanlægning",
     },
     synonyms: {
       en: ["workforce", "capacity", "skill gap", "headcount", "planning zone"],
@@ -577,6 +616,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["personal", "kapazität", "engpass", "personalbedarf"],
       pl: ["kadry", "obsada", "luka kompetencji", "zatrudnienie", "planowanie"],
       sv: ["personalplanering", "bemanning", "kapacitet", "kompetensgap", "antal anställda", "planering"],
+      da: ["personaleplanlægning", "bemanding", "kapacitet", "kompetencegab", "antal ansatte", "planlægning"],
     },
   },
   {
@@ -591,6 +631,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Objekte und Projekte",
       pl: "Obiekty i projekty",
       sv: "Objekt och projekt",
+      da: "Objekter og projekter",
     },
     synonyms: {
       en: ["object", "project", "projects", "site", "construction site"],
@@ -600,6 +641,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["objekt", "projekt", "projekte", "baustelle"],
       pl: ["obiekt", "projekt", "projekty", "budowa", "plac budowy"],
       sv: ["objekt", "projekt", "arbetsplats", "bygge", "byggarbetsplats"],
+      da: ["objekter", "projekter", "projekt", "arbejdsplads", "byggeri", "byggeplads"],
     },
   },
   // Manager journal-review inbox — the dashboard chain-actions card links it
@@ -617,6 +659,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Mitarbeitereinträge prüfen (Eingang)",
       pl: "Sprawdź wpisy pracowników (skrzynka)",
       sv: "Granska medarbetarnas poster (inkorg)",
+      da: "Gennemgå medarbejdernes poster (indbakke)",
     },
     synonyms: {
       en: ["inbox", "review entries", "journal review", "approve entries"],
@@ -637,6 +680,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "godkänn poster",
         "attestera",
       ],
+      da: ["indbakke", "gennemgå poster", "gennemgå journal", "godkend poster", "attester"],
     },
   },
   // Client review queue — the counterparty of a worker's work (client /
@@ -653,6 +697,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Als Auftraggeber eingereichte Arbeit prüfen",
       pl: "Sprawdź pracę przekazaną Tobie jako zleceniodawcy",
       sv: "Granska arbete som skickats till dig som kund",
+      da: "Gennemgå arbejde, der er sendt til dig som kunde",
     },
     synonyms: {
       en: ["client review", "client acceptance", "accept work", "customer review"],
@@ -662,6 +707,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["auftraggeber prüfung", "arbeit abnehmen", "abnahme"],
       pl: ["przegląd zleceniodawcy", "odbiór pracy", "akceptacja pracy"],
       sv: ["kundgranskning", "kundgodkännande", "godkänn arbete", "beställargranskning"],
+      da: ["kundegennemgang", "kundegodkendelse", "godkend arbejde", "bygherregennemgang"],
     },
   },
   {
@@ -678,6 +724,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Nachverfolgung (Projektablauf)",
       pl: "Działania następcze (operacje projektu)",
       sv: "Uppföljning (projektdrift)",
+      da: "Opfølgning (projektdrift)",
     },
     synonyms: {
       en: ["follow-up", "follow up", "operations"],
@@ -687,6 +734,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["nachverfolgung", "wiedervorlage", "erinnerungen"],
       pl: ["działania następcze", "follow-up", "operacje"],
       sv: ["uppföljning", "följ upp", "drift", "projektdrift"],
+      da: ["opfølgning", "følg op", "drift", "projektdrift"],
     },
   },
   {
@@ -703,6 +751,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Personalbedarf veröffentlichen (Nachfrage)",
       pl: "Zgłoś zapotrzebowanie na pracowników (popyt)",
       sv: "Lägg upp ett behov (arbetskraft)",
+      da: "Opret et behov (arbejdskraft)",
     },
     synonyms: {
       en: [
@@ -758,6 +807,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "företagets behov",
         "skapa behov",
       ],
+      da: ["behov", "personalebehov", "mangler personale", "rekrutteringsbehov", "virksomhedens behov", "opret behov"],
     },
   },
   {
@@ -772,6 +822,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Arbeitskräfte finden (Scouting)",
       pl: "Znajdź pracowników (wyszukiwanie)",
       sv: "Hitta arbetskraft (sökning)",
+      da: "Find arbejdskraft (søgning)",
     },
     synonyms: {
       en: ["find workers", "scouting", "staff", "hire", "worker search", "find a team"],
@@ -795,6 +846,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "sök medarbetare",
         "hitta ett team",
       ],
+      da: ["find arbejdskraft", "find personale", "personale", "ansætte", "rekruttere", "søg medarbejdere", "find et team"],
     },
   },
   {
@@ -813,6 +865,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Arbeitsgeschichte importieren",
       pl: "Importuj historię pracy",
       sv: "Importera arbetshistorik",
+      da: "Importér arbejdshistorik",
     },
     synonyms: {
       en: [
@@ -871,6 +924,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "ladda upp gamla poster",
         "import",
       ],
+      da: ["importer arbejdshistorik", "importer timesedler", "historiske poster", "tidligere arbejde", "upload gamle poster", "import"],
     },
   },
   {
@@ -885,6 +939,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Kandidaten-Entwürfe",
       pl: "Szkice kandydatów",
       sv: "Kandidatutkast",
+      da: "Kandidatkladder",
     },
     synonyms: {
       en: ["candidates", "candidate pool", "drafts"],
@@ -894,6 +949,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["kandidaten", "kandidatenliste", "entwürfe"],
       pl: ["kandydaci", "baza kandydatów", "szkice"],
       sv: ["kandidater", "kandidatpool", "utkast"],
+      da: ["kandidater", "kandidatpulje", "kladder"],
     },
   },
 
@@ -910,6 +966,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Dienstleistungen anbieten",
       pl: "Oferuj usługi",
       sv: "Erbjud tjänster",
+      da: "Tilbyd tjenester",
     },
     synonyms: {
       en: ["services", "my services", "offer a service", "publish service"],
@@ -919,6 +976,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["dienstleistungen", "meine dienstleistungen", "dienstleistung anbieten", "services"],
       pl: ["usługi", "moje usługi", "zaoferuj usługę", "opublikuj usługę"],
       sv: ["tjänster", "mina tjänster", "erbjud en tjänst", "publicera tjänst"],
+      da: ["tjenester", "ydelser", "mine tjenester", "tilbyd en tjeneste", "offentliggør tjeneste"],
     },
   },
   {
@@ -933,6 +991,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Dienstleistungen finden und Anfragen",
       pl: "Znajdź usługi i zapytania o usługi",
       sv: "Hitta tjänster och tjänsteförfrågningar",
+      da: "Find tjenester og forespørgsler på tjenester",
     },
     synonyms: {
       en: ["service requests", "find services", "request a service"],
@@ -942,6 +1001,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["serviceanfragen", "dienstleistung finden", "dienstleistung anfragen"],
       pl: ["zapytania o usługi", "znajdź usługi", "zamów usługę"],
       sv: ["tjänsteförfrågningar", "hitta tjänster", "beställ en tjänst", "förfrågan"],
+      da: ["serviceanmodninger", "find tjenester", "bestil en tjeneste", "forespørgsel"],
     },
   },
   // WAGON 10 SHIPPED (owner lock #1 flip, updated together with
@@ -963,6 +1023,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Recruiter- / Personalhilfe anfordern",
       pl: "Poproś o pomoc rekrutera / agencji",
       sv: "Be om hjälp med rekrytering / bemanning",
+      da: "Bed om hjælp til rekruttering / bemanding",
     },
     synonyms: {
       en: ["recruiter", "staffing help", "recruitment"],
@@ -972,6 +1033,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["recruiter", "personalvermittlung", "personalbeschaffung"],
       pl: ["rekruter", "pomoc kadrowa", "rekrutacja"],
       sv: ["rekryterare", "rekrytering", "bemanning", "bemanningsföretag", "bemanningshjälp"],
+      da: ["rekrutteringskonsulent", "rekruttering", "bemanding", "bemandingsbureau", "vikarbureau"],
     },
   },
   {
@@ -986,6 +1048,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Buchhaltungshilfe anfordern",
       pl: "Poproś o pomoc księgową",
       sv: "Be om hjälp med redovisning",
+      da: "Bed om hjælp til regnskab",
     },
     synonyms: {
       en: ["accounting", "accountant", "bookkeeping", "taxes"],
@@ -995,6 +1058,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["buchhaltung", "buchhalter", "steuern"],
       pl: ["księgowość", "księgowy", "rachunkowość", "podatki"],
       sv: ["redovisning", "bokföring", "revisor", "redovisningskonsult", "skatt", "skatter"],
+      da: ["regnskab", "bogføring", "revisor", "bogholder", "skat", "moms"],
     },
   },
   // Company sessions get the REAL legal/document help request (the typed
@@ -1012,6 +1076,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Rechts- und Dokumentenhilfe anfordern",
       pl: "Poproś o pomoc prawną i dokumentową",
       sv: "Be om juridisk hjälp och dokumenthjälp",
+      da: "Bed om juridisk hjælp og hjælp til dokumenter",
     },
     synonyms: {
       en: ["legal help", "lawyer", "jurisdiction"],
@@ -1021,6 +1086,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["rechtshilfe", "anwalt", "jurist"],
       pl: ["pomoc prawna", "prawnik", "jurysdykcja"],
       sv: ["juridisk hjälp", "jurist", "advokat", "juridik", "jurisdiktion"],
+      da: ["juridisk hjælp", "jurist", "advokat", "jura", "jurisdiktion"],
     },
   },
   {
@@ -1035,6 +1101,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Dokumente",
       pl: "Dokumenty",
       sv: "Dokument",
+      da: "Dokumenter",
     },
     synonyms: {
       // PR H: the page is the document & work-proof centre — work-proof
@@ -1099,6 +1166,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "dokumentcenter",
         "dokument som löper ut",
       ],
+      da: ["dokumenter", "mine dokumenter", "beviser", "certifikater", "dokumentation for arbejde", "dokumentcenter", "dokumenter der udløber"],
     },
   },
 
@@ -1115,6 +1183,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Nachrichten",
       pl: "Wiadomości",
       sv: "Meddelanden",
+      da: "Beskeder",
     },
     synonyms: {
       en: ["messages", "inbox", "chat", "communication"],
@@ -1124,6 +1193,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["nachrichten", "posteingang", "chat", "kommunikation"],
       pl: ["wiadomości", "skrzynka", "czat", "komunikacja"],
       sv: ["meddelanden", "inkorg", "chatt", "kommunikation", "meddelande"],
+      da: ["beskeder", "indbakke", "chat", "kommunikation", "besked"],
     },
   },
   {
@@ -1141,6 +1211,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Aufgaben (meine Arbeitsliste)",
       pl: "Zadania (moja lista pracy)",
       sv: "Uppgifter (min arbetslista)",
+      da: "Opgaver (min arbejdsliste)",
     },
     synonyms: {
       en: ["tasks", "task", "todo", "to-do", "my tasks", "task board"],
@@ -1150,6 +1221,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["aufgaben", "aufgabe", "aufgabenliste", "meine aufgaben", "aufgabenboard"],
       pl: ["zadania", "zadanie", "todo", "moje zadania", "tablica zadań"],
       sv: ["uppgifter", "uppgift", "att göra", "mina uppgifter", "uppgiftstavla", "todo"],
+      da: ["opgaver", "opgave", "to do", "mine opgaver", "opgavetavle", "todo"],
     },
   },
   {
@@ -1169,6 +1241,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Finanzeinträge (Rechnungen & Ausgaben)",
       pl: "Zapisy finansowe (faktury i wydatki)",
       sv: "Ekonomiposter (fakturor och utgifter)",
+      da: "Økonomiregistreringer (fakturaer og udgifter)",
     },
     synonyms: {
       en: ["finance", "invoices", "invoice", "expenses", "expense", "overdue"],
@@ -1178,6 +1251,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["finanzen", "rechnungen", "rechnung", "ausgaben", "kosten"],
       pl: ["finanse", "faktury", "faktura", "wydatki", "wydatek", "zaległe"],
       sv: ["ekonomi", "fakturor", "faktura", "utgifter", "utgift", "kostnader", "förfallna"],
+      da: ["økonomi", "fakturaer", "faktura", "udgifter", "udgift", "omkostninger", "forfaldne"],
     },
   },
   {
@@ -1194,6 +1268,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Buchungen",
       pl: "Rezerwacje",
       sv: "Bokningar",
+      da: "Bookinger",
     },
     synonyms: {
       en: ["bookings", "booking", "proposals", "engagements"],
@@ -1203,6 +1278,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["buchungen", "buchung", "arbeitsangebote"],
       pl: ["rezerwacje", "rezerwacja", "propozycje", "zaangażowania"],
       sv: ["bokningar", "bokning", "förslag", "uppdrag"],
+      da: ["bookinger", "booking", "forslag", "opgaver"],
     },
   },
   {
@@ -1221,6 +1297,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Planung (Agenda)",
       pl: "Planowanie (agenda)",
       sv: "Planering (agenda)",
+      da: "Planlægning (dagsorden)",
     },
     synonyms: {
       en: ["planning", "calendar", "agenda", "schedule", "plan"],
@@ -1230,6 +1307,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["planung", "kalender", "terminplanung", "zeitplan", "plan"],
       pl: ["planowanie", "kalendarz", "agenda", "harmonogram", "plan"],
       sv: ["planering", "kalender", "agenda", "schema", "plan"],
+      da: ["planlægning", "kalender", "agenda", "dagsorden", "vagtplan", "plan"],
     },
   },
   {
@@ -1247,6 +1325,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Mein Netzwerk (einladen)",
       pl: "Moja sieć (zaproszenia)",
       sv: "Mitt nätverk (bjud in)",
+      da: "Mit netværk (inviter)",
     },
     synonyms: {
       en: ["network", "invite", "invitation", "team members", "partners", "people search"],
@@ -1271,6 +1350,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "sök personer",
         "kontakter",
       ],
+      da: ["netværk", "inviter", "invitation", "teammedlemmer", "partnere", "søg personer", "kontakter"],
     },
   },
   {
@@ -1285,6 +1365,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Marktkarte",
       pl: "Mapa rynku",
       sv: "Marknadskarta",
+      da: "Markedskort",
     },
     synonyms: {
       en: ["map", "market map"],
@@ -1294,6 +1375,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["karte", "marktkarte", "landkarte"],
       pl: ["mapa", "mapa rynku"],
       sv: ["karta", "marknadskarta"],
+      da: ["kort", "markedskort"],
     },
   },
   {
@@ -1311,6 +1393,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Aktivitätszentrum",
       pl: "Centrum aktywności",
       sv: "Aktivitetscenter",
+      da: "Aktivitetscenter",
     },
     synonyms: {
       en: ["activity", "notifications", "signals", "what's waiting"],
@@ -1320,6 +1403,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["aktivität", "benachrichtigungen", "signale", "was wartet"],
       pl: ["aktywność", "powiadomienia", "sygnały", "co czeka"],
       sv: ["aktivitet", "aviseringar", "notiser", "signaler", "vad väntar"],
+      da: ["aktivitet", "notifikationer", "signaler", "hvad venter"],
     },
   },
   {
@@ -1339,6 +1423,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Assistenzzentrum (was braucht meine Aufmerksamkeit)",
       pl: "Centrum wsparcia (co wymaga mojej uwagi)",
       sv: "Assistanscenter (vad som behöver min uppmärksamhet)",
+      da: "Assistentcenter (hvad der kræver min opmærksomhed)",
     },
     synonyms: {
       en: ["assist", "assistance", "ai", "attention", "summary", "overview of my data"],
@@ -1362,6 +1447,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "sammanfattning",
         "översikt över mina uppgifter",
       ],
+      da: ["assistance", "hjælp", "ai", "opmærksomhed", "opsummering", "oversigt over mine opgaver"],
     },
   },
   {
@@ -1381,6 +1467,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Berichte (Kennzahlen aus meinen Daten & Exporte)",
       pl: "Raporty (liczby i eksporty moich danych)",
       sv: "Rapporter (mina siffror och exporter)",
+      da: "Rapporter (mine tal og eksporter)",
     },
     synonyms: {
       en: ["reports", "report", "statistics", "figures", "export data"],
@@ -1390,6 +1477,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["berichte", "bericht", "statistiken", "kennzahlen", "export"],
       pl: ["raporty", "raport", "statystyki", "liczby", "eksport danych"],
       sv: ["rapporter", "rapport", "statistik", "siffror", "exportera data"],
+      da: ["rapporter", "rapport", "statistik", "tal", "eksporter data"],
     },
   },
   {
@@ -1404,6 +1492,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Kontoeinstellungen",
       pl: "Ustawienia konta",
       sv: "Kontoinställningar",
+      da: "Kontoindstillinger",
     },
     synonyms: {
       en: ["account", "settings", "roles", "language"],
@@ -1413,6 +1502,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["konto", "einstellingen", "rollen", "sprache"],
       pl: ["konto", "ustawienia", "role", "język"],
       sv: ["konto", "inställningar", "roller", "språk"],
+      da: ["konto", "indstillinger", "roller", "sprog"],
     },
   },
   // Connected apps (Train A slice 2, 2026-09-02) — its OWN entry so "which
@@ -1431,6 +1521,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Verbundene Apps",
       pl: "Połączone aplikacje",
       sv: "Anslutna appar",
+      da: "Tilsluttede apps",
     },
     synonyms: {
       en: ["connected apps", "authorized apps", "disconnect", "revoke access", "chatgpt", "claude", "assistant access"],
@@ -1456,6 +1547,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "claude",
         "assistentåtkomst",
       ],
+      da: ["tilsluttede apps", "godkendte apps", "afbryd", "tilbagekald adgang", "chatgpt", "claude", "assistentadgang"],
     },
   },
   // LMC — the platform credit a person actually holds. Deliberately its OWN
@@ -1478,6 +1570,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Mein LMC-Guthaben",
       pl: "Moje kredyty LMC",
       sv: "Min LMC-kredit",
+      da: "Min LMC-kredit",
     },
     synonyms: {
       en: [
@@ -1527,6 +1620,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "fyll på",
         "vad som debiterats",
       ],
+      da: ["lmc", "kredit", "saldo", "hvor meget lmc", "lmc-historik", "fyld op", "hvad er opkrævet"],
     },
   },
   // Canonical privacy CONTROL screen (consent-and-disclosure v1) — consents,
@@ -1544,6 +1638,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Datenschutz-Verwaltung (meine Einwilligungen)",
       pl: "Ustawienia prywatności (moje zgody)",
       sv: "Integritetsinställningar (mina samtycken)",
+      da: "Privatlivsindstillinger (mine samtykker)",
     },
     synonyms: {
       en: ["privacy controls", "consents", "visibility", "data export", "delete account"],
@@ -1565,6 +1660,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "dataexport",
         "radera konto",
       ],
+      da: ["privatlivsindstillinger", "samtykker", "synlighed", "dataeksport", "slet konto"],
     },
   },
   // "Kontakto prašymai" — employer contact-disclosure requests live on the
@@ -1582,6 +1678,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Kontaktanfragen (Datenschutz)",
       pl: "Prośby o kontakt (prywatność)",
       sv: "Kontaktförfrågningar (integritet)",
+      da: "Kontaktanmodninger (privatliv)",
     },
     synonyms: {
       en: ["contact requests", "disclosure requests", "who asked for my contact"],
@@ -1599,6 +1696,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "förfrågningar om uppgifter",
         "vem bad om min kontakt",
       ],
+      da: ["kontaktanmodninger", "anmodninger om oplysninger", "hvem bad om min kontakt"],
     },
   },
   // Market intelligence workspace — the ONLY command-surface module that had
@@ -1615,6 +1713,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Markteinblicke (Lohn- und Nachfragesignale)",
       pl: "Analityka rynku (sygnały płac i popytu)",
       sv: "Marknadsinsikter (lön och efterfrågan)",
+      da: "Markedsindsigt (løn og efterspørgsel)",
     },
     synonyms: {
       en: ["intelligence", "market signals", "salary data", "demand data"],
@@ -1624,6 +1723,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["einblicke", "marktsignale", "lohndaten"],
       pl: ["analityka", "sygnały rynku", "dane o płacach", "dane o popycie"],
       sv: ["insikter", "marknadssignaler", "lönedata", "löner", "efterfrågedata", "lönestatistik"],
+      da: ["indsigt", "markedssignaler", "løndata", "løn", "efterspørgselsdata", "lønstatistik"],
     },
   },
   // Spaces / role hub — the "Manage spaces" destination the identity card
@@ -1641,6 +1741,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Bereiche und Rollen (Start-Hub)",
       pl: "Przestrzenie i role (start)",
       sv: "Ytor och roller (startsida)",
+      da: "Områder og roller (startside)",
     },
     synonyms: {
       en: ["spaces", "manage spaces", "switch role", "start"],
@@ -1650,6 +1751,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["bereiche", "bereiche verwalten", "rolle wechseln"],
       pl: ["przestrzenie", "zarządzaj przestrzeniami", "zmień rolę", "start"],
       sv: ["ytor", "hantera ytor", "byt roll", "start"],
+      da: ["områder", "administrer områder", "skift rolle", "start"],
     },
   },
   // Create-company lane — the identity card's honest empty-state CTA
@@ -1666,6 +1768,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Firma erstellen",
       pl: "Utwórz firmę",
       sv: "Skapa ett företag",
+      da: "Opret en virksomhed",
     },
     synonyms: {
       en: ["create company", "new company", "register company"],
@@ -1675,6 +1778,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["firma erstellen", "neue firma", "firma registrieren"],
       pl: ["utwórz firmę", "nowa firma", "zarejestruj firmę"],
       sv: ["skapa företag", "nytt företag", "registrera företag", "starta företag"],
+      da: ["opret virksomhed", "ny virksomhed", "registrer virksomhed", "opret firma", "start virksomhed"],
     },
   },
   // Dashboard overview itself — the primary-nav home tab, findable by name.
@@ -1690,6 +1794,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Übersicht (Startseite)",
       pl: "Przegląd (strona główna)",
       sv: "Översikt (hem)",
+      da: "Oversigt (hjem)",
     },
     synonyms: {
       en: ["overview", "home", "dashboard"],
@@ -1699,6 +1804,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["übersicht", "startseite", "dashboard"],
       pl: ["przegląd", "strona główna", "pulpit"],
       sv: ["översikt", "hem", "startsida", "dashboard"],
+      da: ["oversigt", "hjem", "startside", "dashboard"],
     },
   },
 
@@ -1717,6 +1823,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Preise und Pläne",
       pl: "Cennik i plany",
       sv: "Priser och planer",
+      da: "Priser og planer",
     },
     synonyms: {
       en: ["pricing", "plans", "price", "free plan"],
@@ -1726,6 +1833,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["preise", "pläne", "tarife", "kostenloser plan"],
       pl: ["cennik", "plany", "cena", "darmowy plan"],
       sv: ["priser", "planer", "pris", "kostnad", "gratisplan", "gratis"],
+      da: ["priser", "planer", "pris", "omkostning", "gratis plan", "gratis"],
     },
   },
   {
@@ -1740,6 +1848,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Datenschutzerklärung",
       pl: "Polityka prywatności",
       sv: "Integritetspolicy",
+      da: "Privatlivspolitik",
     },
     synonyms: {
       en: ["privacy", "personal data"],
@@ -1749,6 +1858,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["datenschutz", "personenbezogene daten"],
       pl: ["prywatność", "dane osobowe"],
       sv: ["integritet", "personuppgifter", "integritetspolicy"],
+      da: ["privatliv", "persondata", "privatlivspolitik"],
     },
   },
   {
@@ -1763,6 +1873,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "DSGVO und Datenschutz",
       pl: "RODO i ochrona danych",
       sv: "GDPR och dataskydd",
+      da: "GDPR og databeskyttelse",
     },
     synonyms: {
       en: ["gdpr", "data protection", "data rights"],
@@ -1772,6 +1883,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["dsgvo", "gdpr", "datenschutz", "datenrechte"],
       pl: ["rodo", "ochrona danych", "prawa do danych"],
       sv: ["gdpr", "dataskydd", "dataskyddsförordningen", "rättigheter"],
+      da: ["gdpr", "databeskyttelse", "databeskyttelsesforordningen", "rettigheder"],
     },
   },
   {
@@ -1786,6 +1898,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Über Labour Market AI",
       pl: "O Labour Market AI",
       sv: "Om Labour Market AI",
+      da: "Om Labour Market AI",
     },
     synonyms: {
       en: ["about", "what is this", "how it works"],
@@ -1795,6 +1908,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["über", "was ist das", "wie funktioniert es"],
       pl: ["o nas", "co to jest", "jak to działa"],
       sv: ["om", "vad är detta", "hur det fungerar", "om oss"],
+      da: ["om", "hvad er det", "sådan fungerer det", "om os"],
     },
   },
 
@@ -1811,6 +1925,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Admin-Kontrollraum",
       pl: "Panel administratora",
       sv: "Admins kontrollrum",
+      da: "Administratorens kontrolrum",
     },
     synonyms: {
       en: ["admin", "control room", "operator"],
@@ -1820,6 +1935,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["admin", "verwaltung", "administrator"],
       pl: ["admin", "panel sterowania", "operator"],
       sv: ["admin", "kontrollrum", "operatör"],
+      da: ["admin", "administrator", "kontrolrum", "operatør"],
     },
   },
   {
@@ -1838,6 +1954,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Nachfrage-Pipeline (Operator-Warteschlange)",
       pl: "Lejek zapotrzebowania (kolejka operatora)",
       sv: "Behovspipeline (operatörskö)",
+      da: "Behovspipeline (operatørkø)",
     },
     synonyms: {
       en: ["pipeline", "crm", "demand pipeline", "sales queue"],
@@ -1847,6 +1964,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: ["pipeline", "crm", "vertriebspipeline"],
       pl: ["lejek", "crm", "lejek zapotrzebowania", "kolejka sprzedaży"],
       sv: ["pipeline", "crm", "behovspipeline", "säljkö"],
+      da: ["pipeline", "crm", "behovspipeline", "salgskø"],
     },
   },
   {
@@ -1865,6 +1983,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
       de: "Projektkosten-Rechner",
       pl: "Kalkulator kosztów projektu",
       sv: "Projektkostnadskalkylator",
+      da: "Beregner til projektomkostninger",
     },
     synonyms: {
       en: [
@@ -1896,6 +2015,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
         "kostnadskalkyl",
         "personalkostnad",
       ],
+      da: ["beregner", "beregn projektomkostninger", "omkostningsberegning", "overslag", "personaleomkostninger"],
     },
   },
 ] as const;

@@ -1,7 +1,8 @@
+import { ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { GUIDE_CHROME } from "@/content/worker-guides/professions";
-import { GUIDE_LANGUAGES, guidesInLanguage } from "@/lib/seo/worker-guides";
+import { GUIDE_LANGUAGES, guidesInLanguage, type GuideLanguage } from "@/lib/seo/worker-guides";
 import { buildPageMetadataFor } from "@/lib/seo/metadata";
 import { Link } from "@/lib/i18n/navigation";
 import { AuthCtaLink } from "@/components/layouts/auth-cta-link";
@@ -14,6 +15,34 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   return buildPageMetadataFor("workAbroad", locale, "/work-abroad");
+}
+
+/** "Русский", "Türkçe": a language named in itself. */
+function languageOwnName(language: GuideLanguage): string {
+  const name = new Intl.DisplayNames([language], { type: "language" }).of(language) ?? language;
+  return name.charAt(0).toLocaleUpperCase(language) + name.slice(1);
+}
+
+function GuideList({ language }: { language: GuideLanguage }) {
+  return (
+    <section lang={language} className="mt-12 group-open:mb-6 group-open:mt-4" data-guide-hub={language}>
+      <h2 className="font-display text-2xl font-bold text-text-primary">{GUIDE_CHROME[language].hubTitle}</h2>
+      <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {guidesInLanguage(language).map((g) => (
+          <li key={g.key}>
+            <Link
+              href={g.path}
+              locale={g.homeLocale}
+              hrefLang={language}
+              className="text-sm font-semibold text-brand-blue hover:text-brand-champagne"
+            >
+              {g.h1} →
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 /**
@@ -36,6 +65,7 @@ export default async function WorkAbroadPage({
   const t = await getTranslations("workAbroad");
   const steps = t.raw("steps") as { title: string; body: string }[];
   const needItems = t.raw("needItems") as string[];
+  const otherLanguages = GUIDE_LANGUAGES.filter((language) => language !== locale);
 
   return (
     <div className="mx-auto max-w-container px-6 py-14 sm:px-12" id="main-content">
@@ -111,32 +141,9 @@ export default async function WorkAbroadPage({
         </div>
       </section>
 
-      {/* Country and profession guides (lib/seo/worker-guides.ts). Each
-          language's list is shown on EVERY locale's hub, in its own language
-          and marked with `lang`, so a Turkish reader who lands on /de or /ru
-          still finds the Turkish guides. Links carry the guide's own UI locale
-          (a Turkish guide lives under /en) and declare their language with
-          `hreflang`, so the crossing is a declared language choice, not a leak. */}
-      {GUIDE_LANGUAGES.map((language) => (
-        <section key={language} lang={language} className="mt-12" data-guide-hub={language}>
-          <h2 className="font-display text-2xl font-bold text-text-primary">
-            {GUIDE_CHROME[language].hubTitle}
-          </h2>
-          <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {guidesInLanguage(language).map((g) => (
-              <li key={g.key}>
-                <Link
-                  href={g.path}
-                  locale={g.homeLocale}
-                  hrefLang={language}
-                  className="text-sm font-semibold text-brand-blue hover:text-brand-champagne"
-                >
-                  {g.h1} →
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {/* Country and profession guides (lib/seo/worker-guides.ts) in the page's own language. */}
+      {GUIDE_LANGUAGES.filter((language) => language === locale).map((language) => (
+        <GuideList key={language} language={language} />
       ))}
 
       {/* Honest capability statement: CV text is structured by the
@@ -174,6 +181,30 @@ export default async function WorkAbroadPage({
       <p className="mt-8 text-xs leading-relaxed text-text-muted">
         {t("disclaimer")}
       </p>
+
+      {/* The guides in other languages: a reader who lands on /de still finds the Turkish
+          ones, folded under the languages' own names and in the HTML either way. Links carry
+          the guide's own UI locale (a Turkish guide lives under /en) and declare their
+          language with `hreflang`, so the crossing is a declared choice, not a leak. */}
+      <details className="group mt-10 border-t border-border-subtle" data-testid="guides-other-languages">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue [&::-webkit-details-marker]:hidden">
+          <span>
+            {otherLanguages.map((language, i) => (
+              <span key={language} lang={language}>
+                {i > 0 ? " · " : ""}
+                {languageOwnName(language)}
+              </span>
+            ))}
+          </span>
+          <ChevronDown
+            aria-hidden
+            className="size-4 shrink-0 text-text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        {otherLanguages.map((language) => (
+          <GuideList key={language} language={language} />
+        ))}
+      </details>
     </div>
   );
 }

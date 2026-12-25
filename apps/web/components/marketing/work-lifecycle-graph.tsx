@@ -85,6 +85,9 @@ export interface LifecycleStage {
   /** Where a signed-out visitor goes instead (sign-up that returns to `href`),
    *  when `href` is inside the signed-in product. */
   readonly guestHref?: string;
+  /** What the stage's own link does, when it does not open the workspace
+   *  (`/company-need` is a public form). */
+  readonly action?: string;
   /** Semantic tone: evidence is cyan, confirmation is green, history is gold. */
   readonly tone?: "evidence" | "confirmed" | "history" | "neutral";
 }
@@ -175,7 +178,9 @@ export function WorkLifecycleGraph({
       audience={target.href === "/company-need" ? "companies" : undefined}
       className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-brand-blue px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-brand-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
     >
-      {hasFacts ? (
+      {target.action ? (
+        <>{target.action} →</>
+      ) : hasFacts ? (
         <>{verb} →</>
       ) : (
         <>

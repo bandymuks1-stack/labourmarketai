@@ -77,6 +77,10 @@ function snippet(text: string): string {
 export type ProjectGallerySummary = {
   entryCount: number;
   photoCount: number;
+  /** The one organization in whose engagements ALL these entries were
+   *  recorded: only its journal report lists exactly them. `null` = more than
+   *  one, a personal entry, or not readable. */
+  entriesOrganizationId: string | null;
 };
 
 export async function getProjectGallerySummary(
@@ -85,6 +89,7 @@ export async function getProjectGallerySummary(
   const supabase = await createClient();
   let entryCount = 0;
   let photoCount = 0;
+  let entriesOrganizationId: string | null = null;
   try {
     const [entriesRes, photosRes] = await Promise.all([
       readCountedRows(() =>
@@ -92,7 +97,7 @@ export async function getProjectGallerySummary(
         (supabase as any)
           .from("journal_entries")
           // id + correction_of: a corrected-and-resubmitted entry counts once.
-          .select("id, correction_of")
+          .select("id, correction_of, context:engagement_contexts(organization_id)")
           .eq("project_id", projectId)
           .is("deleted_at", null)
           .is("superseded_by", null)
@@ -111,14 +116,19 @@ export async function getProjectGallerySummary(
         .eq("upload_status", "uploaded"),
     ]);
     const counted = countedOnceTotal(entriesRes);
-    if (counted !== null) entryCount = counted;
+    if (counted !== null) {
+      entryCount = counted;
+      const rows = (entriesRes.data ?? []) as readonly { context?: { organization_id: string | null } | null }[];
+      const organizations = new Set(rows.map((r) => r.context?.organization_id ?? null));
+      if (organizations.size === 1) entriesOrganizationId = [...organizations][0]!;
+    }
     if (!photosRes.error && typeof photosRes.count === "number") {
       photoCount = photosRes.count;
     }
   } catch {
     // keep 0/0 — honest degradation
   }
-  return { entryCount, photoCount };
+  return { entryCount, photoCount, entriesOrganizationId };
 }
 
 /** Photo rows the batched count asks for in one request (the API's own row

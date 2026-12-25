@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useUrlQuery } from "@/lib/auth/use-url-query";
+import { useTypedEarly } from "@/lib/auth/use-typed-early";
 import { companyNeedPasswordLink } from "@/lib/staffing/company-need-auth-return";
 
 import { AuthCarriedIntent } from "@/components/app/auth-carried-intent";
@@ -125,18 +126,11 @@ export function LoginForm({
   // window is over go on every auth page, this one included.
   useEffect(() => pruneExpiredSends(), []);
 
-  // The form is in the server HTML, so a person (or a password manager) can
-  // fill it before React attaches. React keeps that text in the field but its
-  // state is still "", and the re-render with the real query would write ""
-  // back. Take what is already in the fields before that re-render.
+  // Filled in before React attached: taken before the re-render with the real
+  // query writes "" back.
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  useLayoutEffect(() => {
-    const typedEmail = emailRef.current?.value;
-    if (typedEmail) setEmail(typedEmail);
-    const typedPassword = passwordRef.current?.value;
-    if (typedPassword) setPassword(typedPassword);
-  }, []);
+  useTypedEarly([emailRef, setEmail], [passwordRef, setPassword]);
 
   // Detect Vercel preview host (e.g. labourmarketai-<sha>.vercel.app)
   // client-side only — the host is window-bound. Production
@@ -440,7 +434,7 @@ export function LoginForm({
         <span className="flex items-center justify-between">
           {t("password_label")}
           {/* Works before the page is interactive too; the way back joins it once the address is read. */}
-          <Link href={forgotHref} className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne">
+          <Link href={forgotHref} className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne" data-testid="login-recover-link">
             {t("forgot_password")}
           </Link>
         </span>
@@ -527,25 +521,6 @@ export function LoginForm({
             <span role="link" aria-disabled="true">{t("signup_link")}</span>
           )}
         </span>
-      </div>
-
-      {/* Prominent, mobile-clear password recovery — the inline link above is
-          easy to miss on a phone. No old password is needed; a reset link is
-          emailed. */}
-      <div
-        className="flex flex-col items-center gap-1 border-t border-ink-600/60 pt-4 text-center"
-        data-testid="login-recover"
-      >
-        <Link
-          href={forgotHref}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:text-brand-champagne"
-          data-testid="login-recover-link"
-        >
-          {t("reset_password_cta")}
-        </Link>
-        <p className="text-meta leading-relaxed text-text-muted">
-          {t("reset_password_help")}
-        </p>
       </div>
     </form>
   );

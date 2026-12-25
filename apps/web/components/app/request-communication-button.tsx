@@ -61,7 +61,7 @@ export function RequestCommunicationButton({
         setState({ kind: "opened", conversationId: res.conversationId });
       } else if (res.reason === "rate_limited") {
         setState({ kind: "rate_limited" });
-      } else if (res.reason === "worker_withdrew") {
+      } else if (res.reason === "worker_unavailable") {
         setState({ kind: "withdrew" });
       } else if (res.reason === "interest_unreadable") {
         setState({ kind: "interest_unreadable" });
@@ -108,7 +108,7 @@ export function RequestCommunicationButton({
       ) : null}
       {state.kind === "withdrew" || state.kind === "interest_unreadable" ? (
         <span className="text-meta text-state-warning" data-testid="request-communication-refused">
-          {tRecheck(state.kind === "withdrew" ? "withdrew" : "interestUnread")}
+          {tRecheck(state.kind === "withdrew" ? "notAvailable" : "interestUnread")}
         </span>
       ) : null}
       {state.kind === "error" ? (

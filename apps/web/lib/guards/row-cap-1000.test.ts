@@ -132,7 +132,6 @@ const BASELINE: Record<string, number> = {
   "lib/ops/product-metrics.ts": 1,
     "lib/organization-evidence/history-quality-read.ts": 1,
   "lib/organization-people/ingest-service.ts": 1,
-  "lib/player-card/player-card.ts": 1,
   "lib/worker/weekly-intelligence.ts": 1,
 };
 

@@ -9,6 +9,7 @@ import { getAvatarForVisibleWorker } from "@/lib/profile/avatar";
 import { getProjectHoursSideBySide, type ProjectHoursSideBySide } from "@/lib/projects/project-hours";
 import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 import type { ProjectStagesData } from "@/lib/projects/stages-model";
+import type { ProjectPersonRole } from "@/lib/projects/team-view-model";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -58,6 +59,9 @@ export interface ProjectTeamPeople {
   readonly photos: ReadonlyMap<string, string | null>;
   /** Stage engagement → profile; null = not readable. */
   readonly responsible: ReadonlyMap<string, string> | null;
+  /** Worker id → own active assignment and the role stated on it; null = the
+   *  roles are not in the database (20261223080000) or could not be read. */
+  readonly roles: ReadonlyMap<string, ProjectPersonRole> | null;
 }
 
 export async function loadProjectTeamPeople(
@@ -68,14 +72,15 @@ export async function loadProjectTeamPeople(
 ): Promise<ProjectTeamPeople | null> {
   if (!(await callerManagesProject(projectId))) return null;
   const ids = [...new Set(workerIds)].filter(Boolean);
-  const [openable, photos, responsible] = await Promise.all([
+  const [openable, photos, responsible, roles] = await Promise.all([
     orNull(readOpenable(ids)),
     Promise.all(
       ids.slice(0, TEAM_VIEW_PHOTO_LIMIT).map(async (id) => [id, await getAvatarForVisibleWorker(id)] as const),
     ).then((rows) => new Map(rows)),
     orNull(readResponsible(organizationId, stages)),
+    orNull(readProjectRoles(projectId)),
   ]);
-  return { openable, photos, responsible };
+  return { openable, photos, responsible, roles };
 }
 
 async function readOpenable(ids: readonly string[]): Promise<ReadonlySet<string> | null> {
@@ -87,6 +92,18 @@ async function readOpenable(ids: readonly string[]): Promise<ReadonlySet<string>
     for (const r of (data ?? []) as { id: string }[]) out.add(r.id);
   }
   return out;
+}
+
+async function readProjectRoles(projectId: string): Promise<ReadonlyMap<string, ProjectPersonRole> | null> {
+  const supabase = (await createClient()) as SupabaseClient;
+  const { data, error } = await supabase
+    .from("project_worker_assignments")
+    .select("id, worker_id, project_role")
+    .eq("project_id", projectId)
+    .eq("status", "active");
+  if (error) return null;
+  const rows = (data ?? []) as { id: string; worker_id: string; project_role: string | null }[];
+  return new Map(rows.map((r) => [r.worker_id, { assignmentId: r.id, role: r.project_role }]));
 }
 
 async function readResponsible(

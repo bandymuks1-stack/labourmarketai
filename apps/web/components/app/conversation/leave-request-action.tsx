@@ -17,6 +17,7 @@ import {
   type LeaveChatSendResult,
   type LeaveRow,
 } from "@/lib/conversation/leave-request-chat";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * THE LEAVE REQUEST THE CONVERSATION PREPARED — check, change, send.
@@ -136,6 +137,7 @@ export function LeaveRequestAction({
             value={startDate}
             disabled={locked}
             onChange={(e) => setStartDate(e.target.value)}
+            max={LAST_DATE}
             className={FIELD}
             data-testid="conversation-leave-start"
           />
@@ -147,6 +149,7 @@ export function LeaveRequestAction({
             value={endDate}
             disabled={locked}
             onChange={(e) => setEndDate(e.target.value)}
+            max={LAST_DATE}
             className={FIELD}
             data-testid="conversation-leave-end"
           />
