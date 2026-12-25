@@ -3144,3 +3144,15 @@ The three files on main that had no production ledger row at this reading were a
 - Do not roll the application back past #4220 before the rollbacks, which refuse while a purchase, an organization service or an outcome is recorded.
 - NOT verified in production: a purchase, an organization service and an outcome, walked in a browser; a retention dry run.
 - Rollbacks: not run.
+
+## 2026-12-25 — rental periods and leadership history (#4230, #4231)
+
+Applied in production through Supabase MCP before each merge. The owner approved both SQL hashes in chat and the exact PR heads on GitHub. The production versions differ from the filenames. Do not apply twice.
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `listing_rentals_v1` | 20261225211111 | `20261225080000_listing_rentals_v1.sql` | `7c530287d1abe69a650d77d4f180e9901f9e82f5098508c9d4b4d012e0975789` | `918e70815c4f84a7428fbe4f1d05e698a8a4f25ccc69eaa6d089c205208bc119` | #4230 |
+| `leadership_history_v1` | 20261225220056 | `20261225100000_leadership_history_v1.sql` | `79d98be2e9481663dd48a8ef44af87022849cf490ac331066944260c84ab1330` | `b544ca1164cddea17da6e45eac5fdf531e6d597d50922d859095d939d13c6cc7` | #4231 |
+
+- Read-back: rental row security forced, no direct client write. Leadership index and grants checked; an ended role appears only in its subject's read and confers no management authority.
+- Rollbacks not run. Production browser coverage and remaining gaps are in the function register, rows 6.25, 2.26 and 3.27.
