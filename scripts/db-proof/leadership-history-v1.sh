@@ -56,11 +56,12 @@ p() { echo "a0000000-0000-4000-8000-00000000000$1"; }
 OWN=$(p 1); MGR=$(p 2); OUT=$(p 3); ADM=$(p 4); NEW=$(p 5)
 seed() { printf '%s\n' "$1" | db postgres lh1 -v ON_ERROR_STOP=1 -f - >/dev/null 2>"$TMP/e" || { echo "SEED FAILED"; cat "$TMP/e"; exit 1; }; }
 seed "insert into auth.users (id, email, email_confirmed_at) select ('a0000000-0000-4000-8000-00000000000'||n)::uuid, 'person'||n||'@example.invalid', now() from generate_series(1,5) n;"
-seed "insert into public.profiles (id) select id from auth.users on conflict do nothing; update public.profiles set full_name = 'Person '||right(id::text,1), active_role = null where id::text like 'a0000000%';"
+seed "insert into public.profiles (id) select id from auth.users on conflict do nothing; update public.profiles set full_name = 'Person '||right(id::text,1), email = 'person'||right(id::text,1)||'@example.invalid', active_role = null where id::text like 'a0000000%';"
+seed "insert into auth.identities (user_id, provider, identity_data) select id, 'google', jsonb_build_object('email', email, 'email_verified', true) from auth.users where id::text like 'a0000000%';"
 seed "insert into public.companies (id, profile_id, legal_name) values ('d0000000-0000-4000-8000-000000000001','$OWN','Company One');"
 ORG=$(su "select id from public.organizations where legacy_company_id = 'd0000000-0000-4000-8000-000000000001'")
 seed "insert into public.organization_history_periods (organization_id, period_label, legal_entity_relation, basis, continuity, period_start, period_end, statement, created_by)
-      values ('$ORG', 'Earlier name', 'not_asserted', 'owner_statement', 'not_asserted', '2015-01-01', '2019-12-31', 'internal note', '$OWN');"
+      values ('$ORG', 'Earlier name', 'not_asserted', 'owner_statement', 'continuous_business_history', '2015-01-01', '2019-12-31', 'internal note', '$OWN');"
 
 shape() { db postgres lh1 -c "select p.oid::regprocedure, md5(pg_get_functiondef(p.oid)), coalesce((select string_agg(x::text, ',' order by x::text) from unnest(p.proacl) x),'') from pg_proc p where pronamespace='public'::regnamespace and prokind='f' order by 1" \
                              -c "select indexdef from pg_indexes where schemaname='public' order by 1" \
@@ -68,36 +69,37 @@ shape() { db postgres lh1 -c "select p.oid::regprocedure, md5(pg_get_functiondef
 shape > "$TMP/before"
 db postgres lh1 -v ON_ERROR_STOP=1 -f "$UP" >/dev/null 2>"$TMP/e"; check "the migration applies" "" "$(grep -m1 ERROR "$TMP/e")"
 
-# The real commands; then the clock of what they recorded is moved back.
+# The real commands; then the clock of what they recorded is moved back (audit
+# rows refuse a change, so only this throwaway database's triggers are bypassed).
 mem() { su "select id from public.company_memberships where profile_id = '$1' and organization_id = '$ORG' order by created_at desc limit 1"; }
-invite() { as "$OWN" "select public.membership_invite_v1('$ORG', '$1', '$2')" >/dev/null; as "$1" "select public.membership_accept_v1('$(mem "$1")')"; }
+ask() { as "$OWN" "select public.membership_invite_v1('$ORG', 'person${1: -1}@example.invalid', '$2')"; }
+invite() { ask "$1" "$2"; as "$1" "select public.membership_accept_v1('$(mem "$1")')"; }
 back() { su "update public.company_memberships set accepted_at = accepted_at - interval '$2 days' where id = '$1'" >/dev/null; }
 hist() { as "$1" "select relationship||':'||coalesce((current_date - started_on)::text,'?')||'-'||coalesce((current_date - ended_on)::text,'now') from public.my_leadership_history_v1()"; }
 
 echo "== what the person reads ======================================================="
 check "an owner by registration: the role, its start not claimed" "owner:?-now" "$(hist "$OWN")"
-invite "$MGR" manager >/dev/null; M=$(mem "$MGR"); back "$M" 300
+check "invited and accepted by the real commands" "invited accepted" "$(invite "$MGR" manager | paste -sd' ' -)"; M=$(mem "$MGR"); back "$M" 300
 check "a manager by invitation: since the day it was accepted" "manager:300-now" "$(hist "$MGR")"
-check "a role taken away the same day is no period" "- $(hist "$OUT")" "- "
 check "the change is made by the real command" "role_changed" "$(as "$OWN" "select public.membership_change_role_v1('$M', 'member')")"
-su "update public.audit_logs set occurred_at = occurred_at - interval '200 days' where entity_id = '$M' and action = 'membership_change_role'" >/dev/null
+su "set session_replication_role = replica; update public.audit_logs set occurred_at = occurred_at - interval '200 days' where entity_id = '$M' and action = 'membership_change_role'" >/dev/null
 check "no longer a manager: the period stays" "manager:300-200" "$(hist "$MGR")"
 as "$OWN" "select public.membership_change_role_v1('$M', 'manager')" >/dev/null
-su "update public.audit_logs set occurred_at = occurred_at - interval '100 days' where id = (select id from public.audit_logs where entity_id = '$M' and action = 'membership_change_role' order by occurred_at desc limit 1)" >/dev/null
+su "set session_replication_role = replica; update public.audit_logs set occurred_at = occurred_at - interval '100 days' where id = (select id from public.audit_logs where entity_id = '$M' and action = 'membership_change_role' order by occurred_at desc limit 1)" >/dev/null
 check "a manager again: two periods, the member time between is no leadership" "manager:100-now manager:300-200" "$(hist "$MGR")"
 check "the access ends by the real command" "revoked" "$(as "$OWN" "select public.membership_revoke_v1('$M')")"
 su "update public.company_memberships set revoked_at = revoked_at - interval '10 days' where id = '$M'" >/dev/null
 check "after the access ended the history is whole" "manager:100-10 manager:300-200" "$(hist "$MGR")"
 check "and it names the organization, which the person can no longer open" "Company One 0" \
-  "$(as "$MGR" "select distinct coalesce(display_name, legal_name) from public.my_leadership_history_v1()") $(as "$MGR" "select count(*) from public.organizations where id = '$ORG' and discoverable is not true")"
+  "$(as "$MGR" "select distinct coalesce(display_name, legal_name) from public.my_leadership_history_v1()") $(as "$MGR" "select count(*) from public.organizations where id = '$ORG'")"
 check "its stated earlier period too, without the internal note" "Earlier name" "$(as "$MGR" "select period_label from public.my_worked_organization_periods_v1(array['$ORG']::uuid[])")"
-invite "$ADM" admin >/dev/null; back "$(mem "$ADM")" 50
-invite "$NEW" manager >/dev/null; as "$OWN" "select public.membership_revoke_v1('$(mem "$NEW")')" >/dev/null
+check "an administrator joins" "invited accepted" "$(invite "$ADM" admin | paste -sd' ' -)"; back "$(mem "$ADM")" 50
+check "a manager joins and the access ends the same day" "invited accepted revoked" "$(invite "$NEW" manager | paste -sd' ' -) $(as "$OWN" "select public.membership_revoke_v1('$(mem "$NEW")')")"
 check "an administrator's access is not leadership" "" "$(hist "$ADM")"
 check "granted and taken back on one day: no period" "" "$(hist "$NEW")"
-as "$OWN" "select public.membership_invite_v1('$ORG', '$OUT', 'manager')" >/dev/null
+check "a stranger is invited" "invited" "$(ask "$OUT" manager)"
 check "an invitation nobody accepted is no history" "" "$(hist "$OUT")"
-as "$OUT" "select public.membership_decline_v1('$(mem "$OUT")')" >/dev/null
+check "and declines" "declined" "$(as "$OUT" "select public.membership_decline_v1('$(mem "$OUT")')")"
 check "nor a declined one" "" "$(hist "$OUT")"
 
 echo "== who reads ==================================================================="
