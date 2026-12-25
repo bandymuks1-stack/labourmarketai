@@ -83,6 +83,8 @@ listing 07 "$SELL" null rental accommodation 'Two rooms' 2 active null
 listing 08 "$SELL" null rental tools 'Drill' 2 active null
 listing 09 "$SELL" null rental accommodation 'Flat' 1 active null
 listing 10 "$SELL" null rental accommodation 'Cabin' 1 active null
+listing 11 "$SELL" null rental accommodation 'Removed cabin' 1 active null
+listing 12 "$SELL" null rental accommodation 'Early departure' 1 active null
 PR1=c0000000-0000-4000-8000-000000000001; PR2=c0000000-0000-4000-8000-000000000002
 seed "insert into public.projects (id, organization_id, title, status) values ('$PR1','$BORG','Site of the renter','live'), ('$PR2','$SORG','Site of the owner','live');"
 
@@ -185,6 +187,20 @@ act() { echo "select public.transition_listing_purchase_v1('$1','$2')"; }
 rent "$BUY" 09 1 1 9 >/dev/null; rent "$BUY2" 09 1 5 12 >/dev/null
 check "one flat, two requests, both accepted at once: one gets it" "ok period_not_available 1" \
   "$(both "$SELL" "$(act "$(rid 09 "$BUY")" accept)" "$SELL" "$(act "$(rid 09 "$BUY2")" accept)") $(su "select count(*) from public.listing_purchases where listing_id='$(l 09)' and status='accepted'")"
+room
+check "two pending requests before deletion" "made made" "$(rent "$BUY" 11 1 1 9) $(rent "$BUY2" 11 1 1 9)"
+D1=$(rid 11 "$BUY"); D2=$(rid 11 "$BUY2")
+as "$SELL" "select public.delete_marketplace_listing_v1('$(l 11)')" >/dev/null
+check "deletion prevents both acceptances but preserves both requests" "period_not_available period_not_available requested requested" \
+  "$(go "$SELL" "$D1" accept) $(go "$SELL" "$D2" accept) $(st "$D1") $(st "$D2")"
+check "arrival today" "made" "$(rent "$BUY" 12 1 0 3)"
+EARLY=$(rid 12 "$BUY")
+check "occupied until explicit checkout" "ok ok ok period_not_available" \
+  "$(go "$SELL" "$EARLY" accept) $(go "$SELL" "$EARLY" handed_over) $(go "$BUY" "$EARLY" handed_over) $(rent "$BUY2" 12 1 0 1)"
+check "checkout on arrival day releases tonight" "ok made ok" \
+  "$(go "$BUY" "$EARLY" end_rental) $(rent "$BUY2" 12 1 0 1) $(go "$SELL" "$(rid 12 "$BUY2")" accept)"
+room
+
 rent "$BUY" 10 1 1 9 >/dev/null; C=$(rid 10 "$BUY")
 check "the listing is deleted while the request is accepted: no deadlock, the request stands" "ok accepted|-" \
   "$(both "$SELL" "$(act "$C" accept)" "$SELL" "select public.delete_marketplace_listing_v1('$(l 10)')" | awk '{print $1}') $(su "select status||'|'||coalesce(listing_id::text,'-') from public.listing_purchases where id='$C'")"

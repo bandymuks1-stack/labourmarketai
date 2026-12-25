@@ -121,14 +121,14 @@ set search_path = ''
 as $$
   with rented as (
     select p.starts_on as from_day,
-           greatest(coalesce(p.ended_on, p.ends_on), p.starts_on + 1) as free_day,
+           coalesce(p.ended_on, greatest(p.ends_on, p.starts_on + 1)) as free_day,
            p.quantity
       from public.listing_purchases p
      where p.listing_id = p_listing_id
        and p.starts_on is not null
        and p.status in ('accepted', 'fulfilled')
        and p.starts_on < greatest(p_to, p_from + 1)
-       and greatest(coalesce(p.ended_on, p.ends_on), p.starts_on + 1) > p_from
+       and coalesce(p.ended_on, greatest(p.ends_on, p.starts_on + 1)) > p_from
   )
   select coalesce(max(day_sum), 0)
     from (select (select sum(r.quantity) from rented r where r.from_day <= d.day and r.free_day > d.day) as day_sum
@@ -368,6 +368,10 @@ begin
     if p_action = 'accept' and v_row.buyer_organization_id is null
        and v_row.buyer_id = public.privacy_erasure_sentinel_profile_id() then
       return 'other_party_left';
+    end if;
+    -- Deletion keeps history but removes the capacity lock for new acceptances.
+    if p_action = 'accept' and v_row.starts_on is not null and v_row.listing_id is null then
+      return 'period_not_available';
     end if;
     -- A listing that states no quantity leaves the count to its owner.
     if p_action = 'accept' and v_row.starts_on is not null and v_stock is not null
