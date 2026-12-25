@@ -404,12 +404,12 @@
     "formPriceNotePlaceholder": "z. B. nach Vereinbarung"
   },
   "listingPurchases": {
-    "sectionTitle": "Käufe",
+    "sectionTitle": "Kauf und Miete",
     "paymentHonest": "Die Zahlung vereinbaren Käufer und Verkäufer direkt miteinander. LabourMarket.ai nimmt keine Zahlungen an und verwahrt keine.",
-    "unavailable": "Die Käufe konnten gerade nicht gelesen werden. Bitte gleich erneut versuchen.",
-    "empty": "Noch keine Käufe.",
-    "buyingTitle": "Was ich kaufen möchte",
-    "sellingTitle": "Kaufanfragen zu meinen Anzeigen",
+    "unavailable": "Die Anfragen konnten gerade nicht gelesen werden. Bitte gleich erneut versuchen.",
+    "empty": "Noch keine Anfragen.",
+    "buyingTitle": "Meine Anfragen",
+    "sellingTitle": "Anfragen zu meinen Anzeigen",
     "requestButton": "Kaufen anfragen",
     "quantityLabel": "Menge",
     "methodLabel": "Übergabe",
@@ -430,10 +430,11 @@
     "sent": "Kaufanfrage gesendet.",
     "errorGeneric": "Etwas ist schiefgelaufen. Nichts wurde geändert — bitte erneut versuchen.",
     "errors": {
-      "quantity": "Geben Sie eine Menge über null an, höchstens so viel wie angegeben.",
+      "quantity": "Geben Sie eine Menge über null an, höchstens so viel wie in der Anzeige.",
       "fulfilmentMethod": "Wählen Sie Abholung oder Lieferung.",
       "deliveryLocationLabel": "Geben Sie für die Lieferung den Lieferort an.",
-      "requestedDate": "Wählen Sie heute oder ein späteres Datum."
+      "requestedDate": "Wählen Sie heute oder ein späteres Datum.",
+      "rentalPeriod": "Wählen Sie einen Beginn ab heute und ein späteres Ende."
     },
     "refusals": {
       "listing_not_active": "Diese Anzeige ist nicht mehr aktiv.",
@@ -441,7 +442,10 @@
       "cannot_purchase_own_listing": "Sie können Ihre eigene Anzeige (oder die Ihrer Organisation) nicht kaufen.",
       "not_authorized_for_organization": "Sie können nur für eine Organisation kaufen, die Sie verwalten.",
       "already_requested": "Sie haben für diese Anzeige bereits eine offene Anfrage.",
-      "too_many_requests": "Sie haben zu dieser Anzeige heute schon mehrmals angefragt. Versuchen Sie es morgen wieder."
+      "too_many_requests": "Sie haben zu dieser Anzeige heute schon mehrmals angefragt. Versuchen Sie es morgen wieder.",
+      "listing_not_rentable": "Diese Anzeige ist keine Vermietung.",
+      "cannot_rent_own_listing": "Sie können Ihre eigene Anzeige (oder die Ihrer Organisation) nicht mieten.",
+      "period_not_available": "So viele sind in diesem Zeitraum nicht frei."
     },
     "statuses": {
       "requested": "Angefragt",
@@ -454,20 +458,23 @@
       "accept": "Annehmen",
       "decline": "Ablehnen",
       "handed_over": "Als übergeben markieren",
-      "cancel": "Stornieren"
+      "cancel": "Stornieren",
+      "end_rental": "Miete heute beenden"
     },
     "confirm": {
       "decline": "Diese Anfrage ablehnen? Das lässt sich nicht rückgängig machen.",
       "handed_over": "Als übergeben markieren? Das lässt sich nicht rückgängig machen.",
-      "cancel": "Diesen Kauf stornieren? Das lässt sich nicht rückgängig machen."
+      "cancel": "Diesen Kauf stornieren? Das lässt sich nicht rückgängig machen.",
+      "end_rental": "Miete heute beenden? Das lässt sich nicht rückgängig machen."
     },
     "sellerNoteLabel": "Nachricht an den Käufer (optional)",
     "carrierNoteLabel": "Hinweis zu Spediteur oder Übergabe (optional)",
     "transitionRefused": {
-      "not_found": "Diesen Kauf gibt es nicht mehr.",
-      "invalid_transition": "Dieser Kauf hat sich schon geändert. Sie sehen jetzt den aktuellen Stand.",
+      "not_found": "Diese Anfrage gibt es nicht mehr.",
+      "invalid_transition": "Diese Anfrage hat sich schon geändert. Sie sehen jetzt den aktuellen Stand.",
       "already_handed_over": "Sie haben die Übergabe markiert und können nicht mehr stornieren.",
-      "other_party_left": "Das Konto der anderen Seite existiert nicht mehr."
+      "other_party_left": "Das Konto der anderen Seite existiert nicht mehr.",
+      "period_not_available": "So viele sind in diesem Zeitraum nicht frei."
     },
     "factPriceAsShown": "Preis zum Zeitpunkt der Anfrage",
     "factRequestedOn": "Angefragt am",
@@ -479,10 +486,40 @@
     "handedOverBySeller": "Der Verkäufer hat die Übergabe markiert.",
     "cancelledByBuyer": "Vom Käufer storniert.",
     "cancelledBySeller": "Vom Verkäufer storniert.",
-    "listingRemoved": "Die Anzeige wurde entfernt; dieser Kauf bleibt erfasst.",
+    "listingRemoved": "Die Anzeige wurde entfernt; diese Anfrage bleibt erfasst.",
     "viaOrganization": "Für Ihre Organisation",
     "formerOrganization": "Sie handeln nicht mehr für diese Organisation.",
-    "openConversation": "Gespräch öffnen"
+    "openConversation": "Gespräch öffnen",
+    "rental": {
+      "requestButton": "Mieten anfragen",
+      "fromLabel": "Von",
+      "toLabel": "Bis",
+      "noteLabel": "Nachricht an den Eigentümer (optional)",
+      "forLabel": "Miete für",
+      "projectLabel": "Projekt",
+      "projectNone": "Kein Projekt",
+      "submit": "Mietanfrage senden",
+      "sent": "Mietanfrage gesendet.",
+      "paymentHonest": "Die Zahlung vereinbaren Mieter und Eigentümer direkt miteinander. LabourMarket.ai nimmt keine Zahlungen an und verwahrt keine.",
+      "factPeriod": "Zeitraum",
+      "factRenterNote": "Nachricht des Mieters: {note}",
+      "factOwnerNote": "Nachricht des Eigentümers: {note}",
+      "ownerNoteLabel": "Nachricht an den Mieter (optional)",
+      "handedOverByRenter": "Der Mieter hat die Übergabe markiert.",
+      "handedOverByOwner": "Der Eigentümer hat die Übergabe markiert.",
+      "cancelledByRenter": "Vom Mieter storniert.",
+      "cancelledByOwner": "Vom Eigentümer storniert.",
+      "endedByRenter": "Der Mieter hat eingetragen, dass die Miete am {date} endete.",
+      "endedByOwner": "Der Eigentümer hat eingetragen, dass die Miete am {date} endete.",
+      "confirmCancel": "Diese Miete stornieren? Das lässt sich nicht rückgängig machen.",
+      "peopleTitle": "Wer hier wohnt",
+      "personLabel": "Name der Person",
+      "personSave": "Speichern",
+      "personRemove": "Entfernen",
+      "personUnnamed": "Name nicht verfügbar",
+      "invalidDays": "Die Tage müssen im Mietzeitraum liegen, mindestens eine Nacht.",
+      "personNotInOrganization": "Diese Person arbeitet nicht für Ihre Organisation."
+    }
   },
   "quality": {
     "title": "Mängel & Qualität",
@@ -5231,8 +5268,8 @@
         "incoming_service_requests": "Serviceanfragen, die auf eine Antwort warten",
         "service_request_responses": "Antworten auf Ihre Anfragen",
         "service_request_updates": "Neues zu Anfragen an Sie",
-        "purchase_requests_to_answer": "Kaufanfragen warten auf Ihre Antwort",
-        "purchase_handovers_to_mark": "Angenommene Käufe warten auf Ihre Übergabemarkierung",
+        "purchase_requests_to_answer": "Anfragen zu Ihren Anzeigen warten auf Ihre Antwort",
+        "purchase_handovers_to_mark": "Angenommene Anfragen warten auf Ihre Übergabemarkierung",
         "pending_bookings": "Buchungsvorschläge, die auf eine Antwort warten",
         "booking_responses": "Antworten auf Ihre Buchungsvorschläge",
         "open_task_attention": "Aufgaben, die Aufmerksamkeit brauchen",
@@ -12058,7 +12095,8 @@
       "invitation": "Einladung",
       "absence": "Urlaub",
       "stage": "Phasen",
-      "plan": "Geplante Arbeit"
+      "plan": "Geplante Arbeit",
+      "stay": "Unterkunft"
     },
     "sourceNotes": {
       "bookingError": "Buchungen konnten gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig.",
@@ -12069,7 +12107,8 @@
       "financeError": "Finanzeinträge konnten gerade nicht geladen werden. Der Rest des Plans wird wie gewohnt angezeigt.",
       "invitationError": "Einladungen konnten gerade nicht geladen werden. Der Rest des Plans wird wie gewohnt angezeigt.",
       "absenceError": "Urlaubseinträge konnten nicht gelesen werden — der Plan wird ohne sie angezeigt.",
-      "stageError": "Projektphasen konnten nicht gelesen werden — der Plan wird ohne sie angezeigt."
+      "stageError": "Projektphasen konnten nicht gelesen werden — der Plan wird ohne sie angezeigt.",
+      "stayError": "Die Unterkunft konnte gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig."
     },
     "week": {
       "label": "Nächste 7 Tage"
@@ -12105,7 +12144,8 @@
       "invitation": "Einladung",
       "absence": "Urlaub / Abwesenheit",
       "stage": "Projektphase",
-      "plan": "Geplante Arbeit"
+      "plan": "Geplante Arbeit",
+      "stay": "Unterkunft"
     },
     "projectStatus": {
       "draft": "Entwurf",

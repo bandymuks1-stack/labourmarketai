@@ -404,12 +404,12 @@
     "formPriceNotePlaceholder": "t.ex. enligt överenskommelse"
   },
   "listingPurchases": {
-    "sectionTitle": "Köp",
+    "sectionTitle": "Köp och hyra",
     "paymentHonest": "Betalningen ordnas direkt mellan köpare och säljare. LabourMarket.ai tar inte emot och håller inte någon betalning.",
-    "unavailable": "Köpen kunde inte läsas just nu. Försök igen om en stund.",
-    "empty": "Inga köp än.",
-    "buyingTitle": "Det jag har bett att få köpa",
-    "sellingTitle": "Köpförfrågningar på mina annonser",
+    "unavailable": "Förfrågningarna kunde inte läsas just nu. Försök igen om en stund.",
+    "empty": "Inga förfrågningar än.",
+    "buyingTitle": "Mina förfrågningar",
+    "sellingTitle": "Förfrågningar på mina annonser",
     "requestButton": "Begär att köpa",
     "quantityLabel": "Antal",
     "methodLabel": "Överlämning",
@@ -430,10 +430,11 @@
     "sent": "Köpförfrågan skickad.",
     "errorGeneric": "Något gick fel. Inget ändrades — försök igen.",
     "errors": {
-      "quantity": "Ange ett antal över noll och inte mer än säljaren anger.",
+      "quantity": "Ange ett antal över noll och inte mer än annonsen anger.",
       "fulfilmentMethod": "Välj hämtning eller leverans.",
       "deliveryLocationLabel": "Vid leverans, berätta för säljaren vart den ska levereras.",
-      "requestedDate": "Välj i dag eller ett senare datum."
+      "requestedDate": "Välj i dag eller ett senare datum.",
+      "rentalPeriod": "Välj en start från i dag och ett senare slut."
     },
     "refusals": {
       "listing_not_active": "Annonsen är inte längre aktiv.",
@@ -441,7 +442,10 @@
       "cannot_purchase_own_listing": "Du kan inte köpa din egen (eller din organisations) annons.",
       "not_authorized_for_organization": "Du kan bara köpa för en organisation som du hanterar.",
       "already_requested": "Du har redan en öppen förfrågan för den här annonsen.",
-      "too_many_requests": "Du har redan skickat flera förfrågningar för den här annonsen i dag. Försök igen i morgon."
+      "too_many_requests": "Du har redan skickat flera förfrågningar för den här annonsen i dag. Försök igen i morgon.",
+      "listing_not_rentable": "Annonsen gäller inte uthyrning.",
+      "cannot_rent_own_listing": "Du kan inte hyra från din egen (eller din organisations) annons.",
+      "period_not_available": "Så många är inte lediga under perioden."
     },
     "statuses": {
       "requested": "Begärd",
@@ -454,20 +458,23 @@
       "accept": "Godkänn",
       "decline": "Avböj",
       "handed_over": "Markera som överlämnad",
-      "cancel": "Avbryt"
+      "cancel": "Avbryt",
+      "end_rental": "Avsluta hyran i dag"
     },
     "confirm": {
       "decline": "Avböja förfrågan? Det går inte att ångra.",
       "handed_over": "Markera som överlämnad? Det går inte att ångra.",
-      "cancel": "Avbryta köpet? Det går inte att ångra."
+      "cancel": "Avbryta köpet? Det går inte att ångra.",
+      "end_rental": "Avsluta hyran i dag? Det går inte att ångra."
     },
     "sellerNoteLabel": "Meddelande till köparen (valfritt)",
     "carrierNoteLabel": "Transportör- eller överlämningsanteckning (valfritt)",
     "transitionRefused": {
-      "not_found": "Köpet finns inte längre.",
-      "invalid_transition": "Köpet har redan ändrats. Nu visas dess nuvarande läge.",
+      "not_found": "Förfrågan finns inte längre.",
+      "invalid_transition": "Förfrågan har redan ändrats. Nu visas dess nuvarande läge.",
       "already_handed_over": "Du har markerat överlämningen och kan inte längre avbryta.",
-      "other_party_left": "Den andra partens konto finns inte längre."
+      "other_party_left": "Den andra partens konto finns inte längre.",
+      "period_not_available": "Så många är inte lediga under perioden."
     },
     "factPriceAsShown": "Pris som visades vid förfrågan",
     "factRequestedOn": "Begärd den",
@@ -479,10 +486,40 @@
     "handedOverBySeller": "Säljaren har markerat överlämningen.",
     "cancelledByBuyer": "Avbruten av köparen.",
     "cancelledBySeller": "Avbruten av säljaren.",
-    "listingRemoved": "Annonsen togs bort; köpet finns kvar i historiken.",
+    "listingRemoved": "Annonsen togs bort; förfrågan finns kvar i historiken.",
     "viaOrganization": "För din organisation",
     "formerOrganization": "Du företräder inte längre den här organisationen.",
-    "openConversation": "Öppna konversationen"
+    "openConversation": "Öppna konversationen",
+    "rental": {
+      "requestButton": "Begär att hyra",
+      "fromLabel": "Från",
+      "toLabel": "Till",
+      "noteLabel": "Meddelande till ägaren (valfritt)",
+      "forLabel": "Hyr för",
+      "projectLabel": "Projekt",
+      "projectNone": "Inget projekt",
+      "submit": "Skicka hyresförfrågan",
+      "sent": "Hyresförfrågan skickad.",
+      "paymentHonest": "Betalningen ordnas direkt mellan hyrestagare och ägare. LabourMarket.ai tar inte emot och håller inte någon betalning.",
+      "factPeriod": "Hyresperiod",
+      "factRenterNote": "Hyrestagarens meddelande: {note}",
+      "factOwnerNote": "Ägarens meddelande: {note}",
+      "ownerNoteLabel": "Meddelande till hyrestagaren (valfritt)",
+      "handedOverByRenter": "Hyrestagaren har markerat överlämningen.",
+      "handedOverByOwner": "Ägaren har markerat överlämningen.",
+      "cancelledByRenter": "Avbruten av hyrestagaren.",
+      "cancelledByOwner": "Avbruten av ägaren.",
+      "endedByRenter": "Hyrestagaren har noterat att hyran upphörde {date}.",
+      "endedByOwner": "Ägaren har noterat att hyran upphörde {date}.",
+      "confirmCancel": "Avbryta hyran? Det går inte att ångra.",
+      "peopleTitle": "Vem bor här",
+      "personLabel": "Namn på personen",
+      "personSave": "Spara",
+      "personRemove": "Ta bort",
+      "personUnnamed": "Namnet är inte tillgängligt",
+      "invalidDays": "Dagarna måste ligga inom hyresperioden, minst en natt.",
+      "personNotInOrganization": "Den här personen arbetar inte för din organisation."
+    }
   },
   "quality": {
     "title": "Fel och kvalitet",
@@ -5231,8 +5268,8 @@
         "incoming_service_requests": "Tjänsteförfrågningar väntar på svar",
         "service_request_responses": "Svar på dina förfrågningar",
         "service_request_updates": "Nytt om förfrågningar du har fått",
-        "purchase_requests_to_answer": "Köpförfrågningar väntar på ditt svar",
-        "purchase_handovers_to_mark": "Godkända köp väntar på att du markerar överlämningen",
+        "purchase_requests_to_answer": "Förfrågningar på dina annonser väntar på ditt svar",
+        "purchase_handovers_to_mark": "Godkända förfrågningar väntar på att du markerar överlämningen",
         "pending_bookings": "Bokningsförslag väntar på svar",
         "booking_responses": "Svar på dina bokningsförslag",
         "open_task_attention": "Uppgifter som behöver uppmärksamhet",
@@ -12058,7 +12095,8 @@
       "invitation": "Inbjudan",
       "absence": "Ledighet",
       "stage": "Etapper",
-      "plan": "Planerat arbete"
+      "plan": "Planerat arbete",
+      "stay": "Boende"
     },
     "sourceNotes": {
       "bookingError": "Bokningar kunde inte läsas in just nu. Planen kan vara ofullständig.",
@@ -12069,7 +12107,8 @@
       "financeError": "Ekonomiposter kunde inte läsas in just nu. Resten av planen visas som vanligt.",
       "invitationError": "Inbjudningar kunde inte läsas in just nu. Resten av planen visas som vanligt.",
       "absenceError": "Ledighetsposter kunde inte läsas – planen visas utan dem.",
-      "stageError": "Projektetapper kunde inte läsas – planen visas utan dem."
+      "stageError": "Projektetapper kunde inte läsas – planen visas utan dem.",
+      "stayError": "Boendet kunde inte läsas in just nu. Planen kan vara ofullständig."
     },
     "week": {
       "label": "Kommande 7 dagar"
@@ -12105,7 +12144,8 @@
       "invitation": "Inbjudan",
       "absence": "Ledighet / frånvaro",
       "stage": "Projektetapp",
-      "plan": "Planerat arbete"
+      "plan": "Planerat arbete",
+      "stay": "Boende"
     },
     "projectStatus": {
       "draft": "Utkast",

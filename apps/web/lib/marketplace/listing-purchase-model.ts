@@ -6,6 +6,10 @@
  * for services, purchase request for goods; the other word stays out of in-app
  * copy, lib/guards/concept-naming-drift.test.ts).
  *
+ * A row with a period is a RENTAL request (registry 6.25: housing, premises,
+ * equipment; migration 20261225080000_listing_rentals_v1): the same record, the
+ * same steps, plus the days and an optional project.
+ *
  * It mirrors migration 20261223173000_listing_purchases_v1: statuses, who may
  * do what, which listings are purchasable, the input bounds. The database stays
  * the authority: request_listing_purchase_v1 and transition_listing_purchase_v1
@@ -27,7 +31,7 @@ export const PURCHASE_STATUSES = [
 export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
 export const OPEN_PURCHASE_STATUSES: readonly PurchaseStatus[] = ["requested", "accepted"];
 
-export const PURCHASE_ACTIONS = ["accept", "decline", "handed_over", "cancel"] as const;
+export const PURCHASE_ACTIONS = ["accept", "decline", "handed_over", "cancel", "end_rental"] as const;
 export type PurchaseAction = (typeof PURCHASE_ACTIONS)[number];
 
 export type PurchaseSide = "buyer" | "seller";
@@ -52,6 +56,7 @@ export function isFulfilmentMethod(v: unknown): v is FulfilmentMethod {
  *   requested: the seller accepts or declines, the buyer cancels;
  *   accepted:  each side marks the handover once (the second mark closes the
  *              purchase) or cancels, until it has marked it.
+ *   fulfilled: a rental that still runs may be ended before its last day.
  * A closed purchase has none, and neither has a buyer who left the
  * organization they asked for.
  */
@@ -60,11 +65,67 @@ export function availablePurchaseActions(row: {
   side: PurchaseSide;
   handedOverByMe: boolean;
   mayAct: boolean;
+  rental?: ListingRental | null;
 }): PurchaseAction[] {
   if (!row.mayAct) return [];
   if (row.status === "requested") return row.side === "seller" ? ["accept", "decline"] : ["cancel"];
   if (row.status === "accepted" && !row.handedOverByMe) return ["handed_over", "cancel"];
+  if (row.status === "fulfilled" && row.rental?.running) return ["end_rental"];
   return [];
+}
+
+/** One of the renting organization's people in the rented place. */
+export interface RentalPerson {
+  readonly workerId: string;
+  /** Null when the caller may not read the name. */
+  readonly name: string | null;
+  readonly startsOn: string;
+  readonly endsOn: string;
+}
+
+/** The rental part of a row; null for a purchase. */
+export interface ListingRental {
+  readonly startsOn: string;
+  /** The day of leaving, or of giving the thing back. */
+  readonly endsOn: string;
+  readonly endedOn: string | null;
+  readonly endedBy: PurchaseSide | null;
+  /** The renter's own project, when this side may read it. */
+  readonly projectTitle: string | null;
+  /** The agreed last day is still ahead and nobody recorded an earlier end. */
+  readonly running: boolean;
+  /** Who stays in the place: read by the renting organization only, empty for the owner. */
+  readonly people: readonly RentalPerson[];
+}
+
+/** Mirrors set_listing_rental_person_v1: the renting ORGANIZATION names its
+ *  people for a place it has, until the last day. */
+export function canNameRentalPeople(row: ListingPurchaseRow): boolean {
+  return (
+    row.side === "buyer" &&
+    row.mayAct &&
+    row.viaOrganization &&
+    row.fulfilmentMethod === null &&
+    row.rental?.running === true &&
+    (row.status === "accepted" || row.status === "fulfilled")
+  );
+}
+
+/** The words set_listing_rental_person_v1 answers with (never raised). */
+export const RENTAL_PERSON_RESULTS = [
+  "ok",
+  "not_found",
+  "invalid_transition",
+  "invalid_days",
+  "person_not_in_organization",
+] as const;
+export type RentalPersonResult = (typeof RENTAL_PERSON_RESULTS)[number];
+
+/** The words of a refusal under `listingPurchases`. */
+export function rentalPersonMessageKey(answer: Exclude<RentalPersonResult, "ok"> | "error"): string {
+  if (answer === "error") return "errorGeneric";
+  if (answer === "not_found" || answer === "invalid_transition") return `transitionRefused.${answer}`;
+  return `rental.${answer === "invalid_days" ? "invalidDays" : "personNotInOrganization"}`;
 }
 
 /** Work-resource subjects that are movable goods (property is not a goods purchase). */
@@ -94,6 +155,21 @@ export function isPurchasableListing(input: {
   return false;
 }
 
+/** Property is rented by the night and is where it is: no pickup or delivery. */
+export function isPropertySubject(subject: string | null | undefined): boolean {
+  return subject === "accommodation" || subject === "premises";
+}
+
+/** Mirrors request_listing_rental_v1: a RENTAL of a work resource (housing and
+ *  premises included) or of goods. */
+export function isRentableListing(input: {
+  listingKind: string | null | undefined;
+  subject: string | null | undefined;
+}): boolean {
+  const domain = domainOfSubject(input.subject);
+  return input.listingKind === "rental" && (domain === "goods" || domain === "work_resource");
+}
+
 /** The conversation opens while the purchase is live or done, never for a
  *  declined or cancelled one (grant `allowed_listing_purchase`). */
 export function canOpenPurchaseConversation(status: PurchaseStatus): boolean {
@@ -120,13 +196,24 @@ export interface ListingPurchaseInput {
   buyerOrganizationId?: string | null;
 }
 
+export interface ListingRentalInput extends Omit<ListingPurchaseInput, "fulfilmentMethod" | "requestedDate"> {
+  /** YYYY-MM-DD: the first day, and the day of leaving or giving back. */
+  startsOn: string;
+  endsOn: string;
+  /** Null for property. */
+  fulfilmentMethod: FulfilmentMethod | null;
+  /** A project of the organization the request is made for. */
+  projectId?: string | null;
+}
+
 export type PurchaseInputField =
   | "listingId"
   | "quantity"
   | "fulfilmentMethod"
   | "deliveryLocationLabel"
   | "deliveryCountry"
-  | "requestedDate";
+  | "requestedDate"
+  | "rentalPeriod";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -156,6 +243,31 @@ export function validatePurchaseInput(
   return { ok: true };
 }
 
+/** The rental request: its days, and the rules it shares with a purchase. The
+ *  server does not know the subject, so `property` is null there and the
+ *  database decides. */
+export function validateRentalInput(
+  input: ListingRentalInput,
+  opts: { stock?: number | null; today: string; property: boolean | null },
+): { ok: true } | { ok: false; field: PurchaseInputField } {
+  const shared = validatePurchaseInput(
+    {
+      ...input,
+      requestedDate: null,
+      fulfilmentMethod: input.fulfilmentMethod ?? (opts.property === false ? ("" as FulfilmentMethod) : "pickup"),
+    },
+    opts,
+  );
+  if (!shared.ok) return shared;
+  const { startsOn, endsOn } = input;
+  const day = (d: string) => DATE_RE.test(d ?? "") && !Number.isNaN(Date.parse(d));
+  if (!day(startsOn) || !day(endsOn) || startsOn < opts.today || endsOn > LAST_DATE) {
+    return { ok: false, field: "rentalPeriod" };
+  }
+  if (endsOn < startsOn || (opts.property && endsOn === startsOn)) return { ok: false, field: "rentalPeriod" };
+  return { ok: true };
+}
+
 /** Reason tokens the request RPC raises, mapped to copy keys (closed set). */
 export const REQUEST_REFUSALS = [
   "listing_not_active",
@@ -171,14 +283,22 @@ export const REQUEST_REFUSALS = [
   "too_many_requests",
   "already_requested",
 ] as const;
-export type RequestRefusal = (typeof REQUEST_REFUSALS)[number];
+/** The ones request_listing_rental_v1 raises beyond the shared ones. */
+export const RENTAL_REFUSALS = [
+  "listing_not_rentable",
+  "cannot_rent_own_listing",
+  "project_not_of_organization",
+  "invalid_rental_period",
+  "period_not_available",
+] as const;
+export type RequestRefusal = (typeof REQUEST_REFUSALS)[number] | (typeof RENTAL_REFUSALS)[number];
 
 /** Map a database error to a refusal token; unknown → null (generic error copy). */
 export function requestRefusalFrom(error: { message?: string; code?: string } | null): RequestRefusal | null {
   if (!error) return null;
   if (error.code === "23505") return "already_requested";
   const m = (error.message ?? "").trim();
-  return (REQUEST_REFUSALS as readonly string[]).includes(m) ? (m as RequestRefusal) : null;
+  return ([...REQUEST_REFUSALS, ...RENTAL_REFUSALS] as readonly string[]).includes(m) ? (m as RequestRefusal) : null;
 }
 
 /** The words of a refusal under `listingPurchases`: an input refusal reads as
@@ -189,9 +309,21 @@ const INPUT_REFUSAL_FIELD: Partial<Record<RequestRefusal, PurchaseInputField>> =
   invalid_fulfilment_method: "fulfilmentMethod",
   delivery_place_required: "deliveryLocationLabel",
   invalid_requested_date: "requestedDate",
+  invalid_rental_period: "rentalPeriod",
 };
-const NAMED_FIELDS = new Set<PurchaseInputField>(["quantity", "fulfilmentMethod", "deliveryLocationLabel", "requestedDate"]);
-const GENERIC_REFUSALS = new Set<string>(["invalid_country", "bad_action", "not_seller"]);
+const NAMED_FIELDS = new Set<PurchaseInputField>([
+  "quantity",
+  "fulfilmentMethod",
+  "deliveryLocationLabel",
+  "requestedDate",
+  "rentalPeriod",
+]);
+const GENERIC_REFUSALS = new Set<string>([
+  "invalid_country",
+  "project_not_of_organization",
+  "bad_action",
+  "not_seller",
+]);
 
 export function purchaseMessageKey(res: Exclude<ListingPurchaseMutateResult, { kind: "ok" }>): string {
   if (res.kind === "invalid") return NAMED_FIELDS.has(res.field) ? `errors.${res.field}` : "errorGeneric";
@@ -210,6 +342,7 @@ export const TRANSITION_RESULTS = [
   "invalid_transition",
   "already_handed_over",
   "other_party_left",
+  "period_not_available",
 ] as const;
 export type TransitionResult = (typeof TRANSITION_RESULTS)[number];
 
@@ -239,7 +372,9 @@ export interface ListingPurchaseRow {
   readonly priceText: string | null;
   readonly quantity: number;
   readonly buyerNote: string | null;
-  readonly fulfilmentMethod: FulfilmentMethod;
+  /** Null for rented property only. */
+  readonly fulfilmentMethod: FulfilmentMethod | null;
+  readonly rental: ListingRental | null;
   readonly deliveryLocationLabel: string | null;
   readonly deliveryCountry: string | null;
   readonly requestedDate: string | null;
@@ -349,13 +484,14 @@ export function purchaseWaitsFor(row: {
 }
 
 /** The order of a list that shows its first rows and folds the rest: a request
- *  to answer, a handover to mark, the other open ones, the closed ones. The
+ *  to answer, a handover to mark, the other open ones (a running rental is one),
+ *  the closed ones. The
  *  rows arrive newest change first and keep that order within a group. */
 export function orderPurchases(rows: readonly ListingPurchaseRow[]): ListingPurchaseRow[] {
   const rank = (r: ListingPurchaseRow) => {
     const waits = purchaseWaitsFor(r);
     if (waits) return waits === "answer" ? 0 : 1;
-    return r.status === "requested" || r.status === "accepted" ? 2 : 3;
+    return r.status === "requested" || r.status === "accepted" || r.rental?.running ? 2 : 3;
   };
   return [...rows].sort((a, b) => rank(a) - rank(b));
 }

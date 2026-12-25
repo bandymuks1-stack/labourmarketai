@@ -377,8 +377,8 @@
         "incoming_service_requests": "Pakalpojumu pieprasījumi gaida atbildi",
         "service_request_responses": "Atbildes uz jūsu pieprasījumiem",
         "service_request_updates": "Jaunumi par saņemtajiem pieprasījumiem",
-        "purchase_requests_to_answer": "Pirkuma pieprasījumi gaida jūsu atbildi",
-        "purchase_handovers_to_mark": "Pieņemtie pirkumi gaida jūsu nodošanas atzīmi",
+        "purchase_requests_to_answer": "Pieprasījumi jūsu sludinājumiem gaida atbildi",
+        "purchase_handovers_to_mark": "Pieņemtie pieprasījumi gaida, kad atzīmēsiet nodošanu",
         "pending_bookings": "Rezervācijas piedāvājumi gaida atbildi",
         "booking_responses": "Atbildes uz jūsu rezervācijas piedāvājumiem",
         "open_task_attention": "Uzdevumi, kam vajadzīga uzmanība",
@@ -9018,7 +9018,8 @@
     },
     "sourceNotes": {
       "bookingError": "Rezervācijas pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
-      "planError": "Plānoto darbu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
+      "planError": "Plānoto darbu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
+      "stayError": "Izmitināšanu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
     }
   },
   "telemetry": {
@@ -9441,12 +9442,12 @@
     "priceHint": "Maksājumi šeit netiek pieņemti."
   },
   "listingPurchases": {
-    "sectionTitle": "Pirkumi",
+    "sectionTitle": "Pirkšana un īre",
     "paymentHonest": "Par samaksu pircējs un pārdevējs vienojas tieši. LabourMarket.ai nepieņem un neglabā maksājumus.",
-    "unavailable": "Pirkumus pašlaik neizdevās nolasīt. Mēģiniet pēc brīža vēlreiz.",
-    "empty": "Pirkumu vēl nav.",
-    "buyingTitle": "Ko es vēlos nopirkt",
-    "sellingTitle": "Pirkuma pieprasījumi maniem sludinājumiem",
+    "unavailable": "Pieprasījumus pašlaik neizdevās nolasīt. Mēģiniet pēc brīža vēlreiz.",
+    "empty": "Pieprasījumu vēl nav.",
+    "buyingTitle": "Mani pieprasījumi",
+    "sellingTitle": "Pieprasījumi maniem sludinājumiem",
     "requestButton": "Vēlos pirkt",
     "quantityLabel": "Daudzums",
     "methodLabel": "Nodošana",
@@ -9467,10 +9468,11 @@
     "sent": "Pirkuma pieprasījums nosūtīts.",
     "errorGeneric": "Kaut kas nogāja greizi. Nekas netika mainīts. Mēģiniet vēlreiz.",
     "errors": {
-      "quantity": "Ievadiet daudzumu, kas lielāks par nulli un nepārsniedz pārdevēja norādīto.",
+      "quantity": "Ievadiet daudzumu, kas lielāks par nulli un nepārsniedz sludinājumā norādīto.",
       "fulfilmentMethod": "Izvēlieties saņemšanu uz vietas vai piegādi.",
       "deliveryLocationLabel": "Norādiet, kur piegādāt.",
-      "requestedDate": "Izvēlieties šodienu vai vēlāku datumu."
+      "requestedDate": "Izvēlieties šodienu vai vēlāku datumu.",
+      "rentalPeriod": "Izvēlieties sākumu no šodienas un vēlākas beigas."
     },
     "refusals": {
       "listing_not_active": "Šis sludinājums vairs nav aktīvs.",
@@ -9478,7 +9480,10 @@
       "cannot_purchase_own_listing": "Savu vai savas organizācijas sludinājumu pirkt nevar.",
       "not_authorized_for_organization": "Pirkt varat tikai organizācijai, kuru pārvaldāt.",
       "already_requested": "Jums jau ir atvērts pieprasījums par šo sludinājumu.",
-      "too_many_requests": "Šodien par šo sludinājumu jau vairākkārt nosūtījāt pieprasījumu. Mēģiniet rīt."
+      "too_many_requests": "Šodien par šo sludinājumu jau vairākkārt nosūtījāt pieprasījumu. Mēģiniet rīt.",
+      "listing_not_rentable": "Šis sludinājums nav īre.",
+      "cannot_rent_own_listing": "Savu vai savas organizācijas sludinājumu īrēt nevar.",
+      "period_not_available": "Šajā periodā tik daudz brīvu nav."
     },
     "statuses": {
       "requested": "Pieprasīts",
@@ -9491,20 +9496,23 @@
       "accept": "Pieņemt",
       "decline": "Noraidīt",
       "handed_over": "Atzīmēt kā nodotu",
-      "cancel": "Atcelt"
+      "cancel": "Atcelt",
+      "end_rental": "Beigt īri šodien"
     },
     "confirm": {
       "decline": "Noraidīt šo pieprasījumu? To nevarēs atsaukt.",
       "handed_over": "Atzīmēt kā nodotu? To nevarēs atsaukt.",
-      "cancel": "Atcelt šo pirkumu? To nevarēs atsaukt."
+      "cancel": "Atcelt šo pirkumu? To nevarēs atsaukt.",
+      "end_rental": "Beigt īri šodien? To nevarēs atsaukt."
     },
     "sellerNoteLabel": "Ziņa pircējam (nav obligāti)",
     "carrierNoteLabel": "Piezīme par pārvadātāju vai nodošanu (nav obligāti)",
     "transitionRefused": {
-      "not_found": "Šī pirkuma vairs nav.",
-      "invalid_transition": "Šis pirkums jau ir mainījies. Tagad redzat tā pašreizējo stāvokli.",
+      "not_found": "Šī pieprasījuma vairs nav.",
+      "invalid_transition": "Šis pieprasījums jau ir mainījies. Tagad redzat tā pašreizējo stāvokli.",
       "already_handed_over": "Jūs atzīmējāt nodošanu, tāpēc atcelt vairs nevarat.",
-      "other_party_left": "Otras puses konta vairs nav."
+      "other_party_left": "Otras puses konta vairs nav.",
+      "period_not_available": "Šajā periodā tik daudz brīvu nav."
     },
     "factPriceAsShown": "Cena pieprasījuma brīdī",
     "factRequestedOn": "Pieprasīts",
@@ -9516,10 +9524,40 @@
     "handedOverBySeller": "Pārdevējs atzīmēja nodošanu.",
     "cancelledByBuyer": "Atcēla pircējs.",
     "cancelledBySeller": "Atcēla pārdevējs.",
-    "listingRemoved": "Sludinājums ir noņemts; šis pirkums saglabājas.",
+    "listingRemoved": "Sludinājums ir noņemts; šis pieprasījums saglabājas.",
     "viaOrganization": "Jūsu organizācijai",
     "formerOrganization": "Jūs vairs nepārstāvat šo organizāciju.",
-    "openConversation": "Atvērt sarunu"
+    "openConversation": "Atvērt sarunu",
+    "rental": {
+      "requestButton": "Vēlos īrēt",
+      "fromLabel": "No",
+      "toLabel": "Līdz",
+      "noteLabel": "Ziņa īpašniekam (nav obligāti)",
+      "forLabel": "Īrēju",
+      "projectLabel": "Projekts",
+      "projectNone": "Bez projekta",
+      "submit": "Nosūtīt īres pieprasījumu",
+      "sent": "Īres pieprasījums nosūtīts.",
+      "paymentHonest": "Par samaksu īrnieks un īpašnieks vienojas tieši. LabourMarket.ai nepieņem un neglabā maksājumus.",
+      "factPeriod": "Periods",
+      "factRenterNote": "Īrnieka ziņa: {note}",
+      "factOwnerNote": "Īpašnieka ziņa: {note}",
+      "ownerNoteLabel": "Ziņa īrniekam (nav obligāti)",
+      "handedOverByRenter": "Īrnieks atzīmēja nodošanu.",
+      "handedOverByOwner": "Īpašnieks atzīmēja nodošanu.",
+      "cancelledByRenter": "Atcēla īrnieks.",
+      "cancelledByOwner": "Atcēla īpašnieks.",
+      "endedByRenter": "Īrnieks atzīmēja, ka īre beidzās {date}.",
+      "endedByOwner": "Īpašnieks atzīmēja, ka īre beidzās {date}.",
+      "confirmCancel": "Atcelt šo īri? To nevarēs atsaukt.",
+      "peopleTitle": "Kas šeit dzīvo",
+      "personLabel": "Persona",
+      "personSave": "Saglabāt",
+      "personRemove": "Noņemt",
+      "personUnnamed": "Vārds nav pieejams",
+      "invalidDays": "Dienām jābūt nomas periodā, vismaz viena nakts.",
+      "personNotInOrganization": "Šī persona nestrādā jūsu organizācijā."
+    }
   },
   "personAddOns": {
     "names": {

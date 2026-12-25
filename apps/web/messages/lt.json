@@ -404,12 +404,12 @@
     "formPriceNotePlaceholder": "pvz. sutartinė"
   },
   "listingPurchases": {
-    "sectionTitle": "Pirkimai",
+    "sectionTitle": "Pirkimas ir nuoma",
     "paymentHonest": "Dėl apmokėjimo pirkėjas ir pardavėjas susitaria tiesiogiai. LabourMarket.ai jokių mokėjimų nepriima ir nelaiko.",
-    "unavailable": "Pirkimų dabar nepavyko perskaityti. Pabandykite netrukus.",
-    "empty": "Pirkimų dar nėra.",
-    "buyingTitle": "Ką noriu pirkti",
-    "sellingTitle": "Pirkimo užklausos mano skelbimams",
+    "unavailable": "Užklausų dabar nepavyko perskaityti. Pabandykite netrukus.",
+    "empty": "Užklausų dar nėra.",
+    "buyingTitle": "Mano užklausos",
+    "sellingTitle": "Užklausos mano skelbimams",
     "requestButton": "Noriu pirkti",
     "quantityLabel": "Kiekis",
     "methodLabel": "Perdavimas",
@@ -430,10 +430,11 @@
     "sent": "Pirkimo užklausa išsiųsta.",
     "errorGeneric": "Kažkas nepavyko. Niekas nepakeista — pabandykite dar kartą.",
     "errors": {
-      "quantity": "Įveskite kiekį, didesnį už nulį ir ne didesnį nei nurodė pardavėjas.",
+      "quantity": "Įveskite kiekį, didesnį už nulį ir ne didesnį, nei nurodyta skelbime.",
       "fulfilmentMethod": "Pasirinkite atsiėmimą ar pristatymą.",
       "deliveryLocationLabel": "Pristatymui nurodykite, kur pristatyti.",
-      "requestedDate": "Pasirinkite šiandienos ar vėlesnę datą."
+      "requestedDate": "Pasirinkite šiandienos ar vėlesnę datą.",
+      "rentalPeriod": "Pasirinkite pradžią nuo šiandienos ir vėlesnę pabaigą."
     },
     "refusals": {
       "listing_not_active": "Šis skelbimas nebeaktyvus.",
@@ -441,7 +442,10 @@
       "cannot_purchase_own_listing": "Negalite pirkti savo (ar savo organizacijos) skelbimo.",
       "not_authorized_for_organization": "Pirkti galite tik organizacijai, kurią valdote.",
       "already_requested": "Šiam skelbimui jau turite atvirą užklausą.",
-      "too_many_requests": "Šiandien dėl šio skelbimo jau kreipėtės kelis kartus. Bandykite rytoj."
+      "too_many_requests": "Šiandien dėl šio skelbimo jau kreipėtės kelis kartus. Bandykite rytoj.",
+      "listing_not_rentable": "Šis skelbimas nėra nuoma.",
+      "cannot_rent_own_listing": "Negalite nuomotis savo (ar savo organizacijos) skelbimo.",
+      "period_not_available": "Šiuo laikotarpiu tiek laisvų nėra."
     },
     "statuses": {
       "requested": "Paprašyta",
@@ -454,20 +458,23 @@
       "accept": "Priimti",
       "decline": "Atmesti",
       "handed_over": "Pažymėti kaip perduotą",
-      "cancel": "Atšaukti"
+      "cancel": "Atšaukti",
+      "end_rental": "Baigti nuomą šiandien"
     },
     "confirm": {
       "decline": "Atmesti šią užklausą? Atšaukti to nebus galima.",
       "handed_over": "Pažymėti kaip perduotą? Atšaukti to nebus galima.",
-      "cancel": "Atšaukti šį pirkimą? Grąžinti jo nebus galima."
+      "cancel": "Atšaukti šį pirkimą? Grąžinti jo nebus galima.",
+      "end_rental": "Baigti nuomą šiandien? Atšaukti to nebus galima."
     },
     "sellerNoteLabel": "Žinutė pirkėjui (nebūtina)",
     "carrierNoteLabel": "Vežėjo ar perdavimo pastaba (nebūtina)",
     "transitionRefused": {
-      "not_found": "Šio pirkimo nebėra.",
-      "invalid_transition": "Šis pirkimas jau pasikeitė. Dabar matote esamą jo būseną.",
+      "not_found": "Šios užklausos nebėra.",
+      "invalid_transition": "Ši užklausa jau pasikeitė. Dabar matote esamą jos būseną.",
       "already_handed_over": "Perdavimą jau pažymėjote, todėl atšaukti nebegalite.",
-      "other_party_left": "Kitos pusės paskyros nebėra."
+      "other_party_left": "Kitos pusės paskyros nebėra.",
+      "period_not_available": "Šiuo laikotarpiu tiek laisvų nėra."
     },
     "factPriceAsShown": "Kaina, rodyta užklausos metu",
     "factRequestedOn": "Paprašyta",
@@ -479,10 +486,40 @@
     "handedOverBySeller": "Perdavimą pažymėjo pardavėjas.",
     "cancelledByBuyer": "Atšaukė pirkėjas.",
     "cancelledBySeller": "Atšaukė pardavėjas.",
-    "listingRemoved": "Skelbimas pašalintas; šis pirkimas lieka įrašytas.",
+    "listingRemoved": "Skelbimas pašalintas; ši užklausa lieka įrašyta.",
     "viaOrganization": "Jūsų organizacijai",
     "formerOrganization": "Šiai organizacijai nebeatstovaujate.",
-    "openConversation": "Atidaryti pokalbį"
+    "openConversation": "Atidaryti pokalbį",
+    "rental": {
+      "requestButton": "Noriu nuomotis",
+      "fromLabel": "Nuo",
+      "toLabel": "Iki",
+      "noteLabel": "Žinutė savininkui (nebūtina)",
+      "forLabel": "Nuomojuosi",
+      "projectLabel": "Projektas",
+      "projectNone": "Be projekto",
+      "submit": "Siųsti nuomos užklausą",
+      "sent": "Nuomos užklausa išsiųsta.",
+      "paymentHonest": "Dėl apmokėjimo nuomininkas ir savininkas susitaria tiesiogiai. LabourMarket.ai jokių mokėjimų nepriima ir nelaiko.",
+      "factPeriod": "Laikotarpis",
+      "factRenterNote": "Nuomininko žinutė: {note}",
+      "factOwnerNote": "Savininko žinutė: {note}",
+      "ownerNoteLabel": "Žinutė nuomininkui (nebūtina)",
+      "handedOverByRenter": "Perdavimą pažymėjo nuomininkas.",
+      "handedOverByOwner": "Perdavimą pažymėjo savininkas.",
+      "cancelledByRenter": "Atšaukė nuomininkas.",
+      "cancelledByOwner": "Atšaukė savininkas.",
+      "endedByRenter": "Nuomininkas pažymėjo, kad nuoma baigėsi {date}.",
+      "endedByOwner": "Savininkas pažymėjo, kad nuoma baigėsi {date}.",
+      "confirmCancel": "Atšaukti šią nuomą? Grąžinti jos nebus galima.",
+      "peopleTitle": "Kas čia gyvena",
+      "personLabel": "Žmogus",
+      "personSave": "Išsaugoti",
+      "personRemove": "Pašalinti",
+      "personUnnamed": "Vardas neprieinamas",
+      "invalidDays": "Dienos turi būti nuomos laikotarpyje, bent viena naktis.",
+      "personNotInOrganization": "Šis žmogus nedirba jūsų organizacijoje."
+    }
   },
   "quality": {
     "title": "Defektai ir kokybė",
@@ -5231,8 +5268,8 @@
         "incoming_service_requests": "Laukiančios paslaugų užklausos",
         "service_request_responses": "Atsakymai į jūsų užklausas",
         "service_request_updates": "Naujienos jūsų gautose užklausose",
-        "purchase_requests_to_answer": "Pirkimo užklausos laukia jūsų atsakymo",
-        "purchase_handovers_to_mark": "Priimti pirkimai laukia, kol pažymėsite perdavimą",
+        "purchase_requests_to_answer": "Užklausos jūsų skelbimams laukia atsakymo",
+        "purchase_handovers_to_mark": "Priimtos užklausos laukia, kol pažymėsite perdavimą",
         "pending_bookings": "Laukiantys rezervacijų pasiūlymai",
         "booking_responses": "Atsakymai į rezervacijų pasiūlymus",
         "open_task_attention": "Užduotys, kurioms reikia dėmesio",
@@ -12058,7 +12095,8 @@
       "invitation": "Kvietimas",
       "absence": "Atostogos",
       "stage": "Etapai",
-      "plan": "Suplanuotas darbas"
+      "plan": "Suplanuotas darbas",
+      "stay": "Apgyvendinimas"
     },
     "sourceNotes": {
       "bookingError": "Užsakymų šiuo metu nepavyko įkelti. Planas gali būti neišsamus.",
@@ -12069,7 +12107,8 @@
       "financeError": "Finansų įrašų šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
       "invitationError": "Kvietimų šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
       "absenceError": "Atostogų įrašų nepavyko perskaityti — planas rodomas be jų.",
-      "stageError": "Projektų etapų nepavyko perskaityti — planas rodomas be jų."
+      "stageError": "Projektų etapų nepavyko perskaityti — planas rodomas be jų.",
+      "stayError": "Apgyvendinimo šiuo metu nepavyko įkelti. Planas gali būti neišsamus."
     },
     "week": {
       "label": "Artimiausios 7 dienos"
@@ -12105,7 +12144,8 @@
       "invitation": "Kvietimas",
       "absence": "Atostogos / nedarbingumas",
       "stage": "Projekto etapas",
-      "plan": "Suplanuotas darbas"
+      "plan": "Suplanuotas darbas",
+      "stay": "Apgyvendinimas"
     },
     "projectStatus": {
       "draft": "Juodraštis",

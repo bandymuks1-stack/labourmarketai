@@ -139,6 +139,8 @@ export interface MarketplaceDiscoveryRow {
   /** A goods SALE someone else may request to buy (registry 6.13; mirrors the
    *  request RPC via `isPurchasableListing`). Absent/false for every other row. */
   readonly purchasable?: boolean;
+  /** A RENTAL someone else may request (registry 6.25, `isRentableListing`). */
+  readonly rentable?: boolean;
   readonly visibility: MarketVisibility;
   readonly provenance: MarketProvenance;
   /** Only a name the gated source reader already disclosed (verified company). */

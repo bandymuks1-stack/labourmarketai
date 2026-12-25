@@ -377,8 +377,8 @@
         "incoming_service_requests": "Tjenesteforespørsler venter på svar",
         "service_request_responses": "Svar på forespørslene dine",
         "service_request_updates": "Nytt om forespørsler du har mottatt",
-        "purchase_requests_to_answer": "Kjøpsforespørsler venter på svaret ditt",
-        "purchase_handovers_to_mark": "Godtatte kjøp venter på at du merker overleveringen",
+        "purchase_requests_to_answer": "Forespørsler på annonsene dine venter på svar fra deg",
+        "purchase_handovers_to_mark": "Godtatte forespørsler venter på at du merker overleveringen",
         "pending_bookings": "Bookingforslag venter på svar",
         "booking_responses": "Svar på bookingforslagene dine",
         "open_task_attention": "Oppgaver som trenger oppmerksomhet",
@@ -9018,7 +9018,8 @@
     },
     "sourceNotes": {
       "bookingError": "Bookingene kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
-      "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
+      "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
+      "stayError": "Innkvarteringen kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
     }
   },
   "telemetry": {
@@ -9441,12 +9442,12 @@
     "priceHint": "Ingen betaling tas imot her."
   },
   "listingPurchases": {
-    "sectionTitle": "Kjøp",
+    "sectionTitle": "Kjøp og leie",
     "paymentHonest": "Betalingen avtales direkte mellom kjøper og selger. LabourMarket.ai tar ikke imot og oppbevarer ingen betaling.",
-    "unavailable": "Kjøpene kunne ikke leses akkurat nå. Prøv igjen om et øyeblikk.",
-    "empty": "Ingen kjøp ennå.",
-    "buyingTitle": "Det jeg har bedt om å kjøpe",
-    "sellingTitle": "Kjøpsforespørsler på annonsene mine",
+    "unavailable": "Forespørslene kunne ikke leses akkurat nå. Prøv igjen om et øyeblikk.",
+    "empty": "Ingen forespørsler ennå.",
+    "buyingTitle": "Mine forespørsler",
+    "sellingTitle": "Forespørsler på annonsene mine",
     "requestButton": "Be om å kjøpe",
     "quantityLabel": "Antall",
     "methodLabel": "Overlevering",
@@ -9467,10 +9468,11 @@
     "sent": "Kjøpsforespørsel sendt.",
     "errorGeneric": "Noe gikk galt. Ingenting ble endret. Prøv igjen.",
     "errors": {
-      "quantity": "Oppgi et antall over null og ikke mer enn selgeren har oppgitt.",
+      "quantity": "Oppgi et antall over null og ikke mer enn annonsen oppgir.",
       "fulfilmentMethod": "Velg henting eller levering.",
       "deliveryLocationLabel": "Oppgi hvor det skal leveres.",
-      "requestedDate": "Velg i dag eller en senere dato."
+      "requestedDate": "Velg i dag eller en senere dato.",
+      "rentalPeriod": "Velg en start fra i dag og en senere slutt."
     },
     "refusals": {
       "listing_not_active": "Annonsen er ikke lenger aktiv.",
@@ -9478,7 +9480,10 @@
       "cannot_purchase_own_listing": "Du kan ikke kjøpe din egen eller organisasjonens annonse.",
       "not_authorized_for_organization": "Du kan bare kjøpe for en organisasjon du administrerer.",
       "already_requested": "Du har allerede en åpen forespørsel på denne annonsen.",
-      "too_many_requests": "Du har allerede sendt flere forespørsler på denne annonsen i dag. Prøv igjen i morgen."
+      "too_many_requests": "Du har allerede sendt flere forespørsler på denne annonsen i dag. Prøv igjen i morgen.",
+      "listing_not_rentable": "Annonsen er ikke en utleie.",
+      "cannot_rent_own_listing": "Du kan ikke leie fra din egen eller organisasjonens annonse.",
+      "period_not_available": "Så mange er ikke ledige i perioden."
     },
     "statuses": {
       "requested": "Forespurt",
@@ -9491,20 +9496,23 @@
       "accept": "Godta",
       "decline": "Avslå",
       "handed_over": "Merk som overlevert",
-      "cancel": "Avbryt"
+      "cancel": "Avbryt",
+      "end_rental": "Avslutt leien i dag"
     },
     "confirm": {
       "decline": "Avslå forespørselen? Det kan ikke angres.",
       "handed_over": "Merke som overlevert? Det kan ikke angres.",
-      "cancel": "Avbryte kjøpet? Det kan ikke angres."
+      "cancel": "Avbryte kjøpet? Det kan ikke angres.",
+      "end_rental": "Avslutte leien i dag? Det kan ikke angres."
     },
     "sellerNoteLabel": "Melding til kjøperen (valgfritt)",
     "carrierNoteLabel": "Merknad om frakt eller overlevering (valgfritt)",
     "transitionRefused": {
-      "not_found": "Kjøpet finnes ikke lenger.",
-      "invalid_transition": "Kjøpet er allerede endret. Nå ser du gjeldende status.",
+      "not_found": "Forespørselen finnes ikke lenger.",
+      "invalid_transition": "Forespørselen er allerede endret. Nå ser du gjeldende status.",
       "already_handed_over": "Du har merket overleveringen og kan ikke lenger avbryte.",
-      "other_party_left": "Den andre partens konto finnes ikke lenger."
+      "other_party_left": "Den andre partens konto finnes ikke lenger.",
+      "period_not_available": "Så mange er ikke ledige i perioden."
     },
     "factPriceAsShown": "Pris vist ved forespørselen",
     "factRequestedOn": "Forespurt",
@@ -9516,10 +9524,40 @@
     "handedOverBySeller": "Selgeren har merket overleveringen.",
     "cancelledByBuyer": "Avbrutt av kjøperen.",
     "cancelledBySeller": "Avbrutt av selgeren.",
-    "listingRemoved": "Annonsen er fjernet; kjøpet blir stående.",
+    "listingRemoved": "Annonsen er fjernet; forespørselen blir stående.",
     "viaOrganization": "For organisasjonen din",
     "formerOrganization": "Du handler ikke lenger for denne organisasjonen.",
-    "openConversation": "Åpne samtalen"
+    "openConversation": "Åpne samtalen",
+    "rental": {
+      "requestButton": "Be om å leie",
+      "fromLabel": "Fra",
+      "toLabel": "Til",
+      "noteLabel": "Melding til eieren (valgfritt)",
+      "forLabel": "Leier for",
+      "projectLabel": "Prosjekt",
+      "projectNone": "Uten prosjekt",
+      "submit": "Send leieforespørsel",
+      "sent": "Leieforespørsel sendt.",
+      "paymentHonest": "Betalingen avtales direkte mellom leietaker og eier. LabourMarket.ai tar ikke imot og oppbevarer ingen betaling.",
+      "factPeriod": "Periode",
+      "factRenterNote": "Leietakerens melding: {note}",
+      "factOwnerNote": "Eierens melding: {note}",
+      "ownerNoteLabel": "Melding til leietakeren (valgfritt)",
+      "handedOverByRenter": "Leietakeren har merket overleveringen.",
+      "handedOverByOwner": "Eieren har merket overleveringen.",
+      "cancelledByRenter": "Avbrutt av leietakeren.",
+      "cancelledByOwner": "Avbrutt av eieren.",
+      "endedByRenter": "Leietakeren har registrert at leien ble avsluttet {date}.",
+      "endedByOwner": "Eieren har registrert at leien ble avsluttet {date}.",
+      "confirmCancel": "Avbryte leien? Det kan ikke angres.",
+      "peopleTitle": "Hvem bor her",
+      "personLabel": "Navn på personen",
+      "personSave": "Lagre",
+      "personRemove": "Fjern",
+      "personUnnamed": "Navnet er ikke tilgjengelig",
+      "invalidDays": "Dagene må ligge innenfor leieperioden, minst én natt.",
+      "personNotInOrganization": "Denne personen arbeider ikke for organisasjonen din."
+    }
   },
   "personAddOns": {
     "names": {
