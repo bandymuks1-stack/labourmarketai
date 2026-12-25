@@ -427,7 +427,7 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
     omitColumns: ["buyer_cancel_reason", "buyer_problem"],
   },
   { table: "marketplace_listings", key: "profile_id", column: "owner_id" },
-  // Goods purchase requests (migration 20261223173000):
+  // Purchase and rental requests (migrations 20261223173000, 20261225080000):
   // what the person asked to buy, and what others asked to buy from them. Who
   // the other side is stays out of it, and so do a buyer's note and address.
   { table: "listing_purchases", key: "profile_id", column: "buyer_id", redactActors: ["seller_id", "carrier_note_by"] },
@@ -437,7 +437,7 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
     column: "seller_id",
     as: "listing_purchases_received",
     redactActors: ["buyer_id", "carrier_note_by"],
-    omitColumns: ["buyer_note", "delivery_location_label", "delivery_country"],
+    omitColumns: ["buyer_note", "delivery_location_label", "delivery_country", "project_id"],
     rlsNote: "Requests made to an organization are shown while the person manages that organization.",
   },
   // The handover note of a manager who is not the one who accepted: their own
@@ -448,7 +448,7 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
     column: "carrier_note_by",
     as: "listing_purchases_handover_notes",
     redactActors: ["buyer_id", "seller_id"],
-    omitColumns: ["buyer_note", "seller_note", "delivery_location_label", "delivery_country"],
+    omitColumns: ["buyer_note", "seller_note", "delivery_location_label", "delivery_country", "project_id"],
     rlsNote: "Handover notes written for an organization are shown while the person manages that organization.",
   },
   { table: "proposals", key: "profile_id", column: "owner_id" },

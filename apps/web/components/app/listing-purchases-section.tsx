@@ -23,8 +23,9 @@ import {
 } from "@/lib/marketplace/listing-purchase-model";
 import { formatUtcDate } from "@/lib/time/display";
 
-/** Goods purchases of the marketplace (registry 6.13, delivery fields 6.14):
- *  what I asked to buy, and what others asked to buy from me. Its own tab. */
+/** Requests on marketplace listings (registry 6.13 purchases with the delivery
+ *  fields 6.14, 6.25 rentals): what I asked for, and what others asked of me.
+ *  Its own tab. */
 
 const inputCls =
   "w-full min-w-0 rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue";
@@ -120,6 +121,7 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
   const [carrier, setCarrier] = useState("");
   const [error, setError] = useState<string | null>(null);
   const actions = availablePurchaseActions(row);
+  const { rental } = row;
   const answering = actions.includes("accept");
   const delivering =
     row.side === "seller" && row.fulfilmentMethod === "delivery" && row.carrierNote === null && actions.length > 0;
@@ -149,8 +151,11 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
     row.priceAmount != null ? formatAmount(row.priceAmount, row.currency, locale) : row.priceText;
   const facts: [string, string][] = [
     [t("quantityLabel"), `${new Intl.NumberFormat(locale).format(row.quantity)}${row.unit ? ` ${row.unit}` : ""}`],
-    [t("methodLabel"), t(`methods.${row.fulfilmentMethod}`)],
   ];
+  const day = (d: string) => formatUtcDate(d, locale) ?? d;
+  if (rental) facts.push([t("rental.factPeriod"), `${day(rental.startsOn)} – ${day(rental.endsOn)}`]);
+  if (rental?.projectTitle) facts.push([t("rental.projectLabel"), rental.projectTitle]);
+  if (row.fulfilmentMethod) facts.push([t("methodLabel"), t(`methods.${row.fulfilmentMethod}`)]);
   const place = [row.deliveryLocationLabel, row.deliveryCountry ? countryReadback(row.deliveryCountry, locale) : null]
     .filter(Boolean)
     .join(", ");
@@ -183,8 +188,8 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
           </div>
         ))}
       </dl>
-      {row.buyerNote && <p className="text-sm text-text-secondary">{t("factBuyerNote", { note: row.buyerNote })}</p>}
-      {row.sellerNote && <p className="text-sm text-text-secondary">{t("factSellerNote", { note: row.sellerNote })}</p>}
+      {row.buyerNote && <p className="text-sm text-text-secondary">{t(rental ? "rental.factRenterNote" : "factBuyerNote", { note: row.buyerNote })}</p>}
+      {row.sellerNote && <p className="text-sm text-text-secondary">{t(rental ? "rental.factOwnerNote" : "factSellerNote", { note: row.sellerNote })}</p>}
       {row.carrierNote && <p className="text-sm text-text-secondary">{t("factCarrierNote", { note: row.carrierNote })}</p>}
       {row.status === "accepted" && row.handedOverByMe && row.mayAct && (
         <p className="text-sm text-text-secondary">{t("handedOverByMe")}</p>
@@ -192,12 +197,21 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
       {/* One side marked it and the other cancelled: both statements stay readable. */}
       {markedBy.map((side) => (
         <p key={side} className="text-sm text-text-secondary" data-testid={`listing-purchase-marked-${side}`}>
-          {side === "buyer" ? t("handedOverByBuyer") : t("handedOverBySeller")}
+          {rental
+            ? t(side === "buyer" ? "rental.handedOverByRenter" : "rental.handedOverByOwner")
+            : t(side === "buyer" ? "handedOverByBuyer" : "handedOverBySeller")}
         </p>
       ))}
       {row.cancelledBy && (
         <p className="text-xs text-text-muted">
-          {row.cancelledBy === "buyer" ? t("cancelledByBuyer") : t("cancelledBySeller")}
+          {rental
+            ? t(row.cancelledBy === "buyer" ? "rental.cancelledByRenter" : "rental.cancelledByOwner")
+            : t(row.cancelledBy === "buyer" ? "cancelledByBuyer" : "cancelledBySeller")}
+        </p>
+      )}
+      {rental?.endedOn && (
+        <p className="text-sm text-text-secondary" data-testid="listing-rental-ended">
+          {t(rental.endedBy === "buyer" ? "rental.endedByRenter" : "rental.endedByOwner", { date: day(rental.endedOn) })}
         </p>
       )}
       {row.listingId === null && <p className="text-xs text-text-muted">{t("listingRemoved")}</p>}
@@ -205,7 +219,7 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
 
       {answering && (
         <label className="flex min-w-0 flex-col gap-1 text-sm">
-          <span className="text-text-secondary">{t("sellerNoteLabel")}</span>
+          <span className="text-text-secondary">{t(rental ? "rental.ownerNoteLabel" : "sellerNoteLabel")}</span>
           <input
             className={inputCls}
             maxLength={PURCHASE_LIMITS.note}
@@ -250,7 +264,7 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
               key={a}
               touch
               label={t(`actions.${a}`)}
-              question={t(`confirm.${a}`)}
+              question={t(rental && a === "cancel" ? "rental.confirmCancel" : `confirm.${a}`)}
               confirmLabel={t(`actions.${a}`)}
               cancelLabel={t("cancelForm")}
               disabled={pending}

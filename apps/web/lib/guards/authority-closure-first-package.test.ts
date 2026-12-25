@@ -402,6 +402,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261224110000_service_request_outcome_v1.sql",
       // 2026-12-24 the retention purge may read which ads are in use (FN-10.20): one column of two tables. RED draft, needs-human-gate, NOT applied.
       "20261224120000_vacancy_retention_protected_id_reads_v1.sql",
+      // 2026-12-25 rental requests for housing, premises and equipment (FN-6.25): a period on listing_purchases, two functions, one replaced. RED draft, needs-human-gate, NOT applied.
+      "20261225080000_listing_rentals_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||

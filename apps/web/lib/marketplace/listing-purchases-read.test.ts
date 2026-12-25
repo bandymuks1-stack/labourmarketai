@@ -76,6 +76,24 @@ describe("goods purchases, read", () => {
     expect(await getListingPurchaseAttention()).toMatchObject({ toAnswer: 1, toMark: 1 });
   });
 
+  it("a rental carries its days and runs until its last one; housing has no handover method", async () => {
+    const stay = { status: "fulfilled", fulfilment_method: null, starts_on: "2020-01-01", ends_on: "9000-01-01" };
+    rows = [
+      row("stay", { ...stay, project: { title: "Site" } }),
+      row("left", { ...stay, ended_on: "2020-02-01", ended_by: "buyer" }),
+      row("over", { ...stay, ends_on: "2020-03-01" }),
+      row("broken", { fulfilment_method: null }),
+    ];
+    const list = await listMyListingPurchases();
+    if (list.kind !== "ok") throw new Error(list.kind);
+    const byId = new Map(list.selling.map((r) => [r.id, r.rental]));
+    expect([...byId.keys()].sort()).toEqual(["left", "over", "stay"]);
+    expect(byId.get("stay")).toMatchObject({ running: true, projectTitle: "Site" });
+    expect(byId.get("left")).toMatchObject({ running: false, endedOn: "2020-02-01", endedBy: "buyer" });
+    expect(byId.get("over")?.running).toBe(false);
+    expect(list.selling[0].id).toBe("stay");
+  });
+
   it("an organization's purchase is named by it, and shown and counted in its workspace alone", async () => {
     rows = [row("a", { seller_id: "p-other", seller_organization_id: "A" })];
     workspace = { workspaces: [org("A", "manager"), org("B", "owner")], activeWorkspaceId: "A", membershipsComplete: true };

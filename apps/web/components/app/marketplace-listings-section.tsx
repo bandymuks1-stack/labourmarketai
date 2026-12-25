@@ -49,6 +49,7 @@ import {
 } from "@/lib/marketplace/market-model";
 import { assessPublish } from "@/lib/marketplace/publish-policy";
 import { ListingPurchaseForm } from "@/components/app/listing-purchase-form";
+import { isPropertySubject } from "@/lib/marketplace/listing-purchase-model";
 import { parseTypedNumber } from "@/lib/numbers/number-text";
 import { LAST_DATE } from "@/lib/time/last-date";
 
@@ -156,6 +157,7 @@ export function MarketplaceListingsSection({
   unavailable = [],
   publisher = null,
   purchasesAvailable = false,
+  projects = [],
   category = null,
   locale,
   view = "all",
@@ -175,6 +177,8 @@ export function MarketplaceListingsSection({
   /** Goods purchases can be read (registry 6.13): only then is "Request to
    *  buy" offered on a purchasable row. */
   purchasesAvailable?: boolean;
+  /** The publisher's projects, offered when it asks to rent (registry 6.25). */
+  projects?: readonly { id: string; title: string }[];
   /** The one subject the page's address narrows the search to (`?category=`);
    *  `discoveryRows` were already read with it. */
   category?: string | null;
@@ -711,6 +715,15 @@ export function MarketplaceListingsSection({
                     listingId={row.id}
                     stock={row.quantity}
                     buyerOrganization={publisher}
+                  />
+                )}
+                {purchasesAvailable && row.rentable && !row.isMine && (
+                  <ListingPurchaseForm
+                    listingId={row.id}
+                    stock={row.quantity}
+                    buyerOrganization={publisher}
+                    rental={{ property: isPropertySubject(row.subject) }}
+                    projects={projects}
                   />
                 )}
               </li>

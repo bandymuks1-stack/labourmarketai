@@ -404,12 +404,12 @@
     "formPriceNotePlaceholder": "e.g. by agreement"
   },
   "listingPurchases": {
-    "sectionTitle": "Purchases",
+    "sectionTitle": "Purchases and rentals",
     "paymentHonest": "Payment is arranged directly between buyer and seller. LabourMarket.ai does not take or hold any payment.",
-    "unavailable": "Purchases could not be read right now. Try again in a moment.",
-    "empty": "No purchases yet.",
-    "buyingTitle": "What I asked to buy",
-    "sellingTitle": "Purchase requests on my listings",
+    "unavailable": "Requests could not be read right now. Try again in a moment.",
+    "empty": "No requests yet.",
+    "buyingTitle": "My requests",
+    "sellingTitle": "Requests on my listings",
     "requestButton": "Request to buy",
     "quantityLabel": "Quantity",
     "methodLabel": "Handover",
@@ -430,10 +430,11 @@
     "sent": "Purchase request sent.",
     "errorGeneric": "Something went wrong. Nothing was changed — please try again.",
     "errors": {
-      "quantity": "Enter a quantity above zero and not more than the seller states.",
+      "quantity": "Enter a quantity above zero and not more than the listing states.",
       "fulfilmentMethod": "Choose pickup or delivery.",
       "deliveryLocationLabel": "For delivery, tell the seller where to deliver.",
-      "requestedDate": "Choose today or a later date."
+      "requestedDate": "Choose today or a later date.",
+      "rentalPeriod": "Choose a start from today on and a later end."
     },
     "refusals": {
       "listing_not_active": "This listing is no longer active.",
@@ -441,7 +442,10 @@
       "cannot_purchase_own_listing": "You cannot buy your own (or your organization's) listing.",
       "not_authorized_for_organization": "You can buy only for an organization you manage.",
       "already_requested": "You already have an open request for this listing.",
-      "too_many_requests": "You have already asked for this listing several times today. Try again tomorrow."
+      "too_many_requests": "You have already asked for this listing several times today. Try again tomorrow.",
+      "listing_not_rentable": "This listing is not a rental.",
+      "cannot_rent_own_listing": "You cannot rent your own (or your organization's) listing.",
+      "period_not_available": "There are not that many free in this period."
     },
     "statuses": {
       "requested": "Requested",
@@ -454,20 +458,23 @@
       "accept": "Accept",
       "decline": "Decline",
       "handed_over": "Mark as handed over",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "end_rental": "End the rental today"
     },
     "confirm": {
       "decline": "Decline this request? This cannot be undone.",
       "handed_over": "Mark as handed over? This cannot be undone.",
-      "cancel": "Cancel this purchase? This cannot be undone."
+      "cancel": "Cancel this purchase? This cannot be undone.",
+      "end_rental": "End the rental today? This cannot be undone."
     },
     "sellerNoteLabel": "Note to the buyer (optional)",
     "carrierNoteLabel": "Carrier or handover note (optional)",
     "transitionRefused": {
-      "not_found": "This purchase no longer exists.",
-      "invalid_transition": "This purchase has already changed. You now see its current state.",
+      "not_found": "This request no longer exists.",
+      "invalid_transition": "This request has already changed. You now see its current state.",
       "already_handed_over": "You have marked the handover, so you can no longer cancel.",
-      "other_party_left": "The other side's account no longer exists."
+      "other_party_left": "The other side's account no longer exists.",
+      "period_not_available": "There are not that many free in this period."
     },
     "factPriceAsShown": "Price as shown when requested",
     "factRequestedOn": "Requested on",
@@ -479,10 +486,33 @@
     "handedOverBySeller": "The seller marked the handover.",
     "cancelledByBuyer": "Cancelled by the buyer.",
     "cancelledBySeller": "Cancelled by the seller.",
-    "listingRemoved": "The listing was removed; this purchase stays on record.",
+    "listingRemoved": "The listing was removed; this request stays on record.",
     "viaOrganization": "For your organization",
     "formerOrganization": "You no longer act for this organization.",
-    "openConversation": "Open conversation"
+    "openConversation": "Open conversation",
+    "rental": {
+      "requestButton": "Request to rent",
+      "fromLabel": "From",
+      "toLabel": "Until",
+      "noteLabel": "Note to the owner (optional)",
+      "forLabel": "Renting for",
+      "projectLabel": "Project",
+      "projectNone": "No project",
+      "submit": "Send rental request",
+      "sent": "Rental request sent.",
+      "paymentHonest": "Payment is arranged directly between renter and owner. LabourMarket.ai does not take or hold any payment.",
+      "factPeriod": "Period",
+      "factRenterNote": "Renter's note: {note}",
+      "factOwnerNote": "Owner's note: {note}",
+      "ownerNoteLabel": "Note to the renter (optional)",
+      "handedOverByRenter": "The renter marked the handover.",
+      "handedOverByOwner": "The owner marked the handover.",
+      "cancelledByRenter": "Cancelled by the renter.",
+      "cancelledByOwner": "Cancelled by the owner.",
+      "endedByRenter": "The renter recorded that the rental ended on {date}.",
+      "endedByOwner": "The owner recorded that the rental ended on {date}.",
+      "confirmCancel": "Cancel this rental? This cannot be undone."
+    }
   },
   "quality": {
     "title": "Defects & quality",
@@ -5231,8 +5261,8 @@
         "incoming_service_requests": "Service requests awaiting response",
         "service_request_responses": "Answers to your requests",
         "service_request_updates": "Updates on requests you received",
-        "purchase_requests_to_answer": "Purchase requests waiting for your answer",
-        "purchase_handovers_to_mark": "Accepted purchases waiting for your handover mark",
+        "purchase_requests_to_answer": "Requests on your listings waiting for your answer",
+        "purchase_handovers_to_mark": "Accepted requests waiting for your handover mark",
         "pending_bookings": "Booking proposals awaiting response",
         "booking_responses": "Answers to your booking proposals",
         "open_task_attention": "Tasks needing attention",

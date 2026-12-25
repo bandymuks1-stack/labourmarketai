@@ -404,12 +404,12 @@
     "formPriceNotePlaceholder": "f.eks. efter aftale"
   },
   "listingPurchases": {
-    "sectionTitle": "Køb",
+    "sectionTitle": "Køb og leje",
     "paymentHonest": "Betalingen aftales direkte mellem køber og sælger. LabourMarket.ai modtager eller opbevarer ingen betaling.",
-    "unavailable": "Købene kunne ikke læses lige nu. Prøv igen om et øjeblik.",
-    "empty": "Ingen køb endnu.",
-    "buyingTitle": "Det, jeg har bedt om at købe",
-    "sellingTitle": "Købsforespørgsler på mine annoncer",
+    "unavailable": "Forespørgslerne kunne ikke læses lige nu. Prøv igen om et øjeblik.",
+    "empty": "Ingen forespørgsler endnu.",
+    "buyingTitle": "Mine forespørgsler",
+    "sellingTitle": "Forespørgsler på mine annoncer",
     "requestButton": "Anmod om at købe",
     "quantityLabel": "Mængde",
     "methodLabel": "Overdragelse",
@@ -430,10 +430,11 @@
     "sent": "Købsforespørgsel sendt.",
     "errorGeneric": "Noget gik galt. Intet blev ændret. Prøv igen.",
     "errors": {
-      "quantity": "Angiv en mængde over nul og ikke mere, end sælgeren har angivet.",
+      "quantity": "Angiv en mængde over nul og ikke mere, end annoncen angiver.",
       "fulfilmentMethod": "Vælg afhentning eller levering.",
       "deliveryLocationLabel": "Angiv, hvor der skal leveres.",
-      "requestedDate": "Vælg i dag eller en senere dato."
+      "requestedDate": "Vælg i dag eller en senere dato.",
+      "rentalPeriod": "Vælg en start fra i dag og en senere slutdato."
     },
     "refusals": {
       "listing_not_active": "Annoncen er ikke længere aktiv.",
@@ -441,7 +442,10 @@
       "cannot_purchase_own_listing": "Du kan ikke købe din egen eller din organisations annonce.",
       "not_authorized_for_organization": "Du kan kun købe for en organisation, du administrerer.",
       "already_requested": "Du har allerede en åben forespørgsel på denne annonce.",
-      "too_many_requests": "Du har allerede sendt flere forespørgsler på denne annonce i dag. Prøv igen i morgen."
+      "too_many_requests": "Du har allerede sendt flere forespørgsler på denne annonce i dag. Prøv igen i morgen.",
+      "listing_not_rentable": "Annoncen er ikke en udlejning.",
+      "cannot_rent_own_listing": "Du kan ikke leje fra din egen eller din organisations annonce.",
+      "period_not_available": "Så mange er ikke ledige i perioden."
     },
     "statuses": {
       "requested": "Anmodet",
@@ -454,20 +458,23 @@
       "accept": "Accepter",
       "decline": "Afvis",
       "handed_over": "Markér som overdraget",
-      "cancel": "Annuller"
+      "cancel": "Annuller",
+      "end_rental": "Afslut lejen i dag"
     },
     "confirm": {
       "decline": "Afvise forespørgslen? Det kan ikke fortrydes.",
       "handed_over": "Markere som overdraget? Det kan ikke fortrydes.",
-      "cancel": "Annullere købet? Det kan ikke fortrydes."
+      "cancel": "Annullere købet? Det kan ikke fortrydes.",
+      "end_rental": "Afslut lejen i dag? Det kan ikke fortrydes."
     },
     "sellerNoteLabel": "Besked til køberen (valgfrit)",
     "carrierNoteLabel": "Bemærkning om fragt eller overdragelse (valgfrit)",
     "transitionRefused": {
-      "not_found": "Købet findes ikke længere.",
-      "invalid_transition": "Købet er allerede ændret. Nu ser du dets aktuelle status.",
+      "not_found": "Forespørgslen findes ikke længere.",
+      "invalid_transition": "Forespørgslen er allerede ændret. Nu ser du dens aktuelle status.",
       "already_handed_over": "Du har markeret overdragelsen og kan ikke længere annullere.",
-      "other_party_left": "Den anden parts konto findes ikke længere."
+      "other_party_left": "Den anden parts konto findes ikke længere.",
+      "period_not_available": "Så mange er ikke ledige i perioden."
     },
     "factPriceAsShown": "Pris vist ved forespørgslen",
     "factRequestedOn": "Anmodet den",
@@ -479,10 +486,33 @@
     "handedOverBySeller": "Sælgeren har markeret overdragelsen.",
     "cancelledByBuyer": "Annulleret af køberen.",
     "cancelledBySeller": "Annulleret af sælgeren.",
-    "listingRemoved": "Annoncen er fjernet; købet bevares.",
+    "listingRemoved": "Annoncen er fjernet; forespørgslen bevares.",
     "viaOrganization": "For din organisation",
     "formerOrganization": "Du handler ikke længere for denne organisation.",
-    "openConversation": "Åbn samtalen"
+    "openConversation": "Åbn samtalen",
+    "rental": {
+      "requestButton": "Anmod om at leje",
+      "fromLabel": "Fra",
+      "toLabel": "Til",
+      "noteLabel": "Besked til ejeren (valgfrit)",
+      "forLabel": "Lejer for",
+      "projectLabel": "Projekt",
+      "projectNone": "Intet projekt",
+      "submit": "Send lejeforespørgsel",
+      "sent": "Lejeforespørgsel sendt.",
+      "paymentHonest": "Betalingen aftales direkte mellem lejer og ejer. LabourMarket.ai modtager eller opbevarer ingen betaling.",
+      "factPeriod": "Periode",
+      "factRenterNote": "Lejerens besked: {note}",
+      "factOwnerNote": "Ejerens besked: {note}",
+      "ownerNoteLabel": "Besked til lejeren (valgfrit)",
+      "handedOverByRenter": "Lejeren har markeret overdragelsen.",
+      "handedOverByOwner": "Ejeren har markeret overdragelsen.",
+      "cancelledByRenter": "Annulleret af lejeren.",
+      "cancelledByOwner": "Annulleret af ejeren.",
+      "endedByRenter": "Lejeren har registreret, at lejen sluttede {date}.",
+      "endedByOwner": "Ejeren har registreret, at lejen sluttede {date}.",
+      "confirmCancel": "Annullere lejen? Det kan ikke fortrydes."
+    }
   },
   "quality": {
     "title": "Fejl og kvalitet",
@@ -5226,8 +5256,8 @@
         "incoming_service_requests": "Serviceanmodninger afventer svar",
         "service_request_responses": "Svar på dine anmodninger",
         "service_request_updates": "Nyt om anmodninger, du har modtaget",
-        "purchase_requests_to_answer": "Købsforespørgsler venter på dit svar",
-        "purchase_handovers_to_mark": "Accepterede køb venter på, at du markerer overdragelsen",
+        "purchase_requests_to_answer": "Forespørgsler på dine annoncer venter på dit svar",
+        "purchase_handovers_to_mark": "Accepterede forespørgsler venter på, at du markerer overdragelsen",
         "pending_bookings": "Bookingforslag afventer svar",
         "booking_responses": "Svar på dine bookingforslag",
         "open_task_attention": "Opgaver der kræver opmærksomhed",

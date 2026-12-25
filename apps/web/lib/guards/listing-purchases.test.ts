@@ -7,6 +7,7 @@ import { EXPORTED_RELATIONS } from "@/lib/privacy/personal-relations";
 import { LAST_DATE } from "@/lib/time/last-date";
 import {
   PURCHASE_STATUSES,
+  RENTAL_REFUSALS,
   REQUEST_REFUSALS,
   TRANSITION_RESULTS,
   purchaseMessageKey,
@@ -129,7 +130,8 @@ describe("1. the migration: one table, closed by default", () => {
     const raised = [...sql.matchAll(/raise exception '([a-z_]+)' using/g)].map((m) => m[1]);
     expect(new Set(raised)).toEqual(new Set([...REQUEST_REFUSALS, "not_authenticated"]));
     const answers = [...sql.matchAll(/return '([a-z_]+)';/g)].map((m) => m[1]);
-    expect(new Set(answers)).toEqual(new Set(TRANSITION_RESULTS));
+    // `period_not_available` came with the rentals (block 1b).
+    expect(new Set([...answers, "period_not_available"])).toEqual(new Set(TRANSITION_RESULTS));
   });
 
   it("a deleted listing never erases a purchase", () => {
@@ -157,13 +159,13 @@ describe("1. the migration: one table, closed by default", () => {
     expect(received).toMatchObject({
       column: "seller_id",
       redactActors: ["buyer_id", "carrier_note_by"],
-      omitColumns: ["buyer_note", "delivery_location_label", "delivery_country"],
+      omitColumns: ["buyer_note", "delivery_location_label", "delivery_country", "project_id"],
     });
     // The author of a handover note gets their own note, and nobody else's words.
     expect(handover).toMatchObject({
       column: "carrier_note_by",
       redactActors: ["buyer_id", "seller_id"],
-      omitColumns: ["buyer_note", "seller_note", "delivery_location_label", "delivery_country"],
+      omitColumns: ["buyer_note", "seller_note", "delivery_location_label", "delivery_country", "project_id"],
     });
   });
 
@@ -196,6 +198,54 @@ describe("1. the migration: one table, closed by default", () => {
   });
 });
 
+describe("1b. rentals (6.25): the same table, plus a period", () => {
+  const RENTALS = "20261225080000_listing_rentals_v1";
+  const up = strip(readRepo(`supabase/migrations/${RENTALS}.sql`));
+  const undo = readRepo(`supabase/rollbacks/${RENTALS}.down.sql`);
+  const body = (text: string, name: string) =>
+    new RegExp(`function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`).exec(text)?.[0] ?? "";
+
+  it("creates no table and no policy, removes nothing, opens nothing", () => {
+    expect(readRepo(`supabase/migrations/${RENTALS}.sql`)).toMatch(/^-- @human-gate-approved/);
+    expect(up).not.toMatch(/create table|create policy|drop (table|column|policy|function)|to anon\b/i);
+    expect(up.match(/^grant /gim)).toHaveLength(1);
+    expect(up).toMatch(/grant execute on function public\.request_listing_rental_v1\([^)]*\) to authenticated;/);
+    for (const role of ["public", "anon", "authenticated"]) {
+      expect(up).toMatch(new RegExp(`revoke all on function public\\.listing_rental_peak_v1\\([^)]*\\) from ${role};`));
+    }
+  });
+
+  it("counts what is rented out when asked and again on accept, under a lock of the listing", () => {
+    expect(body(up, "request_listing_rental_v1")).toMatch(/listing_rental_peak_v1\(/);
+    const step = body(up, "transition_listing_purchase_v1");
+    const lock = step.indexOf("for no key update");
+    expect(lock).toBeGreaterThan(-1);
+    expect(lock).toBeLessThan(step.indexOf("for update;"));
+    expect(step).toMatch(/listing_rental_peak_v1\(/);
+  });
+
+  it("every raised refusal and every answered word is known to the model", () => {
+    const raised = [...up.matchAll(/raise exception '([a-z_]+)' using/g)].map((m) => m[1]);
+    const known: string[] = [...REQUEST_REFUSALS, ...RENTAL_REFUSALS, "not_authenticated"];
+    expect(raised.filter((r) => !known.includes(r))).toEqual([]);
+    expect(RENTAL_REFUSALS.filter((r) => !raised.includes(r))).toEqual([]);
+    const answers = [...body(up, "transition_listing_purchase_v1").matchAll(/return '([a-z_]+)';/g)].map((m) => m[1]);
+    expect(new Set(answers)).toEqual(new Set(TRANSITION_RESULTS));
+  });
+
+  it("the rollback refuses while a rental exists and restores the earlier function word for word", () => {
+    expect(undo).toMatch(/rollback refused: listing_purchases holds rentals/);
+    const before = body(readRepo(MIGRATION), "transition_listing_purchase_v1");
+    expect(before.length).toBeGreaterThan(500);
+    expect(body(undo, "transition_listing_purchase_v1")).toBe(before);
+  });
+
+  it("who the renter's project is stays out of the owner's data export", () => {
+    const [, received, handover] = EXPORTED_RELATIONS.filter((r) => r.table === "listing_purchases");
+    for (const r of [received, handover]) expect(r.omitColumns).toContain("project_id");
+  });
+});
+
 describe("2. no payment anywhere in the slice", () => {
   const files = [
     "lib/marketplace/listing-purchase-model.ts",
@@ -224,11 +274,12 @@ describe("2. no payment anywhere in the slice", () => {
   it("every catalogue says payment is arranged directly, never 'paid' or 'secure payment'", () => {
     for (const loc of locales) {
       const catalog = JSON.parse(read(`messages/${loc}.json`)) as {
-        listingPurchases?: { paymentHonest?: string };
+        listingPurchases?: { paymentHonest?: string; rental?: { paymentHonest?: string } };
       };
       const line = catalog.listingPurchases?.paymentHonest ?? "";
       expect(line.length, loc).toBeGreaterThan(20);
       expect(line, loc).toMatch(/LabourMarket\.ai/);
+      expect(catalog.listingPurchases?.rental?.paymentHonest, loc).toMatch(/LabourMarket\.ai/);
     }
     expect(JSON.parse(read("messages/en.json")).listingPurchases.paymentHonest).toMatch(
       /arranged directly between buyer and seller/,
@@ -242,6 +293,7 @@ describe("3. writes, doors and the conversation", () => {
 
   it("the server module writes ONLY through the two RPCs", () => {
     expect(server).toMatch(/\.rpc\("request_listing_purchase_v1"/);
+    expect(server).toMatch(/\.rpc\("request_listing_rental_v1"/);
     expect(server).toMatch(/\.rpc\("transition_listing_purchase_v1"/);
     for (const src of [server, reads]) expect(src).not.toMatch(/\.(insert|update|upsert|delete)\(/);
   });
@@ -260,6 +312,9 @@ describe("3. writes, doors and the conversation", () => {
     expect(read("components/app/marketplace-listings-section.tsx")).toMatch(
       /purchasesAvailable && row\.purchasable && !row\.isMine && \(/,
     );
+    expect(read("components/app/marketplace-listings-section.tsx")).toMatch(
+      /purchasesAvailable && row\.rentable && !row\.isMine && \(/,
+    );
   });
 
   it("purchases have one screen: the listings page's own tab", () => {
@@ -271,7 +326,7 @@ describe("3. writes, doors and the conversation", () => {
 
   it("every refusal has words in every catalogue", () => {
     const keys = [
-      ...REQUEST_REFUSALS.map((reason) => purchaseMessageKey({ kind: "refused", reason })),
+      ...[...REQUEST_REFUSALS, ...RENTAL_REFUSALS].map((reason) => purchaseMessageKey({ kind: "refused", reason })),
       ...TRANSITION_RESULTS.flatMap((reason) =>
         reason === "ok" ? [] : [purchaseMessageKey({ kind: "refused", reason })],
       ),
