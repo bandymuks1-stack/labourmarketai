@@ -13,6 +13,10 @@ Owner order 2026-11-23 (P0 architecture audit, issue #3679, item 8): *"Skirtingi
 agentams draudžiama nepriklausomai kurti tos pačios funkcijos, nežinant apie
 kitų darbą."*
 
+Read the owner vision mandate first ([§1.15](OWNER_TARGET_ARCHITECTURE_V1.md#115-owner-vision-mandate-owner-text-2026-12-10-binding--target)) and place the change inside it.
+
+Every change grows the existing structure: the crystal growth rule, [§1.15.3](OWNER_TARGET_ARCHITECTURE_V1.md#1153-crystal-growth-owner-directive-2026-12-10).
+
 Before starting or resuming a change, apply the [project-wide work limits and reservation](program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits) in the existing coordination register.
 
 ## 1. The check, before any new function, page, route, component, navigation, store, API/RPC, SQL function, table, agent tool or AI assistant
@@ -40,9 +44,16 @@ is filled with evidence.
 - **One module.** A capability has one canonical module; the register's
   `anchors` name it. New surfaces call that module; they do not copy it.
 - **One change path.** Code reaches `main` only through a reviewed PR
-  (GREEN: independent review on the current head + green required checks +
-  the owner's approval naming the PR number; RED: draft + `needs-human-gate` +
-  owner approval; `CLAUDE.md` / `AGENTS.md` "Merge model"). No direct pushes that
+  (ordinary PRs: the coordinator merges only when the change fits the approved
+  product concept, all required checks pass, the required independent review is
+  done, no conflicts or review comments are open, nothing duplicates existing
+  functionality, and the foundational principles and security mechanisms are
+  unchanged; critical changes to architecture, security, access rights, database
+  migrations and control mechanisms need the owner's own `owner-approve <sha>`
+  comment and, until identity separation (OI-172), the owner's own words in
+  chat quoted by the agent; agents never post `owner-*` or slot-granting `WIP:`
+  lines; `CLAUDE.md` / `AGENTS.md` "Merge model"). RED remains draft with
+  `needs-human-gate`. No direct pushes that
   bypass review, no second branch carrying the same change.
 - **Collision rule.** If step 3 finds another open PR on the same capability,
   stop and ask the coordinator which one continues. The other is closed or
@@ -91,6 +102,8 @@ R, R2 and R3 check, on every PR that adds a structure from §1:
 - the Reuse check is filled with real paths and queries, not "n/a";
 - the class (`CONNECT`/`FIX`/`EXTEND`/`REPLACE`/`NEW`) matches the diff;
 - for `NEW`, the register entry is in the diff and the proof in step 6 holds;
-- no structure from §3 is duplicated.
+- no structure from §3 is duplicated;
+- "Functional state" is filled and true when an existing function is removed,
+  disabled or newly limited, including limits the gate cannot see.
 
 A missing or false Reuse check is **Blocks merge: yes**.

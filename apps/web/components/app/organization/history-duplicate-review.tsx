@@ -1,7 +1,10 @@
 import { getTranslations } from "next-intl/server";
 
 import { loadDuplicateReview } from "@/lib/organization-evidence/duplicate-review";
+import { personRecordsHref } from "@/lib/organization-evidence/person-history-summary";
+import { Link } from "@/lib/i18n/navigation";
 import { formatUtcDate } from "@/lib/time/display";
+import { placeHref } from "./company-work-history";
 import { HistoryDuplicateDecision } from "./history-duplicate-decision";
 
 /**
@@ -48,11 +51,25 @@ export async function HistoryDuplicateReview({ locale }: { locale: string }) {
                   data-live={g.liveCount}
                 >
                   <div className="flex flex-wrap items-center gap-2 text-sm text-text-primary">
-                    <span className="font-semibold">{g.personName ?? t("unnamedPerson")}</span>
+                    <Link
+                      href={personRecordsHref(g.personId, load.organizationId, { kind: "month", value: g.activityDate.slice(0, 7) }) as "/dashboard"}
+                      prefetch={false}
+                      className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan font-semibold"
+                      data-testid="history-duplicate-person"
+                    >
+                      {g.personName ?? t("unnamedPerson")}
+                    </Link>
                     <span className="text-text-muted">·</span>
                     <span>{day(g.activityDate)}</span>
                     <span className="text-text-muted">·</span>
-                    <span>{load.objectNames.get(g.workObjectId) ?? t("unnamedObject")}</span>
+                    <Link
+                      href={placeHref(`o:${g.workObjectId}`, load.organizationId) as "/dashboard"}
+                      prefetch={false}
+                      className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                      data-testid="history-duplicate-place"
+                    >
+                      {load.objectNames.get(g.workObjectId) ?? t("unnamedObject")}
+                    </Link>
                     {g.sameHours ? (
                       <span className="rounded-full border border-state-amber/40 px-2 py-0.5 text-meta text-state-amber">{t("sameHours")}</span>
                     ) : g.liveCount > 1 ? (

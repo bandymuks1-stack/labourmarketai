@@ -49,3 +49,22 @@ describe("PL / DE hour amounts", () => {
     expect(extractWorkLog("Heute 8 Std. geschweißt", TODAY).workedMinutes).toBe(480);
   });
 });
+
+describe("Danish and Swedish: the break is never work time", () => {
+  it.each([
+    ["Jeg svejsede 3 timer og holdt frokost i 1 time", [3]],
+    ["Jeg svejsede 3 timer. Frokost 1 time. Malede 4 timer.", [3, 4]],
+    ["Jeg malede 4 timer og holdt pause i 20 minutter", [4]],
+    ["Jeg arbejdede 8 timer uden frokost", [8]],
+    ["Jeg lavede frokost til 20 børn i 2 timer", [2]],
+    ["Jeg forberedte frokost til 20 børn i 2 timer, vaskede op i 1 time", [2, 1]],
+    ["Gaminau pietus 2 val., ploviau indus 1 val.", [2, 1]],
+    ["Jag svetsade 3 timmar och hade rast i 1 timme", [3]],
+    ["Jag målade 4 timmar, paus 20 minuter", [4]],
+    ["Jag jobbade 8 timmar utan rast", [8]],
+    ["Suvirinau 3 val. ir pietavau 1 val.", [3]],
+    ["Suvirinau 3 val., pietūs 1 val.", [3]],
+  ])("%s", (text, hours) => {
+    expect(deriveIntakeWorkTime(text, "2026-12-24").fragments.map((f) => f.timeValue)).toEqual(hours);
+  });
+});

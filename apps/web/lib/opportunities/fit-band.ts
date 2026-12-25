@@ -55,6 +55,13 @@ export const FIT_BAND_ORDER: readonly FitBand[] = [
   "not_assessed",
 ];
 
+/** The element id of one band's section on the board. */
+export const fitBandAnchor = (band: FitBand): string => `opportunities-band-${band}`;
+
+/** The full board, opened on exactly this band's rows. */
+export const fitBandHref = (band: FitBand): string =>
+  `/dashboard/opportunities?view=all#${fitBandAnchor(band)}`;
+
 /** A band a person may act on as a fit: the engine SAID the posting fits
  *  (fully or partly). Everything else is shown, explained, never called
  *  suitable. */

@@ -46,6 +46,9 @@ const MISSING_OBJECT_CODES = new Set(["42P01", "42883", "PGRST202", "PGRST205"])
 const WORKER_CHUNK = 100;
 const PERSON_CHUNK = 50;
 const RECORD_CHUNK = 100;
+/** Record chunks whose signals are read side by side. Bounded, so a large
+ *  history never fans out into dozens of simultaneous reads. */
+const SIGNAL_CHUNK_WINDOW = 4;
 /** The ceiling of one chunk's PAGED records read (pages of 1000). */
 const RECORD_READ_LIMIT = 20000;
 /** The signals writer caps at 4 per record, so one chunk of 100 records can
@@ -94,15 +97,21 @@ export async function readSignalsForWorkers(
 
   // 1) LINKED roster rows only.
   const workerByPerson = new Map<string, string>();
-  for (const chunk of chunks(ids, WORKER_CHUNK)) {
-    const res = await db(supabase)
-      .from("organization_people")
-      .select("id, linked_worker_id")
-      .in("linked_worker_id", chunk)
-      .eq("link_state", "linked")
-      // Same meaning of "linked" as the CV read (worker-evidence-read): only a
-      // link the PERSON confirmed makes history theirs.
-      .eq("link_method", "worker_confirmed");
+  // The chunks are independent (a 500-worker pool is five of them): asked
+  // together, judged in order, and any failed chunk still fails the whole read.
+  const linkReads = await Promise.all(
+    chunks(ids, WORKER_CHUNK).map((chunk) =>
+      db(supabase)
+        .from("organization_people")
+        .select("id, linked_worker_id")
+        .in("linked_worker_id", chunk)
+        .eq("link_state", "linked")
+        // Same meaning of "linked" as the CV read (worker-evidence-read): only a
+        // link the PERSON confirmed makes history theirs.
+        .eq("link_method", "worker_confirmed"),
+    ),
+  );
+  for (const res of linkReads) {
     if (res.error) {
       if (MISSING_OBJECT_CODES.has(res.error.code ?? "")) return UNAVAILABLE_MISSING;
       console.error("[history-signals] roster-link read failed:", res.error.code);
@@ -217,20 +226,31 @@ async function signalsByKey(
 
   // 3) Signals that name a canonical skill, counted as DISTINCT records.
   const recordsBy = new Map<string, Map<string, Set<string>>>(); // worker -> slug -> records
-  for (const chunk of chunks([...workerByRecord.keys()], RECORD_CHUNK)) {
+  const readSignalChunk = async (chunk: readonly string[]) => {
     const res = await db(supabase)
       .from("organization_evidence_competency_signals")
       .select("record_id, skill_slug, term")
       .in("record_id", chunk)
       .not("skill_slug", "is", null)
       .limit(SIGNAL_READ_LIMIT);
-    if (res.error) {
-      if (MISSING_OBJECT_CODES.has(res.error.code ?? "")) return UNAVAILABLE_MISSING;
-      console.error("[history-signals] signals read failed:", res.error.code);
+    const rows = (res.data ?? []) as { record_id: string; skill_slug: string | null; term: string | null }[];
+    const textById: ReadonlyMap<string, string> = res.error
+      ? new Map()
+      : await readRecordTextsForRecheck(supabase, [...new Set(rows.map((r) => r.record_id))]);
+    return { error: res.error as { code?: string } | null, rows, textById };
+  };
+  const signalReads: Awaited<ReturnType<typeof readSignalChunk>>[] = [];
+  for (const wave of chunks(chunks([...workerByRecord.keys()], RECORD_CHUNK), SIGNAL_CHUNK_WINDOW)) {
+    const reads = await Promise.all(wave.map((chunk) => readSignalChunk(chunk)));
+    const failed = reads.find((read) => read.error)?.error;
+    if (failed) {
+      if (MISSING_OBJECT_CODES.has(failed.code ?? "")) return UNAVAILABLE_MISSING;
+      console.error("[history-signals] signals read failed:", failed.code);
       return UNAVAILABLE_FAILED;
     }
-    const rows = (res.data ?? []) as { record_id: string; skill_slug: string | null; term: string | null }[];
-    const textById = await readRecordTextsForRecheck(supabase, [...new Set(rows.map((r) => r.record_id))]);
+    signalReads.push(...reads);
+  }
+  for (const { rows, textById } of signalReads) {
     for (const s of rows) {
       const slug = (s.skill_slug ?? "").trim();
       const worker = workerByRecord.get(s.record_id);

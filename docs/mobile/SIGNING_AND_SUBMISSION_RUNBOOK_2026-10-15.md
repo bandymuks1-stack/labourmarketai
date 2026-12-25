@@ -41,7 +41,7 @@ Sources:
 | I1 | Release build for the simulator + launch + journey | **DONE** | `ios.yml` → `IOS_NATIVE_BUILD_PROVEN`, `IOS_SIM_LAUNCH_PROVEN`, `IOS_RUNTIME_JOURNEY_PROVEN` |
 | I2 | **Device (arm64) archive** builds | **DONE** | `IOS_DEVICE_ARCHIVE_BUILT` — unsigned (#2391, run 38623974297) |
 | I3 | Export compliance and device family are in the BINARY | **DONE** | archived Info.plist: `ITSAppUsesNonExemptEncryption=false`, `UIDeviceFamily=[1]` (iPhone-only), `arm64` |
-| I4 | Privacy manifest (Email, Name, User ID, Other user content; no tracking) | **DONE** (technical) / **OWNER** (legal completeness) | `app.json` `privacyManifests`, pinned by `mobile-release-config.test.ts` |
+| I4 | Privacy manifest (Email, Name, User ID, Other user content, Emails or text messages, Health, Product Interaction; no tracking) | **DONE** (technical) / **OWNER** (legal completeness) | `app.json` `privacyManifests`, pinned by `mobile-release-config.test.ts` |
 | I5 | Sign in with Apple | **not required** | Guideline 4.8 applies only with third-party login; the app is e-mail + password only |
 | I6 | Account deletion reachable in-app (5.1.1(v)) | **DONE** | Settings → privacy (in-account request) + public deletion page; `submit_privacy_request_v1` live |
 | I7 | Apple Developer Program + Team ID | **OWNER** | Then set `APPLE_TEAM_ID` on the web deploy; `/.well-known/apple-app-site-association` then answers |

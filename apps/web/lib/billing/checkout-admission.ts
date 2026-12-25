@@ -60,6 +60,9 @@ export async function admitCheckout(input: {
   // A manual admin grant or a non-billing status never needs the provider.
   const pre = decideCheckoutAdmission({ local, provider: null });
   if (pre.admit) return pre;
+  // A one-time purchase and a plan paid by invoice are decided locally (no
+  // provider subscription to read).
+  if (pre.provider === "one_time_local" || pre.provider === "invoice_plan") return pre;
 
   // Blocking row → ask the provider (READ) before refusing.
   let providerView: { status: ReturnType<typeof mapStripeStatus> } | null = null;

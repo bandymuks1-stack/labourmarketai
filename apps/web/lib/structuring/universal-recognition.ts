@@ -172,7 +172,9 @@ const WORK_VERB_STEMS = [
 ];
 const GENERIC_VERB_STEMS = ["dirb", "buv", "ej", "atvy", "isvy"];
 
-const QUANTITY_RE = /(\d+(?:[.,]\d+)?)\s*(m²|m2|m³|m3|km|kg|cm|mm|t\b|vnt|ha)/giu;
+// A one-letter unit ends at a real word end: `\b` sees none before "ø", so
+// "3 tømrere" read as 3 tonnes and "10 døre" as 10 days.
+const QUANTITY_RE = /(\d+(?:[.,]\d+)?)\s*(m²|m2|m³|m3|km|kg|cm|mm|t(?![\p{L}\p{N}])|vnt|ha)/giu;
 
 /** The quantity extraction, reusable on its own (V9 value-intent foundation:
  *  the value structurer reads "30 kg" through the SAME rule the journal
@@ -186,7 +188,7 @@ export function extractQuantities(text: string): RecognizedQuantity[] {
   return out;
 }
 const DURATION_RE =
-  /(\d+(?:[.,]\d+)?)\s*(valand[\p{L}]*|val\b|h\b|hours?\b|min[\p{L}]*|dien[\p{L}]*|d\b)/giu;
+  /(\d+(?:[.,]\d+)?)\s*(valand[\p{L}]*|val\b|h(?![\p{L}\p{N}])|hours?\b|min[\p{L}]*|dien[\p{L}]*|d(?![\p{L}\p{N}]))/giu;
 
 function num(s: string): number {
   return parseFloat(s.replace(",", "."));

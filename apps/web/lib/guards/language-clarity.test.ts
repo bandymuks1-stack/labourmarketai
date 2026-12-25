@@ -136,14 +136,8 @@ describe("honesty helper text — write in your own language; the original is wh
       expect(hint).not.toMatch(GUARANTEE);
     });
 
-    it(`${locale}: instructions language note is honest and promises nothing`, () => {
-      const note = get(loadMessages(locale), "instructions.manager.languageNote");
-      expect(note, `${locale} instructions.manager.languageNote`).toBeTruthy();
-      expect(note).toMatch(ORIGINAL_KEPT[locale]);
-      expect(note).not.toMatch(FALSE_NEGATION);
-      expect(note).not.toMatch(GUARANTEE);
-      // No forward-looking promise either ("will be added later").
-      expect(note).not.toMatch(/will be added|bus pridėt|будет добавлен/i);
+    it(`${locale}: the instructions composer carries no language note (owner rule 2026-12-20)`, () => {
+      expect(get(loadMessages(locale), "instructions.manager.languageNote")).toBeUndefined();
     });
   }
 
@@ -167,9 +161,9 @@ describe("honesty helper text — write in your own language; the original is wh
     expect(composer).toMatch(/composer\.languageHint/);
   });
 
-  it("the instructions composer still renders its language note", () => {
+  it("the instructions composer renders no language note (owner rule 2026-12-20)", () => {
     const composer = read("components/app/manager-instruction-composer.tsx");
-    expect(composer).toMatch(/labels\.languageNote/);
+    expect(composer).not.toMatch(/labels\.languageNote/);
   });
 });
 
@@ -248,7 +242,7 @@ describe("UI language status stays honest and discoverable", () => {
     // NL + DE activated 2026-07-11 (launch repair Scope D), PL 2026-09-20, SV 2026-11-12,
     // with full-parity AI-seeded catalogs pending §7.4 human review. The tier
     // is tracked here, never shown to the person as a badge.
-    expect([...activeLocales]).toEqual(["lt", "en", "ru", "nl", "de", "pl", "sv"]);
+    expect([...activeLocales]).toEqual(["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]);
     expect([...tier1Locales]).toEqual(["en", "lt"]);
   });
 
@@ -261,7 +255,7 @@ describe("UI language status stays honest and discoverable", () => {
     expect(switcher).not.toMatch(/tier1Locales/);
     expect(switcher).not.toMatch(/localePreview/);
     // The key is gone from every catalog, so nothing can render it again.
-    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const common = loadMessages(locale).common as Record<string, unknown>;
       expect(common.localePreview, `${locale}.common.localePreview`).toBeUndefined();
     }

@@ -66,7 +66,6 @@ import {
 import { TodayScreen } from "@/components/app/today/today-screen";
 import { CompanyModelScreen } from "@/components/app/organization/company-model-screen";
 import { isEducationInstitution } from "@/lib/organizations/capabilities";
-import { PilotPassInvite } from "@/components/app/pilot-pass-invite";
 import { conversationOpeningContext } from "@/lib/today/today-route";
 import { AccessRefusalNotice } from "@/components/app/access-refusal-notice";
 import {
@@ -131,6 +130,11 @@ export default async function DashboardHomePage({
   }
   if (category) return <SignedInGoalNavigation selectedGoal={category} requestedGroup={query.group} />;
 
+  // The workspace and the held roles are needed on every path below and depend
+  // on nothing but the session, so they start beside the profile read
+  // (perf 2026-12-21). Request-cached: the awaits below are these same reads.
+  void getWorkspaceContext().catch(() => {});
+  void readHeldRoles(supabase, user.id).catch(() => {});
   const session = await getSessionProfile();
   // WHICH ROLE OPENS THIS SCREEN (W6 honesty, 2026-09-06). The old null-to-
   // worker fallback swallowed a FAILED profile read: a company owner whose row read timed
@@ -440,14 +444,7 @@ export default async function DashboardHomePage({
         agency={agencyWorkspace}
       />
     ) : null;
-  // The pilot pass pointer leads it — the employer home is where an owner
-  // looks first, and it renders nothing unless the pass is theirs to start.
-  const companyOpeningContext = companyModel ? (
-    <>
-      <PilotPassInvite className="mb-4" />
-      {companyModel}
-    </>
-  ) : null;
+  const companyOpeningContext = companyModel ?? null;
   const conversationKey = `${rootWorkspace.activeWorkspaceId}:${identity}`;
 
   // No overlay: the thin dashboard layout renders no chrome, so the chat simply
@@ -555,6 +552,12 @@ async function loadBookingOffers(
               ? [b.startDate, b.expectedEndDate].filter(Boolean).join(" — ")
               : null,
           proposerLine: b.proposerName ? tBookings("proposedBy", { name: b.proposerName }) : null,
+          leadLine:
+            b.ledByOther === "unknown"
+              ? tBookings("ledByOtherUnknown")
+              : b.ledByOther
+                ? tBookings("ledByOther", { agency: b.ledByOther.agencyName })
+                : null,
           startDate: b.startDate ?? null,
           changedLine: b.changedFrom
             ? tBookings("termsChanged", {

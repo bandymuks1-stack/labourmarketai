@@ -193,6 +193,12 @@ describe("the heaviest dashboard does not queue its reads", () => {
     .split("\n")
     .filter((l) => /^ {2}(const|let)[^=]*= await /.test(l))
     .filter((l) => !l.includes("getTranslations"))
+    // The `?org=` link gate must answer before any read (PR #4014 round 4):
+    // a deliberate first step, like the role gate, not an independent read.
+    .filter((l) => !l.includes("await workspaceLinkGate("))
+    // The links' workspace (round 8) is the same request-cached workspace
+    // context the gate already read: a projection, not another round trip.
+    .filter((l) => !l.includes("await pageWorkspaceOf("))
     .filter((l) => !l.includes("Promise.all"));
 
   const SERIAL_READ_BASELINE = 3;
@@ -258,7 +264,7 @@ describe("an organization with no name still has a label", () => {
   });
 
   it("uses the same unnamed vocabulary the switcher uses, in every active locale", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const messages = JSON.parse(read(`messages/${loc}.json`));
       const chat = messages.conversation?.chat;
       for (const key of [
@@ -344,7 +350,7 @@ describe("the surfaces that moved are still reachable in words", () => {
   });
 
   it("carries all three routing strings in every active locale", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const messages = JSON.parse(read(`messages/${loc}.json`));
       const chat = messages.conversation?.chat ?? {};
       for (const key of ["adminRouteHint", "adminApprovalsChip", "adminRequestsChip"]) {

@@ -31,6 +31,7 @@ import {
   type OrganizationLivingInput,
   type OrganizationLivingTab,
 } from "@/lib/company/team-profile-model";
+import { summarizeOrganizationProjects } from "@/lib/organization-evidence/organization-projects";
 import { buildBusinessHistory } from "@/lib/organization-evidence/business-history";
 import { activeLocales } from "@/lib/i18n/config";
 
@@ -103,7 +104,7 @@ const render = (locale: string, tab: OrganizationLivingTab = "overview", input: 
     createElement(CompanyTeamProfile, {
       view: buildOrganizationLivingCv(IDENTITY, input, locale),
       t: translator(locale),
-      member: { locale, tab, tabHref },
+      member: { organizationId: "org-1", locale, tab, tabHref },
     }),
   );
 
@@ -121,7 +122,7 @@ describe("organization Living CV — activity coverage", () => {
     workContexts: [],
     workEdges: [],
     workDescriptionCount: 0,
-    workContextCount: 0,
+    workContextCount: 0, workContextKinds: [],
     attributedCount: 0,
     partnerWorkUnreadable: false,
   });
@@ -152,7 +153,7 @@ describe("organization Living CV — activity coverage", () => {
     expect(experienceHtml).toContain("Coverage limited to 2");
   });
 
-  it("renders only the safe canonical work/context projection in the Overview map", () => {
+  it("renders only the safe canonical work/context projection, each row opening its records", () => {
     const business = buildBusinessHistory([], []);
     const detail = {
       ...historyDetail(business, false),
@@ -166,19 +167,58 @@ describe("organization Living CV — activity coverage", () => {
       workContexts: [{ id: "context-0", kind: "project" as const, label: "North site", records: 2, details: [] }],
       workEdges: [{ from: "work-0", to: "context-0" }],
       workDescriptionCount: 1,
-      workContextCount: 1,
+      workContextCount: 1, workContextKinds: ["project" as const],
     };
     const html = renderToStaticMarkup(createElement(OrganizationLivingActivity, {
       historyDetail: detail, locale: "en", t: translator("en"),
     }));
 
-    expect(html).toContain('data-testid="cv-work-map"');
-    expect(html.match(/data-testid="cv-work-map-node"/g)).toHaveLength(2);
+    expect(html.match(/data-testid="org-living-work-done-row"/g)).toHaveLength(1);
+    expect(html.match(/data-testid="org-living-contexts-row"/g)).toHaveLength(1);
+    expect(html.indexOf('data-testid="org-living-work-detail"')).toBeGreaterThan(html.indexOf("</summary>"));
     expect(html).toContain("Tiling");
     expect(html).toContain("North site");
     expect(html).not.toContain("worker-1");
     expect(html).not.toContain("personId");
-    expect(html).not.toContain('data-testid="org-living-activity-year"');
+  });
+
+  it("the years are the business history's own hours, newest first; a year without hours never reads 0", () => {
+    const business = buildBusinessHistory(
+      [[2019, 40], [2022, 80], [2023, null]].map(([year, hours]) => ({
+        id: `record-${year}`, personId: "worker-1", workObjectId: null, projectId: null,
+        activityDate: `${year}-06-01`, periodStart: null, periodEnd: null, hours: hours ?? null, sourceLabel: null,
+      })),
+      [],
+    );
+    const html = renderToStaticMarkup(createElement(OrganizationLivingActivity, {
+      historyDetail: historyDetail(business, false), locale: "en", t: translator("en"),
+    }));
+    const rows = html.match(/data-testid="org-living-years-row".*?<\/li>/g) ?? [];
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toContain("2023");
+    expect(rows[0]).not.toMatch(/\b0 h|width/);
+    expect(rows[1]).toContain("80 h");
+    expect(rows[1]).toContain("width:100%");
+    expect(rows[2]).toContain("width:50%");
+    expect(html).not.toMatch(/2020|2021/);
+  });
+});
+describe("organization Living CV — a figure opens the records it is made of", () => {
+  const doors = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!.replaceAll("&amp;", "&"));
+  const door = (html: string, testId: string) =>
+    new RegExp(`<a[^>]*data-testid="${testId}"[^>]*>`).exec(html)?.[0].replaceAll("&amp;", "&") ?? "";
+
+  it("each hours ledger opens its own entries", () => {
+    const html = render("en", "experience");
+    expect(door(html, "org-living-confirmed")).toContain('href="/dashboard/reports?view=journal&journalWindow=all&entries=confirmed&org=org-1#journal"');
+    expect(door(html, "org-living-recorded")).toContain('href="/dashboard/company/history?org=org-1#company-work-history-places"');
+  });
+
+  it("the strip's hours, projects and people open theirs", () => {
+    const overview = doors(render("en"));
+    expect(overview).toContain("/en/dashboard/company/history?org=org-1#company-work-history-places");
+    expect(overview.filter((h) => h === tabHref.projects).length).toBeGreaterThan(1);
+    expect(doors(render("en", "team"))).toContain("/en/dashboard/company/people?org=org-1");
   });
 });
 describe("organization Living CV — work map notices", () => {
@@ -251,7 +291,7 @@ describe("organization Living CV — work map notices", () => {
           workContexts: [],
           workEdges: [],
           workDescriptionCount: 0,
-          workContextCount: 0,
+          workContextCount: 0, workContextKinds: [],
           attributedCount: 0,
           partnerWorkUnreadable: false,
         },
@@ -278,7 +318,7 @@ describe("organization Living CV — model", () => {
       business, identity: { legalName: "Alfa", displayName: "Alfa", ownStatementIds: [] },
       organizationId: "org-1", organizationName: "Alfa", clients: [], performedAsSubcontractor: false, recordsRead: 2, truncated: false,
       workDescriptions: [], workContexts: [], workEdges: [], attributedCount: 0, partnerWorkUnreadable: false,
-      workDescriptionCount: 0, workContextCount: 0,
+      workDescriptionCount: 0, workContextCount: 0, workContextKinds: [],
     };
     const record = buildOrganizationLivingRecord({ ...FULL, rosterSize: 0, teamSkills: [], historyDetail });
     expect(record.rosterSize).toBeNull();
@@ -313,7 +353,7 @@ describe("organization Living CV — model", () => {
       createElement(CompanyTeamProfile, {
         view: buildOrganizationLivingCv(IDENTITY, { ...FULL, journal: null }, "en"),
         t: translator("en"),
-        member: { locale: "en", tab: "experience", tabHref },
+        member: { organizationId: "org-1", locale: "en", tab: "experience", tabHref },
       }),
     );
     expect(exp).not.toContain('data-testid="org-living-confirmed"');
@@ -322,7 +362,7 @@ describe("organization Living CV — model", () => {
       createElement(CompanyTeamProfile, {
         view: buildOrganizationLivingCv(IDENTITY, { ...FULL, journal: null }, "en"),
         t: translator("en"),
-        member: { locale: "en", tab: "overview", tabHref },
+        member: { organizationId: "org-1", locale: "en", tab: "overview", tabHref },
       }),
     );
     expect(overview).not.toContain('data-testid="org-living-ring"');
@@ -385,7 +425,7 @@ describe("organization Living CV — model", () => {
       createElement(CompanyTeamProfile, {
         view: buildOrganizationLivingCv(IDENTITY, { ...FULL, clients: ["A", "B", "C", "D", "E"] }, "en"),
         t: translator("en"),
-        member: { locale: "en", tab: "experience", tabHref },
+        member: { organizationId: "org-1", locale: "en", tab: "experience", tabHref },
       }),
     );
     expect(html).toContain("Work done for: A, B, C and 2 more");
@@ -396,7 +436,7 @@ describe("organization Living CV — rendered", () => {
   it("renders the canonical history slot without repeating its recorded-hours total", () => {
     const html = renderToStaticMarkup(createElement(CompanyTeamProfile, {
       view: buildOrganizationLivingCv(IDENTITY, FULL, "en"), t: translator("en"),
-      member: { locale: "en", tab: "experience", tabHref, history: createElement("section", { "data-testid": "canonical-history" }, "2019–2025") },
+      member: { organizationId: "org-1", locale: "en", tab: "experience", tabHref, history: createElement("section", { "data-testid": "canonical-history" }, "2019–2025") },
     }));
     expect(html).toContain('data-testid="canonical-history"');
     expect(html).toContain('data-testid="org-living-confirmed"');
@@ -442,7 +482,15 @@ describe("organization Living CV — rendered", () => {
     for (const part of ["org-living-card", "org-living-figures", "org-living-work", "org-living-capabilities-panel"]) {
       expect(overview, part).toContain(`data-testid="${part}"`);
     }
-    for (const figure of ["years", "hours", "team"]) {
+    // Owner's final standard 2026-11-26: total hours, projects and photo
+    // evidence stand on the Overview; each opens its own block.
+    for (const part of ["org-living-projects-preview", "org-living-gallery-preview"]) {
+      expect(overview, part).toContain(`data-testid="${part}"`);
+    }
+    expect(overview).toContain('data-figure="hours"');
+    expect(overview).toContain("18,251");
+    expect(overview).toContain('href="/en/dashboard/projects/p1?org=org-1"');
+    for (const figure of ["years", "team"]) {
       expect(overview).not.toContain(`data-figure="${figure}"`);
     }
     for (const block of ["org-living-gallery", "org-living-experience-pair", "org-living-summary", "org-living-team-figures", "org-living-clients"]) {
@@ -450,7 +498,6 @@ describe("organization Living CV — rendered", () => {
     }
     expect(overview).not.toContain("18,250.5 h");
     expect(overview).not.toContain("2019–2026");
-    expect(overview).not.toContain("Gyvenamasis namas");
     for (const tab of ORGANIZATION_LIVING_TABS.filter((k) => k !== "overview")) {
       const html = render("en", tab);
       expect(html, tab).not.toContain('data-testid="org-living-card"');
@@ -477,6 +524,88 @@ describe("organization Living CV — rendered", () => {
     expect(team).toContain('data-testid="org-living-team-figures"');
     expect(team).toContain("37");
     expect(team).not.toMatch(/Jonas|Petras|@/);
+  });
+
+  it("keeps the complete active directory reachable beyond the 200-card window", () => {
+    const rows = Array.from({ length: 201 }, (_, index) => ({
+      id: `run-${index}`, title: `Site ${index}`, city: null, status: "live", createdAt: "2026-01-01",
+    }));
+    const projects = summarizeOrganizationProjects(rows, 200);
+    expect(projects.total).toBe(201);
+    expect(projects.items).toHaveLength(200);
+    const html = render("en", "projects", { ...FULL, projects });
+    expect(html).toContain('href="/en/dashboard/projects?org=org-1"');
+    expect(html).not.toContain("Show all (200)");
+    expect(html).not.toContain("archived=1");
+    const complete = summarizeOrganizationProjects(rows.slice(0, 200), 200);
+    const bounded = render("en", "projects", { ...FULL, projects: complete });
+    expect(bounded).not.toContain('href="/en/dashboard/projects?org=org-1"');
+    expect(bounded).toContain("Show all (200)");
+  });
+
+  it("keeps older completed work reachable when active projects fill the CV preview", () => {
+    const rows = Array.from({ length: 200 }, (_, index) => ({
+      id: `running-${index}`, title: `Site ${index}`, city: null, status: "live", createdAt: "2026-01-01",
+    }));
+    const projects = summarizeOrganizationProjects([
+      ...rows,
+      { id: "older-finished", title: "Former site", city: null, status: "completed", createdAt: "2025-01-01" },
+    ], 200);
+    expect(projects.total).toBe(201);
+    expect(projects.items.some((p) => p.completed)).toBe(false);
+    const html = render("en", "projects", { ...FULL, projects });
+    expect(html).toContain('href="/en/dashboard/projects?archived=1&amp;org=org-1"');
+    expect(html).toContain("Finished project pages");
+    expect(html).not.toContain('href="/en/dashboard/projects?org=org-1"');
+    expect(html).not.toContain("Show all (200)");
+    const complete = summarizeOrganizationProjects(rows.slice(0, 1));
+    expect(render("en", "projects", { ...FULL, projects: complete })).not.toContain("archived=1");
+  });
+
+  it("keeps an untitled completed project reachable without inventing a CV card", () => {
+    const projects = summarizeOrganizationProjects([
+      { id: "untitled", title: null, city: null, status: "completed", createdAt: "2025-01-01" },
+    ]);
+    const html = render("en", "projects", { ...FULL, projects });
+    expect(html).toContain('data-testid="org-living-tab-projects"');
+    expect(html).toContain('href="/en/dashboard/projects?archived=1&amp;org=org-1"');
+    expect(html).not.toContain("/dashboard/projects/untitled");
+  });
+
+  it("keeps the archive and visible cards when the complete project and journal totals are unknown", () => {
+    const input = {
+      ...FULL, journal: null,
+      projects: {
+        running: 20_000, completed: 0, truncated: true,
+        items: [{ id: "known", title: "Visible project", city: null, completed: false }],
+      },
+    };
+    const overview = render("en", "overview", input);
+    expect(overview).toContain("The total number of projects is unknown.");
+    expect(overview).not.toContain('data-figure="projects"');
+    const projects = render("en", "projects", input);
+    expect(projects).toContain("Visible project");
+    expect(projects).toContain('href="/en/dashboard/projects?org=org-1"');
+    expect(projects).toContain("The total number of projects is unknown.");
+    expect(projects).toContain('href="/en/dashboard/projects?archived=1&amp;org=org-1"');
+    const experience = render("en", "experience", input);
+    expect(experience).toContain("The journal work recorded under this organization could not be read just now.");
+    expect(experience).not.toContain(translator("en")("businessProfile.team.living.confirmedLabel"));
+  });
+
+  it("opens each visible project in the source organization's workspace", () => {
+    const projects = render("lt", "projects");
+    for (const id of ["p1", "p2"]) {
+      expect(projects).toContain(`href="/lt/dashboard/projects/${id}?org=org-1"`);
+    }
+    expect(projects).not.toContain("/dashboard/projects/p3");
+    expect(render("lt", "projects", { ...FULL, projects: null })).not.toContain("/dashboard/projects/");
+    const publicView = buildCompanyTeamProfile({
+      profile: { id: "org-1", displayName: "A", tagline: null, description: null, country: null,
+        website: null, contactEmail: null, contactPhone: null }, listings: [], services: null,
+    }, "lt");
+    expect(renderToStaticMarkup(createElement(CompanyTeamProfile, { view: publicView, t: translator("lt") })))
+      .not.toContain("/dashboard/projects/");
   });
 
   it("3 + 5: projects ongoing and completed; a work-only gallery", () => {
@@ -555,6 +684,7 @@ describe("organization Living CV — wiring", () => {
           contactPhone: null,
         },
         listings: [],
+        services: null,
       },
       "lt",
     );

@@ -19,6 +19,13 @@ export type ExecResult =
       clashFrom?: string;
       /** A booking clash: the accepted booking it collides with, when known. */
       clashBookingId?: string;
+      /** The offer terms as they stand now (code "terms_changed"), to be shown
+       *  to the person before preparing again. */
+      currentTerms?: Record<string, unknown> | null;
+      /** Their version (code "terms_not_shown"); null = none are open. */
+      termsVersion?: number | null;
+      /** The supplier's crew as it stands now (code "crew_changed"). */
+      currentCrew?: { readonly name: string | null; readonly memberCount: number; readonly reference?: string | null };
     };
 
 /**
@@ -71,6 +78,13 @@ export function mapKind(kind: string): string {
     // own code, so no surface can mistake it for the plain conflict.
     case "overlap-not-recordable":
       return "overlap_not_recordable";
+    // The worker's OWN withdrawn interest refuses their accept of an earlier
+    // proposal (20261210091000). Only the worker's respond path returns it.
+    case "interest-withdrawn":
+      return "interest_withdrawn";
+    // The person already agreed to another proposal for the same need (20261210121000).
+    case "already-accepted":
+      return "already_accepted";
     // Employer-side canonical tags (lifecycle / shortlist / bridge results):
     case "not-owner":
       return "not_authorized";

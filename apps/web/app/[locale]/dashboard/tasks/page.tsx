@@ -1,5 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { workerRowsByProfile } from "@/lib/operations/member-display-names";
+import { PersonName } from "@/components/app/identity/person-name";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { readMyTeamWorkContexts } from "@/lib/projects/team-work-context";
@@ -28,6 +30,7 @@ import {
 import {
   WORK_TASK_DESCRIPTION_MAX,
   WORK_TASK_PRIORITIES,
+  WORK_TASK_STATUSES,
   WORK_TASK_READ_LIMIT,
   WORK_TASK_TITLE_MAX,
   WORK_TASK_TITLE_MIN,
@@ -196,6 +199,9 @@ function tasksHref(opts: {
   return qs ? `/dashboard/tasks?${qs}` : "/dashboard/tasks";
 }
 
+const TASK_FIGURES = [...WORK_TASK_STATUSES, "open", "overdue"] as const;
+type TaskFigure = (typeof TASK_FIGURES)[number];
+
 /** Swallow a rejection for an unused early read only; awaiting `p` still rejects. */
 function quiet<T>(p: Promise<T>): Promise<T> {
   p.catch(() => {});
@@ -211,6 +217,7 @@ export default async function TasksPage({
     view?: string;
     project?: string;
     stage?: string;
+    status?: string;
     closed?: string;
     notice?: string;
     advisory?: string;
@@ -228,6 +235,11 @@ export default async function TasksPage({
 
   const sp = await searchParams;
   const attentionOnly = sp.view === "attention" && sp.task === undefined;
+  // One figure's own records: a status, every open task, or the overdue ones.
+  const only: TaskFigure | null =
+    !attentionOnly && sp.task === undefined && (TASK_FIGURES as readonly string[]).includes(sp.status ?? "")
+      ? (sp.status as TaskFigure)
+      : null;
   const view = attentionOnly ? "attention" : sp.view === "board" ? "board" : "my";
   const now = new Date();
   const projectFilter =
@@ -374,6 +386,11 @@ export default async function TasksPage({
           }))
       : [];
   const memberNameById = new Map(orgMembers.map((m) => [m.profileId, m.name]));
+  // Whose page each assignee's name opens: only people this viewer can read.
+  const memberWorkerById = await workerRowsByProfile(
+    supabase,
+    orgMembers.map((m) => m.profileId),
+  );
   const employerOrgId =
     employerCtx.kind === "ok" ? employerCtx.organizationId : null;
 
@@ -874,7 +891,15 @@ export default async function TasksPage({
         <div className="flex flex-wrap items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
           <span>{t(`status.${task.status}`)}</span>
           <span data-testid={`task-assignee-${task.id}`}>
-            {t("assignee.label")}: {assigneeLabel}
+            {t("assignee.label")}:{" "}
+            <PersonName
+              name={assigneeLabel}
+              workerId={
+                task.assigneeProfileId !== null && task.assigneeProfileId !== meId
+                  ? (memberWorkerById.get(task.assigneeProfileId)?.workerId ?? null)
+                  : null
+              }
+            />
           </span>
           {task.dueAt ? (
             <span className={overdue ? "text-state-danger" : undefined}>
@@ -914,12 +939,13 @@ export default async function TasksPage({
             </span>
           ) : null}
           {stageName ? (
-            <span
-              className="inline-flex items-center rounded-full border border-ink-500 px-2 py-0.5"
+            <Link
+              href={`/dashboard/tasks?project=${task.projectId}&stage=${task.stageId}` as "/dashboard"}
+              className="inline-flex min-h-11 items-center rounded-full border border-ink-500 px-2 py-0.5 hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
               data-testid={`task-stage-${task.id}`}
             >
               {t("structure.stageLabel")}: {stageName}
-            </span>
+            </Link>
           ) : null}
           {objectName ? (
             <span
@@ -1387,6 +1413,34 @@ export default async function TasksPage({
         {outcomeNotices}
         {myResult.error ? <p role="status">{t("loadError")}</p>
           : <TaskList tasks={myResult.tasks} emptyLabel={activity("allClear")} testid="tasks-attention" />}
+      </div>
+    );
+  }
+
+  if (only !== null) {
+    // The same rows the figure counted: the project's tasks, else the caller's own.
+    const read = projectFilter ? projectResult : myResult;
+    const shown = (read?.status === "ok" ? read.tasks : []).filter((task) =>
+      only === "open"
+        ? isOpen(task.status)
+        : only === "overdue"
+          ? isOpen(task.status) && isOverdue(task.dueAt, now)
+          : task.status === only,
+    );
+    const label =
+      only === "overdue"
+        ? t("flags.overdue")
+        : only === "open"
+          ? (await getTranslations("reports"))("org.tasks.open")
+          : t(`status.${only}`);
+    const projectTitle = projectFilter ? (managedProjectById.get(projectFilter)?.title ?? null) : null;
+    return (
+      <div className="flex flex-col gap-4" data-testid="tasks-page">
+        <PageBack href={tasksHref({ project: projectFilter }) as "/dashboard"} prefetch={false}>{projectTitle ?? t("title")}</PageBack>
+        <PageTitle>{label}</PageTitle>
+        {outcomeNotices}
+        {read?.status !== "ok" || read.error ? <p role="status">{t("loadError")}</p>
+          : <TaskList tasks={shown} emptyLabel={(await getTranslations("activityCentre"))("allClear")} testid="tasks-figure" />}
       </div>
     );
   }

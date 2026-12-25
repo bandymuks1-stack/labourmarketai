@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
+import { daysSaidApart, recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import { moduleGroupsFor } from "../journal/journal-module-fields";
 import {
   ISCO_ARCHETYPES,
@@ -110,7 +112,7 @@ const intentRegistry = read("lib/conversation/intent-registry.ts");
 describe("1 · one hours rule", () => {
   it("the journal page's day totals go through deriveEntryWorkTime", () => {
     // lane B (#1689): the page also imports the day rule from the same module
-    expect(page).toContain('import { deriveEntryWorkTime, resolveWorkDayDetail } from "@/lib/journal/work-time"');
+    expect(page).toContain('import { deriveEntryWorkTime, resolveWorkDayDetail, statesDuration } from "@/lib/journal/work-time"');
     expect(page).toMatch(/deriveEntryWorkTime\(\{\s*entryId: e\.id/);
   });
   it("the old entry-level-only computation is gone", () => {
@@ -271,7 +273,7 @@ describe("6 · i18n in every active locale", () => {
     "checks.ackOpen",
     "checks.openInJournal",
   ];
-  for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+  for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
     it(`${loc}: journal.intelligence carries the required keys with real text`, () => {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as Record<string, unknown>;
       const intel = j.intelligence as Record<string, unknown>;
@@ -355,7 +357,9 @@ describe("8 · the organization view composes the same reader (owner §14)", () 
     // the section hands the shared list NO diary link for the organization;
     // the list then renders a plain name (never an anchor into a diary)
     expect(component).toMatch(/linkHref=\{\s*org\s*\? null/);
-    expect(shareList).toMatch(/\{linkHref === null \? \(\s*<span[^>]*data-testid=\{`wi-skill-name-\$\{s\.slug\}`\}/);
+    expect(shareList).toContain("<SkillRowLink href={linkHref ? linkHref(s.slug) : null}");
+    expect(shareList).toMatch(/return href \? \(\s*<Link[\s\S]*?\) : \(\s*<div className="flex flex-col gap-1">\{children\}<\/div>/);
+    expect(shareList.match(/<Link\b/g)).toHaveLength(1);
     expect(component).toMatch(/\{org \? \(\s*<p[\s\S]*?data-testid="wi-org-scope"/);
     expect(component).toContain('t("org.scopeNote")');
     // the period tiles point at the surface they sit on, never at someone else's diary by default
@@ -363,7 +367,7 @@ describe("8 · the organization view composes the same reader (owner §14)", () 
     expect(personPage).toMatch(/periodHref: \(key\) =>\s*`\/dashboard\/people\/\$\{workerId\}\?period=\$\{key\}#work-intelligence`/);
   });
   it("the organization wording exists in every active locale, addressed to the organization, not to 'you' the worker", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as Record<string, unknown>;
       const org = (j.intelligence as Record<string, unknown>).org as Record<string, unknown>;
       for (const key of [
@@ -417,26 +421,81 @@ describe("9 · the organization's per-member roll-up rides the same model (owner
     // approved → confirmed; a decision-less entry is awaiting ONLY where review
     // is on (review OFF = reviewNotEnabled, never "awaiting"); anything else
     // (rejected / changes requested) is returned.
-    expect(windowReport).toMatch(/if \(result === "approved"\) bucket\.confirmed \+= 1;\s*else if \(result === "submitted"\) \{[\s\S]*?bucket\.reviewNotEnabled \+= 1;[\s\S]*?bucket\.awaitingReview \+= 1;[\s\S]*?\}\s*else bucket\.returned \+= 1;/);
+    expect(windowReport).toMatch(/if \(result === "approved"\) return "confirmed";\s*if \(result !== "submitted"\) return "returned";\s*return [^;]*reviewOffContextIds\?\.has\(row\.engagement_context_id\) \? "not_enabled" : "awaiting";/);
+    expect(windowReport).toMatch(/if \(review === "confirmed"\) bucket\.confirmed \+= 1;\s*else if \(review === "awaiting"\) bucket\.awaitingReview \+= 1;\s*else if \(review === "not_enabled"\) bucket\.reviewNotEnabled \+= 1;\s*else bucket\.returned \+= 1;/);
     // the pre-fix shape: any confirmation row → confirmed
     expect(windowReport).not.toMatch(/confirmedIds/);
   });
   it("work time is null when not measured — the hub tile and the daily panel stay count-sized", () => {
     expect(windowReport).toContain("readonly work: JournalWindowWorkTime | null;");
-    expect(windowReport).toMatch(/work: opts\.workTime \? deriveWindowWorkTime\(b\.rows, opts\.todayIso\) : null/);
+    expect(windowReport).toMatch(/work: opts\.workTime \? deriveWindowWorkTime\(b\.rows, opts\.todayIso, opts\.horizonIso\) : null/);
     expect(read("lib/reports/reports-hub.ts")).toMatch(/getJournalWindowReport\("week"\)/);
     expect(read("lib/planning/organization-today.ts")).toMatch(/getJournalWindowReport\("today", todayIso\)/);
   });
   it("the reports page asks for work time, renders it only when measured, and opens the person page per member", () => {
-    expect(reportsPage).toMatch(/getJournalWindowReport\(journalWindowKey, undefined, \{\s*workTime: true,\s*\}\)/);
+    expect(reportsPage).toMatch(/getJournalWindowReport\(journalWindowKey, undefined, \{\s*workTime: true,\s*confirmedOnly,\s*recordedOnProjectId: recordedOn,\s*workerId: personId,\s*\}\)/);
     expect(reportsPage).toContain("const measured = report.applied && report.totals.work !== null;");
     expect(reportsPage).toMatch(/href=\{`\/dashboard\/people\/\$\{w\.workerId\}` as "\/dashboard"\}/);
     expect(reportsPage).toContain('data-testid="journal-window-total-hours"');
     expect(reportsPage).toContain('data-testid="journal-window-without-duration"');
     expect(reportsPage).not.toMatch(/journal_entry_metrics|fragment_time|deriveEntryWorkTime|original_text/);
   });
+  // FN-3.43 (owner walk 2026-12-19): a member with entries nobody timed read
+  // "0 h" recorded and "0 h" confirmed in the table and in the totals row.
+  it("the hours cells go through the one composition: never a bare '0 h' for work nobody timed", () => {
+    expect(reportsPage).toContain("recordedWorkWords(daysSaidApart(work), { hours, days: String, untimed: untimedWords })");
+    expect(reportsPage).toContain('recordedWithoutHours(daysSaidApart(work)) ? "—" : hours(work.confirmedHours)');
+    expect(reportsPage).toContain('{w.work ? hoursCell(w.work) : "—"}');
+    expect(reportsPage).toContain('{w.work ? confirmedHoursCell(w.work) : "—"}');
+    expect(reportsPage).toContain("{hoursCell(report.totals.work)}");
+    expect(reportsPage).toContain("{confirmedHoursCell(report.totals.work)}");
+    expect(reportsPage).toMatch(/tTeamView\("untimed", \{ n \}\)/);
+    // The bare figures are gone from the cells; the day line keeps its own words.
+    expect(reportsPage).not.toMatch(/\{w\.work \? hours\(|\{hours\(report\.totals\.work\./);
+    expect(reportsPage.match(/t\("journalWindow\.dayUnits", \{/g)).toHaveLength(3);
+  });
+  for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
+    it(`${loc}: the hours cell and the confirmed cell for entries without a duration, mixed, days and none`, () => {
+      const messages = JSON.parse(read(`messages/${loc}.json`)) as Record<string, unknown>;
+      const tr = (namespace: string) =>
+        createTranslator({ locale: loc, messages, namespace: namespace as never, onError: (e) => { throw e; } }) as unknown as (
+          key: string,
+          values?: Record<string, string | number>,
+        ) => string;
+      const t = tr("reports");
+      const tTeamView = tr("projectTeamView");
+      const numFmt = new Intl.NumberFormat(loc, { maximumFractionDigits: 1 });
+      // The page's own wiring, pinned above.
+      const hours = (n: number) => t("journalWindow.hours", { hours: numFmt.format(n) });
+      const untimedWords = (n: number) => tTeamView("untimed", { n });
+      type Work = { hours: number; confirmedHours: number; dayUnits: number; entriesWithoutDuration: number };
+      const hoursCell = (work: Work) => recordedWorkWords(daysSaidApart(work), { hours, days: String, untimed: untimedWords });
+      const confirmedHoursCell = (work: Work) => (recordedWithoutHours(daysSaidApart(work)) ? "—" : hours(work.confirmedHours));
+      const work = (over: Partial<Work>): Work => ({ hours: 0, confirmedHours: 0, dayUnits: 0, entriesWithoutDuration: 0, ...over });
+
+      // Only entries without a duration: they are named; no hours figure in either cell.
+      const untimed = work({ entriesWithoutDuration: 5 });
+      expect(hoursCell(untimed)).toBe(untimedWords(5));
+      expect(hoursCell(untimed)).not.toContain(hours(0));
+      expect(confirmedHoursCell(untimed)).toBe("—");
+      // Mixed: the stated hours, the entries without a duration beside them, the confirmed part of the hours.
+      const mixed = work({ hours: 12.5, confirmedHours: 8, entriesWithoutDuration: 3 });
+      expect(hoursCell(mixed)).toBe(`${hours(12.5)} · ${untimedWords(3)}`);
+      expect(confirmedHoursCell(mixed)).toBe(hours(8));
+      // Days keep their own line under the figure, so the cell reads as before.
+      const days = work({ hours: 8, dayUnits: 2 });
+      expect(hoursCell(days)).toBe(hours(8));
+      expect(confirmedHoursCell(days)).toBe(hours(0));
+      expect(hoursCell(work({ dayUnits: 2, entriesWithoutDuration: 1 }))).toBe(untimedWords(1));
+      // Nothing recorded without a duration: the true zero and timed work read as before.
+      expect(hoursCell(work({}))).toBe(hours(0));
+      expect(confirmedHoursCell(work({}))).toBe(hours(0));
+      expect(hoursCell(work({ hours: 40, confirmedHours: 16 }))).toBe(hours(40));
+      expect(confirmedHoursCell(work({ hours: 40, confirmedHours: 16 }))).toBe(hours(16));
+    });
+  }
   it("the roll-up wording exists in every active locale and names hours, confirmed hours and the returned state", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
       const base = JSON.parse(read(`messages/${loc}.json`)) as { reports: { journalWindow: Record<string, unknown> } };
       const jw = base.reports.journalWindow;
       const table = jw.table as Record<string, string>;
@@ -566,7 +625,7 @@ describe("10 · archetype module fields — composed from the relationship, one 
     // the occupation path makes the WHOLE catalogue reachable — a family that
     // composed a module with no label would show the person a raw key
     expect([...reachable.keys()].sort()).toEqual(Object.keys(JOURNAL_MODULES).sort());
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as {
         moduleFields: { title: string; hint: string; modules: Record<string, string>; fields: Record<string, string> };
       };
@@ -648,7 +707,13 @@ describe("11 · coverage semantics: shares name their base, hours never vanish",
     // (B) the entries whose STATED work day falls in the window
     expect(windowReport).toMatch(/\.eq\("metric_slug", "work_date"\)\s*\.gte\("value_text", window\.startIso\)\s*\.lte\("value_text", window\.endIso\)/);
     // both reads stay bounded and stay inside the org's own contexts
-    expect(windowReport).toMatch(/\.in\("engagement_context_id", contextIds\)/);
+    // — unconditionally: the one entries read names the contexts itself, and
+    // nothing (one project, one person) is read in their place
+    expect(windowReport.match(/\.from\("journal_entries"\)/g)).toHaveLength(1);
+    expect(windowReport).toMatch(
+      /const liveEntries = \(ofContexts: readonly string\[\] = contextIds\) => \{\s*(?:\/\/[^\n]*\n\s*)*let q = asAny\(supabase\)\s*\.from\("journal_entries"\)\s*\.select\(select\)\s*\.in\("engagement_context_id", ofContexts\)/,
+    );
+    expect(windowReport).toMatch(/if \(contextIds\.length === 0\) \{/);
     expect(windowReport).not.toMatch(/service_role|createAdminClient|createServiceClient/);
     // a failed work-day read degrades the whole report — it never silently
     // falls back to the created_at-only defect
@@ -674,7 +739,7 @@ describe("11 · coverage semantics: shares name their base, hours never vanish",
       "confirmedOfDays",
       "confirmedNoDuration",
     ];
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as {
         intelligence: Record<string, string>;
       };
@@ -776,7 +841,7 @@ describe("12 · the second hour ledger is bridged, not merged (owner §19, re-au
   });
 
   it("every ledger sentence has copy in each locale the section is published in, and none of it sums the two ledgers", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as {
         intelligence: {
           orgRecords: Record<string, string>;
@@ -899,7 +964,7 @@ describe("13 · the five rules the re-audit pinned (2026-09-11, F8–F12)", () =
   });
 
   it("every F9/F10/F12 sentence has copy in each locale the surfaces are published in, and none of it exposes internal vocabulary", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as { intelligence: Record<string, string> };
       expect(j.intelligence.dayInferred, `${loc}.intelligence.dayInferred`).toContain("{count, plural,");
       expect(j.intelligence.dayInferred).not.toMatch(/work_date|created_at|UTC|timezone/i);
@@ -957,7 +1022,7 @@ describe("14 · the growth reading (owner line 8): one derivation, fact apart fr
     // entries is NOT_MEASURED — both surfaces say so in words and neither
     // prints it as a 0 h involvement; the chat's list never doubles the
     // sentence's full stop after a unit abbreviation ("val..")
-    expect(growth).toMatch(/if \(s\.attributedHours <= 0 && s\.sharedHours <= 0 && s\.entries > 0\) reasons\.push\("untimed"\);/);
+    expect(growth).toMatch(/if \(s\.entries > 0 && s\.entriesWithoutDuration === s\.entries\) reasons\.push\("untimed"\);/);
     expect(block).toMatch(/: s\.sharedHours > 0\s*\n\s*\? t\("wiGrowthBasisSkillInvolved"/);
     expect(block).toContain('t("wiGrowthBasisSkillUntimed", { skill: skillName(s.slug), entries: s.entries })');
     expect(block).toContain('.replace(/\\.$/, "")');
@@ -975,7 +1040,7 @@ describe("14 · the growth reading (owner line 8): one derivation, fact apart fr
     for (const m of typeBlock.matchAll(/readonly (\w+)[?]?:/g)) {
       expect(m[1]!.toLowerCase(), m[1]).not.toMatch(/score|rating|rank|tier|level|ovr|grade/);
     }
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as {
         intelligence: Record<string, string> & { deepen: Record<string, string> };
       };
@@ -1024,7 +1089,7 @@ describe("15 · a capped list says it is capped (#1689, REMAINING 2 of the recei
   });
 
   it("the two cap sentences exist in every published locale, carry both figures, and name no internal vocabulary", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as {
         intelligence: Record<string, string>;
       };
@@ -1056,7 +1121,7 @@ describe("15b · the reading's own caps and the chat's lists say what they leave
     expect(workflows).toMatch(/Math\.min\(ANSWER_LIMIT, growth\.deepen\.length\),\s+growth\.deepenTotal,/);
     expect(workflows).toMatch(/Math\.min\(ANSWER_LIMIT, growth\.expand\.length\),\s+growth\.expand\.length,/);
     expect(workflows).toMatch(/Math\.min\(ANSWER_LIMIT, growth\.demand\.length\),\s+growth\.demandTotal \?\? growth\.demand\.length,/);
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const j = JSON.parse(read(`messages/${loc}.json`)) as { workspace: { ai: Record<string, string> } };
       const s = j.workspace.ai.wiGrowthMore;
       expect(typeof s, `${loc}.workspace.ai.wiGrowthMore`).toBe("string");
@@ -1097,7 +1162,7 @@ describe("16 · the owner's `skillTimeAttribution` column is READ by the analyti
     // there with their block — target worker IA 2026-09-13)
     expect(stationPage).toContain("deriveAttributionExpectation(ownPath?.iscoGroups ?? [], wi)");
     expect(stationPage).toContain("readOwnOccupationPath(supabase, worker.id)");
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as {
         intelligence: { attribution: Record<string, string> };
       };
@@ -1137,7 +1202,7 @@ describe("14 · ONE time scope (issue #1689, lane B): bounded reads say so, diar
   });
 
   it("the diary's day card is the MODEL's day: resolveWorkDayDetail (latest stated work_date), not the first work_date row", () => {
-    expect(page).toContain('import { deriveEntryWorkTime, resolveWorkDayDetail } from "@/lib/journal/work-time"');
+    expect(page).toContain('import { deriveEntryWorkTime, resolveWorkDayDetail, statesDuration } from "@/lib/journal/work-time"');
     expect(page).toMatch(/const isoDayOf = \(e: JournalEntryRow\): string =>\s*resolveWorkDayDetail\(e\.journal_entry_metrics \?\? \[\], e\.created_at\)\.day;/);
     // the pre-fix shape: a second day rule on the page
     expect(page).not.toMatch(/journalStartDay\(/);
@@ -1220,7 +1285,7 @@ describe("14 · ONE time scope (issue #1689, lane B): bounded reads say so, diar
   });
 
   it("every new sentence has copy in each routed locale, and the truncation sentence names the count", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as {
         intelligence: Record<string, string>;
         proofLoop: Record<string, string>;
@@ -1315,7 +1380,7 @@ describe("17 · the Work-in-Numbers station (target worker IA 2026-09-13)", () =
   });
 
   it("no score, rating, rank, tier, level or grade word reaches the person from the station copy", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as {
         intelligence: { numbers: Record<string, unknown> };
         record: Record<string, string>;
@@ -1331,7 +1396,7 @@ describe("17 · the Work-in-Numbers station (target worker IA 2026-09-13)", () =
       for (const key of ["stationTitle", "question", "dominant", "dominantUntimed", "unknown", "periodHours", "scopeNote", "notMeasured", "confirmationShare", "confirmationNone", "checksOpen", "ledgerUnknown"]) {
         expect(typeof j.intelligence.numbers[key] === "string" && (j.intelligence.numbers[key] as string).trim().length > 0, `${loc}.intelligence.numbers.${key}`).toBe(true);
       }
-      for (const key of ["hint", "placeholder", "understand", "startOver", "detailed", "detailedBack"]) {
+      for (const key of ["placeholder", "understand", "startOver", "detailed", "detailedBack"]) {
         expect(typeof j.record[key] === "string" && j.record[key]!.trim().length > 0, `${loc}.record.${key}`).toBe(true);
       }
       if (loc === "en") {

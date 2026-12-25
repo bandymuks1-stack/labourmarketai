@@ -7,6 +7,8 @@ import {
 } from "@/lib/staffing/worker-intake-form-actions";
 import type { WorkCategoryOptionGroup } from "@/lib/taxonomy/work-categories";
 import { keepWorkerIntakeDraftField, readWorkerIntakeDraftFields } from "@/lib/staffing/worker-intake-draft";
+import { NumberInput, setFieldText } from "@/components/ui/NumberInput";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Worker intake form (Staffing Operating Model v1, PR10 UI). Posts the intake
@@ -136,7 +138,7 @@ export function WorkerIntakeForm({
     for (const [name, field] of Object.entries(readWorkerIntakeDraftFields())) {
       const el = form.elements.namedItem(name);
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
-        el.value = field.raw;
+        setFieldText(el, field.raw);
       }
     }
   };
@@ -190,7 +192,7 @@ export function WorkerIntakeForm({
 
         <label className={LABEL}>
           <span className="text-text-secondary">{labels.availableFrom}</span>
-          <input type="date" name="available_from" className={FIELD} />
+          <input type="date" name="available_from" max={LAST_DATE} className={FIELD} />
         </label>
 
         <label className={LABEL}>
@@ -248,7 +250,7 @@ export function WorkerIntakeForm({
           <div className="grid grid-cols-2 gap-4">
             <label className={LABEL}>
               <span className="text-text-secondary">{labels.teamSize}</span>
-              <input type="number" name="team_size" min={1} max={200} className={FIELD} />
+              <NumberInput bare decimals={0} name="team_size" min={1} max={200} className={FIELD} />
             </label>
             <label className={LABEL}>
               <span className="text-text-secondary">{labels.insurance}</span>
@@ -283,7 +285,7 @@ export function WorkerIntakeForm({
         <button
           type="submit"
           disabled={isPending}
-          className="self-start rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-text-on-brand hover:bg-brand-blue/80 disabled:opacity-50"
+          className="min-h-11 self-start rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-text-on-brand hover:bg-brand-blue/80 disabled:opacity-50"
           data-testid="worker-intake-submit"
         >
           {labels.submit}

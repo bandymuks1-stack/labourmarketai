@@ -89,6 +89,14 @@ export interface WorkspaceInfo {
    * engagement-only rows.
    */
   readonly governanceRole?: string | null;
+  /**
+   * The person ALSO holds an active managing engagement (owner, manager,
+   * external_manager) in this organization — the engagement arm of
+   * `profile_manages_organization_v1`, kept when the listed row came from
+   * another source (PR #4014 round 15). Read only by the review authority
+   * (`reviewAuthorityForWorkspace`); absent = none or not read.
+   */
+  readonly engagementManages?: boolean;
 }
 
 /**

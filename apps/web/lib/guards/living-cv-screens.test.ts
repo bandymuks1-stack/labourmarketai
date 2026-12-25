@@ -234,7 +234,7 @@ describe("the walk writes only its own synthetic facts and prints no names", () 
     const page = read("app/[locale]/cv/page.tsx");
     expect(page).toContain('formatDuration(roundHours(h), "hours", durationLocale(locale), { splitFractions: false })');
     // The chart's figure: the ledger total, or the same range every surface shows.
-    expect(page).toContain(": premiumHours(experience?.ledger.total ?? 0)");
+    expect(page).toContain('totalValue={hoursRangeText(experience?.hours?.range?.min, experience?.ledger.total ?? 0, premiumHours, " – ")}');
     expect(page).toContain("total={experience?.hours !== null ? experience?.ledger.total ?? 0 : 0}");
     const scale = read("components/app/work-in-numbers/experience-scale.tsx");
     expect(scale).toContain("const experience = deriveProfessionalExperience(");

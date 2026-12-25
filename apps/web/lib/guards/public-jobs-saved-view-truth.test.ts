@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement, type AnchorHTMLAttributes } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,6 +52,7 @@ const unavailableCopy: Record<ActiveLocale, string> = {
   de: "Die gemerkten Stellen sind nicht mehr verfügbar.",
   pl: "Zapisane oferty nie są już dostępne.",
   sv: "De sparade jobben är inte längre tillgängliga.",
+  da: "De gemte job er ikke længere tilgængelige.",
 };
 async function render(locale: ActiveLocale = "en") {
   return renderToStaticMarkup(await JobsPage({
@@ -95,7 +98,7 @@ describe("the real saved-jobs page distinguishes missing ads from read failures"
     expect(html).not.toContain(unavailableCopy.en);
   });
 
-  it("counts and links only available ads, preserving existing source labels", async () => {
+  it("counts and links only available ads, with no repeated source line on the card", async () => {
     mocks.saved.mockResolvedValue({ vacancyIds: new Set([vacancy.id, "expired-1", "withdrawn-2"]), available: true });
     mocks.previews.mockResolvedValue({ status: "ok", previews: [vacancy] });
     const html = await render();
@@ -103,7 +106,8 @@ describe("the real saved-jobs page distinguishes missing ads from read failures"
     expect(html).not.toContain("Saved (3)");
     expect(html).toContain(`href="/jobs/${vacancy.id}"`);
     expect(html).toContain("Synthetic saved job");
-    expect(html).toContain("NAV");
+    // Owner rule 2026-12-20: the card carries no source badge line.
+    expect(html).not.toMatch(/>NAV</);
     expect(mocks.facts).toHaveBeenCalledWith(expect.anything(), [vacancy.id]);
   });
 
@@ -150,5 +154,67 @@ describe("the real saved-jobs page distinguishes missing ads from read failures"
     expect(mocks.saved).not.toHaveBeenCalled();
     expect(mocks.previews).not.toHaveBeenCalled();
     expect(mocks.search).toHaveBeenCalledTimes(1);
+  });
+});
+/**
+ * Owner rule 2026-12-20, verbatim in part: "Pašalinkite pasikartojančius ir
+ * nereikalingus užrašus. Nekelkite jų virš skelbimų sąrašo." The board's h1 is
+ * followed directly by the search; no intro, no profession scope sentence with
+ * an "all jobs" link, no note above the saved list. The pre-selected
+ * profession and the select's "All professions" option are the scope and the
+ * way back.
+ */
+describe("/jobs puts no explaining note above the list", () => {
+  const REMOVED = [
+    // INTRO / INTRO_MEMBER
+    "Live vacancies imported from official public employment sources",
+    "Gyvos darbo vietos iš oficialių viešų užimtumo šaltinių",
+    "Sign in to see the employer, the location and how to apply",
+    "Open a vacancy to see the employer",
+    // the profession SCOPE_NOTE and its link
+    'data-testid="public-jobs-profession-scope"',
+    "Only vacancies in the profession",
+    "All open jobs",
+    // SAVED_NOTE
+    "Your private bookmarks",
+    "Only you can see this list",
+  ];
+  const page = async (searchParams: Record<string, string>, locale: ActiveLocale = "en") =>
+    renderToStaticMarkup(await JobsPage({
+      params: Promise.resolve({ locale }), searchParams: Promise.resolve(searchParams),
+    }));
+  const expectNone = (html: string) => {
+    for (const text of REMOVED) expect(html, text).not.toContain(text);
+  };
+
+  it.each([[false], [true]])("the board (signed in: %s): the h1 is followed by the search", async (signedIn) => {
+    mocks.session.mockResolvedValue(signedIn);
+    mocks.search.mockResolvedValue({ status: "ok", vacancies: [{ ...vacancy, title: null }], totalCount: 1, hasMore: false });
+    const html = await page({});
+    expectNone(html);
+    expect(html).toMatch(/<\/h1><form[^>]*data-testid="public-jobs-search"/);
+  });
+
+  it("the profession page: the select carries the scope and the way back", async () => {
+    mocks.session.mockResolvedValue(false);
+    mocks.search.mockResolvedValue({ status: "ok", vacancies: [{ ...vacancy, title: null }], totalCount: 1, hasMore: false });
+    const html = await page({ profession: "welder" });
+    expectNone(html);
+    expect(html).toMatch(/<\/h1><form[^>]*data-testid="public-jobs-search"/);
+    expect(html).toMatch(/<option value="welder" selected="">/);
+    expect(html).toContain('<option value="">All professions</option>');
+  });
+
+  it("the saved view: no note above the list", async () => {
+    mocks.saved.mockResolvedValue({ vacancyIds: new Set([vacancy.id]), available: true });
+    mocks.previews.mockResolvedValue({ status: "ok", previews: [vacancy] });
+    const html = await page({ saved: "1" });
+    expectNone(html);
+    expect(html).toContain('data-testid="public-jobs-saved-list"');
+  });
+
+  it("the page source keeps none of the removed texts", () => {
+    const src = readFileSync(join(__dirname, "..", "..", "app", "[locale]", "(marketing)", "jobs", "page.tsx"), "utf8");
+    expect(src).not.toMatch(/\bINTRO\b|INTRO_MEMBER|SAVED_NOTE|scopeNote|allJobsLink/);
   });
 });

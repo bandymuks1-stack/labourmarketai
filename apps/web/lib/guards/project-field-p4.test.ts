@@ -50,25 +50,36 @@ describe("1 · the Field is ADDED on the operations page; nothing is removed", (
     for (const component of ["<ProjectOperationsBoard", "<ProjectStagesPanel", "<ProjectStageGantt", "<HandoverPassportPanel", "<ProjectEconomicsPanel", "<ProjectDefectsPanel", "<ConfirmPulse />"]) {
       expect(PAGE, `${component} stays`).toContain(component);
     }
-    expect(PAGE).toMatch(/MANAGER_ROLES = new Set<Role>\(\["company", "agency"\]\)/);
+    expect(PAGE).toMatch(/if \(!\(await callerManagesProject\(id\)\)\)/);
     expect(PAGE).not.toMatch(/redirect\([^)]*field/i);
   });
 });
 
 describe("2 · one backbone — the SAME actions the chat executes, with readback", () => {
-  const REUSED: ReadonlyArray<readonly [symbol: string, module: string, chatAction: string]> = [
+  // `via`: the chat executor reaches the symbol through this canonical action
+  // of the SAME module (the executors only delegate), so the symbol is pinned
+  // inside that action instead of in the executor's own source.
+  const REUSED: ReadonlyArray<readonly [symbol: string, module: string, chatAction: string, via?: string]> = [
     ["upsertReadinessItemAction", "@/lib/projects/operations-actions", "company.set-readiness-item"],
     ["sendWorkInstructionAction", "@/lib/instructions/actions", "company.request-readiness"],
     ["updateStageStatusAction", "@/lib/projects/stages-actions", "company.update-stage-status"],
     ["setWorkTaskStatusForChatAction", "@/lib/tasks/task-chat-actions", "company.update-task-status"],
-    ["endAssignmentAction", "@/lib/projects/actions", "company.move-worker"],
+    ["endAssignmentAction", "@/lib/projects/actions", "company.move-worker", "moveWorkerAction"],
   ];
 
-  for (const [symbol, module, chatAction] of REUSED) {
+  for (const [symbol, module, chatAction, via] of REUSED) {
     it(`${symbol} — imported from ${module}, the executor of ${chatAction} uses the same symbol`, () => {
       expect(FIELD).toMatch(new RegExp(`import \\{[^}]*\\b${symbol}\\b[^}]*\\} from "${escapeRegExp(module)}"`));
       expect(FIELD).toMatch(new RegExp(`\\b${symbol}\\(`));
-      expect(EXECUTORS).toMatch(new RegExp(`\\b${symbol}\\b`));
+      if (via) {
+        const executor = EXECUTORS.slice(EXECUTORS.indexOf(`"${chatAction}": async`));
+        expect(executor.slice(0, executor.indexOf("\n  },\n"))).toMatch(new RegExp(`\\b${via}\\(`));
+        const source = read(`${module.replace("@/", "")}.ts`);
+        const action = source.slice(source.indexOf(`export async function ${via}(`));
+        expect(action.slice(0, action.indexOf("\n}\n"))).toMatch(new RegExp(`\\b${symbol}\\b`));
+      } else {
+        expect(EXECUTORS).toMatch(new RegExp(`\\b${symbol}\\b`));
+      }
       expect(EXECUTORS).toContain(`"${chatAction}"`);
     });
   }
@@ -123,7 +134,7 @@ describe("3b · honesty — a failed tasks read is NAMED, never \"nothing is mis
     expect(FIELD.match(/t\("slotsUnavailable"\)/g)?.length).toBe(2);
   });
   it("the unavailable copy exists in every routed locale and differs from the empty copy", () => {
-    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const m = JSON.parse(read(`messages/${locale}.json`)) as { projectField: Record<string, string> };
       expect(typeof m.projectField.slotsUnavailable).toBe("string");
       expect(m.projectField.slotsUnavailable).not.toBe(m.projectField.slotsNone);
@@ -186,7 +197,7 @@ describe("5 · no sports vocabulary in the canonical model; tokens only", () => 
 });
 
 describe("6 · i18n — the namespace exists in the five active locales with honest vocabulary", () => {
-  const LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+  const LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 
   function keyPaths(obj: Record<string, unknown>, prefix = "", out: string[] = []): string[] {
     for (const k of Object.keys(obj)) {

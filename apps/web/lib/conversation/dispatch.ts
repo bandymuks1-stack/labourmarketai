@@ -2,8 +2,10 @@
 
 import "server-only";
 import { createHash } from "node:crypto";
+import { bookingNeedFingerprint } from "@/lib/booking/read-booking-register";
 
 import { createClient } from "@/lib/supabase/server";
+import { readOffersOfWorkers } from "@/lib/agency/withheld-offers";
 import { readActiveProfileRoles } from "@/lib/auth/profile-roles";
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import { env } from "@/lib/env";
@@ -52,6 +54,8 @@ import { interestStateFingerprint } from "@/lib/opportunities/interest";
 import { journalChainFingerprint } from "@/lib/journal/journal-chain-fingerprint";
 import { demandStateFingerprint } from "@/lib/demand/demand-request";
 import { invitationStateFingerprint } from "@/lib/invitations/attention";
+import { readMoveSourceStanding } from "@/lib/projects/move-source-standing";
+import { moveSourceRefusalCode } from "@/lib/projects/move-source-standing-model";
 import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
 import type { ExecWorkspace } from "@/lib/conversation/executor-contract";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
@@ -148,13 +152,14 @@ function tokenSecret(): string {
  * own `workers` row exists holds `worker` for this dispatch, read through THE
  * canonical workers-row core the web reads (`readWorkerCoreRow`, RLS
  * `owns_worker`). Read only when the catalogue lacks `worker`; a failed read
- * adds nothing (it never grants).
+ * adds nothing (it never grants) and is reported, so the refusal it causes is
+ * answered as a failure, never as a missing permission.
  */
 async function heldRolesOf(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
   workspace: WorkspaceContext,
-): Promise<Set<Role>> {
+): Promise<{ heldRoles: Set<Role>; workerReadFailed: boolean }> {
   const rows = await readActiveProfileRoles(() =>
     supabase
       .from("profile_roles")
@@ -164,15 +169,18 @@ async function heldRolesOf(
   );
   const profileRoles = rows.map((r) => r.role as string);
   let ownsWorkerProfile = false;
+  let workerReadFailed = false;
   if (profileRoles.length > 0 && !profileRoles.includes("worker")) {
     const worker = await readWorkerCoreRow({ supabase, userId });
     ownsWorkerProfile = worker.ok && worker.value !== null;
+    workerReadFailed = !worker.ok;
   }
-  return heldDispatchRoles({
+  const heldRoles = heldDispatchRoles({
     profileRoles,
     opensCompanySpace: workspaceOpensCompanySpace(workspace),
     ownsWorkerProfile,
   });
+  return { heldRoles, workerReadFailed };
 }
 
 /** The education tables are not in the generated types yet (lib/education/programs.ts uses the same cast). */
@@ -191,7 +199,7 @@ async function stateFingerprint(
   userId: string,
   actionId: string,
   input: Record<string, unknown>,
-): Promise<string> {
+): Promise<string | null> {
   if (actionId === "worker.respond-booking") {
     const { data } = await supabase
       .from("booking_requests")
@@ -374,31 +382,22 @@ async function stateFingerprint(
      *  second `proposed` event — and, after the worker declined within the
      *  TTL, set the booking back to `proposed`. Bound to that booking's row
      *  state: proposing or answering moves it, so a replay is stale. */
-    const { data, error } = await supabase
-      .from("booking_requests")
-      .select("id, status, updated_at")
-      .eq("request_id", String(input.requestId))
-      .eq("worker_id", String(input.workerId))
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (error) return "booking-pair:unreadable";
-    const rows = (data ?? []) as { id: string; status: string; updated_at: string }[];
-    return rows.length === 0 ? "booking-pair:none" : `booking-pair:${rows[0].id}:${rows[0].status}:${rows[0].updated_at}`;
+    // Read over the entire need, so a stale card is refused without matching
+    // anyone to a masked booking.
+    return bookingNeedFingerprint(untyped(supabase), {
+      userId,
+      requestId: String(input.requestId),
+      workerId: String(input.workerId),
+    });
   }
   if (actionId === "agency.propose-candidate") {
     /** Same rule for an agency's offer: after the client decided within the
      *  TTL, a replay opened a NEW offer. Bound to the newest offer of this
      *  (share, worker). */
-    const { data, error } = await untyped(supabase)
-      .from("agency_candidate_offers")
-      .select("id, status")
-      .eq("request_share_id", String(input.shareId))
-      .eq("worker_id", String(input.workerId))
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (error) return "offer-pair:unreadable";
-    const rows = (data ?? []) as { id: string; status: string }[];
-    return rows.length === 0 ? "offer-pair:none" : `offer-pair:${rows[0].id}:${rows[0].status}`;
+    const offers = await readOffersOfWorkers(untyped(supabase), [String(input.workerId)]);
+    if (!offers) return "offer-pair:unreadable";
+    const newest = offers.find((o) => o.requestShareId === String(input.shareId));
+    return newest ? `offer-pair:${newest.offerId}:${newest.status}` : "offer-pair:none";
   }
   if (actionId === "company.confirm-work") {
     /** ONE CONFIRMATION ROW PER CONFIRMATION. The append-only
@@ -492,7 +491,7 @@ export async function prepareConfirmationAction(
   // also the membership arm of the role gate below.
   const ws = await getWorkspaceContext();
   const held = await heldRolesOf(supabase, user.id, ws);
-  const authz = authorizeDispatch({ descriptor, heldRoles: held, executable: isExecutable(actionId) });
+  const authz = authorizeDispatch({ descriptor, ...held, executable: isExecutable(actionId) });
   if (!authz.ok) return { ok: false, code: authz.code };
   if (!descriptor || !requiresConfirmation(descriptor.confirmation)) {
     return { ok: false, code: "no_confirmation_needed" };
@@ -503,10 +502,18 @@ export async function prepareConfirmationAction(
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, code: "invalid" };
 
-  const fp = workspaceBoundFingerprint(
-    ws.activeWorkspaceId,
-    await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>),
-  );
+  // §11 move: a person on the source only through a team (or not on it) is
+  // refused before a token exists — a one-person move would leave them on
+  // both projects. The executor re-checks at confirm.
+  if (actionId === "company.move-worker") {
+    const m = parsed.data as { fromProjectId: string; workerProfileId: string };
+    const refusal = moveSourceRefusalCode(await readMoveSourceStanding(m.fromProjectId, m.workerProfileId));
+    if (refusal) return { ok: false, code: refusal };
+  }
+
+  const state = await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>);
+  if (state === null) return { ok: false, code: "error" };
+  const fp = workspaceBoundFingerprint(ws.activeWorkspaceId, state);
   const token = issueConfirmationToken(tokenSecret(), {
     actionId,
     inputHash: canonicalInputHash(parsed.data),
@@ -547,7 +554,7 @@ export async function dispatchWorkerAction(
   // and, below, the stale-context check.
   const ws = await getWorkspaceContext();
   const held = await heldRolesOf(supabase, user.id, ws);
-  const authz = authorizeDispatch({ descriptor, heldRoles: held, executable: isExecutable(actionId) });
+  const authz = authorizeDispatch({ descriptor, ...held, executable: isExecutable(actionId) });
   if (!authz.ok) return { ok: false, code: authz.code };
   // descriptor is defined here (authz.ok implies it).
   const desc = descriptor!;
@@ -567,10 +574,9 @@ export async function dispatchWorkerAction(
   if (requiresConfirmation(desc.confirmation)) {
     const token = opts?.confirmationToken;
     if (!token) return { ok: false, code: "confirmation_required" };
-    const currentFp = workspaceBoundFingerprint(
-      ws.activeWorkspaceId,
-      await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>),
-    );
+    const state = await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>);
+    if (state === null) return { ok: false, code: "error" };
+    const currentFp = workspaceBoundFingerprint(ws.activeWorkspaceId, state);
     const verdict = verifyConfirmationToken(tokenSecret(), token, {
       actionId,
       input: parsed.data,

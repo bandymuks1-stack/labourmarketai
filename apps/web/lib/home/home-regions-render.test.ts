@@ -260,7 +260,6 @@ describe("the old ŠIANDIEN test ids are all still emitted by the regions", () =
       "today-work-today",
       "today-work-untimed",
       "today-work-week",
-      "today-work-truncated",
       "today-work-open",
       "today-projects",
       "today-project-p1",
@@ -270,6 +269,9 @@ describe("the old ŠIANDIEN test ids are all still emitted by the regions", () =
     ]) {
       expect(running, id).toContain(`data-testid="${id}"`);
     }
+    // A truncated read marks its figures "≥", with no explanatory sentence.
+    expect(running).not.toContain('data-testid="today-work-truncated"');
+    expect(running).toContain("≥ ");
     expect(running).toContain('data-testid="today-project-p4"');
     expect(running).not.toContain('data-testid="today-project-p5"');
     expect(running).not.toContain("bg-gradient-cta");
@@ -289,6 +291,16 @@ describe("the old ŠIANDIEN test ids are all still emitted by the regions", () =
     }
     expect(outside).toContain('data-discovery-only="true"');
     expect(outside).not.toContain("bg-gradient-cta");
+  });
+
+  it("a period whose entries state no hours says its entries, never 0 h; an empty one is 0 h", async () => {
+    const work = (today: object, week: object) =>
+      HomeRunningView({ locale: "en", running: deriveRunning({ kind: "known", today, week, truncated: true } as never, { kind: "known", projects: [] } as never, { kind: "unknown" }) });
+    const text = async (today: object, week: object) => html(await work(today, week)).replace(/<[^>]+>/g, " ");
+    const untimed = { hours: 0, entries: 3, untimed: 3 };
+    expect(await text(untimed, untimed)).not.toMatch(/\b0 h\b/);
+    expect(await text(untimed, untimed)).toMatch(/3 entr/);
+    expect(await text({ hours: 0, entries: 0, untimed: 0 }, untimed)).toMatch(/\b0 h\b/);
   });
 
   it("empty answers are left out ('Tuščia = tvarkinga'); a clear waiting region says so once", async () => {

@@ -198,7 +198,8 @@ describe("5. the application side is thin, RPC-only and registered", () => {
 
   it("a provider finds open needs where it looks for work: the services door carries the company offer", () => {
     const page = read(join(WEB, "app/[locale]/dashboard/services/page.tsx"));
-    expect(page).toMatch(/<TeamDemandOfferForm teamId=\{employerCtx\.organizationId\} memberCount=\{0\} kind="organization" \/>/);
+    // (`defaultOpen` / `initialRequestId` open it on ONE need: the company home's offer door.)
+    expect(page).toMatch(/<TeamDemandOfferForm\s+teamId=\{employerCtx\.organizationId\}\s+memberCount=\{0\}\s+kind="organization"[\s\S]{0,160}?\/>/);
     // the same authority as the People door (owner/admin), never a job title
     expect(page).toMatch(/projectOrganizationAuthority\([\s\S]*?\)\.canManageInvitations/);
     const areas = read(join(WEB, "lib/navigation/work-areas.ts"));
@@ -211,7 +212,7 @@ describe("5. the application side is thin, RPC-only and registered", () => {
 });
 
 describe("6. i18n - every shipped full locale carries the namespace with the same keys", () => {
-  const LOCALES = ["en", "lt", "de", "nl", "pl", "ru", "sv"];
+  const LOCALES = ["en", "lt", "de", "nl", "pl", "ru", "sv", "da"];
   const flat = (o: unknown, prefix = ""): string[] =>
     typeof o === "object" && o !== null
       ? Object.entries(o as Record<string, unknown>).flatMap(([k, v]) => flat(v, `${prefix}${k}.`))
@@ -268,24 +269,20 @@ describe("6. i18n - every shipped full locale carries the namespace with the sam
 });
 
 describe("7. what is not built says so (owner P0 2026-11-23)", () => {
-  // A company offer cannot yet be handed off to a project (it needs a named
-  // crew: #3649, RED, not applied). After the client's yes, BOTH sides are
-  // told plainly that starting the work through the platform is not available
-  // yet — never a control or a sentence that implies it works.
+  // #3715 told both sides that a company offer could not start work yet. With
+  // the company-offer-to-work flow (20261209230000) the OfferProgressPanel
+  // carries that truth on BOTH sides: while the migration is missing it says
+  // "this step is not open here yet" (needs_migration), never a working control.
+  const panel = readFileSync(join(WEB, "components/app/offer-progress-panel.tsx"), "utf8");
   const form = readFileSync(join(WEB, "components/app/team-demand-offer-form.tsx"), "utf8");
   const received = readFileSync(join(WEB, "components/app/team-offers-received.tsx"), "utf8");
-  it("the client's card and the offering company's sent row both carry the note", () => {
-    expect(received).toMatch(/data-testid=\{`team-offer-org-next-\$\{offer\.offerId\}`\}>\s*\{t\("received\.orgNext"\)\}/);
-    expect(form).toMatch(/\{org && o\.status === "accepted" \? \(\s*\/\/[\s\S]*?\{t\("sent\.orgNext"\)\}/);
+  it("both sides render the progress panel for a company offer", () => {
+    expect(received).toMatch(/<OfferProgressPanel offerId=\{offer\.offerId\} side="receiver"/);
+    expect(form).toMatch(/<OfferProgressPanel offerId=\{o\.offerId\} side="supplier"/);
   });
-  it("in every full locale the note says it is not available yet", () => {
-    const en = JSON.parse(readFileSync(join(WEB, "messages", "en.json"), "utf8")) as { teamDemandOffer: { received: { orgNext: string }; sent: { orgNext: string } } };
-    expect(en.teamDemandOffer.received.orgNext).toMatch(/is not available yet/);
-    expect(en.teamDemandOffer.sent.orgNext).toMatch(/is not available yet/);
-    for (const l of ["lt", "ru", "nl", "de", "pl", "sv"]) {
-      const ns = (JSON.parse(readFileSync(join(WEB, "messages", `${l}.json`), "utf8")) as { teamDemandOffer: { received: { orgNext: string }; sent: { orgNext?: string } } }).teamDemandOffer;
-      expect(ns.sent.orgNext, l).toBeTruthy();
-      expect(ns.received.orgNext, l).not.toBe(en.teamDemandOffer.received.orgNext);
-    }
+  it("without the migration the panel says the step is not open yet", () => {
+    expect(panel).toMatch(/if \(data\.status === "needs_migration"\) return <p className="text-xs text-text-muted">\{t\("notYet"\)\}<\/p>;/);
+    const en = JSON.parse(readFileSync(join(WEB, "messages", "en.json"), "utf8")) as { teamDemandOffer: { progress: { notYet: string } } };
+    expect(en.teamDemandOffer.progress.notYet).toMatch(/not open here yet/);
   });
 });

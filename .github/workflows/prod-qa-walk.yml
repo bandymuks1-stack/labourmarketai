@@ -117,7 +117,8 @@ on:
           # The synthetic INVITED worker registers WITHOUT the link (owner
           # decision 2026-10-28). Dispatch only, never in the rotation; the
           # account and its referral are created by the owner
-          # (prod-qa-invited-provision.yml).
+          # (prod-qa-invited-provision.yml, action provision-registration).
+          # FN-1.12: on qa.registration@, never qa.invited@.
           - invited-worker
           # Owner decision 2026-10-26: the buyer workspace (6.4) with the one owner-created buyer. Dispatch only.
           - buyer-workspace
@@ -247,16 +248,24 @@ permissions:
   contents: read
 
 jobs:
-  # A merge burst produces ONE walk: every newer push cancels the waiting
-  # debounce of the previous one (cancel-in-progress), so only the last push's
-  # run reaches `walk`. The wait also covers the Vercel production build.
-  # Manual and scheduled runs pass straight through.
+  # A merge burst produces at most TWO walks, and always one that covers the LAST
+  # push: a running debounce is never cancelled; GitHub keeps at most ONE pending
+  # run per concurrency group, so each newer push supersedes only the older
+  # PENDING run. With cancel-in-progress on push, merges less than 120 min apart
+  # cancelled every walk (2026-12-07: 7 of 7 push walks cancelled, none reached
+  # production). The pending run starts after the running one. A push walk tests
+  # its own commit only if production serves exactly that build: brake (g) in the
+  # walk job records NOT RUN otherwise (Quality Gates red, a deploy freeze, or a
+  # newer push already deployed), so a burst's older walk may end NOT RUN and is
+  # never filed against a build it did not test. The wait usually covers the
+  # production deploy. Manual and scheduled runs pass straight through.
+  # Pinned by lib/guards/ci-reliability-windows.test.ts.
   debounce:
     runs-on: ubuntu-latest
     timeout-minutes: 135
     concurrency:
       group: prod-qa-walk-debounce-${{ github.event_name == 'push' && 'push' || github.run_id }}
-      cancel-in-progress: ${{ github.event_name == 'push' }}
+      cancel-in-progress: false
     outputs:
       spec: ${{ steps.pick.outputs.spec }}
     steps:
@@ -341,6 +350,10 @@ jobs:
     #                deploy (run 39978076973: Cloudflare 522, 45 s timeouts, while Supabase was clean).
     #                budget_override does NOT lift it. Re-checked in the walk job before the session mint.
     #   (f) budget   PROD_QA_WALK_DAILY_BUDGET walks that reached production in 24 h (below).
+    #   (g) build    WALK JOB ONLY, last before the session mint: /api/health `.build` must equal the
+    #                pushed commit (first 8 hex chars of github.sha) on a push walk, else NOT RUN; other
+    #                events walk what production serves. The tested build is printed in every case.
+    #                budget_override does NOT lift it.
     env:
       # Owner allowed up to 200 (2026-10-23, #2659) once a controlled measurement proves it safe.
       # Measured after the fan-out fix (#2705): the heaviest walk (brigade-formation, run 39985839991)
@@ -432,7 +445,9 @@ jobs:
       actions: read # the gap brake reads the previous walk's end time
       deployments: read # production-vps deploy records, including reruns
     outputs:
-      brake: ${{ (steps.brake_d.outcome == 'success' && steps.brake_we.outcome == 'success' && steps.brake_wa.outcome == 'success') && 'clear' || 'refused' }}
+      brake: ${{ (steps.brake_d.outcome == 'success' && steps.brake_we.outcome == 'success' && steps.brake_wa.outcome == 'success' && steps.brake_wg.outcome == 'success') && 'clear' || 'refused' }}
+      # The build /api/health served right before the walk (8 hex chars), or `unread`.
+      build: ${{ steps.brake_wg.outputs.build }}
     # NO service-role key at job level (owner decision 2026-11-14, R2 P3-1 on #3303): a job-level
     # value reaches every step — `pnpm install` and its install scripts, the browser walk and every
     # Playwright spec — although no spec reads it. It is set on exactly the steps whose script uses
@@ -460,7 +475,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/walk-brakes.mjs gap
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -481,11 +496,24 @@ jobs:
         continue-on-error: true
         run: node .github/scripts/walk-brakes.mjs health
 
-      # Nothing touches production unless all three brakes above were clear. The two steps
+      # Which build is about to be walked. A push walk checks out the pushed commit's specs
+      # (github.sha); if production does not serve that commit (Quality Gates red, a deploy
+      # freeze, a docs-only skip, or a newer push already deployed), the result would be filed
+      # under a commit that never ran in production: NOT RUN, never a pass. Dispatched and
+      # scheduled walks walk whatever production serves; the build is printed either way.
+      - name: "Brake (g): production serves the pushed commit (push walks; the build is always printed)"
+        id: brake_wg
+        continue-on-error: true
+        env:
+          WALK_EVENT: ${{ github.event_name }}
+          WALK_SHA: ${{ github.sha }}
+        run: node .github/scripts/walk-brakes.mjs build
+
+      # Nothing touches production unless all four brakes above were clear. The two steps
       # below run only after this one succeeded; every later step is an always() clean-up.
       - name: Provision + mint the synthetic cast (allowlist only)
         id: mint
-        if: steps.brake_d.outcome == 'success' && steps.brake_we.outcome == 'success' && steps.brake_wa.outcome == 'success'
+        if: steps.brake_d.outcome == 'success' && steps.brake_we.outcome == 'success' && steps.brake_wa.outcome == 'success' && steps.brake_wg.outcome == 'success'
         shell: bash
         env:
           PROD_QA_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -531,8 +559,13 @@ jobs:
             mint_existing "qa.buyer+act1@labourmarket.ai" buyer \
               || echo "::warning::qa.buyer+act1 not mintable — the buyer role of ux-metrics is recorded BLOCKED"
           fi
-          if [ "${{ needs.debounce.outputs.spec }}" = "invited-worker" ] || [ "${{ needs.debounce.outputs.spec }}" = "alert-mail" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-setup" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-check" ]; then
+          if [ "${{ needs.debounce.outputs.spec }}" = "alert-mail" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-setup" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-check" ]; then
             mint_existing "qa.invited@labourmarket.ai" invited
+          fi
+          # FN-1.12: the invited-worker walk moved to the registration walks' own address (owner-provisioned
+          # with provision-registration); qa.invited@ is not minted for it any more.
+          if [ "${{ needs.debounce.outputs.spec }}" = "invited-worker" ]; then
+            mint_existing "qa.registration@labourmarket.ai" registration
           fi
           # employee-beta-gate.spec.ts reads the original single-worker file.
           install -m 600 tests/e2e/.storage-state.prod-qa.worker2.json tests/e2e/.storage-state.prod-qa.json
@@ -564,7 +597,8 @@ jobs:
           PROD_QA_IMAP_HOST: ${{ (needs.debounce.outputs.spec == 'mail-reset' || needs.debounce.outputs.spec == 'invited-worker' || needs.debounce.outputs.spec == 'alert-mail' || needs.debounce.outputs.spec == 'digest-setup' || needs.debounce.outputs.spec == 'digest-check' || needs.debounce.outputs.spec == 'signup-form') && secrets.PROD_QA_IMAP_HOST || '' }}
           PROD_QA_IMAP_USER: ${{ (needs.debounce.outputs.spec == 'mail-reset' || needs.debounce.outputs.spec == 'invited-worker' || needs.debounce.outputs.spec == 'alert-mail' || needs.debounce.outputs.spec == 'digest-setup' || needs.debounce.outputs.spec == 'digest-check' || needs.debounce.outputs.spec == 'signup-form') && secrets.PROD_QA_IMAP_USER || '' }}
           PROD_QA_IMAP_PASS: ${{ (needs.debounce.outputs.spec == 'mail-reset' || needs.debounce.outputs.spec == 'invited-worker' || needs.debounce.outputs.spec == 'alert-mail' || needs.debounce.outputs.spec == 'digest-setup' || needs.debounce.outputs.spec == 'digest-check' || needs.debounce.outputs.spec == 'signup-form') && secrets.PROD_QA_IMAP_PASS || '' }}
-          PROD_QA_MAIL_ADDRESS: qa.invited@labourmarket.ai
+          # FN-1.12: mail-reset reads the registration walks' own address (an owner-made alias of the mailbox).
+          PROD_QA_MAIL_ADDRESS: qa.registration@labourmarket.ai
           # Each of the two writing walks runs only under its own name.
           PROD_QA_SIGNUP_WALK: ${{ needs.debounce.outputs.spec == 'signup-form' && '1' || '0' }}
           PROD_QA_NEED_WALK: ${{ needs.debounce.outputs.spec == 'need-intake' && '1' || '0' }}
@@ -761,7 +795,7 @@ jobs:
 
       - name: "Living CV screens: upload the two encrypted files only"
         if: always() && steps.lcv.outputs.encrypted == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           # NOT `prod-qa-<spec>-<run_id>`: that is the result upload's name for this
           # spec, and a second artifact with the same name answers 409 Conflict,
@@ -781,9 +815,10 @@ jobs:
       # assertion message names the testid and the expected text, nothing more.
       # `prod-qa-walk.log` is the list reporter's text — exactly what used to be
       # glued to the front of prod-qa-result.json, now in its own file.
-      # signup-form: the account the walk created is deleted, pass or fail, and the job fails when anything is left.
+      # signup-form: the account the walk created is marked synthetic and must carry its own confirmed
+      # deletion (the platform's erasure; a plain delete is refused once audit rows name it), pass or fail.
       # Only after a precheck that passed — otherwise the account found is not this run's.
-      - name: "Sign-up walk: delete the account it created and check for orphans"
+      - name: "Sign-up walk: mark the account it created and check its erasure is confirmed"
         if: always() && needs.debounce.outputs.spec == 'signup-form' && steps.signup_precheck.outcome == 'success'
         timeout-minutes: 3
         shell: bash
@@ -894,7 +929,7 @@ jobs:
 
       - name: Upload result (no screenshots, no traces, no sessions)
         if: always() && steps.privacy.outputs.published == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: prod-qa-${{ needs.debounce.outputs.spec }}-${{ github.run_id }}
           retention-days: 14
@@ -915,7 +950,7 @@ jobs:
 
       - name: Upload the withheld marker
         if: always() && steps.privacy.outputs.published != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: prod-qa-${{ needs.debounce.outputs.spec }}-${{ github.run_id }}
           retention-days: 14
@@ -948,7 +983,7 @@ jobs:
       # readable by any signed-in GitHub user, so whoever records the readings deletes this one after copying them.
       - name: Upload the SR-1 readings (one day)
         if: always() && needs.debounce.outputs.spec == 'sr1-first-search' && steps.sr1.outputs.published == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sr1-readings-${{ github.run_id }}
           retention-days: 1
@@ -974,8 +1009,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           WHERE: ${{ needs.budget.outputs.brake == 'refused' && 'before the walk was queued (budget job)' || 'right before the session mint (walk job)' }}
+          BUILD: ${{ needs.walk.outputs.build || 'not read' }}
         run: |
           echo "**BLOCKED / NOT RUN: a walk brake refused ${WHERE}. No journey ran; this is not a failed walk. The reason is in that job's brake step.**" >> "$GITHUB_STEP_SUMMARY"
+          echo "Production build seen by the walk job: \`${BUILD}\` (commit of this run: \`${GITHUB_SHA:0:8}\`)." >> "$GITHUB_STEP_SUMMARY"
           echo "::notice::BLOCKED / NOT RUN: a walk brake refused ${WHERE}; the run is cancelled, not failed"
           gh run cancel "$GITHUB_RUN_ID"
           sleep 300

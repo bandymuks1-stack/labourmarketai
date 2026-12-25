@@ -136,6 +136,8 @@ const PERIOD_WORDS = [
   "monat", "monate", "monaten", "woche", "wochen", "jahr", "jahre", "zeitraum",
   // Polish
   "miesiac", "miesiace", "miesiecy", "tydzien", "tygodnie", "tygodni", "rok", "lata", "okres",
+  // Danish and Swedish; "år" is left out, folded it is the Lithuanian "ar"
+  "maned", "maneder", "manedlig", "manedligt", "uge", "uger", "ugentlig", "ugentligt", "manad", "manader", "vecka", "veckor",
   // Russian
   "месяц", "месяца", "месяцев", "неделя", "недели", "недель", "год", "года", "лет", "период",
 ];
@@ -144,6 +146,7 @@ const PERIOD_WORDS = [
 const REMOTE_WORDS = [
   "remote", "remotely", "from home", "work from home", "wfh", "home office",
   "nuotoliniu", "nuotolinis", "nuotoliniu budu", "is namu", "namuose",
+  "hjemmefra", "hjemmearbejde", "hemifran", "distansarbete",
   "thuis", "thuiswerk", "vanuit huis", "op afstand",
   "homeoffice", "von zuhause", "remote arbeit",
   "zdalnie", "z domu",
@@ -188,17 +191,17 @@ export function remoteEvidencedIn(text: string | null | undefined): true | null 
 // word is a rate. No figure is special.
 
 const UNIT_WORDS: readonly (readonly [SourceTimeUnit, readonly string[]])[] = [
-  ["day", ["day", "days", "diena", "dienos", "dienų", "dieną", "dienas", "dienai", "dag", "dagen", "tag", "tage", "tagen", "dzień", "dni", "dnia", "день", "дня", "дней"]],
-  ["week", ["week", "weeks", "wk", "savaitė", "savaitės", "savaičių", "savaitę", "savaites", "savaitei", "sav", "weken", "woche", "wochen", "tydzień", "tygodnie", "tygodni", "tygodniu", "tydz", "неделя", "недели", "недель", "неделю", "нед"]],
-  ["month", ["month", "months", "mėnuo", "mėnesis", "mėnesį", "mėnesiai", "mėnesiais", "mėnesių", "mėnesius", "mėnesio", "mėn", "maand", "maanden", "mnd", "monat", "monate", "monaten", "monats", "miesiąc", "miesiące", "miesięcy", "miesiąca", "miesiącu", "mies", "месяц", "месяца", "месяцев", "месяцу", "мес"]],
+  ["day", ["day", "days", "diena", "dienos", "dienų", "dieną", "dienas", "dienai", "dag", "dagen", "dage", "dagar", "tag", "tage", "tagen", "dzień", "dni", "dnia", "день", "дня", "дней"]],
+  ["week", ["week", "weeks", "wk", "savaitė", "savaitės", "savaičių", "savaitę", "savaites", "savaitei", "sav", "weken", "uge", "uger", "ugen", "vecka", "veckor", "veckan", "woche", "wochen", "tydzień", "tygodnie", "tygodni", "tygodniu", "tydz", "неделя", "недели", "недель", "неделю", "нед"]],
+  ["month", ["month", "months", "mėnuo", "mėnesis", "mėnesį", "mėnesiai", "mėnesiais", "mėnesių", "mėnesius", "mėnesio", "mėn", "måned", "måneder", "måneden", "månad", "månader", "månaden", "maand", "maanden", "mnd", "monat", "monate", "monaten", "monats", "miesiąc", "miesiące", "miesięcy", "miesiąca", "miesiącu", "mies", "месяц", "месяца", "месяцев", "месяцу", "мес"]],
   ["year", ["year", "years", "yr", "yrs", "metai", "metų", "metus", "metams", "jaar", "jaren", "jahr", "jahre", "jahren", "rok", "lata", "lat", "roku", "год", "года", "лет", "году"]],
 ];
 
 /** A rate adverb names its unit on its own ("7 hours weekly"). */
 const RATE_ADVERBS: readonly (readonly [SourceTimeUnit, readonly string[]])[] = [
   ["day", ["daily", "kasdien", "dagelijks", "täglich", "dziennie", "ежедневно"]],
-  ["week", ["weekly", "wekelijks", "wöchentlich", "tygodniowo", "еженедельно"]],
-  ["month", ["monthly", "kasmėnesį", "maandelijks", "monatlich", "miesięcznie", "ежемесячно"]],
+  ["week", ["weekly", "ugentligt", "wekelijks", "wöchentlich", "tygodniowo", "еженедельно"]],
+  ["month", ["monthly", "månedligt", "kasmėnesį", "maandelijks", "monatlich", "miesięcznie", "ежемесячно"]],
   ["year", ["yearly", "annually", "kasmet", "jaarlijks", "jährlich", "rocznie", "ежегодно"]],
 ];
 
@@ -208,6 +211,7 @@ const HOUR_WORDS = [
   "uur", "uren", "u",
   "std", "stunde", "stunden",
   "godz", "godzina", "godziny", "godzin",
+  "timer", "timmar", "tim",
   "ч", "час", "часа", "часов",
 ];
 
@@ -220,6 +224,7 @@ const RATE_CONNECTORS = [
   "kas", "į", "kiekvieną",
   "elke", "iedere", "de", "een",
   "pro", "je", "im", "der", "die", "jede", "jeden", "jeder",
+  "om", "pr", "hver", "hvert", "varje", "i",
   "na", "w", "co", "każdy", "każdego",
   "в", "за", "на", "каждый", "каждую", "каждые", "каждого",
 ];
@@ -231,6 +236,7 @@ const RATE_LEAD_INS = [
   "elke", "iedere",
   "pro", "je", "jede", "jeden", "jeder",
   "co", "każdy", "każdego", "na",
+  "hver", "hvert", "varje", "pr",
   "в", "за", "каждый", "каждую", "каждые", "каждого",
 ];
 
@@ -241,6 +247,7 @@ const RATE_FILLERS = [
   "slechts", "maar", "ongeveer", "circa", "ca",
   "nur", "etwa", "ungefähr", "rund",
   "tylko", "około", "ok",
+  "kun", "cirka", "omkring", "højst", "endast", "bara", "ungefär", "högst",
   "по", "только", "около", "примерно", "всего", "до",
 ];
 
@@ -252,6 +259,7 @@ const BOUND_PHRASES: readonly (readonly [SourceDurationBound, readonly string[]]
     "minstens", "ten minste", "meer dan",
     "mindestens", "mehr als", "über",
     "co najmniej", "conajmniej", "ponad", "więcej niż",
+    "mindst", "mere end", "minst", "mer än", "över",
     "не менее", "как минимум", "минимум", "более", "больше", "свыше",
   ]],
   ["at_most", [
@@ -260,6 +268,7 @@ const BOUND_PHRASES: readonly (readonly [SourceDurationBound, readonly string[]]
     "hoogstens", "maximaal", "minder dan",
     "höchstens", "bis zu", "weniger als",
     "maksymalnie", "mniej niż",
+    "højst", "op til", "mindre end", "högst", "upp till", "mindre än",
     "не более", "максимум", "менее", "меньше",
   ]],
   ["about", [
@@ -268,6 +277,7 @@ const BOUND_PHRASES: readonly (readonly [SourceDurationBound, readonly string[]]
     "ongeveer",
     "etwa", "ungefähr", "rund",
     "około", "ok",
+    "cirka", "omkring", "omtrent", "ungefär",
     "около", "примерно", "приблизительно",
   ]],
 ];
@@ -289,7 +299,7 @@ const CONNECTORS = foldedSet(RATE_CONNECTORS);
 const LEAD_INS = foldedSet(RATE_LEAD_INS);
 const FILLERS = foldedSet(RATE_FILLERS);
 /** "every 2 weeks" — a recurrence, never a duration. */
-const RECURRENCE = foldedSet(["each", "every", "kas", "elke", "iedere", "alle", "je", "co", "каждые"]);
+const RECURRENCE = foldedSet(["each", "every", "kas", "elke", "iedere", "alle", "je", "co", "hver", "hvert", "varje", "каждые"]);
 /** Longest phrase first: "not less than" must win over "less than". */
 const BOUNDS: readonly { readonly bound: SourceDurationBound; readonly words: readonly string[] }[] = BOUND_PHRASES
   .flatMap(([bound, phrases]) => phrases.map((p) => ({ bound, words: fold(p).split(" ") })))
@@ -359,6 +369,8 @@ function findRate(text: string, toks: readonly Token[]): SourceStatedRate | null
       for (let k = h.next; k <= h.next + 2 && k < toks.length; k += 1) {
         const unit = UNIT_OF.get(toks[k].f);
         if (unit) {
+          // "8 timer i uge 12", "8 hours in week 12": the number of a week, not a rate.
+          if (unit === "week" && /^(?:i|in)$/.test(toks[k - 1].f) && toks[k + 1]?.n != null) break;
           if (rateOf(h.hours, unit)) return { hours: h.hours, per: unit, words: words(i, k) };
           break;
         }

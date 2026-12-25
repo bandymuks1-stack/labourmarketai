@@ -11,6 +11,7 @@ import {
   getPendingIncomingRequestCount,
   getServiceRequestsNewCounts,
 } from "@/lib/marketplace/service-requests";
+import { getListingPurchaseAttention } from "@/lib/marketplace/listing-purchases-read";
 import { listInvitationsAddressedToMe } from "@/lib/invitations/attention";
 import { listMyMembershipInvitations } from "@/lib/company/memberships";
 import { getPendingAbsenceReviewCount } from "@/lib/leave/absences";
@@ -94,6 +95,7 @@ export const getSpineCounts = cache(async (): Promise<SpineCounts> => {
     pendingAbsenceReviews,
     bridge,
     openTeamOffers,
+    purchases,
   ] = await Promise.all([
     getUnreadConversationCount(),
     getPendingIncomingRequestCount(),
@@ -126,11 +128,15 @@ export const getSpineCounts = cache(async (): Promise<SpineCounts> => {
     // for everyone else and on any failure.
     rememberBadge("bridge", viewerKey, SLOW_BADGE_TTL_MS, () => getBridgeSpineCounts()),
     rememberBadge("teamOffers", viewerKey, SLOW_BADGE_TTL_MS, () => getOpenTeamOfferCount()),
+    // Goods purchases waiting on this person or the active organization, from
+    // the same rule the purchases tab renders; 0 while they cannot be read.
+    getListingPurchaseAttention(),
   ]);
   return {
     unreadConversations,
     pendingIncomingServiceRequests,
     serviceRequestResponsesNew: requestNewCounts.buyerNew,
+    serviceRequestUpdatesNew: requestNewCounts.providerUpdates,
     pendingIncomingBookings,
     bookingResponsesNew,
     pendingInvitations: invitations.status === "ok" ? invitations.total : 0,
@@ -143,6 +149,10 @@ export const getSpineCounts = cache(async (): Promise<SpineCounts> => {
     sharedRequestsAwaitingOffer: bridge.sharedRequestsAwaitingOffer,
     openCandidateOffers: bridge.openCandidateOffers,
     openTeamOffers,
+    purchaseRequestsToAnswer: purchases.toAnswer,
+    purchaseHandoversToMark: purchases.toMark,
+    purchaseRequestsOrganizationId: purchases.toAnswerOrganizationId,
+    purchaseHandoversOrganizationId: purchases.toMarkOrganizationId,
   };
 });
 
@@ -224,7 +234,8 @@ export async function readDurableNotifications(
 > {
   const supabase = await createServerClient();
   // `undefined` falls through to the reader's own FEED_LIMIT default.
-  const feed = await readMyNotificationEvents(supabase, limit);
+  // No surface shows an unread number, so its count query is not issued.
+  const feed = await readMyNotificationEvents(supabase, limit, { unreadTotal: false });
   if (feed.kind === "feature_unavailable") return { kind: "feature_unavailable" };
   if (feed.kind !== "ready") return { kind: "error" };
   return {

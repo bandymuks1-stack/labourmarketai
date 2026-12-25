@@ -247,7 +247,9 @@ export async function listManagedLearningPolicies(): Promise<LearningPolicyListR
     .order("created_at", { ascending: false });
   if (error) {
     if (isAbsent(error)) return { kind: "needs-migration" };
-    return { kind: "ok", rows: [] };
+    // Not "no policy": a policy may exist that we could not read. The page
+    // shows the panel without a state rather than a false "Off".
+    return { kind: "unreadable" };
   }
   return { kind: "ok", rows: ((data ?? []) as Record<string, unknown>[]).map(mapPolicyRow) };
 }

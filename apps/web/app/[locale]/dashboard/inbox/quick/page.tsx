@@ -5,8 +5,7 @@ import type { QuickConfirmEntryView } from "@/components/app/quick-confirm-card"
 import { QuickConfirmQueue } from "@/components/app/quick-confirm-queue";
 import { quickConfirmEntryView } from "@/lib/journal/quick-confirm-model";
 import { fetchQuickReviewQueue } from "@/lib/journal/review-queue";
-import { groupByOrganization, outsideOrganizationQueueHref, REVIEW_ACCESS_HELP, reviewScopeOf, rowsInScope } from "@/lib/journal/review-scope";
-import { readerReviewsOrganization } from "@/lib/journal/organization-approvals";
+import { groupByOrganization, outsideOrganizationQueueHref, REVIEW_ACCESS_HELP, reviewOrganizationAccess, reviewScopeOf, rowsInScope } from "@/lib/journal/review-scope";
 import { Notice } from "@/components/ui/Notice";
 import { UNKNOWN_REVIEW_ORGANIZATION } from "@/lib/journal/review-scope";
 import {
@@ -22,12 +21,16 @@ import { FilterBar } from "@/components/ui/FilterBar";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { getActiveOrganizationContext, getWorkspaceContext } from "@/lib/company/active-organization";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { fetchBatchExceptions } from "@/lib/journal/batch-review";
 import { createClient } from "@/lib/supabase/server";
 import { utcDayKey, utcTodayKey } from "@/lib/time/display";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/inbox/quick");
@@ -43,11 +46,16 @@ export default async function QuickConfirmPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ project?: string | string[]; organization?: string | string[] }>;
+  searchParams?: Promise<{ project?: string | string[]; org?: string | string[]; organization?: string | string[] }>;
 }) {
   const { locale } = await params;
   const sp = (await searchParams) ?? {};
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams, ["org", "organization"]);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("journal");
   const tSkill = await getTranslations("skillNames");
   const tUnit = await getTranslations("productivityUnits");
@@ -59,26 +67,41 @@ export default async function QuickConfirmPage({
   if (!user) redirect(`/${locale}/auth/login`);
 
   const scope = reviewScopeOf((await getActiveOrganizationContext()).activeOrganizationId);
-  if (sp.organization !== undefined && (scope.kind !== "organization" || scope.organizationId !== sp.organization)) {
-    const review = await getTranslations("companyModel.today");
-    const target = (await getWorkspaceContext()).workspaces.find((w) => w.kind === "organization" && w.id === sp.organization);
-    if (!target) {
-      return <Notice title={<h1>{review("reviewTitle")}</h1>}
-        destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("workspaceUnavailable")}</Notice>;
-    }
-    const tOpen = await getTranslations("companyWorkHistory.business.workspace");
-    return <Notice title={<h1>{review("reviewTitle")}</h1>}
-      action={<OpenWorkspaceButton organizationId={target.id} label={review("openWorkspace")}
-        pendingLabel={tOpen("opening")} errorLabel={tOpen("error")} />}>{review("workspaceChanged")}</Notice>;
+  // `?org=` is the one workspace param (lib/navigation/workspace-href.ts);
+  // `?organization=` is its older alias.
+  // Parsed once (round 13): a UUID lowercased. A repeated or empty value
+  // stays named (and matches nothing), never read as "no link".
+  const rawNamed = sp.org ?? sp.organization;
+  const named = rawNamed === undefined ? undefined : normalizeWorkspaceParam(rawNamed) ?? String(rawNamed);
+  if (named !== undefined && (scope.kind !== "organization" || scope.organizationId !== named)) {
+    const [review, labels] = await Promise.all([getTranslations("companyModel.today"), workspaceNoticeLabels()]);
+    const workspace = await getWorkspaceContext();
+    const target = workspace.workspaces.find((w) => w.kind === "organization" && w.id === named);
+    // Not in an INCOMPLETE membership list: unknown, so try again, never
+    // "unavailable" (decision 0022, PR #4014 round 6).
+    return target
+      ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels}
+          title={<h1>{review("reviewTitle")}</h1>} />
+      : workspace.membershipsComplete === false
+        ? <WorkspaceChangedNotice state="read-failed" labels={labels} title={<h1>{review("reviewTitle")}</h1>} />
+      : <WorkspaceChangedNotice state="unavailable" labels={labels} title={<h1>{review("reviewTitle")}</h1>}
+          unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;
   }
-  if (sp.organization && scope.kind === "organization") {
-    const allowed = await readerReviewsOrganization(supabase, user.id, scope.organizationId);
-    if (allowed === false) {
+  if (named && scope.kind === "organization") {
+    // The ONE review-organization check the detailed inbox runs (PR #4014
+    // round 16): `reviewOrganizationAccess` → `reviewAuthorityForWorkspace`,
+    // the review RPC's own rule (a governance role that operates OR a
+    // managing engagement). An engagement-only read refused an authorized
+    // governance reviewer here while the detailed inbox admitted them.
+    const access = reviewOrganizationAccess(named, await getWorkspaceContext());
+    if (access.kind === "no-review-access") {
       const review = await getTranslations("companyModel.today");
       return <Notice title={<h1>{review("reviewTitle")}</h1>}
         destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("notReviewer")}</Notice>;
     }
-    if (allowed === null) {
+    // Not answerable from the membership list (incomplete / not found):
+    // unknown, never an empty queue (SEP-7).
+    if (access.kind !== "active") {
       return <QuickConfirmQueue entries={[]} todays={[]} exceptions={{}} unavailable />;
     }
   }
@@ -146,8 +169,15 @@ export default async function QuickConfirmPage({
         <p className="text-xs leading-relaxed text-text-secondary">
           {t("inbox.quick.subtitle")}
         </p>
+        {/* The detailed view of the SAME organization's queue (round 15): a
+            quick queue opened for X (`org` / `organization`) leads to X's
+            inbox (`/dashboard/inbox?org=X`, which reads `org` itself), so a
+            switch made in another tab is answered there, never another
+            organization's list. The account-wide inbox is not an
+            organization destination, so `keepWorkspaceParam` would leave
+            it bare: the binding is added directly. */}
         <Link
-          href="/dashboard/inbox"
+          href={(typeof named === "string" && named !== "" ? workspaceHref("/dashboard/inbox", named) : "/dashboard/inbox") as "/dashboard/inbox"}
           className={`${chipLinkClassName(false)} w-fit`}
           data-testid="quick-detailed-link"
         >
@@ -183,7 +213,7 @@ export default async function QuickConfirmPage({
           filters={
             <div className="flex min-w-0 flex-col gap-1 max-sm:w-full">
               <Label htmlFor="quick-project">{t("inbox.quick.projectFilterLabel")}</Label>
-              {typeof sp.organization === "string" && <input type="hidden" name="organization" value={sp.organization} />}
+              {typeof named === "string" && <input type="hidden" name="organization" value={named} />}
               <Select
                 id="quick-project"
                 name="project"

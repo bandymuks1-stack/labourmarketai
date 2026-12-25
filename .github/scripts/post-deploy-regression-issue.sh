@@ -58,6 +58,15 @@ if [ "${SMOKE_STATE:-}" = "blocked" ]; then
   exit 0
 fi
 
+# A public half that was cut off (time limit) or cancelled never finished its page
+# check: no page failed, so it is NOT RUN, never a regression and never a pass.
+# (#4005: the browser install took 16 of 20 minutes and opened a false freeze.)
+if [ "${SMOKE:-}" = "cancelled" ]; then
+  note "NOT RUN: the public check was cut off (time limit) or cancelled before it finished; the regression issue is left unchanged. Re-run the checks on this build."
+  say "green=false"
+  exit 0
+fi
+
 if [ "${SMOKE_WINDOW:-}" = "changed" ] || [ "${SIGNED_IN_WINDOW:-}" = "changed" ]; then
   echo "WINDOW CHANGED: production moved to another build during the smoke; the regression issue is left unchanged."
   say "green=false"

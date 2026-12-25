@@ -1,5 +1,5 @@
 import type { PlayerCardMode } from "@/lib/player-card/card-modes";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, type GatedLanguage } from "@/lib/structuring/sentence-language";
 
 /**
  * WHICH LENS DID THE PERSON ASK FOR? (owner command 2026-09-29 §21, item 4:
@@ -31,6 +31,18 @@ const SV_RULES: Readonly<Partial<Record<PlayerCardMode, RegExp>>> = {
   next: /(mojlighet|harnast|nasta\s+steg)/,
   work: /(\btimmar\b|jobbar\s+(jag\s+)?nu|arbetar\s+(jag\s+)?nu)/,
 };
+/** The Danish words for the same sides. NFD leaves ø and æ whole. */
+const DA_RULES: Readonly<Partial<Record<PlayerCardMode, RegExp>>> = {
+  skills: /(færdighed|faerdighed|\bkompetence(r|rne)?\b)/,
+  history: /(historik|tidligere\s+(job|arbejde)|\barbejdede\b)/,
+  evidence: /(\bindlæg\b|\bindlaeg\b|\bbevis(er)?\b|\bdokumentation\b)/,
+  next: /(mulighed|næste\s+(skridt|trin))/,
+  work: /(\btimer\b|(arbejder|jobber)\s+(jeg\s+)?(nu|lige))/,
+};
+const OWN_RULES: Readonly<Record<GatedLanguage, Readonly<Partial<Record<PlayerCardMode, RegExp>>>>> = {
+  sv: SV_RULES,
+  da: DA_RULES,
+};
 
 export function cardModeFromText(text: string | null | undefined): PlayerCardMode {
   if (!text) return "identity";
@@ -38,9 +50,9 @@ export function cardModeFromText(text: string | null | undefined): PlayerCardMod
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
-  const swedish = looksSwedish(text);
+  const language = gatedLanguage(text);
   for (const [mode, rx] of RULES) {
-    if (rx.test(t) || (swedish && SV_RULES[mode]?.test(t))) return mode;
+    if (rx.test(t) || (language !== null && OWN_RULES[language][mode]?.test(t))) return mode;
   }
   return "identity";
 }

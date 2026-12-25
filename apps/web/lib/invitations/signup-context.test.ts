@@ -12,9 +12,14 @@ describe("inviteTokenFromNextPath - only the exact invite landing shape yields a
     expect(inviteTokenFromNextPath(`/invite/${TOKEN}`)).toBe(TOKEN);
     expect(inviteTokenFromNextPath(`/nl/invite/${TOKEN}/`)).toBe(TOKEN);
   });
+  it("ignores a query string or fragment after the path (review round 5): the link is still honoured", () => {
+    expect(inviteTokenFromNextPath(`/nl/invite/${TOKEN}?notice=expired`)).toBe(TOKEN);
+    expect(inviteTokenFromNextPath(`/nl/invite/${TOKEN}/?x=1#top`)).toBe(TOKEN);
+    expect(inviteTokenFromNextPath(`/nl/dashboard?next=/nl/invite/${TOKEN}`)).toBeNull();
+  });
   it("refuses everything else (a crafted next cannot name an arbitrary token source)", () => {
     for (const bad of [
-      null, undefined, "", "/nl/dashboard", `/nl/invite/${TOKEN}?x=1`, `/nl/invite/${TOKEN}/extra`,
+      null, undefined, "", "/nl/dashboard", `/nl/invite/?t=${TOKEN}`, `/nl/invite/${TOKEN}/extra`,
       `/nl/other/invite/${TOKEN}`, `//evil.test/invite/${TOKEN}`, "/nl/invite/short", `/nl/invite/${TOKEN}%2F..`,
       `https://x.test/nl/invite/${TOKEN}`,
     ]) {

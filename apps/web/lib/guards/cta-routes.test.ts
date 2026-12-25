@@ -80,7 +80,7 @@ describe("critical CTAs lead to the action they name", () => {
 
   it("the agency's 'Offer workers' and 'Create a demand' open the needs page in the mode they name", () => {
     expect(read("app/[locale]/dashboard/company/partners/page.tsx")).toMatch(
-      /\{ key: "offer", href: "\/dashboard\/company\/needs\?audience=offer#demand-intake" \}/,
+      /\{ key: "offer", href: keepWorkspaceParam\("\/dashboard\/company\/needs\?audience=offer#demand-intake", currentOrg\) \}/,
     );
     const clients = read("components/app/agency-clients-section.tsx");
     expect(clients).not.toMatch(/dashboard\/company\/needs#demand-intake/);

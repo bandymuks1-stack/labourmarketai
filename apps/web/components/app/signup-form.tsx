@@ -31,7 +31,7 @@ import {
 } from "@/lib/auth/email-confirm";
 import { cn } from "@/lib/utils";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
-import { markSignupPending, trackFunnel } from "@/lib/telemetry/task";
+import { trackFunnel } from "@/lib/telemetry/task";
 import {
   captureFirstTouchAttribution,
   getFirstTouchAttribution,
@@ -40,6 +40,7 @@ import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 import { ResendWaitAnnouncer } from "@/components/app/resend-wait-announcer";
 
 import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
+import { useTypedEarly } from "@/lib/auth/use-typed-early";
 import {
   claimRecentSend,
   clearPendingSend,
@@ -133,6 +134,8 @@ export function SignupForm({
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
+  // Filled in before React attached: kept, as on the sign-in form.
+  useTypedEarly([emailRef, setEmail], [passwordRef, setPassword], [confirmRef, setConfirm]);
   // The message renders directly under its field; server errors keep the
   // alert above the action.
   const fieldMessage = (field: "email" | "password" | "confirm") =>
@@ -429,7 +432,6 @@ export function SignupForm({
           return;
         }
         clearPendingSend("signup", mailAddress(address), pendingAt);
-        markSignupPending("email");
         // One full navigation lands the person on the profile step (the
         // acceptance revalidates; a soft router.replace would be superseded).
         window.location.assign(
@@ -480,12 +482,11 @@ export function SignupForm({
         return;
       }
       clearPendingSend("signup", mailAddress(address), pendingAt);
-      // Confirm email OFF (local stack) → session is live. Mark this session
-      // as a fresh signup so the first authed surface emits
-      // `signup_completed`, then land on the unified onboarding, propagating
-      // `next` so onboarding completion can fall back to the user's original
-      // destination.
-      markSignupPending("email");
+      // Confirm email OFF (local stack) → session is live. Land on the
+      // unified onboarding, propagating `next` so onboarding completion can
+      // fall back to the user's original destination. `signup_completed` is
+      // recorded by the server when onboarding completes
+      // (lib/telemetry/signup-completed.ts), never from this browser.
       const onboardingPath = nextParam
         ? `/onboarding?next=${encodeURIComponent(nextPath)}`
         : "/onboarding";

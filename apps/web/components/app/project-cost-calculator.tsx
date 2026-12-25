@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@/lib/i18n/navigation";
 import { AuthCtaLink } from "@/components/layouts/auth-cta-link";
 import { Button } from "@/components/ui/Button";
@@ -27,6 +27,7 @@ import {
   EMPTY_AREA_QUANTITY_INPUTS,
   applyAreaQuantityToEstimate,
   computeAreaQuantity,
+  packDecimals,
   validateAreaQuantityInputs,
   type AreaQuantityInputs,
 } from "@/lib/estimate/packs/area-quantity-v1";
@@ -35,6 +36,8 @@ import {
   parseVatPercentInput,
 } from "@/lib/estimate/vat-display-v1";
 import { buildCalculatorCsv } from "@/lib/estimate/calculator-csv-v1";
+import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 /**
  * Public "Darbų ir projekto skaičiuoklė" / project-cost calculator — a
@@ -164,6 +167,7 @@ export function ProjectCostCalculator({
   /** Market countries (code + localized name) from the shared taxonomy. */
   readonly countryOptions: ReadonlyArray<{ code: string; label: string }>;
 }) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<StepKey>("context");
   const [inputs, setInputs] = useState<EstimateInputs>({ ...EMPTY_ESTIMATE_INPUTS });
   const [vatRaw, setVatRaw] = useState("");
@@ -176,14 +180,12 @@ export function ProjectCostCalculator({
     setInputs((prev) => ({ ...prev, [key]: value }));
   };
   const setNum =
-    (key: keyof EstimateInputs) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      const n = Number(e.target.value);
-      set(key, (Number.isFinite(n) ? n : 0) as EstimateInputs[typeof key]);
+    (key: keyof EstimateInputs) => (v: string) => {
+      set(key, (parseTypedNumber(v, 2) ?? 0) as EstimateInputs[typeof key]);
     };
   const setPackNum =
-    (key: keyof AreaQuantityInputs) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      const n = Number(e.target.value);
-      setPack((prev) => ({ ...prev, [key]: Number.isFinite(n) ? n : 0 }));
+    (key: keyof AreaQuantityInputs) => (v: string) => {
+      setPack((prev) => ({ ...prev, [key]: parseTypedNumber(v, packDecimals(key)) ?? 0 }));
       setPackApplied(false);
     };
 
@@ -226,6 +228,10 @@ export function ProjectCostCalculator({
   };
 
   const stepIndex = STEPS.indexOf(step);
+  /** An unreadable number is held as 0, so no step is left with one on screen. */
+  const goTo = (next: StepKey) => {
+    if (!reportUnreadableNumbers(rootRef.current)) setStep(next);
+  };
 
   function downloadCsv() {
     const csv = buildCalculatorCsv({
@@ -254,15 +260,13 @@ export function ProjectCostCalculator({
   ) => (
     <label className={LABEL}>
       <span className="text-text-secondary">{label}</span>
-      <Input
-        type="number"
-        inputMode="decimal"
+      <NumberInput
+        decimals={2}
         min={0}
         max={opts?.max}
-        step="any"
         value={String(inputs[key] ?? 0)}
         placeholder={opts?.placeholder}
-        onChange={setNum(key)}
+        onValueChange={setNum(key)}
         className={FIELD}
         data-testid={`pcc-${String(key)}`}
       />
@@ -273,13 +277,11 @@ export function ProjectCostCalculator({
   const packNum = (key: keyof AreaQuantityInputs, label: string) => (
     <label className={LABEL}>
       <span className="text-text-secondary">{label}</span>
-      <Input
-        type="number"
-        inputMode="decimal"
+      <NumberInput
+        decimals={packDecimals(key)}
         min={0}
-        step="any"
         value={String(pack[key] ?? 0)}
-        onChange={setPackNum(key)}
+        onValueChange={setPackNum(key)}
         className={FIELD}
         data-testid={`pcc-pack-${String(key)}`}
       />
@@ -294,14 +296,14 @@ export function ProjectCostCalculator({
   };
 
   return (
-    <div className="flex flex-col gap-6" data-testid="project-cost-calculator">
+    <div ref={rootRef} className="flex flex-col gap-6" data-testid="project-cost-calculator">
       {/* ── Step header (progressive disclosure) ───────────────────────── */}
       <ol className="flex flex-wrap gap-2 print:hidden" aria-label={labels.steps.context}>
         {STEPS.map((s, i) => (
           <li key={s}>
             <button
               type="button"
-              onClick={() => i <= stepIndex && setStep(s)}
+              onClick={() => i <= stepIndex && goTo(s)}
               aria-current={s === step ? "step" : undefined}
               disabled={i > stepIndex}
               className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -412,7 +414,10 @@ export function ProjectCostCalculator({
           <div className="rounded-md border border-ink-600 bg-ink-800/40 p-4">
             <Button
               type="button"
-              onClick={() => setPackOpen((o) => !o)}
+              onClick={() => {
+                if (packOpen && reportUnreadableNumbers(rootRef.current)) return;
+                setPackOpen((o) => !o);
+              }}
               aria-expanded={packOpen}
               variant="ghost"
               size="sm"
@@ -536,7 +541,7 @@ export function ProjectCostCalculator({
           {/* Accommodation helper — user-entered numbers only; the product is
               written into the transport & accommodation field on request. */}
           <details className="rounded-md border border-ink-600 bg-ink-800/40 p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-brand-blue">
+            <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-blue">
               {labels.accommodation.title}
             </summary>
             <div className="mt-3 flex flex-col gap-3">
@@ -553,16 +558,13 @@ export function ProjectCostCalculator({
                 ).map(([k, l]) => (
                   <label key={k} className={LABEL}>
                     <span className="text-text-secondary">{l}</span>
-                    <Input
-                      type="number"
-                      inputMode="decimal"
+                    <NumberInput
+                      decimals={2}
                       min={0}
-                      step="any"
                       value={String(acc[k])}
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        setAcc((prev) => ({ ...prev, [k]: Number.isFinite(n) ? n : 0 }));
-                      }}
+                      onValueChange={(v) =>
+                        setAcc((prev) => ({ ...prev, [k]: parseTypedNumber(v, 2) ?? 0 }))
+                      }
                       className={FIELD}
                       data-testid={`pcc-acc-${k}`}
                     />
@@ -720,7 +722,7 @@ export function ProjectCostCalculator({
                       pathname: "/company-need",
                       query: bridgePrefill,
                     }}
-                    className="rounded-md border border-border-default px-4 py-2 text-center text-sm font-semibold text-text-primary transition-colors hover:border-brand-blue"
+                    className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-default px-4 py-2 text-center text-sm font-semibold text-text-primary transition-colors hover:border-brand-blue"
                     data-testid="pcc-cta-company-need"
                   >
                     {labels.result.ctaCompanyNeed}
@@ -740,7 +742,7 @@ export function ProjectCostCalculator({
         {stepIndex > 0 && (
           <Button
             type="button"
-            onClick={() => setStep(STEPS[stepIndex - 1])}
+            onClick={() => goTo(STEPS[stepIndex - 1])}
             variant="secondary"
             size="sm"
             className="min-h-11"
@@ -752,7 +754,7 @@ export function ProjectCostCalculator({
         {stepIndex < STEPS.length - 1 && (
           <Button
             type="button"
-            onClick={() => setStep(STEPS[stepIndex + 1])}
+            onClick={() => goTo(STEPS[stepIndex + 1])}
             variant="primary"
             size="sm"
             className="min-h-11"

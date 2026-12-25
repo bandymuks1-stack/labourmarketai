@@ -1,6 +1,7 @@
 import {
   hasOrganizationCapability,
   isGovernanceRole,
+  membershipOpensEmployerSurface,
   type GovernanceRole,
 } from "@/lib/company/role-capabilities";
 import {
@@ -195,6 +196,48 @@ export function authorityForWorkspace(
   return NO_AUTHORITY;
 }
 
+/**
+ * Would the EMPLOYER resolver (`resolveEmployerCompanyCore`) answer for this
+ * listed organization once it is the active workspace? Its own rule, asked of
+ * the list row: the organization is bound to a company, and the person's
+ * governance role is not `member` (`membershipOpensEmployerSurface`), or the
+ * row is an owned one (the resolver's creator arm). Narrower than `canOpen`:
+ * a `member` and an engagement-only manager open the workspace, and the
+ * resolver still answers them "no company". For a surface that offers a
+ * switch INTO an organization so that an employer read can answer there.
+ * The list cannot see every refusal (an ended creator governance, a missing
+ * company row), so the resolver stays the authority after the switch.
+ */
+export function workspaceResolvesEmployerCompany(
+  workspace:
+    | Pick<WorkspaceInfo, "kind" | "relationship" | "governanceRole" | "companyBound">
+    | null
+    | undefined,
+): boolean {
+  if (!workspace || workspace.kind !== "organization" || workspace.companyBound !== true) return false;
+  return membershipOpensEmployerSurface(workspace.governanceRole) || workspace.relationship === "owner";
+}
+
+/**
+ * JOURNAL REVIEW AUTHORITY in one listed organization (PR #4014 round 15) —
+ * the rule the review RPC enforces (`journal_entry_review_authority_v1` →
+ * `profile_manages_organization_v1`): an active governance membership that
+ * operates (owner, admin, manager, external_manager) OR an active managing
+ * engagement (owner, manager, external_manager). The workspace list keeps one
+ * row per organization, so a governance MEMBER who is also an engagement
+ * manager is listed with the member role; `engagementManages` carries the
+ * engagement arm, and either arm admits — never the listed role alone.
+ */
+export function reviewAuthorityForWorkspace(
+  workspace:
+    | Pick<WorkspaceInfo, "kind" | "relationship" | "governanceRole" | "engagementManages">
+    | null
+    | undefined,
+): boolean {
+  if (!workspace || workspace.kind !== "organization") return false;
+  return authorityForWorkspace(workspace).canOperate || workspace.engagementManages === true;
+}
+
 /** The shape every workspace resolution exposes (`WorkspaceContext`), typed
  *  structurally so this module stays pure and server-free. */
 export interface ActiveWorkspaceLike {
@@ -211,14 +254,81 @@ export function activeOrganizationAuthority(ctx: ActiveWorkspaceLike): {
   readonly organizationId: string | null;
   readonly authority: OrganizationAuthority;
 } {
-  if (ctx.activeWorkspaceId === PERSONAL_WORKSPACE_ID) {
-    return { organizationId: null, authority: NO_AUTHORITY };
-  }
-  const active = ctx.workspaces.find(
-    (w) => w.kind === "organization" && w.id === ctx.activeWorkspaceId,
-  );
+  const active = activeOrganizationWorkspace(ctx);
   if (!active) return { organizationId: null, authority: NO_AUTHORITY };
   return { organizationId: active.id, authority: authorityForWorkspace(active) };
+}
+
+/** The ACTIVE organization's own row of the validated list, or null (the
+ *  personal workspace, a stale pointer, an organization not in the list). */
+function activeOrganizationWorkspace(ctx: ActiveWorkspaceLike): WorkspaceInfo | null {
+  if (ctx.activeWorkspaceId === PERSONAL_WORKSPACE_ID) return null;
+  return (
+    ctx.workspaces.find((w) => w.kind === "organization" && w.id === ctx.activeWorkspaceId) ?? null
+  );
+}
+
+/** Stored participation roles that open the manager side of the work tools
+ *  where no organization is active, and the leave review everywhere. */
+export const WORK_TOOLS_MANAGER_ROLES = ["company", "agency"] as const;
+
+export interface WorkToolsManagerSide {
+  /** Show the manager side of the ACTIVE organization: the asset registry and
+   *  the instruction composer. */
+  readonly isManager: boolean;
+  /** Show the leave review. ACCOUNT-WIDE, like the queue it opens: a leave
+   *  request carries no organization, so whoever manages any listed
+   *  organization reviews it from every workspace. */
+  readonly reviewsLeave: boolean;
+  /** The server-resolved ACTIVE organization, or null in the personal
+   *  workspace. A manager read that has an organization key is scoped to it
+   *  when it is not null (decision 0024). */
+  readonly organizationId: string | null;
+  /** The person manages the ACTIVE organization the way SQL
+   *  `manages_organization` admits: either arm. */
+  readonly managesActiveOrganization: boolean;
+  /** Owner / admin of the ACTIVE organization (`owns_company`): the only
+   *  people the database lets send a team-level instruction. */
+  readonly governsActiveOrganization: boolean;
+}
+
+/**
+ * THE manager side of the work tools (assets, leave, instructions) — ONE
+ * predicate for the three pages and the leave review count (FN-3.26).
+ *
+ * Standing in an organization, a person is on the manager side when they
+ * manage THAT organization the way the database's `manages_organization`
+ * admits: an active operating membership (owner, admin, manager,
+ * external_manager) or an active managing engagement (owner, manager,
+ * external_manager). The stored role is not asked there: an invited manager
+ * holds no `company` role (`membership_accept_v1` grants none) and used to get
+ * the worker view of the company they manage, and a `company` role standing in
+ * an organization they only work for has no registry or people to run there.
+ * In the personal workspace the stored company / agency role decides, as
+ * before.
+ *
+ * `canOperate` alone is NOT that set. The workspace list keeps one row per
+ * organization, so a governance `member` who also holds a managing engagement
+ * is listed with the member role; `engagementManages` carries the engagement
+ * arm ({@link reviewAuthorityForWorkspace}, the same rule). A plain member
+ * stays on the worker view.
+ *
+ * UI-shaping only: every write re-derives authority in SQL.
+ */
+export function workToolsManagerSide(
+  activeRole: string | null | undefined,
+  ctx: ActiveWorkspaceLike,
+): WorkToolsManagerSide {
+  const active = activeOrganizationWorkspace(ctx);
+  const managesActiveOrganization = reviewAuthorityForWorkspace(active);
+  const managerRole = (WORK_TOOLS_MANAGER_ROLES as readonly string[]).includes(activeRole ?? "");
+  return {
+    isManager: active ? managesActiveOrganization : managerRole,
+    reviewsLeave: managerRole || ctx.workspaces.some(reviewAuthorityForWorkspace),
+    organizationId: active?.id ?? null,
+    managesActiveOrganization,
+    governsActiveOrganization: authorityForWorkspace(active).canGovern,
+  };
 }
 
 /**
@@ -250,4 +360,9 @@ export function workspaceGovernsOrganization(
   const wanted = organizationId.toLowerCase();
   const target = ctx.workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === wanted);
   return authorityForWorkspace(target).canOpen;
+}
+
+/** Any organization in the person's own list that opens the company space (not only the active one). */
+export function anyWorkspaceOpensCompanySpace(ctx: Pick<ActiveWorkspaceLike, "workspaces">): boolean {
+  return ctx.workspaces.some((w) => authorityForWorkspace(w).canOpen);
 }

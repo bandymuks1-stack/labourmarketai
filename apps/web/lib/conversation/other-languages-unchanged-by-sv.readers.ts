@@ -105,8 +105,8 @@ const ORGANIZATION_NAMES = ["Privat Bau GmbH", "Personal Service UAB", "Statyba 
 
 /**
  * A board vocabulary as `buildWorkspaceVocabulary` builds it today: the shared
- * names in `terms`, what only Swedish contributes in `svTerms`. origin/main
- * knows no `svTerms` and so reads the shared names only — which is exactly the
+ * names in `terms`, what only Swedish contributes in `ownTerms`. origin/main
+ * knows no `ownTerms` and so reads the shared names only — which is exactly the
  * vocabulary main had before Swedish was activated.
  */
 const VOCABULARY = [
@@ -114,21 +114,21 @@ const VOCABULARY = [
     dimension: "accommodation",
     value: "provided_free",
     terms: ["su būstu", "with accommodation", "housing", "mit unterkunft", "huisvesting", "zakwaterowanie"],
-    svTerms: ["med boende", "boende", "bostad", "logi"],
+    ownTerms: { sv: ["med boende", "boende", "bostad", "logi"] },
     available: true,
   },
   {
     dimension: "opportunityType",
     value: "internship",
     terms: ["praktika", "internship", "стажировка", "stage", "praktikum"],
-    svTerms: ["praktik", "praktikplats"],
+    ownTerms: { sv: ["praktik", "praktikplats"] },
     available: true,
   },
   {
     dimension: "country",
     value: "SE",
     terms: ["Švedija", "Sweden", "Швеция", "Zweden", "Schweden", "Szwecja"],
-    svTerms: ["Sverige"],
+    ownTerms: { sv: ["Sverige"] },
     available: true,
   },
 ];
@@ -169,6 +169,15 @@ export const MAIN_INLINE = {
 
 export type Reader = (sentence: string) => unknown;
 
+/** Since 2026-12-22 a pay statement carries its unit. A MONTH's figure is said
+ *  here in the words the fixture was recorded in, so it is still compared with
+ *  main; a rate is a listed difference. */
+function monthlyAsRecorded(p: { readonly kind: string; readonly pay?: { unit: string; min: number | null; max: number | null } }): unknown {
+  if (p.kind !== "pay" || p.pay?.unit !== "month") return p;
+  const { min, max } = p.pay;
+  return min !== null && max !== null ? { kind: "range", min, max } : min !== null ? { kind: "min", min } : { kind: "max", max };
+}
+
 /** Every pinned question, by name. The names are the fixture's keys. */
 export function makeReaders(m: ReaderModules): Record<string, Reader> {
   const fold = m.intentRouter.fold as (s: string) => string;
@@ -190,8 +199,11 @@ export function makeReaders(m: ReaderModules): Record<string, Reader> {
       }),
     affirmation: (t) => m.conversationGoal.isPlainAffirmation(t),
     // ── the readers behind the intents ────────────────────────────────────
-    pay: (t) => m.payStatement.readPayStatement(t),
-    payPrefill: (t) => m.payStatement.payPrefill(m.payStatement.readPayStatement(t)),
+    pay: (t) => monthlyAsRecorded(m.payStatement.readPayStatement(t)),
+    payPrefill: (t) => {
+      const { payUnit, ...rest } = m.payStatement.payPrefill(m.payStatement.readPayStatement(t));
+      return payUnit === undefined || payUnit === "month" ? rest : { payUnit, ...rest };
+    },
     file: (t) => m.fileSubject.readFileIntent(t),
     document: (t) => m.documentType.guessDocumentType(t),
     worklog: (t) => {

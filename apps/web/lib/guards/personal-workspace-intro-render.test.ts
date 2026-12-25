@@ -21,7 +21,7 @@ import { PersonalWorkspaceIntro } from "@/components/app/workspace/personal-work
  */
 
 const APP = join(__dirname, "..", "..");
-const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 
 const catalogs: Record<string, Record<string, unknown>> = {};
 const catalog = (loc: string): Record<string, unknown> =>
@@ -150,8 +150,8 @@ describe("what each kind of account actually sees", () => {
     // The completion line NAMES the set it counts (owner window 11 §24): it
     // used to read "Viskas, kas svarbiausia, jau nurodyta" on a screen that
     // also said an instruction was waiting and nine documents were missing.
-    expect(html).toContain("Visos 6 darbo kortelės sritys nurodytos.");
-    expect(html).toContain("skaičiuojami atskirai");
+    expect(html).toContain("Visos 6 sritys nurodytos");
+    expect(html).not.toContain("skaičiuojami atskirai");
     expect(html).not.toContain("Viskas, kas svarbiausia");
     expect(html).toContain("Peržiūrėti mano darbo profilį");
     expect(html).not.toContain("Papildyti mano darbo profilį");
@@ -193,7 +193,8 @@ describe("the rendered surface is honest and reachable", () => {
 
   it("shows no percentage, score, rating, ring or verification claim", () => {
     expect(html).not.toMatch(/%|\bscore\b|\brating\b|OVR|progressbar|verified/i);
-    expect(html).not.toMatch(/\b\d+\s*(iš|of|\/)\s*\d+\b/);
+    // Text only: a utility class such as `bg-ink-800/40` is not a ratio.
+    expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/\b\d+\s*(iš|of|\/)\s*\d+\b/);
   });
 
   it("every action is a real focusable button with a visible focus ring", () => {

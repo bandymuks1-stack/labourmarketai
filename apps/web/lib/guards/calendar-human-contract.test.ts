@@ -35,14 +35,14 @@ describe("the calendar opens on the month grid", () => {
 
 describe("no backlog, no explanation over the grid", () => {
   it("no intro paragraph, no eyebrow, no 'how this is built' hints", () => {
-    for (const key of ['t("intro")', 't("eyebrow")', 't("month.hint")', 't("undated.hint")', 't("workload.note")']) {
+    for (const key of ['t("intro")', 't("eyebrow")', 't("month.hint")', 't("year.hint")', 't("filterNote")', 't("undated.hint")', 't("workload.note")']) {
       expect(PAGE, key).not.toContain(key);
     }
   });
 
   it("no future-feature / not-switched-on / managers-only notes, in the page or in any catalogue", () => {
     expect(PAGE).not.toMatch(/Unavailable"|projectManagersOnly/);
-    for (const locale of ["lt", "en", "de", "nl", "pl", "ru", "sv"]) {
+    for (const locale of ["lt", "en", "de", "nl", "pl", "ru", "sv", "da"]) {
       const notes = (
         JSON.parse(read(`messages/${locale}.json`)) as {
           planning: { sourceNotes: Record<string, string> };

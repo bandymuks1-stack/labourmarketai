@@ -142,8 +142,8 @@ describe("6. signup: one legal notice and no pilot-feedback line", () => {
   for (const locale of activeLocales) {
     it(`${locale}: the subcopy no longer promises a "role" step`, () => {
       const sub = messages(locale).auth.signup.subcopy;
-      expect(sub).not.toMatch(/vaidmen|your role|роль|je rol|Ihre Rolle|din roll/i);
-      expect(sub).toMatch(/kitame žingsnyje|next step|следующем шаге|volgende stap|nächsten Schritt|następnym kroku|nästa steg/i);
+      expect(sub).not.toMatch(/vaidmen|your role|роль|je rol|Ihre Rolle|din roll|din rolle/i);
+      expect(sub).toMatch(/kitame žingsnyje|next step|следующем шаге|volgende stap|nächsten Schritt|następnym kroku|nästa steg|næste trin/i);
     });
   }
 });
@@ -211,9 +211,10 @@ describe("8. the institution door pre-ticks the card it routes to; nothing is lo
   });
   it("a door is a default, not a deep link: the person's final cards route the destination", () => {
     expect(wizard).toMatch(/const cameThroughDoor = doorIntents\.length > 0;/);
-    expect(wizard).toMatch(/if \(returnTo && !cameThroughDoor\) form\.set\("next", returnTo\);/);
-    // keeping the tick → the door's own path; a real deep link still wins
-    expect(wizard).toMatch(/const routedNext = nextPathForIntents\(intentList\);/);
+    // A real deep link wins. Otherwise the landing door follows the final intent.
+    expect(wizard).toMatch(
+      /if \(returnTo && !cameThroughDoor\) \{\s*form\.set\("next", returnTo\);\s*\} else \{\s*const routedNext = nextPathForIntents\(intentList\);/,
+    );
   });
   for (const locale of activeLocales) {
     it(`${locale}: the "you chose" label exists and the institution door has plain words`, () => {

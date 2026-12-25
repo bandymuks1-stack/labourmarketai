@@ -155,9 +155,9 @@ async function localizedProfessionName(
 
 type L = Record<ActiveLocale, string>;
 
-/** Anonymous source line. Deliberately generic: naming the source employment
- *  service identifies the country (owner directive 2026-08-24). Members see
- *  the full named licence attribution below instead. */
+/** Generic source line, for a row whose projection carries no approved source
+ *  code. A row with one shows the provider's named licence attribution to
+ *  every reader (source labels owner-approved in #3327). */
 const ANONYMOUS_SOURCE: L = {
   en: "Source: an official public employment service. The ad's content belongs to the employer who published it.",
   lt: "Šaltinis: oficialus viešas užimtumo šaltinis. Skelbimo turinys priklauso jį paskelbusiam darbdaviui.",
@@ -166,6 +166,7 @@ const ANONYMOUS_SOURCE: L = {
   de: "Quelle: eine offizielle öffentliche Arbeitsvermittlung. Der Inhalt der Anzeige gehört dem veröffentlichenden Arbeitgeber.",
   pl: "Źródło: oficjalna publiczna służba zatrudnienia. Treść ogłoszenia należy do pracodawcy, który je opublikował.",
   sv: "Källa: en officiell offentlig arbetsförmedling. Annonsens innehåll tillhör arbetsgivaren som publicerade den.",
+  da: "Kilde: en officiel offentlig arbejdsformidling. Annoncens indhold tilhører den arbejdsgiver, der offentliggjorde den.",
 };
 
 const LOCKED_TITLE: L = {
@@ -176,6 +177,7 @@ const LOCKED_TITLE: L = {
   de: "Arbeitgeber, Ort und Bewerbungsweg",
   pl: "Pracodawca, lokalizacja i sposób aplikowania",
   sv: "Arbetsgivare, plats och hur du söker",
+  da: "Arbejdsgiver, sted og hvordan du søger",
 };
 
 const LOCKED_BODY: L = {
@@ -186,6 +188,7 @@ const LOCKED_BODY: L = {
   de: "Diese Angaben sind für Mitglieder verfügbar. Ein Konto ist kostenlos.",
   pl: "Te dane są dostępne dla członków. Założenie konta jest bezpłatne.",
   sv: "De här uppgifterna är tillgängliga för medlemmar. Det är gratis att skapa ett konto.",
+  da: "Disse oplysninger er tilgængelige for medlemmer. Det er gratis at oprette en konto.",
 };
 
 const CTA_SIGNUP: L = {
@@ -196,6 +199,7 @@ const CTA_SIGNUP: L = {
   de: "Kostenloses Konto erstellen",
   pl: "Załóż darmowe konto",
   sv: "Skapa ett gratis konto",
+  da: "Opret en gratis konto",
 };
 
 const CTA_LOGIN: L = {
@@ -206,6 +210,7 @@ const CTA_LOGIN: L = {
   de: "Ich habe bereits ein Konto",
   pl: "Mam już konto",
   sv: "Jag har redan ett konto",
+  da: "Jeg har allerede en konto",
 };
 
 const BACK: L = {
@@ -216,6 +221,7 @@ const BACK: L = {
   de: "← Alle Stellen",
   pl: "← Wszystkie oferty pracy",
   sv: "← Alla jobb",
+  da: "← Alle job",
 };
 
 const PUBLISHED: L = {
@@ -226,6 +232,7 @@ const PUBLISHED: L = {
   de: "Veröffentlicht",
   pl: "Opublikowano",
   sv: "Publicerad",
+  da: "Offentliggjort",
 };
 
 // ── Member-only labels ─────────────────────────────────────────────────────
@@ -238,6 +245,7 @@ const EMPLOYER: L = {
   de: "Arbeitgeber",
   pl: "Pracodawca",
   sv: "Arbetsgivare",
+  da: "Arbejdsgiver",
 };
 
 const LOCATION: L = {
@@ -248,6 +256,7 @@ const LOCATION: L = {
   de: "Ort",
   pl: "Lokalizacja",
   sv: "Plats",
+  da: "Sted",
 };
 
 const DESCRIPTION_HEADING: L = {
@@ -258,6 +267,7 @@ const DESCRIPTION_HEADING: L = {
   de: "Stellenbeschreibung",
   pl: "Opis stanowiska",
   sv: "Arbetsbeskrivning",
+  da: "Jobbeskrivelse",
 };
 
 const APPLY: L = {
@@ -268,6 +278,7 @@ const APPLY: L = {
   de: "Auf der Quellseite bewerben",
   pl: "Aplikuj na stronie źródłowej",
   sv: "Sök på källans webbplats",
+  da: "Søg på kildens websted",
 };
 
 /** Honest: we hand the worker onward, we do not apply for them. */
@@ -279,6 +290,7 @@ const APPLY_NOTE: L = {
   de: "Bewerbungen bearbeitet die ausschreibende Stelle, nicht LabourMarket.ai.",
   pl: "Aplikacje obsługuje wydawca ogłoszenia, nie LabourMarket.ai.",
   sv: "Ansökningar hanteras av annonsören, inte av LabourMarket.ai.",
+  da: "Ansøgninger behandles af annoncøren, ikke af LabourMarket.ai.",
 };
 
 /* ── SAVE (private bookmark) ────────────────────────────────────────────────
@@ -295,6 +307,7 @@ const SAVE: L = {
   de: "Stelle merken",
   pl: "Zapisz tę ofertę pracy",
   sv: "Spara jobbet",
+  da: "Gem jobbet",
 };
 
 const SAVED: L = {
@@ -305,6 +318,7 @@ const SAVED: L = {
   de: "Gemerkt",
   pl: "Zapisano",
   sv: "Sparad",
+  da: "Gemt",
 };
 
 const UNSAVE: L = {
@@ -315,6 +329,7 @@ const UNSAVE: L = {
   de: "Aus Gemerkt entfernen",
   pl: "Usuń z zapisanych",
   sv: "Ta bort från sparade",
+  da: "Fjern fra gemte",
 };
 
 const SAVE_NOTE: L = {
@@ -325,6 +340,7 @@ const SAVE_NOTE: L = {
   de: "Nur du siehst deine gemerkten Stellen. Merken ist keine Bewerbung — der Arbeitgeber wird nicht benachrichtigt.",
   pl: "Tylko Ty widzisz swoje zapisane oferty pracy. Zapisanie nie jest aplikacją — pracodawca nie dostaje powiadomienia.",
   sv: "Bara du ser dina sparade jobb. Att spara är ingen ansökan – arbetsgivaren får ingen avisering.",
+  da: "Kun du kan se dine gemte job. At gemme er ikke en ansøgning – arbejdsgiveren får ingen besked.",
 };
 
 const SAVE_FAILED: L = {
@@ -335,6 +351,7 @@ const SAVE_FAILED: L = {
   de: "Das Merken hat nicht geklappt. Bitte versuche es erneut.",
   pl: "Nie udało się zapisać. Spróbuj ponownie.",
   sv: "Det gick inte att spara. Försök igen.",
+  da: "Jobbet kunne ikke gemmes. Prøv igen.",
 };
 
 const SAVE_CLOSED: L = {
@@ -345,6 +362,7 @@ const SAVE_CLOSED: L = {
   de: "Diese Stelle ist nicht mehr offen und kann nicht gemerkt werden.",
   pl: "Ta oferta pracy nie jest już otwarta, więc nie można jej zapisać.",
   sv: "Det här jobbet är inte längre öppet och kan därför inte sparas.",
+  da: "Dette job er ikke længere åbent og kan derfor ikke gemmes.",
 };
 
 const NEXT_HEADING: L = {
@@ -355,6 +373,7 @@ const NEXT_HEADING: L = {
   de: "Passende Stellen erhalten",
   pl: "Otrzymuj dopasowania do takiej pracy",
   sv: "Få matchningar mot jobb som det här",
+  da: "Få match med job som dette",
 };
 
 const NEXT_BODY: L = {
@@ -365,6 +384,7 @@ const NEXT_BODY: L = {
   de: "Ihr Profil und Ihre Fähigkeiten bestimmen, welche Angebote Sie erreichen. Je vollständiger, desto besser die Übereinstimmung.",
   pl: "To Twój profil i umiejętności decydują, które możliwości do Ciebie trafiają. Im są pełniejsze, tym lepsze dopasowanie.",
   sv: "Din profil och dina färdigheter avgör vilka möjligheter som når dig. Ju mer kompletta de är, desto bättre matchning.",
+  da: "Din profil og dine færdigheder afgør, hvilke muligheder der når dig. Jo mere fuldstændige de er, desto bedre bliver matchet.",
 };
 
 const NEXT_OPPORTUNITIES: L = {
@@ -375,6 +395,7 @@ const NEXT_OPPORTUNITIES: L = {
   de: "Ihre Angebote ansehen",
   pl: "Zobacz swoje możliwości",
   sv: "Se dina möjligheter",
+  da: "Se dine muligheder",
 };
 
 const NEXT_PROFILE: L = {
@@ -385,6 +406,7 @@ const NEXT_PROFILE: L = {
   de: "Profil vervollständigen",
   pl: "Uzupełnij swój profil",
   sv: "Komplettera din profil",
+  da: "Udfyld din profil",
 };
 
 // ── Acquisition loop P0 (2026-09-20): the member half no longer stops at the
@@ -402,6 +424,7 @@ const RETURNED_NOTE: L = {
   de: "Du bist zurück bei der Stelle, die du vor der Anmeldung geöffnet hast.",
   pl: "Jesteś z powrotem przy ofercie pracy otwartej przed zalogowaniem.",
   sv: "Du är tillbaka på jobbet du öppnade innan du loggade in.",
+  da: "Du er tilbage ved det job, du åbnede, før du loggede ind.",
 };
 
 const COMPARE_TITLE: L = {
@@ -412,6 +435,7 @@ const COMPARE_TITLE: L = {
   de: "Wie diese Stelle zu deinem Profil passt",
   pl: "Jak ta oferta pracy wypada w porównaniu z Twoim profilem",
   sv: "Så stämmer jobbet med din profil",
+  da: "Sådan passer jobbet til din profil",
 };
 
 /** One honest sentence per band. None of them dismisses the person: a
@@ -426,6 +450,7 @@ const BAND_SENTENCE: Record<FitBand, L> = {
     de: "Die Angaben in deinem Profil decken die in dieser Anzeige genannten Anforderungen ab. Wo die Anzeige schweigt, wird nichts angenommen.",
     pl: "Informacje w Twoim profilu pokrywają wymagania podane w tym ogłoszeniu. Tam, gdzie ogłoszenie milczy, nic nie jest zakładane.",
     sv: "Uppgifterna i din profil täcker de krav som annonsen anger. Där annonsen inte säger något antas ingenting.",
+    da: "Oplysningerne i din profil dækker de krav, annoncen angiver. Hvor annoncen ikke siger noget, antages intet.",
   },
   possible: {
     en: "Your profile covers part of the stated requirements. The items below are what is still missing or not yet known.",
@@ -435,6 +460,7 @@ const BAND_SENTENCE: Record<FitBand, L> = {
     de: "Dein Profil deckt einen Teil der genannten Anforderungen ab. Unten steht, was noch fehlt oder noch nicht bekannt ist.",
     pl: "Twój profil pokrywa część podanych wymagań. Poniżej jest to, czego jeszcze brakuje lub co nie jest znane.",
     sv: "Din profil täcker en del av de angivna kraven. Nedan ser du vad som fortfarande saknas eller ännu inte är känt.",
+    da: "Din profil dækker en del af de angivne krav. Nedenfor ser du, hvad der stadig mangler eller endnu ikke er kendt.",
   },
   missing_requirement: {
     en: "This advertisement states requirements that your profile does not yet show. Missing information is not a failed requirement — if you have it, add it to your profile.",
@@ -444,6 +470,7 @@ const BAND_SENTENCE: Record<FitBand, L> = {
     de: "Diese Anzeige nennt Anforderungen, die dein Profil noch nicht zeigt. Fehlende Angaben sind keine Ablehnung — wenn du sie hast, ergänze dein Profil.",
     pl: "To ogłoszenie podaje wymagania, których Twój profil jeszcze nie pokazuje. Brak informacji nie oznacza niespełnionego wymagania — jeśli je masz, dodaj je do profilu.",
     sv: "Annonsen anger krav som din profil ännu inte visar. Saknad information betyder inte att du inte uppfyller kravet – har du den, lägg till den i din profil.",
+    da: "Annoncen angiver krav, som din profil endnu ikke viser. Manglende oplysninger betyder ikke, at du ikke opfylder kravet – har du det, så tilføj det i din profil.",
   },
   conflict: {
     en: "One of the stated hard requirements does not match the information in your profile. The conflicting requirement is named below; everything else is shown as it is.",
@@ -453,6 +480,7 @@ const BAND_SENTENCE: Record<FitBand, L> = {
     de: "Eine der genannten harten Anforderungen passt nicht zu den Angaben in deinem Profil. Sie ist unten benannt; alles andere wird so gezeigt, wie es ist.",
     pl: "Jedno z podanych twardych wymagań nie zgadza się z informacjami w Twoim profilu. Sprzeczne wymaganie jest wymienione poniżej; reszta jest pokazana bez zmian.",
     sv: "Ett av de angivna skallkraven stämmer inte med uppgifterna i din profil. Kravet det gäller anges nedan; allt annat visas som det är.",
+    da: "Et af de angivne ufravigelige krav stemmer ikke med oplysningerne i din profil. Det pågældende krav vises nedenfor; alt andet vises, som det er.",
   },
   not_assessed: {
     en: "This advertisement could not be assessed against your profile: it states no readable requirements, or your profile does not yet say what work you do. Nothing here is a verdict.",
@@ -462,6 +490,7 @@ const BAND_SENTENCE: Record<FitBand, L> = {
     de: "Diese Anzeige konnte nicht mit deinem Profil abgeglichen werden: Sie nennt keine lesbaren Anforderungen, oder dein Profil sagt noch nicht, welche Arbeit du machst. Das ist kein Urteil.",
     pl: "Tego ogłoszenia nie dało się porównać z Twoim profilem: nie podaje czytelnych wymagań albo Twój profil nie mówi jeszcze, jaką pracę wykonujesz. Nic tutaj nie jest werdyktem.",
     sv: "Annonsen kunde inte jämföras med din profil: den anger inga läsbara krav, eller så framgår det ännu inte av din profil vilket arbete du utför. Inget här är ett omdöme.",
+    da: "Annoncen kunne ikke sammenlignes med din profil: Den angiver ingen læsbare krav, eller det fremgår endnu ikke af din profil, hvilket arbejde du udfører. Intet her er en vurdering.",
   },
 };
 
@@ -473,6 +502,7 @@ const NOT_MATCHABLE: L = {
   de: "Um diese Stelle mit deinem Profil zu vergleichen, sag zuerst, welche Arbeit du machst und welche Fähigkeiten du hast — ein Satz genügt.",
   pl: "Aby porównać tę ofertę pracy z Twoim profilem, najpierw napisz, jaką pracę wykonujesz i jakie masz umiejętności — wystarczy jedno zdanie.",
   sv: "För att jämföra jobbet med din profil behöver du först berätta vilket arbete du gör och vilka färdigheter du har – en mening räcker.",
+  da: "For at sammenligne jobbet med din profil skal du først fortælle, hvilket arbejde du udfører, og hvilke færdigheder du har – én sætning er nok.",
 };
 
 const NO_WORKER: L = {
@@ -483,6 +513,7 @@ const NO_WORKER: L = {
   de: "Dieses Konto hat noch kein Arbeitnehmerprofil, daher gibt es nichts, womit diese Stelle verglichen werden könnte.",
   pl: "To konto nie ma jeszcze profilu pracownika, więc nie ma z czym porównać tej oferty pracy.",
   sv: "Det här kontot har ingen arbetstagarprofil än, så det finns inget att jämföra jobbet med.",
+  da: "Denne konto har endnu ingen arbejdstagerprofil, så der er ikke noget at sammenligne jobbet med.",
 };
 
 const INTEREST_TITLE: L = {
@@ -493,6 +524,7 @@ const INTEREST_TITLE: L = {
   de: "Interesse an dieser Stelle?",
   pl: "Interesuje Cię ta oferta pracy?",
   sv: "Intresserad av jobbet?",
+  da: "Er du interesseret i jobbet?",
 };
 
 const ALT_TITLE: L = {
@@ -503,6 +535,7 @@ const ALT_TITLE: L = {
   de: "Weitere aktuelle Anzeigen in diesem Beruf",
   pl: "Inne aktualne ogłoszenia w tym zawodzie",
   sv: "Andra aktuella annonser inom samma yrke",
+  da: "Andre aktuelle annoncer inden for samme fag",
 };
 
 const ALT_NOTE: L = {
@@ -513,6 +546,7 @@ const ALT_NOTE: L = {
   de: "Beurteilt mit demselben Anforderungsabgleich wie die Stelle oben. „Näher“ heißt, die bekannten Anforderungen sind besser abgedeckt — es ist keine Bewertung deiner Person.",
   pl: "Oceniane tym samym porównaniem wymagań co oferta pracy powyżej. „Bliżej” znaczy, że znane wymagania są lepiej pokryte — to nie jest ranking Twojej osoby.",
   sv: "Bedömda med samma jämförelse av krav som jobbet ovan. ”Närmare” betyder att de kända kraven täcks bättre – det är ingen rangordning av dig.",
+  da: "Vurderet med samme sammenligning af krav som jobbet ovenfor. »Tættere på« betyder, at de kendte krav er bedre dækket – det er ikke en rangordning af dig.",
 };
 
 const ALT_CLOSER: L = {
@@ -523,6 +557,7 @@ const ALT_CLOSER: L = {
   de: "Näher bei den bekannten Anforderungen",
   pl: "Bliżej pod względem znanych wymagań",
   sv: "Närmare på kända krav",
+  da: "Tættere på de kendte krav",
 };
 
 const CLOSED_TITLE: L = {
@@ -533,6 +568,7 @@ const CLOSED_TITLE: L = {
   de: "Diese Anzeige ist nicht mehr offen",
   pl: "To ogłoszenie nie jest już otwarte",
   sv: "Annonsen är inte längre öppen",
+  da: "Annoncen er ikke længere åben",
 };
 
 const CLOSED_BODY: L = {
@@ -543,6 +579,7 @@ const CLOSED_BODY: L = {
   de: "Die ausschreibende Stelle hat sie zurückgezogen oder die Gültigkeit ist abgelaufen. Mit deinem Konto ist alles in Ordnung — die Stelle hat sich geändert.",
   pl: "Wydawca je wycofał albo skończył się okres jego ważności. Z Twoim kontem wszystko w porządku — zmieniła się oferta pracy.",
   sv: "Annonsören har dragit tillbaka den eller så har giltighetstiden gått ut. Det är inget fel på ditt konto – det är jobbet som har ändrats.",
+  da: "Annoncøren har trukket den tilbage, eller dens gyldighed er udløbet. Der er ikke noget galt med din konto – det er jobbet, der har ændret sig.",
 };
 
 /** A plausible BCP-47 subtag or undefined ("we do not know" ≠ "the page's
@@ -563,8 +600,8 @@ function locationPrecision(
 }
 
 const PLACE_PRECISION: Record<"city" | "country", L> = {
-  city: { en: "City", lt: "Miestas", ru: "Город", nl: "Stad", de: "Stadt", pl: "Miasto", sv: "Ort" },
-  country: { en: "Country only", lt: "Tik šalis", ru: "Только страна", nl: "Alleen land", de: "Nur Land", pl: "Tylko kraj", sv: "Endast land" },
+  city: { en: "City", lt: "Miestas", ru: "Город", nl: "Stad", de: "Stadt", pl: "Miasto", sv: "Ort", da: "By" },
+  country: { en: "Country only", lt: "Tik šalis", ru: "Только страна", nl: "Alleen land", de: "Nur Land", pl: "Tylko kraj", sv: "Endast land", da: "Kun land" },
 };
 
 function joinLocation(
@@ -717,14 +754,17 @@ export default async function JobDetailPage({
   const whyLine = ready
     ? ready.whyCodes.map(whyText).filter((s): s is string => s !== null).join(" · ")
     : "";
-  // Named licence attribution is a MEMBER line: the name identifies the source
-  // country, and the licensed content (title, description, employer, apply
-  // URL) is only displayed to members anyway. Anonymous visitors get the
-  // generic source line.
+  // The provider's named licence attribution, for every reader: the provider
+  // requires it wherever its records render (`attributionRequired`), and the
+  // anonymous projection carries only the owner-approved source codes (#3327).
+  // The vacancy cards carry no source line (owner rule 2026-12-20), so this
+  // line is where the named credit reaches an anonymous visitor. The generic
+  // line remains for a row with no approved code.
+  const attributionCode = member?.attributionCode ?? preview.attributionCode;
   let attribution: string | null = ANONYMOUS_SOURCE[active];
-  if (member?.attributionCode) {
+  if (attributionCode) {
     try {
-      attribution = t(member.attributionCode);
+      attribution = t(attributionCode);
     } catch {
       attribution = ANONYMOUS_SOURCE[active];
     }

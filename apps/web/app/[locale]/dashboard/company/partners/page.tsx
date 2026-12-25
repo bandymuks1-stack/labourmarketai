@@ -6,6 +6,9 @@ import { readOrganizationCapabilities } from "@/lib/organizations/capability-rea
 import { readActsAsAgency } from "@/lib/company/agency-capability-read";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, repeatedWorkspaceParamNotice, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { offerNoticeWorkspaceRecovery } from "@/lib/navigation/linked-workspace-notice";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
@@ -41,6 +44,10 @@ import {
 import { CompanyNoProfileGuide } from "@/components/app/company-next-actions";
 import { resolveDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { PlacementTermForm } from "@/components/app/agency/placement-term-form";
+import { formatPlacementFee, readOwnPlacementTerm } from "@/lib/agency/placement-terms";
+import { readAgencyCooperation } from "@/lib/agency/partnerships";
+import { AgencyPartnershipsSection } from "@/components/app/agency/agency-partnerships-section";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -70,14 +77,41 @@ export default async function CompanyPartnersPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ notice?: string; view?: string; offerNotice?: string | string[]; offer?: string | string[] }>;
+  searchParams: Promise<{ notice?: string; view?: string; offerNotice?: string | string[]; offer?: string | string[]; org?: string | string[] }>;
 }) {
   const { locale } = await params;
-  const { notice, view, offerNotice, offer } = await searchParams;
+  const { notice, view, offerNotice, offer, org } = await searchParams;
   const awaitingOfferOnly = view === "awaiting-offer";
   const safeNotice = notice && NOTICES.has(notice) ? notice : null;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/partners", searchParams, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
+  // OFFER NOTICE RECOVERY BEFORE THE ROLE GATE (round 14): an offer notice
+  // link naming another organization the person governs answers "open <org>"
+  // (the offer link kept for after the switch); anyone else meets the
+  // unchanged role gate below.
+  if (offerNotice !== undefined) {
+    const offerRecovery = await offerNoticeWorkspaceRecovery(org, {
+      title: <PageTitle>{(await getTranslations("organizationDoors.pages.partners"))("title")}</PageTitle>,
+      testId: "partners-offer-workspace-recovery",
+    });
+    if (offerRecovery) return offerRecovery;
+  }
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const t = await getTranslations("organizationDoors.pages.partners");
   const tCompany = await getTranslations("roleDashboards.company");
@@ -108,7 +142,7 @@ export default async function CompanyPartnersPage({
   const companyRow =
     companyProfile && companyProfile.kind === "ok" ? companyProfile.row : null;
   if (offerNotice !== undefined && !companyRow) {
-    return <OfferNoticePanel employer={null} surface="partners" rawKind={offerNotice}
+    return <OfferNoticePanel employer={null} surface="partners" rawKind={offerNotice} rawOrganizationId={org}
       rawOfferId={offer} backLabel={t("title")} />;
   }
   if (!companyRow) {
@@ -130,7 +164,7 @@ export default async function CompanyPartnersPage({
   );
   if (offerNotice !== undefined) {
     return <OfferNoticePanel employer={isStaffingAgency ? employerCtx : null}
-      surface="partners" rawKind={offerNotice} rawOfferId={offer} backLabel={t("title")} />;
+      surface="partners" rawKind={offerNotice} rawOfferId={offer} rawOrganizationId={org} backLabel={t("title")} />;
   }
   // ORG-2: also a client unless agency-ONLY (a staffing type that did not
   // declare the employer role); every other organization buys people too.
@@ -147,7 +181,6 @@ export default async function CompanyPartnersPage({
   const header = (
     <header className="flex flex-col gap-1">
       <PageTitle>{t("title")}</PageTitle>
-      <p className="text-sm text-text-secondary">{t("subtitle")}</p>
     </header>
   );
 
@@ -191,6 +224,9 @@ export default async function CompanyPartnersPage({
       delegatedDrafts,
       delegatedPlacements,
       tDelegation,
+      ownPlacementTerm,
+      tTerm,
+      cooperation,
     ] = await Promise.all([
       listAgencyClients(),
       listAgencyDemands(),
@@ -206,6 +242,11 @@ export default async function CompanyPartnersPage({
       listAgencyDraftedNeeds(),
       listAgencyPlacements(),
       getTranslations("agencyDelegation"),
+      // The agency's own placement term (migration 20261210120000).
+      readOwnPlacementTerm(ownCompany.id),
+      getTranslations("agencyPlacementTerm"),
+      // Partner agencies and commissions (register 4.30, migration 20261210121000).
+      readAgencyCooperation(ownCompany.id),
     ]);
     const dual = await dualChain;
     const dualClient = dual ? dual.client : null;
@@ -306,34 +347,87 @@ export default async function CompanyPartnersPage({
             locale={locale}
             labels={agencyClientsLabels}
           />
+          {/* The agency's placement term: what its candidates' employers see
+              and accept only when accepting a candidate. */}
+          <PlacementTermForm
+            companyId={ownCompany.id}
+            locale={locale}
+            unavailable={ownPlacementTerm.kind !== "ok"}
+            current={
+              ownPlacementTerm.kind === "ok" && ownPlacementTerm.term
+                ? {
+                    feeLine: tTerm("feeLine", { fee: formatPlacementFee(ownPlacementTerm.term, locale) }),
+                    conditionText: ownPlacementTerm.term.conditionText,
+                    conditionLanguage: ownPlacementTerm.term.conditionLanguage,
+                    termsUrl: ownPlacementTerm.term.termsUrl,
+                    feeAmount: ownPlacementTerm.term.feeAmount,
+                    currency: ownPlacementTerm.term.currency,
+                  }
+                : null
+            }
+            labels={{
+              title: tTerm("title"),
+              intro: tTerm("intro"),
+              current: tTerm("current"),
+              none: tTerm("none"),
+              amount: tTerm("amount"),
+              currency: tTerm("currency"),
+              condition: tTerm("condition"),
+              conditionHint: tTerm("conditionHint"),
+              termsUrl: tTerm("termsUrl"),
+              termsUrlHint: tTerm("termsUrlHint"),
+              save: tTerm("save"),
+              saving: tTerm("saving"),
+              retire: tTerm("retire"),
+              saved: tTerm("saved"),
+              retired: tTerm("retired"),
+              unavailable: tTerm("unavailable"),
+              errors: {
+                invalid: tTerm("errors.invalid"),
+                not_agency: tTerm("errors.notAgency"),
+                not_found: tTerm("errors.notFound"),
+                auth: tTerm("errors.auth"),
+                needs_migration: tTerm("unavailable"),
+                error: tTerm("errors.error"),
+              },
+            }}
+          />
+          {/* Partner agencies and commissions (register 4.30). */}
+          <AgencyPartnershipsSection
+            companyId={ownCompany.id}
+            locale={locale}
+            cooperation={cooperation}
+            sharedNeeds={
+              visibleShared.kind === "ok"
+                ? visibleShared.rows.map((r) => ({
+                    shareId: r.shareId,
+                    requestId: r.requestId,
+                    title: resolveDemandTitle(r.title, syntheticTitle),
+                  }))
+                : []
+            }
+            roster={bridgeRosterOptions}
+          />
           <section
             className="card-border flex flex-col gap-3 p-5"
             data-testid="company-agency-mode"
           >
-            <header className="flex flex-col gap-1">
-              <h2 className="font-display text-lg font-semibold text-text-primary">
-                {tCompany("agencyMode.title")}
-              </h2>
-              <p className="text-sm text-text-secondary">{tCompany("agencyMode.intro")}</p>
-            </header>
+            <h2 className="font-display text-lg font-semibold text-text-primary">
+              {tCompany("agencyMode.title")}
+            </h2>
             <div className="grid gap-2 sm:grid-cols-3">
               {[
-                { key: "roster", href: "/dashboard/company/people#company-team" },
-                { key: "offer", href: "/dashboard/company/needs?audience=offer#demand-intake" },
-                { key: "scouting", href: "/dashboard/company/scouting" },
+                { key: "roster", href: keepWorkspaceParam("/dashboard/company/people#company-team", currentOrg) },
+                { key: "offer", href: keepWorkspaceParam("/dashboard/company/needs?audience=offer#demand-intake", currentOrg) },
+                { key: "scouting", href: keepWorkspaceParam("/dashboard/company/scouting", currentOrg) },
               ].map((a) => (
                 <Link
                   key={a.key}
                   href={a.href as "/dashboard"}
                   data-testid={`company-agency-mode-action-${a.key}`}
-                  className="flex min-h-[3.25rem] w-full flex-col rounded-md border border-ink-500 bg-ink-800/40 px-3 py-2 text-left text-sm text-text-primary transition-colors hover:border-brand-blue"
+                  className="flex min-h-[3.25rem] w-full items-center rounded-md border border-ink-500 bg-ink-800/40 px-3 py-2 text-left text-sm font-semibold text-text-primary transition-colors hover:border-brand-blue"
                 >
-                  <span className="font-semibold">
-                    {tCompany(`agencyMode.actions.${a.key}.label`)}
-                  </span>
-                  <span className="text-xs text-text-muted">
-                    {tCompany(`agencyMode.actions.${a.key}.note`)}
-                  </span>
+                  {tCompany(`agencyMode.actions.${a.key}.label`)}
                 </Link>
               ))}
             </div>
@@ -482,7 +576,6 @@ function readDelegationLabels(
     draftsTitle: tD("draftsTitle"),
     awaitingClient: tD("awaitingClient"),
     confirmedShared: tD("confirmedShared"),
-    openScouting: tD("openScouting"),
     placementsTitle: tD("placementsTitle"),
     placementsEmpty: tD("placementsEmpty"),
     unavailable: tD("unavailable"),

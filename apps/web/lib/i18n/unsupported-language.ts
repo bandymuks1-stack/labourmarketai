@@ -105,8 +105,8 @@ export const UNSUPPORTED_LANGUAGE_FALLBACK = "en";
  *
  * DERIVED, never hand-listed. Three sources, each already declared elsewhere:
  *
- *   1. UI-catalog locales that are not active (`lv et da no uk` on
- *      2026-12-01).
+ *   1. UI-catalog locales that are not active (`lv et no uk` since
+ *      Danish was activated).
  *   2. Taxonomy/recognition-only languages (`fi`) — we recognise Finnish text
  *      and ship Finnish taxonomy names, so `/fi` is unambiguously a language.
  *   3. Acquisition-only languages (`ka`, …).

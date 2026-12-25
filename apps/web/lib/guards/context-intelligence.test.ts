@@ -303,7 +303,10 @@ describe("CIE integration — the workspace resolves defaults, the user re-picks
     const chat = read("components/app/conversation/chat/conversation-chat.tsx");
     expect(chat).toMatch(/id: "logwork"/);
     expect(chat).toMatch(/link:\/dashboard\/tasks/);
-    expect(chat).toMatch(/link:\/dashboard\/planning\?view=day/);
+    // The day chip opens the planning day the SERVER wrote, bound to its
+    // deadlines' organization (PR #4014 round 9).
+    expect(chat).toContain("id: `link:${s.href}`,");
+    expect(read("lib/conversation/agenda-summary.ts")).toMatch(/\/dashboard\/planning\?view=day&date=\$\{s\.day\}/);
   });
 
   it("today-phrases reach the work-context readback deterministically", () => {

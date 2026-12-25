@@ -67,9 +67,12 @@ vi.mock("@/lib/supabase/server", () => ({
       getUser: async () => ({ data: { user: { id: "user-1" } } }),
     },
     from: (table: string) => builderFor(table),
-    rpc: async (fn: string) => {
+    rpc: (fn: string) => {
       rpcCalls.push(fn);
-      return rpcResults.get(fn) ?? ok([]);
+      const answer = Promise.resolve(rpcResults.get(fn) ?? ok([]));
+      return Object.assign(answer, {
+        range: async (from: number) => rpcResults.get(`${fn}@${from}`) ?? ok([]),
+      });
     },
     storage: {
       from: () => ({
@@ -101,6 +104,28 @@ beforeEach(() => {
   tables.set("journal_entries", ok([{ id: "j1" }]));
   tables.set("worker_skills", ok([{ id: "s1" }]));
   tables.set("worker_documents", ok([{ id: "d1" }]));
+});
+
+describe("a person's own function is read to its last page", () => {
+  const FN = "list_my_agency_proposal_choices_v1";
+  const KEY = EXPORTED_RELATIONS.find((r) => r.rpc === FN)!.table;
+  const rows = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ agency_name: `A${from + i}` }));
+
+  it("more rows than one page all reach the bundle", async () => {
+    rpcResults.set(FN, ok(rows(0, 1000)));
+    rpcResults.set(`${FN}@1000`, ok(rows(1000, 3)));
+    const b = await bundle();
+    expect(b.data[KEY]).toHaveLength(1003);
+    expect(b.unavailable).not.toContain(KEY);
+  });
+
+  it("a later page that fails is unavailable, never a shorter list", async () => {
+    rpcResults.set(FN, ok(rows(0, 1000)));
+    rpcResults.set(`${FN}@1000`, fails());
+    const b = await bundle();
+    expect(b.data[KEY] ?? []).not.toHaveLength(1000);
+    expect(JSON.stringify(b.unavailable)).toContain(KEY);
+  });
 });
 
 async function bundle() {

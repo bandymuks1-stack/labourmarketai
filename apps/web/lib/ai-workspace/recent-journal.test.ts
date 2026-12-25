@@ -193,6 +193,28 @@ describe("runRecentJournal — the recent window is a `focusRange` of the ONE mo
     expect(text).toContain("workspace.ai.journalLine(");
   });
 
+  it("work recorded in days is said in days, never as 0 h", async () => {
+    wiMock.mockImplementation(async (opts?: { focus?: WorkPeriodKey; focusRange?: WorkRange | null }) =>
+      deriveWorkIntelligence({
+        todayIso: TODAY,
+        focus: opts?.focus,
+        focusRange: opts?.focusRange,
+        skills: [],
+        entries: [{
+          ...entry("d", YESTERDAY, 0),
+          metrics: [
+            { metric_slug: "work_date", value_text: YESTERDAY, value_numeric: null, unit_slug: null },
+            { metric_slug: "quantity", value_text: null, value_numeric: 2, unit_slug: "days", source: "worker_input" },
+          ],
+        }],
+      }),
+    );
+    const r = await runRecentJournal("Kiek dirbau?");
+    const text = r.kind === "answer" ? r.text : "";
+    expect(text).toContain('projectTeamView.daysNoTimes({"n":2})');
+    expect(text).not.toContain('"hours":"0"');
+  });
+
   it("nothing in the window: the empty answer names the window", async () => {
     planningMock.mockResolvedValue({ status: "ok", items: [] });
     wiMock.mockImplementation(async (opts?: { focus?: WorkPeriodKey; focusRange?: WorkRange | null }) =>

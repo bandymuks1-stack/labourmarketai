@@ -92,6 +92,10 @@ const schema = z.object({
   STRIPE_MODE: z.enum(["test", "live"]).default("test"),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  // Read on the SERVER only: checkout and portal are Stripe-hosted redirects, so
+  // no browser code uses it. The unprefixed name is read at run time, so arming
+  // needs no rebuild; NEXT_PUBLIC_* is inlined by the build and is the fallback.
+  STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   // Live activation (FINAL COMPLETION D3, 2026-09-02): live mode is reachable
   // ONLY when this carries the exact owner token AND the price table is owner-
@@ -105,15 +109,21 @@ const schema = z.object({
   // malformed list admits nobody. Exactly ALL_ORGANIZATIONS = the public launch.
   // See config-core.ts.
   BILLING_PILOT_ORGANIZATION_IDS: z.string().optional(),
+  // The instant public sales really opened (ISO, UTC). Organizations created
+  // before it never get the FREE open-need limit (owner 2026-12-09); unset =
+  // nobody gets it. See existing-organization.ts.
+  BILLING_SALES_OPENED_AT: z.string().optional(),
   // TRIAL SWITCH (owner 2026-10-21): "false" = a NEW organization subscription
   // is paid from the first day (no automatic 14-day trial). It changes only
   // checkouts started from now on — an existing subscription keeps its terms.
   // OFF by default since the owner decision of 2026-11-29: no public trial — free use
   // already exists without buying a plan. Only an explicit "true" turns it on.
   BILLING_TRIAL_ENABLED: z.enum(["true", "false"]).default("false"),
-  // The organization pilot pass (pilot-pass-core): 1 € once → the paid
-  // Organization plan for the pilot period. Off unless the owner switches it on.
-  BILLING_PILOT_PASS_ENABLED: z.enum(["true", "false"]).default("false"),
+  // PERSON PURCHASES SWITCH (OI-197, coordinator decision 2026-12-09): "true" =
+  // a person may start a checkout for a person add-on (still refused until the
+  // B2C terms exist). Independent of BILLING_PILOT_ORGANIZATION_IDS. OFF by
+  // default; only an explicit "true" turns it on.
+  BILLING_PERSON_ENABLED: z.enum(["true", "false"]).default("false"),
   // STRIPE TAX SWITCH (owner order 2026-10-23): "true" = the webhook stores the
   // tax evidence + review flags (billing_tax_evidence) for the paid plans'
   // payments. It never changes a Checkout Session. OFF by default until the
@@ -122,7 +132,15 @@ const schema = z.object({
   // TEST price ids (price_…) per paid plan — owner sets these in Stripe test.
   STRIPE_PRICE_WORKER_PLUS: z.string().optional(),
   STRIPE_PRICE_COMPANY_PILOT: z.string().optional(),
+  // BUSINESS / PREMIUM (OI-189): empty until the owner sets the Stripe prices.
+  STRIPE_PRICE_COMPANY_BUSINESS: z.string().optional(),
+  STRIPE_PRICE_COMPANY_PREMIUM: z.string().optional(),
   STRIPE_PRICE_AGENCY_PILOT: z.string().optional(),
+  // Person add-ons (OI-197): VAT-inclusive prices, empty until they are sold.
+  STRIPE_PRICE_PERSON_AI_PLUS_MONTHLY: z.string().optional(),
+  STRIPE_PRICE_PERSON_AI_PLUS_YEARLY: z.string().optional(),
+  STRIPE_PRICE_PERSON_CV_LANGUAGES_MONTHLY: z.string().optional(),
+  STRIPE_PRICE_PERSON_AI_CV_BUNDLE_MONTHLY: z.string().optional(),
   // ── Internal LLM Agents (disabled by default; mock for tests/dev) ──────────
   // The runtime is `disabled` unless AI_PROVIDER_MODE is `mock` or `live`.
   // `live` additionally requires AI_API_KEY (owner-set in Vercel env / .env.local,
@@ -246,16 +264,24 @@ const parsed = schema.safeParse({
   STRIPE_MODE: process.env.STRIPE_MODE,
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+  STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY,
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:
     process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
   STRIPE_LIVE_ACTIVATION: process.env.STRIPE_LIVE_ACTIVATION,
   BILLING_PILOT_ORGANIZATION_IDS: process.env.BILLING_PILOT_ORGANIZATION_IDS,
+  BILLING_SALES_OPENED_AT: process.env.BILLING_SALES_OPENED_AT,
   BILLING_TRIAL_ENABLED: process.env.BILLING_TRIAL_ENABLED,
-  BILLING_PILOT_PASS_ENABLED: process.env.BILLING_PILOT_PASS_ENABLED,
+  BILLING_PERSON_ENABLED: process.env.BILLING_PERSON_ENABLED,
   BILLING_STRIPE_TAX_ENABLED: process.env.BILLING_STRIPE_TAX_ENABLED,
   STRIPE_PRICE_WORKER_PLUS: process.env.STRIPE_PRICE_WORKER_PLUS,
   STRIPE_PRICE_COMPANY_PILOT: process.env.STRIPE_PRICE_COMPANY_PILOT,
+  STRIPE_PRICE_COMPANY_BUSINESS: process.env.STRIPE_PRICE_COMPANY_BUSINESS,
+  STRIPE_PRICE_COMPANY_PREMIUM: process.env.STRIPE_PRICE_COMPANY_PREMIUM,
   STRIPE_PRICE_AGENCY_PILOT: process.env.STRIPE_PRICE_AGENCY_PILOT,
+  STRIPE_PRICE_PERSON_AI_PLUS_MONTHLY: process.env.STRIPE_PRICE_PERSON_AI_PLUS_MONTHLY,
+  STRIPE_PRICE_PERSON_AI_PLUS_YEARLY: process.env.STRIPE_PRICE_PERSON_AI_PLUS_YEARLY,
+  STRIPE_PRICE_PERSON_CV_LANGUAGES_MONTHLY: process.env.STRIPE_PRICE_PERSON_CV_LANGUAGES_MONTHLY,
+  STRIPE_PRICE_PERSON_AI_CV_BUNDLE_MONTHLY: process.env.STRIPE_PRICE_PERSON_AI_CV_BUNDLE_MONTHLY,
   AI_PROVIDER_MODE: process.env.AI_PROVIDER_MODE,
   AI_PROVIDER: process.env.AI_PROVIDER,
   AI_API_KEY: process.env.AI_API_KEY,

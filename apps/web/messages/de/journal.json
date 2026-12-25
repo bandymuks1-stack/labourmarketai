@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} von {total} Einträgen bestätigt — bestätigte Arbeit erscheint in Ihrem CV.",
+  "cvBridge": "{confirmed} von {total} Einträgen bestätigt",
   "cvBridgeEmpty": "Noch keine Einträge — die Arbeitsnachweise, die Sie hier erstellen, fließen in Ihren Lebenslauf ein.",
   "cvBridgeLink": "CV öffnen",
   "noContext": {
@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (über Team {team})",
   "projectClient": "{project} (Kundenprojekt)",
   "unconfirmedTimeBlocked": "{count, plural, one {# erfasste Dauer wartet noch auf Ihre Durchsicht und würde nicht gespeichert.} other {# erfasste Dauern warten noch auf Ihre Durchsicht und würden nicht gespeichert.}} Behalten oder entfernen Sie sie zuerst.",
+  "timeMismatch": "Die Zeit ({time}) passt nicht zu den Arbeiten ({items}). Korrigieren Sie die Zeit oder die Arbeiten.",
   "entry": {
     "reviewedBy": "Überprüft von",
     "confirmerRole": {
@@ -451,7 +452,8 @@
       "projectOnCard": "Projekt: {name}",
       "noProjectOnCard": "Ohne Projekt"
     },
-    "loadFailed": "Die Prüfliste konnte nicht geladen werden. Das heißt nicht, dass nichts zu prüfen ist — bitte erneut versuchen."
+    "loadFailed": "Die Prüfliste konnte nicht geladen werden. Das heißt nicht, dass nichts zu prüfen ist — bitte erneut versuchen.",
+    "mayBeIncomplete": "Zu viele Einträge, um sie auf einmal zu lesen – diese Liste ist möglicherweise unvollständig."
   },
   "listEmpty": "Sie haben noch keine Arbeitsnachweise — Ihre Einträge werden hier angezeigt.",
   "listEmptyTitle": "Beginnen Sie, Arbeitsnachweise aufzubauen",
@@ -535,7 +537,7 @@
     "pageTitle": "Spracheintrag",
     "pageIntro": "Erzählen Sie von Ihrem Arbeitstag — Sie prüfen und korrigieren den Text, bevor etwas gespeichert wird.",
     "backToJournal": "Zurück zum Tagebuch",
-    "unavailable": "Die Sprachtranskription ist noch nicht verfügbar — die Aufnahme ist vorerst deaktiviert. Sie können Ihren Eintrag jederzeit als Text schreiben.",
+    "unavailable": "Dieser Browser unterstützt kein Diktieren. Öffnen Sie diese Seite in einem anderen Browser, z. B. Chrome oder Safari, oder schreiben Sie Ihren Eintrag als Text.",
     "disclosureTitle": "Vor der Aufnahme",
     "disclosureProcessing": "Ihre Aufnahme wird an einen von LabourMarket.ai kontrollierten Verarbeitungsserver gesendet, um in Text umgewandelt zu werden. Es wird kein Sprachdienst von Drittanbietern genutzt.",
     "disclosureWhy": "Sie wird nur zur Erstellung des folgenden Textes verwendet — für nichts anderes.",
@@ -554,7 +556,8 @@
     "cancel": "Abbrechen",
     "processing": "Ihre Aufnahme wird transkribiert — das kann eine Minute dauern…",
     "reviewTitle": "Text prüfen",
-    "reviewHint": "Das haben wir verstanden. Korrigieren Sie Ungenauigkeiten — der Text wird erst zum Tagebucheintrag, wenn Sie ihn dort selbst speichern.",
+    "reviewHint": "Das ist der erkannte Text. Korrigieren Sie Ungenauigkeiten.",
+    "reviewHintJournal": "Der Text wird erst zum Tagebucheintrag, wenn Sie ihn dort selbst speichern.",
     "useInJournal": "Im Tagebucheintrag verwenden",
     "discard": "Verwerfen und neu aufnehmen",
     "errors": {
@@ -865,8 +868,9 @@
     "projectsUnreadable": "Ihre Projekte konnten gerade nicht gelesen werden, daher wurde nichts gespeichert. Versuchen Sie es gleich noch einmal.",
     "projectAmbiguous": "Sie sind mehreren Projekten zugeordnet. Wählen Sie vor dem Speichern, zu welchem Projekt diese Stunden gehören (oder markieren Sie sie als keine Projektarbeit).",
     "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
-    "noWorkerProfile": "Kein Arbeitnehmerprofil gefunden. Öffnen Sie die Kontoeinstellungen und aktivieren Sie die Arbeitnehmerrolle.",
+    "noWorkerProfile": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann derzeit keine Arbeit erfasst werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
     "engagementRequired": "Wählen Sie den Arbeitskontext (Organisation oder Projekt), zu dem dieser Eintrag gehört.",
+    "engagementEnded": "Dieses Arbeitsverhältnis ist beendet. Arbeit nach dem letzten Tag kann hier nicht erfasst werden.",
     "projectNotAssignable": "Das gewählte Projekt ist Ihnen nicht zugeordnet oder gehört zu einer anderen Organisation. Wählen Sie ein Projekt aus der Liste.",
     "notesRequired": "Beschreiben Sie, was Sie gearbeitet haben — der Freitext ist der Kern dieses Eintrags.",
     "workDateRequired": "Wählen Sie den Tag, an dem diese Arbeit erledigt wurde.",
@@ -1198,7 +1202,6 @@
     }
   },
   "record": {
-    "hint": "In einem Satz: was Sie getan haben, wo und wie lange. Ein Foto ist optional und wird vor dem Speichern hinzugefügt.",
     "placeholder": "z. B. 6 Std. Fliesen verlegt auf der Baustelle in Kaunas",
     "understand": "Verstehen",
     "whatOnDay": "Was haben Sie am {day} gemacht?",
@@ -1219,6 +1222,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# Eintrag} other {# Einträge}}",
     "dayEmpty": "{day} — keine Einträge",
     "exportHours": "Stunden herunterladen:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "Woche",
       "2weeks": "2 Wochen",

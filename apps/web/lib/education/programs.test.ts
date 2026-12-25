@@ -447,7 +447,7 @@ describe("an invited manager's ?org= link reaches the workspace gate", () => {
     expect(layout).toMatch(
       /const educationOrgLinkPage =\s*companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH && gateHeaders\.get\(DASHBOARD_ORG_LINK_HEADER\) === "1";/,
     );
-    expect(layout).toContain("&& !historyGrantPage && !educationOrgLinkPage)");
+    expect(layout).toContain("&& !historyGrantPage && !orgLinkRecoveryPage && !educationOrgLinkPage)");
     // the middleware writes the fact on every dashboard request, so an inbound value never survives
     const mw = readFileSync(resolve(__dirname, "../../middleware.ts"), "utf8");
     expect(mw).toMatch(/headers\.set\(DASHBOARD_ORG_LINK_HEADER, request\.nextUrl\.searchParams\.has\("org"\) \? "1" : "0"\)/);

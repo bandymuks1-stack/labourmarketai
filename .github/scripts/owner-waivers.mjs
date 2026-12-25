@@ -220,6 +220,171 @@ export const SCOPED_OWNER_WAIVERS = [
   },
 
   {
+    id: "public-jobs-danish",
+    axioms: ["A-01"],
+    // Owner decision 21 (coordination register, 2026-11-30): only fully translated and checked
+    // languages are activated. #4224 activates Danish and adds one Danish line per text on the
+    // three jobs surfaces. First among the jobs records, because `decideWaiver` answers from the
+    // first record that names a finding. Same axiom, codes, surfaces and files; one PR.
+    scope:
+      "The Danish texts of the public job board /jobs, /jobs/[id] and the public vacancy card, for PR #4224 only (owner decision 21)",
+    pullRequests: [4224],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/jobs",
+      "/jobs/[id]",
+      "components/marketing/public-vacancy-card.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/page.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/[id]/page.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/jobs" },
+      { code: "not_reflected_on_map", file: "/jobs" },
+      { code: "not_ai_controlled", file: "/jobs" },
+      { code: "requires_leaving_workspace", file: "/jobs" },
+      { code: "requires_new_page", file: "/jobs" },
+      { code: "world_state_cannot_control_it", file: "/jobs" },
+      { code: "not_world_state_driven", file: "/jobs/[id]" },
+      { code: "not_reflected_on_map", file: "/jobs/[id]" },
+      { code: "not_ai_controlled", file: "/jobs/[id]" },
+      { code: "requires_leaving_workspace", file: "/jobs/[id]" },
+      { code: "requires_new_page", file: "/jobs/[id]" },
+      { code: "world_state_cannot_control_it", file: "/jobs/[id]" },
+      { code: "not_world_state_driven", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_reflected_on_map", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_ai_controlled", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_leaving_workspace", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_new_page", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "world_state_cannot_control_it", file: "components/marketing/public-vacancy-card.tsx" },
+    ],
+    reason:
+      "A pre-authentication public acquisition route cannot satisfy questions that presuppose an authenticated workspace. #4224 only adds Danish texts to the three jobs surfaces; this record excuses the same six answers on them for that one PR and nothing else.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-12-24",
+    owner:
+      "Owner decision 21 (2026-11-30) and the owner's approval of this record's PR head — one PR, eighteen named findings; no other authority.",
+  },
+
+  {
+    id: "public-jobs-behaviour-not-notes",
+    axioms: ["A-01"],
+    /**
+     * OWNER RULE, 2026-12-20, verbatim: the same rule quoted in `public-jobs-no-explanatory-text`
+     * below ("Jokių papildomų paaiškinimų … Nekelkite jų virš skelbimų sąrašo. Šis principas
+     * galioja VISAI LabourMarket.ai platformai …").
+     *
+     * #4152 applies it to the two notes #4142 left above the /jobs list: `?country=` now
+     * redirects to the same board without the country instead of a "not available yet" note,
+     * and the same-job search links move below the results. It adds no surface and no finding.
+     * A NEW record, first among the jobs records, for the same reasons as the record below:
+     * the gate honours only records unchanged on the base, and `decideWaiver` answers from the
+     * first record that names a finding. Same axiom, codes, surfaces and files; one PR.
+     */
+    scope:
+      "The public job board /jobs, /jobs/[id] and the public vacancy card, for PR #4152 only (owner rule 2026-12-20: no explanatory text, fix by behaviour)",
+    pullRequests: [4152],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/jobs",
+      "/jobs/[id]",
+      "components/marketing/public-vacancy-card.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/page.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/[id]/page.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/jobs" },
+      { code: "not_reflected_on_map", file: "/jobs" },
+      { code: "not_ai_controlled", file: "/jobs" },
+      { code: "requires_leaving_workspace", file: "/jobs" },
+      { code: "requires_new_page", file: "/jobs" },
+      { code: "world_state_cannot_control_it", file: "/jobs" },
+      { code: "not_world_state_driven", file: "/jobs/[id]" },
+      { code: "not_reflected_on_map", file: "/jobs/[id]" },
+      { code: "not_ai_controlled", file: "/jobs/[id]" },
+      { code: "requires_leaving_workspace", file: "/jobs/[id]" },
+      { code: "requires_new_page", file: "/jobs/[id]" },
+      { code: "world_state_cannot_control_it", file: "/jobs/[id]" },
+      { code: "not_world_state_driven", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_reflected_on_map", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_ai_controlled", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_leaving_workspace", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_new_page", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "world_state_cannot_control_it", file: "components/marketing/public-vacancy-card.tsx" },
+    ],
+    reason:
+      "A pre-authentication public acquisition route cannot satisfy questions that presuppose an authenticated workspace. #4152 only replaces two notes above the /jobs list with behaviour under the owner rule of 2026-12-20; this record excuses the same six answers on the same three surfaces for that one PR and nothing else.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-12-20",
+    owner:
+      "Owner rule 2026-12-20 (no explanatory text, applied by #4152) and the owner's approval of this record's PR head — one PR, eighteen named findings; no other authority.",
+  },
+
+  {
+    id: "public-jobs-no-explanatory-text",
+    axioms: ["A-01"],
+    /**
+     * OWNER RULE, 2026-12-20, verbatim (given in the coordinator's session):
+     *   "Jokių papildomų paaiškinimų, instrukcijų ar aiškinamųjų tekstų negrąžinti ir nekurti.
+     *    Dizainas, pavadinimai, mygtukai, navigacija ir veiksmų logika turi būti savaime
+     *    suprantami bet kuriam žmogui. Jeigu naudotojui reikia paaiškinimo, kaip naudotis
+     *    funkcija, taisykite pačią funkciją, jos dizainą, pavadinimą arba veikimo logiką, o ne
+     *    pridėkite daugiau teksto. Pašalinkite pasikartojančius ir nereikalingus užrašus.
+     *    Nekelkite jų virš skelbimų sąrašo. Šis principas galioja VISAI LabourMarket.ai
+     *    platformai, visoms auditorijoms, kalboms ir įrenginiams. Atitinkamai pataisykite #4142
+     *    ir tęskite darbus. Ankstesnis nurodymas grąžinti žingsnių paaiškinimus atšaukiamas."
+     * and the owner's approval of this record's PR head:
+     *   "patvirtinu ir merge #4143 0615a416, merge #4142"
+     *
+     * It stands BEFORE `public-acquisition-route-jobs` because `decideWaiver` answers from the
+     * first record that names a finding. A NEW record, not an edit of `public-acquisition-route-jobs`: the gate honours only a
+     * record that exists unchanged on the base, so editing that record would drop the waiver
+     * of every jobs surface for the PR that edits it. Same axiom, codes, surfaces and files as
+     * that record; one PR. #4142 removes the repeated per-card lines from the public vacancy
+     * card and the notes above the /jobs list; it adds no surface and no finding.
+     */
+    scope:
+      "The public job board /jobs, /jobs/[id] and the public vacancy card, for PR #4142 only (owner rule 2026-12-20: no explanatory or repeated text)",
+    pullRequests: [4142],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/jobs",
+      "/jobs/[id]",
+      "components/marketing/public-vacancy-card.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/page.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/[id]/page.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/jobs" },
+      { code: "not_reflected_on_map", file: "/jobs" },
+      { code: "not_ai_controlled", file: "/jobs" },
+      { code: "requires_leaving_workspace", file: "/jobs" },
+      { code: "requires_new_page", file: "/jobs" },
+      { code: "world_state_cannot_control_it", file: "/jobs" },
+      { code: "not_world_state_driven", file: "/jobs/[id]" },
+      { code: "not_reflected_on_map", file: "/jobs/[id]" },
+      { code: "not_ai_controlled", file: "/jobs/[id]" },
+      { code: "requires_leaving_workspace", file: "/jobs/[id]" },
+      { code: "requires_new_page", file: "/jobs/[id]" },
+      { code: "world_state_cannot_control_it", file: "/jobs/[id]" },
+      { code: "not_world_state_driven", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_reflected_on_map", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_ai_controlled", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_leaving_workspace", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_new_page", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "world_state_cannot_control_it", file: "components/marketing/public-vacancy-card.tsx" },
+    ],
+    reason:
+      "A pre-authentication public acquisition route cannot satisfy questions that presuppose an authenticated workspace. The surfaces are the ones the 2026-08-18 directive ordered; #4142 only removes text under the owner rule of 2026-12-20; this record excuses the same six answers on the same three surfaces for that one PR and nothing else.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-12-20",
+    owner:
+      "Owner rule 2026-12-20 (no explanatory or repeated text, applied by #4142) and the owner's approval of this record's PR head 0615a416 — one PR, eighteen named findings; no other authority.",
+  },
+
+  {
     id: "public-acquisition-route-jobs",
     axioms: ["A-01"],
     /**
@@ -1139,6 +1304,46 @@ export const SCOPED_OWNER_WAIVERS = [
       "Owner decision 2026-09-30, in chat — selected 'Scoped owner waiver #2026 (Recommended)' for the Journal photo viewer modal (scope: #2026 / journal-photo-viewer.tsx only).",
   },
   {
+    id: "public-services-phone-row",
+    axioms: ["A-01"],
+    // Decision 0013 (accepted; kept by decision 0014 as a secondary surface): provider cards are
+    // swiped. #4223 shows the existing /services results one card at a time on a phone. First
+    // among the services records, for the same reason as above; one PR.
+    scope:
+      "The phone layout of the public service results on /services, for PR #4223 only (decision 0013)",
+    pullRequests: [4223],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/services",
+      "/services/[id]",
+      "apps/web/app/[locale]/(marketing)/services/page.tsx",
+      "apps/web/app/[locale]/(marketing)/services/search-form.tsx",
+      "apps/web/app/[locale]/(marketing)/services/[id]/page.tsx",
+      "apps/web/app/[locale]/(marketing)/services/[id]/not-found.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/services" },
+      { code: "not_reflected_on_map", file: "/services" },
+      { code: "not_ai_controlled", file: "/services" },
+      { code: "requires_leaving_workspace", file: "/services" },
+      { code: "requires_new_page", file: "/services" },
+      { code: "world_state_cannot_control_it", file: "/services" },
+      { code: "not_world_state_driven", file: "/services/[id]" },
+      { code: "not_reflected_on_map", file: "/services/[id]" },
+      { code: "not_ai_controlled", file: "/services/[id]" },
+      { code: "requires_leaving_workspace", file: "/services/[id]" },
+      { code: "requires_new_page", file: "/services/[id]" },
+      { code: "world_state_cannot_control_it", file: "/services/[id]" },
+    ],
+    reason:
+      "A pre-authentication public acquisition route cannot satisfy questions that presuppose an authenticated workspace. #4223 only changes how the existing results are laid out on a phone; this record excuses the same six answers on the two services routes for that one PR and nothing else.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-12-24",
+    owner:
+      "Decision 0013, kept by the owner's decision of 2026-07-25 (0014), and the owner's approval of this record's PR head — one PR, twelve named findings; no other authority.",
+  },
+  {
     id: "public-acquisition-route-services",
     axioms: ["A-01"],
     // Owner instruction 2026-11-25: public service search must return real
@@ -1239,6 +1444,85 @@ export const SCOPED_OWNER_WAIVERS = [
     approvedAt: "2026-12-02",
     owner:
       "Project owner, 2026-12-02 (chat, typed by hand): waiver for the public /work-abroad/[guide] route on the /jobs and /create-cv precedent, public informational content only, no access to private user data or authenticated functions (PR #3178).",
+  },
+  {
+    id: "public-audience-pages-education-service-providers",
+    axioms: ["A-01"],
+    /**
+     * PUBLIC AUDIENCE PAGES — `/for-education` and `/for-service-providers`.
+     *
+     * OWNER APPROVAL, 2026-11-13, verbatim (Lithuanian, the owner's own words):
+     *   "Tvirtinu A-01 išimtį tik šiems LabourMarket.ai viešiesiems puslapiams:
+     *    - "/for-education" - "/for-service-providers"
+     *    PR #3307, dabartinis head "ec0681eb3"."
+     *   "Leidžiu į "owner-waivers.mjs" įrašyti vieną aiškiai apribotą išimtį,
+     *    apimančią tik šiuos du maršrutus, 12 nurodytų radinių ir A-01 aksiomą."
+     *   "A-01 IŠIMTIS PATVIRTINTA."
+     * and the conditions attached, equally binding:
+     *   1. it must not weaken the product gate or any other safety check;
+     *   2. it holds for no other page and no other finding;
+     *   3. the full CI, the tests and the production build run after the change;
+     *   4. any other error that remains is NOT worked around;
+     *   5. the launch register (#3265) records the reason, scope and approval;
+     *   6. it grants NO permission to merge or deploy PR #3307.
+     * The owner also set the purpose it serves: the two pages "must clearly
+     * explain the real benefit of LabourMarket.ai, not artificially imitate
+     * functions merely to pass the product gate".
+     *
+     * The surfaces themselves were ordered by the owner the same day ("Sukurti
+     * "/for-education" puslapį mokykloms, kolegijoms ir universitetams",
+     * "Sukurti "/for-service-providers" puslapį"). That order built the pages;
+     * THIS approval, given separately and explicitly after the gate stopped the
+     * PR at head ec0681eb3, is what excuses the findings. It inherits nothing
+     * from the /create-cv or public-job-board records.
+     *
+     * WHAT IS EXCUSED — the same category error as those two records, not the
+     * axiom. A-01's questions describe a surface INSIDE the authenticated
+     * workspace. These pages are read by a visitor with no account: no World
+     * State, no map, no assistant, no workspace, and by definition a new page.
+     * `surface-registry.ts` records all six answers as "no" rather than
+     * rewriting them to green (A-06 forbids that lie).
+     *
+     * WHY IT IS BOUNDED. Twelve findings, exactly: six codes on each of two
+     * routes, axiom A-01, PR #3307. A thirteenth finding anywhere — on these
+     * routes included — is not covered and blocks the run. No other route, PR
+     * or axiom inherits anything. `approvedHeadShas` stays empty for the reason
+     * this file's header gives (writing the SHA down changes the SHA); the
+     * owner-reviewed head is recorded above. `postMergeBranches` only keeps
+     * `main` from blocking itself IF the owner later merges the PR — it is not
+     * a merge permission.
+     */
+    scope:
+      "The public audience pages /for-education and /for-service-providers (owner approval 2026-11-13, PR #3307)",
+    pullRequests: [3307],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/for-education",
+      "/for-service-providers",
+      "apps/web/app/[locale]/(marketing)/for-education/page.tsx",
+      "apps/web/app/[locale]/(marketing)/for-service-providers/page.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/for-education" },
+      { code: "not_reflected_on_map", file: "/for-education" },
+      { code: "not_ai_controlled", file: "/for-education" },
+      { code: "requires_leaving_workspace", file: "/for-education" },
+      { code: "requires_new_page", file: "/for-education" },
+      { code: "world_state_cannot_control_it", file: "/for-education" },
+      { code: "not_world_state_driven", file: "/for-service-providers" },
+      { code: "not_reflected_on_map", file: "/for-service-providers" },
+      { code: "not_ai_controlled", file: "/for-service-providers" },
+      { code: "requires_leaving_workspace", file: "/for-service-providers" },
+      { code: "requires_new_page", file: "/for-service-providers" },
+      { code: "world_state_cannot_control_it", file: "/for-service-providers" },
+    ],
+    reason:
+      "A pre-authentication public audience page cannot satisfy questions that presuppose an authenticated workspace. The owner ordered both pages and then approved this exception explicitly; the honest declarations answer all six 'no'; this record excuses those twelve answers for these two routes and nothing else.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-11-13",
+    owner:
+      "Owner approval 2026-11-13 — A-01 exception for /for-education and /for-service-providers only, PR #3307, twelve named findings; no merge or deploy permission.",
   },
 ];
 

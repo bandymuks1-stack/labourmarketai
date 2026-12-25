@@ -15,6 +15,9 @@
  * into a monthly expectation.
  */
 
+import { spokenLanguageNamed } from "@/lib/worker/spoken-language-names";
+import { WORKER_LANGUAGES } from "@/lib/worker/worker-languages-model";
+
 // ── Proposal shapes ──────────────────────────────────────────────────────────
 
 export type CvProposalConfidence = "high" | "medium" | "low";
@@ -55,7 +58,7 @@ export interface CvEducationProposal {
 }
 
 export interface CvLanguageProposal {
-  /** Canonical worker_languages code (closed 11-language set). */
+  /** Canonical worker_languages code (ISO 639-1). */
   lang: string;
   /** CEFR level or 'native' when the text states one — otherwise null and the
    *  user must choose (no invented levels). */
@@ -115,7 +118,7 @@ export interface CvSectionProposals {
 const MAX_PER_SECTION = 20;
 const MAX_LINE = 300;
 
-// ── Lexicons (lt / en / ru / de / nl / pl / sv — the active locale set) ──────
+// ── Lexicons (lt / en / ru / de / nl / pl / sv / da — the active locale set) ──────
 
 const YEAR = "(?:19|20)\\d{2}";
 const MONTH = "(?:0[1-9]|1[0-2])";
@@ -134,9 +137,9 @@ const MONTH_AFTER = `(?:\\s?[./-]\\s?${MONTH}(?:\\s?[./-]\\s?${DAY})?(?!\\d))?`;
 const DATE_TOKEN = `${MONTH_FIRST}${YEAR}${MONTH_AFTER}`;
 const RANGE_END =
   `(?:${DATE_TOKEN}` +
-  "|dabar|šiuo metu|iki dabar|now|present|current|heute|heden|nuvarande|pågående|nu(?!\\p{L})|наст\\.?|настоящее время)";
+  "|dabar|šiuo metu|iki dabar|now|present|current|heute|heden|nuvarande|pågående|nuværende|igangværende|i dag|nu(?!\\p{L})|наст\\.?|настоящее время)";
 const YEAR_RANGE_RE = new RegExp(
-  `(${DATE_TOKEN})\\s*(?:[–—-]|iki|to|until|bis|tot|till|по|до)\\s*(${RANGE_END})`,
+  `(${DATE_TOKEN})\\s*(?:[–—-]|iki|to|until|bis|tot|till|til|по|до)\\s*(${RANGE_END})`,
   "iu",
 );
 /** Standalone date tokens left over once the range fragment is removed. */
@@ -145,16 +148,16 @@ const YEAR_MONTH_TOKEN_RE = new RegExp(
   "g",
 );
 const CURRENT_RE =
-  /dabar|šiuo metu|now|present|current|heute|heden|nuvarande|pågående|^nu$|наст|настоящее/i;
+  /dabar|šiuo metu|now|present|current|heute|heden|nuvarande|pågående|nuværende|igangværende|^i dag$|^nu$|наст|настоящее/i;
 
 const COMPANY_MARKER_RE =
-  /\b(UAB|MB|AB|VšĮ|IĮ|GmbH|B\.?V\.?|Sp\.\s*z\s*o\.?o\.?|Ltd\.?|SIA|OÜ|OOO|ООО|LLC|Inc\.?)\b/;
+  /\b(UAB|MB|AB|VšĮ|IĮ|GmbH|B\.?V\.?|Sp\.\s*z\s*o\.?o\.?|Ltd\.?|SIA|OÜ|OOO|ООО|LLC|Inc\.?|ApS|A\/S)\b/;
 
 const EDUCATION_RE =
-  /universit|kolegij|college|hochschule|gimnazij|mokykl|school|schule|школ|университет|колледж|bakalaur|bachelor|magistr|master|мастер|магистр|doktor|doctor|доктор|profesin|vocational|berufsschule|akademij|academy|академ|institut|kursai|course|курс|opleiding|studij|rengimo cent|mokymo cent|training cent|technikum|liceum|лицей|техникум|училищ|szkoł|högskol|gymnasie|grundskol|yrkesutbild|komvux/i;
+  /universit|kolegij|college|hochschule|gimnazij|mokykl|school|schule|школ|университет|колледж|bakalaur|bachelor|magistr|master|мастер|магистр|doktor|doctor|доктор|profesin|vocational|berufsschule|akademij|academy|академ|institut|kursai|course|курс|opleiding|studij|rengimo cent|mokymo cent|training cent|technikum|liceum|лицей|техникум|училищ|szkoł|högskol|gymnasie|grundskol|yrkesutbild|komvux|folkeskole|grundskole|erhvervsskole|erhvervsuddannelse|erhvervsakademi|professionshøjskole|teknisk skole|handelsskole|kandidatuddannelse|svendeprøve/i;
 
 const CERTIFICATE_RE =
-  /sertifikat|certificate|certificaat|zertifikat|сертификат|pažymėjim|licencij|licentie|licen[cs]e|lizenz|лиценз|atestat|attest|удостоверен|certifikat|intyg|körkort|behörighetsbevis/i;
+  /sertifikat|certificate|certificaat|zertifikat|сертификат|pažymėjim|licencij|licentie|licen[cs]e|lizenz|лиценз|atestat|attest|удостоверен|certifikat|intyg|körkort|behörighetsbevis|kursusbevis|uddannelsesbevis|svendebrev|kørekort/i;
 
 const ACHIEVEMENT_RE =
   /apdovanoj|award|auszeichnung|наград|laimėj|winner|prijs gewonnen|pasiekim|achievement|достижен|utmärkelse/i;
@@ -163,15 +166,16 @@ const ACHIEVEMENT_RE =
  *  first match wins, so more specific degrees precede generic "school". */
 const EDUCATION_TYPE_RULES: ReadonlyArray<[RegExp, string]> = [
   [/doktor|doctor|phd|доктор/i, "doctorate"],
-  [/magistr|master|магистр/i, "university_master"],
+  [/magistr|master|kandidatuddannelse|kandidatgrad|\bcand\.|магистр/i, "university_master"],
   [/bakalaur|bachelor|kandidatexamen|бакалавр/i, "university_bachelor"],
   [/universit|университет/i, "university_bachelor"],
   // Before "college": "Yrkeshögskolan" contains "högskol" but is vocational.
   [/yrkeshögskol/i, "vocational"],
-  [/kolegij|college|hogeschool|högskol|колледж/i, "college"],
+  [/erhvervsskole|erhvervsuddannelse|teknisk skole|svendeprøve/i, "vocational"],
+  [/kolegij|college|hogeschool|högskol|professionshøjskole|erhvervsakademi|колледж/i, "college"],
   [/profesin|vocational|berufs|yrkesutbild|профессиональн|rengimo cent|technikum|техникум|училищ/i, "vocational"],
   [/gimnazij|vidurin|secondary|gymnasium|gymnasie|гимназ|средн/i, "secondary"],
-  [/pradin|primary|grundschule|grundskol|начальн/i, "primary"],
+  [/pradin|primary|grundschule|grundskol|folkeskole|начальн/i, "primary"],
   [/kursai|course|kurs|курс|training|mokym/i, "course_certificate"],
 ];
 
@@ -205,26 +209,41 @@ const SV_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [
   [/lettisk/i, "lv"],
   [/estnisk/i, "et"],
 ];
-const ALL_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [...LANGUAGE_RULES, ...SV_LANGUAGE_RULES];
+/** The DANISH names, on the same terms ("engelsk", "norsk" and "dansk" are
+ *  read by the base rules, "litauisk" and "lettisk" by the Swedish ones). */
+const DA_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [
+  [/\brussisk\b/i, "ru"],
+  [/\btysk\b/i, "de"],
+  [/nederlandsk|hollandsk/i, "nl"],
+  [/\bpolsk\b/i, "pl"],
+  [/\bestisk\b/i, "et"],
+  [/\bsvensk\b/i, "sv"],
+];
+const NORDIC_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [...SV_LANGUAGE_RULES, ...DA_LANGUAGE_RULES];
+const ALL_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [...LANGUAGE_RULES, ...NORDIC_LANGUAGE_RULES];
 
 /** Names this lexicon reads ONLY for one whole declared language field (never
- *  inside CV prose): Ukrainian is a worker language with no CV rule yet, and a
- *  partner form may answer in French or Spanish. */
+ *  inside CV prose): a partner form may answer in French or Spanish. */
 const DECLARED_LANGUAGE_EXTRA_RULES: ReadonlyArray<[RegExp, string]> = [
   [/ukrain|украин|україн/i, "uk"],
   [/anglais|ingl[eé]s|inglese/i, "en"],
 ];
 
 /**
- * ONE declared language field ("English", "русский", "ru") → a language code
- * from the same lexicon the CV import reads, or null. Only a LOWER-CASE
- * two-letter value is read as an ISO code (a form's "No" is an answer, not
- * Norwegian); the caller still checks it against the closed
- * `worker_languages` set. A value that names no known language is null.
+ * ONE declared language field ("English", "русский", "Turkish", "ru") → an
+ * ISO 639-1 code, or null: first the exact CLDR name of any ISO 639-1 language,
+ * then the lexicon the CV import reads. The exact name comes first because the
+ * lexicon reads parts of words: "белорусский" contains "русск" and is not
+ * Russian. Only a LOWER-CASE two-letter value is read as a code (a form's "No"
+ * is an answer, not Norwegian); the caller still checks it against what the
+ * database admits (`WORKER_RECORDABLE_LANGUAGES`). A value that names no
+ * language is null.
  */
 export function declaredLanguageCode(value: string): string | null {
   const s = value.trim();
   if (/^[a-z]{2}$/.test(s)) return s;
+  const named = spokenLanguageNamed(s);
+  if (named) return named;
   for (const [re, code] of [...LANGUAGE_RULES, ...DECLARED_LANGUAGE_EXTRA_RULES]) {
     if (re.test(s)) return code;
   }
@@ -233,18 +252,51 @@ export function declaredLanguageCode(value: string): string | null {
 
 const CEFR_RE = /\b([ABC][12])\b/;
 const NATIVE_RE = /gimtoji|gimtąja|native|moedertaal|muttersprache|modersmål|родной/i;
-const FLUENT_RE = /laisvai|fluent|fließend|vloeiend|flytande|свободно/i;
+const FLUENT_RE = /laisvai|fluent|fließend|vloeiend|flytande|flydende|свободно/i;
+
+/** The languages the lexicon above reads (all but Ukrainian have a rule). */
+const LEXICON_LANGUAGES: ReadonlySet<string> = new Set(WORKER_LANGUAGES.filter((c) => c !== "uk"));
+/** Between two languages of a list: "Turkų B1, arabų A2", "Arabic and Farsi". */
+const LANGUAGE_LIST_RE = /[,;/|•·]|\s(?:and|ir|und|en|och|og|i|и|та)\s/iu;
+/** Between a language's name and what the line says of it: "Arabic: native". */
+const LANGUAGE_NAME_END_RE = /[:()\t–—]|\s-\s/u;
+/** Words that only say "language" or a level, beside the name itself. */
+const LANGUAGE_FILLER_RE =
+  /(?<![\p{L}\d])(?:kalb(?:a|os)|languages?|sprachen?|taal|talen|języki?|язык|языки|språk|sprog|мова|gimtoji|gimtąja|native|moedertaal|muttersprache|modersmål|родной|laisvai|fluent|fließend|vloeiend|flytande|flydende|свободно|[abc][12])(?![\p{L}\d])/giu;
+
+/**
+ * Every OTHER spoken language a CV line names (Turkish, Arabic, Ukrainian, …):
+ * the languages the lexicon has no rule for. Only a WHOLE part of the line that
+ * is exactly a language's name counts ("Turkų kalba – B1"), never a word inside
+ * a sentence ("Turkish restaurant"). `rest` is the line without those parts, so
+ * a lexicon rule cannot read a piece of the name ("белорусский" as Russian).
+ */
+function otherLanguagesIn(line: string): { found: { code: string; segment: string }[]; rest: string } {
+  const found: { code: string; segment: string }[] = [];
+  let rest = line;
+  for (const segment of line.split(LANGUAGE_LIST_RE)) {
+    for (const part of segment.split(LANGUAGE_NAME_END_RE)) {
+      const name = part.replace(LANGUAGE_FILLER_RE, " ").replace(/^[\s\-*.]+|[\s\-*.]+$/gu, "");
+      if (name.length < 3) continue;
+      const code = spokenLanguageNamed(name);
+      if (!code || LEXICON_LANGUAGES.has(code)) continue;
+      found.push({ code, segment });
+      rest = rest.replace(name, " ");
+    }
+  }
+  return { found, rest };
+}
 
 const SALARY_LINE_RE =
-  /atlyginim|alga|salary|wage|loon|gehalt|lön|зарплат|lūkest|expectation|€|eur/i;
+  /atlyginim|alga|salary|wage|loon|gehalt|lön|\bløn|зарплат|lūkest|expectation|€|eur/i;
 const SALARY_RANGE_RE =
   /(\d{3,5})\s*[–—-]\s*(\d{3,5})\s*(?:€|eur)/i;
 const SALARY_SINGLE_RE = /(\d{3,5})\s*(?:€|eur)/i;
-const HOURLY_RE = /val\.|\/\s*val|per hour|hourly|\/\s*h\b|stunde|в час|per uur|per timme|\/\s*tim\b/i;
+const HOURLY_RE = /val\.|\/\s*val|per hour|hourly|\/\s*h\b|stunde|в час|per uur|per timme|pr\. time|i timen|\/\s*tim\b/i;
 
 const AVAILABILITY_RULES: ReadonlyArray<[RegExp, CvAvailabilityHintKey]> = [
   [
-    /galiu persikelti|galiu išvykti|willing to relocate|umzugsbereit|bereid te verhuizen|kan flytta|beredd att flytta|готов.{0,4}переехать|galiu dirbti užsienyje/i,
+    /galiu persikelti|galiu išvykti|willing to relocate|umzugsbereit|bereid te verhuizen|kan flytta|beredd att flytta|kan flytte|villig til at flytte|готов.{0,4}переехать|galiu dirbti užsienyje/i,
     "willingToRelocate",
   ],
   [
@@ -252,7 +304,7 @@ const AVAILABILITY_RULES: ReadonlyArray<[RegExp, CvAvailabilityHintKey]> = [
     "hasTransport",
   ],
   [
-    /naktin\w* pamain|night shift|nachtschicht|nachtdienst|nattskift|ночн\w* смен/i,
+    /naktin\w* pamain|night shift|nachtschicht|nachtdienst|nattskift|natarbejde|nathold|nattevagt|ночн\w* смен/i,
     "nightShiftsOk",
   ],
   [
@@ -267,20 +319,21 @@ export const TRAINING_TYPE_SLUG = "course_certificate";
 /** Bare section-header lines ("Sertifikatai", "Education", …) are structure,
  *  not content — they must never become proposals themselves. */
 const SECTION_HEADER_RE =
-  /^(sertifikatai|sertifikatas|pažymėjimai|certificates?|zertifikate|certificaten|сертификаты|certyfikaty|išsilavinimas|education|ausbildung|opleiding|образование|wykształcenie|kalbos|languages|sprachen|talen|языки|języki|pasiekimai|achievements|erfolge|prestaties|достижения|osiągnięcia|apdovanojimai|awards|darbo patirtis|work (history|experience)|berufserfahrung|werkervaring|опыт работы|doświadczenie( zawodowe)?|mokymai|kursai|kvalifikacijos kėlimas|training|trainings|courses|weiterbildung|fortbildung|kurse|cursussen|trainingen|курсы|обучение|szkolenia|kursy|certifikat|utbildning|språk|meriter|arbetslivserfarenhet|arbetserfarenhet|yrkeserfarenhet|kurser|vidareutbildning)\s*:?$/i;
+  /^(sertifikatai|sertifikatas|pažymėjimai|certificates?|zertifikate|certificaten|сертификаты|certyfikaty|išsilavinimas|education|ausbildung|opleiding|образование|wykształcenie|kalbos|languages|sprachen|talen|языки|języki|pasiekimai|achievements|erfolge|prestaties|достижения|osiągnięcia|apdovanojimai|awards|darbo patirtis|work (history|experience)|berufserfahrung|werkervaring|опыт работы|doświadczenie( zawodowe)?|mokymai|kursai|kvalifikacijos kėlimas|training|trainings|courses|weiterbildung|fortbildung|kurse|cursussen|trainingen|курсы|обучение|szkolenia|kursy|certifikat|utbildning|språk|meriter|arbetslivserfarenhet|arbetserfarenhet|yrkeserfarenhet|kurser|vidareutbildning|certifikater|beviser|uddannelser?|sprog|sprogkundskaber|erhvervserfaring|arbejdserfaring|joberfaring|efteruddannelse|resultater)\s*:?$/i;
+const LANGUAGES_HEADER_RE = /^(kalbos|languages|sprachen|talen|языки|języki|språk|sprog|sprogkundskaber)\s*:?$/i;
 const TRAINING_HEADER_RE =
-  /^(mokymai|kursai|kvalifikacijos kėlimas|training|trainings|courses|weiterbildung|fortbildung|kurse|cursussen|trainingen|курсы|обучение|szkolenia|kursy|kurser|vidareutbildning)\s*:?$/i;
+  /^(mokymai|kursai|kvalifikacijos kėlimas|training|trainings|courses|weiterbildung|fortbildung|kurse|cursussen|trainingen|курсы|обучение|szkolenia|kursy|kurser|vidareutbildning|efteruddannelse)\s*:?$/i;
 const WORK_HEADER_RE =
-  /^(darbo patirtis|work (history|experience)|berufserfahrung|werkervaring|опыт работы|doświadczenie( zawodowe)?|arbetslivserfarenhet|arbetserfarenhet|yrkeserfarenhet)\s*:?$/i;
+  /^(darbo patirtis|work (history|experience)|berufserfahrung|werkervaring|опыт работы|doświadczenie( zawodowe)?|arbetslivserfarenhet|arbetserfarenhet|yrkeserfarenhet|erhvervserfaring|arbejdserfaring|joberfaring)\s*:?$/i;
 const EDUCATION_HEADER_RE =
-  /^(išsilavinimas|education|ausbildung|opleiding|образование|wykształcenie|utbildning)\s*:?$/i;
+  /^(išsilavinimas|education|ausbildung|opleiding|образование|wykształcenie|utbildning|uddannelser?)\s*:?$/i;
 
 /** Month names, whole words only and only beside a year: "Kovalenko 2019" is
  *  not March. */
 const MONTH_WORDS: ReadonlyArray<readonly [number, string]> = [
   [1, "sausis|sausio|saus|january|jan|januar|januari|styczeń|stycznia|sty|январь|января|янв"],
   [2, "vasaris|vasario|vas|february|feb|februar|februari|luty|lutego|lut|февраль|февраля|фев"],
-  [3, "kovas|kovo|kov|march|mar|märz|mars|maart|mrt|marzec|marca|март|марта|мар"],
+  [3, "kovas|kovo|kov|march|mar|märz|mars|marts|maart|mrt|marzec|marca|март|марта|мар"],
   [4, "balandis|balandžio|bal|april|apr|kwiecień|kwietnia|kwi|апрель|апреля|апр"],
   [5, "gegužė|gegužės|geg|may|mai|mei|maj|maja|май|мая"],
   [6, "birželis|birželio|bir|june|jun|juni|czerwiec|czerwca|cze|июнь|июня|июн"],
@@ -426,15 +479,17 @@ function languageLevelFor(line: string): {
 
 /** The part of a list line that belongs to the language `re` matches: the
  *  comma/semicolon/slash/pipe segment that names it, when the line names more
- *  than one language. Otherwise the whole line. `rules` is the lexicon that
+ *  than one language (`otherLanguages` of them outside the lexicon). Otherwise
+ *  the whole line. `rules` is the lexicon that
  *  counts as "naming a language" — the base rules for a base match, base plus
  *  Swedish for a Swedish match (so a base reading never depends on Swedish). */
 function languageSegment(
   line: string,
   re: RegExp,
   rules: ReadonlyArray<[RegExp, string]> = LANGUAGE_RULES,
+  otherLanguages = 0,
 ): string {
-  const named = rules.filter(([r]) => r.test(line)).length;
+  const named = rules.filter(([r]) => r.test(line)).length + otherLanguages;
   if (named < 2) return line;
   return line.split(/[,;/|]/).find((seg) => re.test(seg)) ?? line;
 }
@@ -460,6 +515,8 @@ interface CvLine {
   /** Joined from several lines: a reading of the layout, never high confidence. */
   stacked: boolean;
   isHeader: boolean;
+  /** Under a "Languages" heading. */
+  inLanguages: boolean;
 }
 
 function isLearningSection(section: CvSection): boolean {
@@ -536,6 +593,7 @@ function joinStackedEntries(input: readonly CvLine[]): CvLine[] {
       section: line.section,
       stacked: true,
       isHeader: false,
+      inLanguages: false,
     });
   });
   return input.flatMap((line, i) => joined.get(i) ?? (used.has(i) ? [] : [line]));
@@ -560,6 +618,7 @@ export function parseCvSections(text: string): CvSectionProposals {
   if (raw.length === 0) return out;
 
   let section: CvSection = null;
+  let inLanguages = false;
   const lines = joinStackedEntries(
     raw
       .split(/\n+/)
@@ -569,6 +628,7 @@ export function parseCvSections(text: string): CvSectionProposals {
       .map((l): CvLine => {
         const isHeader = SECTION_HEADER_RE.test(l);
         if (isHeader) {
+          inLanguages = LANGUAGES_HEADER_RE.test(l);
           section = WORK_HEADER_RE.test(l)
             ? "work"
             : EDUCATION_HEADER_RE.test(l)
@@ -577,7 +637,7 @@ export function parseCvSections(text: string): CvSectionProposals {
                 ? "training"
                 : "other";
         }
-        return { text: numericMonthDates(l), source: l, section, stacked: false, isHeader };
+        return { text: numericMonthDates(l), source: l, section, stacked: false, isHeader, inLanguages };
       }),
   );
 
@@ -585,7 +645,7 @@ export function parseCvSections(text: string): CvSectionProposals {
   const seenAvailability = new Set<CvAvailabilityHintKey>();
   const seenTitles = new Set<string>();
 
-  for (const { text: line, source: sourceLine, section: inSection, stacked, isHeader } of lines) {
+  for (const { text: line, source: sourceLine, section: inSection, stacked, isHeader, inLanguages: underLanguages } of lines) {
     if (isHeader) continue;
     // The heading the line sits under decides when the words alone cannot:
     // "UAB Mokyklų renovacija" under work experience is an employer.
@@ -600,8 +660,9 @@ export function parseCvSections(text: string): CvSectionProposals {
     const range = parseYearRange(line);
 
     // Languages — a line can carry several ("Anglų C1, rusų gimtoji").
+    const others = otherLanguagesIn(line);
     for (const [re, code] of LANGUAGE_RULES) {
-      if (!re.test(line)) continue;
+      if (!re.test(others.rest)) continue;
       if (seenLang.has(code)) continue;
       // Only treat as a language FACT when the line looks like a language
       // statement (has a level marker) or is short (a list line), otherwise
@@ -609,19 +670,34 @@ export function parseCvSections(text: string): CvSectionProposals {
       // The level is read from THIS language's own part of the line: in
       // "Anglų B2, rusų gimtoji" Russian is native, not B2. A line naming one
       // language keeps the whole line ("Anglų kalba – B2").
-      const { level, confidence } = languageLevelFor(languageSegment(line, re));
+      const { level, confidence } = languageLevelFor(languageSegment(line, re, LANGUAGE_RULES, others.found.length));
       if (level === null && line.length > 80) continue;
       seenLang.add(code);
       if (out.languages.length < MAX_PER_SECTION) {
         out.languages.push({ lang: code, level, confidence, sourceLine });
       }
     }
-    // Swedish language names: after the base rules, and only with a stated
+    // Swedish and Danish language names: after the base rules, and only with a stated
     // level on the line — never a bare "Polska" in an address.
-    for (const [re, code] of SV_LANGUAGE_RULES) {
+    for (const [re, code] of NORDIC_LANGUAGE_RULES) {
       if (!re.test(line) || seenLang.has(code)) continue;
-      const { level, confidence } = languageLevelFor(languageSegment(line, re, ALL_LANGUAGE_RULES));
+      const { level, confidence } = languageLevelFor(
+        languageSegment(line, re, ALL_LANGUAGE_RULES, others.found.length),
+      );
       if (level === null) continue;
+      seenLang.add(code);
+      if (out.languages.length < MAX_PER_SECTION) {
+        out.languages.push({ lang: code, level, confidence, sourceLine });
+      }
+    }
+
+    // Any other spoken language, named exactly: with a stated level, or in the
+    // CV's own list of languages.
+    for (const { code, segment } of others.found) {
+      if (seenLang.has(code)) continue;
+      const alone = others.found.length === 1 && !ALL_LANGUAGE_RULES.some(([re]) => re.test(others.rest));
+      const { level, confidence } = languageLevelFor(alone ? line : segment);
+      if (level === null && !underLanguages) continue;
       seenLang.add(code);
       if (out.languages.length < MAX_PER_SECTION) {
         out.languages.push({ lang: code, level, confidence, sourceLine });

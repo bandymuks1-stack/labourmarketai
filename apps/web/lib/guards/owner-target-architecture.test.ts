@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -290,16 +291,88 @@ describe("owner target architecture — one file, and it stays reconciled", () =
     expect(read("docs/PROJECT_VISION.md")).toMatch(/NOT the canonical vision/);
   });
 
-  it("CLAUDE.md and AGENTS.md require the owner's approval by PR number for every merge (owner 2026-11-10, 2026-12-05)", () => {
-    // The former envelope let GREEN PRs merge with zero humans. The owner's
-    // order replaces it; a reflow must not quietly bring it back.
+  it("P11: the coordinator merges ordinary PRs only under all six conditions; critical changes need the owner's own comment", () => {
+    const p11 = read(CANONICAL)
+      .split("\n").find((line) => line.startsWith("| **P11** |"));
+    for (const phrase of [
+      "fits the approved product concept",
+      "all required checks pass",
+      "the required independent review is done",
+      "no unresolved conflicts or review comments remain",
+      "it adds no duplicate functionality",
+      "the foundational architecture principles and security mechanisms are unchanged",
+      "Critical changes to architecture, security, access rights, database migrations and the control mechanisms themselves",
+      "protected paths, workflows, guards, CODEOWNERS, the WIP gate, this principle",
+      "Owner approval is only the owner's own `owner-approve <head sha>` comment with no App provenance",
+      "Agents never imitate it",
+      "so GitHub cannot tell an agent from the owner",
+      "until identity separation (OI-172) the owner also gives the approval in chat in their own words",
+      "The lm-wip-executor App is meant for register writes only",
+    ]) expect(p11, phrase).toContain(phrase);
+    // Owner decision 2026-12-09: nothing broader than the six conditions.
+    expect(p11).not.toMatch(/without individual owner approval|after the #3801 safeguards are activated/i);
+
     for (const f of ["CLAUDE.md", "AGENTS.md"]) {
       const doc = prose(f);
-      expect(doc, f).toMatch(/Every merge into `main` needs the owner's approval naming that PR number/);
-      expect(doc, f).toMatch(/Agents never enable GitHub auto-merge/);
-      expect(doc, f).not.toMatch(/\*\*GREEN class → zero-human auto-merge/);
-      expect(doc, f).not.toMatch(/Claude Code controls merge timing/);
+      expect(doc, f).toMatch(/The coordinator may merge an ordinary PR on its own only when ALL of these hold/);
+      expect(doc, f).toMatch(/the change fits the approved product concept/);
+      expect(doc, f).toMatch(/all required checks pass/);
+      expect(doc, f).toMatch(/the required independent review is done/);
+      expect(doc, f).toMatch(/no unresolved conflicts or review comments remain/);
+      expect(doc, f).toMatch(/it adds no duplicate functionality/);
+      expect(doc, f).toMatch(/the foundational architecture principles and the security mechanisms are unchanged/);
+      expect(doc, f).toMatch(/If any condition fails or cannot be shown, the coordinator does not merge/);
+      expect(doc, f).toMatch(/Critical changes to the architecture, security, access rights, database migrations and the control mechanisms themselves \(protected paths, workflows, guards, CODEOWNERS, the WIP gate\) merge only after the owner approves that exact head/);
+      expect(doc, f).toMatch(/The gate accepts only the PR comment `owner-approve <full head sha>` posted by the owner's account with `performed_via_github_app` null/);
+      expect(doc, f).toMatch(/not a GitHub review/);
+      expect(doc, f).toMatch(/Agents never imitate owner approval/);
+      expect(doc, f).toMatch(/never enable GitHub auto-merge/);
+      expect(doc, f).toMatch(/GitHub cannot tell an agent's comment or merge from the owner's/);
+      expect(doc, f).toMatch(/must ALSO be given by the owner in chat, in the owner's own words, and the agent quotes that line/);
+      expect(doc, f).toMatch(/an `owner-approve` comment is valid only when it corresponds to such a chat approval/);
+      expect(doc, f).toMatch(/agents never post `owner-approve`, `owner-wip-\*` or `WIP:` lines that grant slots on the owner's behalf/);
+      expect(doc, f).toMatch(/After separation \(agents act through their own App or machine-user identity, without the owner's token\), the owner's comment alone suffices/);
+      expect(doc, f).not.toMatch(/Agent identities stay separate/);
       expect(doc, f).toMatch(/RED class → hard human gate/);
+      expect(doc, f).not.toMatch(/GREEN class → zero-human auto-merge/);
+      expect(doc, f).not.toMatch(/Chat-Claude approval|need no individual owner approval|Review changes → Approve/);
+    }
+  });
+
+  it("§1.15 carries the owner vision mandate whole, as TARGET, and agents are sent to it (owner 2026-12-10)", () => {
+    // The owner's mandate XX: the vision is never replaced by an agent's summary.
+    const s = read(CANONICAL).replace(/\r\n/g, "\n");
+    const start = s.indexOf("<!-- owner-mandate:start -->");
+    const end = s.indexOf("<!-- owner-mandate:end -->");
+    expect(start).toBeGreaterThan(s.indexOf("### 1.15 Owner vision mandate"));
+    expect(end).toBeGreaterThan(start);
+    // TARGET, never STATUS.
+    expect(end).toBeLessThan(s.indexOf("## 2. THE ELEVEN REDUCTIONS"));
+    const text = s
+      .slice(start + "<!-- owner-mandate:start -->".length, end)
+      .replace(/^##### /gm, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const sections = s.slice(start, end).match(/^##### [IVX]+\. /gm) ?? [];
+    expect(sections).toHaveLength(26);
+    // The exact words. A change here needs the owner's own new text.
+    expect(createHash("sha256").update(text, "utf8").digest("hex")).toBe(
+      "8f7fd2bba26375cab17e7b432dfacab1ea5cd854e7ee74f8da9e841e20134543",
+    );
+    for (const f of ["CLAUDE.md", "AGENTS.md", "docs/AGENT_CHANGE_RULES.md", ".claude/skills/doctrine-guard/SKILL.md"]) {
+      expect(read(f), `${f} does not send agents to §1.15`).toContain("§1.15");
+    }
+  });
+
+  it("§1.15.3 crystal growth and §11.1 CURRENT exist, and agents are sent to them (owner 2026-12-10)", () => {
+    const s = read(CANONICAL);
+    const rule = s.indexOf("#### 1.15.3 Crystal growth");
+    expect(rule).toBeGreaterThan(s.indexOf("<!-- owner-mandate:end -->"));
+    expect(rule).toBeLessThan(s.indexOf("## 2. THE ELEVEN REDUCTIONS"));
+    // §1.15 points at §11.1 as CURRENT; it must be there, in the STATUS section.
+    expect(s.indexOf("### 11.1 CURRENT")).toBeGreaterThan(s.indexOf("## 11. CURRENT IMPLEMENTATION STATUS"));
+    for (const f of ["CLAUDE.md", "AGENTS.md", "docs/AGENT_CHANGE_RULES.md"]) {
+      expect(read(f), f).toContain("§1.15.3");
     }
   });
 

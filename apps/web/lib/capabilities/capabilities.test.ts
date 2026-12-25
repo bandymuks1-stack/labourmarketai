@@ -111,6 +111,7 @@ import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v
 import { logWorkFields } from "@/lib/journal/log-work-fields";
 import { CONVERSATION_ACTION_BRIDGE_CAPABILITIES, OVERWRITES, SENDS_EMAIL } from "./conversation-action-bridge";
 import type { CapabilityCaller } from "./contract";
+import { toolDefsOf } from "@/lib/mcp/toolset";
 
 /**
  * Handlers run against a scripted supabase stub — the capability layer's own
@@ -478,6 +479,32 @@ describe("the registry itself", () => {
       "work_history.get",
       "billing.subscription.get",
       "search.query",
+      // OI-195 (2026-12-09): the SUPPLY side answering another
+      // organization's need — the live board, the organization's own offer
+      // (the ONE dispatcher), its sent offers and the negotiated terms.
+      "open_needs.list",
+      "organization_offer.prepare",
+      "organization_offer.confirm",
+      "organization_offers.sent_list",
+      "organization_offer.terms.get",
+      "organization_offer.terms_propose.prepare",
+      "organization_offer.terms_propose.confirm",
+      // 2026-12-10: the same offer carried on to the start of work.
+      "organization_offer.progress.get",
+      "organization_offer.withdraw.prepare",
+      "organization_offer.withdraw.confirm",
+      "organization_offer.terms_confirm.prepare",
+      "organization_offer.terms_confirm.confirm",
+      "organization_offer.crew_name.prepare",
+      "organization_offer.crew_name.confirm",
+      "organization_offer.start_work.prepare",
+      "organization_offer.start_work.confirm",
+      // 2026-12-09 owner decision (F6 rejected): the offer thread, before acceptance too.
+      "organization_offer.thread_open",
+      // Owner order 2026-12-19: hours recorded by conversation, over the ONE
+      // core the web hours page runs (work-hours-capabilities.ts).
+      "work_hours.allocation.record_draft",
+      "work_hours.allocation.record_confirm",
     ]);
     expect(listCapabilities().map((c) => c.id)).toEqual([
       "profile.get",
@@ -758,6 +785,32 @@ describe("the registry itself", () => {
       "work_history.get",
       "billing.subscription.get",
       "search.query",
+      // OI-195 (2026-12-09): the SUPPLY side answering another
+      // organization's need — the live board, the organization's own offer
+      // (the ONE dispatcher), its sent offers and the negotiated terms.
+      "open_needs.list",
+      "organization_offer.prepare",
+      "organization_offer.confirm",
+      "organization_offers.sent_list",
+      "organization_offer.terms.get",
+      "organization_offer.terms_propose.prepare",
+      "organization_offer.terms_propose.confirm",
+      // 2026-12-10: the same offer carried on to the start of work.
+      "organization_offer.progress.get",
+      "organization_offer.withdraw.prepare",
+      "organization_offer.withdraw.confirm",
+      "organization_offer.terms_confirm.prepare",
+      "organization_offer.terms_confirm.confirm",
+      "organization_offer.crew_name.prepare",
+      "organization_offer.crew_name.confirm",
+      "organization_offer.start_work.prepare",
+      "organization_offer.start_work.confirm",
+      // 2026-12-09 owner decision (F6 rejected): the offer thread, before acceptance too.
+      "organization_offer.thread_open",
+      // Owner order 2026-12-19: hours recorded by conversation, over the ONE
+      // core the web hours page runs (work-hours-capabilities.ts).
+      "work_hours.allocation.record_draft",
+      "work_hours.allocation.record_confirm",
     ]);
   });
 
@@ -775,6 +828,19 @@ describe("the registry itself", () => {
       "demand.reopen_draft",
       "interest.express_confirm",
       "interest.express_draft",
+      // OI-195: named pairs over the ONE dispatcher (bridgeConversationActionAs).
+      "organization_offer.confirm",
+      "organization_offer.crew_name.confirm",
+      "organization_offer.crew_name.prepare",
+      "organization_offer.prepare",
+      "organization_offer.start_work.confirm",
+      "organization_offer.start_work.prepare",
+      "organization_offer.terms_confirm.confirm",
+      "organization_offer.terms_confirm.prepare",
+      "organization_offer.terms_propose.confirm",
+      "organization_offer.terms_propose.prepare",
+      "organization_offer.withdraw.confirm",
+      "organization_offer.withdraw.prepare",
       "work_card.save_confirm",
       "work_card.save_draft",
     ]);
@@ -2002,6 +2068,16 @@ describe("work card draft → confirm (G4 tail wagon 2)", () => {
     expect(r).toMatchObject({ ok: false, code: "nothing_to_save" });
   });
 
+  // The pay is one statement: with a unit both figures are written. A preview
+  // that said "omitted fields keep" let an agent clear a figure unseen.
+  it("a pay shows both figures it writes, and refuses a unit alone or an impossible figure", async () => {
+    const r = await runCapability("work_card.save_draft", caller(cardWorld()), { payUnit: "hour", salaryMin: 20.4 });
+    const changes = r.ok ? (r.data?.preview as { changes: { field: string; to: unknown }[] }).changes : [];
+    expect(changes.map((c) => [c.field, c.to])).toEqual([["payUnit", "hour"], ["salaryMin", 20.4], ["salaryMax", null]]);
+    expect(await runCapability("work_card.save_draft", caller(cardWorld()), { payUnit: "hour" })).toMatchObject({ ok: false, code: "pay_figures_missing" });
+    expect(await runCapability("work_card.save_draft", caller(cardWorld()), { payUnit: "hour", salaryMin: 5000 })).toMatchObject({ ok: false, code: "invalid" });
+  });
+
   it("no worker profile → honest refusal, NEVER a token for an unconfirmable draft", async () => {
     const r = await runCapability(
       "work_card.save_draft",
@@ -2181,6 +2257,64 @@ describe("demand draft → confirm (G4 wagon 3)", () => {
     expect(r).toMatchObject({ ok: false, code: "country_required", missing: ["country"] });
     expect(JSON.stringify(r)).not.toContain("confirmationToken");
     expect(demandSubmit).not.toHaveBeenCalled();
+  });
+
+  it("OI-194: partner + opportunityType is refused as intent_direction_conflict — NO token, nothing submitted", async () => {
+    demandSubmit.mockClear();
+    const r = await runCapability("demand.create_draft", caller({}), {
+      ...DRAFT,
+      intent: "partner",
+      opportunityType: "subcontract",
+    });
+    expect(r).toMatchObject({ ok: false, code: "intent_direction_conflict" });
+    expect(r.ok === false && r.message).toContain("use intent hire_workers");
+    expect(r.ok === false && r.message).toContain("OFFERING its own people or teams");
+    expect(JSON.stringify(r)).not.toContain("confirmationToken");
+    expect(demandSubmit).not.toHaveBeenCalled();
+  });
+
+  it("OI-194: partner WITHOUT opportunityType still drafts (an offer of the organization's own people)", async () => {
+    const r = await runCapability("demand.create_draft", caller({}), { ...DRAFT, intent: "partner" });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data?.preview).toMatchObject({ intent: "partner" });
+      expect(typeof r.data?.confirmationToken).toBe("string");
+    }
+  });
+
+  it("OI-194: hire_workers + subcontract drafts and confirms through the core with intent hire_workers", async () => {
+    demandSubmit.mockClear();
+    const need = { ...DRAFT, intent: "hire_workers", opportunityType: "subcontract" };
+    const drafted = await runCapability("demand.create_draft", caller({}), need);
+    expect(drafted.ok).toBe(true);
+    const token = drafted.ok ? (drafted.data?.confirmationToken as string) : "";
+    const confirmed = await runCapability("demand.create_confirm", caller({}), { ...need, confirmationToken: token });
+    expect(confirmed.ok).toBe(true);
+    const [, , intentArg, fieldsArg] = demandSubmit.mock.calls[0] as unknown[];
+    expect(intentArg).toBe("hire_workers");
+    expect(fieldsArg).toMatchObject({ structuredV2: { opportunity_type: "subcontract" } });
+  });
+
+  it("OI-194: a core refusal intent_direction_conflict reaches the MCP caller with the direction message", async () => {
+    demandSubmit.mockClear();
+    const offer = { ...DRAFT, intent: "partner" };
+    const drafted = await runCapability("demand.create_draft", caller({}), offer);
+    const token = drafted.ok ? (drafted.data?.confirmationToken as string) : "";
+    demandSubmit.mockResolvedValueOnce({ ok: false, code: "intent_direction_conflict" } as never);
+    const confirmed = await runCapability("demand.create_confirm", caller({}), { ...offer, confirmationToken: token });
+    expect(confirmed).toMatchObject({ ok: false, code: "intent_direction_conflict" });
+    expect(confirmed.ok === false && confirmed.message).toContain("use intent hire_workers");
+  });
+
+  it("OI-194: the intent field tells an MCP client which direction each value means", () => {
+    // Exactly what the MCP server publishes (lib/mcp/toolset.ts).
+    for (const tool of toolDefsOf(listCapabilities()).filter((t) => t.name.startsWith("demand_create_"))) {
+      const intent = (tool.inputSchema.properties as Record<string, { description?: string }>).intent;
+      expect(intent.description, tool.name).toContain("NEEDS people, a team or a subcontractor");
+      expect(intent.description, tool.name).toContain("OFFERS its own people or teams");
+    }
+    const draft = listCapabilities().find((c) => c.id === "demand.create_draft")!;
+    expect(draft.description).toContain("partner together with opportunityType is refused as intent_direction_conflict");
   });
 
   it("confirming with the SAME typed name spends the token and submits the resolved code", async () => {

@@ -473,7 +473,8 @@ describe("G8 — candidates and projects route to the chip handlers", () => {
 // Polish ones in the router, one natural Swedish sentence per row. The one
 // row the router alone cannot open is `product-help`: its patterns are read
 // from lib/conversation/product-help-topics.ts (the help answer's own data).
-const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+// da: Danish patterns live in danish-intent-patterns.ts.
+const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 type ActiveLocale = (typeof ACTIVE_LOCALES)[number];
 
 const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>> = {
@@ -485,6 +486,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Heute habe ich von 8 bis 17 gearbeitet",
     pl: "Dzisiaj pracowałem od 8 do 17",
     sv: "Idag jobbade jag från 8 till 17",
+    da: "I dag arbejdede jeg fra 8 til 17",
   },
   "find-work": {
     lt: "Rask man darbą Nyderlanduose",
@@ -494,6 +496,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich suche Arbeit in Deutschland",
     pl: "Szukam pracy w Holandii",
     sv: "Jag söker jobb i Sverige",
+    da: "Jeg søger job i Danmark",
   },
   "write-employer": {
     lt: "Parašyk šiai įmonei",
@@ -503,6 +506,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Schreib dem Arbeitgeber",
     pl: "Napisz do tego pracodawcy",
     sv: "Skriv till den här arbetsgivaren",
+    da: "Skriv til denne arbejdsgiver",
   },
   translate: {
     lt: "Išversk žinutę į olandų kalbą",
@@ -512,6 +516,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Übersetze diese Nachricht",
     pl: "Przetłumacz tę wiadomość",
     sv: "Översätt det här meddelandet",
+    da: "Oversæt denne besked",
   },
   "calendar-view": {
     lt: "Kada turiu kitą susitikimą?",
@@ -521,6 +526,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wann ist mein nächster Termin?",
     pl: "Kiedy mam następne spotkanie?",
     sv: "När är mitt nästa möte?",
+    da: "Hvornår er mit næste møde?",
   },
   reminder: {
     lt: "Primink rytoj 8 valandą paskambinti",
@@ -530,6 +536,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Erinnere mich morgen daran",
     pl: "Przypomnij mi jutro",
     sv: "Påminn mig i morgon",
+    da: "Påmind mig i morgen",
   },
   cv: {
     lt: "Įkelk mano CV",
@@ -539,6 +546,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Meinen Lebenslauf hochladen",
     pl: "Wgraj moje CV",
     sv: "Ladda upp mitt CV",
+    da: "Upload mit CV",
   },
   profile: {
     lt: "Pridėk kalbą",
@@ -548,6 +556,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig mein Profil",
     pl: "Pokaż mój profil",
     sv: "Visa min profil",
+    da: "Vis min profil",
   },
   "accept-offer": {
     lt: "Priimu pasiūlymą",
@@ -557,6 +566,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich nehme das Angebot an",
     pl: "Przyjmuję ofertę",
     sv: "Jag accepterar erbjudandet",
+    da: "Jeg accepterer tilbuddet",
   },
   offers: {
     lt: "Ką man siūlo?",
@@ -566,6 +576,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig meine Angebote",
     pl: "Pokaż moje oferty",
     sv: "Visa mina erbjudanden",
+    da: "Vis mine tilbud",
   },
   "need-workers": {
     lt: "Reikia darbuotojų",
@@ -575,6 +586,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wir brauchen Mitarbeiter",
     pl: "Potrzebujemy pracowników na przyszły miesiąc",
     sv: "Vi behöver personal nästa månad",
+    da: "Vi har brug for personale næste måned",
   },
   criteria: {
     lt: "Kokie kriterijai pas mane nurodyti?",
@@ -584,6 +596,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Meine Suchkriterien",
     pl: "Jakie są moje kryteria wyszukiwania?",
     sv: "Vilka är mina sökkriterier?",
+    da: "Hvad er mine søgekriterier?",
   },
   "next-action": {
     lt: "Ką dar turiu padaryti?",
@@ -593,6 +606,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Was soll ich als Nächstes tun?",
     pl: "Co powinienem zrobić dalej?",
     sv: "Vad ska jag göra härnäst?",
+    da: "Hvad skal jeg gøre nu?",
   },
   resume: {
     lt: "Kur sustojau?",
@@ -602,6 +616,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wo war ich stehengeblieben?",
     pl: "Gdzie skończyłem?",
     sv: "Var slutade jag?",
+    da: "Hvor slap jeg?",
   },
   "skill-gap": {
     lt: "Kokių įgūdžių man trūksta?",
@@ -611,6 +626,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Welche Fähigkeiten fehlen mir?",
     pl: "Jakich umiejętności mi brakuje?",
     sv: "Vilka färdigheter saknar jag?",
+    da: "Hvilke færdigheder mangler jeg?",
   },
   "journal-recent": {
     lt: "Parodyk paskutinius žurnalo įrašus",
@@ -620,6 +636,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig mein Tagebuch",
     pl: "Pokaż ostatnie wpisy w dzienniku",
     sv: "Visa mina senaste inlägg i arbetsjournalen",
+    da: "Vis mine seneste indlæg i arbejdsdagbogen",
   },
   // Work intelligence by sentence (issue #1689, owner chat lines 2–7).
   "journal-skill": {
@@ -630,6 +647,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wie viel habe ich programmiert?",
     pl: "Ile programowałem?",
     sv: "Hur mycket har jag programmerat?",
+    da: "Hvor meget har jeg programmeret?",
   },
   "journal-skills-top": {
     lt: "Kokius įgūdžius naudoju daugiausia?",
@@ -639,6 +657,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Welche Fähigkeiten nutze ich am meisten?",
     pl: "Jakich umiejętności używam najczęściej?",
     sv: "Vilka färdigheter använder jag mest?",
+    da: "Hvilke færdigheder bruger jeg mest?",
   },
   "journal-activities-top": {
     lt: "Kokia veikla užima daugiausia mano laiko šį mėnesį?",
@@ -648,6 +667,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Welche Tätigkeit nimmt die meiste Zeit?",
     pl: "Która czynność zajmuje najwięcej mojego czasu?",
     sv: "Vilken aktivitet tar mest av min tid den här månaden?",
+    da: "Hvilken aktivitet tager mest af min tid denne måned?",
   },
   "journal-confirmed": {
     lt: "Kas patvirtinta?",
@@ -657,6 +677,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Was ist bestätigt?",
     pl: "Co jest potwierdzone?",
     sv: "Vad är bekräftat?",
+    da: "Hvad er bekræftet?",
   },
   "journal-growth": {
     lt: "Kur yra didžiausias augimo potencialas?",
@@ -666,6 +687,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wo kann ich wachsen?",
     pl: "Gdzie mam największy potencjał rozwoju?",
     sv: "Var kan jag växa?",
+    da: "Hvor kan jeg udvikle mig?",
   },
   figures: {
     lt: "Paruošk ataskaitą",
@@ -675,6 +697,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig meine bestätigten Stunden",
     pl: "Przygotuj raport",
     sv: "Visa mina godkända timmar",
+    da: "Vis mine godkendte timer",
   },
   "open-project": {
     lt: "Atidaryk šį projektą",
@@ -684,6 +707,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Öffne dieses Projekt",
     pl: "Otwórz ten projekt",
     sv: "Öppna det här projektet",
+    da: "Åbn dette projekt",
   },
   projects: {
     lt: "Mano projektai",
@@ -693,6 +717,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Meine Projekte",
     pl: "Moje projekty",
     sv: "Mina projekt",
+    da: "Mine projekter",
   },
   candidates: {
     lt: "Parodyk kandidatus",
@@ -702,6 +727,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig die Kandidaten",
     pl: "Pokaż kandydatów",
     sv: "Visa kandidaterna",
+    da: "Vis kandidaterne",
   },
   "find-workers": {
     lt: "Surask darbuotojų",
@@ -711,6 +737,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Finde passende Leute",
     pl: "Znajdź pracowników",
     sv: "Hitta lämpliga medarbetare",
+    da: "Find egnede medarbejdere",
   },
   "need-service": {
     lt: "Reikia, kad kas nors sutaisytų stogą",
@@ -720,6 +747,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Jemand, der das Dach repariert",
     pl: "Potrzebuję kogoś do naprawy dachu",
     sv: "Behöver någon som kan laga taket",
+    da: "Har brug for nogen, der kan reparere taget",
   },
   "open-conversation": {
     lt: "Atidaryk pokalbį su Jonu",
@@ -729,6 +757,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Öffne ein Gespräch mit Jonas",
     pl: "Napisz do Jonasa",
     sv: "Öppna en konversation med Jonas",
+    da: "Åbn en samtale med Jonas",
   },
   "new-jobs": {
     lt: "Kokių naujų darbų man atsirado?",
@@ -738,6 +767,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Gibt es neue Jobs für mich?",
     pl: "Jakie nowe oferty pracy się pojawiły?",
     sv: "Finns det några nya jobb för mig?",
+    da: "Er der nye job til mig?",
   },
   "product-help": {
     lt: "Kaip pridėti žmogų?",
@@ -747,6 +777,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wie füge ich eine Person hinzu?",
     pl: "Jak dodać osobę?",
     sv: "Hur lägger jag till en person?",
+    da: "Hvordan tilføjer jeg en person?",
   },
   "find-partners": {
     lt: "Noriu rasti partnerių savo verslui",
@@ -756,6 +787,17 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich möchte Geschäftspartner finden",
     pl: "Chcę znaleźć partnerów biznesowych",
     sv: "Jag vill hitta affärspartner",
+    da: "Jeg vil finde forretningspartnere",
+  },
+  "find-housing": {
+    lt: "Būstas brigadai",
+    en: "I need a room in Oslo",
+    ru: "Ищем жильё для 5 рабочих",
+    nl: "Ik zoek een kamer in Rotterdam",
+    de: "Unterkunft für 5 Arbeiter gesucht",
+    pl: "Szukamy zakwaterowania dla pracowników",
+    sv: "Vi söker boende för våra anställda",
+    da: "Vi søger bolig til vores medarbejdere",
   },
   context: {
     lt: "Ką tu apie mane žinai?",
@@ -765,6 +807,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Was weißt du über mich?",
     pl: "Co o mnie wiesz?",
     sv: "Vad vet du om mig?",
+    da: "Hvad ved du om mig?",
   },
   capabilities: {
     lt: "Ką galiu padaryti šioje paskyroje?",
@@ -774,6 +817,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Was kann ich hier machen?",
     pl: "Co mogę tutaj zrobić?",
     sv: "Vad kan jag göra här?",
+    da: "Hvad kan jeg gøre her?",
   },
   "switch-context": {
     lt: "Perjunk į įmonę",
@@ -783,6 +827,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wechsle zu meiner Firma",
     pl: "Przełącz na moją firmę",
     sv: "Byt till mitt företag",
+    da: "Skift til mit firma",
   },
   opportunities: {
     lt: "Kokias galimybes man gali pasiūlyti?",
@@ -792,6 +837,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Welche Möglichkeiten habe ich?",
     pl: "Jakie mam możliwości?",
     sv: "Vilka möjligheter har jag?",
+    da: "Hvilke muligheder har jeg?",
   },
   "interest-inbox": {
     lt: "Kas susidomėjo mano poreikiu?",
@@ -801,6 +847,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wer hat Interesse gezeigt?",
     pl: "Kto jest zainteresowany moim zapotrzebowaniem?",
     sv: "Vem har visat intresse för mitt behov?",
+    da: "Hvem har vist interesse for mit behov?",
   },
   "admin-approvals": {
     lt: "Ką turiu patvirtinti?",
@@ -810,6 +857,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Was muss ich genehmigen?",
     pl: "Co muszę zatwierdzić?",
     sv: "Vad behöver jag godkänna?",
+    da: "Hvad skal jeg godkende?",
   },
   "admin-requests": {
     lt: "Noriu pateikti atostogų prašymą",
@@ -819,6 +867,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich möchte Urlaub beantragen",
     pl: "Chcę złożyć wniosek urlopowy",
     sv: "Jag vill ansöka om semester",
+    da: "Jeg vil søge om ferie",
   },
   timesheets: {
     lt: "Parodyk mano tabelį",
@@ -828,6 +877,17 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig meinen Stundenzettel",
     pl: "Otwórz moją ewidencję czasu pracy",
     sv: "Öppna min tidrapport",
+    da: "Åbn min timeseddel",
+  },
+  "hours-report-schedule": {
+    lt: "Kiekvieną penktadienį siųsk mano valandų ataskaitą",
+    en: "Every Friday send my hours report",
+    ru: "Каждую пятницу отправляй мой отчёт о работе",
+    nl: "Stuur elke vrijdag mijn urenstaat",
+    de: "Schicke jeden Freitag meinen Stundenzettel",
+    pl: "Co piątek wysyłaj moją ewidencję czasu pracy",
+    sv: "Skicka min tidrapport varje fredag",
+    da: "Send min timeseddel hver fredag",
   },
   "hours-import": {
     lt: "Įkelk tabelį",
@@ -837,6 +897,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Stundenzettel importieren",
     pl: "Zaimportuj ewidencję czasu pracy",
     sv: "Importera en tidrapport",
+    da: "Importer en timeseddel",
   },
   "work-hours": {
     lt: "Atidaryk darbo valandas",
@@ -846,6 +907,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Öffne die Arbeitsstunden",
     pl: "Otwórz godziny pracy",
     sv: "Öppna arbetstimmarna",
+    da: "Åbn arbejdstimerne",
   },
   absences: {
     lt: "Kiek atostogų dienų man liko?",
@@ -855,6 +917,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wie viele Urlaubstage habe ich noch?",
     pl: "Ile dni urlopu mi zostało?",
     sv: "Hur många semesterdagar har jag kvar?",
+    da: "Hvor mange feriedage har jeg tilbage?",
   },
   documents: {
     lt: "Parodyk mano dokumentus",
@@ -864,6 +927,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig meine Dokumente",
     pl: "Pokaż moje dokumenty",
     sv: "Visa mina dokument",
+    da: "Vis mine dokumenter",
   },
   "market-map": {
     lt: "Parodyk rinkos žemėlapį",
@@ -873,6 +937,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Öffne die Arbeitsmarktkarte",
     pl: "Pokaż mapę rynku pracy",
     sv: "Visa arbetsmarknadskartan",
+    da: "Vis arbejdsmarkedskortet",
   },
   activity: {
     lt: "Parodyk pranešimus",
@@ -882,6 +947,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig meine Benachrichtigungen",
     pl: "Pokaż powiadomienia",
     sv: "Visa mina aviseringar",
+    da: "Vis mine notifikationer",
   },
   "my-team": {
     lt: "Parodyk mano komandą",
@@ -891,6 +957,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig mein Team",
     pl: "Pokaż mój zespół",
     sv: "Visa mitt team",
+    da: "Vis mit team",
   },
   "messages-view": {
     lt: "Parodyk žinutes",
@@ -900,6 +967,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig meine Nachrichten",
     pl: "Pokaż moje wiadomości",
     sv: "Visa mina meddelanden",
+    da: "Vis mine beskeder",
   },
   invitations: {
     lt: "Mano kvietimai",
@@ -909,6 +977,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Meine Einladungen",
     pl: "Moje zaproszenia",
     sv: "Mina inbjudningar",
+    da: "Mine invitationer",
   },
   "player-card": {
     lt: "Parodyk mano kortelę",
@@ -918,6 +987,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig meine Karte",
     pl: "Pokaż moją kartę",
     sv: "Visa mitt kort",
+    da: "Vis mit kort",
   },
   experiences: {
     lt: "Patirtys apie mane",
@@ -927,6 +997,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Eine Erfahrung hinterlassen",
     pl: "Chcę zostawić opinię o współpracy",
     sv: "Jag vill lämna ett omdöme om samarbetet",
+    da: "Jeg vil give en anmeldelse af samarbejdet",
   },
   engagements: {
     lt: "Su kuo aš dirbu?",
@@ -936,6 +1007,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Mit wem arbeite ich?",
     pl: "Z kim pracuję?",
     sv: "Vem arbetar jag med?",
+    da: "Hvem arbejder jeg sammen med?",
   },
   "company-overview": {
     lt: "Kas vyksta mano įmonėje?",
@@ -945,6 +1017,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Was passiert in meiner Firma?",
     pl: "Co się dzieje w mojej firmie?",
     sv: "Vad händer i mitt företag?",
+    da: "Hvad sker der i mit firma?",
   },
   "create-organization": {
     lt: "Sukurk įmonės profilį",
@@ -954,6 +1027,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Firma anlegen",
     pl: "Załóż firmę",
     sv: "Skapa ett företag",
+    da: "Opret et firma",
   },
   "rename-organization": {
     lt: "Pervadink šią agentūrą į Nonstop Group UAB.",
@@ -963,6 +1037,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Benenne meine Firma in Nonstop Group um",
     pl: "Zmień nazwę firmy na Nonstop Group",
     sv: "Byt namn på mitt företag till Nonstop Group",
+    da: "Skift navn på mit firma til Nonstop Group",
   },
   commercial: {
     lt: "Parodyk mano sutartis",
@@ -972,6 +1047,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig meine Verträge",
     pl: "Pokaż moje umowy",
     sv: "Visa mina avtal",
+    da: "Vis mine kontrakter",
   },
   "billing-plan": {
     lt: "Kokia mano prenumerata?",
@@ -981,6 +1057,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Welches Abonnement habe ich?",
     pl: "Jaka jest moja subskrypcja?",
     sv: "Vilket abonnemang har jag?",
+    da: "Hvilket abonnement har jeg?",
   },
   lmc: {
     lt: "Kiek turiu LMC?",
@@ -990,6 +1067,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wie viel LMC habe ich?",
     pl: "Ile mam LMC?",
     sv: "Hur mycket LMC har jag?",
+    da: "Hvor meget LMC har jeg?",
   },
   "offer-value": {
     lt: "Turiu 30 kg agurkų ir noriu parduoti",
@@ -999,6 +1077,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich möchte 500 Paletten verkaufen",
     pl: "Chcę sprzedać 500 drewnianych palet",
     sv: "Jag vill sälja 500 träpallar",
+    da: "Jeg vil sælge 500 træpaller",
   },
   // Window 6 (2026-09-06): the person names their profession — measured on
   // production, "esu programuotojas" answered nothing at all.
@@ -1010,6 +1089,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich bin Buchhalter",
     pl: "Jestem księgowym",
     sv: "Jag är redovisningsekonom",
+    da: "Jeg er bogholder",
   },
   // Window 6 follow-up: the person states from WHEN they can work — measured
   // on production, "galiu dirbti nuo spalio 1 d." was a search with no criteria.
@@ -1021,6 +1101,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich kann ab Oktober arbeiten",
     pl: "Mogę pracować od października",
     sv: "Jag kan jobba från oktober",
+    da: "Jeg kan arbejde fra oktober",
   },
   "current-work": {
     lt: "Kur dabar dirbu?",
@@ -1030,6 +1111,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wo arbeite ich?",
     pl: "Gdzie teraz pracuję?",
     sv: "Var jobbar jag nu?",
+    da: "Hvor arbejder jeg nu?",
   },
   "correct-work": {
     lt: "Ne 5, o 6 valandas",
@@ -1039,6 +1121,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Nicht 5, sondern 6 Stunden",
     pl: "Nie 5, a 6 godzin",
     sv: "Inte 5 utan 6 timmar",
+    da: "Ikke 5, men 6 timer",
   },
   "open-tasks": {
     lt: "Kokios užduotys dar atviros?",
@@ -1048,6 +1131,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Welche Aufgaben sind offen?",
     pl: "Jakie zadania są otwarte?",
     sv: "Vilka uppgifter är öppna?",
+    da: "Hvilke opgaver er åbne?",
   },
   "saved-opportunities": {
     lt: "Parodyk išsaugotus darbus",
@@ -1057,6 +1141,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Meine gespeicherten Jobs",
     pl: "Pokaż zapisane oferty",
     sv: "Visa mina sparade jobb",
+    da: "Vis mine gemte job",
   },
   "skill-statement": {
     lt: "Išmokau skaityti techninius brėžinius",
@@ -1066,6 +1151,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich habe Fliesenlegen gelernt",
     pl: "Nauczyłem się czytać rysunki",
     sv: "Jag har lärt mig läsa ritningar",
+    da: "Jeg har lært at læse tegninger",
   },
   "language-statement": {
     lt: "Kalbu angliškai ir rusiškai",
@@ -1075,6 +1161,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich spreche Englisch",
     pl: "Mówię po angielsku",
     sv: "Jag talar engelska och tyska",
+    da: "Jeg taler engelsk og tysk",
   },
   "pay-statement": {
     lt: "Mano atlyginimo lūkestis nuo 2500 iki 3500 eurų",
@@ -1084,6 +1171,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Mein Gehalt mindestens 2500 Euro",
     pl: "Moje wynagrodzenie od 2500 do 3500 euro",
     sv: "Min löneförväntan är 30000 till 35000 kr",
+    da: "Min lønforventning er 30000 til 35000 kr",
   },
   // ── AGENCY (real recruiter pilot, 2026-09-04) — the first row is the exact
   //    sentence the first real recruiter typed and the product did not
@@ -1096,6 +1184,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Kunden einladen",
     pl: "Zaproś klienta",
     sv: "Bjud in en kund",
+    da: "Inviter en kunde",
   },
   "invite-candidate": {
     lt: "Pakviesk darbuotoją į komandą",
@@ -1105,6 +1194,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Mitarbeiter einladen",
     pl: "Zaproś pracownika do zespołu",
     sv: "Bjud in en medarbetare till teamet",
+    da: "Inviter en medarbejder til teamet",
   },
   "client-demand": {
     lt: "Parodyk kliento poreikį",
@@ -1114,6 +1204,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Kundenanfrage anzeigen",
     pl: "Pokaż zapotrzebowanie klienta",
     sv: "Visa kundens förfrågningar",
+    da: "Vis kundens forespørgsler",
   },
   "propose-candidate": {
     lt: "Pasiūlyk kandidatą",
@@ -1123,6 +1214,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Kandidaten vorschlagen",
     pl: "Zaproponuj kandydata",
     sv: "Föreslå en kandidat",
+    da: "Foreslå en kandidat",
   },
   "proposal-status": {
     lt: "Pasiūlymų būsena",
@@ -1132,6 +1224,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Stand der Vorschläge",
     pl: "Status moich propozycji",
     sv: "Status för mina förslag",
+    da: "Status på mine forslag",
   },
   // ── STUDENT / INSTITUTION (route-class) ──────────────────────────────────
   "learning-compass": {
@@ -1142,6 +1235,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig meinen Lernkompass",
     pl: "Pokaż mój kompas edukacyjny",
     sv: "Visa min lärkompass",
+    da: "Vis mit læringskompas",
   },
   "invite-student": {
     lt: "Pakviesk studentą",
@@ -1151,6 +1245,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Schüler einladen",
     pl: "Zaproś studenta",
     sv: "Bjud in en student",
+    da: "Inviter en studerende",
   },
   programmes: {
     lt: "Sukurk programą",
@@ -1160,6 +1255,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Programm anlegen",
     pl: "Utwórz program",
     sv: "Skapa ett utbildningsprogram",
+    da: "Opret et uddannelsesprogram",
   },
   "create-project": {
     lt: "Sukurk projektą Roterdame",
@@ -1169,6 +1265,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Neues Projekt anlegen",
     pl: "Utwórz projekt w Rotterdamie",
     sv: "Skapa ett nytt projekt i Göteborg",
+    da: "Opret et nyt projekt i Aarhus",
   },
   // SUPPLY (owner window 7 §4) — the speaker HAS people and offers them.
   // Each sentence carries both halves the rule requires: a count or a word
@@ -1181,6 +1278,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wir haben 20 Schweisser verfuegbar.",
     pl: "Mamy 20 spawaczy i szukamy dla nich pracy.",
     sv: "Vi har 20 svetsare tillgängliga.",
+    da: "Vi har 20 ledige svejsere.",
   },
   "offer-team": {
     lt: "Noriu pasiūlyti savo komandą",
@@ -1190,6 +1288,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich möchte unser Team anbieten",
     pl: "Chcę zaoferować swój zespół",
     sv: "Jag vill erbjuda mitt team",
+    da: "Jeg vil tilbyde mit team",
   },
   "agency-invites": {
     lt: "Agentūra mane pakvietė bendradarbiauti",
@@ -1199,6 +1298,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Eine Agentur hat uns eingeladen",
     pl: "Agencja zaprosiła nas do współpracy",
     sv: "Ett bemanningsföretag har bjudit in oss",
+    da: "Et vikarbureau har inviteret os",
   },
   "propose-booking": {
     lt: "Noriu pasiūlyti darbą kandidatui",
@@ -1208,6 +1308,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich möchte einem Kandidaten Arbeit anbieten",
     pl: "Chcę zaproponować pracę kandydatowi",
     sv: "Jag vill erbjuda jobbet till en kandidat",
+    da: "Jeg vil tilbyde jobbet til en kandidat",
   },
   "agency-offers": {
     lt: "Kokius kandidatus pasiūlė agentūra?",
@@ -1217,6 +1318,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Welche Kandidaten hat die Agentur vorgeschlagen?",
     pl: "Jakich kandydatów zaproponowała agencja?",
     sv: "Vilka kandidater har bemanningsföretaget föreslagit?",
+    da: "Hvilke kandidater har vikarbureauet foreslået?",
   },
   "add-document": {
     lt: "Turiu naują A1 pažymą iki 2027-03-31",
@@ -1226,6 +1328,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich habe einen neuen Ausweis",
     pl: "Mam nowe zaświadczenie A1",
     sv: "Jag har ett nytt certifikat",
+    da: "Jeg har et nyt certifikat",
   },
   "cv-export": {
     lt: "Atsisiųsk mano CV",
@@ -1235,6 +1338,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Meinen Lebenslauf herunterladen",
     pl: "Pobierz moje CV",
     sv: "Ladda ner mitt CV",
+    da: "Download mit CV",
   },
   "cv-view": {
     lt: "Noriu pamatyti savo CV",
@@ -1244,6 +1348,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Ich möchte meinen Lebenslauf ansehen",
     pl: "Chcę zobaczyć swoje CV",
     sv: "Jag vill se mitt CV",
+    da: "Jeg vil se mit CV",
   },
   "cv-choose": {
     lt: "Mano CV",
@@ -1253,6 +1358,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Mein Lebenslauf",
     pl: "Moje CV",
     sv: "Mitt CV",
+    da: "Mit CV",
   },
   // THE PHOTO SHOWN BACK (issue #1689, defect G) — the production sentence
   // that used to reach `cv-view`, and its parity forms.
@@ -1264,6 +1370,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Zeig das Foto",
     pl: "Pokaż wgrane zdjęcie",
     sv: "Visa fotot jag laddade upp",
+    da: "Vis billedet, jeg uploadede",
   },
   "what-changed": {
     lt: "Kas pasikeitė nuo vakar?",
@@ -1273,6 +1380,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Was hat sich seit gestern geändert?",
     pl: "Co się zmieniło od wczoraj?",
     sv: "Vad har ändrats sedan i går?",
+    da: "Hvad er ændret siden i går?",
   },
   "add-task": {
     lt: "Pridėk užduotį projektui: sumontuoti pastolius",
@@ -1282,6 +1390,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Neue Aufgabe für das Projekt: Gerüst aufbauen",
     pl: "Dodaj zadanie do projektu: zmontować rusztowanie",
     sv: "Lägg till en uppgift i projektet: montera ställningen",
+    da: "Tilføj en opgave til projektet: montere stilladset",
   },
   "who-available": {
     lt: "Kas laisvas šią savaitę?",
@@ -1291,6 +1400,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wer ist diese Woche frei?",
     pl: "Kto jest dostępny w tym tygodniu?",
     sv: "Vem är ledig den här veckan?",
+    da: "Hvem er ledig i denne uge?",
   },
   "stage-status": {
     lt: "Etapas pamatai baigtas",
@@ -1300,6 +1410,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Phase Rohbau fertig",
     pl: "Etap fundamenty zakończony",
     sv: "Etappen grundläggning är klar",
+    da: "Etapen fundament er færdig",
   },
   "move-worker": {
     lt: "Perkelk Joną į projektą Vilnius",
@@ -1309,6 +1420,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Versetze Jan in das Projekt Berlin",
     pl: "Przenieś Jana do projektu Warszawa",
     sv: "Flytta Johan till projekt Malmö",
+    da: "Flyt Johan til projekt Aarhus",
   },
   "task-status": {
     lt: "Užduotis sumontuoti pastolius atlikta",
@@ -1318,6 +1430,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Aufgabe Gerüst aufbauen erledigt",
     pl: "Zadanie zmontować rusztowanie wykonane",
     sv: "Uppgiften montera ställningen är klar",
+    da: "Opgaven montere stilladset er færdig",
   },
   "project-risk": {
     lt: "Kuris projektas rizikoje?",
@@ -1327,6 +1440,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Welches Projekt ist gefährdet?",
     pl: "Który projekt jest zagrożony?",
     sv: "Vilket projekt är i riskzonen?",
+    da: "Hvilket projekt er i risiko?",
   },
   "project-readiness": {
     lt: "Kas trūksta projektui Vilnius?",
@@ -1336,6 +1450,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Was fehlt dem Projekt?",
     pl: "Czego brakuje projektowi?",
     sv: "Vad saknas för projektet?",
+    da: "Hvad mangler der til projektet?",
   },
   "confirm-work": {
     lt: "Patvirtink Jono darbą",
@@ -1345,6 +1460,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Bestätige Jans Arbeit",
     pl: "Potwierdź pracę Jana",
     sv: "Bekräfta Johans arbete",
+    da: "Bekræft Johans arbejde",
   },
   "who-verifies-work": {
     lt: "Kam pateikti atliktą darbą?",
@@ -1354,6 +1470,7 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wer kann meine Arbeit bestätigen?",
     pl: "Kto może potwierdzić moją pracę?",
     sv: "Vem kan bekräfta mitt arbete?",
+    da: "Hvem kan bekræfte mit arbejde?",
   },
   "employer-visibility": {
     lt: "Kas mato mano profilį?",
@@ -1363,6 +1480,19 @@ const PARITY_MATRIX: Readonly<Record<RoutedIntent, Record<ActiveLocale, string>>
     de: "Wer sieht mein Profil?",
     pl: "Kto widzi mój profil?",
     sv: "Vem ser min profil?",
+    da: "Hvem ser min profil?",
+  },
+  // A reviewed capability door (owner order 2026-12-19): a change asked for
+  // by name, prepared by the action's own draft and confirmed on the card.
+  "capability-door": {
+    lt: "Atšauk mano atostogas",
+    en: "Withdraw our offer",
+    ru: "Приостанови проект Альфа",
+    nl: "Heropen de behoefte aan lassers",
+    de: "Schließe den Bedarf an Schweißern",
+    pl: "Wycofaj naszą ofertę",
+    sv: "Jag vill avboka min semester",
+    da: "Jeg vil aflyse min ferie",
   },
 };
 

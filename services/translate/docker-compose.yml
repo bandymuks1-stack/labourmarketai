@@ -1,4 +1,4 @@
-# Self-hosted LibreTranslate (Argos) for message translation.
+# Self-hosted LibreTranslate (Argos) for message and job ad translation.
 # Owner deploys on any Docker host with ~2 GB free RAM. Not exposed publicly:
 # put it behind the same private network / reverse proxy as the transcribe
 # service and give it an API key.

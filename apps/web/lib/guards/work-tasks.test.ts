@@ -95,6 +95,7 @@ const ZERO: SpineCounts = {
   unreadConversations: 0,
   pendingIncomingServiceRequests: 0,
   serviceRequestResponsesNew: 0,
+  serviceRequestUpdatesNew: 0,
   pendingIncomingBookings: 0,
   bookingResponsesNew: 0,
   pendingInvitations: 0,
@@ -106,6 +107,8 @@ const ZERO: SpineCounts = {
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
   openTeamOffers: 0,
+  purchaseRequestsToAnswer: 0,
+  purchaseHandoversToMark: 0,
 };
 
 /** Walk a source dir collecting ts/tsx files (skips tests). */
@@ -178,6 +181,10 @@ describe("1. exactly one migration owns work_tasks — the human-gated D2 pair",
     // 20261007150000 body (the same work_tasks read) plus one offer_kind check; its rollback restores
     // that body verbatim. Creates/alters/writes nothing on work_tasks.
     "20261011200000_supply_offer_negotiation_v1",
+    // 20261209230000 - company offer to work: hand_off_team_demand_offer_v2 repeats v1's read of
+    // public.work_tasks (a task belongs to the project the crew is handed off to). Creates/alters/
+    // writes nothing on work_tasks; its rollback only drops the v2 function.
+    "20261209230000_company_offer_to_work_v1",
     // 20261003150700 — team assignment as an active Journal/work context: widens the wt_select
     // predicate with ONE team-task OR-term (team assigned to THAT task or its work object) and
     // adds the team-or-person authority to the evidence link. Creates/drops/writes nothing on
@@ -755,10 +762,8 @@ describe("8. copy resolves in every ACTIVE locale (frozen-subset convention)", (
         ...WORK_TASK_PRIORITIES.map((p) => `tasks.priority.${p}`),
         ...ACTION_KEYS.map((a) => `tasks.actions.${a}`),
         ...NOTICE_KEYS.map((n) => `tasks.notice.${n}`),
-        // The new spine signal reuses the bell's naming convention and the
-        // activity centre's read-semantics convention.
+        // The new spine signal reuses the bell's naming convention.
         "auth.notifications.types.open_task_attention",
-        "activityCentre.readSemantics.open_task_attention",
       ];
       for (const key of keys) {
         const v = resolve(msgs, key);

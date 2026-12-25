@@ -23,6 +23,10 @@ const reader = vi.hoisted(() => ({ result: null as PublicBusinessProfileView | n
 vi.mock("@/lib/company/public-profile", () => ({
   getPublicBusinessProfile: async () => reader.result,
 }));
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement: h } = await import("react");
+  return { Link: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => h("a", props as never) };
+});
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
   getTranslations: async (namespace?: string) =>
@@ -49,6 +53,7 @@ const NAME_ONLY: PublicBusinessProfileView = {
     contactPhone: null,
   },
   listings: [],
+  services: null,
 };
 
 const FULL: PublicBusinessProfileView = {
@@ -65,6 +70,9 @@ const FULL: PublicBusinessProfileView = {
   listings: [
     { id: "a", listingKind: "rental", category: "machinery", title: "Pastoliai", description: null, locationCountry: "LT", locationLabel: "Kaunas", priceText: null },
     { id: "b", listingKind: "wanted", category: "accommodation", title: "Būstas brigadai", description: "Nuo kovo", locationCountry: null, locationLabel: null, priceText: null },
+  ],
+  services: [
+    { id: "s1", title: "Stogų dengimas", description: null, categorySlug: "stogai", locationCountry: "LT", remote: false, rateText: null },
   ],
 };
 
@@ -91,6 +99,16 @@ describe("reachable only at ?view=team", () => {
       expect(html).not.toContain("company-team-profile");
       expect(html).toContain("Verslo profilis");
     }
+  });
+
+  it("the default page shows the organization's services; none and unreadable differ", async () => {
+    const html = await renderPage();
+    expect(html).toContain("Stogų dengimas");
+    expect(html).toContain("/services/s1");
+    reader.result = { ...FULL, services: [] };
+    expect(await renderPage()).toContain("Paslaugų dar nėra.");
+    reader.result = { ...FULL, services: null };
+    expect(await renderPage()).not.toContain("business-services");
   });
 
   it("no link in the default page opens it", async () => {

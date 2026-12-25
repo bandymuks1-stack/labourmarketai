@@ -20,8 +20,10 @@ import { resolveWorkerInvitations } from "@/lib/worker/invitation-view";
 import { listMyPendingWorkerInvitations } from "@/lib/worker/invitations";
 import {
   listInvitationsForMe,
+  readIncomingInvitationById,
   listMyEngagementsResult,
   listMySentInvitations,
+  listMyTeamLeadEngagements,
   searchPeopleAndCompanies,
 } from "@/lib/invitations/network";
 import { listMyTeamEnquiries } from "@/lib/company/team-enquiries";
@@ -53,8 +55,13 @@ import { EndedEngagementNotice } from "./ended-engagement-notice";
 import { parseEndedEngagementId } from "@/lib/engagements/engagements-result-contract";
 import { RequestsSection } from "./requests-section";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { focusedIncomingInvitationId, incomingInvitationsReturnPath } from "@/lib/planning/planning-model";
+import { resolveFocusedIncomingInvitation } from "@/lib/invitations/model";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { NEW_ORGANIZATION_HREF } from "@/lib/navigation/work-areas";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/network", "network.title");
@@ -109,11 +116,19 @@ export default async function NetworkPage({
     email_verify?: string;
     view?: string;
     sentInvitation?: string | string[];
+    /** The incoming invitation a calendar item points at (review round 21):
+     *  compared with the listed ids only, never rendered. */
+    invitation?: string | string[];
   }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { q, type, org, project, relationship, invite, wf, instance, engagement, req, reqStatus, reqType, rev, dec, area, email_verify, view, sentInvitation } =
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
+  const { q, type, org, project, relationship, invite, wf, instance, engagement, req, reqStatus, reqType, rev, dec, area, email_verify, view, sentInvitation, invitation } =
     await searchParams;
   // The invitation door, for the two empty states below. The search text is
   // kept so the reader lands back on the same screen with the panel open.
@@ -187,6 +202,7 @@ export default async function NetworkPage({
   // The unnamed-organization phrases live with the switcher's vocabulary so
   // both surfaces say the same thing (owner walk 2026-09-07).
   const tChat = await getTranslations("conversation.chat");
+  const tTeams = await getTranslations("teamBrigades");
   const supabase = await createClient();
   const {
     data: { user },
@@ -240,6 +256,23 @@ export default async function NetworkPage({
 
   if (!openArea && view === "pending-invitations") {
     const incoming = await listInvitationsForMe();
+    // A calendar item named an invitation that is no longer on this list
+    // (answered, withdrawn or past its window): one short note, never a list
+    // that silently lacks it (review round 21). A FULL list (the 50-row cap)
+    // proves nothing: the row is asked for by id first, and shown when it is
+    // still the caller's (review round 22).
+    const focusedId = focusedIncomingInvitationId(invitation);
+    const focused = incoming.status === "ok"
+      ? await resolveFocusedIncomingInvitation(
+          focusedId,
+          incoming.items,
+          readIncomingInvitationById,
+        )
+      : { items: [], gone: false, unread: false };
+    const focusedGone = focused.gone;
+    // A FULL list whose by-id read did not answer (review round 28): the
+    // focused row is neither shown nor called gone, and the page says so.
+    const focusedUnread = focused.unread;
     // The same mailbox proof as the bell gates both sources together.
     const roster = incoming.status === "ok"
       ? await resolveWorkerInvitations(locale, await listMyPendingWorkerInvitations())
@@ -250,16 +283,26 @@ export default async function NetworkPage({
         {incoming.status === "email_unverified" ? (
           <VerifyEmailPrompt
             locale={locale}
-            next="/dashboard/network?view=pending-invitations"
+            next={incomingInvitationsReturnPath(focusedId)}
             result={email_verify ?? null}
           />
         ) : incoming.status !== "ok" ? (
           <p role="status" className="text-sm text-text-secondary">{t("incoming.notices.error")}</p>
-        ) : incoming.items.length === 0 && !roster ? (
-          <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
         ) : (
           <>
-            {incoming.items.length > 0 && <IncomingInvitationList items={incoming.items} locale={locale} />}
+            {/* Always in this one place, so a decision's notice survives the
+                refresh that empties the list, and "not found" is not said
+                for the row answered here a moment ago (review round 27). */}
+            <IncomingInvitationList
+              items={focused.items}
+              locale={locale}
+              focusedId={focusedId}
+              focusedGone={focusedGone}
+              focusedUnread={focusedUnread}
+            />
+            {focused.items.length === 0 && !roster && (
+              <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
+            )}
             {roster && <WorkerInvitations invitations={roster.rows} labels={roster.labels} />}
           </>
         )}
@@ -297,6 +340,7 @@ export default async function NetworkPage({
       listMyTeamEnquiries(),
       getEmployerOwnerProfileId(),
       loadCanonicalDemand(),
+      listMyTeamLeadEngagements(),
     ]);
   const relationshipScreenRead = openArea ? null : readRelationshipScreen();
   relationshipScreenRead?.catch(() => {});
@@ -475,6 +519,7 @@ export default async function NetworkPage({
     // employer → person invitation. Composed from the ONE canonical demand
     // read (never a second `customer_requests` reader).
     canonicalDemand,
+    teamLeadEngagements,
     // Started beside the organization reads above; `openArea` returned before
     // this line, so the started read is always there.
   ] = await (relationshipScreenRead ?? readRelationshipScreen());
@@ -572,7 +617,6 @@ export default async function NetworkPage({
           {t("eyebrow")}
         </p>
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("intro")}</p>
       </header>
 
       {/* Invitations addressed to ME — the most actionable thing first. */}
@@ -661,18 +705,24 @@ export default async function NetworkPage({
                     {search.people.map((p) => (
                       <li
                         key={p.workerId}
-                        className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2"
+                        className="relative flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2 hover:border-brand-blue"
                         data-testid={`network-person-${p.workerId}`}
                       >
-                        <span className="text-sm font-medium text-text-primary">
+                        {/* The same `can_view_worker` rule that listed this
+                            person decides what their page shows. */}
+                        <Link
+                          href={`/dashboard/people/${p.workerId}` as "/dashboard"}
+                          className={`inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] text-sm font-medium text-text-primary ${CARD_LINK_CLASS}`}
+                          data-testid={`network-person-open-${p.workerId}`}
+                        >
                           {p.displayName}
-                        </span>
+                        </Link>
                         {(p.city ?? p.country) && (
                           <span className="text-meta text-text-muted">
                             {[p.city, p.country].filter(Boolean).join(", ")}
                           </span>
                         )}
-                        <span className="ml-auto">
+                        <span className="relative z-20 ml-auto">
                           {/* Contact goes through the existing permission-
                               gated message flow — never a raw channel. */}
                           {p.profileId && contactable.has(p.profileId) ? (
@@ -805,7 +855,7 @@ export default async function NetworkPage({
               {organizations.map((o) => (
                 <li key={o.id}>
                   <Link
-                    href={"/dashboard/company" as "/dashboard"}
+                    href={workspaceHref("/dashboard/company", o.id) as "/dashboard"}
                     className="flex min-h-11 items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2 text-sm text-text-primary transition-colors hover:border-brand-blue"
                     data-testid={`network-org-${o.id}`}
                   >
@@ -919,18 +969,33 @@ export default async function NetworkPage({
             {engagements.map((e) => (
               <li
                 key={e.engagementId}
-                className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2"
                 data-testid={`network-engagement-${e.engagementId}`}
               >
-                <span className="text-sm text-text-primary">
-                  {e.organizationName ?? t("relationships.noOrg")}
-                </span>
-                <span className="text-meta text-text-muted">
-                  {t(`relationships.slug.${e.relationshipSlug}`)}
-                </span>
-                {e.title && (
-                  <span className="text-meta text-text-muted">{e.title}</span>
-                )}
+                {/* An organization of the viewer's own opens its workspace; any
+                    other relationship opens the viewer's own work history. */}
+                <Link
+                  href={
+                    (organizations.some((o) => o.id === e.organizationId)
+                      ? workspaceHref("/dashboard/company", e.organizationId)
+                      : "/cv?tab=experience#cv-work-history") as "/dashboard"
+                  }
+                  className="flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                >
+                  <span className="text-sm text-text-primary">
+                    {e.organizationName ?? t("relationships.noOrg")}
+                  </span>
+                  <span className="text-meta text-text-muted">
+                    {t(`relationships.slug.${e.relationshipSlug}`)}
+                  </span>
+                  {teamLeadEngagements.has(e.engagementId) && (
+                    <span className="text-meta text-text-muted" data-testid="network-engagement-team-lead">
+                      {tTeams("structure.lead")}
+                    </span>
+                  )}
+                  {e.title && (
+                    <span className="text-meta text-text-muted">{e.title}</span>
+                  )}
+                </Link>
               </li>
             ))}
           </ul>
@@ -950,7 +1015,6 @@ export default async function NetworkPage({
         <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
           {t("admin.title")}
         </h2>
-        <p className="text-xs text-text-muted">{t("admin.hint")}</p>
         <ul className="grid gap-2 sm:grid-cols-2">
           {ADMIN_AREAS.map((a) => (
             <li key={a}>

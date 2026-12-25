@@ -3,6 +3,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { forgetReadOnlyScope } from "@/lib/supabase/request-scope";
 
 import { createClient } from "@/lib/supabase/server";
 import { ACTIVE_WORKSPACE_COOKIE } from "@/lib/company/active-organization";
@@ -95,6 +96,9 @@ async function commitOrganizationPointer(
     encodeWorkspacePointerCookie(caller.userId, organizationId),
     COOKIE_OPTIONS,
   );
+  // The pointer decides the workspace: forget any memoised resolution
+  // (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
   return { ok: true, workspace: core.workspace ?? null };
 }
 
@@ -121,6 +125,9 @@ async function commitPersonalPointer(caller: DomainCaller): Promise<CommitResult
     encodeWorkspacePointerCookie(caller.userId, PERSONAL_WORKSPACE_ID),
     COOKIE_OPTIONS,
   );
+  // The pointer decides the workspace: forget any memoised resolution
+  // (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
 
   // G4: the durable pointer clear goes through the SAME core the org switch
   // uses (the personal sentinel maps to a NULL pointer there). An absent

@@ -28,6 +28,17 @@ _No new product surface was added by this PR._
 | `not_ai_controlled` | A-01 | `/jobs/[id]` | certain | "aiControlled" is false — AI-first, one workspace, no page switching |
 | `requires_leaving_workspace` | A-01 | `/jobs/[id]` | certain | "usableWithoutLeavingWorkspace" is false — AI-first, one workspace, no page switching |
 | `requires_new_page` | A-01 | `/jobs/[id]` | certain | "needsNoNewPage" is false — AI-first, one workspace, no page switching |
+| `not_world_state_driven` | A-01 | `/services` | certain | "changesWorldState" is false — AI-first, one workspace, no page switching |
+| `not_reflected_on_map` | A-01 | `/services` | certain | "reflectedOnMap" is false — AI-first, one workspace, no page switching |
+| `not_ai_controlled` | A-01 | `/services` | certain | "aiControlled" is false — AI-first, one workspace, no page switching |
+| `requires_leaving_workspace` | A-01 | `/services` | certain | "usableWithoutLeavingWorkspace" is false — AI-first, one workspace, no page switching |
+| `requires_new_page` | A-01 | `/services` | certain | "needsNoNewPage" is false — AI-first, one workspace, no page switching |
+| `not_world_state_driven` | A-01 | `/services/[id]` | certain | "changesWorldState" is false — AI-first, one workspace, no page switching |
+| `not_reflected_on_map` | A-01 | `/services/[id]` | certain | "reflectedOnMap" is false — AI-first, one workspace, no page switching |
+| `not_ai_controlled` | A-01 | `/services/[id]` | certain | "aiControlled" is false — AI-first, one workspace, no page switching |
+| `requires_leaving_workspace` | A-01 | `/services/[id]` | certain | "usableWithoutLeavingWorkspace" is false — AI-first, one workspace, no page switching |
+| `requires_new_page` | A-01 | `/services/[id]` | certain | "needsNoNewPage" is false — AI-first, one workspace, no page switching |
+| `not_ai_controlled` | A-01 | `/work-abroad/[guide]` | certain | "aiControlled" is false — AI-first, one workspace, no page switching |
 | `not_world_state_driven` | A-01 | `components/marketing/public-vacancy-card.tsx` | certain | "changesWorldState" is false — AI-first, one workspace, no page switching |
 | `not_reflected_on_map` | A-01 | `components/marketing/public-vacancy-card.tsx` | certain | "reflectedOnMap" is false — AI-first, one workspace, no page switching |
 | `not_ai_controlled` | A-01 | `components/marketing/public-vacancy-card.tsx` | certain | "aiControlled" is false — AI-first, one workspace, no page switching |
@@ -51,11 +62,16 @@ _No new product surface was added by this PR._
 | `not_world_state_driven` | A-01 | `components/app/journal/journal-photo-viewer.tsx` | certain | "changesWorldState" is false — AI-first, one workspace, no page switching |
 | `not_reflected_on_map` | A-01 | `components/app/journal/journal-photo-viewer.tsx` | certain | "reflectedOnMap" is false — AI-first, one workspace, no page switching |
 | `not_ai_controlled` | A-01 | `components/app/journal/journal-photo-viewer.tsx` | certain | "aiControlled" is false — AI-first, one workspace, no page switching |
+| `not_ai_controlled` | A-01 | `/navigation/[section]` | certain | "aiControlled" is false — AI-first, one workspace, no page switching |
 | `ai_cannot_work_with_entity` | A-09 | `/oauth/consent` | certain | "aiCanWorkWithIt" is false — Entity is the only base thing in the world |
 | `ai_cannot_work_with_entity` | A-09 | `components/app/journal/journal-photo-viewer.tsx` | certain | "aiCanWorkWithIt" is false — Entity is the only base thing in the world |
+| `not_entity_based` | A-09 | `/navigation/[section]` | certain | "usesEntity" is false — Entity is the only base thing in the world |
+| `ai_cannot_work_with_entity` | A-09 | `/navigation/[section]` | certain | "aiCanWorkWithIt" is false — Entity is the only base thing in the world |
 | `world_state_cannot_control_it` | A-01 | `/create-cv` | certain | "worldStateCanControlIt" is false — World State cannot control it, so this decision must be REDESIGNED, not reviewed |
 | `world_state_cannot_control_it` | A-01 | `/jobs` | certain | "worldStateCanControlIt" is false — World State cannot control it, so this decision must be REDESIGNED, not reviewed |
 | `world_state_cannot_control_it` | A-01 | `/jobs/[id]` | certain | "worldStateCanControlIt" is false — World State cannot control it, so this decision must be REDESIGNED, not reviewed |
+| `world_state_cannot_control_it` | A-01 | `/services` | certain | "worldStateCanControlIt" is false — World State cannot control it, so this decision must be REDESIGNED, not reviewed |
+| `world_state_cannot_control_it` | A-01 | `/services/[id]` | certain | "worldStateCanControlIt" is false — World State cannot control it, so this decision must be REDESIGNED, not reviewed |
 | `world_state_cannot_control_it` | A-01 | `components/marketing/public-vacancy-card.tsx` | certain | "worldStateCanControlIt" is false — World State cannot control it, so this decision must be REDESIGNED, not reviewed |
 | `world_state_cannot_control_it` | A-01 | `/` | certain | "worldStateCanControlIt" is false — World State cannot control it, so this decision must be REDESIGNED, not reviewed |
 | `world_state_cannot_control_it` | A-01 | `/oauth/consent` | certain | "worldStateCanControlIt" is false — World State cannot control it, so this decision must be REDESIGNED, not reviewed |
@@ -63,6 +79,10 @@ _No new product surface was added by this PR._
 
 ## A-14 notices (owner-ruled distinct surfaces — decision 0015)
 
+- `not_world_state_driven` on `/work-abroad/[guide]` — "changesWorldState" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
+- `not_reflected_on_map` on `/work-abroad/[guide]` — "reflectedOnMap" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
+- `requires_leaving_workspace` on `/work-abroad/[guide]` — "usableWithoutLeavingWorkspace" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
+- `requires_new_page` on `/work-abroad/[guide]` — "needsNoNewPage" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
 - `not_world_state_driven` on `components/app/historical-player-card.tsx` — "changesWorldState" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
 - `not_reflected_on_map` on `components/app/historical-player-card.tsx` — "reflectedOnMap" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
 - `not_world_state_driven` on `components/app/identity/person-identity-card.tsx` — "changesWorldState" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
@@ -98,6 +118,13 @@ _No new product surface was added by this PR._
 - `not_world_state_driven` on `components/app/counterparty-review-card.tsx` — "changesWorldState" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
 - `not_reflected_on_map` on `components/app/counterparty-review-card.tsx` — "reflectedOnMap" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
 - `requires_new_page` on `components/app/counterparty-review-card.tsx` — "needsNoNewPage" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
+- `not_world_state_driven` on `components/ui/premium-action-card.tsx` — "changesWorldState" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
+- `not_reflected_on_map` on `components/ui/premium-action-card.tsx` — "reflectedOnMap" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
+- `not_world_state_driven` on `/navigation/[section]` — "changesWorldState" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
+- `not_reflected_on_map` on `/navigation/[section]` — "reflectedOnMap" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
+- `requires_leaving_workspace` on `/navigation/[section]` — "usableWithoutLeavingWorkspace" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
+- `requires_new_page` on `/navigation/[section]` — "needsNoNewPage" is false — excused by the owner-ruled distinctSurface block (decision 0015); a distinct user job may honestly need its own page
+- `world_state_cannot_control_it` on `/work-abroad/[guide]` — "worldStateCanControlIt" is false — excused by the owner-ruled distinctSurface block (decision 0015)
 - `world_state_cannot_control_it` on `components/app/historical-player-card.tsx` — "worldStateCanControlIt" is false — excused by the owner-ruled distinctSurface block (decision 0015)
 - `world_state_cannot_control_it` on `components/app/identity/person-identity-card.tsx` — "worldStateCanControlIt" is false — excused by the owner-ruled distinctSurface block (decision 0015)
 - `world_state_cannot_control_it` on `/dashboard/work-in-numbers` — "worldStateCanControlIt" is false — excused by the owner-ruled distinctSurface block (decision 0015)
@@ -110,6 +137,8 @@ _No new product surface was added by this PR._
 - `world_state_cannot_control_it` on `/dashboard/company/settings` — "worldStateCanControlIt" is false — excused by the owner-ruled distinctSurface block (decision 0015)
 - `world_state_cannot_control_it` on `/dashboard/inbox/counterparty` — "worldStateCanControlIt" is false — excused by the owner-ruled distinctSurface block (decision 0015)
 - `world_state_cannot_control_it` on `components/app/counterparty-review-card.tsx` — "worldStateCanControlIt" is false — excused by the owner-ruled distinctSurface block (decision 0015)
+- `world_state_cannot_control_it` on `components/ui/premium-action-card.tsx` — "worldStateCanControlIt" is false — excused by the owner-ruled distinctSurface block (decision 0015)
+- `world_state_cannot_control_it` on `/navigation/[section]` — "worldStateCanControlIt" is false — excused by the owner-ruled distinctSurface block (decision 0015)
 
 ## Rules that were checked
 

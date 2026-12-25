@@ -122,6 +122,12 @@ const HEADER_SYNONYMS: Readonly<Record<SourceRowField, readonly string[]>> = {
     "rabotnik",
     "sotrudnik",
     "fio",
+    "medarbejder",
+    "navn",
+    "fulde navn",
+    "medarbetare",
+    "anstalld",
+    "namn",
   ],
   externalRef: [
     "employee no",
@@ -138,6 +144,9 @@ const HEADER_SYNONYMS: Readonly<Record<SourceRowField, readonly string[]>> = {
     "personalnummer",
     "personeelsnummer",
     "tabelnyj nomer",
+    "medarbejdernummer",
+    "lønnummer",
+    "anstallningsnummer",
   ],
   projectLabel: [
     "object",
@@ -166,6 +175,15 @@ const HEADER_SYNONYMS: Readonly<Record<SourceRowField, readonly string[]>> = {
     "locatie",
     "obekt",
     "adres raboty",
+    "byggeplads",
+    "arbejdssted",
+    "arbejdsplads",
+    "sted",
+    "adresse",
+    "byggarbetsplats",
+    "arbetsplats",
+    "plats",
+    "adress",
   ],
   workDate: [
     "date",
@@ -178,6 +196,9 @@ const HEADER_SYNONYMS: Readonly<Record<SourceRowField, readonly string[]>> = {
     "dag",
     "data pracy",
     "data raboty",
+    "dato",
+    "arbejdsdato",
+    "arbetsdatum",
   ],
   periodStart: [
     "from",
@@ -193,6 +214,10 @@ const HEADER_SYNONYMS: Readonly<Record<SourceRowField, readonly string[]>> = {
     "vanaf",
     "od",
     "s data",
+    "fra",
+    "fra dato",
+    "fran",
+    "fran datum",
   ],
   periodEnd: [
     "to",
@@ -208,6 +233,10 @@ const HEADER_SYNONYMS: Readonly<Record<SourceRowField, readonly string[]>> = {
     "tot",
     "do",
     "po data",
+    "til",
+    "til dato",
+    "till",
+    "till datum",
   ],
   hours: [
     "hours",
@@ -223,6 +252,12 @@ const HEADER_SYNONYMS: Readonly<Record<SourceRowField, readonly string[]>> = {
     "uren",
     "godziny",
     "chasy",
+    "timer",
+    "arbejdstimer",
+    "antal timer",
+    "timmar",
+    "arbetstimmar",
+    "antal timmar",
   ],
   workText: [
     "description",
@@ -248,6 +283,16 @@ const HEADER_SYNONYMS: Readonly<Record<SourceRowField, readonly string[]>> = {
     "opis",
     "opisanie",
     "vypolnennye raboty",
+    "beskrivelse",
+    "arbejdsbeskrivelse",
+    "udført arbejde",
+    "opgave",
+    "bemærkninger",
+    "beskrivning",
+    "arbetsbeskrivning",
+    "utfort arbete",
+    "uppgift",
+    "anmarkningar",
   ],
 };
 
@@ -265,12 +310,14 @@ const HEADER_LANGUAGE_WORDS: readonly (readonly [string, readonly string[]])[] =
   ["en", ["worker", "employee", "person", "full name", "object", "site", "project", "address", "location", "workplace", "date", "work date", "day", "hours", "worked hours", "total hours", "description", "work", "works", "task", "tasks", "notes", "comment", "activity", "week", "source week", "work performed", "recognized objects", "employee number"]],
   ["nl", ["medewerker", "locatie", "datum", "dag", "uren", "omschrijving", "weeknummer", "weeknr", "personeelsnummer"]],
   ["de", ["mitarbeiter", "baustelle", "objekt", "datum", "stunden", "beschreibung", "woche", "kalenderwoche", "personalnummer"]],
+  ["da", ["medarbejder", "navn", "byggeplads", "arbejdssted", "arbejdsplads", "sted", "dato", "dag", "timer", "arbejdstimer", "beskrivelse", "opgave", "bemærkninger", "uge", "ugenummer", "medarbejdernummer"]],
+  ["sv", ["medarbetare", "anstalld", "namn", "byggarbetsplats", "arbetsplats", "plats", "datum", "dag", "timmar", "arbetstimmar", "beskrivning", "uppgift", "vecka", "veckonummer", "anstallningsnummer"]],
   ["ru", ["rabotnik", "sotrudnik", "fio", "obekt", "adres raboty", "data raboty", "chasy", "opisanie", "vypolnennye raboty", "nedelya", "tabelnyj nomer"]],
 ];
 
 export function detectHeaderLanguage(
   headers: readonly string[],
-): "lt" | "en" | "nl" | "de" | "ru" | null {
+): "lt" | "en" | "nl" | "de" | "da" | "sv" | "ru" | null {
   const keys = new Set(headers.map(headerKey).filter((k) => k !== ""));
   const scores = HEADER_LANGUAGE_WORDS.map(([lang, words]) => [
     lang,
@@ -281,7 +328,7 @@ export function detectHeaderLanguage(
   // and only a strict winner is an answer.
   const sorted = [...scores].sort((a, b) => b[1] - a[1]);
   if (sorted[0][1] === 0 || sorted[0][1] === sorted[1][1]) return null;
-  return sorted[0][0] as "lt" | "en" | "nl" | "de" | "ru";
+  return sorted[0][0] as "lt" | "en" | "nl" | "de" | "da" | "sv" | "ru";
 }
 
 /** Fold a header cell to a comparison key: lowercase, diacritics stripped,
@@ -328,6 +375,12 @@ const WEEK_HEADER_SYNONYMS: readonly string[] = [
   "kalenderwoche",
   "weeknummer",
   "weeknr",
+  "uge",
+  "ugenummer",
+  "uge nr",
+  "vecka",
+  "veckonummer",
+  "vecka nr",
   "nedelya",
   "tydzien",
   "nr tygodnia",

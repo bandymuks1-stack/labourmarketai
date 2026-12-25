@@ -33,21 +33,23 @@ describe("no link to a card this organization does not hold", () => {
   });
 
   it("a person from another organization's roster is shown by name, not linked", () => {
-    const block = ui.slice(ui.indexOf('data-testid="company-place-people"'), ui.indexOf("company-place-timeline"));
+    const block = ui.slice(ui.indexOf("async function whoWorked("), ui.indexOf("export async function CompanyHistoryPeople("));
     expect(block).toContain('"company-place-person-other-roster"');
     expect(block).toMatch(/load\.ownPeople\[pp\.id\] && cardsOpen \? \(/);
   });
 
   it("a chip opens the company's own card, never a person's page directly (the card carries that link, on the person's own confirmation)", () => {
-    const block = ui.slice(ui.indexOf('data-testid="company-place-people"'), ui.indexOf("company-place-timeline"));
-    // The card of THIS organization; `?org=` keeps the organization the history was read for.
-    expect(block).toContain("href={`/dashboard/company/people/${pp.id}${organizationId ? `?org=${encodeURIComponent(organizationId)}` : \"\"}`");
+    const block = ui.slice(ui.indexOf("async function whoWorked("), ui.indexOf("export async function CompanyHistoryPeople("));
+    // The card of THIS organization; `?org=` names the organization the
+    // history read RESOLVED (PR #4014 round 12), also when the URL had none.
+    expect(block).toContain("href={`/dashboard/company/people/${pp.id}?org=${encodeURIComponent(load.organizationId)}`");
     expect(block).not.toContain("/dashboard/people/");
   });
 
   it("the card is offered only when the history shown is the active organization's (the card reads the active one)", () => {
-    expect(ui).toMatch(/const cardsOpen = activeId !== null && activeId === load\.organizationId;/);
-    const block = ui.slice(ui.indexOf('data-testid="company-place-people"'), ui.indexOf("company-place-timeline"));
+    expect(ui).toContain("const cardsOpen = await isActiveOrganization(load.organizationId);");
+    expect(ui).toContain("return (await getWorkspaceContext()).activeWorkspaceId === organizationId;");
+    const block = ui.slice(ui.indexOf("async function whoWorked("), ui.indexOf("export async function CompanyHistoryPeople("));
     expect(block).toContain('"company-place-person-other-workspace"');
   });
 });
@@ -67,11 +69,11 @@ describe("the place detail is reachable from the history page", () => {
 
   it("the page renders one place's detail at the anchor every place tile links to", () => {
     expect(ui).toContain("#company-place-detail");
-    expect(page).toMatch(/<section id="company-place-detail"[^>]*>\s*<CompanyPlaceHistory locale=\{locale\} placeKey=\{place\} organizationId=\{org\} \/>/);
+    expect(page).toMatch(/<section id="company-place-detail"[^>]*>\s*<CompanyPlaceHistory locale=\{locale\} placeKey=\{place\} organizationId=\{org\} year=\{year\} \/>/);
   });
 
   it("a named organization (?org=) is kept from the tile to the detail", () => {
-    expect(ui).toMatch(/href=\{placeHref\(p\.key, organizationId\)/);
+    expect(ui).toMatch(/href=\{placeHref\(p\.key, organizationId, year\) as "\/dashboard"\}/);
     const detail = ui.slice(ui.indexOf("export async function CompanyPlaceHistory"), ui.indexOf("async function WorkspaceNotice"));
     expect(detail).toContain("loadHistory(locale, organizationId)");
   });

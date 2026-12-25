@@ -1,5 +1,6 @@
 "use server";
 
+import { statedPayText } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import { getLocale, getTranslations } from "next-intl/server";
@@ -75,16 +76,9 @@ export async function loadCriteriaSummaryForChat(): Promise<CriteriaResult> {
     lines.push({ key: "languages", label: t("factLanguages"), value: snapshot.languages.map(languageName).join(", ") });
   if (present.countries)
     lines.push({ key: "countries", label: t("factCountries"), value: snapshot.preferredCountries.map(countryName).join(", ") });
-  if (present.salary) {
-    const min = snapshot.salaryMinEur;
-    const max = snapshot.salaryMaxEur;
-    const value =
-      min != null && max != null
-        ? t("salaryRange", { min, max })
-        : min != null
-          ? t("salaryFrom", { min })
-          : t("salaryTo", { max: max as number });
-    lines.push({ key: "salary", label: t("factSalary"), value });
+  if (snapshot.pay) {
+    const tCard = await getTranslations("auth.dashboard.workCard");
+    lines.push({ key: "salary", label: t("factSalary"), value: statedPayText(snapshot.pay, locale, tCard) });
   }
   if (present.availability)
     lines.push({

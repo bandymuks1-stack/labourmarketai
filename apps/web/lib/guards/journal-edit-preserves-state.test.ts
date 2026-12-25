@@ -22,7 +22,7 @@ describe("composer preloads structured state from editingEntry", () => {
   it("preloads time + quantity as confirmed so they re-save", () => {
     expect(composer).toMatch(/editingEntry\?\.time\s*\?\s*"confirmed"/);
     expect(composer).toMatch(/editingEntry\?\.quantity\s*\?\s*"confirmed"/);
-    expect(composer).toMatch(/editingEntry\?\.time\s*\?\s*String\(editingEntry\.time\.value\)/);
+    expect(composer).toMatch(/editingEntry\?\.time\s*\?\s*writeNumberText\(editingEntry\.time\.value\)/);
   });
   it("preloads direction / site / institution / topic", () => {
     expect(composer).toMatch(/editingEntry\?\.workDirectionSlug\s*\?\?\s*""/);
@@ -51,7 +51,7 @@ describe("compact editor preloads + preserves the persisted state (default edit 
   const editor = read("components/app/journal-entry-compact-editor.tsx");
   it("preloads work date / quantity / direction / site / institution / topic", () => {
     expect(editor).toMatch(/entry\.workDate \?\? today/);
-    expect(editor).toMatch(/entry\.quantity \? String\(entry\.quantity\.value\)/);
+    expect(editor).toMatch(/entry\.quantity \? writeNumberText\(entry\.quantity\.value\)/);
     expect(editor).toMatch(/entry\.workDirectionSlug \?\? ""/);
     expect(editor).toMatch(/entry\.siteName \?\? ""/);
     expect(editor).toMatch(/entry\.institutionName \?\? ""/);

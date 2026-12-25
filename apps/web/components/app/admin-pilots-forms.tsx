@@ -16,6 +16,7 @@ import type {
   PilotOutcomeKind,
   PilotStatus,
 } from "@/lib/admin/pilots";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Admin pilot-cohort forms (Pilot Onboarding and Measurement v1).
@@ -117,11 +118,11 @@ export function CreatePilotForm() {
         </label>
         <label className={labelCls}>
           {t("create.startsOn")}
-          <input type="date" name="starts_on" className={inputCls} />
+          <input type="date" name="starts_on" max={LAST_DATE} className={inputCls} />
         </label>
         <label className={labelCls}>
           {t("create.endsOn")}
-          <input type="date" name="ends_on" className={inputCls} />
+          <input type="date" name="ends_on" max={LAST_DATE} className={inputCls} />
         </label>
       </div>
       <button type="submit" disabled={pending} className={primaryBtnCls}>

@@ -11,9 +11,16 @@ import {
 } from "@/components/app/service-offerings-section";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
+import {
+  getActiveOrganizationContext,
+  governedActiveOrganizationId,
+} from "@/lib/company/active-organization";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/services", "serviceOfferings.pageTitle");
@@ -30,11 +37,25 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/services", "se
  */
 export default async function ServicesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ need?: string | string[] }>;
 }) {
   const { locale } = await params;
+  // `?need=` — the company home's "Offer our company" door: the offer form
+  // opens on that ONE need (a preselection only; the form re-checks it).
+  const needParam = (await searchParams)?.need;
+  const focusNeed = typeof needParam === "string" && UUID_RE.test(needParam) ? needParam : undefined;
   setRequestLocale(locale);
+  // A link into the organization's offer board (`board=1` or `need=`) names
+  // the organization it was made in (`org`, PR #4014's binding). The ONE
+  // destination gate compares it with the active workspace in this same
+  // request, before any read: after a switch to B in another tab, a door
+  // made in A offers the switch back instead of a form that acts for B
+  // (PR #4077). A bare link (the person's own offerings) is not gated.
+  const linkGate = await workspaceLinkGate("/dashboard/services", searchParams);
+  if (linkGate) return linkGate;
 
   const supabase = await createClient();
   const {
@@ -44,16 +65,25 @@ export default async function ServicesPage({
 
   // The offerings and the employer context are independent reads: one round
   // trip instead of two in sequence (screen-to-screen speed, 2026-12-02).
-  const [t, result, employerCtx] = await Promise.all([
+  const [t, tListings, result, employerCtx, orgCtx] = await Promise.all([
     getTranslations("serviceOfferings"),
+    getTranslations("marketplaceListings"),
     listOwnServiceOfferings(),
     resolveEmployerCompanyContext(),
+    getActiveOrganizationContext(),
   ]);
   // A failed read degrades to the same calm "not available" state as an
   // unapplied migration — never to "you have no offerings" (audit 2026-10-16).
   const needsMigration = result.kind === "needs-migration" || result.kind === "unavailable";
   const rows = result.kind === "ok" ? result.rows : [];
   const closedSupported = result.kind === "ok" && result.closedSupported === true;
+  // The same publisher choice as the listing form (`/dashboard/listings`): the
+  // active workspace's organization, when the person governs it.
+  const governedId = governedActiveOrganizationId(orgCtx);
+  const publisher =
+    result.kind === "ok" && result.organizationSupported === true && governedId && orgCtx.activeOrganization
+      ? { id: governedId, name: orgCtx.activeOrganization.name }
+      : null;
   // "What we offer" is where a provider (an agency, a subcontractor) looks
   // for work to offer on: the open needs it may offer ITSELF against are the
   // same form the People door carries, for the same authority (owner/admin;
@@ -81,7 +111,6 @@ export default async function ServicesPage({
     formCategoryLabel: t("form.categoryLabel"),
     formCategoryPlaceholder: t("form.categoryPlaceholder"),
     formCountryLabel: t("form.countryLabel"),
-    formCountryPlaceholder: t("form.countryPlaceholder"),
     formRemoteLabel: t("form.remoteLabel"),
     formPublicLabel: t("form.publicLabel"),
     formPublicHint: t("form.publicHint"),
@@ -98,6 +127,10 @@ export default async function ServicesPage({
     errorGeneric: t("errorGeneric"),
     errorHasRequests: t("errorHasRequests"),
     remoteBadge: t("remoteBadge"),
+    publisherLabel: tListings("formPublisherLabel"),
+    publisherSelf: tListings("publisherSelf"),
+    publishedAs: tListings("publishedAs", { name: publisher?.name ?? "" }),
+    publishedAsOrganization: tListings("publishedAsOrganization"),
   };
 
   return (
@@ -111,10 +144,20 @@ export default async function ServicesPage({
         needsMigration={needsMigration}
         closedSupported={closedSupported}
         publicSearchSupported={result.kind === "ok" && result.publicSearchSupported === true}
+        publisher={publisher}
         labels={labels}
+        locale={locale}
       />
       {canOfferOrganization && employerCtx.kind === "ok" ? (
-        <TeamDemandOfferForm teamId={employerCtx.organizationId} memberCount={0} kind="organization" />
+        <div id="open-needs" className="scroll-mt-20">
+          <TeamDemandOfferForm
+            teamId={employerCtx.organizationId}
+            memberCount={0}
+            kind="organization"
+            defaultOpen={focusNeed !== undefined}
+            initialRequestId={focusNeed}
+          />
+        </div>
       ) : null}
       {/* Cross-link to the other half of the loop — where requests for these
           services arrive and are answered. Quiet, secondary affordance. */}

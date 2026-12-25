@@ -214,7 +214,7 @@ describe("4. i18n parity for the M10 keys", () => {
   });
 
   it("the routed locales carry REAL translations (no [EN] markers)", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const chat = (
         JSON.parse(read(`messages/${loc}.json`)) as {
           conversation: { chat: Record<string, string> };

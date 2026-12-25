@@ -18,6 +18,9 @@ import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
 
 const state = vi.hoisted(() => ({
   locale: "en",
+  ordersOpen: true,
+  billingAuthority: true,
+  orderable: ["company_pilot"] as string[],
   ent: {
     effectivePlanKey: "free_organization",
     source: "free",
@@ -27,7 +30,7 @@ const state = vi.hoisted(() => ({
     enforced: true,
     profileId: "member-2",
     cancelAtPeriodEnd: false,
-    currentPeriodEnd: null as string | null,
+    currentPeriodEnd: null as string | null, disputeHold: null as "open" | "lost_unpaid" | null,
   },
 }));
 
@@ -58,25 +61,46 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   getBillingConfigFor: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
+  getPortalBillingConfig: () => ({ state: "stripe_live", testMode: false }),
   billingTrialEnabled: () => true,
-  billingPilotPassEnabled: () => false,
   billingStripeTaxEnabled: () => false,
+}));
+vi.mock("@/lib/commercial/live-payments-flag", () => ({ readLiveOrdersOpen: async () => true }));
+vi.mock("@/lib/legal/paid-terms", async (original) => ({
+  ...(await original<typeof import("@/lib/legal/paid-terms")>()),
+  paidOrdersOpen: () => state.ordersOpen,
 }));
 vi.mock("@/lib/billing/effective-entitlements", () => ({
   getEffectiveEntitlements: vi.fn(async () => state.ent),
 }));
+vi.mock("@/lib/billing/portal-customer", () => ({
+  findOrganizationPortalCustomer: vi.fn(async () => ({ status: "absent" })),
+  portalCustomerAccess: vi.fn(async () => "allowed"),
+}));
 vi.mock("@/lib/billing/customer-store", () => ({
   findBillingCustomer: vi.fn(async () => ({ status: "absent" })),
 }));
+vi.mock("@/lib/billing/own-subscription-cancel", () => ({
+  listCancelOnlySubscriptions: vi.fn(async () => ({ status: "ok", subscriptions: [] })),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({
     subject: { type: "organization", id: "org-1" },
     payerProfileId: "member-2",
-    billingAuthority: true,
+    billingAuthority: state.billingAuthority,
     role: "owner",
   })),
 }));
+vi.mock("@/lib/billing/orderable-plans", () => ({ orderablePaidPlanKeys: () => state.orderable }));
+vi.mock("@/lib/marketing/plans", () => ({
+  getPlans: vi.fn(async () => [{ slug: "business", name_lt: null, name_en: null, price_eur_monthly: 77 }]),
+}));
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement } = await import("react");
+  return { Link: (p: Record<string, unknown>) => createElement("a", p) };
+});
 
 import { AccountBillingSection } from "@/components/app/account-billing-section";
 
@@ -88,6 +112,9 @@ async function render(readOnly: boolean, openNeedsUsage: OpenNeedsUsageView | nu
 
 beforeEach(() => {
   state.locale = "en";
+  state.ordersOpen = true;
+  state.billingAuthority = true;
+  state.orderable = ["company_pilot"];
   state.ent = { ...state.ent, source: "free", effectivePlanKey: "free_organization", subscriptionStatus: null, active: false };
 });
 
@@ -164,6 +191,28 @@ describe("the org-scoped plan view names the plan the gate applies", () => {
     expect(html).toContain('data-testid="account-billing-order"');
   });
 
+  it("a plan paid by invoice: its name and last day, no card order beside it, in every active locale", async () => {
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_business", active: true, cancelAtPeriodEnd: true, currentPeriodEnd: "2027-12-31T23:59:59.000Z", disputeHold: "lost_unpaid" };
+    for (const loc of activeLocales) {
+      state.locale = loc;
+      const html = await render(false);
+      expect(html, loc).toContain('data-testid="account-billing-invoice-plan"');
+      expect(html, loc).toContain(at(catalog(loc), "planBoundary.plans.company_business") as string);
+      expect(html, loc).toContain("2027");
+      expect(html, loc).not.toContain("MISSING:");
+      expect(html, loc).not.toContain('data-testid="account-billing-order"');
+      expect(html, loc).not.toContain(at(catalog(loc), "accountBilling.none") as string);
+      expect(html, loc).not.toContain("account-billing-dispute-hold");
+    }
+  });
+
+  it("a LIVE account shows no order control while the paid terms are a draft (OI-192)", async () => {
+    state.ordersOpen = false;
+    const html = await render(false, AT_LIMIT);
+    expect(html).toContain(at(catalog("en"), "accountBilling.none") as string);
+    expect(html).not.toContain('data-testid="account-billing-order"');
+  });
+
   it("a subscribed organization keeps the subscription view, its plan by localized name in every active locale", async () => {
     state.ent = { ...state.ent, source: "subscription", subscriptionStatus: "active", effectivePlanKey: "company_pilot", active: true };
     for (const loc of activeLocales) {
@@ -174,5 +223,52 @@ describe("the org-scoped plan view names the plan the gate applies", () => {
       expect(html, loc).not.toContain(">company_pilot<");
       expect(html, loc).not.toContain('data-testid="account-billing-effective-plan"');
     }
+  });
+});
+
+describe("the org-scoped plan view leads to the order / manage view", () => {
+  const door = (html: string) => {
+    const all = [...html.matchAll(/<a [^>]*data-testid="account-billing-open-plan"[^>]*>([^<]*)<\/a>/g)];
+    expect(all.length).toBeLessThanOrEqual(1);
+    return all[0] ? { tag: all[0][0], label: all[0][1] } : null;
+  };
+
+  it("one button to choose a plan, in every active locale", async () => {
+    for (const loc of activeLocales) {
+      state.locale = loc;
+      const link = door(await render(true, AT_LIMIT));
+      expect(link?.label, loc).toBe(at(catalog(loc), "accountBilling.manage.choosePlan"));
+      expect(link?.tag, loc).toContain('href="/dashboard/account#account-plan"');
+    }
+  });
+
+  it("a subscribed organization's button manages the subscription", async () => {
+    state.ent = { ...state.ent, source: "subscription", subscriptionStatus: "active", effectivePlanKey: "company_pilot", active: true };
+    expect(door(await render(true))?.label).toBe("Manage subscription");
+  });
+
+  it("no button without billing authority, for a VIP organization, or when nothing can be ordered", async () => {
+    state.billingAuthority = false;
+    expect(door(await render(true))).toBeNull();
+    state.billingAuthority = true;
+    state.orderable = [];
+    expect(door(await render(true))).toBeNull();
+    state.orderable = ["company_pilot"];
+    state.ent = { ...state.ent, source: "vip" };
+    expect(door(await render(true))).toBeNull();
+  });
+
+  it("no button to order by card for an organization that pays its plan by invoice", async () => {
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_pilot", active: true };
+    expect(door(await render(true))).toBeNull();
+  });
+
+  it("closed orders are said here too, and the order view itself has no such button", async () => {
+    state.ordersOpen = false;
+    const html = await render(true);
+    expect(html).toContain('data-testid="account-billing-orders-closed"');
+    expect(door(html)).toBeNull();
+    state.ordersOpen = true;
+    expect(door(await render(false))).toBeNull();
   });
 });

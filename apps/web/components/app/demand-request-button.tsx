@@ -26,6 +26,7 @@ import { DemandAdvancedSections } from "@/components/app/demand-advanced-section
 import {
   defaultCurrencyForCountry,
   buildStructuredV2Input,
+  firstWrongDemandField,
   storedV2ToFormState,
   EMPTY_ADVANCED_DEMAND_STATE,
   type AdvancedDemandFormState,
@@ -46,7 +47,7 @@ import { EstimateSummary } from "@/components/app/estimate-summary";
 import {
   computeEstimate,
   validateEstimateInputs,
-  hasMeaningfulEstimate,
+  hasTypedEstimate,
   estimateAssumptionKeys,
   estimateMissingInfoKeys,
   EMPTY_ESTIMATE_INPUTS,
@@ -54,6 +55,10 @@ import {
 } from "@/lib/estimate/estimate";
 import { cn } from "@/lib/utils";
 import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
+import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
+import { fitsNumberRule, parseTypedInteger, type NumberRule } from "@/lib/numbers/number-text";
+
+const TEAM_SIZE_RULE: NumberRule = { decimals: 0, min: 1, max: 100_000 };
 
 /** Required tools / equipment options (§8.6) — a CLOSED set of EXISTING
  *  canonical taxonomy skill slugs (lib/taxonomy/profession-skills.ts; labels
@@ -137,6 +142,8 @@ export function DemandRequestButton({
   const [location, setLocation] = useState("");
   const [skills, setSkills] = useState("");
   const [urgency, setUrgency] = useState<DemandUrgency>("flexible");
+  // A picked urgency stays: the text only suggests one until then.
+  const [urgencyPicked, setUrgencyPicked] = useState(false);
   const [notes, setNotes] = useState("");
   // Structured, worker-board-safe fields.
   const [workType, setWorkType] = useState("");
@@ -192,7 +199,7 @@ export function DemandRequestButton({
   // agencies, search). The market is never guessed, so it is asked for.
   const [showCountryError, setShowCountryError] = useState(false);
   const [autoSuggested, setAutoSuggested] = useState(false);
-  const [state, setState] = useState<"idle" | "sending" | "done" | "error" | "needsMigration" | "limitUpgrade" | "limitIndividual" | "workspaceChanged">(
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error" | "invalid" | "needsMigration" | "limitUpgrade" | "limitIndividual" | "workspaceChanged">(
     "idle",
   );
   // The need this form just saved, so its next step opens THAT need's
@@ -205,6 +212,15 @@ export function DemandRequestButton({
   const [adv, setAdv] = useState<AdvancedDemandFormState>({
     ...EMPTY_ADVANCED_DEMAND_STATE,
   });
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  // Asked for by `holdsWrongNumber`: once its step and cluster are on screen,
+  // the wrong number or date is focused with the browser's message.
+  const [showWrongNumber, setShowWrongNumber] = useState(false);
+  useEffect(() => {
+    if (!showWrongNumber) return;
+    setShowWrongNumber(false);
+    reportUnreadableNumbers(rootRef.current);
+  }, [showWrongNumber]);
   const patchAdv = (patch: Partial<AdvancedDemandFormState>) =>
     setAdv((prev) => ({ ...prev, ...patch }));
   // The pay currency follows the chosen country (SE → SEK) while no amount is
@@ -231,13 +247,13 @@ export function DemandRequestButton({
   // The live draft row behind an auto-continue (canonical-journey P3): closed
   // (draft→closed) after the real submit so exactly ONE canonical demand row
   // remains — the company never re-enters the same need.
-  const [draftSource, setDraftSource] = useState(false);
+  const [draftSource, setDraftSource] = useState<string | null>(null);
   // W3 rows 7/8/25 — the wizard absorbs the company page's private-draft save
   // (the standalone DemandDraftForm mount is gone). Same canonical action +
   // alias keys the chat draft leg and getOwnLastDemandPrefill already share;
   // company_request only — no other surface ever offered an agency draft.
   const [draftState, setDraftState] = useState<
-    "idle" | "saving" | "saved" | "error"
+    "idle" | "saving" | "saved" | "error" | "otherOrganization"
   >("idle");
 
   async function saveAsDraft() {
@@ -246,14 +262,24 @@ export function DemandRequestButton({
       setShowDescError(true);
       return;
     }
+    // A draft keeps everything typed, so a figure it could not keep is
+    // corrected first, as before sending.
+    if (holdsWrongNumber()) return;
     setDraftState("saving");
     try {
-      await saveDemandDraftAction("company_request", {
+      const saved = await saveDemandDraftAction("company_request", {
         title: role,
         capabilities: description,
         location,
-        timing: urgency,
+        skills,
+        timing: urgencyPicked ? urgency : undefined,
+        workType,
+        teamSize,
         accommodation,
+        transport,
+        required_tools: requiredTools,
+        structured_v2: withTeam(advWire),
+        estimate,
         // The declared opportunity type used to be discarded by "save as
         // draft" while the UI reported success (same class as the teamSize
         // loss fixed earlier).
@@ -264,7 +290,12 @@ export function DemandRequestButton({
         country: country || undefined,
         notes,
       });
-      setDraftSource(true);
+      if (!saved) throw new Error("not saved");
+      if ("refused" in saved) {
+        setDraftState("otherOrganization");
+        return;
+      }
+      setDraftSource(saved.id);
       setDraftState("saved");
       router.refresh();
     } catch {
@@ -279,6 +310,7 @@ export function DemandRequestButton({
     setLocation(f.location);
     setSkills(f.skills);
     if (f.urgency) setUrgency(f.urgency);
+    setUrgencyPicked(f.urgency !== null);
     setNotes(f.notes);
     setWorkType(f.workType ?? "");
     setCountry(f.country ?? "");
@@ -287,6 +319,9 @@ export function DemandRequestButton({
     setTransport(f.transport ?? "");
     setRequiredTools(f.requiredTools);
     setAdv(storedV2ToFormState(res.structuredV2));
+    const team = res.structuredV2?.team;
+    setTeamComposition(team ? { teams: team.count, perTeam: team.per_team } : null);
+    if (res.estimate) setEstimate(res.estimate);
     setShowDescError(false);
   }
 
@@ -299,7 +334,7 @@ export function DemandRequestButton({
         return;
       }
       applyPrefill(res);
-      setDraftSource(res.source === "draft");
+      setDraftSource(res.source === "draft" ? res.sourceId : null);
       setPrefillState(res.source === "draft" ? "draft" : "done");
     } catch {
       setPrefillState("empty");
@@ -312,10 +347,11 @@ export function DemandRequestButton({
   // that stays the explicit duplicate-and-edit button above). The company
   // saved this data themselves; asking them to re-type it was the bug.
   const autoPrefillRan = useRef(false);
-  // Render-synced mirror of the description — the async auto-prefill checks it
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Render-synced mirror of the typed text — the async auto-prefill checks it
   // at APPLY time so it never overrides input the user typed meanwhile.
-  const descRef = useRef(description);
-  descRef.current = description;
+  const typedRef = useRef("");
+  typedRef.current = `${role}${description}`;
   useEffect(() => {
     if (autoPrefillRan.current) return;
     autoPrefillRan.current = true;
@@ -336,20 +372,20 @@ export function DemandRequestButton({
           // Explicit repeat wins over the draft auto-continue: the person
           // chose THIS need to start from.
           const rep = await getDemandPrefillByIdAction(intent, repeatRequestId);
-          if (rep.found && !descRef.current.trim()) {
+          if (rep.found && !typedRef.current.trim()) {
             applyPrefill(rep);
             applyAddress();
-            setDraftSource(false);
+            setDraftSource(null);
             setPrefillState("done");
             return;
           }
         }
         const res = await getOwnLastDemandPrefillAction(intent);
         if (!res.found || res.source !== "draft") return;
-        if (descRef.current.trim()) return; // untouched check at apply time
+        if (typedRef.current.trim()) return; // untouched check at apply time
         applyPrefill(res);
         applyAddress();
-        setDraftSource(true);
+        setDraftSource(res.sourceId);
         setPrefillState("draft");
       } catch {
         // Prefill is a convenience — a failure leaves an empty form, never an error state.
@@ -365,7 +401,7 @@ export function DemandRequestButton({
    *  it still explains the number of workers (the server re-checks). */
   function withTeam(wire: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
     const team = teamCompositionFor(
-      teamSize.trim() ? Number(teamSize) : null,
+      parseTypedInteger(teamSize),
       teamComposition?.teams,
       teamComposition?.perTeam,
     );
@@ -379,11 +415,26 @@ export function DemandRequestButton({
   // The estimate is OPTIONAL. It only blocks submit when the user actually
   // engaged it AND it is invalid (negatives / impossible %). An untouched
   // estimate never blocks and is never persisted.
-  const estimateEngaged = hasMeaningfulEstimate(estimate);
+  const estimateEngaged = hasTypedEstimate(estimate);
   const estimateProblems = estimateEngaged
     ? validateEstimateInputs(estimate, true)
     : [];
   const estimateOk = estimateProblems.length === 0;
+
+  /** A number or a date that cannot be sent is corrected before its step is
+   *  left, before a draft is saved and before sending. The state is read, not the screen: a closed cluster or
+   *  another step has no field on the page, and the need went out without it. */
+  function holdsWrongNumber(): boolean {
+    const section = firstWrongDemandField(adv);
+    if (section === null && fitsNumberRule(teamSize, TEAM_SIZE_RULE)) {
+      // The estimate keeps numbers, not texts: its fields answer for themselves.
+      return reportUnreadableNumbers(rootRef.current);
+    }
+    if (section !== null) setOpenSections((o) => ({ ...o, [section]: true }));
+    setStep(2);
+    setShowWrongNumber(true);
+    return true;
+  }
 
   function goNext() {
     // Step 1 gate: a request with no description is meaningless — block it and
@@ -400,6 +451,7 @@ export function DemandRequestButton({
       return;
     }
     setShowCountryError(false);
+    if (step === 2 && holdsWrongNumber()) return;
     // Deterministic auto-suggest: when entering the criteria step, pre-fill the
     // structured selects from the free text (only empty ones, never overriding
     // the user). Closed-set values only; the user reviews and can correct.
@@ -411,13 +463,14 @@ export function DemandRequestButton({
       setTeamComposition(
         s.teamCount != null && s.perTeamSize != null ? { teams: s.teamCount, perTeam: s.perTeamSize } : null,
       );
-      if (s.startPeriod) setUrgency(s.startPeriod);
+      if (s.startPeriod && !urgencyPicked) setUrgency(s.startPeriod);
       if (s.accommodation && !accommodation) setAccommodation(s.accommodation);
       setAutoSuggested(s.reasons.length > 0);
     }
     setStep((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s));
   }
   function goBack() {
+    if (step === 2 && holdsWrongNumber()) return;
     setShowDescError(false);
     setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3) : s));
   }
@@ -433,6 +486,7 @@ export function DemandRequestButton({
       setShowCountryError(true);
       return;
     }
+    if (holdsWrongNumber()) return;
     setState("sending");
     const sentAt = new Date().toISOString();
     // ONE outcome per send: the answer, or the watchdog below, whichever
@@ -459,7 +513,7 @@ export function DemandRequestButton({
       setSavedRequestId(id);
       setState("done");
       if (draftSource) {
-        await deleteDemandDraftAction(intent === "hire_workers" ? "company_request" : "agency_offer").catch(() => undefined);
+        await deleteDemandDraftAction(intent === "hire_workers" ? "company_request" : "agency_offer", draftSource).catch(() => undefined);
       }
       router.refresh();
     };
@@ -491,7 +545,7 @@ export function DemandRequestButton({
         notes,
         workType: workType || undefined,
         country: country || undefined,
-        teamSize: teamSize.trim() ? Number(teamSize) : undefined,
+        teamSize: parseTypedInteger(teamSize) ?? undefined,
         accommodation: accommodation || undefined,
         transport: transport || undefined,
         requiredTools: requiredTools.length > 0 ? requiredTools : undefined,
@@ -528,6 +582,8 @@ export function DemandRequestButton({
         ? "done"
         : res.code === "workspace_changed"
           ? "workspaceChanged"
+        : res.code === "invalid_details" || res.code === "invalid_estimate"
+          ? "invalid"
         : res.code === "needs_migration"
           ? "needsMigration"
           : res.code === "over_open_need_limit"
@@ -546,6 +602,7 @@ export function DemandRequestButton({
       try {
         await deleteDemandDraftAction(
           intent === "hire_workers" ? "company_request" : "agency_offer",
+          draftSource,
         );
       } catch {
         /* stale draft is harmless; the submit already succeeded */
@@ -692,7 +749,7 @@ export function DemandRequestButton({
   }
 
   return (
-    <div className="flex flex-col gap-5" data-testid="demand-form">
+    <div ref={rootRef} className="flex flex-col gap-5" data-testid="demand-form">
       {usage && usage.visible ? (
         <div
           className={cn(
@@ -809,6 +866,7 @@ export function DemandRequestButton({
                 if (e.target.value.trim()) setShowDescError(false);
               }}
               rows={4}
+              maxLength={4000}
               required
               placeholder={t(`${key}.descPlaceholder`)}
               data-testid="demand-description"
@@ -877,13 +935,11 @@ export function DemandRequestButton({
             </label>
             <label className="flex flex-col gap-1.5">
               <Label>{tc("numberOfWorkers")}</Label>
-              <Input
-                type="number"
-                min={1}
-                max={100000}
+              <NumberInput
+                {...TEAM_SIZE_RULE}
                 value={teamSize}
                 placeholder="1"
-                onChange={(e) => setTeamSize(e.target.value)}
+                onValueChange={setTeamSize}
                 data-testid="demand-team-size"
               />
             </label>
@@ -915,17 +971,21 @@ export function DemandRequestButton({
               an employer can DECLARE it in the normal flow (0 of 17 production
               demands carried a type while it was buried). Untouched = omitted
               from the structured cluster; nothing is defaulted or inferred. */}
-          <label className="flex flex-col gap-1.5">
-            <Label>{tsd("opportunityTypeLabel")}</Label>
-            <DarkListbox
-              value={adv.opportunityType}
-              onChange={(v) => patchAdv({ opportunityType: v })}
-              options={OPPORTUNITY_TYPES.map((v) => ({ value: v, label: tsd(`opportunityType.${v}`) }))}
-              ariaLabel={tsd("opportunityTypeLabel")}
-              placeholder="—"
-              testId="demand-opportunity-type"
-            />
-          </label>
+          {/* A NEED's field only: an offer (partner) carrying it is refused
+              as intent_direction_conflict (OI-194), so it is not offered. */}
+          {intent === "hire_workers" && (
+            <label className="flex flex-col gap-1.5">
+              <Label>{tsd("opportunityTypeLabel")}</Label>
+              <DarkListbox
+                value={adv.opportunityType}
+                onChange={(v) => patchAdv({ opportunityType: v })}
+                options={OPPORTUNITY_TYPES.map((v) => ({ value: v, label: tsd(`opportunityType.${v}`) }))}
+                ariaLabel={tsd("opportunityTypeLabel")}
+                placeholder="—"
+                testId="demand-opportunity-type"
+              />
+            </label>
+          )}
           {/* Required tools / equipment (§8.6) — optional toggle chips over the
               CLOSED taxonomy slug set (same real-control pattern as the profile
               skill picker; labels from the existing skillNames catalogue). No
@@ -999,7 +1059,10 @@ export function DemandRequestButton({
             <Label>{t("form.urgencyLabel")}</Label>
             <DarkListbox
               value={urgency}
-              onChange={(v) => setUrgency(v as DemandUrgency)}
+              onChange={(v) => {
+                setUrgency(v as DemandUrgency);
+                setUrgencyPicked(true);
+              }}
               options={urgencyOptions}
               ariaLabel={t("form.urgencyLabel")}
             />
@@ -1026,7 +1089,13 @@ export function DemandRequestButton({
           {/* Advanced structured clusters (structured_v2) — optional
               progressive disclosure; quick entry above stays the minimum
               publishable path. */}
-          <DemandAdvancedSections state={adv} onChange={patchAdv} />
+          <DemandAdvancedSections
+            state={adv}
+            onChange={patchAdv}
+            open={openSections}
+            onOpen={(id, isOpen) => setOpenSections((o) => ({ ...o, [id]: isOpen }))}
+            offer={intent === "partner"}
+          />
         </div>
       )}
 
@@ -1180,6 +1249,11 @@ export function DemandRequestButton({
           ✓ {tsd("draftSavedPrivate")}
         </p>
       )}
+      {draftState === "otherOrganization" && (
+        <p className="text-xs text-state-warning" role="alert" data-testid="demand-draft-other-organization">
+          {tsd("draftOtherOrganization")}
+        </p>
+      )}
       {draftState === "error" && (
         <p className="text-xs text-state-danger" role="alert" data-testid="demand-draft-error">
           {tsd("draftSaveError")}
@@ -1188,6 +1262,11 @@ export function DemandRequestButton({
       {state === "error" && (
         <p className="text-xs text-state-danger" role="alert" data-testid="demand-error">
           {t("error")}
+        </p>
+      )}
+      {state === "invalid" && (
+        <p className="text-xs text-state-danger" role="alert" data-testid="demand-invalid">
+          {tStale("errorInvalid")}
         </p>
       )}
       {(state === "limitUpgrade" || state === "limitIndividual") && (

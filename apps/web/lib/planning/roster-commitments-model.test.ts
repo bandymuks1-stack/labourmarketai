@@ -109,12 +109,12 @@ describe("the surface: rendered on company planning, labelled in every routed lo
         workforcePlanning: { committedWhere: Record<string, unknown> & { kind: Record<string, string> } };
       };
       const c = m.workforcePlanning.committedWhere;
-      for (const k of ["title", "intro", "untitled", "openEnded", "noDates", "undated", "withoutCommitment", "unavailable", "conflict", "conflictNote"]) {
+      for (const k of ["title", "untitled", "openEnded", "noDates", "undated", "withoutCommitment", "unavailable", "conflict", "conflictNote"]) {
         expect(typeof c[k], `${loc}.${k}`).toBe("string");
       }
       for (const k of ["project", "booking", "trip"]) expect(typeof c.kind[k], `${loc}.kind.${k}`).toBe("string");
       // The "nothing on record" line must never say "free" as a fact.
-      expect(String(c.withoutCommitment).toLowerCase()).toMatch(/not the same as free|nereiškia, kad laisvas|не значит «свободен»|niet hetzelfde als vrij|nicht dasselbe wie frei|to nie to samo, co wolny|inte detsamma som ledig/);
+      expect(String(c.withoutCommitment).toLowerCase()).toMatch(/not the same as free|nereiškia, kad laisvas|не значит «свободен»|niet hetzelfde als vrij|nicht dasselbe wie frei|to nie to samo, co wolny|inte detsamma som ledig|ikke det samme som ledig/);
     });
   }
 });

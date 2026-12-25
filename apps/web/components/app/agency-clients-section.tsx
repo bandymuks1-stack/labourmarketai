@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { Briefcase, Trash2 } from "lucide-react";
+import { useActionState, useRef } from "react";
+import { Briefcase } from "lucide-react";
 
 import {
   demandStatusTone,
@@ -21,6 +21,7 @@ import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
 
 /**
  * "Klientai" — staffing-agency client panel (canonical journey P5).
@@ -55,6 +56,10 @@ export interface AgencyClientsLabels {
   readonly noteLabel: string;
   readonly addButton: string;
   readonly removeButton: string;
+  /** "Remove {name} …?" with `{name}` left for the row to fill. */
+  readonly removeQuestion: string;
+  readonly removeConfirm: string;
+  readonly removeCancel: string;
   readonly assignLabel: string;
   readonly assignNone: string;
   readonly assignButton: string;
@@ -117,6 +122,42 @@ function DemandRow({
       </a>
       {children}
     </li>
+  );
+}
+
+/**
+ * Removing a client is one tap away from a mistake, so it asks first (the
+ * app's ONE confirmation mechanism, InlineConfirm): the question names the
+ * client, the second tap submits the same server action as before.
+ */
+function RemoveClientForm({
+  clientId,
+  clientName,
+  action,
+  labels,
+}: {
+  clientId: string;
+  clientName: string;
+  action: (formData: FormData) => void;
+  labels: AgencyClientsLabels;
+}) {
+  const formRef = useRef<HTMLFormElement | null>(null);
+  return (
+    <form ref={formRef} action={action} className="shrink-0">
+      <input type="hidden" name="id" value={clientId} />
+      <InlineConfirm
+        label={labels.removeButton}
+        ariaLabel={`${labels.removeButton}: ${clientName}`}
+        question={labels.removeQuestion.replace("{name}", clientName)}
+        confirmLabel={labels.removeConfirm}
+        cancelLabel={labels.removeCancel}
+        tier="strong_irreversible"
+        touch
+        onConfirm={() => formRef.current?.requestSubmit()}
+        className="inline-flex min-h-11 items-center rounded-control border border-ink-500 px-3 text-xs text-text-muted transition-colors hover:border-state-danger hover:text-state-danger"
+        testId={`agency-client-remove-${clientId}`}
+      />
+    </form>
   );
 }
 
@@ -193,7 +234,8 @@ export function AgencyClientsSection({
                 return (
                   <li
                     key={client.id}
-                    className="card-border flex flex-col gap-2 p-3"
+                    id={`agency-client-${client.id}`}
+                    className="card-border flex scroll-mt-20 flex-col gap-2 p-3"
                     data-testid="agency-client-row"
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -214,17 +256,12 @@ export function AgencyClientsSection({
                           </span>
                         )}
                       </div>
-                      <form action={removeAction}>
-                        <input type="hidden" name="id" value={client.id} />
-                        <Button
-                          type="submit"
-                          aria-label={labels.removeButton}
-                          title={labels.removeButton} variant="secondary" size="sm" className="min-h-11 min-w-11 text-text-muted hover:border-state-danger hover:text-state-danger"
-                          data-testid={`agency-client-remove-${client.id}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                        </Button>
-                      </form>
+                      <RemoveClientForm
+                        clientId={client.id}
+                        clientName={client.name}
+                        action={removeAction}
+                        labels={labels}
+                      />
                     </div>
                     {linked.length === 0 ? (
                       <p className="text-xs text-text-muted">

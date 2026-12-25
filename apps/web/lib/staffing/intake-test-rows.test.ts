@@ -146,6 +146,7 @@ describe("CRM pipeline: test rows sit in no stage or source count", () => {
     contactEmail: r.contact_email,
     description: r.description,
     country: "LT",
+    sourcePath: null,
   });
 
   it("keeps only the real requests, in order, unchanged", () => {

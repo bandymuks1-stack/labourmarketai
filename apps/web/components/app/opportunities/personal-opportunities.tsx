@@ -1,6 +1,4 @@
-import { Badge } from "@/components/ui/Badge";
-import { LmLogo } from "@/components/ui/lm-logo";
-import { vacancySourceName, vacancyOriginLabels } from "@/components/marketing/public-vacancy-card-facts";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 
@@ -68,7 +66,6 @@ export async function PersonalOpportunities({
   readonly canShowMore: boolean;
 }) {
   const t = await getTranslations("opportunities.personal");
-  const origin = vacancyOriginLabels(locale);
   const base = `/${locale}/dashboard/opportunities`;
 
   const detailHref = (o: PersonalOpportunity) =>
@@ -80,15 +77,11 @@ export async function PersonalOpportunities({
         <h1 className="font-display text-[clamp(1.9rem,4vw,2.6rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-text-primary">
           {mode === "top" ? t("title") : t("discoverTitle")}
         </h1>
-        <p className="max-w-[56ch] text-[0.98rem] leading-relaxed text-text-secondary">
-          {mode === "top" ? t("subtitle") : t("discoverSubtitle", { count: discoverySet })}
-        </p>
       </header>
 
       {items.length === 0 ? (
         <section className="flex flex-col gap-3 rounded-[22px] border border-text-primary/10 p-6" data-testid="personal-opportunities-empty">
           <h2 className="font-display text-lg font-semibold text-text-primary">{t("emptyTitle")}</h2>
-          <p className="max-w-[56ch] text-sm leading-relaxed text-text-secondary">{t("emptyBody")}</p>
           <div className="flex flex-wrap gap-2 pt-1">
             <Link
               href={`/${locale}/dashboard/profile`}
@@ -132,7 +125,7 @@ export async function PersonalOpportunities({
             return (
               <li
                 key={o.key}
-                className="group grid grid-cols-[1fr_auto] items-start gap-x-6 gap-y-2 border-t border-text-primary/10 py-5 first:border-t-0"
+                className="group relative grid grid-cols-[1fr_auto] items-start gap-x-6 gap-y-2 border-t border-text-primary/10 py-5 first:border-t-0"
                 data-testid="personal-opportunity"
                 data-kind={o.kind}
                 data-status={o.status}
@@ -145,17 +138,10 @@ export async function PersonalOpportunities({
                     />
                     {t(`status.${o.status}`)} · {t(`kind.${o.kind}`)}
                   </p>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-text-secondary" data-testid="job-origin" data-origin={o.kind}>
-                    <Badge tone="neutral" className="gap-1.5 font-sans normal-case tracking-normal">
-                      {o.kind === "demand" ? <LmLogo className="h-4 w-4 shrink-0" title="" /> : null}
-                      {o.kind === "demand" ? "LabourMarket.ai" : vacancySourceName(o.attributionCode) ?? origin.external}
-                    </Badge>
-                    <span>{origin[o.applicationRoute]}</span>
-                  </div>
                   <h2 className="font-display text-[1.2rem] font-semibold leading-snug tracking-[-0.02em] text-text-primary">
                     <Link
                       href={detailHref(o)}
-                      className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                      className={`group-hover:text-brand-blue ${CARD_LINK_CLASS}`}
                       data-testid="personal-opportunity-title"
                       aria-describedby={`why-${i}`}
                     >
@@ -183,7 +169,7 @@ export async function PersonalOpportunities({
                   ) : null}
                   <Link
                     href={detailHref(o)}
-                    className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-text-primary/20 px-4 text-sm font-semibold text-text-primary transition-colors hover:border-brand-blue"
+                    className="relative z-20 inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-text-primary/20 px-4 text-sm font-semibold text-text-primary transition-colors hover:border-brand-blue"
                     data-testid="personal-opportunity-open"
                   >
                     {t("open")}

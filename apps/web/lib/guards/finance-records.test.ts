@@ -342,7 +342,13 @@ describe("4. cents-only math — no floats, no parseFloat, no toFixed", () => {
     expect(parseAmountInputToCents("1.234")).toBe(null);
     expect(parseAmountInputToCents("-5")).toBe(null);
     expect(parseAmountInputToCents("1e3")).toBe(null);
-    expect(parseAmountInputToCents("12 345")).toBe(null);
+    // Spaces group thousands in threes and are read as such (2026-12-22); any
+    // other grouping, and a comma or a point used as one, is still rejected.
+    expect(parseAmountInputToCents("12 345")).toBe(1_234_500);
+    expect(parseAmountInputToCents("1 250,50")).toBe(125_050);
+    expect(parseAmountInputToCents("12 34")).toBe(null);
+    expect(parseAmountInputToCents("1,234")).toBe(null);
+    expect(parseAmountInputToCents("1,250,000")).toBe(null);
     expect(parseAmountInputToCents("")).toBe(null);
   });
 
@@ -679,7 +685,6 @@ describe("9. copy resolves in every ACTIVE locale (frozen-subset convention)", (
     "finance.empty",
     "finance.emptyFiltered",
     "finance.exportCsv",
-    "finance.exportNote",
     "finance.dueLabel",
     "finance.paidLabel",
     "finance.projectLinked",
@@ -703,7 +708,6 @@ describe("9. copy resolves in every ACTIVE locale (frozen-subset convention)", (
     "finance.form.counterpartyLabel",
     "finance.form.counterpartyPlaceholder",
     "finance.form.amountLabel",
-    "finance.form.amountHint",
     "finance.form.dueLabel",
     "finance.form.projectLabel",
     "finance.form.projectNone",
@@ -718,7 +722,6 @@ describe("9. copy resolves in every ACTIVE locale (frozen-subset convention)", (
     "finance.form.invoiceNoLabel",
     "finance.form.invoiceNoPlaceholder",
     "finance.form.vatLabel",
-    "finance.form.invoiceHint",
   ];
 
   const ACTION_KEYS = [

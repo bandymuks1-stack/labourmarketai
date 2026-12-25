@@ -1,3 +1,4 @@
+import { isStatedPayFigure, statedPayOf } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import { withoutCounterpartyRows } from "@/lib/journal/review-status";
@@ -17,6 +18,7 @@ import { readHeldProfileRoles } from "@/lib/auth/profile-roles";
 import { readWorkerCoreRow, readWorkerSkillRows } from "@/lib/data/worker-core";
 import { listJournalEntries } from "@/lib/journal/journal-list-core";
 import { WORK_PERIOD_KEYS } from "@/lib/journal/work-intelligence";
+import { CONFIRMED_HOURS_STEPS, confirmedHoursStanding } from "@/lib/journal/confirmed-hours-steps";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import {
   readWorkspaceMemberships,
@@ -53,7 +55,9 @@ import { WORKSPACE_READ_CAPABILITIES } from "./workspace-read-capabilities";
 import { DOMAIN_ACTION_CAPABILITIES } from "./domain-action-capabilities";
 import { PUBLIC_JOBS_CAPABILITIES } from "./public-jobs-capabilities";
 import { ACCOUNT_HISTORY_READ_CAPABILITIES } from "./account-history-read-capabilities";
+import { ORGANIZATION_OFFER_CAPABILITIES } from "./organization-offer-capabilities";
 import { FORECAST_CAPABILITIES } from "./forecast-capabilities";
+import { WORK_HOURS_CAPABILITIES } from "./work-hours-capabilities";
 import {
   workerExpressInterestSchema,
   workerLogWorkSchema,
@@ -73,7 +77,11 @@ import {
 import { requireEmployerCompanyForCaller } from "@/lib/company/employer-company-context";
 import { whoIsAvailableCore } from "@/lib/conversation/capacity-core";
 import { companyCreateDemandFields } from "@/lib/conversation/company-schemas";
-import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v2";
+import {
+  INTENT_DIRECTION_CONFLICT_MESSAGE,
+  isIntentDirectionConflict,
+  structuredV2FromDeclaredDemand,
+} from "@/lib/demand/structured-demand-v2";
 import { logWorkFields } from "@/lib/journal/log-work-fields";
 import {
   activeOrganizationOf,
@@ -383,7 +391,13 @@ const journalWorkIntelligenceGet: CapabilityDescriptor = {
     "can claim (attributed), the confirmed part, hours shared with other " +
     "skills (involvement — never a total), share of attributed hours, " +
     "entries, days, contexts, first and last worked day and a 30-day trend; " +
-    "hours per kind of work; and `coverage` — how many entries the figures " +
+    "hours per kind of work with the part another party confirmed and its " +
+    "`division` — the confirmed-hours step that kind of work has reached " +
+    `(${CONFIRMED_HOURS_STEPS.join(" / ")} h; \`step\` null below the ` +
+    "first), the next step and the hours left to it; one division per kind " +
+    "of work, never combined across kinds of work, and `division` is null " +
+    "(not stated) for a windowed period or a read that stopped short; and " +
+    "`coverage` — how many entries the figures " +
     "rest on and whether a bounded read stopped short. `period` scopes the " +
     "skill and activity sections (default `all`); `scope` names it. No " +
     "score, rating or rank; nothing about other people or organizations.",
@@ -459,6 +473,12 @@ const journalWorkIntelligenceGet: CapabilityDescriptor = {
         activities: wi.activities.map((a) => ({
           key: a.key,
           hours: a.hours,
+          // Decision 0035: the part another party confirmed, and the
+          // division of THIS kind of work. A step is stated only from the
+          // whole history: a window or a cut-short read gives none.
+          confirmedHours: a.confirmedHours,
+          division:
+            wi.scope === "all" && !wi.coverage.truncated ? confirmedHoursStanding(a.confirmedHours) : null,
           share: a.share,
           entries: a.entries,
           lastWorkedDay: a.lastWorkedDay,
@@ -1443,6 +1463,8 @@ const contextSwitch: CapabilityDescriptor = {
 const WORK_CARD_FIELDS = [
   "availabilityStatus",
   "availableFrom",
+  "payUnit",
+  "payBasis",
   "salaryMin",
   "salaryMax",
   "locationCountry",
@@ -1451,8 +1473,12 @@ const WORK_CARD_FIELDS = [
 
 type WorkCardDraft = z.infer<typeof workerSaveWorkCardSchema>;
 
+/** The pay is one statement: with a unit both figures are written, so a figure
+ *  that is not sent is cleared, and the preview has to say so. */
 function providedWorkCardFields(draft: WorkCardDraft): string[] {
-  return WORK_CARD_FIELDS.filter((f) => draft[f] !== undefined);
+  return WORK_CARD_FIELDS.filter(
+    (f) => draft[f] !== undefined || (draft.payUnit != null && (f === "salaryMin" || f === "salaryMax")),
+  );
 }
 
 /** The confirmation hash must not depend on null-vs-absent — absent fields
@@ -1474,11 +1500,14 @@ const workCardSaveDraft: CapabilityDescriptor = {
   title: "Draft a work-card update",
   description:
     "Validates an update to the caller's own work card (availability, " +
-    "available-from date, salary range, location country, preferred " +
+    "available-from date, pay expectation in euros with its unit (hour, day " +
+    "or month; from and to replace the stored pay), location country, preferred " +
     "countries) and returns a preview of exactly what would change plus a " +
     "one-time confirmation token. NOTHING is saved. Omitted fields keep " +
     "their current values, and so does a field sent as null (the canonical " +
-    "save keeps a null value). To empty the preferred countries send an " +
+    "save keeps a null value), except the pay: with payUnit, salaryMin and " +
+    "salaryMax replace the stored pay together and one that is missing or null " +
+    "is cleared. To empty the preferred countries send an " +
     "empty list []. Confirming " +
     "requires work_card.save_confirm with this exact draft and token.",
   exposed: true,
@@ -1502,6 +1531,17 @@ const workCardSaveDraft: CapabilityDescriptor = {
           "No card field was provided, so there is nothing to draft. Send at least one field.",
       };
     }
+    const payUnit = draft.payUnit;
+    if (payUnit != null && draft.salaryMin === undefined && draft.salaryMax === undefined) {
+      return {
+        ok: false,
+        code: "pay_figures_missing",
+        message: "A pay unit was sent without a figure. Send salaryMin and/or salaryMax with it; to clear the pay send both as null.",
+      };
+    }
+    if (payUnit != null && ![draft.salaryMin, draft.salaryMax].every((n) => isStatedPayFigure(n ?? null, payUnit))) {
+      return { ok: false, code: "invalid", message: `The figure is outside what a pay per ${payUnit} can be.` };
+    }
 
     // Eligibility + current values through THE canonical workers-row core.
     const workerRead = await readWorkerCoreRow(caller);
@@ -1518,13 +1558,15 @@ const workCardSaveDraft: CapabilityDescriptor = {
     const current = workerRead.value;
 
     // The honest change preview — current recorded value → drafted value,
-    // only for the fields this draft provides. (Salary currently has no
-    // caller-readable column in the core row; its `from` is honestly null.)
+    // only for the fields this draft provides.
+    const pay = statedPayOf(current);
     const currentByField: Record<string, unknown> = {
       availabilityStatus: current.availability_status,
       availableFrom: current.available_from,
-      salaryMin: null,
-      salaryMax: null,
+      payUnit: pay?.unit ?? null,
+      payBasis: current.pay_basis_preference,
+      salaryMin: pay?.min ?? null,
+      salaryMax: pay?.max ?? null,
       locationCountry: current.current_location_country,
       preferredCountries: current.preferred_countries,
     };
@@ -1554,7 +1596,7 @@ const workCardSaveDraft: CapabilityDescriptor = {
       data: {
         preview: { changes },
         confirmationToken: token,
-        note: "Nothing was saved. Confirming requires work_card.save_confirm with this exact draft and token. Omitted fields keep their current values.",
+        note: "Nothing was saved. Confirming requires work_card.save_confirm with this exact draft and token. Omitted fields keep their current values; with payUnit the whole pay is replaced, as the preview shows.",
       },
     };
   },
@@ -1573,7 +1615,7 @@ const workCardSaveConfirm: CapabilityDescriptor = {
     "Verifies the confirmation token against the exact draft, then performs " +
     "the canonical work-card save as the caller (the same save_worker_card " +
     "write path as the web form). Partial by design: omitted fields keep " +
-    "their current values.",
+    "their current values; with payUnit the whole stored pay is replaced.",
   exposed: true,
   annotations: {
     readOnlyHint: false,
@@ -1608,6 +1650,8 @@ const workCardSaveConfirm: CapabilityDescriptor = {
       availableFrom: draft.availableFrom,
       salaryMin: draft.salaryMin,
       salaryMax: draft.salaryMax,
+      payUnit: draft.payUnit,
+      payBasis: draft.payBasis,
       locationCountry: draft.locationCountry,
       preferredCountries: draft.preferredCountries ?? null,
     });
@@ -1688,22 +1732,30 @@ const demandCreateDraft: CapabilityDescriptor = {
   id: "demand.create_draft",
   kind: "draft",
   conversationActionId: "company.create-demand",
-  title: "Draft a worker-need (demand) request",
+  title: "Publish a need: workers or a subcontractor",
   description:
-    "Validates a structured worker-need for the organization the caller is " +
-    "ACTING FOR (their active workspace), and returns a human-readable " +
-    "preview naming that organization plus a one-time confirmation token. " +
-    "NOTHING is created or sent. `description` is the need in the caller's " +
-    "own words (required) and `country` (required: ISO-3166 alpha-2 code, or " +
-    "the country's name in any supported language, which is resolved to the code, of " +
-    "the country where the work is; ASK the person when they have not said " +
-    "it, never guess); role/location/skills/urgency/notes are optional " +
-    "free text; workType/teamSize/accommodation/transport are structured " +
-    "facts a worker's board may later see. startDate/endDate (YYYY-MM-DD) and " +
+    "Drafts a NEED of the organization the caller is ACTING FOR (their active " +
+    "workspace) and returns a human-readable preview naming that organization " +
+    "plus a one-time confirmation token. NOTHING is created or sent. Four cases, " +
+    "keep them apart: (1) looking for workers = intent hire_workers, " +
+    "opportunityType employment / temporary_assignment / project_work / " +
+    "internship / apprenticeship (or omitted); (2) looking for a subcontractor = " +
+    "intent hire_workers, opportunityType subcontract or service_request (still a " +
+    "need, shown to agencies and subcontractors); (3) offering this " +
+    "organization's own people or teams as workforce = intent partner, no " +
+    "opportunityType (partner together with opportunityType is refused as " +
+    "intent_direction_conflict); (4) offering subcontracting services is NOT this " +
+    "tool: use service_offering_create. `description` is the need in the " +
+    "caller's own words (required) and `country` (required: ISO-3166 alpha-2 " +
+    "code, or the country's name in any supported language, which is resolved " +
+    "to the code, of the country where the work is; ASK the person when they " +
+    "have not said it, never guess); role/location/skills/urgency/notes are " +
+    "optional free text; workType/teamSize/accommodation/transport are " +
+    "structured facts a board may later see. startDate/endDate (YYYY-MM-DD) and " +
     "teamCount × perTeamSize (teams of a stated size, only when they multiply " +
-    "to teamSize) are kept only when the person stated them. Without a country the draft " +
-    "returns missing: [\"country\"] and no token. Confirming requires " +
-    "demand.create_confirm with this exact draft and token.",
+    "to teamSize) are kept only when the person stated them. Without a country " +
+    "the draft returns missing: [\"country\"] and no token. Confirming requires " +
+    "demand_create_confirm with this exact draft and token.",
   exposed: true,
   annotations: {
     readOnlyHint: true,
@@ -1717,6 +1769,16 @@ const demandCreateDraft: CapabilityDescriptor = {
     // THE employer-workspace gate — same chain as the web (wagon 3 core).
     const employer = await requireEmployerCompanyForCaller(caller);
     if (!employer.ok) return demandContextRefusal(employer.reason);
+    // OI-194: an offer (partner) carrying a demand-only field contradicts
+    // itself. No token — the canonical core would refuse the confirm anyway,
+    // and the caller must restate the direction, never have it guessed.
+    if (isIntentDirectionConflict(draft.intent, draft.opportunityType)) {
+      return {
+        ok: false,
+        code: "intent_direction_conflict",
+        message: INTENT_DIRECTION_CONFLICT_MESSAGE,
+      };
+    }
     // No country, no token: the canonical submit refuses a need without one
     // (`country_required`), so the draft says what to ask before anything
     // could be confirmed. Never a guessed market.
@@ -1769,13 +1831,18 @@ const demandCreateConfirm: CapabilityDescriptor = {
   id: "demand.create_confirm",
   kind: "confirm",
   conversationActionId: "company.create-demand",
-  title: "Confirm creating the worker-need (demand) request",
+  title: "Confirm publishing the need (workers or a subcontractor)",
   description:
     "Verifies the confirmation token against the exact draft, re-resolves " +
     "the caller's employer organization at write time, then performs the " +
-    "canonical demand submit (status becomes 'submitted' on the one " +
-    "canonical intake). NOT idempotent by nature — the one-time token is " +
-    "what prevents a replay from creating a second demand.",
+    "canonical submit (status becomes 'submitted' on the one canonical " +
+    "intake). intent hire_workers publishes a NEED (workers, or a " +
+    "subcontractor with opportunityType subcontract / service_request); " +
+    "intent partner publishes an OFFER of the organization's own people or " +
+    "teams and is refused with an opportunityType (intent_direction_conflict). " +
+    "Subcontracting services are offered with service_offering_create. NOT " +
+    "idempotent by nature — the one-time token is what prevents a replay from " +
+    "creating a second row.",
   exposed: true,
   annotations: {
     readOnlyHint: false,
@@ -1842,6 +1909,10 @@ const demandCreateConfirm: CapabilityDescriptor = {
         message:
           result.code === "country_required"
             ? "The demand needs the country where the work is (ISO-3166 alpha-2 `country`). Nothing was created."
+            : result.code === "intent_direction_conflict"
+            ? INTENT_DIRECTION_CONFLICT_MESSAGE
+            : result.code === "invalid_details"
+            ? "The stated dates, team or opportunity type cannot be stored as they are. Nothing was created."
             : result.code === "needs_migration"
             ? "The demand intake is not enabled on this environment."
             : result.code === "no_company_context"
@@ -2047,6 +2118,15 @@ const CAPABILITIES: readonly CapabilityDescriptor[] = [
   // the finder's own search over the caller's own records. See
   // account-history-read-capabilities.ts.
   ...ACCOUNT_HISTORY_READ_CAPABILITIES,
+  // OI-195: the SUPPLY side answering another organization's need — browse
+  // open needs, offer the organization itself, read the offers sent and the
+  // negotiated terms, over the live board and the ONE dispatcher. See
+  // organization-offer-capabilities.ts.
+  ...ORGANIZATION_OFFER_CAPABILITIES,
+  // Owner order 2026-12-19 (the conversation performs the action): recording
+  // hours worked, draft → confirm, over the ONE core the web hours page runs
+  // (`lib/work-hours/allocations-core.ts`). See work-hours-capabilities.ts.
+  ...WORK_HOURS_CAPABILITIES,
 ];
 
 export function listCapabilities(): readonly CapabilityDescriptor[] {

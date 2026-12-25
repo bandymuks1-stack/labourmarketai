@@ -43,13 +43,17 @@ export function ProposeBookingButton({
   locale,
   requestId,
   workerId,
+  agencyBookingId = null,
   countryCode,
   labels,
   variant = "propose",
 }: {
   locale: string;
   requestId: string;
-  workerId: string;
+  /** Null only with `agencyBookingId`. */
+  workerId: string | null;
+  /** The caller's own withdrawn agency booking: proposed again by the booking. */
+  agencyBookingId?: string | null;
   countryCode: string | null;
   variant?: "propose" | "rebook";
   labels: {
@@ -66,6 +70,7 @@ export function ProposeBookingButton({
   };
 }) {
   const tPropose = useTranslations("bookings.propose");
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   const tWorkspace = useTranslations("companyModel.today");
   const expectedWorkspaceId = useDisplayedWorkspaceId();
   const [open, setOpen] = useState(false);
@@ -94,6 +99,7 @@ export function ProposeBookingButton({
         locale,
         requestId,
         workerId,
+        agencyBookingId,
         startDate,
         locationCountry: countryCode,
         note,
@@ -235,6 +241,14 @@ export function ProposeBookingButton({
       ) : state === "refused_answered" ? (
         <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
           {tPropose("refusedAnswered")}
+        </span>
+      ) : state === "refused_unavailable" ? (
+        <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
+          {tRecheck("notAvailable")}
+        </span>
+      ) : state === "refused_interest_unread" ? (
+        <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
+          {tRecheck("interestUnread")}
         </span>
       ) : state === "unconfirmed" ? (
         // No answer in time: the proposal MAY already be stored. Honest —

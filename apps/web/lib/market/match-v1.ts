@@ -43,6 +43,7 @@ import {
   type MatchCriterionResult,
   type MatchMissingFact,
   type WorkerLanguageFact,
+  type WorkerPayRate,
 } from "./match-criteria-v2";
 
 // Matching contract v2 (PR 4) — ONE engine, ONE import surface: the criterion
@@ -198,8 +199,10 @@ export interface MatchSubject {
   readonly availabilityStatus?: "available" | "busy" | "unavailable" | string | null;
   /** ISO date the worker is free from. */
   readonly availableFrom?: string | null;
-  /** Worker's expected minimum pay (EUR). */
+  /** Worker's expected minimum pay per month (EUR). */
   readonly salaryMinEur?: number | null;
+  /** The hourly or daily rate stated INSTEAD of a month's pay (EUR). */
+  readonly payRate?: WorkerPayRate | null;
   readonly accommodationNeeded?: boolean | null;
   /** workers.preferred_contract_type ('employment' | 'subcontract' |
    *  'temporary' | 'any') — engagement-form hard check fires ONLY when both
@@ -885,7 +888,8 @@ export function matchWorkerToNeed(
   }
 
   // Pay — worker's expected minimum above the offered ceiling is a soft cap.
-  if (need.payOfferedEurMax != null) {
+  // The legacy ceiling is a month's pay: a stated rate has nothing to compare.
+  if (need.payOfferedEurMax != null && subject.payRate == null) {
     if (subject.salaryMinEur == null) {
       missingData.push("pay_unknown");
       missingFacts.push({
@@ -939,7 +943,7 @@ export function matchWorkerToNeed(
 
   // Compensation vs the worker's stated minimum. Hard block ONLY when both
   // sides state comparable numbers and the gap exceeds the 15% window.
-  const comp = compareCompensationV2(v2, subject.salaryMinEur);
+  const comp = compareCompensationV2(v2, subject.salaryMinEur, subject.payRate);
   if (comp !== null) {
     const compSource = "customer_requests.payload.structured_v2.compensation";
     if (comp.kind === "met") {

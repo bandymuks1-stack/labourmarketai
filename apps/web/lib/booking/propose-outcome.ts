@@ -33,6 +33,8 @@ export type ProposeOutcomeState =
   | "refused_not_reachable"
   | "refused_need_closed"
   | "refused_answered"
+  | "refused_unavailable"
+  | "refused_interest_unread"
   | "unconfirmed"
   | "error";
 
@@ -71,7 +73,11 @@ export function proposeOutcomeState(
         ? "refused_not_reachable"
         : res.reason === "need-closed"
           ? "refused_need_closed"
-          : "refused_answered";
+          : res.reason === "worker-unavailable"
+            ? "refused_unavailable"
+            : res.reason === "interest-unreadable"
+              ? "refused_interest_unread"
+              : "refused_answered";
     default:
       return "error";
   }

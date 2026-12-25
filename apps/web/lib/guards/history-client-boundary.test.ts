@@ -125,6 +125,7 @@ export function renderWorkspace(projection: ImportProjection, locale: string): s
     createElement(HistoricalWorkspace, {
       locale,
       sessionId: "47627d4a-5bfe-43ac-aa1b-1d4269760116",
+      workspaceId: "o",
       projection,
       workObjects: [],
       actions: { resolveLabel: noop, resolveTime: noop },

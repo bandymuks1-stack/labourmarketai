@@ -39,6 +39,19 @@ describe("claim bridge — email-gated, canonical draft path", () => {
     expect(bridge).toMatch(/CLAIMABLE = new Set\(\["new", "contacted", "qualified"\]\)/);
   });
 
+  it("a plan order is never offered or claimed as a workforce need", () => {
+    expect(bridge.match(/orderPlanFromSourcePath\((r|intake)\.source_path\)/g)).toHaveLength(2);
+    expect(bridge.match(/source_path"/g)).toHaveLength(2);
+  });
+
+  it("rows that can never be claimed are left out before the limit, not after it", () => {
+    const limit = bridge.indexOf(".limit(5)");
+    for (const filter of ['.in("status", [...CLAIMABLE])', "source_path.not.like.${PLAN_ORDER_PATH_LIKE}"]) {
+      expect(bridge.indexOf(filter)).toBeGreaterThan(-1);
+      expect(bridge.indexOf(filter)).toBeLessThan(limit);
+    }
+  });
+
   it("claims through the canonical save_demand_draft RPC (no new model)", () => {
     expect(bridge).toMatch(/rpc\("save_demand_draft"/);
     expect(bridge).toMatch(/p_kind: "company_request"/);

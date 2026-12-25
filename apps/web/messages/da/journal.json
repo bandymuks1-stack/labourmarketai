@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} af {total} poster bekræftet — bekræftet arbejde vises på dit CV.",
+  "cvBridge": "{confirmed} af {total} poster bekræftet",
   "cvBridgeEmpty": "Ingen journalposter endnu — arbejdsregistreringer, du opretter her, indgår i dit CV.",
   "cvBridgeLink": "Åbn CV",
   "noContext": {
@@ -248,7 +248,7 @@
   "cv": {
     "verified": "Bekræftet",
     "declared": "Angivet",
-    "journalBacked": "Journal-understøttet",
+    "journalBacked": "Underbygget af journalen",
     "present": "nu",
     "primary": "Primær",
     "skills": "Færdigheder",
@@ -268,11 +268,12 @@
   "project": "Projekt",
   "projectChoose": "Vælg projekt…",
   "projectNone": "Ikke projektarbejde",
-  "projectAmbiguous": "Du er tilknyttet flere projekter. Vælg før du gemmer, hvilket projekt disse timer hører til (eller marker dem som ikke projektarbejde).",
+  "projectAmbiguous": "Du er tilknyttet flere projekter. Vælg før du gemmer, hvilket projekt disse timer hører til (eller markér dem som ikke projektarbejde).",
   "projectAuto": "Projekt: {name}",
   "projectViaTeam": "{project} (via hold {team})",
   "projectClient": "{project} (kundeprojekt)",
   "unconfirmedTimeBlocked": "{count, plural, one {# registreret varighed afventer stadig din gennemgang og ville ikke blive gemt.} other {# registrerede varigheder afventer stadig din gennemgang og ville ikke blive gemt.}} Behold eller fjern dem først.",
+  "timeMismatch": "Tiden ({time}) passer ikke med arbejdet ({items}). Ret tiden eller arbejdet.",
   "entry": {
     "reviewedBy": "Gennemgået af",
     "confirmerRole": {
@@ -451,7 +452,8 @@
       "projectOnCard": "Projekt: {name}",
       "noProjectOnCard": "Uden projekt"
     },
-    "loadFailed": "Gennemgangskøen kunne ikke indlæses. Det betyder ikke, at der ikke er noget at gennemgå — prøv igen."
+    "loadFailed": "Gennemgangskøen kunne ikke indlæses. Det betyder ikke, at der ikke er noget at gennemgå — prøv igen.",
+    "mayBeIncomplete": "For mange poster til at læse på én gang, så listen kan være ufuldstændig."
   },
   "listEmpty": "Du har endnu ingen arbejdsregistreringer — dine journalposter vises her.",
   "listEmptyTitle": "Begynd at opbygge arbejdsregistreringer",
@@ -534,13 +536,13 @@
     "entryCta": "Optag med stemme",
     "pageTitle": "Stemmeindtastning",
     "pageIntro": "Fortæl om din arbejdsdag — du gennemgår og retter teksten, før noget gemmes.",
-    "backToJournal": "Tilbage til dagbogen",
-    "unavailable": "Stemmetranskription er ikke tilgængelig endnu — optagelse er slået fra indtil videre. Du kan altid skrive dit indlæg som tekst.",
+    "backToJournal": "Tilbage til journalen",
+    "unavailable": "Denne browser understøtter ikke diktering. Åbn siden i en anden browser, for eksempel Chrome eller Safari, eller skriv din journalpost som tekst.",
     "disclosureTitle": "Før du optager",
     "disclosureProcessing": "Din optagelse sendes til en behandlingsserver kontrolleret af LabourMarket.ai for at blive omdannet til tekst. Der bruges ingen tredjeparts taletjeneste.",
     "disclosureWhy": "Den bruges kun til at lave teksten nedenfor — intet andet.",
     "disclosureRetention": "Selve optagelsen gemmes ikke: den slettes, så snart din tekst er klar.",
-    "disclosureNoAutoWrite": "Intet tilføjes til din dagbog, profil eller CV, før du har gennemgået teksten og selv gemt hvert punkt.",
+    "disclosureNoAutoWrite": "Intet tilføjes til din journal, din profil eller CV, før du har gennemgået teksten og selv gemt hvert punkt.",
     "disclosureAck": "Jeg forstår og accepterer stemmebehandling",
     "start": "Start optagelse",
     "retry": "Prøv igen",
@@ -551,19 +553,20 @@
     "pause": "Pause",
     "resume": "Fortsæt",
     "stop": "Afslut",
-    "cancel": "Annullér",
+    "cancel": "Annuller",
     "processing": "Din optagelse transskriberes — det kan tage et minut…",
     "reviewTitle": "Gennemgå din tekst",
-    "reviewHint": "Det her hørte vi. Ret unøjagtigheder — teksten bliver først et dagbogsindlæg, når du selv gemmer den dér.",
-    "useInJournal": "Brug i dagbogsindlæg",
+    "reviewHint": "Dette er den genkendte tekst. Ret unøjagtigheder.",
+    "reviewHintJournal": "Teksten bliver først en journalpost, når du selv gemmer den dér.",
+    "useInJournal": "Brug i journalpost",
     "discard": "Kassér og optag igen",
     "errors": {
       "bad_mime": "Dette lydformat understøttes ikke.",
       "empty": "Der blev ikke optaget lyd — prøv igen.",
       "engine_failed": "Transskriptionen mislykkedes på serveren — prøv igen.",
-      "handoff_failed": "Teksten kunne ikke overføres automatisk — kopiér den og indsæt den i dagbogsindlægget.",
+      "handoff_failed": "Teksten kunne ikke overføres automatisk — kopiér den, og indsæt den i journalposten.",
       "internal": "Noget gik galt — prøv igen.",
-      "no_worker_profile": "Dagbogen kræver en arbejdstagerprofil.",
+      "no_worker_profile": "Journalen kræver en arbejdstagerprofil.",
       "not_authenticated": "Log ind igen.",
       "timeout": "Transskriptionen tog for lang tid — prøv igen.",
       "too_large": "Optagelsen er for stor (maks. 25 MB).",
@@ -863,10 +866,11 @@
   },
   "errors": {
     "projectsUnreadable": "Dine projekter kunne ikke læses lige nu, så intet blev gemt. Prøv igen om et øjeblik.",
-    "projectAmbiguous": "Du er tilknyttet flere projekter. Vælg før du gemmer, hvilket projekt disse timer hører til (eller marker dem som ikke projektarbejde).",
+    "projectAmbiguous": "Du er tilknyttet flere projekter. Vælg før du gemmer, hvilket projekt disse timer hører til (eller markér dem som ikke projektarbejde).",
     "sessionExpired": "Din session er udløbet. Log ind igen.",
-    "noWorkerProfile": "Medarbejderprofil ikke fundet. Åbn kontoindstillingerne og aktivér medarbejderrollen.",
+    "noWorkerProfile": "Dine personlige oplysninger kunne ikke åbnes, så arbejde kan ikke registreres lige nu. Prøv igen senere, eller skriv til support, hvis intet ændrer sig.",
     "engagementRequired": "Vælg den arbejdskontekst (organisation eller projekt), som denne post hører til.",
+    "engagementEnded": "Dette arbejdsforhold er ophørt. Arbejde udført efter den sidste dag kan ikke registreres her.",
     "projectNotAssignable": "Det valgte projekt er ikke tildelt dig eller hører til en anden organisation. Vælg et projekt fra listen.",
     "notesRequired": "Beskriv hvad du arbejdede med — friteksten er kernen i posten.",
     "workDateRequired": "Vælg den dag, arbejdet blev udført.",
@@ -1198,7 +1202,6 @@
     }
   },
   "record": {
-    "hint": "Én sætning: hvad du lavede, hvor og hvor længe. Et foto er valgfrit og tilføjes, før du gemmer.",
     "placeholder": "f.eks. flisede 6 t på arbejdsstedet i Kaunas",
     "understand": "Læs det op igen",
     "whatOnDay": "Hvad lavede du {day}?",
@@ -1219,6 +1222,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# registrering} other {# registreringer}}",
     "dayEmpty": "{day} — ingen registreringer",
     "exportHours": "Download timer:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "uge",
       "2weeks": "2 uger",

@@ -192,12 +192,15 @@ describe("Wagon 4 — journey copy in every served locale, plain language", () =
       const j = messages.setupJourney;
       expect(j?.title?.trim().length, `${locale} title`).toBeGreaterThan(0);
       expect(j?.readyTitle?.trim().length).toBeGreaterThan(0);
-      expect(j?.subtitle?.trim().length).toBeGreaterThan(0);
-      expect(j?.readyBody?.trim().length).toBeGreaterThan(0);
+      // Owner rule 2026-12-20: no subtitle or ready body (never rendered).
+      expect(j?.subtitle).toBeUndefined();
+      expect(j?.readyBody).toBeUndefined();
       expect(j?.progress).toMatch(/\{done\}/);
       for (const key of STEP_KEYS) {
         expect(j?.steps?.[key]?.title?.trim().length, `${locale} ${key}.title`).toBeGreaterThan(0);
-        expect(j?.steps?.[key]?.hint?.trim().length, `${locale} ${key}.hint`).toBeGreaterThan(0);
+        // Only the goal step keeps its hint ("several professions allowed").
+        if (key === "goal") expect(j?.steps?.[key]?.hint?.trim().length, `${locale} ${key}.hint`).toBeGreaterThan(0);
+        else expect(j?.steps?.[key]?.hint, `${locale} ${key}.hint`).toBeUndefined();
       }
       const blob = JSON.stringify(j);
       for (const banned of FORBIDDEN) {

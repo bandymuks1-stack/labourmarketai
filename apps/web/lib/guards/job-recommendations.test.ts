@@ -41,6 +41,7 @@ const ZERO: SpineCounts = {
   unreadConversations: 0,
   pendingIncomingServiceRequests: 0,
   serviceRequestResponsesNew: 0,
+  serviceRequestUpdatesNew: 0,
   pendingIncomingBookings: 0,
   bookingResponsesNew: 0,
   pendingInvitations: 0,
@@ -52,6 +53,8 @@ const ZERO: SpineCounts = {
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
   openTeamOffers: 0,
+  purchaseRequestsToAnswer: 0,
+  purchaseHandoversToMark: 0,
 };
 
 /* W3 row 5: the compact recommendation surface is no longer a card on the
@@ -98,9 +101,9 @@ describe("§19 form — recommendation copy always carries counts + confirmed sh
       expect(typeof notif === "string" && notif.trim().length > 0).toBe(true);
       expect(notif as string).not.toMatch(/%/);
 
-      // Activity-centre read semantics + card copy exist in every locale.
+      // Card copy exists in every locale (the activity centre's read-semantics
+      // lines were removed by the owner rule 2026-12-20).
       for (const key of [
-        "activityCentre.readSemantics.new_job_matches",
         // `auth.dashboard.jobsCard.*` used to be listed here. The card it
         // named died with the second dashboard (W3 Package 4) and the copy
         // was removed by the worker mobile IA slice (2026-09-13 §4: dead

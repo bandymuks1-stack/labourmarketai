@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "@/lib/i18n/navigation";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import { prepareConfirmationAction, dispatchWorkerAction } from "@/lib/conversation/dispatch";
 import type { InvitationRef } from "@/lib/invitations/model";
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
@@ -46,6 +47,7 @@ type Phase =
 /** Outcomes that mean "this invitation is no longer open" rather than a failure. */
 const ANSWERED_CODES = new Set([
   "already_accepted",
+  "same_partner_already_accepted",
   "already_linked",
   "declined",
   "revoked",
@@ -75,6 +77,7 @@ export function WorkerInvitationAction({
   reviewNoticeText?: string | null;
 }) {
   const router = useRouter();
+  const recordWorldChange = useRecordWorldChange();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [pending, start] = useTransition();
   // The structured action + context the backbone receives (§1a): the shared
@@ -102,6 +105,7 @@ export function WorkerInvitationAction({
       const res = await dispatchWorkerAction("worker.respond-invitation", input, { locale, confirmationToken: token });
       if (res.ok) {
         setPhase({ kind: "done", outcome: "accepted" });
+        recordWorldChange();
         router.refresh();
       } else if (res.code === "stale_confirmation") {
         setPhase({ kind: "error", message: labels.errorStale });

@@ -19,7 +19,6 @@ import { readActiveProfileRoles } from "@/lib/auth/profile-roles";
 import { readAdminUiHidden } from "@/lib/auth/admin-ui-pref";
 import { LmcBalanceSection } from "@/components/app/lmc-balance-section";
 import { AccountBillingSection } from "@/components/app/account-billing-section";
-import { PilotPassSection } from "@/components/app/pilot-pass-section";
 import { ConnectedAppsSection } from "@/components/app/connected-apps-section";
 import { parseConnectedAppsFeedback } from "@/lib/auth/connected-apps";
 import { AdminUiToggle } from "@/components/app/admin-ui-toggle";
@@ -27,6 +26,7 @@ import { PRICING_READINESS_STATE } from "@/lib/billing/readiness";
 import { isStripeActive } from "@/lib/billing/config-core";
 import { getBillingConfigFor } from "@/lib/billing/config";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
+import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
 import { wouldBillForOrganization } from "@/lib/company/would-bill-for-organization";
 import { readOpenNeedsUsage } from "@/lib/billing/open-needs-usage-read";
 import { accountPlanNotice } from "@/lib/navigation/account-plan-view";
@@ -51,9 +51,11 @@ import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { Notice } from "@/components/ui/Notice";
 import { HomeRetry } from "@/components/app/home/home-retry";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/account", "auth.dashboard.tabs.account");
@@ -75,7 +77,7 @@ export default async function AccountPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ billing?: string; apps?: string; pilot_pass?: string; pilot_pass_refused?: string; org?: string }>;
+  searchParams: Promise<{ billing?: string; apps?: string; org?: string }>;
 }) {
   const { locale } = await params;
   // Native-nav `?billing=` return feedback (same idiom as planning's plain
@@ -88,8 +90,13 @@ export default async function AccountPage({
   // organization's plan status and limits, or the existing switch /
   // "unavailable" notice — never a purchase, refresh or LMC control (those
   // stay on the plain account page, unchanged).
-  const { billing, apps, pilot_pass, pilot_pass_refused, org } = await searchParams;
+  const { billing, apps, org } = await searchParams;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("auth.dashboard");
   const tRoot = await getTranslations();
   const tRole = await getTranslations("auth.signup.role");
@@ -185,7 +192,10 @@ export default async function AccountPage({
 
   // Live billing is configured → the "payments not active yet" copy would
   // contradict the real order control below. Same gate as /pricing.
-  const billingWorkspace = (await resolveBillingSubject()).subject;
+  const billingContext = await resolveBillingSubject();
+  const billingWorkspace = billingContext.subject;
+  // Paid plans are for organizations, ordered by a person with billing authority.
+  const mayOrderPlan = billingWorkspace?.type === "organization" && billingContext.billingAuthority;
   // The link named an organization (`?org=`): the plan below is shown ONLY
   // when the resolved billing subject IS that organization. Otherwise (another
   // workspace is active, or the named one is active but the caller no longer
@@ -225,6 +235,7 @@ export default async function AccountPage({
   const planReadFailed = planNotice === "read-failed";
   const tReview = planElsewhere ? await getTranslations("companyModel.today") : null;
   const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
+  const planNoticeLabels = planTarget ? await workspaceNoticeLabels() : null;
   const tBillingRead = planReadFailed ? await getTranslations("accountBilling.refresh") : null;
   const tRetry = planReadFailed ? await getTranslations("homeRegions") : null;
   // The named organization IS the billing subject: its plan is shown
@@ -234,23 +245,16 @@ export default async function AccountPage({
   const billingLive = isStripeActive(
     getBillingConfigFor(billingWorkspace?.type === "organization" ? billingWorkspace.id : null),
   );
+  // Billing off does not mean "no plan": a plan paid by invoice (or a VIP one)
+  // is in force, and the closed-state words below are for an account without one.
+  const entitlements = !billingLive && !planElsewhere ? await getEffectiveEntitlements() : undefined;
+  const holdsPlan = entitlements?.active === true && entitlements.source !== "admin";
 
   return (
     <div className="flex flex-col gap-5">
       <header>
         <PageTitle>{t("tabs.account")}</PageTitle>
-        <p className="mt-2 text-sm text-text-secondary">
-          {t("empty.account_intro")}
-        </p>
       </header>
-
-      {/* Organization pilot pass (1 € once → the paid plan for the pilot
-          period) — first on the page, never inside the collapsed plan fold
-          (owner measured 2026-10-22: the pay control could not be found
-          there). Renders nothing unless the owner switched it on and billing
-          is active for an organization this person can act for. */}
-      {/* The organization-scoped view (`?org=`) is read-only: no purchase. */}
-      {org ? null : <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />}
 
       {/* Plan, billing and balance are ONE question ("what am I on?") and
           payments are not live — one line, open on demand (owner 2026-10-10). */}
@@ -266,15 +270,10 @@ export default async function AccountPage({
       <DetailsHashOpener targetId="account-plan" />
       <Fold id="account-plan" title={tRoot("accountPlan.title")} testId="account-plan-fold" defaultOpen={billingLive}>
         {planElsewhere && tReview ? (
-          planTarget && tOpenWorkspace ? (
-            <Notice
+          planTarget && tOpenWorkspace && planNoticeLabels ? (
+            <WorkspaceChangedNotice state="changed" organizationId={planTarget.id} labels={planNoticeLabels}
               testId="account-plan-workspace-changed"
-              action={<OpenWorkspaceButton organizationId={planTarget.id}
-                label={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : tReview("openWorkspace")}
-                pendingLabel={tOpenWorkspace("opening")} errorLabel={tOpenWorkspace("error")} />}
-            >
-              {tReview("workspaceChanged")}
-            </Notice>
+              openLabel={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : undefined} />
           ) : planReadFailed && tBillingRead && tRetry ? (
             // The check itself failed: try again, never "unavailable". The retry
             // re-runs the server reads (router.refresh) — a link to this same
@@ -293,15 +292,15 @@ export default async function AccountPage({
         {planElsewhere ? null : (<>
         {/* Honest payment readiness — payments are not active yet (billing
             disabled). No pay-now, no subscription-active, no paid unlock. */}
-        {!billingLive && (
+        {!billingLive && !holdsPlan && (
           <FeatureNote testId="account-payment-readiness">
             {tRoot("featureNotes.paymentReadiness")}
           </FeatureNote>
         )}
 
-        {/* Your plan — billing readiness status (CR train WAGON 4). Settings-
-            appropriate honest section reusing the WAGON 2 pattern: free pilot,
-            paid plans prepared-not-purchasable, no payment method needed. The
+        {/* Your plan — billing readiness status (CR train WAGON 4): without a
+            plan, the free plan and the same way to a paid one as /pricing says
+            (an order request while online payment is closed). The
             readiness line reuses the guarded owner-editable state copy from
             planBoundary (single source — no drifting duplicate). */}
         <section
@@ -312,16 +311,18 @@ export default async function AccountPage({
           <p className="font-mono text-meta uppercase tracking-label text-text-muted">
             {tRoot("accountPlan.title")}
           </p>
-          {!billingLive && (
+          {!billingLive && (holdsPlan ? null :
             <>
-              {/* "Everything is free" is true only while billing is off; with
-                  live billing the plan state below is the truth. */}
+              {/* True only while billing is off and no plan is held; otherwise
+                  the plan state below is the truth. */}
               <p className="mt-2 text-sm text-text-primary">
                 {tRoot("accountPlan.freePilot")}
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-                {tRoot("accountPlan.prepared")}
-              </p>
+              {mayOrderPlan ? (
+                <p className="mt-2 text-xs leading-relaxed text-text-secondary">
+                  {tRoot("accountPlan.prepared")}
+                </p>
+              ) : null}
               <p className="mt-2 text-meta text-text-muted">
                 {tRoot(`planBoundary.readiness.${PRICING_READINESS_STATE}`)}
               </p>
@@ -375,9 +376,6 @@ export default async function AccountPage({
       <section className="card-border p-5" data-testid="account-security">
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("account.security.title")}
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-          {t("account.security.intro")}
         </p>
 
         <div className="mt-4 flex flex-col gap-1">
@@ -465,7 +463,6 @@ export default async function AccountPage({
         emailDeliveryActive={isTransactionalEmailConfigured()}
         labels={{
           title: tPrefs("title"),
-          intro: tPrefs("intro"),
           inAppHeader: tPrefs("inAppHeader"),
           emailHeader: tPrefs("emailHeader"),
           emailConsentNote: tPrefs("emailConsentNote"),
@@ -616,28 +613,27 @@ export default async function AccountPage({
       <CommunicationLocaleSection
         value={communicationLocale.kind === "ok" ? communicationLocale.value : null}
         available={communicationLocale.kind !== "unavailable"}
+        readFailed={communicationLocale.kind === "error"}
         labels={{
           title: tComm("title"),
-          intro: tComm("intro"),
           label: tComm("label"),
           sameAsInterface: tComm("sameAsInterface"),
           saved: tComm("saved"),
           error: tComm("error"),
           unavailable: tComm("unavailable"),
+          readError: tComm("readError"),
         }}
       />
 
       {/* Role / context management — collapsed by default (compression pass):
-          settings stay practical, not a product dashboard. The rolesIntro +
-          per-role chips (roleStatusChipKey) remain in the source. */}
+          settings stay practical, not a product dashboard. The per-role chips
+          (roleStatusChipKey) carry each role's state; no intro paragraph
+          (owner rule 2026-12-20). */}
       <details className="card-border group p-5" data-testid="account-roles-details">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted hover:text-text-primary">
           <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
           {t("account.roles_label")}
         </summary>
-        <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-          {t("account.rolesIntro")}
-        </p>
         <ul className="mt-3 flex flex-col gap-2">
           {(rolesRows ?? []).map((r) => {
             const isActiveView = r.role === profile?.active_role;

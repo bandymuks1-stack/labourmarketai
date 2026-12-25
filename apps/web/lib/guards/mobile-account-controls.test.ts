@@ -69,7 +69,7 @@ describe("native settings — privacy, terms and support reach the canonical web
       expect(settings).toContain(`t("${key}")`);
       // One definition per active locale (seven since SV, 2026-11-12; six since PL, 2026-09-20 #1810) — parity is the
       // compiler's (`Record<ActiveLocale, Catalogue>`), presence is ours.
-      expect(messages.split(`"${key}":`).length - 1, `${key} is not defined in all seven locales`).toBe(7);
+      expect(messages.split(`"${key}":`).length - 1, `${key} is not defined in all eight locales`).toBe(8);
     }
   });
 });
@@ -119,14 +119,14 @@ describe("native account surfaces — what the store reviews look for", () => {
     }
   });
 
-  it("every new label exists in all seven locales", () => {
+  it("every new label exists in all eight locales", () => {
     for (const key of [
       "account.deletionInfo",
       "account.privacyPolicy",
       "auth.signIn.forgot",
       "auth.register.legal",
     ]) {
-      expect(messages.split(`"${key}":`).length - 1, `${key} is not defined in all seven locales`).toBe(7);
+      expect(messages.split(`"${key}":`).length - 1, `${key} is not defined in all eight locales`).toBe(8);
     }
   });
 });

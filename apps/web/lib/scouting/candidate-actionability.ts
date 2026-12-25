@@ -82,8 +82,19 @@ export type CandidateActionabilityV1 =
     }
   | { readonly kind: "not_actionable"; readonly reason: NotActionableReason };
 
-/** Interest states that mean the worker stepped back from this opportunity. */
-const WITHDRAWN_INTEREST = new Set(["withdrawn"]);
+/** Interest states that mean the worker stepped back from this opportunity:
+ *  `withdrawn` as the worker's own row stores it, and `unavailable`, the
+ *  neutral form the need's side reads for that same row
+ *  (demand_interest_counterparty_states_v1, 20261210091000; owner decision
+ *  2026-12-07: the other side is never told the worker withdrew). */
+const WITHDRAWN_INTEREST = new Set(["withdrawn", "unavailable"]);
+
+/** The worker stepped back from THIS need (rule 3 below). Exported so a
+ *  server action that re-checks a single pair applies this same rule, never
+ *  a copy of it. */
+export function isInterestWithdrawn(interestStatus: string | null | undefined): boolean {
+  return WITHDRAWN_INTEREST.has((interestStatus ?? "").trim().toLowerCase());
+}
 
 /**
  * Employer-side shortlist states that are a FINAL decision on this
@@ -147,8 +158,7 @@ export function candidateActionability(
     return { kind: "not_actionable", reason: "worker_not_discoverable" };
   }
 
-  const interest = (input.interestStatus ?? "").trim().toLowerCase();
-  if (WITHDRAWN_INTEREST.has(interest)) {
+  if (isInterestWithdrawn(input.interestStatus)) {
     return { kind: "not_actionable", reason: "worker_withdrew_interest" };
   }
 
@@ -217,5 +227,5 @@ export function isClosedNeedHistory(
   const interest = (facts.interestStatus ?? "").trim().toLowerCase();
   const shortlist = (facts.shortlistStatus ?? "").trim().toLowerCase();
   if (shortlist !== "") return true;
-  return interest !== "" && !WITHDRAWN_INTEREST.has(interest);
+  return interest !== "" && !isInterestWithdrawn(interest);
 }

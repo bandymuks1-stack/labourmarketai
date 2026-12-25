@@ -91,7 +91,7 @@ describe("executor worker.save-work-card — omitted keeps, explicit [] clears",
   it("never claims success the canonical action did not return", async () => {
     saveMock.mockResolvedValue({ ok: false, code: "invalid", message: "salary_range" });
     const r = await WORKER_EXECUTORS["worker.save-work-card"](
-      workerSaveWorkCardSchema.parse({ salaryMin: 1 }),
+      workerSaveWorkCardSchema.parse({ salaryMin: 1, payUnit: "month" }),
       ctx,
     );
     expect(r).toEqual({ ok: false, code: "invalid", message: "salary_range" });

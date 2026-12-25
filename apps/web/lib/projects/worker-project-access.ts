@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { readMyTeamWorkContexts } from "@/lib/projects/team-work-context";
@@ -51,6 +52,9 @@ export interface WorkerProjectView {
    *  actively assigned team (20261003150700) — "via team ...". Null/absent for
    *  a person on the project roster. */
   readonly viaTeam?: string | null;
+  /** What the project's manager stated this person does here. Absent = none
+   *  stated, the assignment ended, or roles are not in the database. */
+  readonly projectRole?: string;
   /** Null when the project row is not RLS-readable (e.g. no longer live). */
   readonly project: {
     readonly id: string;
@@ -71,9 +75,19 @@ export interface WorkerProjectListItem {
   readonly country: string | null;
   readonly assignmentStatus: "active" | "ended";
   readonly assignedAt: string;
+  /** When an ended assignment ended; absent = not recorded. */
+  readonly endedAt?: string;
+  /** The project's own stated dates; absent = not stated, or the project row
+   *  is not readable. */
+  readonly startDate?: string;
+  readonly endDate?: string;
   /** Team name(s) when this project is reached ONLY through an actively
    *  assigned team (20261003150700). Absent for a person assignment. */
   readonly viaTeam?: string | null;
+  /** The project's OWN organization (`projects.organization_id`), null when it
+   *  has none. A link to the project names THIS organization, never the
+   *  active workspace (PR #4014 round 9): the list spans organizations. */
+  readonly organizationId?: string | null;
 }
 
 /** The caller's own profile id. Request-cached beside `getOwnWorkerId`, which
@@ -146,11 +160,14 @@ export async function getWorkerProjectView(
       ) ?? null;
   if (!assignment && !teamProject) return null;
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select("id, title, status, city, country, start_date, end_date")
-    .eq("id", projectId)
-    .maybeSingle();
+  const [{ data: project }, projectRole] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("id, title, status, city, country, start_date, end_date")
+      .eq("id", projectId)
+      .maybeSingle(),
+    assignment?.status === "active" ? readOwnProjectRole(supabase, assignment.id as string) : null,
+  ]);
 
   return {
     assignment: assignment
@@ -167,6 +184,7 @@ export async function getWorkerProjectView(
           endedAt: null,
         },
     viaTeam: teamProject ? viaTeamLabel(teamProject.teamNames) : null,
+    ...(projectRole ? { projectRole } : {}),
     project: project
       ? {
           id: project.id as string,
@@ -179,6 +197,18 @@ export async function getWorkerProjectView(
         }
       : null,
   };
+}
+
+/** The role on the caller's OWN assignment row (pwa_select: owns_worker). Read
+ *  apart from the assignment, so that a database without the column
+ *  (20261223080000) or a failed answer hides only the role. */
+async function readOwnProjectRole(supabase: SupabaseClient, assignmentId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("project_worker_assignments")
+    .select("project_role")
+    .eq("id", assignmentId)
+    .maybeSingle();
+  return error ? null : ((data as { project_role: string | null } | null)?.project_role ?? null);
 }
 
 /**
@@ -203,7 +233,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
   const supabase = await createClient();
   const { data: assignments, error } = await supabase
     .from("project_worker_assignments")
-    .select("project_id, status, assigned_at")
+    .select("project_id, status, assigned_at, ended_at")
     .eq("worker_id", workerId)
     .order("assigned_at", { ascending: false });
   if (error) return { status: "unavailable" };
@@ -218,7 +248,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
   const ids = [...own.map((a) => a.project_id as string), ...teamOnly.map((t) => t.projectId)];
   const { data: projects, error: projectsError } = await supabase
     .from("projects")
-    .select("id, title, status, city, country")
+    .select("id, title, status, city, country, start_date, end_date, organization_id")
     .in("id", ids);
   if (projectsError) return { status: "unavailable" };
   const byId = new Map(
@@ -235,6 +265,9 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
       country: (p?.country as string | null) ?? null,
       assignmentStatus: (a.status as "active" | "ended") ?? "active",
       assignedAt: a.assigned_at as string,
+      ...(a.ended_at ? { endedAt: a.ended_at as string } : {}),
+      ...projectDates(p),
+      organizationId: (p?.organization_id as string | null) ?? null,
     };
   });
   const fromTeam: WorkerProjectListItem[] = teamOnly.map((t) => {
@@ -248,9 +281,21 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
       assignmentStatus: "active" as const,
       assignedAt: t.assignedAt ?? "",
       viaTeam: viaTeamLabel(t.teamNames),
+      ...projectDates(p),
+      organizationId: (p?.organization_id as string | null) ?? null,
     };
   });
   return { status: "ok", rows: [...fromPerson, ...fromTeam] };
+}
+
+/** The dates a readable project row states, as the list item carries them. */
+function projectDates(
+  p: { start_date?: unknown; end_date?: unknown } | undefined,
+): Pick<WorkerProjectListItem, "startDate" | "endDate"> {
+  return {
+    ...(typeof p?.start_date === "string" ? { startDate: p.start_date } : {}),
+    ...(typeof p?.end_date === "string" ? { endDate: p.end_date } : {}),
+  };
 }
 
 /** All projects the caller is or was assigned to (own assignments only). */

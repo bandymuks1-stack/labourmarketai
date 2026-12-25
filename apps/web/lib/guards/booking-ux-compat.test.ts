@@ -287,7 +287,7 @@ describe("reschedule: open proposals change in place; an accepted booking reopen
 
 describe("reason/reschedule/deadline copy lands in all 11 locales", () => {
   const LOCALES = ["en", "lt", "ru", "nl", "de", "da", "et", "lv", "no", "pl", "sv"] as const;
-  const REAL = new Set(["en", "lt", "ru", "nl", "de", "da"]);
+  const REAL = new Set(["en", "lt", "ru", "nl", "de", "pl", "sv", "da"]);
 
   for (const loc of LOCALES) {
     it(`${loc}: all new keys are present and non-empty`, () => {

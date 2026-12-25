@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { hoursRangeText } from "@/lib/journal/hours-range";
 import { MAX_HOURS_PER_CALENDAR_DAY } from "@/lib/journal/hours-ledger";
 import {
   activityCategoryOfKind,
@@ -111,7 +112,7 @@ const rel = (ctx: string, relationship: string, org: string | null = ORG): Exper
   source: "engagement",
   businessPeriods: [],
 });
-const RELS = [rel(CTX, "employee"), rel(CTX_STUDY, "student", "org-school"), rel(CTX_OWN, "owner", "org-own")];
+const RELS = [rel(CTX, "employee"), rel(CTX_STUDY, "student", "org-school"), rel(CTX_OWN, "volunteer", "org-own")];
 
 const exp = (entries: WorkIntelligenceEntry[], records: WorkIntelligenceOrganizationRecord[], periods: WorkIntelligenceOrganizationPeriodRecord[] = []) =>
   deriveProfessionalExperience({ wi: model(entries, records, periods), relationships: RELS });
@@ -164,6 +165,30 @@ describe("classification matrix — journal entry vs organization day record, sa
     // Both originals stay listed: the journal line counted, the record beside it.
     expect(e.lines.find((l) => l.source === "journal")).toMatchObject({ counted: true, hours: 8 });
     expect(e.hours).toMatchObject({ total: 8, notCounted: 7.5, range: null });
+  });
+
+  it("a record another party attested is never set aside on a likelihood: it stays counted and confirmed, and the total is a range", () => {
+    const attested = {
+      ...day("d1", "2026-11-02", 7.5, { project: "p-roof" }),
+      context: { project: { id: "p-roof", name: "Roof" }, source: { label: null, supplierName: null }, proof: { attestedByRole: "employer", concepts: [], contested: false } } as unknown as HistoryContext,
+    };
+    const e = exp([entry("j1", CTX, "2026-11-02", 8, { project: "p-roof" })], [attested]);
+    expect(orgLine(e)[0]).toMatchObject({ counted: true, sameDay: "uncertain", attestedHours: 7.5 });
+    expect(e.hours).toMatchObject({ total: 15.5, range: { min: 8, max: 15.5 } });
+    expect(e.ledger.byState.confirmed).toBe(7.5);
+  });
+
+  it("a record that is partly the journal's work is still one record of the organization", () => {
+    const e = exp([entry("j1", CTX, "2026-11-02", 8, { project: "p-roof" })], [day("d1", "2026-11-02", 10, { project: "p-roof" })]);
+    expect(orgLine(e)).toHaveLength(2);
+    expect(e.organizations.find((o) => o.organizationId === ORG)?.records).toBe(1);
+  });
+
+  it("two ends that read the same are printed as one figure", () => {
+    const whole = (h: number) => h.toFixed(0);
+    expect(hoursRangeText(7.6, 8.4, whole)).toBe("8");
+    expect(hoursRangeText(7, 12, whole)).toBe("7–12");
+    expect(hoursRangeText(null, 12, whole)).toBe("12");
   });
 
   it("same project but a clearly different duration: not enough to tell — a range, not a single figure", () => {
@@ -449,8 +474,8 @@ describe("learning, work and other professional activity apart (H3)", () => {
   it("the category vocabulary follows relationship_types and the import's activity kinds", () => {
     expect(activityCategoryOfRelationship("student")).toBe("learning");
     expect(activityCategoryOfRelationship("intern")).toBe("learning");
-    expect(activityCategoryOfRelationship("owner")).toBe("other");
-    expect(activityCategoryOfRelationship("manager")).toBe("other");
+    expect(activityCategoryOfRelationship("owner")).toBe("work");
+    expect(activityCategoryOfRelationship("manager")).toBe("work");
     expect(activityCategoryOfRelationship("volunteer")).toBe("other");
     expect(activityCategoryOfRelationship("employee")).toBe("work");
     expect(activityCategoryOfRelationship(null)).toBe("work");
@@ -530,9 +555,9 @@ describe("every surface shows the same range (PR #4021 review)", () => {
     // The counted-once sentence is the branch WITHOUT a range.
     expect(cv).toMatch(/experienceTotal\.range\s*\?\s*t\("professionalExperienceTotalRange"[\s\S]*?:\s*t\("professionalExperienceTotal"/);
     // The evidence-mix chart total reads the same range.
-    expect(cv).toMatch(/totalValue=\{\s*experience\?\.hours\?\.range/);
+    expect(cv).toContain("totalValue={hoursRangeText(experience?.hours?.range?.min, ");
     // The premium fact reads the same range.
-    expect(cv).toContain("const range = experience.hours.range;");
+    expect(cv).toContain("value: hoursRangeText(experience.hours.range?.min, experience.hours.total, ");
   });
   it("the Work in numbers total drops the counted-once source line when it is a range", () => {
     const scale = src("components/app/work-in-numbers/experience-scale.tsx");

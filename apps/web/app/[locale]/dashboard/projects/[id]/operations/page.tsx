@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
-import { getSessionProfile } from "@/lib/auth/session-profile";
+import { PersonName } from "@/components/app/identity/person-name";
 import { createClient } from "@/lib/supabase/server";
 import {
   OPERATIONAL_STATUSES,
@@ -13,6 +13,7 @@ import {
 import { suggestedReadinessItemKeys } from "@/lib/projects/readiness-items";
 import { CollaborationChecksNote } from "@/components/app/collaboration-checks-note";
 import { getOperationsCentre } from "@/lib/projects/operations-centre";
+import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 import { isProjectStatus } from "@/lib/projects/project-lifecycle-model";
 import {
   OPS_BOARD_ANCHOR,
@@ -42,12 +43,17 @@ import {
 } from "@/lib/projects/stage-responsible";
 import { buildActivityTimeline } from "@/lib/projects/stage-gantt";
 import { getTaskCollaboration } from "@/lib/tasks/tasks";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { requireEmployerCompany } from "@/lib/company/employer-company-context";
+import { CrewHoursForm } from "@/components/app/reports/crew-hours-form";
+import { isIsoDay } from "@/lib/journal/hours-export";
+import { currentMonthPeriod } from "@/lib/timesheets/timesheets-model";
+import { journalReportHref } from "@/lib/journal/journal-report-href";
 import { getProjectEconomics } from "@/lib/economics/economics";
 import { getProjectAssets } from "@/lib/assets/assets";
 import { ProjectDefectsPanel } from "@/components/app/project-defects-panel";
 import { getProjectDefects } from "@/lib/quality/quality";
 import { getWorkerProjectView } from "@/lib/projects/worker-project-access";
-import { type Role } from "@/lib/auth/actions";
 import {
   projectLifecycleAction,
   setProjectResponsibleAction,
@@ -59,9 +65,12 @@ import { loadWhoIsAvailableForChat } from "@/lib/conversation/capacity";
 import { getProjectManageFacts } from "@/lib/projects/responsible";
 import { listOrganizationMembers } from "@/lib/company/memberships";
 import { getProjectHoursSideBySide } from "@/lib/projects/project-hours";
+import { recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, rowWorkspaceOf, workspaceParamOf } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]/operations");
@@ -69,7 +78,6 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]/
 
 export const dynamic = "force-dynamic";
 
-const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
 
 /**
  * Project operating centre (control room PR G on top of Pilot Operations
@@ -101,10 +109,17 @@ export default async function ProjectOperationsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; act?: string; from?: string; to?: string }>;
 }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate(`/dashboard/projects/${id}/operations`, searchParams);
+  if (linkGate) return linkGate;
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = workspaceParamOf(await searchParams);
   const sp = await searchParams;
   const notice = sp.notice && OPS_NOTICES.has(sp.notice) ? sp.notice : null;
   const t = await getTranslations("projectOps");
@@ -116,21 +131,18 @@ export default async function ProjectOperationsPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
 
-  // The layout already read this row through the ONE request-cached reader;
-  // re-reading it here was one more serial round trip per page view.
-  const { profile } = await getSessionProfile();
-  const role = (profile?.active_role as Role) ?? "worker";
-
-  if (!MANAGER_ROLES.has(role)) {
+  if (!(await callerManagesProject(id))) {
     // RC2 role-aware routing (F11): the operations board stays manager-only,
     // but an ASSIGNED worker is routed to their permitted project view
     // instead of a dead explanatory page.
     const workerView = await getWorkerProjectView(id);
-    if (workerView) redirect(`/${locale}/dashboard/projects/${id}`);
+    if (workerView) redirect(keepWorkspaceParam(`/${locale}/dashboard/projects/${id}`, currentOrg));
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-4">
         <PageTitle>{t("eyebrow")}</PageTitle>
-        <p className="card-border p-4 text-sm text-text-secondary">{t("managerOnly")}</p>
+        <p className="card-border p-4 text-sm text-text-secondary" data-testid="ops-not-authorized">
+          {t("managerOnly")}
+        </p>
       </div>
     );
   }
@@ -178,6 +190,7 @@ export default async function ProjectOperationsPage({
     // Allocated vs journaled hours — the organization's ledger BESIDE the
     // people's journal, each through its own reader, never summed.
     projectHours,
+    employer,
   ] = await Promise.all([
       getProjectsProgress([id]),
       getProjectManageFacts(id),
@@ -193,9 +206,15 @@ export default async function ProjectOperationsPage({
       // the same policy: a caller learns only from stages they can open.
       getLearnedStageDurations(),
       getProjectHoursSideBySide(id),
+      requireEmployerCompany().catch(() => null),
     ]);
   const progress = progressById[id] ?? null;
   const projectOrgId: string | null = manageFacts?.organizationId ?? null;
+  // The asset registry and the instruction composer each show one
+  // organization: this page's links to them name the project's, and an asset's
+  // own link names the organization that owns the asset.
+  const { workspaces } = await getWorkspaceContext();
+  const projectWorkspace = rowWorkspaceOf(projectOrgId, workspaces);
   const responsibleProfileId: string | null =
     manageFacts?.responsibleProfileId ?? null;
   const orgMembersRead = projectOrgId
@@ -293,7 +312,6 @@ export default async function ProjectOperationsPage({
     locationLabel: t("locationLabel"),
     startLabel: t("startLabel"),
     notSet: t("notSet"),
-    schemaNote: t("schemaNote"),
     countersTitle: t("countersTitle"),
     totalAssigned: t("counters.totalAssigned"),
     viaTeam: t("counters.viaTeam"),
@@ -331,10 +349,8 @@ export default async function ProjectOperationsPage({
     playerCardLink: t("worker.playerCardLink"),
     instructionLink: t("worker.instructionLink"),
     skillClarifyLink: t("worker.skillClarifyLink"),
-    notesTitle: t("notesTitle"),
     documentsNote: t("notes.documents"),
     candidateSkillNote: t("notes.candidateSkill"),
-    readinessHonestyNote: t("notes.readiness"),
     // v2 — operational status
     statusTitle: t("statusTitle"),
     statusEmpty: t("statusEmpty"),
@@ -412,6 +428,14 @@ export default async function ProjectOperationsPage({
   const openTaskCount = openProjectTasks(taskList, taskList.length).length;
   const readiness = deriveProjectReadinessRatio(ops.workers);
   const hoursFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  // Journaled work in the team view's own words (FN-2.4): entries that state
+  // no duration are said as entries and day records as days, never as 0 h.
+  const tTeamView = await getTranslations("projectTeamView");
+  const journaledWording = {
+    hours: (n: number) => tCentre("hours.value", { hours: hoursFmt.format(n) }),
+    days: (n: number) => tTeamView("daysNoTimes", { n }),
+    untimed: (n: number) => tTeamView("untimed", { n }),
+  };
   const now = new Date();
   const attention = deriveAttention({
     workers: ops.workers,
@@ -430,8 +454,27 @@ export default async function ProjectOperationsPage({
   });
   const hasProjectWindow = ops.project.startDate !== null;
 
+  const actMonth = currentMonthPeriod((await viewerWorkToday()).todayIso);
+
   const chipClass =
     "inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary";
+  /** The same chip when it opens what it states. */
+  const chipLink = `${chipClass} min-h-11 transition-colors hover:border-brand-blue hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan`;
+  // The journal report lists the active organization's entries only: a figure
+  // that also holds another organization's stays plain. So does work a team
+  // recorded in its own context, which names nobody.
+  const entriesHref = (confirmed = false) => journalReportHref({ organizationId: projectOrgId, window: "all", recordedOn: id, confirmed });
+  const entriesListed =
+    employer?.ok === true &&
+    projectOrgId === employer.organizationId &&
+    evidence.entriesOrganizationId === employer.organizationId;
+  const journaledListed =
+    entriesListed &&
+    projectHours.journaled.state === "measured" &&
+    projectHours.journaled.entries > 0 &&
+    projectHours.journaled.people.reduce((n, p) => n + p.entries, 0) === projectHours.journaled.entries;
+  const chipDoor =
+    "-my-1 inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
   const sectionTitleClass =
     "font-mono text-meta uppercase tracking-label text-text-muted";
 
@@ -490,36 +533,36 @@ export default async function ProjectOperationsPage({
       >
         <h2 className={sectionTitleClass}>{tCentre("summaryTitle")}</h2>
         <div className="flex flex-wrap gap-2">
-          <span className={chipClass} data-testid="ops-centre-status">
+          <a href="#ops-manage" className={chipLink} data-testid="ops-centre-status">
             {t("statusLabel")}: {projectStatusText}
-          </span>
-          <span className={chipClass} data-testid="ops-centre-dates">
+          </a>
+          <a href="#ops-manage" className={chipLink} data-testid="ops-centre-dates">
             {tCentre("datesLabel")}: {ops.project.startDate ?? t("notSet")} →{" "}
             {ops.project.endDate ?? t("notSet")}
-          </span>
-          <span className={chipClass}>
+          </a>
+          <a href={OPS_BOARD_ANCHOR} className={chipLink} data-testid="ops-centre-total-assigned">
             {t("counters.totalAssigned")}: {ops.counters.totalAssigned}
             {(ops.counters.viaTeam ?? 0) > 0
               ? ` (${t("counters.viaTeam")}: ${ops.counters.viaTeam})`
               : ""}
-          </span>
+          </a>
           {tasks.status === "ok" ? (
-            <span className={chipClass} data-testid="ops-centre-open-tasks">
+            <Link href={tasksHref as "/dashboard"} className={chipLink} data-testid="ops-centre-open-tasks">
               {tCentre("openTasksLabel")}: {openTaskCount}
-            </span>
+            </Link>
           ) : (
             <span className={chipClass} data-testid="ops-centre-tasks-preparing">
               {tCentre("openTasksLabel")}: {tCentre("tasksPreparingShort")}
             </span>
           )}
           {readiness.total > 0 ? (
-            <span className={chipClass} data-testid="ops-centre-readiness">
+            <a href={OPS_BOARD_ANCHOR} className={chipLink} data-testid="ops-centre-readiness">
               {tCentre("readinessLabel")}: {readiness.checked}/{readiness.total}
-            </span>
+            </a>
           ) : (
-            <span className={chipClass} data-testid="ops-centre-readiness-none">
+            <a href={OPS_BOARD_ANCHOR} className={chipLink} data-testid="ops-centre-readiness-none">
               {tCentre("readinessLabel")}: {tCentre("readinessNone")}
-            </span>
+            </a>
           )}
           <span className={chipClass} data-testid="ops-centre-housing">
             {tCentre("housingLabel")}:{" "}
@@ -538,7 +581,8 @@ export default async function ProjectOperationsPage({
             project, confirmed = approved review). Bridged, never merged:
             no total across the two, and a failed read says so. ── */}
       <section
-        className="card-border flex flex-col gap-2 p-5"
+        id="ops-hours"
+        className="card-border flex scroll-mt-20 flex-col gap-2 p-5"
         data-testid="ops-centre-hours"
       >
         <h2 className={sectionTitleClass}>{tCentre("hours.title")}</h2>
@@ -556,27 +600,55 @@ export default async function ProjectOperationsPage({
                 ? tCentre("hours.noLedger")
                 : tCentre("hours.unavailable")}
           </span>
-          <span className={chipClass} data-testid="ops-centre-hours-journaled">
+          <span
+            className={chipClass}
+            data-testid="ops-centre-hours-journaled"
+            data-hours={projectHours.journaled.state === "measured" ? projectHours.journaled.hours : undefined}
+          >
             {tCentre("hours.journaled")}:{" "}
-            {projectHours.journaled.state === "measured"
-              ? tCentre("hours.value", { hours: hoursFmt.format(projectHours.journaled.hours) })
-              : tCentre("hours.unavailable")}
+            {projectHours.journaled.state !== "measured" ? (
+              tCentre("hours.unavailable")
+            ) : journaledListed ? (
+              <Link href={entriesHref() as "/dashboard"} className={chipDoor} data-testid="ops-centre-hours-journaled-open">
+                {recordedWorkWords(projectHours.journaled, journaledWording)}
+              </Link>
+            ) : (
+              recordedWorkWords(projectHours.journaled, journaledWording)
+            )}
           </span>
-          <span className={chipClass} data-testid="ops-centre-hours-confirmed">
-            {tCentre("hours.confirmed")}:{" "}
-            {projectHours.journaled.state === "measured"
-              ? tCentre("hours.value", {
-                  hours: hoursFmt.format(projectHours.journaled.confirmedHours),
-                })
-              : tCentre("hours.unavailable")}
-          </span>
+          {projectHours.journaled.state === "measured" && recordedWithoutHours(projectHours.journaled) ? null : (
+            <span className={chipClass} data-testid="ops-centre-hours-confirmed">
+              {tCentre("hours.confirmed")}:{" "}
+              {projectHours.journaled.state !== "measured" ? (
+                tCentre("hours.unavailable")
+              ) : journaledListed && projectHours.journaled.confirmedHours > 0 ? (
+                <Link href={entriesHref(true) as "/dashboard"} className={chipDoor} data-testid="ops-centre-hours-confirmed-open">
+                  {tCentre("hours.value", { hours: hoursFmt.format(projectHours.journaled.confirmedHours) })}
+                </Link>
+              ) : (
+                tCentre("hours.value", { hours: hoursFmt.format(projectHours.journaled.confirmedHours) })
+              )}
+            </span>
+          )}
         </div>
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("hours.note")}
-          {projectHours.journaled.state === "measured" && projectHours.journaled.truncated
-            ? ` ${tCentre("hours.truncated", { count: projectHours.journaled.entries })}`
-            : ""}
-        </p>
+        {projectHours.journaled.state === "measured" && projectHours.journaled.truncated ? (
+          <p className="text-meta leading-relaxed text-text-muted">
+            {tCentre("hours.truncated", { count: projectHours.journaled.entries })}
+          </p>
+        ) : null}
+        {/* The project's confirmed hours as a work-acceptance act. */}
+        {employer?.ok === true && projectOrgId === employer.organizationId ? (
+          <div className="pt-2 print:hidden">
+            <CrewHoursForm
+              locale={locale}
+              organizationId={employer.organizationId}
+              projectId={id}
+              from={isIsoDay(sp.from) ? sp.from : actMonth.start}
+              to={isIsoDay(sp.to) ? sp.to : actMonth.end}
+              failed={sp.act === "empty" ? "empty" : sp.act === "error"}
+            />
+          </div>
+        ) : null}
       </section>
 
       {/* ARENA rhythm (TASK 07 slice 2): the S3.5 one-tap confirm queue
@@ -591,7 +663,8 @@ export default async function ProjectOperationsPage({
             lifecycle as REAL forms (no dead buttons; completed is terminal
             and says so instead of offering controls that would fail). ── */}
       <section
-        className="card-border flex flex-col gap-3 p-5"
+        className="card-border flex scroll-mt-20 flex-col gap-3 p-5"
+        id="ops-manage"
         data-testid="ops-manage"
       >
         <h2 className={sectionTitleClass}>{t("manage.title")}</h2>
@@ -604,18 +677,18 @@ export default async function ProjectOperationsPage({
 
         <div className="flex flex-wrap items-center gap-2">
           {progress && progress.percent !== null ? (
-            <span className={chipClass} data-testid="ops-manage-progress">
+            <Link href={tasksHref as "/dashboard"} className={chipLink} data-testid="ops-manage-progress">
               {t("manage.progressLabel")}: {progress.percent}% (
               {progress.taskDone}/{progress.taskTotal})
-            </span>
+            </Link>
           ) : progress && progress.basis === "stages" ? (
-            <span className={chipClass} data-testid="ops-manage-progress-stages">
+            <a href="#project-stages" className={chipLink} data-testid="ops-manage-progress-stages">
               {t("manage.progressLabel")}:{" "}
               {t("manage.progressStages", {
                 done: progress.stageDone,
                 total: progress.stageTotal,
               })}
-            </span>
+            </a>
           ) : (
             <span className={chipClass} data-testid="ops-manage-progress-none">
               {t("manage.progressLabel")}: {t("manage.progressNone")}
@@ -737,7 +810,11 @@ export default async function ProjectOperationsPage({
       {/* Wagon 8 — Project Economics: budget vs actual. Actual cost is read
             from the canonical finance_records ledger (no second cost ledger);
             EUR only, honest variance, manager-only. */}
-      <ProjectEconomicsPanel projectId={id} data={economics} />
+      <ProjectEconomicsPanel
+        projectId={id}
+        data={economics}
+        recordsListed={employer?.ok === true && projectOrgId === employer.organizationId}
+      />
 
       {/* Wagon 9 — Assets & Logistics: read-only view of the assets currently
             assigned to THIS project (managed on /dashboard/assets). */}
@@ -746,15 +823,20 @@ export default async function ProjectOperationsPage({
           <h2 className={sectionTitleClass}>{tAssets("onProjectTitle")}</h2>
           <ul className="flex flex-col gap-2">
             {projectAssets.assets.map((a) => (
-              <li key={a.assignmentId} className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 px-3 py-2" data-testid="project-asset-row">
-                <span className="text-sm text-text-primary">{a.assetName}</span>
+              <li key={a.assignmentId} className="relative flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-ink-600 px-3 py-2 transition-colors hover:border-brand-blue" data-testid="project-asset-row">
+                <Link
+                  href={keepWorkspaceParam(a.assetId ? `/dashboard/assets#asset-${a.assetId}` : "/dashboard/assets", rowWorkspaceOf(a.organizationId, workspaces)) as "/dashboard"}
+                  className="text-sm text-text-primary after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+                >
+                  {a.assetName}
+                </Link>
                 <span className="font-mono text-meta uppercase tracking-label text-text-muted">{tAssets(`types.${a.assetType}`)}</span>
                 <span className="font-mono text-meta uppercase tracking-label text-text-secondary">{tAssets(`assignmentStatus.${a.status}`)}</span>
                 {a.workerName ? <span className="text-xs text-text-muted">· {a.workerName}</span> : null}
               </li>
             ))}
           </ul>
-          <Link href={"/dashboard/assets" as "/dashboard"} className="text-sm text-brand-blue hover:underline" data-testid="project-assets-link">
+          <Link href={keepWorkspaceParam("/dashboard/assets", projectWorkspace) as "/dashboard"} className="text-sm text-brand-blue hover:underline" data-testid="project-assets-link">
             {tAssets("manageLink")} →
           </Link>
         </section>
@@ -806,7 +888,7 @@ export default async function ProjectOperationsPage({
                     </a>
                   ) : (
                     <Link
-                      href={a.href as "/dashboard"}
+                      href={keepWorkspaceParam(a.href as "/dashboard", currentOrg)}
                       className="flex min-h-11 items-center gap-2 rounded-md border border-ink-600 px-3 py-2 transition-colors duration-fast hover:border-brand-blue"
                     >
                       {body}
@@ -817,9 +899,6 @@ export default async function ProjectOperationsPage({
             })}
           </ul>
         )}
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("attention.note")}
-        </p>
       </section>
 
       {/* The board keeps everything it rendered before — the attention rows
@@ -827,7 +906,7 @@ export default async function ProjectOperationsPage({
       {/* Canonical Pakviesti (core-network area B): invite a person into
           THIS project via the one invitation surface, project preselected. */}
       <Link
-        href={`/dashboard/network?invite=1&type=join_project&project=${id}` as "/dashboard"}
+        href={keepWorkspaceParam(`/dashboard/network?invite=1&type=join_project&project=${id}` as "/dashboard", currentOrg)}
         data-testid="project-invite-link"
         className="flex w-fit items-center gap-2 rounded-md border border-brand-blue/50 px-4 py-2 text-sm font-medium text-brand-blue transition-colors hover:border-brand-blue"
       >
@@ -846,7 +925,8 @@ export default async function ProjectOperationsPage({
           labels={labels}
           locale={locale}
           projectId={id}
-          csvHref={`/${locale}/dashboard/projects/${id}/operations/report`}
+          workspaceId={projectWorkspace}
+          csvHref={keepWorkspaceParam(`/${locale}/dashboard/projects/${id}/operations/report`, currentOrg)}
         />
       </div>
 
@@ -884,7 +964,7 @@ export default async function ProjectOperationsPage({
                 data-testid="ops-resource-row"
               >
                 <p className="text-sm font-semibold text-text-primary">
-                  {r.name}
+                  <PersonName name={r.name} workerId={r.workerId} />
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <span className={chipClass}>
@@ -936,9 +1016,6 @@ export default async function ProjectOperationsPage({
             ))}
           </ul>
         )}
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("resources.note")}
-        </p>
       </section>
 
       {/* ── PR G tasks: open project tasks inline (bounded), honest
@@ -965,12 +1042,15 @@ export default async function ProjectOperationsPage({
             {openTasks.map((task) => (
               <li
                 key={task.id}
-                className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 px-3 py-2"
+                className="relative flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-ink-600 px-3 py-2 transition-colors hover:border-brand-blue"
                 data-testid="ops-task-row"
               >
-                <span className="min-w-0 flex-1 truncate text-sm text-text-primary">
+                <Link
+                  href={`${tasksHref}&task=${task.id}` as "/dashboard"}
+                  className="min-w-0 flex-1 truncate text-sm text-text-primary after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+                >
                   {task.title}
-                </span>
+                </Link>
                 <span className={chipClass}>
                   {tTasks(`status.${task.status}`)}
                 </span>
@@ -1011,34 +1091,31 @@ export default async function ProjectOperationsPage({
       >
         <h2 className={sectionTitleClass}>{tCentre("evidence.title")}</h2>
         <div className="flex flex-wrap gap-2">
-          <span className={chipClass} data-testid="ops-evidence-entries">
-            {tCentre("evidence.entriesLabel")}: {evidence.entryCount}
-          </span>
-          <span className={chipClass} data-testid="ops-evidence-photos">
+          {entriesListed && evidence.entryCount > 0 ? (
+            <Link href={entriesHref() as "/dashboard"} className={chipLink} data-testid="ops-evidence-entries">
+              {tCentre("evidence.entriesLabel")}: {evidence.entryCount}
+            </Link>
+          ) : (
+            <span className={chipClass} data-testid="ops-evidence-entries">
+              {tCentre("evidence.entriesLabel")}: {evidence.entryCount}
+            </span>
+          )}
+          <Link
+            href={keepWorkspaceParam(`/dashboard/projects/${id}#project-gallery` as "/dashboard", currentOrg)}
+            className={chipLink}
+            data-testid="ops-evidence-photos"
+          >
             {tCentre("evidence.photosLabel")}: {evidence.photoCount}
-          </span>
+          </Link>
         </div>
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("evidence.note")}
-        </p>
         <Link
-          href={`/dashboard/projects/${id}` as "/dashboard"}
+          href={keepWorkspaceParam(`/dashboard/projects/${id}` as "/dashboard", currentOrg)}
           data-testid="ops-evidence-gallery-link"
           className="text-sm text-brand-blue hover:underline"
         >
           {tCentre("evidence.link")} →
         </Link>
       </section>
-
-      {/* Honest scope line: the centre composes records that already exist —
-          nothing absent (milestones, issue registers, resource tables) is
-          simulated. */}
-      <p
-        className="text-meta leading-relaxed text-text-muted"
-        data-testid="ops-centre-honest-note"
-      >
-        {tCentre("honestNote")}
-      </p>
     </div>
   );
 }

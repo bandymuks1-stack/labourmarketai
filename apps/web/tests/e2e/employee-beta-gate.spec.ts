@@ -267,7 +267,6 @@ test.describe("desktop 1440x900", () => {
       await rows.first().click();
       await expect(page.getByTestId("project-evaluation")).toBeVisible();
       await expect(page.getByTestId("eval-explanation")).toBeVisible();
-      await expect(page.getByTestId("continue-to-people")).toBeVisible();
       await page.screenshot({ path: join(SHOTS, "g5-evaluation-1440.png") });
       settle("G5-market-depth", "desktop", c, "market → projects → evaluation on real rows");
     } else {

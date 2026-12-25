@@ -33,7 +33,7 @@ import type { Notification } from "@/lib/auth/context";
  * whose surface clears them). Guard-pinned by
  * lib/guards/notification-spine.test.ts.
  */
-export async function SpineStream({ activeRole }: { activeRole: Role | null }) {
+export async function SpineStream({ activeRole, workspaceId = null }: { activeRole: Role | null; workspaceId?: string | null }) {
   // [perf] the streamed spine holds the HTML document open until it resolves
   // (every dashboard page carries it). Production 2026-10-15: right after a
   // deploy, documents arrived in 0.4–0.7 s TTFB but finished only after
@@ -52,7 +52,7 @@ export async function SpineStream({ activeRole }: { activeRole: Role | null }) {
   const durable = durableRead.v;
   console.info("[perf] spine-stream", { ms: Date.now() - spineStart, counts_ms: counts.ms, durable_ms: durableRead.ms });
   const navBadges = buildNavBadges(spineCounts);
-  const derived = buildSpineNotifications(spineCounts, activeRole ?? "worker");
+  const derived = buildSpineNotifications(spineCounts, activeRole ?? "worker", workspaceId);
   // Weekly personal digest — materialized read-time, at most once per ISO
   // week (skip check on the feed just fetched; UNIQUE dedupe key is the
   // authority). DELIBERATELY DETACHED (TRAIN 10 decision): this is a render
