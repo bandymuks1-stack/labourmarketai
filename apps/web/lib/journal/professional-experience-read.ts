@@ -79,12 +79,33 @@ export async function readWorkedOrganizationPeriods(
   const out = new Map<string, ExperienceRelationship["businessPeriods"]>();
   if (orgIds.length === 0) return out;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase as any).rpc("my_worked_organization_periods_v1", {
-      p_org_ids: orgIds.slice(0, 100),
-    });
-    if (error || !Array.isArray(data)) return out;
-    const rows = data as WorkedPeriodRow[];
+    // The existing RPC accepts at most 100 distinct organizations per call.
+    const ids = [...new Set(orgIds)];
+    const rows: WorkedPeriodRow[] = [];
+    for (let start = 0; start < ids.length; start += 100) {
+      // A replacement may be on the last page. Never expose the obsolete
+      // statement if a page is missing or changes during this read.
+      const batch = ids.slice(start, start + 100);
+      const seen = new Set<string>();
+      let total: number | undefined;
+      for (;;) {
+        const { data, error, count } = await supabase
+          .rpc("my_worked_organization_periods_v1", { p_org_ids: batch }, { count: "exact" })
+          .order("created_at")
+          .order("id")
+          .range(seen.size, seen.size + READ_LIMIT - 1);
+        if (error || !Array.isArray(data) || count == null) return out;
+        total ??= count;
+        if (count !== total || (!data.length && seen.size !== total)) return out;
+        for (const row of data as WorkedPeriodRow[]) {
+          if (seen.has(row.id)) return out;
+          seen.add(row.id);
+          rows.push(row);
+        }
+        if (seen.size > total) return out;
+        if (seen.size === total) break;
+      }
+    }
     const superseded = new Set(rows.map((r) => r.supersedes_id).filter((x): x is string => !!x));
     for (const r of rows) {
       if (superseded.has(r.id)) continue;
@@ -109,6 +130,7 @@ export async function readWorkedOrganizationPeriods(
 
 /** One owner / manager role the caller holds or held through a membership. */
 type LeadershipRow = {
+  episode_id: string;
   organization_id: string;
   display_name: string | null;
   legal_name: string | null;
@@ -117,15 +139,41 @@ type LeadershipRow = {
   ended_on: string | null;
 };
 
-/** The caller's own leadership with its periods. Function absent or a failed
- *  read → none: current leadership then stays as it is, undated. */
-async function readLeadershipHistory(supabase: SupabaseClient): Promise<LeadershipRow[]> {
+/** Read only the caller's membership history. An opaque, stable key keeps
+ * same-day changes distinct. A truncated page must not become a complete CV.
+ * The old schema still supports current leadership during a rolling deploy. */
+async function readLeadershipHistory(supabase: SupabaseClient): Promise<LeadershipRow[] | null> {
+  const rows: LeadershipRow[] = [];
+  let after: string | undefined;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase as any).rpc("my_leadership_history_v1");
-    return error || !Array.isArray(data) ? [] : (data as LeadershipRow[]);
+    for (;;) {
+      const query = supabase
+        .rpc("my_leadership_history_v1", {}, { count: "exact" })
+        .order("episode_id", { ascending: true })
+        .limit(READ_LIMIT);
+      const { data, error, count } = await (after ? query.gt("episode_id", after) : query);
+      if (error?.code === "PGRST202" && !after) return [];
+      if (error || !Array.isArray(data)) return null;
+      const page = data as LeadershipRow[];
+      for (const row of page) {
+        if (!/^[0-9a-f]{64}$/.test(row.episode_id) || (after && row.episode_id <= after)) return null;
+        after = row.episode_id;
+        rows.push(row);
+      }
+      // Exact count is for the filtered page query, including rows beyond
+      // the API limit. With no count, continue until the first empty page.
+      if (count != null && count < page.length) return null;
+      if (count === page.length || (count == null && !page.length)) break;
+      if (!page.length) return null;
+    }
+    return rows.sort((a, b) => {
+      if (a.ended_on === b.ended_on) return 0;
+      if (!a.ended_on) return -1;
+      if (!b.ended_on) return 1;
+      return a.ended_on < b.ended_on ? 1 : -1;
+    });
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -226,7 +274,7 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
     console.error("[experience] engagement read failed:", contexts.error.code);
     return null;
   }
-  if (led.kind === "unavailable") return null;
+  if (led.kind === "unavailable" || leadership === null) return null;
 
   const periodsByOrg = new Map<string, ExperienceRelationship["businessPeriods"]>();
   for (const o of led.organizations) {
@@ -269,21 +317,23 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
   // is a role of its own — the owner who never wrote themselves into their
   // company's roster, the manager appointed by membership only.
   for (const o of led.organizations) {
-    const already = out.some(
-      (r) => r.organizationId === o.organizationId && r.relationship === o.relationship,
+    const startedOn = leadership.find(
+      (l) => l.organization_id === o.organizationId && l.relationship === o.relationship && !l.ended_on,
+    )?.started_on ?? null;
+    // A previous engagement ending before this appointment cannot describe it.
+    // Unknown dates retain the existing conservative access-only check.
+    const concurrent = out.filter(
+      (r) => r.organizationId === o.organizationId && (!startedOn || !r.endedAt || r.endedAt.slice(0, 10) >= startedOn),
     );
-    if (already) continue;
-    if (managerMembershipIsAccessOnly(o.relationship, o.organizationId, out)) continue;
+    if (concurrent.some((r) => r.relationship === o.relationship)) continue;
+    if (managerMembershipIsAccessOnly(o.relationship, o.organizationId, concurrent)) continue;
     out.push({
       engagementContextId: null,
       organizationId: o.organizationId,
       organizationName: o.name || null,
       relationship: o.relationship,
       title: null,
-      startedAt:
-        leadership.find(
-          (l) => l.organization_id === o.organizationId && l.relationship === o.relationship && !l.ended_on,
-        )?.started_on ?? null,
+      startedAt: startedOn,
       endedAt: null,
       current: true,
       source: "membership",
@@ -336,6 +386,7 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
     if (managerMembershipIsAccessOnly(l.relationship, l.organization_id, during)) continue;
     out.push({
       engagementContextId: null,
+      leadershipEpisodeId: l.episode_id,
       organizationId: l.organization_id,
       organizationName: orgDisplayName(l.display_name, l.legal_name),
       relationship: l.relationship,

@@ -94,9 +94,22 @@ check "and it names the organization, which the person can no longer open" "Comp
   "$(as "$MGR" "select distinct coalesce(display_name, legal_name) from public.my_leadership_history_v1()") $(as "$MGR" "select count(*) from public.organizations where id = '$ORG'")"
 check "its stated earlier period too, without the internal note" "Earlier name" "$(as "$MGR" "select period_label from public.my_worked_organization_periods_v1(array['$ORG']::uuid[])")"
 check "an administrator joins" "invited accepted" "$(invite "$ADM" admin | paste -sd' ' -)"; back "$(mem "$ADM")" 50
-check "a manager joins and the access ends the same day" "invited accepted revoked" "$(invite "$NEW" manager | paste -sd' ' -) $(as "$OWN" "select public.membership_revoke_v1('$(mem "$NEW")')")"
 check "an administrator's access is not leadership" "" "$(hist "$ADM")"
-check "granted and taken back on one day: no period" "" "$(hist "$NEW")"
+check "a manager joins today" "invited accepted" "$(invite "$NEW" manager | paste -sd' ' -)"
+N=$(mem "$NEW")
+first_id=$(as "$NEW" "select episode_id from public.my_leadership_history_v1()")
+check "an open accepted role is eligible for the organization's stated period" "1" \
+  "$(as "$NEW" "select count(*) from public.my_worked_organization_periods_v1(array['$ORG']::uuid[])")"
+check "the first role ends by a real same-day change" "role_changed" "$(as "$OWN" "select public.membership_change_role_v1('$N', 'member')")"
+check "the finished episode keeps its cursor" "$first_id" "$(as "$NEW" "select episode_id from public.my_leadership_history_v1()")"
+check "the manager role resumes by real command" "role_changed" "$(as "$OWN" "select public.membership_change_role_v1('$N', 'manager')")"
+second_id=$(as "$NEW" "select episode_id from public.my_leadership_history_v1() where ended_on is null")
+check "the resumed role ends today" "revoked" "$(as "$OWN" "select public.membership_revoke_v1('$N')")"
+check "both same-day roles remain in the person's history" "manager:0-0 manager:0-0" "$(hist "$NEW")"
+check "both episode cursors survive closure and are distinct lowercase hexadecimal text" "2" \
+  "$(as "$NEW" "select count(distinct episode_id) from public.my_leadership_history_v1() where episode_id in ('$first_id','$second_id') and episode_id ~ '^[0-9a-f]{64}$'")"
+check "ended same-day roles grant neither the organization's stated period nor management" "0 f" \
+  "$(as "$NEW" "select count(*) from public.my_worked_organization_periods_v1(array['$ORG']::uuid[])") $(as "$NEW" "select public.manages_organization('$ORG')")"
 check "a stranger is invited" "invited" "$(ask "$OUT" manager)"
 check "an invitation nobody accepted is no history" "" "$(hist "$OUT")"
 check "and declines" "declined" "$(as "$OUT" "select public.membership_decline_v1('$(mem "$OUT")')")"
@@ -108,6 +121,44 @@ check "the owner reads only their own" "owner" "$(as "$OWN" "select string_agg(r
 check "not signed in" "REFUSED REFUSED" "$(refused 'permission denied' "$(as anon "select * from public.my_leadership_history_v1()")") $(refused 'permission denied' "$(as anon "select * from public.my_worked_organization_periods_v1(array['$ORG']::uuid[])")")"
 check "read-only: both are stable" "s s" "$(su "select string_agg(provolatile::text, ' ') from pg_proc where proname in ('my_leadership_history_v1','my_worked_organization_periods_v1')")"
 check "the person still has no access to the organization" "f" "$(as "$MGR" "select public.manages_organization('$ORG')")"
+
+check "only the wrappers may execute the internal episode read" "f f f" \
+  "$(su "select has_function_privilege('authenticated','public._my_leadership_episodes_v1()','execute')::text || ' ' || has_function_privilege('anon','public._my_leadership_episodes_v1()','execute')::text || ' ' || has_function_privilege('service_role','public._my_leadership_episodes_v1()','execute')::text" | sed 's/false/f/g')"
+
+echo "== complete personal history and separate organization eligibility ============="
+OLDER_ORG=d0000000-0000-4000-8000-000000000002
+seed "insert into public.organizations (owner_profile_id, id, organization_type, legal_name) values ('$OWN','$OLDER_ORG','company','Earlier organization');
+      insert into public.organization_history_periods (organization_id, period_label, basis, created_by)
+      values ('$OLDER_ORG','Old label','owner_statement','$OWN');
+      insert into public.company_memberships (organization_id,profile_id,role,status,accepted_at,revoked_at,source)
+      values ('$OLDER_ORG','$NEW','manager','revoked',current_date-4000,current_date-3997,'invite');"
+check "the older multi-day role originally qualifies for its organization's earlier period" "1" \
+  "$(as "$NEW" "select count(*) from public.my_worked_organization_periods_v1(array['$OLDER_ORG']::uuid[])")"
+seed "insert into public.company_memberships (organization_id,profile_id,role,status,accepted_at,revoked_at,source)
+      select '$ORG','$NEW','manager','revoked',current_date-(g*3+1),current_date-(g*3),'invite'
+      from generate_series(1,1001) g;"
+check "stable cursor pages traverse all episodes across the PostgREST default row limit" "1000|4|1004" \
+  "$(as "$NEW" "with first_page as (select episode_id from public.my_leadership_history_v1() order by episode_id limit 1000),
+      next_page as (select episode_id from public.my_leadership_history_v1()
+                    where episode_id > (select max(episode_id) from first_page) order by episode_id limit 1000)
+      select (select count(*) from first_page), (select count(*) from next_page),
+             (select count(*) from (select episode_id from first_page union select episode_id from next_page) u)")"
+check "the person's oldest role remains visible and the former organization eligibility cutoff holds" "1 0 1" \
+  "$(as "$NEW" "select count(*) from public.my_leadership_history_v1() where organization_id = '$OLDER_ORG'") $(as "$NEW" "select count(*) from public.my_worked_organization_periods_v1(array['$OLDER_ORG']::uuid[])") $(as "$NEW" "select count(*) from public.my_worked_organization_periods_v1(array['$ORG']::uuid[])")"
+
+# An exact tie for the last eligible slot must identify one stable organization.
+TIE_ORG=d0000000-0000-4000-8000-000000000003
+seed "insert into public.organizations (owner_profile_id, id, organization_type, legal_name) values ('$OWN','$TIE_ORG','company','Other tied organization');
+      insert into public.organization_history_periods (organization_id, period_label, basis, created_by)
+      values ('$TIE_ORG','Other label','owner_statement','$OWN');
+      insert into public.company_memberships (organization_id,profile_id,role,status,accepted_at,revoked_at,source)
+      select '$ORG','$ADM','manager','revoked',current_date-(g*3+1),current_date-(g*3),'invite'
+      from generate_series(1,199) g;
+      insert into public.company_memberships (id,organization_id,profile_id,role,status,accepted_at,revoked_at,source)
+      values ('b0000000-0000-4000-8000-000000000002','$TIE_ORG','$ADM','manager','revoked',current_date-1001,current_date-1000,'invite'),
+             ('b0000000-0000-4000-8000-000000000001','$OLDER_ORG','$ADM','manager','revoked',current_date-1001,current_date-1000,'invite');"
+check "both tied roles are personal history, only the deterministic 200th slot grants organization periods" "2 Old label 0" \
+  "$(as "$ADM" "select count(*) from public.my_leadership_history_v1() where organization_id in ('$OLDER_ORG','$TIE_ORG')") $(as "$ADM" "select period_label from public.my_worked_organization_periods_v1(array['$TIE_ORG','$OLDER_ORG']::uuid[])") $(as "$ADM" "select count(*) from public.my_worked_organization_periods_v1(array['$TIE_ORG']::uuid[])")"
 
 echo "== a full audit log, both plan modes ==========================================="
 seed "insert into public.audit_logs (action, entity, entity_id, payload) select case when g % 100 = 0 then 'membership_change_role' else 'other' end, 'company_memberships', gen_random_uuid(), '{\"result\":\"role_changed\",\"from_role\":\"manager\"}'::jsonb from generate_series(1, 300000) g; analyze public.audit_logs;"

@@ -178,6 +178,8 @@ export function periodLabelFor(
  * the governing membership). Carries NO hours of its own.
  */
 export type ExperienceRelationship = {
+  /** Stable identity of an ended membership period, never an engagement or permission. */
+  readonly leadershipEpisodeId?: string;
   /** `engagement_contexts.id` when the relationship is an engagement row;
    *  null for a governing membership that has no engagement row. */
   readonly engagementContextId: string | null;

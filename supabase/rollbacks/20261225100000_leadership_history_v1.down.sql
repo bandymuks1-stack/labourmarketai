@@ -43,4 +43,5 @@ revoke all on function public.my_worked_organization_periods_v1(uuid[]) from ano
 grant execute on function public.my_worked_organization_periods_v1(uuid[]) to authenticated;
 
 drop function if exists public.my_leadership_history_v1();
+drop function if exists public._my_leadership_episodes_v1();
 drop index if exists public.audit_logs_membership_role_change_idx;

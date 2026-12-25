@@ -20,6 +20,10 @@ let engagementRows: Row[] = [];
 let failEngagementRead = false;
 let leadershipRows: Row[] = [];
 let leadershipFails = false;
+let failAfterPage = false;
+let repeatFirstPage = false;
+let apiLimit = 1000;
+const periodBatches: number[] = [];
 let rosterRows: Row[] = [];
 
 function query(table: string) {
@@ -52,12 +56,45 @@ function query(table: string) {
 const fakeClient = {
   auth: { getUser: async () => ({ data: { user: { id: USER } } }) },
   from: (table: string) => query(table),
-  rpc: async (fn: string) =>
-    fn !== "my_leadership_history_v1"
-      ? { data: [], error: null }
-      : leadershipFails
-        ? { data: null, error: { code: "PGRST202" } }
-        : { data: leadershipRows, error: null },
+  rpc(fn: string, args: { p_org_ids?: string[] }) {
+    if (fn !== "my_leadership_history_v1") {
+      if (args.p_org_ids) {
+        periodBatches.push(args.p_org_ids.length);
+        return {
+          order() { return this; },
+          range() { return Promise.resolve({ data: [], count: 0, error: null }); },
+        };
+      }
+      return Promise.resolve({ data: [], error: null });
+    }
+    let size = 0;
+    function page(cursor = "") {
+      if (leadershipFails || (failAfterPage && cursor)) {
+        return { data: null, error: { code: "PGRST202" } };
+      }
+      const all = leadershipRows
+        .map((r, i) => ({ ...r, episode_id: i.toString(16).padStart(64, "0") }))
+        .filter((r) => repeatFirstPage || r.episode_id > cursor);
+      return { data: all.slice(0, Math.min(size, apiLimit)), count: all.length, error: null };
+    }
+    return {
+      order(key: string, options: { ascending: boolean }) {
+        if (key !== "episode_id" || !options.ascending) throw new Error("unstable cursor");
+        return this;
+      },
+      limit(n: number) {
+        size = n;
+        return this;
+      },
+      gt(key: string, cursor: string) {
+        if (key !== "episode_id") throw new Error("wrong cursor");
+        return Promise.resolve(page(cursor));
+      },
+      then(resolve: (result: ReturnType<typeof page>) => unknown) {
+        return resolve(page());
+      },
+    };
+  },
 };
 
 vi.mock("react", async (orig) => ({
@@ -102,6 +139,10 @@ beforeEach(() => {
   engagementRows = [];
   leadershipRows = [];
   leadershipFails = false;
+  failAfterPage = false;
+  repeatFirstPage = false;
+  apiLimit = 1000;
+  periodBatches.length = 0;
   rosterRows = [];
 });
 
@@ -183,6 +224,46 @@ describe("leadership stays in the history when the access ends (OI-155)", () => 
     const { relationships } = await load();
     const there = (relationships ?? []).filter((r) => r.organizationId === OLD_ORG);
     expect(there.map((r) => r.relationship).sort()).toEqual(["employee", "manager"]);
+  });
+
+  it("retains two distinct ended roles on one day without creating work or a current membership", async () => {
+    leadershipRows = Array.from({ length: 2 }, () => row(OLD_ORG, "manager", "2026-03-01", "2026-03-01"));
+    const { card, relationships } = await load();
+    const ended = relationships?.filter((r) => r.organizationId === OLD_ORG);
+    expect(ended).toHaveLength(2);
+    expect(ended?.every((r) => !r.current && !r.engagementContextId && r.startedAt === r.endedAt)).toBe(true);
+    if (card.status !== "ok") throw new Error("card read failed");
+    expect(new Set(card.entries.map((e) => e.id)).size).toBe(3);
+  });
+
+  it("reads beyond 200, even with a smaller API page, and requests every authorized organization's periods", async () => {
+    apiLimit = 79;
+    leadershipRows = Array.from({ length: 401 }, (_, i) => row(String(i), "owner", null, "2024-06-01"));
+    const { card, relationships } = await load();
+    expect(relationships).toHaveLength(402);
+    if (card.status !== "ok") throw new Error("card read failed");
+    expect(new Set(card.entries.map((e) => e.id)).size).toBe(402);
+    expect(periodBatches.slice(0, 5)).toEqual([100, 100, 100, 100, 1]);
+  });
+
+  it.each(["error", "repeated page"])("never reports a partial history after a second-page %s", async (failure) => {
+    apiLimit = 1;
+    failAfterPage = failure === "error";
+    repeatFirstPage = !failAfterPage;
+    leadershipRows = Array.from({ length: 2 }, () => row(OLD_ORG, "owner", null, "2026-01-01"));
+    const { card, relationships } = await load();
+    expect(relationships).toBeNull();
+    expect(card.status).toBe("unavailable");
+  });
+
+  it("a former engagement does not hide a later appointment to the same role", async () => {
+    engagementRows = [{ ...engagement(1, "owner"), organization_id: LED_ORG, ended_at: "2025-03-01" }];
+    leadershipRows = [row(LED_ORG, "owner", "2026-02-01", null, "Led Org")];
+    const { relationships } = await load();
+    expect(relationships?.filter((r) => r.organizationId === LED_ORG)).toMatchObject([
+      { endedAt: "2025-03-01", current: false, source: "engagement" },
+      { startedAt: "2026-02-01", current: true, source: "membership" },
+    ]);
   });
 
   it("without the function the present leadership reads as before", async () => {

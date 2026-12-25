@@ -244,6 +244,7 @@ export function workHistoryFromExperience(
     // be held twice, or held before and again now.
     id:
       r.engagementContextId ??
+      (r.leadershipEpisodeId ? `membership:${r.leadershipEpisodeId}` : null) ??
       `${r.source}:${r.organizationId ?? "none"}:${r.relationship}${nonEmpty(r.endedAt) ? `:${r.endedAt}` : ""}`,
     title: nonEmpty(r.title),
     organizationName: nonEmpty(r.organizationName),
