@@ -204,7 +204,7 @@ describe("person card record — the facts behind the card", () => {
     });
     expect(experience.hours).toMatchObject({ total: 496, capacityExcess: 104 });
     const r = derivePersonCardRecord({ experience, wi: model, skills: [] });
-    expect(r.totals).toEqual({ recordedHours: 496, confirmedHours: 496 });
+    expect(r.totals).toEqual({ recordedHours: 496, recordedMinHours: null, confirmedHours: 496 });
     expect(yearRows(r)).toEqual([["2024", 496, 496]]);
     expect(r.latestConfirmed).toMatchObject({ to: "2024-01-31", confirmedHours: 248 });
   });
@@ -217,7 +217,7 @@ describe("person card record — the facts behind the card", () => {
     expect(model.journalAllTime[0]?.hoursByDay.map((d) => d.day)).toContain("2025-02-01");
     expect(model.journalAllTime[0]?.entryDays.find((d) => d.day === "2025-02-01")?.hasStatedWorkDay).toBe(false);
     const r = derivePersonCardRecord({ experience, wi: model, skills: [] });
-    expect(r.totals).toEqual({ recordedHours: 18, confirmedHours: 8 });
+    expect(r.totals).toEqual({ recordedHours: 18, recordedMinHours: null, confirmedHours: 8 });
     expect(yearRows(r)).toEqual([
       ["2025", 6, 0],
       ["2024", 8, 8],
@@ -249,7 +249,7 @@ describe("person card record — the facts behind the card", () => {
       periodRecords: [period("p", "2023-03-01", "2025-02-28", 800, context(true, "Statybos objektas Nr. 1"))],
     });
     const r = derivePersonCardRecord({ experience, wi: model, skills: [] });
-    expect(r.totals).toEqual({ recordedHours: 808, confirmedHours: 800 });
+    expect(r.totals).toEqual({ recordedHours: 808, recordedMinHours: null, confirmedHours: 800 });
     expect(yearRows(r)).toEqual([
       ["2023-2025", 800, 800],
       ["2022", 8, 0],
@@ -332,7 +332,7 @@ describe("work that states no duration is never zero hours", () => {
       entries: [untimed("u1", "2026-03-02"), untimed("u2", "2026-03-03", true), untimed("u3", "2026-03-04")],
     });
     const r = derivePersonCardRecord({ experience, wi: model, skills: [] });
-    expect(r.totals).toEqual({ recordedHours: 0, confirmedHours: 0 });
+    expect(r.totals).toEqual({ recordedHours: 0, recordedMinHours: null, confirmedHours: 0 });
     expect(r.journal).toEqual({ entries: 3, entriesWithoutDuration: 3, dayUnits: 0 });
     expect(r.years).toEqual([]);
     expect(r.latestConfirmed).toBeNull();
@@ -344,14 +344,14 @@ describe("work that states no duration is never zero hours", () => {
     });
     const r = derivePersonCardRecord({ experience, wi: model, skills: [] });
     // Two days of work are not sixteen hours: the total holds stated hours only.
-    expect(r.totals).toEqual({ recordedHours: 14, confirmedHours: 8 });
+    expect(r.totals).toEqual({ recordedHours: 14, recordedMinHours: null, confirmedHours: 8 });
     expect(r.journal).toEqual({ entries: 4, entriesWithoutDuration: 1, dayUnits: 2 });
   });
 
   it("none: a read record with no entries is a true zero; no work reading says nothing about entries", () => {
     const { wi: model, experience } = readings({});
     expect(derivePersonCardRecord({ experience, wi: model, skills: [] })).toMatchObject({
-      totals: { recordedHours: 0, confirmedHours: 0 },
+      totals: { recordedHours: 0, recordedMinHours: null, confirmedHours: 0 },
       journal: { entries: 0, entriesWithoutDuration: 0, dayUnits: 0 },
     });
     expect(derivePersonCardRecord({ experience, wi: null, skills: [] }).journal).toBeNull();
@@ -413,7 +413,7 @@ describe("the record face says entries without a duration in words, never as 0 h
     };
   };
   const base: PersonCardRecord = {
-    totals: { recordedHours: 0, confirmedHours: 0 },
+    totals: { recordedHours: 0, recordedMinHours: null, confirmedHours: 0 },
     journal: { entries: 0, entriesWithoutDuration: 0, dayUnits: 0 },
     years: [],
     professions: null,
@@ -450,7 +450,7 @@ describe("the record face says entries without a duration in words, never as 0 h
     it("mixed: the hours, the days recorded in days and the entries without a duration, each in its own words", () => {
       const html = render(locale, {
         ...base,
-        totals: { recordedHours: 14, confirmedHours: 8 },
+        totals: { recordedHours: 14, recordedMinHours: null, confirmedHours: 8 },
         journal: { entries: 4, entriesWithoutDuration: 1, dayUnits: 2 },
       });
       expect(textOf(html, "person-card-recorded")).toBe(labels.recorded("14"));

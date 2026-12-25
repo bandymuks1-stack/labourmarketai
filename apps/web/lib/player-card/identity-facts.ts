@@ -1,3 +1,4 @@
+import { hoursRangeText } from "@/lib/journal/hours-range";
 import type { IdentityFact } from "@/components/app/player-card/identity-stage";
 import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import type { WorkPeriodTotals } from "@/lib/journal/work-intelligence";
@@ -19,6 +20,7 @@ export function buildIdentityFacts({
   t,
   organizationHistoryHours = null,
   professionalExperienceHours = null,
+  professionalExperienceMinHours = null,
   own = false,
 }: {
   /** The person looking at themselves: each figure opens the records it was
@@ -51,6 +53,9 @@ export function buildIdentityFacts({
    *  organization history adds to the journal; otherwise the journal figure
    *  already IS the total. */
   readonly professionalExperienceHours?: number | null;
+  /** The total's lower end when same-day records may be the same work
+   *  (owner 2026-12-05): the fact then reads "min–max", never one figure. */
+  readonly professionalExperienceMinHours?: number | null;
 }): IdentityFact[] {
   const link = (href: string) => (own ? { href } : {});
   const n0 = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
@@ -78,7 +83,7 @@ export function buildIdentityFacts({
     organizationHistoryHours > 0
       ? [
           {
-            value: n0.format(professionalExperienceHours),
+            value: hoursRangeText(professionalExperienceMinHours, professionalExperienceHours, (h) => n0.format(h)),
             label: t("experienceTotal"),
             tone: "evidence",
             testid: "player-card-fact-experience-total",

@@ -89,7 +89,12 @@ export type PersonCardJournal = {
 
 export type PersonCardRecord = {
   /** null = the experience reading could not be made (UNKNOWN). */
-  readonly totals: { readonly recordedHours: number; readonly confirmedHours: number } | null;
+  readonly totals: {
+    readonly recordedHours: number;
+    /** The lower end when same-day records may be the same work; null = precise. */
+    readonly recordedMinHours: number | null;
+    readonly confirmedHours: number;
+  } | null;
   /** null = no work reading beside the record (nothing is said about entries). */
   readonly journal: PersonCardJournal | null;
   /** Newest first. Empty when there is nothing dated or the reading is unknown. */
@@ -243,7 +248,11 @@ export function derivePersonCardRecord(input: {
     });
 
   return {
-    totals: { recordedHours: experience.hours.total, confirmedHours: experience.ledger.byState.confirmed },
+    totals: {
+      recordedHours: experience.hours.total,
+      recordedMinHours: experience.hours.range?.min ?? null,
+      confirmedHours: experience.ledger.byState.confirmed,
+    },
     journal,
     years,
     professions,

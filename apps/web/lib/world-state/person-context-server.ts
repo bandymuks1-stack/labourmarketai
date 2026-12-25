@@ -8,6 +8,7 @@ import { rosterStatusWord } from "@/lib/company/roster-status-word";
 import { getWorkerReadiness } from "@/lib/company/worker-readiness";
 import { getWorkerCoreRow } from "@/lib/data/worker-core";
 import { toActiveLocale } from "@/lib/i18n/config";
+import { hoursRangeText } from "@/lib/journal/hours-range";
 import { experienceFiguresOf } from "@/lib/journal/experience-figures";
 import { readVisibleExperienceRelationships } from "@/lib/journal/professional-experience-read";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
@@ -161,10 +162,7 @@ export async function resolvePersonContext(workerId: string): Promise<EntityCont
   const relationships = wi
     ? await readVisibleExperienceRelationships(supabase, profileId ?? "").catch(() => null)
     : null;
-  const experienceHours =
-    wi && !wi.coverage.truncated
-      ? experienceFiguresOf(wi, relationships).professionalExperienceHours
-      : null;
+  const experience = wi && !wi.coverage.truncated ? experienceFiguresOf(wi, relationships) : null;
 
   const model = derivePersonRosterModel({
     workerId,
@@ -181,7 +179,8 @@ export async function resolvePersonContext(workerId: string): Promise<EntityCont
     nameVisible,
     readiness,
     recordedWork,
-    experienceHours,
+    experienceHours: experience?.professionalExperienceHours ?? null,
+    experienceMinHours: experience?.professionalExperienceMinHours ?? null,
   });
   return { kind: "context", view: await localizePersonContext(model) };
 }
@@ -301,8 +300,8 @@ async function localizePersonContext(model: PersonContextModel): Promise<EntityC
   const hoursText =
     model.experienceHours !== null && model.experienceHours > 0
       ? tPeople("recordedExperienceHours", {
-          hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
-            model.experienceHours,
+          hours: hoursRangeText(model.experienceMinHours, model.experienceHours, (h) =>
+            new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(h),
           ),
         })
       : null;

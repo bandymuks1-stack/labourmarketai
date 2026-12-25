@@ -210,6 +210,15 @@ export type WorkIntelligenceOrganizationRecord = {
   /** Set only when the organization explicitly tied the row to a journal
    *  entry — the journal then already counts that work. */
   readonly journalEntryId: string | null;
+  /** The project the record's work object belongs to (`work_objects.project_id`,
+   *  timesheet lines), when the reader resolved it under the caller's RLS.
+   *  Imported records name theirs in `context.project`. Read only by the
+   *  same-day classification; never changes an hour. */
+  readonly projectId?: string | null;
+  /** The clock span of the record (HH:MM), when its source states one. No
+   *  organization source records clock times today; absent = not placed in
+   *  the day. */
+  readonly clock?: { readonly start: string; readonly end: string } | null;
   /** What the record can say about the work behind the hours (project,
    *  client, capacity, source, proof facts) - carried, never summed, and
    *  absent where the record does not hold it. Imported evidence only. */
@@ -486,6 +495,19 @@ export type ContextWorkTime = {
   readonly lastWorkedDay: string | null;
 };
 
+/** One live journal entry's work day and hours (see `WorkIntelligence.journalEntryDays`). */
+export type JournalEntryDay = {
+  readonly entryId: string;
+  /** `YYYY-MM-DD` — the day the entry's hours are counted on. */
+  readonly day: string;
+  readonly hours: number;
+  readonly engagementContextId: string | null;
+  readonly projectId: string | null;
+  /** The entry's own clock span (`work_start`–`work_end`, HH:MM), only
+   *  when it stated both. */
+  readonly clock?: { readonly start: string; readonly end: string };
+};
+
 /**
  * ALL-TIME journal work per (engagement context, project) — the lines the
  * one professional-experience reading (`professional-experience.ts`) joins to
@@ -506,6 +528,11 @@ export type JournalAllTimeLine = {
     readonly day: string;
     readonly hours: number;
     readonly confirmedHours: number;
+    /** The clock spans (`work_start`–`work_end`, HH:MM) the day's entries
+     *  stated, when EVERY entry with hours on the day stated one; absent when
+     *  any entry carries no clock times (the day's time is then not placed).
+     *  Read only by the same-day classification of professional-experience.ts. */
+    readonly clockSpans?: readonly { readonly start: string; readonly end: string }[];
     /** Of `confirmedHours`, the hours of entries that state this day
      *  themselves. Always set by the model. */
     readonly statedConfirmedHours?: number;
@@ -654,6 +681,11 @@ export type WorkIntelligence = {
    *  so a reading beside the model can tell an organization record that
    *  describes one of THESE entries from one that describes other work. */
   readonly entryIds: readonly string[];
+  /** The work day and hours of each of those entries, with where it was
+   *  written — so a reading can tell WHICH journal hours an organization
+   *  record linked to an entry describes (its day, its hours), never
+   *  another day's. Sorted by entry id. */
+  readonly journalEntryDays: readonly JournalEntryDay[];
   /** The last day the all-time history reaches: a later day has not come yet. */
   readonly historyEndIso: string;
   /** Oldest → newest, only months that carry at least one entry. */
@@ -1309,7 +1341,10 @@ export function deriveWorkIntelligence(
       hours: number;
       confirmed: number;
       entries: number;
-      days: Map<string, { hours: number; confirmed: number; statedConfirmed: number }>;
+      days: Map<
+        string,
+        { hours: number; confirmed: number; statedConfirmed: number; spans: { start: string; end: string }[]; untimed: boolean }
+      >;
       entryDays: Map<
         string,
         { entries: number; hasStatedWorkDay: boolean; statedEntries: number; approvedEntries: number; approvedStatedEntries: number }
@@ -1318,6 +1353,10 @@ export function deriveWorkIntelligence(
       unplacedApproved: number;
     }
   >();
+  const clockOf = (metrics: WorkIntelligenceEntry["metrics"], slug: string): string | null => {
+    const v = metrics.find((m) => m.metric_slug === slug)?.value_text ?? null;
+    return typeof v === "string" && /^\d{2}:\d{2}$/.test(v.trim()) ? v.trim() : null;
+  };
   // The same horizon as the `all` period row: a day that has not come yet is
   // not history.
   const historyEnd = workPeriodBounds("all", input.todayIso, null, input.horizonIso).endIso;
@@ -1368,10 +1407,14 @@ export function deriveWorkIntelligence(
     }
     if (approved) a.confirmed += d.time.totalHours;
     if (d.time.totalHours > 0) {
-      const day = a.days.get(d.time.day) ?? { hours: 0, confirmed: 0, statedConfirmed: 0 };
+      const day = a.days.get(d.time.day) ?? { hours: 0, confirmed: 0, statedConfirmed: 0, spans: [], untimed: false };
       day.hours += d.time.totalHours;
       if (approved) day.confirmed += d.time.totalHours;
       if (approved && statedDay) day.statedConfirmed += d.time.totalHours;
+      const start = clockOf(d.entry.metrics, "work_start");
+      const end = clockOf(d.entry.metrics, "work_end");
+      if (start && end) day.spans.push({ start, end });
+      else day.untimed = true;
       a.days.set(d.time.day, day);
     }
   }
@@ -1384,6 +1427,7 @@ export function deriveWorkIntelligence(
           hours: round2(v.hours),
           confirmedHours: round2(v.confirmed),
           statedConfirmedHours: round2(v.statedConfirmed),
+          ...(!v.untimed && v.spans.length > 0 ? { clockSpans: v.spans } : {}),
         }));
       const entryDays = [...a.entryDays.entries()]
         .sort(([x], [y]) => x.localeCompare(y))
@@ -1414,6 +1458,20 @@ export function deriveWorkIntelligence(
   // Only an entry that is itself in the history may stand for an organization's
   // record of the same work.
   const entryIds = history.map((d) => d.entry.entryId).sort();
+  const journalEntryDays: JournalEntryDay[] = history
+    .map((d) => {
+      const start = clockOf(d.entry.metrics, "work_start");
+      const end = clockOf(d.entry.metrics, "work_end");
+      return {
+        entryId: d.entry.entryId,
+        day: d.time.day,
+        hours: d.time.totalHours,
+        engagementContextId: d.entry.engagementContextId ?? null,
+        projectId: d.entry.projectId ?? null,
+        ...(start && end ? { clock: { start, end } } : {}),
+      };
+    })
+    .sort((x, y) => x.entryId.localeCompare(y.entryId));
 
   // ── months (always all-time — the evolution axis) ─────────────────────
   const monthAcc = new Map<string, { hours: number; confirmed: number; entries: number }>();
@@ -1595,6 +1653,7 @@ export function deriveWorkIntelligence(
     contexts,
     journalAllTime,
     entryIds,
+    journalEntryDays,
     historyEndIso: historyEnd,
     months,
     outputs,

@@ -48,7 +48,15 @@ type Row = {
   correction_of: string | null;
   superseded_by: string | null;
   created_at: string;
+  /** Present only on the person-scoped read (`WORKER_SELECT_COLUMNS`). */
+  work_objects?: { project_id: string | null } | null;
 };
+
+/** The person's own ledger read also names each line's project (the work
+ *  object's `project_id`, under the same RLS) so the one professional history
+ *  can tell a timesheet line on another project from the same work the person
+ *  wrote in the journal (owner 2026-12-05). Unreadable object = no project. */
+const WORKER_SELECT_COLUMNS = `${SELECT_COLUMNS}, work_objects(project_id)`;
 
 function toAllocation(r: Row): WorkHourAllocation | null {
   const status = r.status ?? "recorded";
@@ -72,6 +80,7 @@ function toAllocation(r: Row): WorkHourAllocation | null {
     correctionOf: r.correction_of ?? null,
     supersededBy: r.superseded_by ?? null,
     createdAt: r.created_at,
+    ...(r.work_objects !== undefined ? { workObjectProjectId: r.work_objects?.project_id ?? null } : {}),
   };
 }
 
@@ -154,7 +163,7 @@ export async function readAllocationsForWorker(
     () =>
       asAny(supabase)
         .from("work_hour_allocations")
-        .select(SELECT_COLUMNS)
+        .select(WORKER_SELECT_COLUMNS)
         .eq("worker_id", workerId)
         .is("superseded_by", null)
         .order("work_date", { ascending: false })

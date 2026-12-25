@@ -101,6 +101,8 @@ export interface PersonContextModel {
   readonly lastActivity: string | null;
   /** The decision-0025 total over what this viewer may see; null = unknown. */
   readonly experienceHours: number | null;
+  /** Its lower end when same-day records may be the same work; null = precise. */
+  readonly experienceMinHours: number | null;
   /** Recorded work, newest first; null = the read did not answer. */
   readonly history: readonly PersonHistoryItem[] | null;
   /** Projects the person is actively on, by name. Not openable here. */
@@ -141,6 +143,7 @@ export function derivePersonRosterModel(input: {
   readonly readiness: PersonReadinessFacts | null;
   readonly recordedWork: PersonRecordedWork | null;
   readonly experienceHours: number | null;
+  readonly experienceMinHours?: number | null;
 }): PersonContextModel {
   const { row, readiness } = input;
   return {
@@ -161,6 +164,7 @@ export function derivePersonRosterModel(input: {
     openReviewItems: readiness ? readiness.openReviewItems : null,
     lastActivity: readiness ? readiness.lastActivity : null,
     experienceHours: input.experienceHours,
+    experienceMinHours: input.experienceMinHours ?? null,
     history: historyOf(input.recordedWork),
     currentProjects: [...new Set(row.currentProjects.map((p) => p.trim()).filter(Boolean))],
   };
@@ -191,6 +195,7 @@ export function derivePersonSelfModel(input: {
     // The person's own total lives on their own card, one tap away; the panel
     // does not compute a second copy of it.
     experienceHours: null,
+    experienceMinHours: null,
     history: historyOf(input.recordedWork),
     currentProjects: [],
   };

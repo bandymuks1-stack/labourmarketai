@@ -14,6 +14,7 @@ import { WorkCardPlausibilityNote } from "@/components/app/work-card-plausibilit
 import { deriveWorkCardChecks } from "@/lib/worker/work-card-plausibility";
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
 import { percentOf, roundHours } from "@/lib/cv-export/professional-summary";
+import { hoursRangeText } from "@/lib/journal/hours-range";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
 import { buildVerifiedCv } from "@/lib/cv-export/verified-cv";
 import { deriveCareerJourney, type JourneyLevel } from "@/lib/cv-export/career-journey";
@@ -820,7 +821,7 @@ export default async function VerifiedCvPage({
     premiumFacts.push({ value: String(projectRecords.count), label: tPremium("facts.projects"), testid: "premium-cv-fact-projects", href: blockHref("projects"), icon: Layers });
   // An unknown experience reading supplies no hours, even when a project has proof.
   if (experience && experience.hours !== null && experience.hours.total > 0) {
-    premiumFacts.push({ value: premiumHours(experience.hours.total), label: tPremium(experience.hours.organizationUnknown ? "facts.recorded" : "facts.experienceTotal"), testid: "premium-cv-fact-hours", href: blockHref("experience"), icon: Clock });
+    premiumFacts.push({ value: hoursRangeText(experience.hours.range?.min, experience.hours.total, premiumHours, " – "), label: tPremium(experience.hours.organizationUnknown ? "facts.recorded" : "facts.experienceTotal"), testid: "premium-cv-fact-hours", href: blockHref("experience"), icon: Clock });
     if (experience.hours.journalConfirmed > 0)
       premiumFacts.push({ value: premiumHours(experience.hours.journalConfirmed), label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours", href: blockHref("experience"), icon: BadgeCheck });
   }
@@ -1425,7 +1426,7 @@ export default async function VerifiedCvPage({
                   title={tPremium("analytics.evidenceTitle")}
                   locale={locale}
                   total={experience?.hours !== null ? experience?.ledger.total ?? 0 : 0}
-                  totalValue={premiumHours(experience?.ledger.total ?? 0)}
+                  totalValue={hoursRangeText(experience?.hours?.range?.min, experience?.ledger.total ?? 0, premiumHours, " – ")}
                   totalLabel={tPremium("facts.experienceTotal")}
                   slices={evidenceSlices}
                   scope={evidenceScope}
@@ -1909,12 +1910,24 @@ export default async function VerifiedCvPage({
                 data-journal-hours={experienceTotal.journal}
                 data-organization-hours={experienceTotal.organizationDays + experienceTotal.organizationPeriods}
                 data-not-counted-hours={experienceTotal.notCounted}
+                data-range-min={experienceTotal.range?.min ?? ""}
               >
-                {t("professionalExperienceTotal", {
-                  total: fmtHours(experienceTotal.total),
-                  journal: fmtHours(experienceTotal.journal),
-                  organization: fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
-                })}
+                {/* Same-day records that may be the same work: the total is
+                    said as a range, never one falsely precise figure and never
+                    "counted once" (owner 2026-12-05). */}
+                {experienceTotal.range
+                  ? t("professionalExperienceTotalRange", {
+                      min: fmtHours(experienceTotal.range.min),
+                      max: fmtHours(experienceTotal.range.max),
+                      hours: fmtHours(experienceTotal.mayOverlap),
+                      journal: fmtHours(experienceTotal.journal),
+                      organization: fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
+                    })
+                  : t("professionalExperienceTotal", {
+                      total: fmtHours(experienceTotal.total),
+                      journal: fmtHours(experienceTotal.journal),
+                      organization: fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
+                    })}
                 {experienceTotal.notCounted > 0
                   ? ` ${t("professionalExperienceNotCounted", { hours: fmtHours(experienceTotal.notCounted) })}`
                   : ""}

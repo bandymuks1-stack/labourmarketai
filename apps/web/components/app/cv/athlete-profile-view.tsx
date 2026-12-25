@@ -16,6 +16,7 @@ import {
 import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
 import { ScreenLink } from "@/components/app/cv/screen-link";
 import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { hoursRangeText } from "@/lib/journal/hours-range";
 import { Link } from "@/lib/i18n/navigation";
 import { formatUtcDate } from "@/lib/time/display";
 import { personMonogram } from "@/lib/visual/avatar-monogram";
@@ -141,7 +142,7 @@ function StatCell({
           ? [namedList(stat.organizations, manyOrgs) ?? ""]
           : [a(`stats.${stat.key}.behind`)];
   const value =
-    stat.state === "value" ? (stat.key === "projects" ? formatCount(stat.value) : hours(stat.value)) : "—";
+    stat.state === "value" ? (stat.key === "projects" ? formatCount(stat.value) : hoursRangeText(stat.min, stat.value, hours, " – ")) : "—";
   return (
     <div
       className={`relative flex min-w-0 flex-col gap-1 border-l border-t border-text-primary/10 p-4 sm:min-w-[11rem] sm:flex-1 ${wide ? "col-span-2" : ""}`}
