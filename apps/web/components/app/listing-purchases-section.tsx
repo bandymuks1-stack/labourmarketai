@@ -350,15 +350,17 @@ function RentalPeople({
           {rental.people.map((p) => (
             <li
               key={p.workerId}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-secondary"
+              className="flex items-center justify-between gap-3 text-sm text-text-secondary sm:justify-start"
               data-testid="listing-rental-person"
               data-worker={p.workerId}
             >
-              <span className="min-w-0 text-text-primary">
-                {p.name ?? options.find((o) => o.workerId === p.workerId)?.name ?? t("rental.personUnnamed")}
-              </span>
-              <span>
-                {day(p.startsOn)} – {day(p.endsOn)}
+              <span className="flex min-w-0 flex-col sm:flex-row sm:gap-3">
+                <span className="text-text-primary">
+                  {p.name ?? options.find((o) => o.workerId === p.workerId)?.name ?? t("rental.personUnnamed")}
+                </span>
+                <span>
+                  {day(p.startsOn)} – {day(p.endsOn)}
+                </span>
               </span>
               {editable && (
                 <button
@@ -366,7 +368,7 @@ function RentalPeople({
                   disabled={pending}
                   onClick={() => set(p.workerId, null)}
                   data-testid="listing-rental-person-remove"
-                  className={quietCls}
+                  className={`${quietCls} shrink-0`}
                 >
                   {t("rental.personRemove")}
                 </button>
@@ -377,16 +379,16 @@ function RentalPeople({
       )}
       {editable && options.length > 0 && (
         <form
-          className="flex flex-wrap items-end gap-2"
+          className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,20rem)_auto_auto_auto] sm:justify-start"
           onSubmit={(e) => {
             e.preventDefault();
             set(worker, { startsOn: from, endsOn: to });
           }}
         >
-          <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm">
+          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-sm sm:col-span-1">
             <span className="text-text-secondary">{t("rental.personLabel")}</span>
             <select
-              className={inputCls}
+              className={`${inputCls} min-h-11`}
               required
               value={worker}
               data-testid="listing-rental-person-select"
@@ -406,11 +408,11 @@ function RentalPeople({
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-col gap-1 text-sm">
             <span className="text-text-secondary">{t("rental.fromLabel")}</span>
             <input
               type="date"
-              className={inputCls}
+              className={`${inputCls} min-h-11`}
               required
               min={rental.startsOn}
               max={rental.endsOn}
@@ -419,11 +421,11 @@ function RentalPeople({
               onChange={(e) => setFrom(e.target.value)}
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-col gap-1 text-sm">
             <span className="text-text-secondary">{t("rental.toLabel")}</span>
             <input
               type="date"
-              className={inputCls}
+              className={`${inputCls} min-h-11`}
               required
               min={from || rental.startsOn}
               max={rental.endsOn}
@@ -432,7 +434,12 @@ function RentalPeople({
               onChange={(e) => setTo(e.target.value)}
             />
           </label>
-          <button type="submit" disabled={pending} data-testid="listing-rental-person-save" className={quietCls}>
+          <button
+            type="submit"
+            disabled={pending}
+            data-testid="listing-rental-person-save"
+            className={`${quietCls} col-span-2 justify-center sm:col-span-1`}
+          >
             {t("rental.personSave")}
           </button>
         </form>
