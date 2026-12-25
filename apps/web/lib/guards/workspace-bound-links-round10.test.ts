@@ -348,7 +348,7 @@ describe("3. a planning page opened with `org` is that organization's calendar",
     expect(page).toContain("getPlanning({ rangeStart: range.start, rangeEnd: range.end, organizationId: calendarOrganization }),");
     const planning = read("lib/planning/planning.ts");
     expect(planning).toContain("readBookingOrganizations(booking.items.map((i) => i.sourceId)),");
-    expect(planning).toContain('.from("booking_requests").select("id, organization_id").in("id", chunk);');
+    expect(planning).toContain('.from(source).select("id, organization_id").in("id", chunk),');
     expect(planning).toMatch(/scopePlanningToOrganization\(\s*allItems\.map\(/);
     expect(planning).toContain("if (item) items.push({ ...item, projectId: row.project_id });");
   });

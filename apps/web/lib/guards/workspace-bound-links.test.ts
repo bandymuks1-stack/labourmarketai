@@ -426,6 +426,7 @@ describe("every organization page calls the gate as its first await (round 4)", 
 
   it("covers the organization pages", () => {
     expect(gated.map(pagePathOf).sort()).toEqual([
+      "/dashboard/assets",
       "/dashboard/company",
       "/dashboard/company/needs",
       "/dashboard/company/partners",
@@ -434,6 +435,7 @@ describe("every organization page calls the gate as its first await (round 4)", 
       "/dashboard/company/projects/new",
       "/dashboard/company/scouting",
       "/dashboard/company/settings",
+      "/dashboard/instructions",
       "/dashboard/planning",
       "/dashboard/projects",
       "/dashboard/projects/[id]",
@@ -516,6 +518,10 @@ describe("producers bind the workspace their count was read in", () => {
       // inbox and the learning review.
       "/dashboard/communication",
       "/dashboard/learning",
+      // The person's own received instructions, under the composer's path (FN-3.26).
+      "/dashboard/instructions?view=received",
+      "/dashboard/instructions?view=attention#attention-instruction-records",
+      "/dashboard/instructions?instruction=abc#instruction-abc",
     ]) {
       expect(isOrganizationScopedDestination(personal), personal).toBe(false);
       expect(workspaceLinkHref(personal, ORG), personal).toBe(personal);
@@ -525,6 +531,8 @@ describe("producers bind the workspace their count was read in", () => {
       "/dashboard/company",
       "/dashboard/projects/abc",
       "/dashboard/planning?section=timesheets",
+      "/dashboard/assets#asset-abc",
+      "/dashboard/instructions",
       "/dashboard/network?invite=1&type=join_as_employee",
     ]) {
       expect(isOrganizationScopedDestination(scoped), scoped).toBe(true);
@@ -816,7 +824,7 @@ describe("PR #4014 round 7", () => {
       const sample = pagePathOf(f).replace(/\/\[[^\]]+\]/g, "/x");
       return isOrganizationScopedDestination(sample) && !pageHandlesWorkspaceParam(sample, new URLSearchParams());
     });
-    const ORG_PATH = /(?:\/\$\{locale\})?\/dashboard\/(?:company|projects|planning)\b|\/dashboard\/network\?invite=1/g;
+    const ORG_PATH = /(?:\/\$\{locale\})?\/dashboard\/(?:company|projects|planning|assets|instructions)\b|\/dashboard\/network\?invite=1/g;
     // A call that takes the path as data, not as a link the page renders.
     const PATH_DATA_CALLS = /\b(?:keepWorkspaceParam|workspaceLinkHref|workspaceHref|workspaceLinkGate|dashboardPageMetadata|revalidatePath)$/;
     /** Whether `at` is inside an (unclosed) call of a helper, within its statement. */
@@ -949,7 +957,7 @@ describe("PR #4014 round 8", () => {
   const GATED_LIST_PAGES = [
     "company/page.tsx", "company/education/page.tsx", "company/needs/page.tsx", "company/people/page.tsx",
     "company/planning/page.tsx", "company/projects/new/page.tsx", "company/settings/page.tsx",
-    "company/partners/page.tsx", "company/scouting/page.tsx", "projects/page.tsx",
+    "company/partners/page.tsx", "company/scouting/page.tsx", "projects/page.tsx", "instructions/page.tsx",
   ].map((f) => `app/[locale]/dashboard/${f}`);
 
   it("the calendar keeps only its URL's `org` (round 11): an unscoped calendar stays unscoped", () => {

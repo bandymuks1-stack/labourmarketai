@@ -33,6 +33,7 @@ const CTA_PROFILE: L = {
   de: "Profil / Lebenslauf erstellen →",
   pl: "Zbuduj swój profil / CV →",
   sv: "Skapa din profil / ditt CV →",
+  da: "Opret din profil / dit CV →",
 };
 
 const CTA_EMPLOYERS: L = {
@@ -43,6 +44,7 @@ const CTA_EMPLOYERS: L = {
   de: "Für Arbeitgeber",
   pl: "Dla pracodawców",
   sv: "För arbetsgivare",
+  da: "For arbejdsgivere",
 };
 
 const INTRO: Record<string, L> = {
@@ -54,6 +56,7 @@ const INTRO: Record<string, L> = {
     de: "Fähigkeiten",
     pl: "Umiejętności",
     sv: "Färdigheter",
+    da: "Færdigheder",
   },
   title: {
     en: "Prove and check real skills",
@@ -63,6 +66,7 @@ const INTRO: Record<string, L> = {
     de: "Echte Fähigkeiten nachweisen und prüfen",
     pl: "Udowodnij i sprawdź realne umiejętności",
     sv: "Visa och kontrollera verkliga färdigheter",
+    da: "Vis og kontrollér virkelige færdigheder",
   },
   subcopy: {
     en: "The hardest part of the labour market is knowing what someone can really do. LabourMarket.ai keeps skills honest: every skill is shown as verified or self-declared — never silently mixed.",
@@ -72,6 +76,7 @@ const INTRO: Record<string, L> = {
     de: "Das Schwierigste am Arbeitsmarkt ist zu wissen, was jemand wirklich kann. LabourMarket.ai hält Fähigkeiten ehrlich: Jede Fähigkeit wird als bestätigt oder selbst angegeben angezeigt — niemals stillschweigend vermischt.",
     pl: "Najtrudniejsze na rynku pracy jest wiedzieć, co ktoś naprawdę potrafi. LabourMarket.ai trzyma umiejętności w ryzach uczciwości: każda umiejętność jest pokazana jako zweryfikowana lub zadeklarowana — nigdy po cichu mieszane.",
     sv: "Det svåraste på arbetsmarknaden är att veta vad någon verkligen kan. LabourMarket.ai håller färdigheterna ärliga: varje färdighet visas som verifierad eller självdeklarerad – aldrig tyst sammanblandade.",
+    da: "Det sværeste på arbejdsmarkedet er at vide, hvad en person faktisk kan. LabourMarket.ai holder færdighederne ærlige: Hver færdighed vises som verificeret eller selvangivet – aldrig stiltiende blandet sammen.",
   },
   cardsTitle: {
     en: "Two honest skill states",
@@ -81,6 +86,7 @@ const INTRO: Record<string, L> = {
     de: "Zwei ehrliche Zustände einer Fähigkeit",
     pl: "Dwa uczciwe stany umiejętności",
     sv: "Två ärliga lägen för en färdighet",
+    da: "To ærlige tilstande for en færdighed",
   },
   problemsTitle: {
     en: "Skill questions people search for",
@@ -90,6 +96,7 @@ const INTRO: Record<string, L> = {
     de: "Fragen zu Fähigkeiten, nach denen Menschen suchen",
     pl: "Pytania o umiejętności, które ludzie wyszukują",
     sv: "Frågor om färdigheter som folk söker efter",
+    da: "Spørgsmål om færdigheder, som folk søger svar på",
   },
 };
 
@@ -103,6 +110,7 @@ const CARDS: { title: L; body: L }[] = [
       de: "Bestätigt",
       pl: "Zweryfikowane",
       sv: "Verifierad",
+      da: "Verificeret",
     },
     body: {
       en: "Backed by evidence in the system — a manager confirmation, a work-journal link, or a checked document. Not a claim.",
@@ -112,6 +120,7 @@ const CARDS: { title: L; body: L }[] = [
       de: "Durch Nachweise im System belegt — eine Bestätigung durch eine Führungskraft, ein Verweis im Arbeitsjournal oder ein geprüftes Dokument. Keine Behauptung.",
       pl: "Poparte dowodem w systemie — potwierdzeniem menedżera, wpisem w Dzienniku pracy lub sprawdzonym dokumentem. To nie jest deklaracja.",
       sv: "Underbyggd med belägg i systemet – en bekräftelse från en chef, en koppling till arbetsjournalen eller ett granskat dokument. Inget påstående.",
+      da: "Underbygget med dokumentation i systemet – en leders bekræftelse, en kobling til arbejdsjournalen eller et gennemgået dokument. Ikke en påstand.",
     },
   },
   {
@@ -123,6 +132,7 @@ const CARDS: { title: L; body: L }[] = [
       de: "Selbst angegeben",
       pl: "Zadeklarowane",
       sv: "Självdeklarerad",
+      da: "Selvangivet",
     },
     body: {
       en: "The worker's own statement of a skill. Useful and visible — but clearly marked as not yet verified, so no one is misled.",
@@ -132,6 +142,7 @@ const CARDS: { title: L; body: L }[] = [
       de: "Die eigene Angabe der Arbeitskraft zu einer Fähigkeit. Nützlich und sichtbar — aber klar als noch nicht bestätigt gekennzeichnet, damit niemand in die Irre geführt wird.",
       pl: "Własne oświadczenie pracownika o umiejętności. Przydatne i widoczne — ale wyraźnie oznaczone jako jeszcze niezweryfikowane, żeby nikogo nie wprowadzić w błąd.",
       sv: "Arbetstagarens egen uppgift om en färdighet. Användbar och synlig – men tydligt markerad som ännu inte verifierad, så att ingen vilseleds.",
+      da: "Arbejdstagerens egen oplysning om en færdighed. Nyttig og synlig – men tydeligt markeret som endnu ikke verificeret, så ingen vildledes.",
     },
   },
 ];

@@ -65,6 +65,16 @@ describe("owner-selected public audience", () => {
     }));
   });
 
+  it("offers in an organization's name only when asked to, and never moves a service on edit", async () => {
+    replies.push({ data: { id: ID }, error: null }, { data: { id: ID }, error: null }, { data: [{ id: ID }], error: null });
+    await createServiceOffering({ title: "Repairs", organizationId: "org-id" });
+    expect(queries[0].insert.mock.calls[0][0]).toMatchObject({ provider_id: "owner-id", organization_id: "org-id" });
+    await createServiceOffering({ title: "Repairs", organizationId: null });
+    expect(queries[1].insert.mock.calls[0][0]).not.toHaveProperty("organization_id");
+    await updateServiceOffering(ID, { title: "Repairs", organizationId: "org-id" });
+    expect(queries[2].update.mock.calls[0][0]).not.toHaveProperty("organization_id");
+  });
+
   it("lets the database default remain off for existing create callers", async () => {
     replies.push({ data: { id: ID }, error: null });
     await createServiceOffering({ title: "Repairs" });
@@ -142,6 +152,17 @@ describe("independent schema rollout", () => {
     );
     expect(await listOwnServiceOfferings()).toMatchObject({
       kind: "ok", publicSearchSupported: true, closedSupported: false, rows: [{ publicSearchEnabled: true }],
+    });
+  });
+
+  it("keeps the rest while services of an organization are unapplied", async () => {
+    replies.push(
+      { data: null, error: { code: "42703", message: "column service_offerings.organization_id does not exist" } },
+      { data: [own], error: null },
+    );
+    expect(await listOwnServiceOfferings()).toMatchObject({
+      kind: "ok", organizationSupported: false, publicSearchSupported: true, closedSupported: true,
+      rows: [{ organizationId: null }],
     });
   });
 

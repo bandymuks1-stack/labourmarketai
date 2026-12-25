@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { notifyBooking } from "@/lib/booking/booking-notify";
 import {
+  emitCandidateOfferAnsweredNotification,
   emitOfferAnsweredNotification,
   emitOfferReceivedNotification,
   resolveTeamOfferCounterpart,
@@ -542,13 +543,23 @@ export async function withdrawOfferCandidate(
 export async function selectOfferCandidate(
   candidateId: string,
   note: string | null,
+  acceptedTermId: string | null = null,
 ): Promise<TeamOfferWriteResult<{ outcome: "selected" | "already_selected" }>> {
   const ctx = await authed();
   if (!ctx) return { status: "not_authed" };
-  const { data, error } = await asAny(ctx.supabase).rpc("select_offer_candidate_v1", {
+  // v2 (20261210120000) records the agency's placement term the client
+  // accepted; until it is applied no term exists and v1 is the whole rule.
+  let { data, error } = await asAny(ctx.supabase).rpc("select_offer_candidate_v2", {
     p_candidate_id: candidateId,
     p_note: note,
+    p_accepted_term_id: acceptedTermId,
   });
+  if (error && (error.code === "PGRST202" || error.code === "42883")) {
+    ({ data, error } = await asAny(ctx.supabase).rpc("select_offer_candidate_v1", {
+      p_candidate_id: candidateId,
+      p_note: note,
+    }));
+  }
   if (error) return { status: offerRefusalOf(error) };
   const d = (data ?? {}) as { outcome?: unknown; candidate_offer_id?: unknown; booking_id?: unknown };
   const outcome = d.outcome;
@@ -564,24 +575,15 @@ export async function selectOfferCandidate(
     if (bookingId && bookingId !== offerId) {
       await notifyBooking(ctx.supabase, bookingId, "booking_proposed");
     }
-    // Who proposed the candidate is read under the client's OWN session, the
-    // same read as the bridge path (agency_candidate_offers_select admits the
-    // client company). Never with the admin client: service_role holds no
-    // grant on this table, so that read answers nothing and the agency would
-    // silently never hear. Whatever closes `created_by` to the client has to
-    // move both reads together.
+    // Who proposed the candidate is resolved inside the notification module,
+    // the same way as the bridge path: `created_by` is closed to the client
+    // from 20261210121000 on (the client sees only its own agency).
     if (offerId) {
-      const { data: offerRow } = await asAny(ctx.supabase)
-        .from("agency_candidate_offers")
-        .select("created_by")
-        .eq("id", offerId)
-        .maybeSingle();
-      await emitOfferAnsweredNotification({
-        kind: "candidate",
+      await emitCandidateOfferAnsweredNotification({
         offerId,
-        recipientProfileId: (offerRow as { created_by?: string | null } | null)?.created_by ?? null,
         actorProfileId: ctx.userId,
         decision: "accepted",
+        session: ctx.supabase,
       });
     }
   }

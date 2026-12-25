@@ -12,7 +12,7 @@ import {
 } from "./email-confirm";
 
 const ORIGIN = "https://labourmarket.ai";
-const LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+const LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 
 describe("parseEmailVerification", () => {
   it("accepts a token_hash + allowed type", () => {

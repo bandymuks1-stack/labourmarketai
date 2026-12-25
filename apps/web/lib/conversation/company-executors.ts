@@ -579,6 +579,11 @@ export const COMPANY_EXECUTORS: {
     if (r.status === "forbidden") return { ok: false, code: "not_authorized" };
     if (r.status === "not-found" || r.status === "invalid") return { ok: false, code: "invalid" };
     if (r.status === "worker-unavailable") return { ok: false, code: "worker_unavailable" };
+    // The agency states a placement fee: it is read and accepted on the
+    // candidate's card, never by a chat answer alone.
+    if (r.status === "error" && r.reason === "placement_term_not_accepted") {
+      return { ok: false, code: "precondition", message: r.reason };
+    }
     return { ok: false, code: "error", message: r.status === "error" ? r.reason : undefined };
   },
 

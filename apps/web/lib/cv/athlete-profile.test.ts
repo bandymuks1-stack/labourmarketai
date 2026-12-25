@@ -290,9 +290,11 @@ describe("stats: every number names who stands behind it", () => {
     expect(confirmed.behind?.selfConfirmed).toBe(true);
   });
 
-  it("the total is its own stat only when an organization's records add to the journal", () => {
+  it("shows personal journal time in the total without requiring an organization", () => {
     const journalOnly = build(blank({ recordedHoursTotal: 25, professionalExperience: experience({ total: 25 }) }));
-    expect(stat(journalOnly.stats, "total")).toBeUndefined();
+    expect(stat(journalOnly.stats, "total")).toMatchObject({ state: "value", value: 25 });
+    expect(stat(journalOnly.stats, "journal")).toMatchObject({ state: "value", value: 25 });
+    expect(stat(journalOnly.stats, "organization")).toBeUndefined();
 
     const withOrg = build(
       blank({
@@ -717,7 +719,7 @@ describe("the route stays apart from the default CV", () => {
   });
 });
 
-describe.each(["lt", "en", "ru", "nl", "de", "pl", "sv"])("the view in %s", (locale) => {
+describe.each(["lt", "en", "ru", "nl", "de", "pl", "sv", "da"])("the view in %s", (locale) => {
   const messages = JSON.parse(readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8")) as AbstractIntlMessages;
   const tr = (namespace: string): AthleteTranslator => {
     const t = createTranslator({ locale, messages, namespace: namespace as never });

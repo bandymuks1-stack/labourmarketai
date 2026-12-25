@@ -284,24 +284,24 @@ describe("detector — negative and positive controls", () => {
     }
   });
 
-  it("flags a map, switch or if-chain that names the other routed locales but forgets sv", () => {
-    const ACTIVE7 = ["lt", "en", "ru", "nl", "de", "pl", "sv"];
+  it("flags a map, switch or if-chain that names the other routed locales but forgets da", () => {
+    const ACTIVE8 = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"];
     for (const src of [
       `const COPY = { lt: "a", en: "b", ru: "c", nl: "d", de: "e", pl: "f" };`,
-      `const COPY = { "lt": "a", "en": "b", "ru": "c", "nl": "d", "de": "e" };`,
-      `switch (locale) { case "lt": return 1; case "ru": return 2; case "nl": return 3; case "de": return 4; case "pl": return 5; default: return 0; }`,
-      `function pick(l, x) { if (l === "lt") return x.lt; if (l === "ru") return x.ru; if (l === "nl") return x.nl; if (l === "de") return x.de; if (l === "pl") return x.pl; return x.en; }`,
+      `const COPY = { "lt": "a", "en": "b", "ru": "c", "nl": "d", "de": "e", "sv": "g" };`,
+      `switch (locale) { case "lt": return 1; case "ru": return 2; case "nl": return 3; case "de": return 4; case "pl": return 5; case "sv": return 6; default: return 0; }`,
+      `function pick(l, x) { if (l === "lt") return x.lt; if (l === "ru") return x.ru; if (l === "nl") return x.nl; if (l === "de") return x.de; if (l === "pl") return x.pl; if (l === "sv") return x.sv; return x.en; }`,
     ]) {
-      expect(findLocaleSubsets(src, ACTIVE7), src).toHaveLength(1);
+      expect(findLocaleSubsets(src, ACTIVE8), src).toHaveLength(1);
     }
     for (const src of [
-      `const COPY = { lt: "a", en: "b", ru: "c", nl: "d", de: "e", pl: "f", sv: "g" };`,
+      `const COPY = { lt: "a", en: "b", ru: "c", nl: "d", de: "e", pl: "f", sv: "g", da: "h" };`,
       `const ABBR = { lt: "val.", en: "h", ru: "ч" };`,
-      `switch (locale) { case "lt": case "ru": case "nl": case "de": case "pl": case "sv": return 1; default: return 0; }`,
-      `if (l === "lt") a(); if (l === "ru") b(); if (l === "nl") c(); if (l === "de") d(); if (l === "pl") e(); if (l === "sv") f();`,
+      `switch (locale) { case "lt": case "ru": case "nl": case "de": case "pl": case "sv": case "da": return 1; default: return 0; }`,
+      `if (l === "lt") a(); if (l === "ru") b(); if (l === "nl") c(); if (l === "de") d(); if (l === "pl") e(); if (l === "sv") f(); if (l === "da") g();`,
       `const point = { x: 1, de: 2 };`,
     ]) {
-      expect(findLocaleSubsets(src, ACTIVE7), src).toEqual([]);
+      expect(findLocaleSubsets(src, ACTIVE8), src).toEqual([]);
     }
   });
 

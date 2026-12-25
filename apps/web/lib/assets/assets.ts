@@ -3,6 +3,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { getManagedOrganizationIds } from "@/lib/company/managed-organizations";
+import { orgDisplayName } from "@/lib/company/org-display";
+import { resolveCompanyIdForOrganization } from "@/lib/company/resolve-organization-id";
 import { listManagedProjects } from "@/lib/projects/projects";
 import {
   isAssetCondition,
@@ -64,16 +67,31 @@ function toAssignment(r: AssignRow): AssetAssignment {
   };
 }
 
-export async function getAssetsOverview(): Promise<AssetsOverview> {
+export interface AssetsOverviewScope {
+  /** The server-resolved ACTIVE organization (never a client value). When set,
+   *  every read below is bound to it; null / absent = the personal workspace,
+   *  where the registry lists every organization the caller manages. */
+  readonly organizationId?: string | null;
+}
+
+/**
+ * The manager's asset registry. Bound to ONE organization when the caller
+ * stands in one (decision 0024): a manager of two organizations standing in
+ * the first is not shown the second's assets, projects, people or add form.
+ * RLS still decides every row; the scope only narrows what it admits.
+ */
+export async function getAssetsOverview(scope: AssetsOverviewScope = {}): Promise<AssetsOverview> {
+  const organizationId = scope.organizationId || null;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { applied: false };
 
-  const assetsRes = await asAny(supabase)
+  const assetsAll = asAny(supabase)
     .from("assets")
-    .select("id, organization_id, asset_type, name, serial_or_reg, condition, availability")
+    .select("id, organization_id, asset_type, name, serial_or_reg, condition, availability");
+  const assetsRes = await (organizationId ? assetsAll.eq("organization_id", organizationId) : assetsAll)
     .order("created_at", { ascending: false })
     .limit(500);
   if (assetsRes.error) {
@@ -81,10 +99,17 @@ export async function getAssetsOverview(): Promise<AssetsOverview> {
     return { applied: true, orgs: [], assets: [], projects: [], workers: [] };
   }
 
-  // Active assignments for the visible assets.
-  const assignRes = await asAny(supabase)
-    .from("asset_assignments")
-    .select("id, asset_id, status, condition_at_issue, condition_at_return, project_id, worker_id, projects(title), workers(display_name)")
+  // Active assignments for the visible assets. Bound in the QUERY through the
+  // asset's own organization, so the bounded page holds this organization's
+  // assignments only.
+  const assignColumns =
+    "id, asset_id, status, condition_at_issue, condition_at_return, project_id, worker_id, projects(title), workers(display_name)";
+  const assignRes = await (organizationId
+    ? asAny(supabase)
+        .from("asset_assignments")
+        .select(`${assignColumns}, assets!inner(organization_id)`)
+        .eq("assets.organization_id", organizationId)
+    : asAny(supabase).from("asset_assignments").select(assignColumns))
     .in("status", ["issued", "acknowledged"])
     .limit(1000);
   const activeByAsset = new Map<string, AssetAssignment>();
@@ -118,42 +143,53 @@ export async function getAssetsOverview(): Promise<AssetsOverview> {
       activeAssignment: activeByAsset.get(r.id) ?? null,
     }));
 
-  // Orgs the caller manages (for the create form).
-  const orgRes = await asAny(supabase)
-    .from("engagement_contexts")
-    .select("organization_id, organizations(display_name, legal_name)")
-    .eq("profile_id", user.id)
-    .eq("status", "active")
-    .in("relationship_slug", ["manager", "owner", "external_manager"]);
-  const orgs: OrgOption[] = [];
-  const seenOrg = new Set<string>();
-  if (!orgRes.error) {
-    for (const r of (orgRes.data ?? []) as { organization_id: string; organizations?: { display_name: string | null; legal_name: string | null } | null }[]) {
-      if (r.organization_id && !seenOrg.has(r.organization_id)) {
-        seenOrg.add(r.organization_id);
-        // Never the raw id as a label (production 2026-09-21: a nameless
-        // organization rendered its uuid in the "add asset" selector).
-        const name = r.organizations?.display_name?.trim() || r.organizations?.legal_name?.trim() || null;
-        orgs.push({ id: r.organization_id, name });
+  // Organizations the add form may name: the app-side mirror of the SQL gate
+  // `manages_organization` (both arms, archived left out) — the ONE helper,
+  // not a second copy of its two reads. Standing in an organization, the form
+  // names that one alone, and only when the caller manages it.
+  const managed = await getManagedOrganizationIds();
+  const orgIds = organizationId ? managed.filter((id) => id === organizationId) : managed;
+  // Never the raw id as a label (production 2026-09-21: a nameless
+  // organization rendered its uuid in the "add asset" selector).
+  const orgNames = new Map<string, string | null>();
+  if (orgIds.length > 0) {
+    const nameRes = await asAny(supabase)
+      .from("organizations")
+      .select("id, display_name, legal_name")
+      .in("id", orgIds);
+    if (!nameRes.error) {
+      for (const r of (nameRes.data ?? []) as { id: string; display_name: string | null; legal_name: string | null }[]) {
+        orgNames.set(r.id, orgDisplayName(r.display_name, r.legal_name));
       }
     }
   }
+  const orgs: OrgOption[] = orgIds.map((id) => ({ id, name: orgNames.get(id) ?? null }));
 
-  const projects: ProjectOption[] = (await listManagedProjects()).map((p) => ({ id: p.id, title: p.title ?? "" }));
+  const projects: ProjectOption[] = (await listManagedProjects({ organizationId })).map((p) => ({
+    id: p.id,
+    title: p.title ?? "",
+  }));
 
-  // Workers for issuing — the caller's active company workers.
-  const workerRes = await asAny(supabase)
-    .from("company_workers")
-    .select("worker_id, status, workers(id, display_name)")
-    .eq("status", "active")
-    .limit(500);
+  // Workers for issuing — the active roster. A roster is keyed by company, so
+  // an organization-bound read resolves the organization's company first; an
+  // organization with no company has no roster to offer.
+  const rosterCompanyId = organizationId
+    ? await resolveCompanyIdForOrganization(supabase, organizationId)
+    : null;
   const workers: WorkerOption[] = [];
-  const seenW = new Set<string>();
-  if (!workerRes.error) {
-    for (const r of (workerRes.data ?? []) as { worker_id: string; workers?: { id: string; display_name: string | null } | null }[]) {
-      if (r.worker_id && !seenW.has(r.worker_id)) {
-        seenW.add(r.worker_id);
-        workers.push({ id: r.worker_id, name: r.workers?.display_name?.trim() || null });
+  if (!organizationId || rosterCompanyId) {
+    const rosterAll = asAny(supabase)
+      .from("company_workers")
+      .select("worker_id, status, workers(id, display_name)")
+      .eq("status", "active");
+    const workerRes = await (rosterCompanyId ? rosterAll.eq("company_id", rosterCompanyId) : rosterAll).limit(500);
+    const seenW = new Set<string>();
+    if (!workerRes.error) {
+      for (const r of (workerRes.data ?? []) as { worker_id: string; workers?: { id: string; display_name: string | null } | null }[]) {
+        if (r.worker_id && !seenW.has(r.worker_id)) {
+          seenW.add(r.worker_id);
+          workers.push({ id: r.worker_id, name: r.workers?.display_name?.trim() || null });
+        }
       }
     }
   }
@@ -165,6 +201,8 @@ export interface ProjectAssetLine {
   readonly assignmentId: string;
   /** The registry row this assignment is of. */
   readonly assetId: string | null;
+  /** Whose registry holds the asset; it need not be the project's organization. */
+  readonly organizationId: string | null;
   readonly assetName: string;
   readonly assetType: AssetType;
   readonly status: AssignmentStatus;
@@ -184,7 +222,7 @@ export async function getProjectAssets(projectId: string): Promise<ProjectAssets
 
   const res = await asAny(supabase)
     .from("asset_assignments")
-    .select("id, asset_id, status, worker_id, assets(name, asset_type), workers(display_name)")
+    .select("id, asset_id, status, worker_id, assets(name, asset_type, organization_id), workers(display_name)")
     .eq("project_id", projectId)
     .in("status", ["issued", "acknowledged"])
     .limit(200);
@@ -192,11 +230,12 @@ export async function getProjectAssets(projectId: string): Promise<ProjectAssets
     if (migMissing(res.error.code)) return { applied: false };
     return { applied: true, assets: [] };
   }
-  const assets: ProjectAssetLine[] = ((res.data ?? []) as (AssignRow & { assets?: { name: string; asset_type: string } | null })[])
+  const assets: ProjectAssetLine[] = ((res.data ?? []) as (AssignRow & { assets?: { name: string; asset_type: string; organization_id: string | null } | null })[])
     .filter((r) => isAssetType(r.assets?.asset_type ?? ""))
     .map((r) => ({
       assignmentId: r.id,
       assetId: r.asset_id ?? null,
+      organizationId: r.assets?.organization_id ?? null,
       assetName: r.assets?.name ?? "",
       assetType: (r.assets?.asset_type ?? "tool") as AssetType,
       status: (r.status as AssignmentStatus) ?? "issued",

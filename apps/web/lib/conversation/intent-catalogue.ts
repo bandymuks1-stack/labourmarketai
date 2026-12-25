@@ -58,6 +58,8 @@ export const INTENT_HINTS: Readonly<Record<RoutedIntent, string>> = {
     "asks HOW to use the product or WHERE something is ('kaip pridėti žmogų?', 'kur mano valandos?', 'kodėl atsirado šis perspėjimas?', 'how do I schedule a worker?')",
   "find-partners":
     "the speaker wants to find other BUSINESSES to partner or cooperate with ('noriu rasti partnerių savo verslui', 'find business partners'). NOT a job search and NOT hiring workers.",
+  "find-housing":
+    "LOOKS FOR housing: a room, flat or beds for themselves or a crew ('reikia kambario Osle', 'būstas brigadai') — NOT hiring workers or a job with housing, NOT offering a flat",
   "offer-value": "offer a service or value on the marketplace",
   "profession-statement": "the person states their profession or a past job ('esu buhalteris', 'dirbau projektų vadovu 5 metus')",
   availability: "the person states from when they can work ('galiu dirbti nuo spalio 1 d.', 'available from October')",

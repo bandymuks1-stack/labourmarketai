@@ -1,5 +1,5 @@
 import { weekdayIndexOf } from "@/lib/conversation/availability-day";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, type GatedLanguage } from "@/lib/structuring/sentence-language";
 import { foldText } from "@/lib/structuring/normalize";
 
 /**
@@ -310,6 +310,43 @@ const SV: Words = {
   stopRepeated: ["skicka inte~{it}"],
 };
 
+const DA_DAY = "(man|tirs|ons|tors|fre|lor|son)dag";
+/** Read in a Danish sentence only (`looksDanish`). */
+const DA: Words = {
+  hello: "hej|goddag",
+  ask: "(kan|kunne|vil) (du|i)|(ma|kan) jeg bede dig om at",
+  please: "vaer sa venlig( at)?|venligst",
+  thanks: "tak|(pa forhand|mange) tak",
+  daily: "hver dag|dagligt",
+  weekly: `hver (uge|${DA_DAY})|ugentligt|(om )?${DA_DAY}e`,
+  monthly: "hver maned|manedligt",
+  automatic: "automatisk",
+  weekday: `(pa )?${DA_DAY}`,
+  part: "morgen|formiddag|eftermiddag|aften",
+  at: "klokken|kl\\.?",
+  hour: "",
+  clock: "",
+  partOfHour: "om (morgenen|formiddagen|eftermiddagen|aftenen|natten)",
+  send: "send( ind)?|indsend|aflever",
+  sendLast: "",
+  particle: "ind",
+  my: "(min|mit|mine)",
+  report: "timerapport",
+  sheet: "timesed(del|ler)",
+  hours: "(arbejds)?timer|arbejdstid",
+  plain: "rapport",
+  stop: [
+    "stop~(med )?(at )?(sende|indsende|aflevere)( ind)?~{it}",
+    "send ikke laengere~{it}",
+    "send~{it} ikke laengere",
+    "(stop|sla) (udsendelsen af {it}|{report})( fra)?",
+    "(stop|saet) {report}( pa pause)?",
+  ],
+  stopRepeated: ["send ikke~{it}"],
+};
+
+const OWN: Readonly<Record<GatedLanguage, Words>> = { sv: SV, da: DA };
+
 const LANGUAGES = [LT, EN, RU, NL, DE, PL];
 
 const L = "a-zа-яіїєґ";
@@ -402,7 +439,8 @@ function readShape(q: string, w: Words): "send" | "stop" | null {
 
 function readMessage(sentence: string) {
   const q = foldText(sentence);
-  for (const words of looksSwedish(sentence) ? [...LANGUAGES, SV] : LANGUAGES) {
+  const language = gatedLanguage(sentence);
+  for (const words of language ? [...LANGUAGES, OWN[language]] : LANGUAGES) {
     const asks = readShape(q, words);
     if (asks) return { q, words, asks };
   }
@@ -429,9 +467,9 @@ export type HoursReportDraft = {
 /** The parts of the day and the hours each can mean. Midnight belongs to two
  *  days, so "12 at night" and "12 in the evening" are nobody's hour here. */
 const PARTS: readonly (readonly [words: string, from: number, to: number])[] = [
-  ["ryt(o|a|e)|morning|утр(а|ом)|ochtends|morgens?|vormittags?|rano|morgon(en)?|formiddag(en)?", 1, 11],
+  ["ryt(o|a|e)|morning|утр(а|ом)|ochtends|morgens?|vormittags?|rano|morgon(en)?|formiddag(en)?|morgenen", 1, 11],
   ["po pietu|afternoon|дня|днем|middags|nachmittags?|po poludniu|eftermiddag(en)?", 12, 19],
-  ["vakar(o|a|e)|evening|вечер(а|ом)|avonds|abends?|wieczorem|kvall(en)?", 16, 23],
+  ["vakar(o|a|e)|evening|вечер(а|ом)|avonds|abends?|wieczorem|kvall(en)?|aften(en)?", 16, 23],
   ["ночи|nachts|w nocy|natten", 21, 29],
 ];
 
@@ -471,7 +509,7 @@ export function readHoursReportSchedule(sentence: string): HoursReportDraft {
 
   const days = new Set<number>();
   for (const word of q.split(/[^\p{L}]+/u)) {
-    const dow = word ? weekdayIndexOf(word, words === SV) : null;
+    const dow = word ? weekdayIndexOf(word, words === SV ? "sv" : words === DA ? "da" : null) : null;
     if (dow !== null) days.add(dow + 1);
   }
   const frequencies = (["daily", "weekly", "monthly"] as const).filter(

@@ -43,13 +43,17 @@ export function ProposeBookingButton({
   locale,
   requestId,
   workerId,
+  agencyBookingId = null,
   countryCode,
   labels,
   variant = "propose",
 }: {
   locale: string;
   requestId: string;
-  workerId: string;
+  /** Null only with `agencyBookingId`. */
+  workerId: string | null;
+  /** The caller's own withdrawn agency booking: proposed again by the booking. */
+  agencyBookingId?: string | null;
   countryCode: string | null;
   variant?: "propose" | "rebook";
   labels: {
@@ -95,6 +99,7 @@ export function ProposeBookingButton({
         locale,
         requestId,
         workerId,
+        agencyBookingId,
         startDate,
         locationCountry: countryCode,
         note,

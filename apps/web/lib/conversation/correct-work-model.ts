@@ -1,4 +1,4 @@
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, ownMatch } from "@/lib/structuring/sentence-language";
 import { foldText } from "@/lib/structuring/normalize";
 
 /**
@@ -21,25 +21,31 @@ export type CorrectionAsk =
 
 const num = (s: string) => Number.parseFloat(s.replace(",", "."));
 
+/** sv "inte 5 utan 6 timmar", da "ikke 5, men 6 timer" — folded. */
+const OWN_PAIR = {
+  sv: /\binte\s+(\d+(?:[.,]\d+)?)\s*(?:timm\w*|tim|h)?\s*,?\s*utan\s+(\d+(?:[.,]\d+)?)/u,
+  da: /\bikke\s+(\d+(?:[.,]\d+)?)\s*(?:timer?|t|h)?\s*,?\s*men\s+(\d+(?:[.,]\d+)?)/u,
+} as const;
+const OWN_DAY_BEFORE = { sv: /\bi\s?forrgar\b/u, da: /\bi\s?forgars\b/u } as const;
+const OWN_YESTERDAY = { sv: /\bi\s?gar\b/u, da: /\bi\s?gar\b/u } as const;
+
 export function readCorrectionAsk(text: string): CorrectionAsk {
   const q = foldText(text ?? "");
-  // Swedish words are read in a Swedish sentence only (`looksSwedish`).
-  const swedish = looksSwedish(text);
+  // Swedish and Danish words are read in a sentence of that language only.
+  const language = gatedLanguage(text);
   // "ne 5, o 6" / "not 5 but 6" / "не 5, а 6" / "nicht 5, sondern 6" / "niet 5 maar 6" / "nie 5, a 6"
-  // / sv "inte 5 utan 6 timmar"
+  // / sv "inte 5 utan 6 timmar" / da "ikke 5, men 6 timer"
   const pair =
     /\b(?:ne|not|не|nicht|niet|nie)\s+(\d+(?:[.,]\d+)?)\s*(?:val\w*|h|hours?|час\w*|std\w*|uur|godz\w*)?\s*,?\s*(?:o|but|а|sondern|maar|a|ale)\s+(\d+(?:[.,]\d+)?)/u.exec(q) ??
-    (swedish
-      ? /\binte\s+(\d+(?:[.,]\d+)?)\s*(?:timm\w*|tim|h)?\s*,?\s*utan\s+(\d+(?:[.,]\d+)?)/u.exec(q)
-      : null);
+    (language ? OWN_PAIR[language].exec(q) : null);
   if (pair) {
     const to = num(pair[2]!);
     if (to > 0 && to <= 24) return { kind: "hours", from: num(pair[1]!), to };
   }
-  if (/\b(uzvakar|day\s+before\s+yesterday|позавчера|vorgestern|eergisteren|przedwczoraj)/u.test(q) || (swedish && /\bi\s?forrgar\b/u.test(q))) {
+  if (/\b(uzvakar|day\s+before\s+yesterday|позавчера|vorgestern|eergisteren|przedwczoraj)/u.test(q) || ownMatch(language, OWN_DAY_BEFORE, q)) {
     return { kind: "day", day: "day-before" };
   }
-  if (/\b(vakar|yesterday|вчера|gestern|gisteren|wczoraj)\b/u.test(q) || (swedish && /\bi\s?gar\b/u.test(q))) {
+  if (/\b(vakar|yesterday|вчера|gestern|gisteren|wczoraj)\b/u.test(q) || ownMatch(language, OWN_YESTERDAY, q)) {
     return { kind: "day", day: "yesterday" };
   }
   return { kind: "unspecified" };

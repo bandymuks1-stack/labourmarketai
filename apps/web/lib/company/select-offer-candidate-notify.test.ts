@@ -13,8 +13,7 @@ const CLIENT = "44444444-4444-4444-8444-444444444444";
 
 const rpcResult: { data: unknown; error: unknown } = { data: null, error: null };
 const notifyBooking = vi.fn(async () => undefined);
-const emitOfferAnsweredNotification = vi.fn(async () => ({ status: "ok" }));
-const PROPOSER = "55555555-5555-4555-8555-555555555555";
+const emitCandidateOfferAnsweredNotification = vi.fn(async () => ({ status: "ok" }));
 const tableReads: string[] = [];
 const adminClient = vi.fn();
 
@@ -22,7 +21,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("react", async (orig) => ({ ...(await orig<typeof import("react")>()), cache: <T,>(f: T) => f }));
 vi.mock("@/lib/booking/booking-notify", () => ({ notifyBooking }));
 vi.mock("@/lib/notifications/event-emitters", () => ({
-  emitOfferAnsweredNotification,
+  emitCandidateOfferAnsweredNotification,
   emitOfferReceivedNotification: async () => undefined,
   resolveTeamOfferCounterpart: async () => null,
 }));
@@ -32,15 +31,8 @@ vi.mock("@/lib/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: { id: CLIENT } }, error: null }) },
     rpc: async () => rpcResult,
     from: (table: string) => {
-      // The client company reads its own offer row under its own session.
       tableReads.push(table);
-      return {
-        select: () => ({
-          eq: (_column: string, id: string) => ({
-            maybeSingle: async () => ({ data: id === OFFER ? { created_by: PROPOSER } : null, error: null }),
-          }),
-        }),
-      };
+      throw new Error(`no table read is expected here: ${table}`);
     },
   }),
 }));
@@ -48,7 +40,7 @@ vi.mock("@/lib/supabase/server", () => ({
 describe("selectOfferCandidate tells the worker and the agency", () => {
   beforeEach(() => {
     notifyBooking.mockClear();
-    emitOfferAnsweredNotification.mockClear();
+    emitCandidateOfferAnsweredNotification.mockClear();
     tableReads.length = 0;
   });
 
@@ -60,16 +52,16 @@ describe("selectOfferCandidate tells the worker and the agency", () => {
     expect(r).toEqual({ status: "ok", outcome: "selected" });
     expect(notifyBooking).toHaveBeenCalledTimes(1);
     expect(notifyBooking).toHaveBeenCalledWith(expect.anything(), BOOKING, "booking_proposed");
-    // The proposer is read under the client's own session, never with the
-    // admin client: service_role holds no grant on the offer table.
-    expect(emitOfferAnsweredNotification).toHaveBeenCalledWith({
-      kind: "candidate",
+    // The proposer is resolved by the one shared emitter, for the recorded
+    // decider only: `created_by` is closed to the client (20261210121000), so
+    // this action reads no offer row itself.
+    expect(emitCandidateOfferAnsweredNotification).toHaveBeenCalledWith({
       offerId: OFFER,
-      recipientProfileId: PROPOSER,
       actorProfileId: CLIENT,
       decision: "accepted",
+      session: expect.anything(),
     });
-    expect(tableReads).toEqual(["agency_candidate_offers"]);
+    expect(tableReads).toEqual([]);
     expect(adminClient).not.toHaveBeenCalled();
   });
 
@@ -79,7 +71,7 @@ describe("selectOfferCandidate tells the worker and the agency", () => {
     const { selectOfferCandidate } = await import("./team-offer");
     expect(await selectOfferCandidate(CANDIDATE, null)).toEqual({ status: "ok", outcome: "already_selected" });
     expect(notifyBooking).not.toHaveBeenCalled();
-    expect(emitOfferAnsweredNotification).not.toHaveBeenCalled();
+    expect(emitCandidateOfferAnsweredNotification).not.toHaveBeenCalled();
   });
 
   it("no booking id: the agency still hears, no booking bell", async () => {
@@ -88,7 +80,7 @@ describe("selectOfferCandidate tells the worker and the agency", () => {
     const { selectOfferCandidate } = await import("./team-offer");
     await selectOfferCandidate(CANDIDATE, null);
     expect(notifyBooking).not.toHaveBeenCalled();
-    expect(emitOfferAnsweredNotification).toHaveBeenCalledTimes(1);
+    expect(emitCandidateOfferAnsweredNotification).toHaveBeenCalledTimes(1);
   });
 
   it("a refusal tells no one", async () => {
@@ -98,6 +90,6 @@ describe("selectOfferCandidate tells the worker and the agency", () => {
     const r = await selectOfferCandidate(CANDIDATE, null);
     expect(r.status).not.toBe("ok");
     expect(notifyBooking).not.toHaveBeenCalled();
-    expect(emitOfferAnsweredNotification).not.toHaveBeenCalled();
+    expect(emitCandidateOfferAnsweredNotification).not.toHaveBeenCalled();
   });
 });

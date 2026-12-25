@@ -260,6 +260,14 @@ export function languageLevelSatisfies(
   return w >= r;
 }
 
+/** A worker's language as a requirement names it: an employer can require
+ *  Norwegian ("no") only, and ISO 639-1 also has codes for its two written
+ *  forms, so a person who states Bokmål or Nynorsk speaks what is required. */
+export function requirementLanguageCode(lang: string): string {
+  const code = lang.trim().toLowerCase();
+  return code === "nb" || code === "nn" ? "no" : code;
+}
+
 export type LanguagesComparisonV2 =
   /** Every required language is held at (or above) the required level.
    *  `extraCount` = worker languages beyond the required set (a weighted
@@ -307,7 +315,7 @@ export function compareLanguagesV2(
   // Best stated level per language (defensive: keep the highest known rank).
   const levelByLang = new Map<string, string>();
   for (const w of workerLanguages) {
-    const lang = w.lang.trim().toLowerCase();
+    const lang = requirementLanguageCode(w.lang);
     if (lang === "") continue;
     const prev = levelByLang.get(lang);
     if (

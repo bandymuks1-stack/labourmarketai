@@ -322,7 +322,7 @@ describe("§5.2 no raw i18n key can reach a chart", () => {
   it("the active locales carry real translations, not [EN] markers", () => {
     // da/de/nl/ru are ratcheted locales and lt/en must be complete: a new
     // untranslated marker in any of them is a defect, not debt.
-    for (const loc of ["lt", "en", "de", "nl", "ru", "da"]) {
+    for (const loc of ["lt", "en", "de", "nl", "ru", "pl", "sv", "da"]) {
       const msgs = JSON.parse(read(`messages/${loc}.json`)) as {
         playerCard?: { visuals?: Record<string, string> };
       };

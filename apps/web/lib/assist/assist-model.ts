@@ -11,6 +11,7 @@ import {
 } from "@/lib/documents/document-centre-model";
 import {
   SPINE_SIGNALS,
+  spineSignalHref,
   type SpineCounts,
 } from "@/lib/notifications/spine-signals";
 import type { EvidenceReport } from "@/lib/reports/evidence-report";
@@ -152,7 +153,7 @@ export function buildAttentionItems(
     items.push({
       id: `spine-${s.id}`,
       labelKey: `auth.notifications.types.${s.type}`,
-      href: s.href,
+      href: spineSignalHref(s, inputs.counts),
       count,
       sourceKey: "notificationSpine",
       moduleLabelKey: moduleForSignal(s.id)?.labelKey ?? null,

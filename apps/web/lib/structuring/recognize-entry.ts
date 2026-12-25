@@ -52,7 +52,7 @@ export type EntryRecognition = {
  *  ignored here — this count only governs the hours-certainty flag, and a
  *  conservative count keeps us from over-flagging. */
 const TIME_FRAGMENT_RE =
-  /\d+(?:[.,]\d+)?\s*(?:h\b|val(?:and[\p{L}]*)?|min(?:u[\p{L}]*)?|d\b|dien[\p{L}]*|hours?\b)/giu;
+  /\d+(?:[.,]\d+)?\s*(?:h(?![\p{L}\p{N}])|val(?:and[\p{L}]*)?|min(?:u[\p{L}]*)?|d(?![\p{L}\p{N}])|dien[\p{L}]*|hours?\b)/giu;
 
 function countTimeMentions(text: string): number {
   const m = text.match(TIME_FRAGMENT_RE);

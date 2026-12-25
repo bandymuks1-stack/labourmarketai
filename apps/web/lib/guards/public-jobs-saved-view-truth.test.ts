@@ -52,6 +52,7 @@ const unavailableCopy: Record<ActiveLocale, string> = {
   de: "Die gemerkten Stellen sind nicht mehr verfügbar.",
   pl: "Zapisane oferty nie są już dostępne.",
   sv: "De sparade jobben är inte längre tillgängliga.",
+  da: "De gemte job er ikke længere tilgængelige.",
 };
 async function render(locale: ActiveLocale = "en") {
   return renderToStaticMarkup(await JobsPage({

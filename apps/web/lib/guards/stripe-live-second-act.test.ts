@@ -75,7 +75,7 @@ describe("the owner's Stripe steps match what the code needs", () => {
 
   it("step 3 subscribes the webhook to every event the code handles, and to nothing else", () => {
     const core = readFileSync(join(web, "lib/billing/webhook-core.ts"), "utf8");
-    const EVENT = /["`]((?:checkout|customer|invoice|charge)\.[a-z_.]+)["`]/g;
+    const EVENT = /["`]((?:checkout|customer|invoice|charge|refund)\.[a-z_.]+)["`]/g;
     const events = (text: string) => [...text.matchAll(EVENT)].map((m) => m[1]).sort();
     const handled = events(core.slice(core.indexOf("const HANDLED = new Set(["), core.indexOf("export function isHandledEventType")));
     expect(handled).toContain("invoice.created");

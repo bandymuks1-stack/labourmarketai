@@ -86,7 +86,7 @@ describe("journal date choice", () => {
   });
 
   it("every active locale names the five options", () => {
-    for (const l of ["lt", "en", "ru", "pl", "de", "nl", "sv"]) {
+    for (const l of ["lt", "en", "ru", "pl", "de", "nl", "sv", "da"]) {
       const j = JSON.parse(readFileSync(resolve(__dirname, `../../messages/${l}/journal.json`), "utf8"));
       for (const k of ["today", "yesterday", "weekAgo", "calendar", "earlier"]) {
         expect(typeof j.dayChoice?.[k], `${l} ${k}`).toBe("string");

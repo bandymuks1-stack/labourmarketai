@@ -503,7 +503,7 @@ export function AgencyBridgeSection({
                       </span>
                       )}
                       <span className="min-w-0 text-sm text-text-primary" data-testid="agency-bridge-progress-who">
-                        {workerLabel.has(p.workerId) ? (
+                        {p.workerId && workerLabel.has(p.workerId) ? (
                         <a
                           href={`/${locale}/dashboard/people/${p.workerId}`}
                           className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"

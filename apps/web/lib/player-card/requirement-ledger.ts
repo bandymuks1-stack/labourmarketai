@@ -2,6 +2,7 @@ import { deriveDocumentStatus, type RequirementRow, type WorkerDocumentRow } fro
 import { inventoryHref } from "@/lib/documents/document-centre-model";
 import { documentTypesForReadinessItem } from "@/lib/projects/readiness-items";
 import { foldText } from "@/lib/structuring/normalize";
+import { requirementLanguageCode } from "@/lib/market/match-criteria-v2";
 
 /**
  * REQUIREMENT LEDGER — the contextual readiness book (frozen design contract
@@ -578,8 +579,9 @@ export function deriveRequirementLedger(input: RequirementLedgerInput): Requirem
   const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2", "native"];
   const ownLang = new Map<string, string>();
   for (const l of input.ownLanguages ?? []) {
-    const prev = ownLang.get(l.lang);
-    if (!prev || LEVELS.indexOf(l.level) > LEVELS.indexOf(prev)) ownLang.set(l.lang, l.level);
+    const code = requirementLanguageCode(l.lang);
+    const prev = ownLang.get(code);
+    if (!prev || LEVELS.indexOf(l.level) > LEVELS.indexOf(prev)) ownLang.set(code, l.level);
   }
   for (const req of input.requiredLanguages) {
     const code = req.code.toLowerCase();

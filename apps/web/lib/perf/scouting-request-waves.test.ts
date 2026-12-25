@@ -267,7 +267,7 @@ describe("the readers beside the pool", () => {
 
   it("the need's history is two waves: the need beside its proposals, then their events", async () => {
     answer = (c) =>
-      c.name === "booking_requests" ? { data: [{ id: "b-1", worker_id: W_RELATED }], error: null } : standard(c);
+      c.name === "booking_register_v1" ? { data: [{ id: "b-1", worker_id: W_RELATED }], error: null } : standard(c);
     expect(await loadDemandHistory(REQ)).not.toBeNull();
     expect(waves).toBe(2);
   });

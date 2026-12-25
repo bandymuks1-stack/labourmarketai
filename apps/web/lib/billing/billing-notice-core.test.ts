@@ -152,10 +152,11 @@ describe("billing notice copy — every active locale", () => {
     "subscription_ended",
   ];
 
-  it("covers lt en ru nl de pl sv; any other code falls back to English", () => {
-    expect([...BILLING_NOTICE_LOCALES].sort()).toEqual(["de", "en", "lt", "nl", "pl", "ru", "sv"]);
+  it("covers lt en ru nl de pl sv da; any other code falls back to English", () => {
+    expect([...BILLING_NOTICE_LOCALES].sort()).toEqual(["da", "de", "en", "lt", "nl", "pl", "ru", "sv"]);
     expect(billingNoticeLocaleFor("pl-PL")).toBe("pl");
-    expect(billingNoticeLocaleFor("da")).toBe("en");
+    expect(billingNoticeLocaleFor("da-DK")).toBe("da");
+    expect(billingNoticeLocaleFor("no")).toBe("en");
     expect(billingNoticeLocaleFor(null)).toBe("en");
   });
 

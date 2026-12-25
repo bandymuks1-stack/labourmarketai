@@ -193,7 +193,7 @@ describe("booking controls in the real register and scoped views", () => {
       status, startDate: "2026-11-29", expectedEndDate: null, locationCountry: null,
       roleText: null, note: null, isOwner: direction === "outgoing", readinessSnapshot: null,
       createdAt: "2026-11-20T00:00:00.000Z", updatedAt: "2026-11-28T00:00:00.000Z",
-      responseDeadlineDate: null, proposerName: null, changedFrom: null,
+      responseDeadlineDate: null, proposerName: null, ledByOther: null, changedFrom: null,
     };
   }
 

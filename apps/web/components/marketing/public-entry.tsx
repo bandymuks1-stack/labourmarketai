@@ -558,8 +558,9 @@ export function PublicEntry({
                   now, without an account: the public board is anonymous by
                   design. Offering only "create an account" to "Ieškau darbo"
                   sent that visitor through a sign-up to see what the board
-                  already shows anyone. */}
-              {family === "work" ? (
+                  already shows anyone. Somebody looking for housing did not
+                  ask for jobs. */}
+              {family === "work" && !(reading?.kind === "recognised" && reading.intent === "find-housing") ? (
                 <LandingCtaCapture
                   testId="entry-jobs"
                   surface="landing_entry"

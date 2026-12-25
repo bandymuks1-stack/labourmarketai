@@ -33,7 +33,7 @@ const listing = (over: Partial<PublicBusinessListing> = {}): PublicBusinessListi
 const view = (
   profile: Partial<PublicBusinessProfile> = {},
   listings: PublicBusinessListing[] = [],
-): PublicBusinessProfileView => ({ profile: { ...EMPTY_PROFILE, ...profile }, listings });
+): PublicBusinessProfileView => ({ profile: { ...EMPTY_PROFILE, ...profile }, listings, services: null });
 
 const build = (v: PublicBusinessProfileView) => buildCompanyTeamProfile(v, "en");
 

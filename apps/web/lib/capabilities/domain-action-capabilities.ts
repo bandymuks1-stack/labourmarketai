@@ -462,7 +462,7 @@ export const DOMAIN_ACTION_CAPABILITIES: readonly CapabilityDescriptor[] = [
   read(
     "marketplace_listing.discover",
     "Discover marketplace listings",
-    "Active listings in the universal marketplace, optionally filtered by domain, category or listing kind.",
+    "Active listings in the universal marketplace, optionally filtered by domain, category or listing kind. Housing somebody looks for (a room, a flat, beds for a crew) is category accommodation. Finding a listing reserves nothing.",
     z.object({ domain: z.string().max(64).optional(), category: z.string().max(64).optional(), listingKind: z.enum(LISTING_KINDS).optional() }).strict(),
     async (f) => (await listingsMod()).discoverMarketplaceListings(f),
   ),

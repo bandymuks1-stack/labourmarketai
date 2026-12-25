@@ -287,7 +287,7 @@ describe("every notification event type produces its e-mail", () => {
 
   it("an unrouted stored language reads English; a region tag folds to its language; no stored locale is the default", async () => {
     for (const type of ["booking_proposed", "message_received", "invitation_accepted"] as const) {
-      for (const [stored, locale] of [["da", "en"], ["uk", "en"], ["lt-LT", "lt"], ["pl_PL", "pl"], [null, "lt"]] as const) {
+      for (const [stored, locale] of [["no", "en"], ["uk", "en"], ["lt-LT", "lt"], ["pl_PL", "pl"], [null, "lt"]] as const) {
         const { out } = await mail(type, stored);
         expect(out).toHaveLength(1);
         expect(out[0]!.subject).toBe(typeCopy(locale, notificationRenderedType(type, EVERY_EVENT[type].metadata)));

@@ -14,6 +14,7 @@ import { WorkCardPlausibilityNote } from "@/components/app/work-card-plausibilit
 import { deriveWorkCardChecks } from "@/lib/worker/work-card-plausibility";
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
 import { percentOf, roundHours } from "@/lib/cv-export/professional-summary";
+import { hoursRangeText } from "@/lib/journal/hours-range";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
 import { buildVerifiedCv } from "@/lib/cv-export/verified-cv";
 import { deriveCareerJourney, type JourneyLevel } from "@/lib/cv-export/career-journey";
@@ -67,7 +68,7 @@ import {
   buildEuFormatCv,
   resolveEuFormatDocument,
 } from "@/lib/cv-export/eu-format";
-import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
+import { spokenLanguageName } from "@/lib/worker/spoken-language-names";
 import { WORK_CARD_EDITOR_HREF } from "@/lib/worker/editor-anchor";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { workPeriodBounds } from "@/lib/journal/work-intelligence";
@@ -769,7 +770,7 @@ export default async function VerifiedCvPage({
     .filter((v): v is string => !!v);
   const premiumFacts: PremiumCvFact[] = [];
   // ONE continuous professional history (decision 0025): the total first,
-  // whenever the organization history adds to the person's own journal —
+  // even when the person's journal is the only source —
   // every work hour once; the journal and organization figures stay beside
   // it as the two provenances it is made of.
   const experienceTotal = cv.professionalExperience?.hours ?? null;
@@ -820,7 +821,7 @@ export default async function VerifiedCvPage({
     premiumFacts.push({ value: String(projectRecords.count), label: tPremium("facts.projects"), testid: "premium-cv-fact-projects", href: blockHref("projects"), icon: Layers });
   // An unknown experience reading supplies no hours, even when a project has proof.
   if (experience && experience.hours !== null && experience.hours.total > 0) {
-    premiumFacts.push({ value: premiumHours(experience.hours.total), label: tPremium(experience.hours.organizationUnknown ? "facts.recorded" : "facts.experienceTotal"), testid: "premium-cv-fact-hours", href: blockHref("experience"), icon: Clock });
+    premiumFacts.push({ value: hoursRangeText(experience.hours.range?.min, experience.hours.total, premiumHours, " – "), label: tPremium(experience.hours.organizationUnknown ? "facts.recorded" : "facts.experienceTotal"), testid: "premium-cv-fact-hours", href: blockHref("experience"), icon: Clock });
     if (experience.hours.journalConfirmed > 0)
       premiumFacts.push({ value: premiumHours(experience.hours.journalConfirmed), label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours", href: blockHref("experience"), icon: BadgeCheck });
   }
@@ -1291,13 +1292,9 @@ export default async function VerifiedCvPage({
               educationType: (slug) => tEduTypes(slug),
               skill: (slug) => tSkill(slug),
               profession: (slug) => tProf(slug),
-              // The native name, falling back to the code: the same rule the
-              // standard template uses, so the two documents never disagree
-              // about which language it is.
-              language: (code) =>
-                WORKER_LANGUAGE_NATIVE_NAMES[
-                  code as keyof typeof WORKER_LANGUAGE_NATIVE_NAMES
-                ] ?? code.toUpperCase(),
+              // The same name the standard template and the profile show, in the
+              // reader's language.
+              language: (code) => spokenLanguageName(code, locale),
               certificateType: (slug) =>
                 tDocTypes.has(slug) ? tDocTypes(slug) : slug,
               // The on-screen CV labels a declared certificate; the EU CV
@@ -1429,7 +1426,7 @@ export default async function VerifiedCvPage({
                   title={tPremium("analytics.evidenceTitle")}
                   locale={locale}
                   total={experience?.hours !== null ? experience?.ledger.total ?? 0 : 0}
-                  totalValue={premiumHours(experience?.ledger.total ?? 0)}
+                  totalValue={hoursRangeText(experience?.hours?.range?.min, experience?.ledger.total ?? 0, premiumHours, " – ")}
                   totalLabel={tPremium("facts.experienceTotal")}
                   slices={evidenceSlices}
                   scope={evidenceScope}
@@ -1754,11 +1751,9 @@ export default async function VerifiedCvPage({
                   className="inline-flex min-h-11 items-center rounded-full border border-ink-500 bg-ink-700 px-3 py-0.5 text-xs text-text-secondary hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                   paperClassName="rounded-full border border-ink-500 px-3 py-0.5 text-xs print:inline-flex"
                 >
-                  {/* The language's own name, as on the EU template and
-                      the profile; the code only when no name is known. */}
-                  {WORKER_LANGUAGE_NATIVE_NAMES[
-                    l.lang as keyof typeof WORKER_LANGUAGE_NATIVE_NAMES
-                  ] ?? l.lang.toUpperCase()}{" "}
+                  {/* In the reader's language, as on the EU template and the
+                      profile; the code only when no name is known. */}
+                  {spokenLanguageName(l.lang, locale)}{" "}
                   · {l.level}
                 </ScreenLink>
               ))}
@@ -1868,7 +1863,13 @@ export default async function VerifiedCvPage({
                         })
                       : t("recordedHoursScope")
                   }`}</ScreenLink>
-                : t("recordedHoursNone")}
+                : cv.journalCoverage && cv.journalCoverage.entriesRead > 0
+                  ? <ScreenLink href={allTimeRecordsHref("recorded")} className={`inline-flex min-h-11 items-center ${ownLink}`} data-testid="cv-journal-without-hours">
+                      {`${t("summary.journalEntries")}: ${cv.journalCoverage.entriesRead}`}
+                      <span className="print:hidden">{` · ${tJournal("skillFilterClear")}`}</span>
+                      {coverageNote ? ` · ${coverageNote}` : ""}
+                    </ScreenLink>
+                  : t("recordedHoursNone")}
             </p>
           )}
           {/* Real work a manager confirmed, as a FACT (entries over distinct
@@ -1904,10 +1905,8 @@ export default async function VerifiedCvPage({
           {/* ONE continuous professional history (decision 0025): the
               all-time total — every work hour once over the journal and the
               organization history — with what was listed but not added.
-              Shown when the organization history adds to the journal. */}
-          {experienceTotal !== null &&
-            experienceTotal.total > 0 &&
-            experienceTotal.organizationDays + experienceTotal.organizationPeriods > 0 && (
+              A personal journal needs neither a workplace nor approval. */}
+          {experienceTotal !== null && experienceTotal.total > 0 && (
               <p
                 className="text-meta text-text-muted"
                 data-testid="cv-professional-experience-total"
@@ -1915,12 +1914,27 @@ export default async function VerifiedCvPage({
                 data-journal-hours={experienceTotal.journal}
                 data-organization-hours={experienceTotal.organizationDays + experienceTotal.organizationPeriods}
                 data-not-counted-hours={experienceTotal.notCounted}
+                data-range-min={experienceTotal.range?.min ?? ""}
               >
-                {t("professionalExperienceTotal", {
-                  total: fmtHours(experienceTotal.total),
-                  journal: fmtHours(experienceTotal.journal),
-                  organization: fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
-                })}
+                {/* Same-day records that may be the same work: the total is
+                    said as a range, never one falsely precise figure and never
+                    "counted once" (owner 2026-12-05). */}
+                {experienceTotal.organizationDays + experienceTotal.organizationPeriods === 0
+                  ? `${premiumHours(experienceTotal.total)} ${tPremium(experienceTotal.organizationUnknown ? "facts.recorded" : "facts.experienceTotal")}`
+                  : experienceTotal.range
+                  ? t("professionalExperienceTotalRange", {
+                      min: fmtHours(experienceTotal.range.min),
+                      max: fmtHours(experienceTotal.range.max),
+                      hours: fmtHours(experienceTotal.mayOverlap),
+                      journal: fmtHours(experienceTotal.journal),
+                      organization: experienceTotal.organizationUnknown ? "—" : fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
+                    })
+                  : t("professionalExperienceTotal", {
+                      total: fmtHours(experienceTotal.total),
+                      journal: fmtHours(experienceTotal.journal),
+                      organization: experienceTotal.organizationUnknown ? "—" : fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
+                    })}
+                {experienceTotal.organizationUnknown ? ` ${tIntel("experience.totalSubJournalOnly")}` : ""}
                 {experienceTotal.notCounted > 0
                   ? ` ${t("professionalExperienceNotCounted", { hours: fmtHours(experienceTotal.notCounted) })}`
                   : ""}

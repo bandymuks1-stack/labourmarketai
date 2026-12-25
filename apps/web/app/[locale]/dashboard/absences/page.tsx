@@ -2,8 +2,9 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getSessionProfile } from "@/lib/auth/session-profile";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { workToolsManagerSide } from "@/lib/company/organization-authority";
 import { createClient } from "@/lib/supabase/server";
-import { type Role } from "@/lib/auth/actions";
 import { getMyAbsences, getManagerPendingAbsences, readAbsenceNotice } from "@/lib/leave/absences";
 import {
   getMyLeaveBalances,
@@ -27,8 +28,6 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/absences", "ab
 
 
 export const dynamic = "force-dynamic";
-
-const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
 
 /**
  * Workforce — Leave & Absence (Wagon 7 slice). One role-aware surface:
@@ -59,8 +58,18 @@ export default async function AbsencesPage({
   // The layout already read this row through the ONE request-cached reader;
   // re-reading it here was one more serial round trip per page view.
   const { profile, profileRead } = await getSessionProfile();
-  const role = (profile?.active_role as Role) ?? "worker";
-  const isManager = MANAGER_ROLES.has(role);
+  // `workToolsManagerSide` is the one predicate of the three work-tool pages
+  // and of the bell's review count: a manager who joined by invitation holds
+  // no `company` role and used to get the worker view of their own company.
+  //
+  // The review queue and "absent now" below stay ACCOUNT-WIDE on purpose
+  // (PR #4014 rounds 3-4, `lib/navigation/workspace-href.ts`): a leave request
+  // belongs to a worker, not to an organization (`worker_absences` carries no
+  // organization key), and the bell counts every request the person may
+  // decide, so this page lists the same set. Its gate is account-wide too
+  // (`reviewsLeave`): managing any organization opens it from every workspace.
+  const workspace = await getWorkspaceContext();
+  const isManager = workToolsManagerSide(profile?.active_role, workspace).reviewsLeave;
   const { absence, view } = (await searchParams) ?? {};
   if (absence !== undefined) {
     const record = await readAbsenceNotice(absence, user.id, isManager);
@@ -85,14 +94,15 @@ export default async function AbsencesPage({
     }
   }
   if (view === "pending") {
-    if (profileRead === "failed") {
+    // A profile or membership list that did not answer is unknown, never "not a reviewer".
+    if (profileRead === "failed" || (!isManager && workspace.membershipsComplete === false)) {
       return <><PageTitle>{t("pageTitle")}</PageTitle><ManagerAbsencesPanel retryLabels={retryLabels} data={{ applied: false, readFailed: true }} /></>;
     }
     if (!isManager) {
       const notices = await getTranslations("auth.notifications");
-      const workspace = await getTranslations("workspace");
+      const workspaceCopy = await getTranslations("workspace");
       return <Notice title={<h1>{t("managerTitle")}</h1>}
-        destination={{ href: "/dashboard/start", label: workspace("accessNotice.setupCta") }}>{notices("absenceReviewerRequired")}</Notice>;
+        destination={{ href: "/dashboard/start", label: workspaceCopy("accessNotice.setupCta") }}>{notices("absenceReviewerRequired")}</Notice>;
     }
     const data = await getManagerPendingAbsences();
     return <><PageTitle>{t("pageTitle")}</PageTitle><ManagerAbsencesPanel retryLabels={retryLabels} data={data}

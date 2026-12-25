@@ -13,6 +13,7 @@ import {
   listAgencyOfferProgress,
   listSharedRequestsForAgency,
 } from "@/lib/agency/bridge-read";
+import { isMissingTableCode } from "@/lib/agency/clients-model";
 import { listAgencyPlacements } from "@/lib/agency/delegation-read";
 import { listMyFinanceRecords } from "@/lib/finance/finance";
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
@@ -131,7 +132,21 @@ async function readOwnOfferIds(agencyCompanyId: string): Promise<ReadonlySet<str
       .eq("agency_company_id", agencyCompanyId)
       .limit(OWN_OFFER_READ_LIMIT + 1);
     if (error || !Array.isArray(data) || data.length > OWN_OFFER_READ_LIMIT) return null;
-    return new Set((data as { id: unknown }[]).map((r) => String(r.id)));
+    const ids = new Set((data as { id: unknown }[]).map((r) => String(r.id)));
+    // A partner's candidate this agency forwarded: its offer row is closed to a direct read until the
+    // worker accepts (20261210121000), so its id comes from the proposal. Before that migration the
+    // table does not exist and there is nothing to add.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const forwarded = await (supabase as any)
+      .from("agency_partner_candidate_proposals")
+      .select("offer_id, agency_partner_request_shares!inner(agency_partnerships!inner(lead_company_id))")
+      .eq("agency_partner_request_shares.agency_partnerships.lead_company_id", agencyCompanyId)
+      .not("offer_id", "is", null)
+      .limit(OWN_OFFER_READ_LIMIT + 1);
+    if (forwarded.error) return isMissingTableCode(forwarded.error.code) ? ids : null;
+    if (!Array.isArray(forwarded.data) || forwarded.data.length > OWN_OFFER_READ_LIMIT) return null;
+    for (const r of forwarded.data as { offer_id: unknown }[]) ids.add(String(r.offer_id));
+    return ids;
   } catch {
     return null;
   }

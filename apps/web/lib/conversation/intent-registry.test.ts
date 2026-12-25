@@ -143,7 +143,9 @@ describe("the intent registry is the enumerable routing contract", () => {
     // actions, each behind its own prepare step and the confirmation card.
     // 98 -> 99: hours-report-schedule (vision §12, row 5.20) - "every Friday
     // send my hours report": the card over the ONE schedule write.
-    expect(entries.length).toBe(99);
+    // 99 -> 100: find-housing (vision §8, row 6.22) - "Būstas brigadai" was
+    // read as a worker need; it opens the ONE market search on accommodation.
+    expect(entries.length).toBe(100);
     expect(Object.keys(INTENT_REGISTRY)).not.toContain("unknown");
   });
 

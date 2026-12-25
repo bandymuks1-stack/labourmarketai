@@ -13,7 +13,7 @@ import { ABSENCE_STATUSES, ABSENCE_TYPES } from "@/lib/leave/absences-model";
 
 const REPO = resolve(__dirname, "../../../..");
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf8");
-const LOCALES = ["en", "lt", "ru", "nl", "de", "pl", "sv"] as const;
+const LOCALES = ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"] as const;
 
 describe("mobile leave & absence", () => {
   const screen = read("apps/mobile/src/screens/absences.tsx");

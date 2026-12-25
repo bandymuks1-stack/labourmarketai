@@ -1,4 +1,4 @@
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, type GatedLanguage } from "@/lib/structuring/sentence-language";
 import { STATED_PAY_CAP, type StatedPay, type StatedPayUnit } from "@/lib/worker/stated-pay";
 import { foldText } from "@/lib/structuring/normalize";
 
@@ -69,6 +69,16 @@ const SV_TIME_WORDS: typeof TIME_WORDS = [
   ["week", new RegExp(String.raw`${SV_PER}veck`)],
   ["year", new RegExp(String.raw`${SV_PER}(?:ar\b|aret\b)`)],
 ];
+// da "200 kr. i timen", "1500 kr. om dagen", "pr. uge" — a Danish sentence only.
+const DA_PER = String.raw`^[\s.,]*(?<per>\/|per|pr\.?|i|om)?\s*`;
+const DA_TIME_WORDS: typeof TIME_WORDS = [
+  ["month", new RegExp(String.raw`^\s*(?<per>\/|per|pr\.?|om)?\s*maned`)],
+  ["hour", new RegExp(String.raw`${DA_PER}(?:timen?\b|timer\b)`)],
+  ["day", new RegExp(String.raw`${DA_PER}(?:dag\b|dagen\b)`)],
+  ["week", new RegExp(String.raw`${DA_PER}(?:uge\b|ugen\b)`)],
+  ["year", new RegExp(String.raw`${DA_PER}(?:ar\b|aret\b)`)],
+];
+const OWN_TIME_WORDS = { sv: SV_TIME_WORDS, da: DA_TIME_WORDS } as const;
 // The unit said as the pay's own name: "valandinis 204–500 eur", "Stundenlohn".
 // `daily` / `weekly` count only beside a pay noun ("I work daily" is no rate).
 const PAY_NOUN = String.raw`(?:atlyg|alg|ikain|tarif|uzmok|rate|pay|wage|salary|став|оплат|зарпл|staw|wynagr|plac|gehalt|lohn|loon|salaris)`;
@@ -78,16 +88,23 @@ const UNIT_NAMES: readonly (readonly [Unit, RegExp])[] = [
   ["week", new RegExp(String.raw`(?<!\p{L})(?:(?:savaitin|weekly|недельн|tygodniow)\p{L}*\s+${PAY_NOUN}|wochenlohn|weekloon|veckolon)`, "u")],
   ["year", new RegExp(String.raw`(?<!\p{L})(?:(?:metin|metu|annual|yearly|годов|roczn)\p{L}*\s+${PAY_NOUN}|${PAY_NOUN}\p{L}*\s+(?:metin|годов|roczn)|jahres(?:gehalt|lohn)|jaar(?:salaris|loon)|arslon)`, "u")],
 ];
-const SV_UNIT_NAMES: typeof UNIT_NAMES = [["hour", /(?<!\p{L})tim(?:lon|pris|penning)/u]];
+const OWN_UNIT_NAMES: Readonly<Record<GatedLanguage, typeof UNIT_NAMES>> = {
+  sv: [["hour", /(?<!\p{L})tim(?:lon|pris|penning)/u]],
+  da: [
+    ["hour", /(?<!\p{L})time(?:lon|pris|sats)/u],
+    ["day", /(?<!\p{L})dags?(?:lon|pris|sats)/u],
+    ["week", /(?<!\p{L})ugelon/u],
+  ],
+};
 
-const CURRENCY_NEXT = /^\s*(€|eur\w*|евро|kr(?![\p{L}])|kronor|sek(?![\p{L}]))/u;
+const CURRENCY_NEXT = /^\s*(€|eur\w*|евро|kr(?![\p{L}])\.?|kroner|kronor|dkk(?![\p{L}])|sek(?![\p{L}]))/u;
 
 /** What the time word after a figure makes of it: a rate ("15 €/val.", "20 per
  *  hour") or a length of time ("8 valandos per dieną"), which is no pay at all. */
-function timeAfter(after: string, swedish: boolean): { unit: Unit; rate: boolean } | null {
+function timeAfter(after: string, language: GatedLanguage | null): { unit: Unit; rate: boolean } | null {
   const currency = CURRENCY_NEXT.test(after);
   const rest = after.replace(CURRENCY_NEXT, "");
-  for (const [unit, re] of swedish ? [...TIME_WORDS, ...SV_TIME_WORDS] : TIME_WORDS) {
+  for (const [unit, re] of language ? [...TIME_WORDS, ...OWN_TIME_WORDS[language]] : TIME_WORDS) {
     const m = re.exec(rest);
     if (m) return { unit, rate: currency || m.groups?.per !== undefined };
   }
@@ -99,7 +116,7 @@ function timeAfter(after: string, swedish: boolean): { unit: Unit; rate: boolean
 // `foldText` turns "ł" into "l", so "zł" arrives as "zl" and the written-out
 // złoty ("złotych", "złoty", "złote") as "zlot…". Both are PLN, never a euro
 // minimum (`zl(?=ot)` — the word form; `zl(?![\p{L}])` — the symbol).
-const OTHER_CURRENCY_AFTER = /^\s*(kr(?![\p{L}])|kronor|sek(?![\p{L}])|nok(?![\p{L}])|dkk(?![\p{L}])|zl(?=ot)|zl(?![\p{L}])|pln(?![\p{L}])|usd(?![\p{L}])|gbp(?![\p{L}])|chf(?![\p{L}])|\$|£)/u;
+const OTHER_CURRENCY_AFTER = /^\s*(kr(?![\p{L}])|kroner|kronor|sek(?![\p{L}])|nok(?![\p{L}])|dkk(?![\p{L}])|zl(?=ot)|zl(?![\p{L}])|pln(?![\p{L}])|usd(?![\p{L}])|gbp(?![\p{L}])|chf(?![\p{L}])|\$|£)/u;
 const OTHER_CURRENCY_BEFORE = /(?:^|[^\p{L}])(sek|nok|dkk|pln|usd|gbp|chf|\$|£)\s*$/u;
 
 // "į rankas", "netto", "gross": before or after taxes, when the person says it.
@@ -119,11 +136,16 @@ const TO_WORDS = String.raw`(?<![a-zа-я])(?:iki|daugiausia|ne\s+daugiau(?:\s+(
 // the sentence is already folded to base letters.)
 const SV_FROM_WORDS = String.raw`(?:(?<![a-z])(?:fran|minst|lagst))`;
 const SV_TO_WORDS = String.raw`(?:(?<![a-z])(?:upp\s+till|till|hogst|som\s+mest)(?![a-z]))`;
+// da "fra 180", "mindst", "op til", "højst" — a Danish sentence only.
+const DA_FROM_WORDS = String.raw`(?:(?<![a-z])(?:fra|mindst|minimum))`;
+const DA_TO_WORDS = String.raw`(?:(?<![a-z])(?:op\s+til|til|hojst|maks(?:imalt)?\.?)(?![a-z]))`;
+const OWN_FROM_WORDS = { sv: SV_FROM_WORDS, da: DA_FROM_WORDS } as const;
+const OWN_TO_WORDS = { sv: SV_TO_WORDS, da: DA_TO_WORDS } as const;
 const CUR = String.raw`\s*(?:€|eur\w*|евро)?\s*`;
 
 // A day of the calendar is no pay: "20 EUR, from 1 January", "nuo sausio 15 d.",
 // "ab 1. März", "2027-01-15". Month names folded, by their stems.
-const MONTH = String.raw`(?:(?<![\p{L}])(?:january|february|march|april|june|july|august|september|october|november|december|sausi|vasari|kov|baland|geguz|birzel|liep|rugpj|rugsej|spal|lapkr|gruodz|январ|феврал|март|апрел|июн|июл|август|сентябр|октябр|ноябр|декабр|januar|februar|marz|juni|juli|oktober|dezember|maart|augustus|augusti|styczn|lutego|marca|kwietni|czerwc|lipca|sierpni|wrzesni|pazdziernik|listopad|grudni)\p{L}*|(?<![\p{L}])(?:may|mai|mei|mars|maj[au]?|ма[йия]|jan|feb|aug|sept?|oct|okt|nov|dec|dez)(?!\p{L})\.?)`;
+const MONTH = String.raw`(?:(?<![\p{L}])(?:january|february|march|april|june|july|august|september|october|november|december|sausi|vasari|kov|baland|geguz|birzel|liep|rugpj|rugsej|spal|lapkr|gruodz|январ|феврал|март|апрел|июн|июл|август|сентябр|октябр|ноябр|декабр|januar|februar|marz|juni|juli|oktober|dezember|maart|augustus|augusti|marts|styczn|lutego|marca|kwietni|czerwc|lipca|sierpni|wrzesni|pazdziernik|listopad|grudni)\p{L}*|(?<![\p{L}])(?:may|mai|mei|mars|maj[au]?|ма[йия]|jan|feb|aug|sept?|oct|okt|nov|dec|dez)(?!\p{L})\.?)`;
 const NOT_MONEY = String.raw`(?![\d.,]*\d|\s\d{3}(?!\d)|\s*(?:€|eur|евро|\/|per\b|в\s*час))`;
 const CALENDAR_DAYS = [
   String.raw`(?<!\d)(?:20\d\d[-.\/]\d{1,2}[-.\/]\d{1,2}|\d{1,2}[-.\/]\d{1,2}[-.\/]20\d\d)(?!\d)`,
@@ -132,15 +154,15 @@ const CALENDAR_DAYS = [
 ].map((source) => new RegExp(source, "gu"));
 
 /** Two figures said as one: "between 20 and 25", "15 arba 20". */
-const JOIN = /^\s*(?:€|eur\p{L}*|евро)?\s*(?:and|ir|und|en|i|a|och|и|or|arba|oder|of|lub|или|eller)\s*$/u;
+const JOIN = /^\s*(?:€|eur\p{L}*|евро)?\s*(?:and|ir|und|en|i|a|och|og|и|or|arba|oder|of|lub|или|eller)\s*$/u;
 
 /** A bound said as money only: "from" and "iki" are said of days and places too. */
-const MONEY_BOUND = /(?:at\s+least|minimum|min\.?|maziausiai|ne\s+(?:maziau|daugiau)(?:\s+(?:kaip|nei))?|bent|daugiausia|max(?:imum)?\.?|минимум|максимум|не\s+(?:менее|более)|mindestens|hochstens|minimaal|maximaal|co\s+najmniej|maksymalnie|minst|lagst|hogst)\s*$/u;
+const MONEY_BOUND = /(?:at\s+least|minimum|min\.?|maziausiai|ne\s+(?:maziau|daugiau)(?:\s+(?:kaip|nei))?|bent|daugiausia|max(?:imum)?\.?|минимум|максимум|не\s+(?:менее|более)|mindestens|hochstens|minimaal|maximaal|co\s+najmniej|maksymalnie|minst|lagst|hogst|mindst|hojst)\s*$/u;
 
 export function readPayStatement(text: string): PayStatement {
-  const swedish = looksSwedish(text);
-  const fromWords = swedish ? `(?:${FROM_WORDS}|${SV_FROM_WORDS})` : FROM_WORDS;
-  const toWords = swedish ? `(?:${TO_WORDS}|${SV_TO_WORDS})` : TO_WORDS;
+  const language = gatedLanguage(text);
+  const fromWords = language ? `(?:${FROM_WORDS}|${OWN_FROM_WORDS[language]})` : FROM_WORDS;
+  const toWords = language ? `(?:${TO_WORDS}|${OWN_TO_WORDS[language]})` : TO_WORDS;
   // "nuo 8 iki 17, valandinis 15 eur": hours of the day without a currency,
   // beside a figure that names its euros, are not the pay.
   const blank = (m: string) => " ".repeat(m.length);
@@ -154,9 +176,9 @@ export function readPayStatement(text: string): PayStatement {
     const value = toNumber(m[1]!);
     const at = m.index ?? 0;
     const end = at + m[0].length;
-    return value === null ? [] : [{ value, at, end, time: timeAfter(q.slice(end, end + 20), swedish) }];
+    return value === null ? [] : [{ value, at, end, time: timeAfter(q.slice(end, end + 20), language) }];
   });
-  const named = (swedish ? [...UNIT_NAMES, ...SV_UNIT_NAMES] : UNIT_NAMES).find(([, re]) => re.test(q))?.[0];
+  const named = (language ? [...UNIT_NAMES, ...OWN_UNIT_NAMES[language]] : UNIT_NAMES).find(([, re]) => re.test(q))?.[0];
   const rate = read.find((n) => n.time?.rate)?.time?.unit ?? named;
   if (rate === "week" || rate === "year") return { kind: "none" };
   // Beside a length of work ("2026-07-20 dirbau 6 val") only a figure with its
@@ -211,8 +233,10 @@ export function readPayStatement(text: string): PayStatement {
       return min <= max ? pay(min, max) : { kind: "none" };
     }
   }
-  // sv "mellan 3000 och 3500 euro" — "och" joins a range only after "mellan".
-  const between = swedish ? new RegExp(String.raw`mellan${CUR}${NUM}${CUR}och${CUR}${NUM}`).exec(q) : null;
+  // sv "mellan 3000 och 3500 euro", da "mellem 3000 og 3500 euro" — the "and"
+  // joins a range only after its "between".
+  const [mid, and] = language === "da" ? ["mellem", "og"] : ["mellan", "och"];
+  const between = language ? new RegExp(String.raw`${mid}${CUR}${NUM}${CUR}${and}${CUR}${NUM}`).exec(q) : null;
   if (between) {
     const min = figure(between[1]!);
     const max = figure(between[2]!);

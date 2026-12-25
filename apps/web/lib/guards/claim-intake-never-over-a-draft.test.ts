@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * CLAIMING A PUBLIC INTAKE NEVER OVERWRITES AN OPEN DRAFT (audit 2026-10-20).
- * The draft save keeps one draft per profile + kind: a second claim (or a
+ * The draft save keeps one draft per profile, kind and organization: a second claim (or a
  * claim while the wizard draft was open) replaced it, and the first intake was
  * already marked converted. The claim now refuses over an open draft and
  * stamps the acting company (v2), like the dashboard draft form.
