@@ -403,6 +403,87 @@
     "formPriceNoteLabel": "Cena słownie",
     "formPriceNotePlaceholder": "np. do uzgodnienia"
   },
+  "listingPurchases": {
+    "sectionTitle": "Zakupy",
+    "paymentHonest": "Płatność kupujący i sprzedający ustalają bezpośrednio. LabourMarket.ai nie przyjmuje ani nie przechowuje żadnych płatności.",
+    "unavailable": "Nie udało się teraz odczytać zakupów. Proszę spróbować za chwilę.",
+    "empty": "Nie ma jeszcze zakupów.",
+    "buyingTitle": "Co chcę kupić",
+    "sellingTitle": "Prośby o zakup do moich ogłoszeń",
+    "requestButton": "Chcę kupić",
+    "quantityLabel": "Ilość",
+    "methodLabel": "Przekazanie",
+    "methodChoose": "Wybierz odbiór lub dostawę",
+    "methods": {
+      "pickup": "Odbiór osobisty",
+      "delivery": "Dostawa"
+    },
+    "deliveryPlaceLabel": "Miejsce dostawy",
+    "deliveryCountryLabel": "Kraj",
+    "requestedDateLabel": "Potrzebne do",
+    "noteLabel": "Wiadomość do sprzedającego (opcjonalnie)",
+    "buyAsLabel": "Kupuję dla",
+    "buyAsSelf": "Siebie",
+    "submit": "Wyślij prośbę o zakup",
+    "sending": "Wysyłanie…",
+    "cancelForm": "Zamknij",
+    "sent": "Prośba o zakup wysłana.",
+    "errorGeneric": "Coś poszło nie tak. Nic nie zostało zmienione — spróbuj ponownie.",
+    "errors": {
+      "quantity": "Proszę podać ilość większą od zera i nie większą niż podał sprzedający.",
+      "fulfilmentMethod": "Wybierz odbiór lub dostawę.",
+      "deliveryLocationLabel": "Przy dostawie podaj, dokąd dostarczyć.",
+      "requestedDate": "Wybierz dzisiejszą lub późniejszą datę."
+    },
+    "refusals": {
+      "listing_not_active": "To ogłoszenie nie jest już aktywne.",
+      "listing_not_purchasable": "To ogłoszenie nie jest sprzedażą towaru.",
+      "cannot_purchase_own_listing": "Nie mogą Państwo kupić własnego ogłoszenia (ani ogłoszenia swojej organizacji).",
+      "not_authorized_for_organization": "Mogą Państwo kupować tylko dla organizacji, którą Państwo zarządzają.",
+      "already_requested": "Mają już Państwo otwartą prośbę dotyczącą tego ogłoszenia.",
+      "too_many_requests": "Dziś wysłali już Państwo kilka próśb dotyczących tego ogłoszenia. Prosimy spróbować jutro."
+    },
+    "statuses": {
+      "requested": "Wysłano prośbę",
+      "accepted": "Przyjęto",
+      "fulfilled": "Przekazano",
+      "declined": "Odrzucono",
+      "cancelled": "Anulowano"
+    },
+    "actions": {
+      "accept": "Przyjmij",
+      "decline": "Odrzuć",
+      "handed_over": "Oznacz jako przekazane",
+      "cancel": "Anuluj"
+    },
+    "confirm": {
+      "decline": "Odrzucić tę prośbę? Tego nie można cofnąć.",
+      "handed_over": "Oznaczyć jako przekazane? Tego nie można cofnąć.",
+      "cancel": "Anulować ten zakup? Tego nie można cofnąć."
+    },
+    "sellerNoteLabel": "Wiadomość do kupującego (opcjonalnie)",
+    "carrierNoteLabel": "Uwaga o przewoźniku lub przekazaniu (opcjonalnie)",
+    "transitionRefused": {
+      "not_found": "Ten zakup już nie istnieje.",
+      "invalid_transition": "Ten zakup już się zmienił. Widoczny jest teraz jego aktualny stan.",
+      "already_handed_over": "Przekazanie jest już oznaczone, więc nie można anulować zakupu.",
+      "other_party_left": "Konto drugiej strony już nie istnieje."
+    },
+    "factPriceAsShown": "Cena w chwili prośby",
+    "factRequestedOn": "Data prośby",
+    "factBuyerNote": "Wiadomość kupującego: {note}",
+    "factSellerNote": "Wiadomość sprzedającego: {note}",
+    "factCarrierNote": "Uwaga o przewoźniku: {note}",
+    "handedOverByMe": "Przekazanie oznaczone. Oczekiwanie na drugą stronę.",
+    "handedOverByBuyer": "Kupujący oznaczył przekazanie.",
+    "handedOverBySeller": "Sprzedający oznaczył przekazanie.",
+    "cancelledByBuyer": "Anulowane przez kupującego.",
+    "cancelledBySeller": "Anulowane przez sprzedającego.",
+    "listingRemoved": "Ogłoszenie usunięto; ten zakup pozostaje w zapisie.",
+    "viaOrganization": "Dla Państwa organizacji",
+    "formerOrganization": "Nie reprezentują już Państwo tej organizacji.",
+    "openConversation": "Otwórz rozmowę"
+  },
   "quality": {
     "title": "Usterki i jakość",
     "honestNote": "Usterka przechodzi przez rzeczywisty cykl życia. Nic nie jest akceptowane automatycznie — każdy status ustawia kierownik. Zdjęcia znajdują się w galerii projektu.",
@@ -5149,6 +5230,9 @@
         "unread_messages": "Nieprzeczytane wiadomości",
         "incoming_service_requests": "Zapytania o usługi czekają na odpowiedź",
         "service_request_responses": "Odpowiedzi na Państwa zapytania",
+        "service_request_updates": "Zmiany w otrzymanych zapytaniach",
+        "purchase_requests_to_answer": "Prośby o zakup czekają na Państwa odpowiedź",
+        "purchase_handovers_to_mark": "Przyjęte zakupy czekają na oznaczenie przekazania",
         "pending_bookings": "Propozycje rezerwacji czekają na odpowiedź",
         "booking_responses": "Odpowiedzi na Państwa propozycje rezerwacji",
         "open_task_attention": "Zadania wymagające uwagi",
@@ -7182,7 +7266,24 @@
     "withdraw": "Wycofaj",
     "messageCta": "Wyślij wiadomość",
     "experienceCta": "Opisz doświadczenie",
-    "acceptedNextNotYet": "Wysłanie oferty kupującemu, śledzenie pracy i raport z pracy nie są jeszcze dostępne dla zapytań o usługi.",
+    "acceptedNextNotYet": "Wysłanie oferty kupującemu i raport z pracy nie są jeszcze dostępne dla zapytań o usługi.",
+    "outcome": {
+      "buyer": "kupujący",
+      "provider": "usługodawca",
+      "cancelled": "Anulowano",
+      "completed": "Wykonano",
+      "cancelledBy": "Anulował",
+      "completedBy": "Jako wykonane oznaczył",
+      "problemBy": "Problem zgłosił",
+      "complete": "Oznacz jako wykonane",
+      "completeConfirm": "Oznaczyć pracę jako wykonaną? Tego nie można cofnąć.",
+      "cancel": "Anuluj zapytanie",
+      "cancelReason": "Powód (opcjonalnie). Anulowania nie można cofnąć.",
+      "problem": "Zgłoś problem",
+      "problemReason": "Co jest nie tak? Druga strona to zobaczy, a tekstu nie można zmienić.",
+      "close": "Zamknij",
+      "changed": "To zapytanie już się zmieniło. Widoczny jest teraz jego aktualny stan."
+    },
     "errorGeneric": "Coś poszło nie tak. Proszę spróbować ponownie.",
     "duplicate": "Mają Państwo już otwarte zapytanie dotyczące tej usługi.",
     "requestAgain": "Wyślij zapytanie ponownie",
@@ -7305,7 +7406,7 @@
       "remoteLabel": "Można wykonać zdalnie",
       "rateLabel": "Stawka (opcjonalnie)",
       "rateHint": "Tylko dowolny tekst — na przykład orientacyjna stawka godzinowa.",
-      "publicLabel": "Pokazuj tę osobistą usługę publicznie",
+      "publicLabel": "Pokazuj tę usługę publicznie",
       "publicHint": "Gdy usługa jest aktywna i nie wygasła, jej tytuł, opis, kategoria, kraj, możliwość pracy zdalnej i stawka są widoczne bez logowania. Nie wpisuj prywatnych danych kontaktowych. Odznacz i zapisz, aby wyłączyć widoczność publiczną."
     },
     "save": "Zapisz",
@@ -9767,6 +9868,7 @@
       "findAnother": "Znajdź innego pracownika",
       "proposeAgain": "Zaproponuj ponownie z nowymi datami",
       "needClosed": "Pracodawca zamknął to zapotrzebowanie, więc nie można go już przyjąć. Nadal mogą Państwo je odrzucić.",
+      "alreadyAgreed": "Na tę samą potrzebę przyjęto już inną propozycję, więc tej nie można dodatkowo przyjąć. Można ją odrzucić.",
       "interestWithdrawn": "Zainteresowanie tą potrzebą zostało wycofane, więc tej propozycji nie można teraz przyjąć. Aby ją przyjąć, prosimy ponownie zgłosić zainteresowanie potrzebą albo ją odrzucić.",
       "planning": "Zobacz w kalendarzu"
     },
@@ -9847,7 +9949,9 @@
       "notRecordable": "Te daty pokrywają się z już zaakceptowaną rezerwacją, a takiego nakładania się nie można jeszcze zapisać, więc mogą Państwo odrzucić tę ofertę albo zostawić ją otwartą, aby firma mogła zmienić daty."
     },
     "proposedBy": "Proponuje: {name}",
-    "termsChanged": "Firma zmieniła warunki. Wcześniej zgodzili się Państwo na: {previous}. Proszę zdecydować ponownie co do nowych dat."
+    "termsChanged": "Firma zmieniła warunki. Wcześniej zgodzili się Państwo na: {previous}. Proszę zdecydować ponownie co do nowych dat.",
+    "ledByOther": "Agencja {agency} zaproponowała Pana/Panią innej organizacji, która prowadzi to zatrudnienie i rozmawia z firmą. Jeśli Pan/Pani się zgodzi, ta organizacja również pozna Pana/Pani imię i nazwisko.",
+    "ledByOtherUnknown": "Nie udało się sprawdzić, czy to zatrudnienie prowadzi inna organizacja. Odśwież stronę, zanim się zgodzisz."
   },
   "adminReadiness": {
     "eyebrow": "GOTOWOŚĆ PŁATNOŚCI",
@@ -13254,19 +13358,38 @@
     },
     "referralReview": {
       "title": "Co {source} zadeklarował(a) o Państwu",
-      "intro": "Te informacje przesłano za zgodą osoby, której dotyczą. To deklaracje, nie zweryfikowane fakty. Każdą z nich można potwierdzić, poprawić lub odrzucić. Potwierdzony zawód, umiejętność lub język trafia do profilu, odrzucony – nie.",
+      "intro": "Te informacje przesłano za zgodą osoby, której dotyczą. To deklaracje, nie zweryfikowane fakty. Każdą z nich można potwierdzić, poprawić lub odrzucić. Potwierdzona informacja trafia do profilu, jeśli jest w nim na nią pole, odrzucona – nie.",
       "groups": {
         "professions": "Zawody",
         "sectors": "Dziedziny pracy",
         "skills": "Umiejętności",
+        "experience": "Deklarowane doświadczenie, lata",
         "languages": "Języki",
-        "destinations": "Kraje",
+        "residence": "Miejsce zamieszkania",
+        "work_status": "Status zatrudnienia",
+        "destinations": "Preferowane kraje pracy",
         "freeText": "Własnymi słowami"
       },
       "decisions": {
         "accepted": "Potwierdzone",
         "rejected": "Odrzucone",
         "corrected": "Poprawione"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "Obywatel UE",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Rezydent długoterminowy lub stały UE",
+        "TEMPORARY_RESIDENCE": "Zezwolenie na pobyt czasowy",
+        "TEMPORARY_PROTECTION": "Ochrona czasowa",
+        "WORK_PERMIT_BASED_RESIDENCE": "Pobyt na podstawie zezwolenia na pracę",
+        "EMPLOYED_IN_EU": "Zatrudniony w UE",
+        "OTHER": "Inne"
+      },
+      "results": {
+        "added": "Dodano do profilu",
+        "already": "Już w profilu",
+        "kept": "Profil bez zmian",
+        "pending": "Jeszcze nie dodano",
+        "not_added": "Nie w profilu"
       },
       "accept": "Zgadza się",
       "reject": "To nie ja",
@@ -13277,7 +13400,8 @@
       "failed": {
         "not_enabled": "Chwilowo niedostępne.",
         "error": "Nie udało się zapisać Państwa odpowiedzi. Proszę spróbować ponownie.",
-        "profile": "Odpowiedź zapisano, ale nie udało się dodać jej do profilu. Spróbuj ponownie."
+        "profile": "Odpowiedź zapisano, ale nie udało się dodać jej do profilu. Spróbuj ponownie.",
+        "changed": "Profil zmienił się w międzyczasie. Spróbuj ponownie."
       },
       "boundary": "Potwierdzone informacje widnieją w profilu jako własna deklaracja, nie jako zweryfikowane fakty. Odrzucenie informacji niczego nie usuwa z profilu.",
       "toProfile": "otwórz mój profil"
@@ -13534,6 +13658,17 @@
       "declined": "pracownik odmówił",
       "withdrawn": "propozycja wycofana",
       "expired": "propozycja wygasła"
+    },
+    "placementTerm": {
+      "title": "Opłata za zatrudnienie {agency}",
+      "feeLine": "Opłata za zatrudnienie – {fee} za każdego skutecznie zatrudnionego pracownika.",
+      "conditionLabel": "Warunek:",
+      "termsLink": "Pełne warunki agencji",
+      "termsPending": "Agencja nie opublikowała jeszcze pełnych warunków.",
+      "onlyOnPlacement": "Należna tylko, jeśli ten pracownik zostanie faktycznie u Państwa zatrudniony – nie za wyświetlenie, kontakt ani tę ofertę.",
+      "accept": "Akceptuję opłatę za zatrudnienie i warunek tej agencji dla tego kandydata.",
+      "mustAccept": "Aby przyjąć tego kandydata, najpierw zaakceptuj opłatę agencji za zatrudnienie.",
+      "changed": "Opłata agencji za zatrudnienie się zmieniła. Odśwież stronę, aby ją zobaczyć przed decyzją."
     }
   },
   "cvSections": {
@@ -13663,6 +13798,10 @@
         "skills": "Powiązania kompetencji odczytane częściowo"
       },
       "more": "Jeszcze {count}"
+    },
+    "languagePicker": {
+      "search": "Wyszukiwanie języka",
+      "empty": "Nie znaleziono języka."
     }
   },
   "cvImport": {
@@ -16393,6 +16532,7 @@
         "find-work": "Szukają Państwo pracy. Pokażemy możliwości według Państwa zawodu i miejsca.",
         "opportunities": "Szukają Państwo pracy, praktyki lub innych możliwości zawodowych.",
         "need-service": "Potrzebują Państwo kogoś, kto wykona pracę. Po zalogowaniu zobaczą Państwo, kto oferuje taką usługę.",
+        "find-housing": "Szukają Państwo zakwaterowania. Po zalogowaniu zobaczą Państwo ogłoszenia dotyczące zakwaterowania.",
         "offer-value": "Chcą Państwo zaoferować usługi lub swoje kompetencje. Ofertę można złożyć na platformie.",
         "create-project": "Chcą Państwo utworzyć projekt lub obiekt z miejscem, terminami i ludźmi.",
         "projects": "Chcą Państwo zobaczyć projekty swojej firmy.",
@@ -20448,7 +20588,8 @@
       "not_an_agency_offer": "Kandydatów może wskazać tylko oferta agencji pracy.",
       "worker_declined": "Ta osoba poprosiła, by nie proponować jej do tej potrzeby.",
       "not_need_owner": "Kandydata może wybrać tylko osoba, która opublikowała tę potrzebę.",
-      "agency_not_yours": "Ta firma nie jest Państwa agencją."
+      "agency_not_yours": "Ta firma nie jest Państwa agencją.",
+      "placement_term_not_accepted": "Aby przyjąć tego kandydata, najpierw zaakceptuj opłatę agencji za zatrudnienie."
     },
     "received": {
       "title": "Zespoły zaproponowane do tego zapotrzebowania",
@@ -21710,8 +21851,8 @@
     "more": "Więcej"
   },
   "publicServices": {
-    "title": "Znajdź usługi osób prywatnych",
-    "lead": "Usługi opublikowane publicznie przez osoby prywatne.",
+    "title": "Znajdź usługi",
+    "lead": "Usługi opublikowane publicznie przez osoby prywatne i organizacje.",
     "search": "Szukaj",
     "query": "Usługa lub słowo kluczowe",
     "country": "Kraj",
@@ -21721,7 +21862,7 @@
     "unavailableHint": "Spróbuj ponownie później.",
     "retry": "Spróbuj ponownie",
     "emptyFiltered": "Brak usług pasujących do tych filtrów",
-    "empty": "Nie opublikowano jeszcze publicznie usług osób prywatnych",
+    "empty": "Nie opublikowano jeszcze publicznie żadnych usług",
     "results": "Usługi",
     "remote": "Zdalnie",
     "pagination": "Strony wyszukiwania",
@@ -21732,7 +21873,7 @@
     "back": "Wszystkie usługi",
     "delivery": "Realizacja",
     "rate": "Stawka",
-    "personalService": "Usługa osoby prywatnej",
+    "personalService": "Usługa",
     "signInToRequest": "Zaloguj się i wyślij zapytanie",
     "manage": "Zarządzaj tą usługą",
     "contactUnavailable": "Wysłanie zapytania jest niedostępne. Spróbuj później.",
@@ -21880,6 +22021,175 @@
       "open": "Otwórz finanse"
     }
   },
+  "agencySuggestion": {
+    "eyebrow": "Agencja rekrutacyjna",
+    "title": "{agency} – czy chcą Państwo dołączyć do jej listy kandydatów?",
+    "body": "Jeśli Państwo dołączą, {agency} zobaczy Państwa profil i będzie mogła proponować Państwa do odpowiedniej pracy.",
+    "leave": "Mogą Państwo opuścić listę w dowolnym momencie w swoim profilu.",
+    "consent": "Zgadzam się być na liście kandydatów {agency}.",
+    "join": "Dołącz do listy",
+    "joining": "Dołączanie…",
+    "notNow": "Nie teraz",
+    "joined": "Są Państwo na liście kandydatów {agency}. Mogą ją Państwo opuścić w swoim profilu.",
+    "errors": {
+      "consentRequired": "Proszę najpierw zaznaczyć pole, jeśli chcą Państwo dołączyć.",
+      "consentTextChanged": "Tekst się zmienił. Odśwież stronę i przeczytaj go ponownie.",
+      "representedElsewhere": "Reprezentuje Państwa już inna agencja, więc ta lista nie jest proponowana.",
+      "alreadyKnown": "Już odpowiedzieli Państwo tej agencji.",
+      "notAvailable": "To jest teraz niedostępne.",
+      "noWorkerProfile": "Najpierw dokończ zakładanie profilu.",
+      "auth": "Zaloguj się ponownie.",
+      "error": "Nie udało się. Spróbuj ponownie."
+    }
+  },
+  "agencyPlacementTerm": {
+    "title": "Państwa opłata za zatrudnienie",
+    "intro": "To, co pracodawcy widzą przy Państwa kandydatach. Pracodawca akceptuje ją tylko przyjmując jednego z Państwa kandydatów, a dotyczy ona tylko faktycznie zatrudnionej osoby – nigdy wyświetlenia, kontaktu ani aplikacji.",
+    "current": "Teraz widoczne dla pracodawców",
+    "none": "Nie podali Państwo opłaty za zatrudnienie. Pracodawcy jej nie widzą.",
+    "amount": "Kwota",
+    "currency": "Waluta",
+    "condition": "Kiedy opłata obowiązuje",
+    "conditionHint": "Państwa własne słowa, pokazane pracodawcy tak, jak zostały napisane.",
+    "termsUrl": "Link do pełnych warunków (opcjonalnie)",
+    "termsUrlHint": "Jeśli zostawisz puste, pracodawcy dowiedzą się, że pełne warunki nie zostały opublikowane.",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…",
+    "retire": "Przestań pokazywać opłatę",
+    "saved": "Zapisano. Pracodawcy widzą teraz tę opłatę przy Państwa kandydatach.",
+    "retired": "Pracodawcy nie widzą już opłaty.",
+    "unavailable": "Opłaty za zatrudnienie nie są jeszcze dostępne.",
+    "feeLine": "Opłata za zatrudnienie – {fee} za każdego skutecznie zatrudnionego pracownika.",
+    "errors": {
+      "invalid": "Sprawdź kwotę, trzyliterową walutę i link (https://).",
+      "notAgency": "Tylko agencja może podać opłatę za zatrudnienie.",
+      "notFound": "Nie mogą Państwo zmienić opłaty tej organizacji.",
+      "auth": "Zaloguj się ponownie.",
+      "error": "Nie zapisano. Spróbuj ponownie."
+    }
+  },
+  "agencyPartnerships": {
+    "title": "Agencje partnerskie",
+    "intro": "Proszę przekazać potrzebę klienta innej agencji. Gdy jej kandydat zostanie zatrudniony, otrzyma ona uzgodnioną część Państwa opłaty za zatrudnienie.",
+    "unavailable": "Agencje partnerskie nie są jeszcze dostępne.",
+    "empty": "Nie ma jeszcze agencji partnerskich.",
+    "working": "Zapisywanie…",
+    "side": {
+      "lead": "Prowadzą Państwo",
+      "partner": "Są Państwo partnerem",
+      "invited": "Zaproszenie do Państwa"
+    },
+    "status": {
+      "pending": "Zaproszona",
+      "active": "Aktywna",
+      "declined": "Odrzucona",
+      "ended": "Zakończona"
+    },
+    "shareLine": "Udział partnera w opłacie: {percent} %",
+    "acceptConsequence": "Po akceptacji {agency} może przekazywać Państwu potrzeby swoich klientów. Gdy Państwa kandydat zostanie zatrudniony, otrzymają Państwo {percent} % opłaty {agency} za zatrudnienie.",
+    "accept": "Akceptuj",
+    "accepted": "Zaakceptowano.",
+    "decline": "Odrzuć",
+    "declined": "Odrzucono.",
+    "end": "Zakończ partnerstwo",
+    "withdrawInvite": "Wycofaj zaproszenie",
+    "ended": "Zakończono. Przekazane przez nie potrzeby zostały odebrane, a otwarte oferty wycofane.",
+    "invite": {
+      "email": "E-mail agencji partnerskiej",
+      "share": "Udział partnera, %",
+      "submit": "Zaproś",
+      "sent": "Zaproszenie utworzone. Agencja zobaczy je po zalogowaniu się tym adresem e-mail."
+    },
+    "pass": {
+      "title": "Przekaż potrzebę klienta",
+      "none": "Żaden klient nie udostępnił jeszcze Państwu potrzeby.",
+      "need": "Potrzeba klienta",
+      "choose": "Proszę wybrać potrzebę",
+      "submit": "Przekaż: {agency}",
+      "done": "Przekazano.",
+      "takeBack": "Odbierz"
+    },
+    "passedToMe": {
+      "title": "Potrzeby przekazane Państwu",
+      "from": "Od {agency} · Państwa udział {percent} %",
+      "noRoster": "Na Państwa liście nie ma aktywnego pracownika do zaproponowania.",
+      "worker": "Państwa kandydat",
+      "choose": "Proszę wybrać pracownika",
+      "offer": "Zaproponuj agencji wiodącej",
+      "offered": "Zaproponowano. Agencja wiodąca sprawdzi kandydata, zanim zobaczy go jej klient.",
+      "note": "Uwaga dla agencji wiodącej (opcjonalnie)",
+      "withdraw": "Wycofaj",
+      "returnedWhy": "Zwrócono: {reason}",
+      "noteHint": "Nie wpisuj tu imienia i nazwiska pracownika: agencja wiodąca pozna je dopiero, gdy pracownik przyjmie propozycję."
+    },
+    "offerStatus": {
+      "offered": "Zaproponowany",
+      "withdrawn": "Wycofany",
+      "accepted": "Przyjęty",
+      "declined": "Odrzucony"
+    },
+    "commissions": {
+      "title": "Prowizje",
+      "intro": "Należne dopiero po zatrudnieniu pracownika. Nic nie jest tu pobierane.",
+      "empty": "Nie zaakceptowano jeszcze opłaty za zatrudnienie.",
+      "need": "Potrzeba klienta",
+      "role": {
+        "direct": "Państwa kandydat",
+        "lead": "Kandydat {agency}",
+        "partner": "Państwa kandydat przez {agency}"
+      },
+      "amount": "{amount} ({percent} % z {fee})",
+      "status": {
+        "pending": "Oczekuje na zatrudnienie",
+        "placed": "Należna",
+        "unresolved": "Nie ustalono powiązania z ofertą",
+        "not_placed": "Nie zatrudniono"
+      },
+      "due": "Należne: {total}"
+    },
+    "errors": {
+      "not_owner": "Może to zrobić tylko właściciel agencji.",
+      "not_agency": "Ta firma nie jest agencją.",
+      "invalid_email": "Proszę podać poprawny adres e-mail.",
+      "invalid_share": "Proszę podać udział większy niż 0 i mniejszy niż 100 %.",
+      "already_invited": "Dla tego adresu jest już otwarte zaproszenie.",
+      "invitation_not_found": "To zaproszenie nie jest już otwarte.",
+      "same_agency": "Agencja nie może być własnym partnerem.",
+      "already_partners": "Te agencje są już partnerami.",
+      "partnership_not_found": "Nie znaleziono partnerstwa.",
+      "partnership_not_open": "To partnerstwo jest już zakończone.",
+      "partnership_not_active": "To partnerstwo nie jest aktywne.",
+      "share_not_active": "Ta potrzeba nie jest już udostępniana.",
+      "partner_share_not_found": "Ta potrzeba została już odebrana.",
+      "worker_not_on_roster": "Tego pracownika nie ma na Państwa aktywnej liście.",
+      "invalid_note": "Notatka jest za długa.",
+      "needs_migration": "Agencje partnerskie nie są jeszcze dostępne.",
+      "error": "Nie udało się. Proszę spróbować ponownie.",
+      "proposal_not_open": "Ten kandydat nie oczekuje już na sprawdzenie.",
+      "rate_limited": "Zbyt wiele ofert. Proszę spróbować później.",
+      "worker_not_discoverable": "Ta osoba nie zdecydowała się być widoczna dla firm. Może to włączyć w ustawieniach prywatności.",
+      "worker_unavailable": "Ta osoba nie jest dostępna dla tej potrzeby."
+    },
+    "proposalStatus": {
+      "proposed": "Oczekuje na sprawdzenie przez agencję wiodącą",
+      "forwarded": "Przekazano klientowi",
+      "returned": "Zwrócono",
+      "withdrawn": "Wycofano"
+    },
+    "review": {
+      "title": "Kandydaci partnerów do sprawdzenia",
+      "candidate": "{worker} · od {agency}",
+      "partnerNote": "Uwaga partnera, niewidoczna dla Państwa klienta: {note}",
+      "forward": "Przekaż Państwa klientowi",
+      "forwardConsequence": "Państwa klient zobaczy tego kandydata jako Państwa, z Państwa uwagą poniżej. Wobec klienta to Państwo odpowiadają za tego kandydata.",
+      "yourNote": "Państwa uwaga dla klienta (opcjonalnie)",
+      "confirm": "Przekaż",
+      "forwarded": "Przekazano.",
+      "return": "Zwróć partnerowi",
+      "reason": "Powód widoczny dla partnera (opcjonalnie)",
+      "returned": "Zwrócono."
+    }
+  },
   "leagues": {
     "person": {
       "title": "Dywizje",
@@ -21923,6 +22233,41 @@
       "teamsUnknown": "Zespołów nie odczytano",
       "empty": "Brak godzin według rodzaju pracy",
       "partial": "Wpisy odczytane tylko częściowo"
+    }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV w większej liczbie języków",
+      "person_ai_cv_bundle": "AI Plus i CV w większej liczbie języków"
+    },
+    "perMonth": "{price} miesięcznie, z VAT",
+    "perYear": "{price} rocznie, z VAT",
+    "period": "Okres płatności",
+    "renews": "Odnawia się automatycznie do czasu rezygnacji.",
+    "seller": "Sprzedawca",
+    "companyCode": "Kod spółki {code}",
+    "vatCode": "Numer VAT {code}",
+    "termsLink": "Przeczytać warunki",
+    "order": "Zamówienie z obowiązkiem zapłaty",
+    "error": "Nie udało się rozpocząć zamówienia. Prosimy spróbować ponownie za kilka minut.",
+    "alreadyHeld": "Ten dodatek jest już aktywny. Prosimy odświeżyć stronę, aby go zobaczyć.",
+    "openElsewhere": "Inne zamówienie jest nadal otwarte. Prosimy je dokończyć albo zamówić ponownie za godzinę.",
+    "termsStale": "Warunki się zmieniły. Prosimy odświeżyć stronę i przeczytać nową wersję.",
+    "withdraw": {
+      "open": "Odstąp od umowy tutaj",
+      "question": "Odstąpić od umowy dotyczącej {addOn}? Potwierdzenie wyślemy na {email}.",
+      "confirm": "Potwierdź odstąpienie od umowy",
+      "keep": "Zachowaj",
+      "until": "Od umowy można odstąpić do {date}.",
+      "retry": "Spróbuj ponownie",
+      "done": "Odstąpienie od umowy zostało przyjęte. Pełna kwota jest zwracana na użytą metodę płatności.",
+      "doneNoCharge": "Odstąpienie od umowy zostało przyjęte. Nic nie pobrano i nic nie zostanie pobrane.",
+      "pending": "Odstąpienie od umowy zostało zapisane. Nie jest jeszcze zakończone: płatność lub zwrot nadal trwa. Prosimy spróbować ponownie później.",
+      "receiptMissing": "Nie udało się wysłać potwierdzenia e-mailem.",
+      "over": "Termin na odstąpienie od umowy minął.",
+      "error": "Nie udało się zapisać odstąpienia. Prosimy spróbować ponownie za kilka minut.",
+      "mailSubject": "Otrzymano odstąpienie od umowy: {addOn}",
+      "mailReceived": "Odstąpienie od umowy dotyczącej {addOn} otrzymaliśmy {at}."
     }
   }
 }

@@ -28,6 +28,7 @@ export const PUBLIC_JOB_GENERIC_TITLE: Record<ActiveLocale, string> = {
   de: "Stellenangebot",
   pl: "Oferta pracy",
   sv: "Ledigt jobb",
+  da: "Ledigt job",
 };
 
 type Salary = {

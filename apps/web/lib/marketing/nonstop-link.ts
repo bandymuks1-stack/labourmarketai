@@ -19,6 +19,7 @@ const REQUEST_SEGMENT: Record<ActiveLocale, string> = {
   de: "anfrage",
   pl: "zapytanie",
   sv: "forfragan",
+  da: "foresporgsel",
 };
 
 export function nonstopInquiryUrl(locale: ActiveLocale): string {

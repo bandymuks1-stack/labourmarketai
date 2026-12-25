@@ -50,6 +50,10 @@ describe("the four migrations ship paired, gated and stated", () => {
     // (invitation signup context, already applied). Every other migration still
     // must sort strictly before these four.
     const SIBLINGS = [
+      // 2026-11-14 Lane H: agency placement term + suggested-agency opt-in (RED draft, needs-human-gate, NOT applied).
+      "20261210120000_",
+      // 2026-11-18 Lane H: agency-to-agency partnerships + commissions (register 4.30; RED draft, needs-human-gate, NOT applied).
+      "20261210121000_",
       "20261006100400_",
       "20261006100500_",
       // 2026-10-07 RED tiers A2-G release: later-train siblings, applied individually.
@@ -382,10 +386,22 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261221231000_organization_invoice_plan_v1.sql",
       // 2026-12-22 #4188 FN-4.5: pay stated per hour or day keeps its unit (three nullable columns on workers, save_worker_card_v2, one read function). RED draft, needs-human-gate, NOT applied.
       "20261222160000_worker_pay_rate_unit_v1.sql",
-      // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED draft, needs-human-gate, NOT applied.
+      // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED, owner-approved, applied 2026-12-23.
       "20261222170000_need_draft_per_organization_v1.sql",
-      // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED draft, needs-human-gate, NOT applied.
+      // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED, owner-approved, applied 2026-12-23.
       "20261223080000_team_roles_project_role_v1.sql",
+      // 2026-12-23 #3904 FN-10.22: a worker's spoken languages are ISO 639-1 (one CHECK, save_worker_language_v1). Merged with #3353, applied 2026-12-24.
+      "20261223102200_worker_spoken_languages_iso639_v1.sql",
+      // 2026-12-23 #3904 FN-10.22: a partial save leaves the work card's confirmation date, and a save can be refused when the row changed (save_worker_card). Merged with #3353, applied 2026-12-24.
+      "20261223102300_save_worker_card_partial_stamp_v1.sql",
+      // 2026-12-23 goods purchase requests (FN-6.13, 6.14): one table, two writers. RED draft, needs-human-gate, NOT applied.
+      "20261223173000_listing_purchases_v1.sql",
+      // 2026-12-24 FN-6.21: an organization's own services (service_offerings.organization_id, get_public_business_services_v1). RED, needs-human-gate, NOT applied.
+      "20261224100000_service_offerings_organization_v1.sql",
+      // 2026-12-24 what happens to an accepted service request (FN-6.23): ten columns, one function. RED draft, needs-human-gate, NOT applied.
+      "20261224110000_service_request_outcome_v1.sql",
+      // 2026-12-24 the retention purge may read which ads are in use (FN-10.20): one column of two tables. RED draft, needs-human-gate, NOT applied.
+      "20261224120000_vacancy_retention_protected_id_reads_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||

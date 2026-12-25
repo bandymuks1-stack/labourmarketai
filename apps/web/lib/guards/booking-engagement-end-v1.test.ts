@@ -67,6 +67,8 @@ function referencesInCode(needle: string): string[] {
       if (!/\.tsx?$/.test(e.name) || /\.test\.tsx?$/.test(e.name)) continue;
       const rel = p.slice(WEB.length + 1).replace(/\\/g, "/");
       if (rel === "lib/supabase/types.ts") continue;
+      // The inventory of every RPC the app calls: it names them, it calls none.
+      if (rel === "lib/security/canonical-authenticated-rpcs.ts") continue;
       if (code(readFileSync(p, "utf8")).includes(needle)) hits.push(rel);
     }
   };
@@ -1909,6 +1911,13 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
       // OI-198: a worker forbids an agency to propose them (RED draft, needs-human-gate, NOT applied).
       "20261210110000_worker_forbids_agency_proposals_v1.sql",
+      // 2026-11-14 Lane H: an agency's placement term accepted at the hire decision, and a
+      // worker's opt-in to a suggested agency. RED draft, the marker is the human-gate
+      // acknowledgement, NOT applied.
+      "20261210120000_agency_placement_terms_v1.sql",
+      // 2026-11-18 Lane H (register 4.30): agency-to-agency partnerships and commissions. RED draft #3353,
+      // the marker is the human-gate acknowledgement, NOT applied.
+      "20261210121000_agency_partnerships_commissions_v1.sql",
       // 2026-12-10 OI-195 (#4064): a confirmation names the shown crew and terms. Owner approved the SQL by number 2026-12-13. RED, needs-human-gate, NOT applied.
       "20261210161629_offer_shown_crew_consent_v2.sql",
       // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). RED draft, needs-human-gate, NOT applied.
@@ -1922,10 +1931,22 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261221231000_organization_invoice_plan_v1.sql",
       // 2026-12-22 #4188 FN-4.5: pay stated per hour or day keeps its unit (three nullable columns on workers, save_worker_card_v2, one read function). RED draft, needs-human-gate, NOT applied.
       "20261222160000_worker_pay_rate_unit_v1.sql",
-      // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED draft, needs-human-gate, NOT applied.
+      // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED, owner-approved, applied 2026-12-23.
       "20261222170000_need_draft_per_organization_v1.sql",
-      // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED draft, needs-human-gate, NOT applied.
+      // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED, owner-approved, applied 2026-12-23.
       "20261223080000_team_roles_project_role_v1.sql",
+      // 2026-12-23 #3904 FN-10.22: a worker's spoken languages are ISO 639-1 (one CHECK, save_worker_language_v1). Merged with #3353, applied 2026-12-24.
+      "20261223102200_worker_spoken_languages_iso639_v1.sql",
+      // 2026-12-23 #3904 FN-10.22: a partial save leaves the work card's confirmation date, and a save can be refused when the row changed (save_worker_card). Merged with #3353, applied 2026-12-24.
+      "20261223102300_save_worker_card_partial_stamp_v1.sql",
+      // 2026-12-23 goods purchase requests (FN-6.13, 6.14): one table, two writers. RED draft, needs-human-gate, NOT applied.
+      "20261223173000_listing_purchases_v1.sql",
+      // 2026-12-24 FN-6.21: an organization's own services (service_offerings.organization_id, get_public_business_services_v1). RED, needs-human-gate, NOT applied.
+      "20261224100000_service_offerings_organization_v1.sql",
+      // 2026-12-24 what happens to an accepted service request (FN-6.23): ten columns, one function. RED draft, needs-human-gate, NOT applied.
+      "20261224110000_service_request_outcome_v1.sql",
+      // 2026-12-24 the retention purge may read which ads are in use (FN-10.20): one column of two tables. RED draft, needs-human-gate, NOT applied.
+      "20261224120000_vacancy_retention_protected_id_reads_v1.sql",
     ]);
   });
 

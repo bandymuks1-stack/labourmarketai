@@ -191,7 +191,8 @@ export const DA_PACK: LanguagePack = {
       exact: ["lagde gulv", "gulvlægger", "lagde parket"],
     },
     "welding-blueprint": {
-      exact: ["svejsede", "svejser", "svejsearbejde"],
+      // + participle / noun: "Hvor meget har jeg svejset?" asks about the same work.
+      exact: ["svejsede", "svejser", "svejsearbejde", "svejset", "svejsning"],
     },
     roofing: {
       exact: ["tagdækker", "lagde tagpap", "tagarbejde"],

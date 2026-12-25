@@ -39,7 +39,7 @@ describe("mobile calendar", () => {
   it("every mobile locale names it", () => {
     const messages = read("apps/mobile/src/i18n/messages.ts");
     for (const key of ["today.openCalendar", "calendar.title", "calendar.openOnWeb"]) {
-      expect(messages.match(new RegExp(`"${key.replace(".", "\\.")}":`, "g"))?.length, key).toBe(7);
+      expect(messages.match(new RegExp(`"${key.replace(".", "\\.")}":`, "g"))?.length, key).toBe(8);
     }
   });
 });

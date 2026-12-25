@@ -416,7 +416,7 @@ test("P-5 (2.9). Ukrainian is added with a level, persists, and is removed again
 
   // Already there → prove remove first, then add it back as it was.
   if (present) await removeUkrainian(page);
-  await addLanguage(page, "Українська", level);
+  await addLanguage(page, "Ukrainiečių", level);
   const persisted = (await languagesSection(page)).getByTestId("worker-language-uk");
   await expect(persisted, "the added language survives a reload").toBeVisible({ timeout: 30_000 });
   await expect(persisted).toContainText(level === "Gimtoji" ? /Gimtoji/ : level);
@@ -1366,7 +1366,7 @@ test.afterAll(async ({ browser }) => {
         const section = await languagesSection(page);
         const has = (await section.getByTestId("worker-language-uk").count()) > 0;
         if (has && !ukrainianOriginal.present) await removeUkrainian(page);
-        if (!has && ukrainianOriginal.present) await addLanguage(page, "Українська", ukrainianOriginal.level);
+        if (!has && ukrainianOriginal.present) await addLanguage(page, "Ukrainiečių", ukrainianOriginal.level);
         return "restored";
       },
     },

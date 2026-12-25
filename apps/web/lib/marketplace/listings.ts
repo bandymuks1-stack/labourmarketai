@@ -35,6 +35,7 @@ import {
   LISTING_DOMAINS,
 } from "@/lib/marketplace/market-model";
 import { assessPublish } from "@/lib/marketplace/publish-policy";
+import { attachPurchasable } from "@/lib/marketplace/listing-purchases-read";
 import { readFederatedMarketRows } from "@/lib/marketplace/federation";
 import { actionForStatus, listingAdapter } from "@/lib/market-lifecycle/adapters";
 import { transition, type EntryAction } from "@/lib/market-lifecycle/contract";
@@ -339,6 +340,7 @@ async function discoverIndexRows(filters?: {
       }),
     );
     await attachActors(supabase, rows);
+    await attachPurchasable(supabase, rows);
     return {
       kind: "ok",
       rows: hideQaMarked(withoutForeignIds(rows), isQaViewer(user), (r) => [r.title, r.description]),

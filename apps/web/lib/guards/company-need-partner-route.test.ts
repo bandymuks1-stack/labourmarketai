@@ -70,6 +70,8 @@ describe("the recommendation can be followed", () => {
       const u = new URL(nonstopInquiryUrl(locale));
       expect(u.origin).toBe("https://nonstopgroup.eu");
       expect(u.pathname).toMatch(new RegExp(`^/${locale}/[a-z]+$`));
+      expect(u.pathname).not.toContain("undefined");
+      if (locale === "da") expect(u.pathname).toBe("/da/foresporgsel");
       expect([...u.searchParams.keys()]).toEqual(["utm_source", "utm_medium", "utm_campaign"]);
     }
   });

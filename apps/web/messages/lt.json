@@ -403,6 +403,87 @@
     "formPriceNoteLabel": "Kaina žodžiais",
     "formPriceNotePlaceholder": "pvz. sutartinė"
   },
+  "listingPurchases": {
+    "sectionTitle": "Pirkimai",
+    "paymentHonest": "Dėl apmokėjimo pirkėjas ir pardavėjas susitaria tiesiogiai. LabourMarket.ai jokių mokėjimų nepriima ir nelaiko.",
+    "unavailable": "Pirkimų dabar nepavyko perskaityti. Pabandykite netrukus.",
+    "empty": "Pirkimų dar nėra.",
+    "buyingTitle": "Ką noriu pirkti",
+    "sellingTitle": "Pirkimo užklausos mano skelbimams",
+    "requestButton": "Noriu pirkti",
+    "quantityLabel": "Kiekis",
+    "methodLabel": "Perdavimas",
+    "methodChoose": "Pasirinkite atsiėmimą ar pristatymą",
+    "methods": {
+      "pickup": "Atsiėmimas",
+      "delivery": "Pristatymas"
+    },
+    "deliveryPlaceLabel": "Pristatymo vieta",
+    "deliveryCountryLabel": "Šalis",
+    "requestedDateLabel": "Reikia iki",
+    "noteLabel": "Žinutė pardavėjui (nebūtina)",
+    "buyAsLabel": "Perku",
+    "buyAsSelf": "Sau",
+    "submit": "Siųsti pirkimo užklausą",
+    "sending": "Siunčiama…",
+    "cancelForm": "Uždaryti",
+    "sent": "Pirkimo užklausa išsiųsta.",
+    "errorGeneric": "Kažkas nepavyko. Niekas nepakeista — pabandykite dar kartą.",
+    "errors": {
+      "quantity": "Įveskite kiekį, didesnį už nulį ir ne didesnį nei nurodė pardavėjas.",
+      "fulfilmentMethod": "Pasirinkite atsiėmimą ar pristatymą.",
+      "deliveryLocationLabel": "Pristatymui nurodykite, kur pristatyti.",
+      "requestedDate": "Pasirinkite šiandienos ar vėlesnę datą."
+    },
+    "refusals": {
+      "listing_not_active": "Šis skelbimas nebeaktyvus.",
+      "listing_not_purchasable": "Šis skelbimas nėra prekių pardavimas.",
+      "cannot_purchase_own_listing": "Negalite pirkti savo (ar savo organizacijos) skelbimo.",
+      "not_authorized_for_organization": "Pirkti galite tik organizacijai, kurią valdote.",
+      "already_requested": "Šiam skelbimui jau turite atvirą užklausą.",
+      "too_many_requests": "Šiandien dėl šio skelbimo jau kreipėtės kelis kartus. Bandykite rytoj."
+    },
+    "statuses": {
+      "requested": "Paprašyta",
+      "accepted": "Priimta",
+      "fulfilled": "Perduota",
+      "declined": "Atmesta",
+      "cancelled": "Atšaukta"
+    },
+    "actions": {
+      "accept": "Priimti",
+      "decline": "Atmesti",
+      "handed_over": "Pažymėti kaip perduotą",
+      "cancel": "Atšaukti"
+    },
+    "confirm": {
+      "decline": "Atmesti šią užklausą? Atšaukti to nebus galima.",
+      "handed_over": "Pažymėti kaip perduotą? Atšaukti to nebus galima.",
+      "cancel": "Atšaukti šį pirkimą? Grąžinti jo nebus galima."
+    },
+    "sellerNoteLabel": "Žinutė pirkėjui (nebūtina)",
+    "carrierNoteLabel": "Vežėjo ar perdavimo pastaba (nebūtina)",
+    "transitionRefused": {
+      "not_found": "Šio pirkimo nebėra.",
+      "invalid_transition": "Šis pirkimas jau pasikeitė. Dabar matote esamą jo būseną.",
+      "already_handed_over": "Perdavimą jau pažymėjote, todėl atšaukti nebegalite.",
+      "other_party_left": "Kitos pusės paskyros nebėra."
+    },
+    "factPriceAsShown": "Kaina, rodyta užklausos metu",
+    "factRequestedOn": "Paprašyta",
+    "factBuyerNote": "Pirkėjo žinutė: {note}",
+    "factSellerNote": "Pardavėjo žinutė: {note}",
+    "factCarrierNote": "Vežėjo pastaba: {note}",
+    "handedOverByMe": "Perdavimą pažymėjote. Laukiama kitos pusės.",
+    "handedOverByBuyer": "Perdavimą pažymėjo pirkėjas.",
+    "handedOverBySeller": "Perdavimą pažymėjo pardavėjas.",
+    "cancelledByBuyer": "Atšaukė pirkėjas.",
+    "cancelledBySeller": "Atšaukė pardavėjas.",
+    "listingRemoved": "Skelbimas pašalintas; šis pirkimas lieka įrašytas.",
+    "viaOrganization": "Jūsų organizacijai",
+    "formerOrganization": "Šiai organizacijai nebeatstovaujate.",
+    "openConversation": "Atidaryti pokalbį"
+  },
   "quality": {
     "title": "Defektai ir kokybė",
     "honestNote": "Defektas eina per realų ciklą. Niekas nepriimama automatiškai — kiekvieną būseną nustato vadovas. Nuotraukos yra projekto galerijoje.",
@@ -5149,6 +5230,9 @@
         "unread_messages": "Neperskaitytos žinutės",
         "incoming_service_requests": "Laukiančios paslaugų užklausos",
         "service_request_responses": "Atsakymai į jūsų užklausas",
+        "service_request_updates": "Naujienos jūsų gautose užklausose",
+        "purchase_requests_to_answer": "Pirkimo užklausos laukia jūsų atsakymo",
+        "purchase_handovers_to_mark": "Priimti pirkimai laukia, kol pažymėsite perdavimą",
         "pending_bookings": "Laukiantys rezervacijų pasiūlymai",
         "booking_responses": "Atsakymai į rezervacijų pasiūlymus",
         "open_task_attention": "Užduotys, kurioms reikia dėmesio",
@@ -7182,7 +7266,24 @@
     "withdraw": "Atšaukti",
     "messageCta": "Parašyti žinutę",
     "experienceCta": "Aprašyti patirtį",
-    "acceptedNextNotYet": "Pasiūlymo išsiuntimas pirkėjui, darbo eigos sekimas ir darbo ataskaita paslaugų užklausoms dar neprieinami.",
+    "acceptedNextNotYet": "Pasiūlymo išsiuntimas pirkėjui ir darbo ataskaita paslaugų užklausoms dar neprieinami.",
+    "outcome": {
+      "buyer": "pirkėjas",
+      "provider": "teikėjas",
+      "cancelled": "Atšaukta",
+      "completed": "Atlikta",
+      "cancelledBy": "Atšaukė",
+      "completedBy": "Kaip atliktą pažymėjo",
+      "problemBy": "Apie problemą pranešė",
+      "complete": "Pažymėti kaip atliktą",
+      "completeConfirm": "Pažymėti darbą kaip atliktą? Atšaukti to nebus galima.",
+      "cancel": "Atšaukti užklausą",
+      "cancelReason": "Priežastis (nebūtina). Atšauktos užklausos grąžinti nebus galima.",
+      "problem": "Pranešti apie problemą",
+      "problemReason": "Kas negerai? Tai matys kita pusė, pakeisti nebus galima.",
+      "close": "Uždaryti",
+      "changed": "Ši užklausa jau pasikeitė. Dabar matote esamą jos būseną."
+    },
     "errorGeneric": "Kažkas nepavyko. Bandykite dar kartą.",
     "duplicate": "Jau turite neuždarytą užklausą šiai paslaugai.",
     "requestAgain": "Pateikti užklausą iš naujo",
@@ -7305,7 +7406,7 @@
       "remoteLabel": "Gali būti atliekama nuotoliniu būdu",
       "rateLabel": "Įkainis (nebūtina)",
       "rateHint": "Tik laisvas tekstas — pavyzdžiui, orientacinis valandinis įkainis.",
-      "publicLabel": "Rodyti šią asmeninę paslaugą viešai",
+      "publicLabel": "Rodyti šią paslaugą viešai",
       "publicHint": "Aktyvios ir galiojančios paslaugos pavadinimą, aprašymą, kategoriją, šalį, nuotolinio atlikimo galimybę ir įkainį matys ir neprisijungę lankytojai. Nerašykite privačių kontaktų. Nuimkite žymę ir išsaugokite, kad viešas rodymas būtų išjungtas."
     },
     "save": "Išsaugoti",
@@ -9767,6 +9868,7 @@
       "findAnother": "Ieškoti kito darbuotojo",
       "proposeAgain": "Siūlyti iš naujo su naujomis datomis",
       "needClosed": "Darbdavys šį poreikį uždarė, todėl pasiūlymo priimti nebegalite. Vis dar galite jį atmesti.",
+      "alreadyAgreed": "Jau sutikote su kitu pasiūlymu dėl to paties poreikio, todėl šio priimti nebegalite. Galite jį atmesti.",
       "interestWithdrawn": "Atsiėmėte susidomėjimą šiuo poreikiu, todėl šio pasiūlymo dabar priimti negalima. Norėdami jį priimti, vėl parodykite susidomėjimą poreikiu arba jį atmeskite.",
       "planning": "Peržiūrėti kalendoriuje"
     },
@@ -9847,7 +9949,9 @@
       "notRecordable": "Šios datos persidengia su rezervacija, kurią jau priėmėte, o tokio persidengimo kol kas įrašyti negalima, todėl galite šį pasiūlymą atmesti arba palikti atvirą, kad įmonė galėtų pakeisti datas."
     },
     "proposedBy": "Siūlo: {name}",
-    "termsChanged": "Įmonė pakeitė sąlygas. Anksčiau sutikote: {previous}. Nuspręskite dėl naujų datų iš naujo."
+    "termsChanged": "Įmonė pakeitė sąlygas. Anksčiau sutikote: {previous}. Nuspręskite dėl naujų datų iš naujo.",
+    "ledByOther": "Jūsų agentūra „{agency}“ pasiūlė jus kitai organizacijai, kuri veda šį įdarbinimą ir bendrauja su įmone. Jei sutiksite, jūsų vardą sužinos ir ta organizacija.",
+    "ledByOtherUnknown": "Nepavyko patikrinti, ar šį įdarbinimą veda kita organizacija. Prieš sutikdami įkelkite puslapį iš naujo."
   },
   "adminReadiness": {
     "eyebrow": "MOKĖJIMŲ PASIRUOŠIMAS",
@@ -13254,19 +13358,38 @@
     },
     "referralReview": {
       "title": "Ką {source} nurodė apie jus",
-      "intro": "Šios eilutės atsiųstos jums sutikus. Tai deklaracijos, ne patikrinti faktai. Kiekvieną patvirtinkite, pataisykite arba atmeskite. Patvirtinta profesija, įgūdis ar kalba įrašoma į jūsų profilį, atmesta – ne.",
+      "intro": "Šios eilutės atsiųstos jums sutikus. Tai deklaracijos, ne patikrinti faktai. Kiekvieną patvirtinkite, pataisykite arba atmeskite. Patvirtinta eilutė įrašoma į jūsų profilį, jei jame yra jai skirtas laukas, atmesta – ne.",
       "groups": {
         "professions": "Specialybės",
         "sectors": "Darbo sritys",
         "skills": "Įgūdžiai",
+        "experience": "Deklaruota patirtis, metai",
         "languages": "Kalbos",
-        "destinations": "Šalys",
+        "residence": "Gyvenamoji vieta",
+        "work_status": "Darbo statusas",
+        "destinations": "Kur norite dirbti",
         "freeText": "Jūsų žodžiais"
       },
       "decisions": {
         "accepted": "Patvirtinta",
         "rejected": "Atmesta",
         "corrected": "Pataisyta"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "ES pilietis",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "ES ilgalaikis ar nuolatinis gyventojas",
+        "TEMPORARY_RESIDENCE": "Leidimas laikinai gyventi",
+        "TEMPORARY_PROTECTION": "Laikinoji apsauga",
+        "WORK_PERMIT_BASED_RESIDENCE": "Gyvenimas pagal darbo leidimą",
+        "EMPLOYED_IN_EU": "Dirba ES",
+        "OTHER": "Kita"
+      },
+      "results": {
+        "added": "Įrašyta į profilį",
+        "already": "Jau yra profilyje",
+        "kept": "Profilis nepakeistas",
+        "pending": "Dar neįrašyta",
+        "not_added": "Neįrašoma į profilį"
       },
       "accept": "Teisinga",
       "reject": "Ne apie mane",
@@ -13277,7 +13400,8 @@
       "failed": {
         "not_enabled": "Šiuo metu nepasiekiama.",
         "error": "Nepavyko išsaugoti atsakymo. Bandykite dar kartą.",
-        "profile": "Atsakymas išsaugotas, bet į profilį jo įrašyti nepavyko. Bandykite dar kartą."
+        "profile": "Atsakymas išsaugotas, bet į profilį jo įrašyti nepavyko. Bandykite dar kartą.",
+        "changed": "Profilis tuo metu pasikeitė. Bandykite dar kartą."
       },
       "boundary": "Patvirtintos eilutės profilyje rodomos kaip jūsų pačių pareiškimas, ne kaip patikrinti faktai. Atmetus eilutę, iš profilio niekas nepašalinama.",
       "toProfile": "atidaryti mano profilį"
@@ -13534,6 +13658,17 @@
       "declined": "darbuotojas atsisakė",
       "withdrawn": "pasiūlymas atšauktas",
       "expired": "pasiūlymas nebegalioja"
+    },
+    "placementTerm": {
+      "title": "{agency} įdarbinimo mokestis",
+      "feeLine": "Įdarbinimo mokestis – {fee} už sėkmingai įdarbintą darbuotoją.",
+      "conditionLabel": "Sąlyga:",
+      "termsLink": "Visos agentūros sąlygos",
+      "termsPending": "Agentūra visų sąlygų dar nepaskelbė.",
+      "onlyOnPlacement": "Mokamas tik tada, jei šis darbuotojas faktiškai įdarbinamas pas jus – ne už peržiūrą, kontaktą ar šį pasiūlymą.",
+      "accept": "Sutinku su šios agentūros įdarbinimo mokesčiu ir sąlyga šiam kandidatui.",
+      "mustAccept": "Kad priimtumėte šį kandidatą, pirmiausia sutikite su agentūros įdarbinimo mokesčiu.",
+      "changed": "Agentūros įdarbinimo mokestis pasikeitė. Perkraukite puslapį ir peržiūrėkite jį prieš spręsdami."
     }
   },
   "cvSections": {
@@ -13663,6 +13798,10 @@
         "skills": "Ne visos kompetencijų sąsajos perskaitytos"
       },
       "more": "Dar {count}"
+    },
+    "languagePicker": {
+      "search": "Ieškokite kalbos",
+      "empty": "Kalbos nerasta."
     }
   },
   "cvImport": {
@@ -16393,6 +16532,7 @@
         "find-work": "Ieškote darbo. Parodysime galimybes pagal jūsų profesiją ir vietą.",
         "opportunities": "Ieškote darbo, praktikos ar kitų profesinių galimybių.",
         "need-service": "Jums reikia, kad kas nors atliktų darbą. Prisijungę matysite, kas siūlo tokią paslaugą.",
+        "find-housing": "Ieškote būsto. Prisijungę matysite apgyvendinimo skelbimus.",
         "offer-value": "Norite pasiūlyti paslaugas ar savo kompetenciją. Galite pateikti pasiūlymą platformoje.",
         "create-project": "Norite sukurti projektą ar objektą su vieta, terminais ir žmonėmis.",
         "projects": "Norite matyti savo įmonės projektus.",
@@ -20448,7 +20588,8 @@
       "not_an_agency_offer": "Kandidatus gali nurodyti tik įdarbinimo agentūros pasiūlymas.",
       "worker_declined": "Šis žmogus paprašė jo nesiūlyti šiam poreikiui.",
       "not_need_owner": "Kandidatą pasirinkti gali tik šį poreikį paskelbęs asmuo.",
-      "agency_not_yours": "Ši įmonė nėra jūsų agentūra."
+      "agency_not_yours": "Ši įmonė nėra jūsų agentūra.",
+      "placement_term_not_accepted": "Kad priimtumėte šį kandidatą, pirmiausia sutikite su agentūros įdarbinimo mokesčiu."
     },
     "received": {
       "title": "Šiam poreikiui pasiūlytos komandos",
@@ -21710,8 +21851,8 @@
     "more": "Daugiau"
   },
   "publicServices": {
-    "title": "Ieškoti asmeninių paslaugų",
-    "lead": "Asmenų viešai paskelbtos paslaugos.",
+    "title": "Ieškoti paslaugų",
+    "lead": "Asmenų ir organizacijų viešai paskelbtos paslaugos.",
     "search": "Ieškoti",
     "query": "Paslauga arba raktažodis",
     "country": "Šalis",
@@ -21721,7 +21862,7 @@
     "unavailableHint": "Bandykite dar kartą vėliau.",
     "retry": "Bandyti dar kartą",
     "emptyFiltered": "Pagal šiuos filtrus paslaugų nerasta",
-    "empty": "Viešai paskelbtų asmeninių paslaugų dar nėra",
+    "empty": "Viešai paskelbtų paslaugų dar nėra",
     "results": "Paslaugos",
     "remote": "Nuotoliniu būdu",
     "pagination": "Paieškos puslapiai",
@@ -21732,7 +21873,7 @@
     "back": "Visos paslaugos",
     "delivery": "Atlikimas",
     "rate": "Įkainis",
-    "personalService": "Asmeninė paslauga",
+    "personalService": "Paslauga",
     "signInToRequest": "Prisijungti ir pateikti užklausą",
     "manage": "Tvarkyti šią paslaugą",
     "contactUnavailable": "Užklausos pateikti nepavyksta. Bandykite vėliau.",
@@ -21880,6 +22021,175 @@
       "open": "Atidaryti finansus"
     }
   },
+  "agencySuggestion": {
+    "eyebrow": "Įdarbinimo agentūra",
+    "title": "{agency} – ar norite prisijungti prie jos kandidatų sąrašo?",
+    "body": "Prisijungus {agency} matys jūsų profilį ir galės jus siūlyti tinkamam darbui.",
+    "leave": "Iš sąrašo galite išeiti bet kada savo profilyje.",
+    "consent": "Sutinku būti {agency} kandidatų sąraše.",
+    "join": "Prisijungti prie sąrašo",
+    "joining": "Jungiama…",
+    "notNow": "Ne dabar",
+    "joined": "Esate {agency} kandidatų sąraše. Išeiti galite savo profilyje.",
+    "errors": {
+      "consentRequired": "Jei norite prisijungti, pirmiausia pažymėkite langelį.",
+      "consentTextChanged": "Tekstas pasikeitė. Perkraukite puslapį ir perskaitykite jį dar kartą.",
+      "representedElsewhere": "Jus jau atstovauja kita agentūra, todėl šis sąrašas nesiūlomas.",
+      "alreadyKnown": "Šiai agentūrai jau atsakėte.",
+      "notAvailable": "Šiuo metu tai nepasiekiama.",
+      "noWorkerProfile": "Pirmiausia užbaikite kurti profilį.",
+      "auth": "Prisijunkite iš naujo.",
+      "error": "Nepavyko. Bandykite dar kartą."
+    }
+  },
+  "agencyPlacementTerm": {
+    "title": "Jūsų įdarbinimo mokestis",
+    "intro": "Ką darbdaviai mato prie jūsų kandidatų. Darbdavys jį priima tik priimdamas jūsų kandidatą, ir jis taikomas tik faktiškai įdarbintam darbuotojui – ne už peržiūrą, kontaktą ar kandidatavimą.",
+    "current": "Dabar rodoma darbdaviams",
+    "none": "Įdarbinimo mokesčio nenurodėte. Darbdaviai jo nemato.",
+    "amount": "Suma",
+    "currency": "Valiuta",
+    "condition": "Kada mokestis taikomas",
+    "conditionHint": "Jūsų žodžiai, darbdaviui rodomi taip, kaip parašyti.",
+    "termsUrl": "Nuoroda į visas sąlygas (nebūtina)",
+    "termsUrlHint": "Palikus tuščią, darbdaviams pranešama, kad visos sąlygos dar nepaskelbtos.",
+    "save": "Išsaugoti",
+    "saving": "Saugoma…",
+    "retire": "Nebrodyti mokesčio",
+    "saved": "Išsaugota. Darbdaviai dabar mato šį mokestį prie jūsų kandidatų.",
+    "retired": "Darbdaviai mokesčio nebemato.",
+    "unavailable": "Įdarbinimo mokesčiai dar nepasiekiami.",
+    "feeLine": "Įdarbinimo mokestis – {fee} už sėkmingai įdarbintą darbuotoją.",
+    "errors": {
+      "invalid": "Patikrinkite sumą, trijų raidžių valiutą ir nuorodą (https://).",
+      "notAgency": "Įdarbinimo mokestį gali nurodyti tik agentūra.",
+      "notFound": "Šios organizacijos mokesčio keisti negalite.",
+      "auth": "Prisijunkite iš naujo.",
+      "error": "Neišsaugota. Bandykite dar kartą."
+    }
+  },
+  "agencyPartnerships": {
+    "title": "Partnerės agentūros",
+    "intro": "Perduokite kliento poreikį kitai agentūrai. Kai jos kandidatas įdarbinamas, ji gauna sutartą jūsų įdarbinimo mokesčio dalį.",
+    "unavailable": "Partnerės agentūros dar neįjungtos.",
+    "empty": "Partnerių agentūrų dar nėra.",
+    "working": "Saugoma…",
+    "side": {
+      "lead": "Jūs vedate",
+      "partner": "Jūs – partnerė",
+      "invited": "Kvietimas jums"
+    },
+    "status": {
+      "pending": "Pakviesta",
+      "active": "Aktyvi",
+      "declined": "Atsisakyta",
+      "ended": "Baigta"
+    },
+    "shareLine": "Partnerės mokesčio dalis: {percent} %",
+    "acceptConsequence": "Jei sutiksite, {agency} galės jums perduoti savo klientų poreikius. Kai jūsų kandidatas bus įdarbintas, gausite {percent} % {agency} įdarbinimo mokesčio.",
+    "accept": "Sutikti",
+    "accepted": "Sutikta.",
+    "decline": "Atsisakyti",
+    "declined": "Atsisakyta.",
+    "end": "Baigti partnerystę",
+    "withdrawInvite": "Atšaukti kvietimą",
+    "ended": "Baigta. Per ją perduoti poreikiai atsiimti, atviri pasiūlymai atšaukti.",
+    "invite": {
+      "email": "Partnerės agentūros el. paštas",
+      "share": "Partnerės dalis, %",
+      "submit": "Pakviesti",
+      "sent": "Kvietimas sukurtas. Agentūra jį matys prisijungusi šiuo el. paštu."
+    },
+    "pass": {
+      "title": "Perduoti kliento poreikį",
+      "none": "Su jumis dar nepasidalyta jokiu kliento poreikiu.",
+      "need": "Kliento poreikis",
+      "choose": "Pasirinkite poreikį",
+      "submit": "Perduoti: {agency}",
+      "done": "Perduota.",
+      "takeBack": "Atsiimti"
+    },
+    "passedToMe": {
+      "title": "Jums perduoti poreikiai",
+      "from": "Iš {agency} · jūsų dalis {percent} %",
+      "noRoster": "Jūsų sąraše nėra aktyvaus darbuotojo, kurį galėtumėte pasiūlyti.",
+      "worker": "Jūsų kandidatas",
+      "choose": "Pasirinkite darbuotoją",
+      "offer": "Pasiūlyti pagrindinei agentūrai",
+      "offered": "Pasiūlyta. Pagrindinė agentūra peržiūri kandidatą, kol jo dar nemato jos klientas.",
+      "note": "Pastaba pagrindinei agentūrai (nebūtina)",
+      "withdraw": "Atšaukti",
+      "returnedWhy": "Grąžinta: {reason}",
+      "noteHint": "Darbuotojo vardo čia nerašykite: vedanti agentūra jį sužino tik darbuotojui priėmus pasiūlymą."
+    },
+    "offerStatus": {
+      "offered": "Pasiūlytas",
+      "withdrawn": "Atšauktas",
+      "accepted": "Priimtas",
+      "declined": "Atmestas"
+    },
+    "commissions": {
+      "title": "Komisiniai",
+      "intro": "Mokami tik įdarbinus darbuotoją. Čia niekas neapmokestinama.",
+      "empty": "Įdarbinimo mokestis dar nepriimtas.",
+      "need": "Kliento poreikis",
+      "role": {
+        "direct": "Jūsų kandidatas",
+        "lead": "{agency} kandidatas",
+        "partner": "Jūsų kandidatas per {agency}"
+      },
+      "amount": "{amount} ({percent} % nuo {fee})",
+      "status": {
+        "pending": "Laukiama įdarbinimo",
+        "placed": "Mokėtina",
+        "unresolved": "Neaišku, kuriam pasiūlymui priskirti",
+        "not_placed": "Neįdarbintas"
+      },
+      "due": "Mokėtina: {total}"
+    },
+    "errors": {
+      "not_owner": "Tai gali padaryti tik agentūros savininkas.",
+      "not_agency": "Ši įmonė nėra agentūra.",
+      "invalid_email": "Įveskite teisingą el. pašto adresą.",
+      "invalid_share": "Įveskite dalį, didesnę nei 0 ir mažesnę nei 100 %.",
+      "already_invited": "Šiuo adresu jau yra atviras kvietimas.",
+      "invitation_not_found": "Šis kvietimas nebegalioja.",
+      "same_agency": "Agentūra negali būti pati sau partnerė.",
+      "already_partners": "Šios agentūros jau yra partnerės.",
+      "partnership_not_found": "Partnerystė nerasta.",
+      "partnership_not_open": "Ši partnerystė jau baigta.",
+      "partnership_not_active": "Ši partnerystė neaktyvi.",
+      "share_not_active": "Šiuo poreikiu nebesidalijama.",
+      "partner_share_not_found": "Šis poreikis jau atsiimtas.",
+      "worker_not_on_roster": "Šio darbuotojo nėra jūsų aktyviame sąraše.",
+      "invalid_note": "Pastaba per ilga.",
+      "needs_migration": "Partnerės agentūros dar neįjungtos.",
+      "error": "Nepavyko. Bandykite dar kartą.",
+      "proposal_not_open": "Šis kandidatas nebelaukia peržiūros.",
+      "rate_limited": "Per daug pasiūlymų. Bandykite vėliau.",
+      "worker_not_discoverable": "Šis žmogus nepasirinko būti matomas įmonėms. Tai jis gali įjungti savo privatumo nustatymuose.",
+      "worker_unavailable": "Šis žmogus šiam poreikiui nėra prieinamas."
+    },
+    "proposalStatus": {
+      "proposed": "Laukia pagrindinės agentūros peržiūros",
+      "forwarded": "Perduota klientui",
+      "returned": "Grąžinta",
+      "withdrawn": "Atšaukta"
+    },
+    "review": {
+      "title": "Partnerių kandidatai peržiūrai",
+      "candidate": "{worker} · iš {agency}",
+      "partnerNote": "Partnerio pastaba, klientas jos nemato: {note}",
+      "forward": "Perduoti savo klientui",
+      "forwardConsequence": "Jūsų klientas matys šį kandidatą kaip jūsų, su žemiau esančia jūsų pastaba. Už šį kandidatą klientui atsakote jūs.",
+      "yourNote": "Jūsų pastaba klientui (nebūtina)",
+      "confirm": "Perduoti",
+      "forwarded": "Perduota.",
+      "return": "Grąžinti partneriui",
+      "reason": "Priežastis, kurią matys partneris (nebūtina)",
+      "returned": "Grąžinta."
+    }
+  },
   "leagues": {
     "person": {
       "title": "Divizionai",
@@ -21923,6 +22233,41 @@
       "teamsUnknown": "Komandos neperskaitytos",
       "empty": "Valandų pagal darbo rūšį nėra",
       "partial": "Įrašai perskaityti tik iš dalies"
+    }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV daugiau kalbų",
+      "person_ai_cv_bundle": "AI Plus ir CV daugiau kalbų"
+    },
+    "perMonth": "{price} per mėnesį, su PVM",
+    "perYear": "{price} per metus, su PVM",
+    "period": "Mokėjimo laikotarpis",
+    "renews": "Pratęsiama automatiškai, kol atšauksite.",
+    "seller": "Pardavėjas",
+    "companyCode": "Įmonės kodas {code}",
+    "vatCode": "PVM kodas {code}",
+    "termsLink": "Skaityti sąlygas",
+    "order": "Užsakyti su pareiga sumokėti",
+    "error": "Užsakymo pradėti nepavyko. Bandykite po kelių minučių.",
+    "alreadyHeld": "Tai jau turite. Atnaujinkite puslapį, kad pamatytumėte.",
+    "openElsewhere": "Kitas užsakymas dar atidarytas. Užbaikite jį arba užsakykite iš naujo po valandos.",
+    "termsStale": "Sąlygos pasikeitė. Atnaujinkite puslapį ir perskaitykite naują versiją.",
+    "withdraw": {
+      "open": "Atsisakyti sutarties čia",
+      "question": "Atsisakyti sutarties dėl {addOn}? Patvirtinimą išsiųsime {email}.",
+      "confirm": "Patvirtinti sutarties atsisakymą",
+      "keep": "Palikti",
+      "until": "Sutarties galite atsisakyti iki {date}.",
+      "retry": "Bandyti dar kartą",
+      "done": "Sutarties atsisakėte. Visa suma grąžinama į mokėjimo priemonę, kuria mokėjote.",
+      "doneNoCharge": "Sutarties atsisakėte. Pinigai nebuvo ir nebus nuskaityti.",
+      "pending": "Jūsų atsisakymas užfiksuotas. Jis dar neužbaigtas: mokėjimas arba pinigų grąžinimas dar vykdomas. Bandykite vėliau.",
+      "receiptMissing": "Patvirtinimo el. paštu išsiųsti nepavyko.",
+      "over": "Sutarties atsisakymo laikotarpis baigėsi.",
+      "error": "Atsisakymo užfiksuoti nepavyko. Bandykite po kelių minučių.",
+      "mailSubject": "Sutarties atsisakymas gautas: {addOn}",
+      "mailReceived": "Jūsų sutarties dėl {addOn} atsisakymą gavome {at}."
     }
   }
 }

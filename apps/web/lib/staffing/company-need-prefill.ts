@@ -21,7 +21,7 @@
  */
 import { ALL_ISO_COUNTRIES } from "@/lib/location/country-model";
 import { isWorkTypeSlug } from "@/lib/taxonomy/work-categories";
-import { companyNeedSelection, COMPANY_NEED_RETURN_MAX_CHARS, type PrefillEngagement } from "./company-need-auth-return";
+import { companyNeedPasswordLink, companyNeedSelection, COMPANY_NEED_RETURN_MAX_CHARS, type PrefillEngagement } from "./company-need-auth-return";
 export { COMPANY_NEED_RETURN_MAX_CHARS, PREFILL_ENGAGEMENTS, type PrefillEngagement } from "./company-need-auth-return";
 
 export interface CompanyNeedPrefill {
@@ -129,4 +129,31 @@ export function companyNeedReturnPath(
     value = build(description);
   }
   return value;
+}
+
+/** Rebuild the public need form's return in the language just chosen. Other
+ * navigation, including token, invitation and mixed auth queries, keeps its suffix. */
+export function companyNeedLocaleSwitchSuffix(
+  pathname: string,
+  suffix: string,
+  currentLocale: string,
+  targetLocale: string,
+): string {
+  if (currentLocale === targetLocale || !suffix.startsWith("?") || suffix.includes("#")) return suffix;
+  if (pathname !== "/auth/login" && pathname !== "/auth/signup" && pathname !== "/auth/forgot-password") return suffix;
+  const query = new URLSearchParams(suffix);
+  const next = query.get("next");
+  const base = `/${currentLocale}/company-need`;
+  if (query.size !== 1 || !next || next.length > COMPANY_NEED_RETURN_MAX_CHARS ||
+      next.includes("#") || (next !== base && !next.startsWith(`${base}?`))) return suffix;
+
+  const search = next.slice(base.length);
+  if (pathname === "/auth/forgot-password") {
+    const target = `/${targetLocale}/company-need${search}`;
+    return companyNeedPasswordLink(pathname, targetLocale, target).slice(pathname.length);
+  }
+  const prefill = new URLSearchParams(search);
+  const read = (field: string) => prefill.get(field === "engagement_model" ? "engagement" : field) ?? "";
+  const destination = companyNeedReturnPath(targetLocale, read, search);
+  return `?next=${encodeURIComponent(destination)}`;
 }

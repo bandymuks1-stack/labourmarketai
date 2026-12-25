@@ -24,7 +24,7 @@ const web = join(__dirname, "..", "..");
 const read = (p: string) => readFileSync(join(web, p), "utf8");
 
 // 2026-09-20: PL is an active UI locale; the Polish catalog reached full parity in the same PR, so pl is covered here like the other five.
-const LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+const LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 const catalogs = Object.fromEntries(
   LOCALES.map((l) => [l, read(`messages/${l}.json`)]),
 ) as Record<(typeof LOCALES)[number], string>;
@@ -201,6 +201,7 @@ describe("forbidden regressions", () => {
       de: /nicht bestellt/i,
       pl: /nie został wyznaczony/i,
       sv: /har inte utsetts/i,
+      da: /ikke udpeget/i,
     };
     for (const l of LOCALES) {
       const ln = JSON.parse(catalogs[l]).legal.legalNotice;

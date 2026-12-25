@@ -269,6 +269,19 @@ export interface BillingProvider {
   /** End ONE subscription at the end of its paid period (never now, never a
    *  refund), ONCE: after a manager resumed it, `already_cancelled_once`. */
   cancelSubscriptionAtPeriodEnd?(providerSubscriptionId: string): Promise<{ ok: true } | { ok: false; reason: string }>;
+  /** A consumer's WITHDRAWAL from their own add-on subscription (Directive
+   *  2011/83/EU Art. 9, 13): settles EVERY invoice of that subscription, then
+   *  ends it now. A paid invoice is refunded in full; one that nobody paid and
+   *  nobody is paying is voided. `refunded` = money went back; false = it is
+   *  proven that nothing was or will be charged. Anything still moving (a
+   *  payment being processed, a refund not through yet) or unreadable is not
+   *  ok. Safe to repeat: what is refunded, voided or ended stays so. */
+  withdrawConsumerSubscription?(input: {
+    /** Both from the person's own ledger row — never caller-supplied. */
+    readonly providerSubscriptionId: string;
+    readonly customerId: string;
+    readonly ownerId: string;
+  }): Promise<{ ok: true; refunded: boolean } | { ok: false; reason: string }>;
   /** READ-ONLY: a customer's contact e-mail. */
   retrieveCustomerContact?(customerId: string): Promise<CustomerContactResult>;
   /** Set a customer's contact e-mail and whose it is. */

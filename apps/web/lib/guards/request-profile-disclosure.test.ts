@@ -22,7 +22,7 @@ describe("request doors tell the initiator what the recipient will see", () => {
   });
 
   it("every active locale says it, and none promises contact data", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const m = JSON.parse(read(`messages/${loc}.json`)) as {
         teamDemandOffer?: { profileDisclosure?: string };
         marketplace?: { requestProfileNote?: string };

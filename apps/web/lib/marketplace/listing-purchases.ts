@@ -1,0 +1,103 @@
+"use server";
+
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { revalidatePath } from "next/cache";
+
+import { createClient } from "@/lib/supabase/server";
+import { utcTodayKey } from "@/lib/time/display";
+import { addCalendarDays } from "@/lib/time/local-day";
+import {
+  PURCHASE_LIMITS,
+  isPurchaseAction,
+  isTransitionResult,
+  requestRefusalFrom,
+  validatePurchaseInput,
+  type ListingPurchaseInput,
+  type ListingPurchaseMutateResult,
+  type PurchaseAction,
+} from "@/lib/marketplace/listing-purchase-model";
+
+/**
+ * Listing purchases, the writes: a buyer asks to buy a listed good, the seller
+ * answers, both mark the handover (registry 6.13, delivery fields 6.14). ONLY
+ * through request_listing_purchase_v1 and transition_listing_purchase_v1; the
+ * organization a buyer asks for comes from the screen, and the function checks
+ * it. The reads are in listing-purchases-read.ts.
+ */
+
+const LISTINGS_PATH = "/[locale]/dashboard/listings";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function asAny(c: SupabaseClient): any {
+  return c;
+}
+
+function clean(v: unknown, max: number): string | null {
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  return t ? t.slice(0, max) : null;
+}
+
+/** The buyer's door: ask to buy from an active goods listing. */
+export async function requestListingPurchaseAction(
+  input: ListingPurchaseInput,
+): Promise<ListingPurchaseMutateResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { kind: "not-authed" };
+
+  // The buyer's day may still be the server's yesterday; the function allows the same one day.
+  const valid = validatePurchaseInput(input, { today: addCalendarDays(utcTodayKey(), -1) });
+  if (!valid.ok) return { kind: "invalid", field: valid.field };
+
+  const delivery = input.fulfilmentMethod === "delivery";
+  const { error } = await asAny(supabase).rpc("request_listing_purchase_v1", {
+    p_listing_id: input.listingId,
+    p_quantity: input.quantity,
+    p_fulfilment_method: input.fulfilmentMethod,
+    p_note: clean(input.note, PURCHASE_LIMITS.note),
+    p_delivery_location_label: delivery ? clean(input.deliveryLocationLabel, PURCHASE_LIMITS.deliveryLabel) : null,
+    p_delivery_country: delivery ? clean(input.deliveryCountry, 2) : null,
+    p_requested_date: clean(input.requestedDate, 10),
+    p_buyer_organization_id: input.buyerOrganizationId || null,
+  });
+  if (error) {
+    const reason = requestRefusalFrom(error);
+    if (reason) return { kind: "refused", reason };
+    console.error("[listing-purchases] request failed:", error.code ?? "unknown");
+    return { kind: "error" };
+  }
+  revalidatePath(LISTINGS_PATH, "page");
+  return { kind: "ok" };
+}
+
+/** Accept or decline (seller), mark the handover, or cancel. */
+export async function transitionListingPurchaseAction(
+  id: string,
+  action: PurchaseAction,
+  notes?: { note?: string | null; carrierNote?: string | null },
+): Promise<ListingPurchaseMutateResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { kind: "not-authed" };
+  if (!isPurchaseAction(action)) return { kind: "refused", reason: "bad_action" };
+
+  const { data, error } = await asAny(supabase).rpc("transition_listing_purchase_v1", {
+    p_id: id,
+    p_action: action,
+    p_note: clean(notes?.note, PURCHASE_LIMITS.note),
+    p_carrier_note: clean(notes?.carrierNote, PURCHASE_LIMITS.carrierNote),
+  });
+  if (error || !isTransitionResult(data)) {
+    console.error("[listing-purchases] transition failed:", error?.code ?? "unknown answer");
+    return { kind: "error" };
+  }
+  revalidatePath(LISTINGS_PATH, "page");
+  return data === "ok" ? { kind: "ok" } : { kind: "refused", reason: data };
+}

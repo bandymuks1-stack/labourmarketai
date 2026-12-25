@@ -403,6 +403,87 @@
     "formPriceNoteLabel": "Prijs in woorden",
     "formPriceNotePlaceholder": "bijv. in overleg"
   },
+  "listingPurchases": {
+    "sectionTitle": "Aankopen",
+    "paymentHonest": "Koper en verkoper regelen de betaling rechtstreeks met elkaar. LabourMarket.ai ontvangt of bewaart geen betalingen.",
+    "unavailable": "De aankopen konden nu niet worden gelezen. Probeer het zo opnieuw.",
+    "empty": "Nog geen aankopen.",
+    "buyingTitle": "Wat ik wil kopen",
+    "sellingTitle": "Koopverzoeken op mijn advertenties",
+    "requestButton": "Kopen aanvragen",
+    "quantityLabel": "Aantal",
+    "methodLabel": "Overdracht",
+    "methodChoose": "Kies ophalen of bezorgen",
+    "methods": {
+      "pickup": "Ophalen",
+      "delivery": "Bezorgen"
+    },
+    "deliveryPlaceLabel": "Bezorgplaats",
+    "deliveryCountryLabel": "Land",
+    "requestedDateLabel": "Nodig vóór",
+    "noteLabel": "Bericht aan de verkoper (optioneel)",
+    "buyAsLabel": "Kopen voor",
+    "buyAsSelf": "Mezelf",
+    "submit": "Koopverzoek versturen",
+    "sending": "Versturen…",
+    "cancelForm": "Sluiten",
+    "sent": "Koopverzoek verstuurd.",
+    "errorGeneric": "Er ging iets mis. Er is niets gewijzigd — probeer het opnieuw.",
+    "errors": {
+      "quantity": "Vul een aantal boven nul in, niet meer dan de verkoper opgeeft.",
+      "fulfilmentMethod": "Kies ophalen of bezorgen.",
+      "deliveryLocationLabel": "Geef voor bezorging aan waar bezorgd moet worden.",
+      "requestedDate": "Kies vandaag of een latere datum."
+    },
+    "refusals": {
+      "listing_not_active": "Deze advertentie is niet meer actief.",
+      "listing_not_purchasable": "Deze advertentie is geen verkoop van goederen.",
+      "cannot_purchase_own_listing": "U kunt uw eigen advertentie (of die van uw organisatie) niet kopen.",
+      "not_authorized_for_organization": "U kunt alleen kopen voor een organisatie die u beheert.",
+      "already_requested": "U hebt al een open verzoek voor deze advertentie.",
+      "too_many_requests": "U hebt vandaag al meerdere keren een verzoek voor deze advertentie gestuurd. Probeer het morgen opnieuw."
+    },
+    "statuses": {
+      "requested": "Aangevraagd",
+      "accepted": "Geaccepteerd",
+      "fulfilled": "Overgedragen",
+      "declined": "Afgewezen",
+      "cancelled": "Geannuleerd"
+    },
+    "actions": {
+      "accept": "Accepteren",
+      "decline": "Afwijzen",
+      "handed_over": "Markeren als overgedragen",
+      "cancel": "Annuleren"
+    },
+    "confirm": {
+      "decline": "Dit verzoek afwijzen? Dit kan niet ongedaan worden gemaakt.",
+      "handed_over": "Markeren als overgedragen? Dit kan niet ongedaan worden gemaakt.",
+      "cancel": "Deze aankoop annuleren? Dit kan niet ongedaan worden gemaakt."
+    },
+    "sellerNoteLabel": "Bericht aan de koper (optioneel)",
+    "carrierNoteLabel": "Notitie over vervoerder of overdracht (optioneel)",
+    "transitionRefused": {
+      "not_found": "Deze aankoop bestaat niet meer.",
+      "invalid_transition": "Deze aankoop is al veranderd. U ziet nu de huidige stand.",
+      "already_handed_over": "U hebt de overdracht gemarkeerd en kunt niet meer annuleren.",
+      "other_party_left": "Het account van de andere partij bestaat niet meer."
+    },
+    "factPriceAsShown": "Prijs zoals getoond bij het verzoek",
+    "factRequestedOn": "Aangevraagd op",
+    "factBuyerNote": "Bericht van de koper: {note}",
+    "factSellerNote": "Bericht van de verkoper: {note}",
+    "factCarrierNote": "Notitie vervoerder: {note}",
+    "handedOverByMe": "U hebt de overdracht gemarkeerd. Wachten op de andere partij.",
+    "handedOverByBuyer": "De koper heeft de overdracht gemarkeerd.",
+    "handedOverBySeller": "De verkoper heeft de overdracht gemarkeerd.",
+    "cancelledByBuyer": "Geannuleerd door de koper.",
+    "cancelledBySeller": "Geannuleerd door de verkoper.",
+    "listingRemoved": "De advertentie is verwijderd; deze aankoop blijft vastgelegd.",
+    "viaOrganization": "Voor uw organisatie",
+    "formerOrganization": "U handelt niet meer namens deze organisatie.",
+    "openConversation": "Gesprek openen"
+  },
   "quality": {
     "title": "Gebreken & kwaliteit",
     "honestNote": "Een gebrek volgt een echte levenscyclus. Niets wordt automatisch geaccepteerd — een manager zet elke status. Foto's staan in de projectgalerij.",
@@ -5149,6 +5230,9 @@
         "unread_messages": "Ongelezen berichten",
         "incoming_service_requests": "Dienstaanvragen die op een reactie wachten",
         "service_request_responses": "Antwoorden op uw aanvragen",
+        "service_request_updates": "Updates over ontvangen aanvragen",
+        "purchase_requests_to_answer": "Koopverzoeken wachten op uw antwoord",
+        "purchase_handovers_to_mark": "Geaccepteerde aankopen wachten tot u de overdracht markeert",
         "pending_bookings": "Boekingsvoorstellen die op een reactie wachten",
         "booking_responses": "Antwoorden op uw boekingsvoorstellen",
         "open_task_attention": "Taken die aandacht vragen",
@@ -7182,7 +7266,24 @@
     "withdraw": "Intrekken",
     "messageCta": "Stuur een bericht",
     "experienceCta": "Ervaring beschrijven",
-    "acceptedNextNotYet": "Een offerte naar de koper sturen, het werk volgen en een werkverslag zijn voor serviceaanvragen nog niet beschikbaar.",
+    "acceptedNextNotYet": "Een offerte naar de koper sturen en een werkverslag zijn voor serviceaanvragen nog niet beschikbaar.",
+    "outcome": {
+      "buyer": "koper",
+      "provider": "aanbieder",
+      "cancelled": "Geannuleerd",
+      "completed": "Klaar",
+      "cancelledBy": "Geannuleerd door",
+      "completedBy": "Als klaar gemarkeerd door",
+      "problemBy": "Probleem gemeld door",
+      "complete": "Markeren als klaar",
+      "completeConfirm": "Het werk als klaar markeren? Dit kan niet ongedaan worden gemaakt.",
+      "cancel": "Aanvraag annuleren",
+      "cancelReason": "Reden (optioneel). Een annulering kan niet ongedaan worden gemaakt.",
+      "problem": "Probleem melden",
+      "problemReason": "Wat is er mis? De andere partij ziet dit en het kan niet worden gewijzigd.",
+      "close": "Sluiten",
+      "changed": "Deze aanvraag is al veranderd. U ziet nu de huidige stand."
+    },
     "errorGeneric": "Er is iets misgegaan. Probeer het opnieuw.",
     "duplicate": "U heeft al een openstaande aanvraag voor deze dienst.",
     "requestAgain": "Opnieuw aanvragen",
@@ -7305,7 +7406,7 @@
       "remoteLabel": "Kan op afstand worden gedaan",
       "rateLabel": "Tarief (optioneel)",
       "rateHint": "Alleen vrije tekst — bijvoorbeeld een indicatief uurtarief.",
-      "publicLabel": "Deze persoonlijke dienst openbaar tonen",
+      "publicLabel": "Deze dienst openbaar tonen",
       "publicHint": "Als de dienst actief en niet verlopen is, zijn titel, beschrijving, categorie, land, uitvoering op afstand en tarief zichtbaar zonder inloggen. Vermeld geen privécontactgegevens. Vink uit en sla op om de openbare weergave uit te schakelen."
     },
     "save": "Opslaan",
@@ -9767,6 +9868,7 @@
       "findAnother": "Andere werknemer zoeken",
       "proposeAgain": "Opnieuw voorstellen met nieuwe datums",
       "needClosed": "De werkgever heeft deze vraag gesloten, dus u kunt het voorstel niet meer accepteren. Afwijzen kan nog wel.",
+      "alreadyAgreed": "U bent voor dezelfde behoefte al met een ander voorstel akkoord gegaan, dus dit voorstel kan niet ook worden geaccepteerd. U kunt het afwijzen.",
       "interestWithdrawn": "U hebt uw interesse in deze behoefte ingetrokken, dus dit voorstel kan nu niet worden geaccepteerd. U kunt opnieuw interesse in de behoefte tonen om het te accepteren, of het afwijzen.",
       "planning": "Bekijk in kalender"
     },
@@ -9847,7 +9949,9 @@
       "notRecordable": "Deze data overlappen met een boeking die u al heeft geaccepteerd en die overlap kan nog niet worden vastgelegd, dus u kunt dit aanbod weigeren of het open laten zodat het bedrijf de data kan wijzigen."
     },
     "proposedBy": "Voorgesteld door {name}",
-    "termsChanged": "Het bedrijf heeft de voorwaarden gewijzigd. U ging akkoord met: {previous}. Beslis opnieuw over de nieuwe data."
+    "termsChanged": "Het bedrijf heeft de voorwaarden gewijzigd. U ging akkoord met: {previous}. Beslis opnieuw over de nieuwe data.",
+    "ledByOther": "Uw bureau {agency} heeft u voorgesteld aan een andere organisatie, die deze plaatsing leidt en met het bedrijf overlegt. Als u accepteert, krijgt ook die organisatie uw naam.",
+    "ledByOtherUnknown": "We konden niet nagaan of een andere organisatie deze plaatsing leidt. Laad de pagina opnieuw voordat u accepteert."
   },
   "adminReadiness": {
     "eyebrow": "BETALINGSGEREEDHEID",
@@ -13254,19 +13358,38 @@
     },
     "referralReview": {
       "title": "Wat {source} over u heeft opgegeven",
-      "intro": "Deze regels zijn met uw toestemming verstuurd. Het zijn verklaringen, geen gecontroleerde feiten. Bevestig, corrigeer of wijs elke regel af. Een bevestigd beroep, vaardigheid of taal wordt aan uw profiel toegevoegd, een afgewezen niet.",
+      "intro": "Deze regels zijn met uw toestemming verstuurd. Het zijn verklaringen, geen gecontroleerde feiten. Bevestig, corrigeer of wijs elke regel af. Een bevestigde regel wordt aan uw profiel toegevoegd als daar een veld voor is, een afgewezen niet.",
       "groups": {
         "professions": "Vakken",
         "sectors": "Werkgebieden",
         "skills": "Vaardigheden",
+        "experience": "Opgegeven ervaring, jaren",
         "languages": "Talen",
-        "destinations": "Landen",
+        "residence": "Woonplaats",
+        "work_status": "Werkstatus",
+        "destinations": "Waar u wilt werken",
         "freeText": "In uw eigen woorden"
       },
       "decisions": {
         "accepted": "Bevestigd",
         "rejected": "Afgewezen",
         "corrected": "Gecorrigeerd"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "EU-burger",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Langdurig of permanent ingezetene van de EU",
+        "TEMPORARY_RESIDENCE": "Tijdelijke verblijfsvergunning",
+        "TEMPORARY_PROTECTION": "Tijdelijke bescherming",
+        "WORK_PERMIT_BASED_RESIDENCE": "Verblijf op basis van een werkvergunning",
+        "EMPLOYED_IN_EU": "Werkzaam in de EU",
+        "OTHER": "Anders"
+      },
+      "results": {
+        "added": "Aan profiel toegevoegd",
+        "already": "Al in profiel",
+        "kept": "Profiel ongewijzigd",
+        "pending": "Nog niet toegevoegd",
+        "not_added": "Niet in profiel"
       },
       "accept": "Klopt",
       "reject": "Niet ik",
@@ -13277,7 +13400,8 @@
       "failed": {
         "not_enabled": "Momenteel niet beschikbaar.",
         "error": "Uw antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
-        "profile": "Uw antwoord is opgeslagen, maar kon niet aan uw profiel worden toegevoegd. Probeer het opnieuw."
+        "profile": "Uw antwoord is opgeslagen, maar kon niet aan uw profiel worden toegevoegd. Probeer het opnieuw.",
+        "changed": "Uw profiel is intussen gewijzigd. Probeer het opnieuw."
       },
       "boundary": "Bevestigde regels staan in uw profiel als uw eigen verklaring, niet als gecontroleerde feiten. Een regel afwijzen verwijdert niets uit uw profiel.",
       "toProfile": "mijn profiel openen"
@@ -13534,6 +13658,17 @@
       "declined": "werknemer heeft afgewezen",
       "withdrawn": "voorstel ingetrokken",
       "expired": "voorstel verlopen"
+    },
+    "placementTerm": {
+      "title": "Plaatsingsvergoeding van {agency}",
+      "feeLine": "Plaatsingsvergoeding – {fee} per succesvol geplaatste werknemer.",
+      "conditionLabel": "Voorwaarde:",
+      "termsLink": "Volledige voorwaarden van het bureau",
+      "termsPending": "Het bureau heeft zijn volledige voorwaarden nog niet gepubliceerd.",
+      "onlyOnPlacement": "Alleen verschuldigd als deze werknemer echt bij u wordt geplaatst — niet voor bekijken, contact of dit aanbod.",
+      "accept": "Ik accepteer de plaatsingsvergoeding en voorwaarde van dit bureau voor deze kandidaat.",
+      "mustAccept": "Accepteer eerst de plaatsingsvergoeding van het bureau om deze kandidaat aan te nemen.",
+      "changed": "De plaatsingsvergoeding van het bureau is gewijzigd. Herlaad de pagina om hem te zien voordat u beslist."
     }
   },
   "cvSections": {
@@ -13663,6 +13798,10 @@
         "skills": "Competentiekoppelingen deels gelezen"
       },
       "more": "Nog {count}"
+    },
+    "languagePicker": {
+      "search": "Zoek een taal",
+      "empty": "Geen taal gevonden."
     }
   },
   "cvImport": {
@@ -16393,6 +16532,7 @@
         "find-work": "U zoekt werk. We tonen mogelijkheden op basis van uw beroep en plaats.",
         "opportunities": "U zoekt werk, een stage of andere professionele mogelijkheden.",
         "need-service": "U heeft iemand nodig die een opdracht uitvoert. Na het inloggen ziet u wie die dienst aanbiedt.",
+        "find-housing": "U zoekt huisvesting. Na het inloggen ziet u de advertenties voor huisvesting.",
         "offer-value": "U wilt diensten of uw deskundigheid aanbieden. U kunt op het platform een aanbod indienen.",
         "create-project": "U wilt een project of werklocatie aanmaken met plaats, data en mensen.",
         "projects": "U wilt de projecten van uw bedrijf zien.",
@@ -20448,7 +20588,8 @@
       "not_an_agency_offer": "Alleen het aanbod van een uitzendbureau kan kandidaten noemen.",
       "worker_declined": "Deze persoon vroeg om niet voor deze behoefte te worden voorgesteld.",
       "not_need_owner": "Alleen wie deze behoefte plaatste, kan een kandidaat kiezen.",
-      "agency_not_yours": "Dat bedrijf is niet uw bureau."
+      "agency_not_yours": "Dat bedrijf is niet uw bureau.",
+      "placement_term_not_accepted": "Accepteer eerst de plaatsingsvergoeding van het bureau om deze kandidaat aan te nemen."
     },
     "received": {
       "title": "Voor deze vraag aangeboden teams",
@@ -21710,8 +21851,8 @@
     "more": "Meer"
   },
   "publicServices": {
-    "title": "Persoonlijke diensten zoeken",
-    "lead": "Diensten die door personen openbaar zijn gepubliceerd.",
+    "title": "Diensten zoeken",
+    "lead": "Diensten die door personen en organisaties openbaar zijn gepubliceerd.",
     "search": "Zoeken",
     "query": "Dienst of trefwoord",
     "country": "Land",
@@ -21721,7 +21862,7 @@
     "unavailableHint": "Probeer het later opnieuw.",
     "retry": "Opnieuw proberen",
     "emptyFiltered": "Geen diensten gevonden met deze filters",
-    "empty": "Er zijn nog geen persoonlijke diensten openbaar gepubliceerd",
+    "empty": "Er zijn nog geen diensten openbaar gepubliceerd",
     "results": "Diensten",
     "remote": "Op afstand",
     "pagination": "Zoekpagina’s",
@@ -21732,7 +21873,7 @@
     "back": "Alle diensten",
     "delivery": "Uitvoering",
     "rate": "Tarief",
-    "personalService": "Persoonlijke dienst",
+    "personalService": "Dienst",
     "signInToRequest": "Inloggen om aan te vragen",
     "manage": "Deze dienst beheren",
     "contactUnavailable": "Aanvragen is niet beschikbaar. Probeer het later opnieuw.",
@@ -21880,6 +22021,175 @@
       "open": "Financiën openen"
     }
   },
+  "agencySuggestion": {
+    "eyebrow": "Uitzend- en wervingsbureau",
+    "title": "{agency} — wilt u op de kandidatenlijst?",
+    "body": "Als u zich aansluit, ziet {agency} uw profiel en kan het u voorstellen voor passend werk.",
+    "leave": "U kunt de lijst altijd verlaten via uw profiel.",
+    "consent": "Ik ga akkoord om op de kandidatenlijst van {agency} te staan.",
+    "join": "Aansluiten bij de lijst",
+    "joining": "Bezig met aansluiten…",
+    "notNow": "Niet nu",
+    "joined": "U staat op de kandidatenlijst van {agency}. U kunt die verlaten via uw profiel.",
+    "errors": {
+      "consentRequired": "Vink eerst het vakje aan als u zich wilt aansluiten.",
+      "consentTextChanged": "De tekst is gewijzigd. Herlaad de pagina en lees hem opnieuw.",
+      "representedElsewhere": "Een ander bureau vertegenwoordigt u al, daarom wordt deze lijst niet aangeboden.",
+      "alreadyKnown": "U hebt dit bureau al geantwoord.",
+      "notAvailable": "Dit is nu niet beschikbaar.",
+      "noWorkerProfile": "Maak eerst uw profiel af.",
+      "auth": "Log opnieuw in.",
+      "error": "Dat is niet gelukt. Probeer het opnieuw."
+    }
+  },
+  "agencyPlacementTerm": {
+    "title": "Uw plaatsingsvergoeding",
+    "intro": "Wat werkgevers bij uw kandidaten zien. Een werkgever accepteert hem alleen bij het aannemen van een van uw kandidaten, en hij geldt alleen voor iemand die echt geplaatst wordt — nooit voor een weergave, contact of sollicitatie.",
+    "current": "Nu getoond aan werkgevers",
+    "none": "U hebt geen plaatsingsvergoeding opgegeven. Werkgevers zien er geen.",
+    "amount": "Bedrag",
+    "currency": "Valuta",
+    "condition": "Wanneer de vergoeding geldt",
+    "conditionHint": "Uw eigen woorden, aan de werkgever getoond zoals geschreven.",
+    "termsUrl": "Link naar uw volledige voorwaarden (optioneel)",
+    "termsUrlHint": "Laat u dit leeg, dan krijgen werkgevers te horen dat de volledige voorwaarden niet zijn gepubliceerd.",
+    "save": "Opslaan",
+    "saving": "Bezig met opslaan…",
+    "retire": "Geen vergoeding meer tonen",
+    "saved": "Opgeslagen. Werkgevers zien deze vergoeding nu bij uw kandidaten.",
+    "retired": "Werkgevers zien geen vergoeding meer.",
+    "unavailable": "Plaatsingsvergoedingen zijn nog niet beschikbaar.",
+    "feeLine": "Plaatsingsvergoeding – {fee} per succesvol geplaatste werknemer.",
+    "errors": {
+      "invalid": "Controleer het bedrag, de valuta van drie letters en de link (https://).",
+      "notAgency": "Alleen een bureau kan een plaatsingsvergoeding opgeven.",
+      "notFound": "U kunt de vergoeding van deze organisatie niet wijzigen.",
+      "auth": "Log opnieuw in.",
+      "error": "Niet opgeslagen. Probeer het opnieuw."
+    }
+  },
+  "agencyPartnerships": {
+    "title": "Partnerbureaus",
+    "intro": "Geef de behoefte van een klant door aan een ander bureau. Wordt diens kandidaat geplaatst, dan krijgt het het afgesproken deel van uw plaatsingsvergoeding.",
+    "unavailable": "Partnerbureaus zijn nog niet beschikbaar.",
+    "empty": "Nog geen partnerbureaus.",
+    "working": "Opslaan…",
+    "side": {
+      "lead": "U leidt",
+      "partner": "U bent partner",
+      "invited": "Uitnodiging aan u"
+    },
+    "status": {
+      "pending": "Uitgenodigd",
+      "active": "Actief",
+      "declined": "Afgewezen",
+      "ended": "Beëindigd"
+    },
+    "shareLine": "Deel van de partner in de vergoeding: {percent} %",
+    "acceptConsequence": "Als u accepteert, kan {agency} de behoeften van zijn klanten aan u doorgeven. Wordt uw kandidaat geplaatst, dan ontvangt u {percent} % van de plaatsingsvergoeding van {agency}.",
+    "accept": "Accepteren",
+    "accepted": "Geaccepteerd.",
+    "decline": "Afwijzen",
+    "declined": "Afgewezen.",
+    "end": "Partnerschap beëindigen",
+    "withdrawInvite": "Uitnodiging intrekken",
+    "ended": "Beëindigd. Doorgegeven behoeften zijn teruggenomen en open aanbiedingen ingetrokken.",
+    "invite": {
+      "email": "E-mail van het partnerbureau",
+      "share": "Deel van de partner, %",
+      "submit": "Uitnodigen",
+      "sent": "Uitnodiging aangemaakt. Het bureau ziet deze na aanmelding met dit e-mailadres."
+    },
+    "pass": {
+      "title": "Behoefte van een klant doorgeven",
+      "none": "Er is nog geen behoefte van een klant met u gedeeld.",
+      "need": "Behoefte van de klant",
+      "choose": "Kies een behoefte",
+      "submit": "Doorgeven aan {agency}",
+      "done": "Doorgegeven.",
+      "takeBack": "Terugnemen"
+    },
+    "passedToMe": {
+      "title": "Aan u doorgegeven behoeften",
+      "from": "Van {agency} · uw deel {percent} %",
+      "noRoster": "Uw bestand heeft geen actieve kracht om aan te bieden.",
+      "worker": "Uw kandidaat",
+      "choose": "Kies een kracht",
+      "offer": "Voorstellen aan het hoofdbureau",
+      "offered": "Voorgesteld. Het hoofdbureau beoordeelt de kandidaat voordat de klant die ziet.",
+      "note": "Notitie voor het hoofdbureau (optioneel)",
+      "withdraw": "Intrekken",
+      "returnedWhy": "Teruggestuurd: {reason}",
+      "noteHint": "Vermeld hier niet de naam van de werknemer: het leidende bureau krijgt die pas als de werknemer het voorstel accepteert."
+    },
+    "offerStatus": {
+      "offered": "Aangeboden",
+      "withdrawn": "Ingetrokken",
+      "accepted": "Geaccepteerd",
+      "declined": "Afgewezen"
+    },
+    "commissions": {
+      "title": "Commissies",
+      "intro": "Alleen verschuldigd als de kracht is geplaatst. Hier wordt niets in rekening gebracht.",
+      "empty": "Nog geen plaatsingsvergoeding geaccepteerd.",
+      "need": "Behoefte van de klant",
+      "role": {
+        "direct": "Uw kandidaat",
+        "lead": "Kandidaat van {agency}",
+        "partner": "Uw kandidaat via {agency}"
+      },
+      "amount": "{amount} ({percent} % van {fee})",
+      "status": {
+        "pending": "Wacht op plaatsing",
+        "placed": "Verschuldigd",
+        "unresolved": "Koppeling met het aanbod is onduidelijk",
+        "not_placed": "Niet geplaatst"
+      },
+      "due": "Verschuldigd: {total}"
+    },
+    "errors": {
+      "not_owner": "Alleen de eigenaar van het bureau kan dit doen.",
+      "not_agency": "Dit bedrijf is geen bureau.",
+      "invalid_email": "Vul een geldig e-mailadres in.",
+      "invalid_share": "Vul een deel in boven 0 en onder 100 %.",
+      "already_invited": "Voor dit adres staat al een uitnodiging open.",
+      "invitation_not_found": "Deze uitnodiging staat niet meer open.",
+      "same_agency": "Een bureau kan niet zijn eigen partner zijn.",
+      "already_partners": "Deze bureaus zijn al partners.",
+      "partnership_not_found": "Het partnerschap is niet gevonden.",
+      "partnership_not_open": "Dit partnerschap is al beëindigd.",
+      "partnership_not_active": "Dit partnerschap is niet actief.",
+      "share_not_active": "Deze behoefte wordt niet meer gedeeld.",
+      "partner_share_not_found": "Deze behoefte is al teruggenomen.",
+      "worker_not_on_roster": "Deze kracht staat niet in uw actieve bestand.",
+      "invalid_note": "De notitie is te lang.",
+      "needs_migration": "Partnerbureaus zijn nog niet beschikbaar.",
+      "error": "Dat is niet gelukt. Probeer het opnieuw.",
+      "proposal_not_open": "Deze kandidaat wacht niet meer op beoordeling.",
+      "rate_limited": "Te veel aanbiedingen. Probeer het later opnieuw.",
+      "worker_not_discoverable": "Deze persoon koos er niet voor zichtbaar te zijn voor bedrijven. Dat kan in de privacy-instellingen worden aangezet.",
+      "worker_unavailable": "Deze persoon is niet beschikbaar voor deze behoefte."
+    },
+    "proposalStatus": {
+      "proposed": "Wacht op beoordeling door het hoofdbureau",
+      "forwarded": "Doorgestuurd naar de klant",
+      "returned": "Teruggestuurd",
+      "withdrawn": "Ingetrokken"
+    },
+    "review": {
+      "title": "Kandidaten van partners om te beoordelen",
+      "candidate": "{worker} · van {agency}",
+      "partnerNote": "Notitie van de partner, niet zichtbaar voor uw klant: {note}",
+      "forward": "Doorsturen naar uw klant",
+      "forwardConsequence": "Uw klant ziet deze kandidaat als de uwe, met uw notitie hieronder. U staat tegenover uw klant in voor deze kandidaat.",
+      "yourNote": "Uw notitie voor de klant (optioneel)",
+      "confirm": "Doorsturen",
+      "forwarded": "Doorgestuurd.",
+      "return": "Terugsturen naar de partner",
+      "reason": "Reden, zichtbaar voor de partner (optioneel)",
+      "returned": "Teruggestuurd."
+    }
+  },
   "leagues": {
     "person": {
       "title": "Divisies",
@@ -21923,6 +22233,41 @@
       "teamsUnknown": "Ploegen niet gelezen",
       "empty": "Geen uren per soort werk",
       "partial": "Registraties slechts deels gelezen"
+    }
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV in meer talen",
+      "person_ai_cv_bundle": "AI Plus en CV in meer talen"
+    },
+    "perMonth": "{price} per maand, incl. btw",
+    "perYear": "{price} per jaar, incl. btw",
+    "period": "Betaalperiode",
+    "renews": "Wordt automatisch verlengd totdat u opzegt.",
+    "seller": "Verkoper",
+    "companyCode": "Ondernemingsnummer {code}",
+    "vatCode": "Btw-nummer {code}",
+    "termsLink": "Voorwaarden lezen",
+    "order": "Bestelling met betalingsverplichting",
+    "error": "De bestelling kon niet worden gestart. Probeer het over enkele minuten opnieuw.",
+    "alreadyHeld": "U heeft dit al. Vernieuw de pagina om het te zien.",
+    "openElsewhere": "Een andere bestelling staat nog open. Rond die af of bestel over een uur opnieuw.",
+    "termsStale": "De voorwaarden zijn gewijzigd. Vernieuw de pagina en lees de nieuwe versie.",
+    "withdraw": {
+      "open": "Overeenkomst hier herroepen",
+      "question": "De overeenkomst voor {addOn} herroepen? De bevestiging gaat naar {email}.",
+      "confirm": "Herroeping bevestigen",
+      "keep": "Behouden",
+      "until": "U kunt herroepen tot en met {date}.",
+      "retry": "Opnieuw proberen",
+      "done": "U heeft de overeenkomst herroepen. Het volledige bedrag wordt terugbetaald via de gebruikte betaalmethode.",
+      "doneNoCharge": "U heeft de overeenkomst herroepen. Er is niets afgeschreven en er wordt niets afgeschreven.",
+      "pending": "Uw herroeping is vastgelegd. Ze is nog niet afgerond: een betaling of terugbetaling staat nog open. Probeer het later opnieuw.",
+      "receiptMissing": "De bevestiging kon niet per e-mail worden verzonden.",
+      "over": "De herroepingstermijn is verstreken.",
+      "error": "De herroeping kon niet worden vastgelegd. Probeer het over enkele minuten opnieuw.",
+      "mailSubject": "Herroeping ontvangen: {addOn}",
+      "mailReceived": "Wij hebben uw herroeping van de overeenkomst voor {addOn} ontvangen op {at}."
     }
   }
 }

@@ -9,9 +9,10 @@ export const COMPANY_NEED_RETURN_MAX_CHARS = 1000;
 export function companyNeedSelection(params: URLSearchParams) {
   const result: { numberOfWorkers?: number; engagement?: PrefillEngagement } = {};
   const workers = params.get("number_of_workers")?.trim();
-  if (workers && /^\d{1,4}$/.test(workers)) {
+  // Match the existing public form and companyNeedSchema, including worker-search requests.
+  if (workers && /^\d{1,6}$/.test(workers)) {
     const count = Number(workers);
-    if (count >= 1 && count <= 1000) result.numberOfWorkers = count;
+    if (count >= 1 && count <= 100_000) result.numberOfWorkers = count;
   }
   const rawEngagement = params.get("engagement")?.trim();
   const engagement = PREFILL_ENGAGEMENTS.find((value) => value === rawEngagement);

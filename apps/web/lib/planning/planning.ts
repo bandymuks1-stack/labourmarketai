@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { listMyBookings } from "@/lib/booking/booking-actions";
+import { readBookingRegister } from "@/lib/booking/read-booking-register";
 import { callerCompanyId } from "@/lib/projects/projects";
 import { readMyTeamWorkContexts } from "@/lib/projects/team-work-context";
 import { listMyTasks } from "@/lib/tasks/tasks";
@@ -1115,8 +1116,9 @@ export interface PlanningRange {
  * commitment that participates in conflict detection). Stages read over the
  * union of visible project ids (chained — never a wider scope).
  */
-/** Each booking's own organization (`booking_requests.organization_id`), read
- *  under the caller's RLS; null when the read failed. */
+/** Each booking's own organization, read under the caller's RLS; null when the
+ *  read failed. From the booking register: an agency proposal the worker has not
+ *  answered has no raw row for the employer, yet occupies their calendar. */
 async function readBookingOrganizations(ids: readonly string[]): Promise<Map<string, string | null> | null> {
   const out = new Map<string, string | null>();
   if (ids.length === 0) return out;
@@ -1124,9 +1126,11 @@ async function readBookingOrganizations(ids: readonly string[]): Promise<Map<str
   // Bounded chunks: the ids travel in the URL.
   for (let at = 0; at < ids.length; at += 200) {
     const chunk = ids.slice(at, at + 200);
-    const res = await asAny(supabase).from("booking_requests").select("id, organization_id").in("id", chunk);
+    const res = await readBookingRegister<{ id: string; organization_id: string | null }[]>((source) =>
+      asAny(supabase).from(source).select("id, organization_id").in("id", chunk),
+    );
     if (res.error) return null;
-    for (const r of (res.data ?? []) as { id: string; organization_id: string | null }[]) out.set(r.id, r.organization_id ?? null);
+    for (const r of res.data ?? []) out.set(r.id, r.organization_id ?? null);
   }
   return out;
 }

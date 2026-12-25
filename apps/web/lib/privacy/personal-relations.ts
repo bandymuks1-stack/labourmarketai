@@ -248,7 +248,26 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   // arrived and what they said about it; it names the inviter only by id.
   { table: "invitation_acceptances", key: "profile_id" },
   { table: "matches", key: "worker_id" },
-  { table: "agency_candidate_offers", key: "worker_id" },
+  // An agency's offer of THIS person to its client. The table never admitted
+  // the person, so the bundle said "nothing found"; their own function answers.
+  {
+    table: "agency_candidate_offers",
+    key: "worker_id",
+    rpc: "list_my_agency_offers_v1",
+    rlsNote:
+      "Each time an agency offered you to its client: your agency, the role, the status and the dates. The client company and the notes between the companies are not given here. Until the read function is applied in production this relation is listed as unavailable.",
+  },
+  // A partner agency's proposal of THIS person to a lead agency, before any
+  // client saw it (20261210121000, owner decision 2026-11-20). Theirs: which
+  // agency proposed them and what became of it. Read through the person's own
+  // function: the agencies' note between themselves is not theirs to read.
+  {
+    table: "agency_partner_candidate_proposals",
+    key: "worker_id",
+    rpc: "list_my_partner_proposals_v1",
+    rlsNote:
+      "Each time an agency whose roster you are on proposed you to another agency: your agency, the status and the dates. The other agency is not named here. Until the read function is applied in production this relation is listed as unavailable.",
+  },
   // 20261209233000: this person proposed by an agency on a company offer for
   // an open need (an agency's roster worker) — theirs to see. The table is
   // RPC-only (no grant), so it is read through the person's own function,
@@ -392,14 +411,46 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   // Things the person owns or offers on the market.
   { table: "organizations", key: "profile_id", column: "owner_profile_id" },
   { table: "service_offerings", key: "profile_id", column: "provider_id" },
-  { table: "service_offering_requests", key: "profile_id", column: "buyer_id" },
+  // What the OTHER side wrote when it cancelled or reported a problem
+  // (migration 20261224110000) stays out; that it did, and when, is kept.
+  {
+    table: "service_offering_requests",
+    key: "profile_id",
+    column: "buyer_id",
+    omitColumns: ["provider_cancel_reason", "provider_problem"],
+  },
   {
     table: "service_offering_requests",
     key: "profile_id",
     column: "provider_id",
     as: "service_offering_requests_received",
+    omitColumns: ["buyer_cancel_reason", "buyer_problem"],
   },
   { table: "marketplace_listings", key: "profile_id", column: "owner_id" },
+  // Goods purchase requests (migration 20261223173000):
+  // what the person asked to buy, and what others asked to buy from them. Who
+  // the other side is stays out of it, and so do a buyer's note and address.
+  { table: "listing_purchases", key: "profile_id", column: "buyer_id", redactActors: ["seller_id", "carrier_note_by"] },
+  {
+    table: "listing_purchases",
+    key: "profile_id",
+    column: "seller_id",
+    as: "listing_purchases_received",
+    redactActors: ["buyer_id", "carrier_note_by"],
+    omitColumns: ["buyer_note", "delivery_location_label", "delivery_country"],
+    rlsNote: "Requests made to an organization are shown while the person manages that organization.",
+  },
+  // The handover note of a manager who is not the one who accepted: their own
+  // note, without the words and the address of the two sides.
+  {
+    table: "listing_purchases",
+    key: "profile_id",
+    column: "carrier_note_by",
+    as: "listing_purchases_handover_notes",
+    redactActors: ["buyer_id", "seller_id"],
+    omitColumns: ["buyer_note", "seller_note", "delivery_location_label", "delivery_country"],
+    rlsNote: "Handover notes written for an organization are shown while the person manages that organization.",
+  },
   { table: "proposals", key: "profile_id", column: "owner_id" },
   { table: "contracts", key: "profile_id", column: "owner_id" },
   { table: "team_enquiries", key: "profile_id", column: "owner_id" },
@@ -799,6 +850,17 @@ export const WITHHELD_RELATIONS: readonly WithheldRelation[] = [
  * them names a subject, the table must be exported or withheld instead.
  */
 export const ACTOR_ONLY_RELATIONS: readonly string[] = [
+  // An agency's placement term and the admin list of agencies suggested to
+  // workers: `created_by` is who stated the term or added the row; the
+  // subject is an agency (20261210120000).
+  "agency_placement_terms",
+  "platform_suggested_agencies",
+  // Agency-to-agency partnerships and the client needs passed through them:
+  // `invited_by` / `decided_by` / `ended_by` / `shared_by` / `revoked_by` are the
+  // agency owners who acted; the subject is a pair of agencies (20261210121000).
+  // The invitation address has its own erasure value rule.
+  "agency_partnerships",
+  "agency_partner_request_shares",
   // Spent confirmation tokens: `spent_by` is who confirmed; a digest, no
   // content, purged after a day (20261013120000).
   "confirmation_spends",

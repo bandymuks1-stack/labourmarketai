@@ -32,7 +32,7 @@ import { join } from "node:path";
  *     [locale] segment pages).
  */
 
-const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 const web = join(__dirname, "..", "..");
 const read = (rel: string) => readFileSync(join(web, rel), "utf8");
 
@@ -152,6 +152,7 @@ describe("auth.legalNotice copy exists in every active locale", () => {
       de: /stimme der datenschutzerkl/i,
       pl: /zgadzam się z polityką prywatności|wyrażam zgodę na politykę prywatności/i,
       sv: /(godkänner|samtycker till|accepterar) integritetspolicy/i,
+      da: /(accepterer|samtykker til|godkender) privatlivspolitik/i,
     };
     for (const loc of ACTIVE_LOCALES) {
       const n = noticeOf(loc);

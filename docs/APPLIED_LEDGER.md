@@ -3077,3 +3077,70 @@ The three files on main that had no production ledger row at this reading were a
 - **`live_payments_enabled` was read after the apply: `false`.** Neither migration switches live payments on.
 - NOT verified in production: the invoice plan given on `/dashboard/admin/billing`, and two companies confirming terms, walked in a browser.
 - Rollbacks: not run.
+
+## 2026-12-23 — pay per hour, day or month (#4188)
+
+- APPLIED TO PROD on 2026-12-23, 03:41 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, right before the merge of #4188. Owner approval in chat, 2026-12-23: „Patvirtinu migracijos 20261222160000 vykdymą".
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `worker_pay_rate_unit_v1` | 20261223034115 | `20261222160000_worker_pay_rate_unit_v1.sql` | `6ecee756ca25c91b0993f73126325e3de69f05f7445f3306082ec80d447d5493` | `14a58f78b574634c338fbc3e5d9ef0000b527e360d495fe32bc9f7cac3f2cbf7` | #4188 |
+
+- Text sent: the file without the outer `begin`/`commit`; `set local lock_timeout` kept. The first try stopped on that lock timeout and changed nothing. Never re-apply by repository filename.
+- Before and after: no stored figure was converted; compared by checksum.
+- Read-back: the three functions and their grants equal the file.
+- Stored figures without a unit keep their old meaning and are not guessed.
+- Rollback: not run.
+
+## 2026-12-23 — need draft per organization, team lead and project role (#4202)
+
+- APPLIED TO PROD on 2026-12-23, 12:46 and 12:47 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order, after #4202 was merged as `ec7f665d` and that version was being served. Owner approval in chat, 2026-12-23: the three migrations by number for head `ed90bd4d` with the order to leave out the contact part, then „Patvirtinu #4202" for the separated head `cafd18bb` and its two migrations, and `owner-approve` on that head.
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `need_draft_per_organization_v1` | 20261223124633 | `20261222170000_need_draft_per_organization_v1.sql` | `03eaaf5d86e1de40b0c5604a43c913ab8e68f322870993d5b2d52d613b749912` | `55faf78dd06c78bed5d86ed88e0d40acf8e92e925aa7c04a2e5d90d7c681b64a` | #4202 (from #4194) |
+| `team_roles_project_role_v1` | 20261223124712 | `20261223080000_team_roles_project_role_v1.sql` | `48be15342ddf15111ab377466a6efecc6958609d0be54e550f8a48f7f675324e` | `343831e94583ae154adf7969d4ad116bae8463df0d339ffd4c6dc6cb8688fb76` | #4202 |
+
+- Text sent: every statement and function body of the files, with the outer `begin`/`commit` and the comments outside bodies left out. Never re-apply by repository filename.
+- Before: the first file's own guard compared both functions and the replaced index with the reviewed revision and passed; the second file's objects did not exist.
+- Read-back: all 5 functions and their grants equal the files; the old index is gone; the new indexes, checks and trigger exist.
+- `external_profile_disclosure_v1` (`20261223090000`, #4203) is NOT applied: on hold until the lawyer's conditions are met. Its reader function does not exist in production.
+- NOT verified in production: two drafts in two organizations, and the lead and project role, walked in a browser.
+- Rollbacks: not run.
+
+## 2026-12-24 — agency placement terms, partner agencies, spoken languages, work card save (#3353)
+
+- APPLIED TO PROD on 2026-12-24, 07:26–07:36 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order, after #3353 was merged as `226bc173` and that version was being served. Owner approval in chat, 2026-12-23: „#3353, #4215 ir #4123 sujungimą bei diegimą nurodytomis versijomis ir keturių #3353 migracijų vykdymą produkcijoje tvirtinu", and `owner-approve` on the exact head.
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `agency_placement_terms_v1` | 20261224072651 | `20261210120000_agency_placement_terms_v1.sql` | `16c004601dac783e50249713de2e1cc8222c667bbd3f7cec25dcde965ee3f22a` | `68bd66020e9a0e26da6616a4ff3508777ea37d80ccac331e4c7e81dbcf403bc3` | #3353 |
+| `agency_partnerships_commissions_v1` | 20261224073402 | `20261210121000_agency_partnerships_commissions_v1.sql` | `1ea2ca7ee433f3ebf1d6dfbea99e0a95cafb17d6d196406861d9d37765f3f605` | `fa2b384ae2f9a62ef2aa35d2c9233deffd0efbabdedac74923fcdeb2f70f63f2` | #3353 |
+| `worker_spoken_languages_iso639_v1` | 20261224073455 | `20261223102200_worker_spoken_languages_iso639_v1.sql` | `c177426a88c0098b5a7d9509a42ffff5fa4f421159b9d680269c0f290b22c38c` | `fa578f85d75e7319d95ab546688514226e6644861e6b9732c1e0d85f721bdbd9` | #3353 (from #3904) |
+| `save_worker_card_partial_stamp_v1` | 20261224073552 | `20261223102300_save_worker_card_partial_stamp_v1.sql` | `a38fa681b03554501874a9dd506c4ac015150234e75fc172f7ac49e9f0042321` | `0c4ebdef4a5dbf310d1bea4be1a05494968605ae11a03a216eba2f3851e6cdf9` | #3353 (from #3904) |
+
+- Text sent: every statement and function body of the files, with the outer `begin`/`commit` and the comments outside bodies left out. Never re-apply by repository filename.
+- Before: the files' own guards compared every replaced function with its reviewed revision and passed.
+- Read-back: every function equals its file; row level security is enabled and forced on the five new tables, and `anon` reads none of them. No stored row was added or lost in the checked tables.
+- **Order rule for next time:** the application of #3353 was served for eight hours before its SQL was applied and asked for objects that did not exist yet. Apply such SQL right after the deploy.
+- Do not roll the application back past #3353 while the first two are applied.
+- NOT verified in production: a placement term, a partner agency and a commission, walked in a browser.
+- Rollbacks: not run.
+
+## 2026-12-24 — goods purchases, organization services, request outcome, vacancy retention reads (#4220)
+
+- APPLIED TO PROD on 2026-12-24, 19:51 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order, before #4220 was merged as `43404627`. Owner approval in chat, 2026-12-24: „Tvirtinu", in answer to a question that named both heads and the four migrations, and `owner-approve` on the exact head.
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `listing_purchases_v1` | 20261224195121 | `20261223173000_listing_purchases_v1.sql` | `cdf923827f0d3991b21ee84313e2135bc7aaa068219a69f9222d305f74572bf0` | `c9cfc0b64a8f156c928a841c3c1e726a50ff283c459f0e0701679e45f129c748` | #4220 |
+| `service_offerings_organization_v1` | 20261224195141 | `20261224100000_service_offerings_organization_v1.sql` | `0090da491a2b8052f9ad9c73147c5b74f130c6bfd48faa35988d45feb7b6f0b6` | `cb85f0e8dac3f1e08dfba189138f15e10d4e91b4997912ee1b8567b8d3070196` | #4220 (from #4221) |
+| `service_request_outcome_v1` | 20261224195150 | `20261224110000_service_request_outcome_v1.sql` | `23af444b3c2adc677ff6035744f8ab74769f2ac0b72aa71090e0385b1dfd7396` | `0fc1945a52dcd1cbd05323b66623806696297e58bbc02dab234c2b248287dd51` | #4220 (from #4222) |
+| `vacancy_retention_protected_id_reads_v1` | 20261224195154 | `20261224120000_vacancy_retention_protected_id_reads_v1.sql` | `0b624263c4e3a64b53504e3d0c339cf6823886273e5d0cec6bd8f1af7589f027` | `8364762c75e7833557f75f174a5f572367d08d8726e87433c5f7e8b53f13128e` | #4220 |
+
+- Text sent: the whole text between `begin` and `commit` of each file. Never re-apply by repository filename.
+- Before: none of the objects existed.
+- Read-back: all 6 functions and their grants equal the files; row level security is enabled and forced on the new table; `anon` reads nothing of it and nobody signed in writes it directly; the new columns, checks, trigger and erasure rows exist; the retention role reads the one column of each table and nothing more.
+- Do not roll the application back past #4220 before the rollbacks, which refuse while a purchase, an organization service or an outcome is recorded.
+- NOT verified in production: a purchase, an organization service and an outcome, walked in a browser; a retention dry run.
+- Rollbacks: not run.

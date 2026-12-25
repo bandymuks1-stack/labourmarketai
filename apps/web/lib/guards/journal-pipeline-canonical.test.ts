@@ -402,7 +402,7 @@ describe("the stated total (#1689) — lane 4c reads the extractor's ONE rule, n
     expect(EXTRACTOR).toMatch(/const work = workPartOf\(raw\);\s*const activity = detectActivity\(work\);/);
     expect(EXTRACTOR).toMatch(/extractProfileSkillClaims\(work\)\[0\]/);
     expect(EXTRACTOR).toMatch(/recognizeSkills\(work, 3\)/);
-    expect(EXTRACTOR).toMatch(/const localTime = detectFragmentTime\(raw\);/);
+    expect(EXTRACTOR).toMatch(/const localTime = detectFragmentTime\(raw, language\);/);
     // the whole-text suggestions (the card) read the same join
     expect(EXTRACTOR).toMatch(/\.map\(workPartOf\)\s*\.join\("\. "\)/);
     // the recognition side's lanes 1-3 read the rule — never a second grammar
@@ -460,7 +460,7 @@ describe("the duration-unit vocabulary (#1689, measured 2026-09-12) — ONE list
     ]) {
       expect(afterLists).not.toContain(inline);
     }
-    expect(EXTRACTOR).toMatch(/f\.match\(DIGIT_HOURS_RX\)/);
+    expect(EXTRACTOR).toMatch(/firstHours\(f, DIGIT_HOURS_RX, danish\)/);
     expect(EXTRACTOR).toMatch(/f\.match\(DIGIT_MINUTES_RX\)/);
     expect(EXTRACTOR).toMatch(/f\.match\(DIGIT_DAYS_RX\)/);
     expect(EXTRACTOR).toMatch(/new RegExp\(DIGIT_HOURS_RX, "giu"\)/);
@@ -573,7 +573,7 @@ describe("a candidate on a SAVED entry is decidable on its card (#1689, 2026-09-
     expect(ROW).toContain('useTranslations("journal")');
     for (const key of ["resultNeedsConfirm", "candidateConfirm", "candidateConfirming", "candidateReject", "candidateConfirmed", "candidateRejected", "candidateError"]) {
       expect(ROW).toContain(`t("${key}")`);
-      for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+      for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
         const journal = JSON.parse(read(`messages/${loc}/journal.json`)) as Record<string, unknown>;
         expect(typeof journal[key], `${loc}.journal.${key}`).toBe("string");
       }

@@ -376,6 +376,9 @@
         "unread_messages": "Nelasītas ziņas",
         "incoming_service_requests": "Pakalpojumu pieprasījumi gaida atbildi",
         "service_request_responses": "Atbildes uz jūsu pieprasījumiem",
+        "service_request_updates": "Jaunumi par saņemtajiem pieprasījumiem",
+        "purchase_requests_to_answer": "Pirkuma pieprasījumi gaida jūsu atbildi",
+        "purchase_handovers_to_mark": "Pieņemtie pirkumi gaida jūsu nodošanas atzīmi",
         "pending_bookings": "Rezervācijas piedāvājumi gaida atbildi",
         "booking_responses": "Atbildes uz jūsu rezervācijas piedāvājumiem",
         "open_task_attention": "Uzdevumi, kam vajadzīga uzmanība",
@@ -790,7 +793,6 @@
     "cookies": {
       "title": "[EN] Cookie Policy"
     },
-    "draftNote": "[EN] This document is a draft. The final, binding text will be reviewed by legal counsel before public launch (M5).",
     "privacy": {
       "title": "[EN] Privacy Policy"
     },
@@ -3006,7 +3008,8 @@
     "empty": "[EN] No languages added yet.",
     "notEnabled": "Pašlaik nav pieejams. Nekas netika saglabāts.",
     "error": "[EN] Saving failed. Please try again.",
-    "invalid": "[EN] Choose a language and a level."
+    "invalid": "[EN] Choose a language and a level.",
+    "added": "Valoda pievienota."
   },
   "externalProfiles": {
     "title": "[EN] External profiles",
@@ -3069,6 +3072,7 @@
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
       "needClosed": "Darba devējs šo vajadzību slēdza, tāpēc piedāvājumu vairs nevar pieņemt. Jūs joprojām varat to noraidīt.",
+      "alreadyAgreed": "Jūs jau piekritāt citam piedāvājumam par šo pašu vajadzību, tāpēc šo papildus pieņemt nevar. Varat to noraidīt.",
       "interestWithdrawn": "Jūs atsaucāt savu interesi par šo vajadzību, tāpēc šo piedāvājumu tagad nevar pieņemt. Lai to pieņemtu, vēlreiz izrādiet interesi par vajadzību vai noraidiet to."
     },
     "propose": {
@@ -3135,7 +3139,9 @@
       "notRecordable": "Šie datumi pārklājas ar jau pieņemtu rezervāciju, un šo pārklāšanos vēl nevar reģistrēt, tāpēc varat šo piedāvājumu noraidīt vai atstāt to atvērtu, lai uzņēmums varētu mainīt datumus."
     },
     "proposedBy": "Piedāvā: {name}",
-    "termsChanged": "Uzņēmums mainīja nosacījumus. Jūs bijāt piekritis: {previous}. Izlemiet par jaunajiem datumiem vēlreiz."
+    "termsChanged": "Uzņēmums mainīja nosacījumus. Jūs bijāt piekritis: {previous}. Izlemiet par jaunajiem datumiem vēlreiz.",
+    "ledByOther": "Jūsu aģentūra {agency} piedāvāja jūs citai organizācijai, kas vada šo iekārtošanu darbā un sazinās ar uzņēmumu. Ja piekritīsiet, arī šī organizācija uzzinās jūsu vārdu.",
+    "ledByOtherUnknown": "Neizdevās pārbaudīt, vai šo iekārtošanu darbā vada cita organizācija. Pirms piekrītat, pārlādējiet lapu."
   },
   "adminBilling": {
     "invoicePlan": {
@@ -3189,7 +3195,24 @@
   },
   "marketplace": {
     "experienceCta": "Aprakstīt pieredzi",
-    "acceptedNextNotYet": "Pakalpojumu pieprasījumiem vēl nevar nosūtīt piedāvājumu pircējam, sekot darba gaitai vai sagatavot darba pārskatu.",
+    "acceptedNextNotYet": "Pakalpojumu pieprasījumiem vēl nevar nosūtīt piedāvājumu pircējam vai sagatavot darba pārskatu.",
+    "outcome": {
+      "buyer": "pircējs",
+      "provider": "pakalpojuma sniedzējs",
+      "cancelled": "Atcelts",
+      "completed": "Paveikts",
+      "cancelledBy": "Atcēla",
+      "completedBy": "Kā paveiktu atzīmēja",
+      "problemBy": "Par problēmu ziņoja",
+      "complete": "Atzīmēt kā paveiktu",
+      "completeConfirm": "Atzīmēt darbu kā paveiktu? To nevarēs atsaukt.",
+      "cancel": "Atcelt pieprasījumu",
+      "cancelReason": "Iemesls (nav obligāts). Atcelšanu nevarēs atsaukt.",
+      "problem": "Ziņot par problēmu",
+      "problemReason": "Kas nav kārtībā? To redzēs otra puse, un tekstu nevarēs mainīt.",
+      "close": "Aizvērt",
+      "changed": "Šis pieprasījums jau ir mainījies. Tagad redzat tā pašreizējo stāvokli."
+    },
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -4966,6 +4989,11 @@
     }
   },
   "landing": {
+    "entry": {
+      "understood": {
+        "find-housing": "Jūs meklējat mājokli. Pēc pieslēgšanās redzēsiet izmitināšanas sludinājumus."
+      }
+    },
     "audienceValueEyebrow": "Vērtība katrai darba pusei",
     "audienceValueTitle": "Ko iegūst katra auditorija",
     "how": {
@@ -7370,6 +7398,17 @@
       "limitDaily": "[EN] You have sent 30 booking proposals in the last 24 hours — the daily limit. Accept this candidate later; nothing was sent and the agency's offer stays open.",
       "limitUnknown": "[EN] The booking proposal limit is reached (10 waiting for an answer, 30 per day). Withdraw proposals you no longer need or try later; the agency's offer stays open.",
       "openBookings": "[EN] Open bookings"
+    },
+    "placementTerm": {
+      "title": "[EN] {agency}'s placement fee",
+      "feeLine": "[EN] Placement fee – {fee} per successfully placed worker.",
+      "conditionLabel": "[EN] Condition:",
+      "termsLink": "[EN] The agency's full terms",
+      "termsPending": "[EN] The agency has not published its full terms yet.",
+      "onlyOnPlacement": "[EN] Due only if this worker is actually placed with you — not for viewing, contacting or this offer.",
+      "accept": "[EN] I accept this agency's placement fee and condition for this candidate.",
+      "mustAccept": "[EN] To accept this candidate, first accept the agency's placement fee.",
+      "changed": "[EN] The agency's placement fee has changed. Reload the page to see it before deciding."
     }
   },
   "roleDashboards": {
@@ -8845,8 +8884,8 @@
     }
   },
   "publicServices": {
-    "title": "[EN] Find personal services",
-    "lead": "[EN] Services published by individuals.",
+    "title": "[EN] Find services",
+    "lead": "[EN] Services published by individuals and organizations.",
     "search": "[EN] Search",
     "query": "[EN] Service or keyword",
     "country": "Valsts",
@@ -8856,7 +8895,7 @@
     "unavailableHint": "[EN] Please try again later.",
     "retry": "[EN] Try again",
     "emptyFiltered": "[EN] No services match these filters",
-    "empty": "[EN] No personal services have been published publicly yet",
+    "empty": "[EN] No services have been published publicly yet",
     "results": "[EN] Services",
     "remote": "[EN] Remote",
     "pagination": "[EN] Search pages",
@@ -8867,7 +8906,7 @@
     "back": "[EN] All services",
     "delivery": "[EN] Delivery",
     "rate": "[EN] Rate",
-    "personalService": "[EN] Personal service",
+    "personalService": "[EN] Service",
     "signInToRequest": "[EN] Sign in to request",
     "manage": "[EN] Manage this service",
     "contactUnavailable": "[EN] The request action is unavailable. Please try again later.",
@@ -8877,7 +8916,7 @@
   },
   "serviceOfferings": {
     "form": {
-      "publicLabel": "[EN] Show this personal service publicly",
+      "publicLabel": "[EN] Show this service publicly",
       "publicHint": "[EN] When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
     },
     "publicAudience": "[EN] Public search selected",
@@ -8907,6 +8946,56 @@
       "notices": {
         "same_partner_already_accepted": "Jūs jau esat pieņēmuši šī partnera ieteikumu."
       }
+    },
+    "referralReview": {
+      "title": "Ko {source} norādīja par jums",
+      "intro": "Šīs rindas nosūtītas ar jūsu piekrišanu. Tās ir norādītas ziņas, nevis pārbaudīti fakti. Apstipriniet, izlabojiet vai noraidiet katru. Apstiprināta rinda tiek pievienota jūsu profilam, ja tajā ir tai paredzēts lauks, noraidīta – netiek.",
+      "groups": {
+        "professions": "Arodi",
+        "sectors": "Darba jomas",
+        "skills": "Prasmes",
+        "experience": "Norādītā pieredze, gadi",
+        "languages": "Valodas",
+        "residence": "Dzīvesvieta",
+        "work_status": "Nodarbinātības statuss",
+        "destinations": "Kur vēlaties strādāt",
+        "freeText": "Jūsu vārdiem"
+      },
+      "decisions": {
+        "accepted": "Apstiprināta",
+        "rejected": "Noraidīta",
+        "corrected": "Izlabota"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "ES pilsonis",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "ES pastāvīgais iedzīvotājs",
+        "TEMPORARY_RESIDENCE": "Termiņuzturēšanās atļauja",
+        "TEMPORARY_PROTECTION": "Pagaidu aizsardzība",
+        "WORK_PERMIT_BASED_RESIDENCE": "Uzturēšanās uz darba atļaujas pamata",
+        "EMPLOYED_IN_EU": "Strādā ES",
+        "OTHER": "Cits"
+      },
+      "results": {
+        "added": "Pievienota profilam",
+        "already": "Jau ir profilā",
+        "kept": "Profils nav mainīts",
+        "pending": "Vēl nav pievienota",
+        "not_added": "Nav profilā"
+      },
+      "accept": "Pareizi",
+      "reject": "Tas nav par mani",
+      "correct": "Labot",
+      "save": "Saglabāt",
+      "cancel": "Atcelt",
+      "correctionPlaceholder": "Jūsu formulējums",
+      "failed": {
+        "not_enabled": "Pašlaik nav pieejams.",
+        "error": "Neizdevās saglabāt atbildi. Mēģiniet vēlreiz.",
+        "profile": "Jūsu atbilde ir saglabāta, bet to neizdevās pievienot profilam. Mēģiniet vēlreiz.",
+        "changed": "Jūsu profils pa to laiku mainījās. Mēģiniet vēlreiz."
+      },
+      "boundary": "Apstiprinātās rindas profilā redzamas kā jūsu paša sniegtas ziņas, nevis pārbaudīti fakti. Rindas noraidīšana neko neizdzēš no jūsu profila.",
+      "toProfile": "atvērt manu profilu"
     }
   },
   "candidatePipeline": {
@@ -9116,6 +9205,175 @@
       "crew_not_available": "Šī brigāde šai vajadzībai nav pieejama. Nekas netika mainīts."
     }
   },
+  "agencySuggestion": {
+    "eyebrow": "Darbā iekārtošanas aģentūra",
+    "title": "{agency} – vai vēlaties pievienoties tās kandidātu sarakstam?",
+    "body": "Ja pievienosieties, {agency} redzēs jūsu profilu un varēs jūs piedāvāt piemērotam darbam.",
+    "leave": "Sarakstu varat atstāt jebkurā laikā savā profilā.",
+    "consent": "Piekrītu būt {agency} kandidātu sarakstā.",
+    "join": "Pievienoties sarakstam",
+    "joining": "Pievieno…",
+    "notNow": "Ne tagad",
+    "joined": "Jūs esat {agency} kandidātu sarakstā. To varat atstāt savā profilā.",
+    "errors": {
+      "consentRequired": "Ja vēlaties pievienoties, vispirms atzīmējiet lodziņu.",
+      "consentTextChanged": "Teksts ir mainījies. Pārlādējiet lapu un izlasiet to vēlreiz.",
+      "representedElsewhere": "Jūs jau pārstāv cita aģentūra, tāpēc šis saraksts netiek piedāvāts.",
+      "alreadyKnown": "Jūs jau esat atbildējis šai aģentūrai.",
+      "notAvailable": "Pašlaik tas nav pieejams.",
+      "noWorkerProfile": "Vispirms pabeidziet sava profila izveidi.",
+      "auth": "Lūdzu, piesakieties vēlreiz.",
+      "error": "Neizdevās. Mēģiniet vēlreiz."
+    }
+  },
+  "agencyPlacementTerm": {
+    "title": "Jūsu iekārtošanas maksa",
+    "intro": "Ko darba devēji redz pie jūsu kandidātiem. Darba devējs to pieņem tikai pieņemot kādu no jūsu kandidātiem, un tā attiecas tikai uz faktiski iekārtotu darbinieku – nekad uz apskati, kontaktu vai pieteikumu.",
+    "current": "Pašlaik rādīts darba devējiem",
+    "none": "Jūs neesat norādījis iekārtošanas maksu. Darba devēji to neredz.",
+    "amount": "Summa",
+    "currency": "Valūta",
+    "condition": "Kad maksa tiek piemērota",
+    "conditionHint": "Jūsu pašu vārdi, darba devējam rādīti tā, kā uzrakstīti.",
+    "termsUrl": "Saite uz jūsu pilnajiem noteikumiem (nav obligāti)",
+    "termsUrlHint": "Ja atstāsiet tukšu, darba devējiem tiks pateikts, ka pilnie noteikumi nav publicēti.",
+    "save": "Saglabāt",
+    "saving": "Saglabā…",
+    "retire": "Vairs nerādīt maksu",
+    "saved": "Saglabāts. Darba devēji tagad redz šo maksu pie jūsu kandidātiem.",
+    "retired": "Darba devēji vairs neredz maksu.",
+    "unavailable": "Iekārtošanas maksas vēl nav pieejamas.",
+    "feeLine": "Iekārtošanas maksa – {fee} par katru veiksmīgi iekārtotu darbinieku.",
+    "errors": {
+      "invalid": "Pārbaudiet summu, trīs burtu valūtu un saiti (https://).",
+      "notAgency": "Iekārtošanas maksu var norādīt tikai aģentūra.",
+      "notFound": "Jūs nevarat mainīt šīs organizācijas maksu.",
+      "auth": "Lūdzu, piesakieties vēlreiz.",
+      "error": "Netika saglabāts. Mēģiniet vēlreiz."
+    }
+  },
+  "agencyPartnerships": {
+    "title": "Partneraģentūras",
+    "intro": "Nododiet klienta vajadību citai aģentūrai. Kad tās kandidāts tiek iekārtots darbā, tā saņem saskaņoto daļu no jūsu iekārtošanas maksas.",
+    "unavailable": "Partneraģentūras vēl nav pieejamas.",
+    "empty": "Partneraģentūru vēl nav.",
+    "working": "Saglabā…",
+    "side": {
+      "lead": "Jūs vadāt",
+      "partner": "Jūs esat partneris",
+      "invited": "Uzaicinājums jums"
+    },
+    "status": {
+      "pending": "Uzaicināta",
+      "active": "Aktīva",
+      "declined": "Noraidīta",
+      "ended": "Beigta"
+    },
+    "shareLine": "Partnera daļa maksā: {percent} %",
+    "acceptConsequence": "Ja piekritīsiet, {agency} varēs nodot jums savu klientu vajadības. Kad jūsu kandidāts tiks iekārtots darbā, jūs saņemsiet {percent} % no {agency} iekārtošanas maksas.",
+    "accept": "Piekrist",
+    "accepted": "Piekrists.",
+    "decline": "Noraidīt",
+    "declined": "Noraidīts.",
+    "end": "Beigt partnerību",
+    "withdrawInvite": "Atsaukt uzaicinājumu",
+    "ended": "Beigta. Caur to nodotās vajadības ir atsauktas, atvērtie piedāvājumi atcelti.",
+    "invite": {
+      "email": "Partneraģentūras e-pasts",
+      "share": "Partnera daļa, %",
+      "submit": "Uzaicināt",
+      "sent": "Uzaicinājums izveidots. Aģentūra to redzēs, pierakstoties ar šo e-pastu."
+    },
+    "pass": {
+      "title": "Nodot klienta vajadību",
+      "none": "Neviens klients vēl nav dalījies ar jums vajadībā.",
+      "need": "Klienta vajadība",
+      "choose": "Izvēlieties vajadību",
+      "submit": "Nodot: {agency}",
+      "done": "Nodots.",
+      "takeBack": "Atsaukt"
+    },
+    "passedToMe": {
+      "title": "Jums nodotās vajadības",
+      "from": "No {agency} · jūsu daļa {percent} %",
+      "noRoster": "Jūsu sarakstā nav aktīva darbinieka, ko piedāvāt.",
+      "worker": "Jūsu kandidāts",
+      "choose": "Izvēlieties darbinieku",
+      "offer": "Piedāvāt vadošajai aģentūrai",
+      "offered": "Piedāvāts. Vadošā aģentūra izvērtē kandidātu, pirms to redz tās klients.",
+      "note": "Piezīme vadošajai aģentūrai (nav obligāta)",
+      "withdraw": "Atsaukt",
+      "returnedWhy": "Atgriezts: {reason}",
+      "noteHint": "Nerakstiet šeit darbinieka vārdu: vadošā aģentūra to uzzina tikai tad, kad darbinieks pieņem piedāvājumu."
+    },
+    "offerStatus": {
+      "offered": "Piedāvāts",
+      "withdrawn": "Atsaukts",
+      "accepted": "Pieņemts",
+      "declined": "Noraidīts"
+    },
+    "commissions": {
+      "title": "Komisijas",
+      "intro": "Maksājamas tikai pēc darbinieka iekārtošanas darbā. Šeit nekas netiek iekasēts.",
+      "empty": "Iekārtošanas maksa vēl nav pieņemta.",
+      "need": "Klienta vajadība",
+      "role": {
+        "direct": "Jūsu kandidāts",
+        "lead": "{agency} kandidāts",
+        "partner": "Jūsu kandidāts ar {agency} starpniecību"
+      },
+      "amount": "{amount} ({percent} % no {fee})",
+      "status": {
+        "pending": "Gaida iekārtošanu",
+        "placed": "Maksājama",
+        "unresolved": "Saistība ar piedāvājumu nav noskaidrota",
+        "not_placed": "Nav iekārtots"
+      },
+      "due": "Maksājams: {total}"
+    },
+    "errors": {
+      "not_owner": "To var izdarīt tikai aģentūras īpašnieks.",
+      "not_agency": "Šis uzņēmums nav aģentūra.",
+      "invalid_email": "Ievadiet derīgu e-pasta adresi.",
+      "invalid_share": "Ievadiet daļu, kas lielāka par 0 un mazāka par 100 %.",
+      "already_invited": "Šai adresei jau ir atvērts uzaicinājums.",
+      "invitation_not_found": "Šis uzaicinājums vairs nav atvērts.",
+      "same_agency": "Aģentūra nevar būt pati sev partneris.",
+      "already_partners": "Šīs aģentūras jau ir partneres.",
+      "partnership_not_found": "Partnerība nav atrasta.",
+      "partnership_not_open": "Šī partnerība jau ir beigta.",
+      "partnership_not_active": "Šī partnerība nav aktīva.",
+      "share_not_active": "Ar šo vajadību vairs nedalās.",
+      "partner_share_not_found": "Šī vajadība jau ir atsaukta.",
+      "worker_not_on_roster": "Šī darbinieka nav jūsu aktīvajā sarakstā.",
+      "invalid_note": "Piezīme ir pārāk gara.",
+      "needs_migration": "Partneraģentūras vēl nav pieejamas.",
+      "error": "Neizdevās. Mēģiniet vēlreiz.",
+      "proposal_not_open": "Šis kandidāts vairs negaida izvērtējumu.",
+      "rate_limited": "Pārāk daudz piedāvājumu. Lūdzu, mēģiniet vēlāk.",
+      "worker_not_discoverable": "Šī persona nav izvēlējusies būt redzama uzņēmumiem. To var ieslēgt privātuma iestatījumos.",
+      "worker_unavailable": "Šī persona šai vajadzībai nav pieejama."
+    },
+    "proposalStatus": {
+      "proposed": "Gaida vadošās aģentūras izvērtējumu",
+      "forwarded": "Nodots klientam",
+      "returned": "Atgriezts",
+      "withdrawn": "Atsaukts"
+    },
+    "review": {
+      "title": "Partneru kandidāti izvērtēšanai",
+      "candidate": "{worker} · no {agency}",
+      "partnerNote": "Partnera piezīme, klients to neredz: {note}",
+      "forward": "Nodot savam klientam",
+      "forwardConsequence": "Jūsu klients redzēs šo kandidātu kā jūsējo, ar jūsu piezīmi zemāk. Klienta priekšā par šo kandidātu atbildat jūs.",
+      "yourNote": "Jūsu piezīme klientam (nav obligāta)",
+      "confirm": "Nodot",
+      "forwarded": "Nodots.",
+      "return": "Atgriezt partnerim",
+      "reason": "Iemesls, ko redzēs partneris (nav obligāts)",
+      "returned": "Atgriezts."
+    }
+  },
   "reports": {
     "org": {
       "hours": {
@@ -9181,5 +9439,127 @@
     "formAmountLabel": "Cena",
     "formExpiryHint": "Pēc šī datuma sludinājums citiem vairs nav redzams.",
     "priceHint": "Maksājumi šeit netiek pieņemti."
+  },
+  "listingPurchases": {
+    "sectionTitle": "Pirkumi",
+    "paymentHonest": "Par samaksu pircējs un pārdevējs vienojas tieši. LabourMarket.ai nepieņem un neglabā maksājumus.",
+    "unavailable": "Pirkumus pašlaik neizdevās nolasīt. Mēģiniet pēc brīža vēlreiz.",
+    "empty": "Pirkumu vēl nav.",
+    "buyingTitle": "Ko es vēlos nopirkt",
+    "sellingTitle": "Pirkuma pieprasījumi maniem sludinājumiem",
+    "requestButton": "Vēlos pirkt",
+    "quantityLabel": "Daudzums",
+    "methodLabel": "Nodošana",
+    "methodChoose": "Izvēlieties saņemšanu uz vietas vai piegādi",
+    "methods": {
+      "pickup": "Saņemšana uz vietas",
+      "delivery": "Piegāde"
+    },
+    "deliveryPlaceLabel": "Piegādes vieta",
+    "deliveryCountryLabel": "Valsts",
+    "requestedDateLabel": "Vajadzīgs līdz",
+    "noteLabel": "Ziņa pārdevējam (nav obligāti)",
+    "buyAsLabel": "Pērku",
+    "buyAsSelf": "Sev",
+    "submit": "Nosūtīt pirkuma pieprasījumu",
+    "sending": "Sūta…",
+    "cancelForm": "Aizvērt",
+    "sent": "Pirkuma pieprasījums nosūtīts.",
+    "errorGeneric": "Kaut kas nogāja greizi. Nekas netika mainīts. Mēģiniet vēlreiz.",
+    "errors": {
+      "quantity": "Ievadiet daudzumu, kas lielāks par nulli un nepārsniedz pārdevēja norādīto.",
+      "fulfilmentMethod": "Izvēlieties saņemšanu uz vietas vai piegādi.",
+      "deliveryLocationLabel": "Norādiet, kur piegādāt.",
+      "requestedDate": "Izvēlieties šodienu vai vēlāku datumu."
+    },
+    "refusals": {
+      "listing_not_active": "Šis sludinājums vairs nav aktīvs.",
+      "listing_not_purchasable": "Šis sludinājums nav preču pārdošana.",
+      "cannot_purchase_own_listing": "Savu vai savas organizācijas sludinājumu pirkt nevar.",
+      "not_authorized_for_organization": "Pirkt varat tikai organizācijai, kuru pārvaldāt.",
+      "already_requested": "Jums jau ir atvērts pieprasījums par šo sludinājumu.",
+      "too_many_requests": "Šodien par šo sludinājumu jau vairākkārt nosūtījāt pieprasījumu. Mēģiniet rīt."
+    },
+    "statuses": {
+      "requested": "Pieprasīts",
+      "accepted": "Pieņemts",
+      "fulfilled": "Nodots",
+      "declined": "Noraidīts",
+      "cancelled": "Atcelts"
+    },
+    "actions": {
+      "accept": "Pieņemt",
+      "decline": "Noraidīt",
+      "handed_over": "Atzīmēt kā nodotu",
+      "cancel": "Atcelt"
+    },
+    "confirm": {
+      "decline": "Noraidīt šo pieprasījumu? To nevarēs atsaukt.",
+      "handed_over": "Atzīmēt kā nodotu? To nevarēs atsaukt.",
+      "cancel": "Atcelt šo pirkumu? To nevarēs atsaukt."
+    },
+    "sellerNoteLabel": "Ziņa pircējam (nav obligāti)",
+    "carrierNoteLabel": "Piezīme par pārvadātāju vai nodošanu (nav obligāti)",
+    "transitionRefused": {
+      "not_found": "Šī pirkuma vairs nav.",
+      "invalid_transition": "Šis pirkums jau ir mainījies. Tagad redzat tā pašreizējo stāvokli.",
+      "already_handed_over": "Jūs atzīmējāt nodošanu, tāpēc atcelt vairs nevarat.",
+      "other_party_left": "Otras puses konta vairs nav."
+    },
+    "factPriceAsShown": "Cena pieprasījuma brīdī",
+    "factRequestedOn": "Pieprasīts",
+    "factBuyerNote": "Pircēja ziņa: {note}",
+    "factSellerNote": "Pārdevēja ziņa: {note}",
+    "factCarrierNote": "Piezīme par pārvadātāju: {note}",
+    "handedOverByMe": "Jūs atzīmējāt nodošanu. Gaidām otru pusi.",
+    "handedOverByBuyer": "Pircējs atzīmēja nodošanu.",
+    "handedOverBySeller": "Pārdevējs atzīmēja nodošanu.",
+    "cancelledByBuyer": "Atcēla pircējs.",
+    "cancelledBySeller": "Atcēla pārdevējs.",
+    "listingRemoved": "Sludinājums ir noņemts; šis pirkums saglabājas.",
+    "viaOrganization": "Jūsu organizācijai",
+    "formerOrganization": "Jūs vairs nepārstāvat šo organizāciju.",
+    "openConversation": "Atvērt sarunu"
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV vairākās valodās",
+      "person_ai_cv_bundle": "AI Plus un CV vairākās valodās"
+    },
+    "perMonth": "{price} mēnesī, ar PVN",
+    "perYear": "{price} gadā, ar PVN",
+    "period": "Maksājuma periods",
+    "renews": "Tiek automātiski pagarināts, līdz to atceļat.",
+    "seller": "Pārdevējs",
+    "companyCode": "Uzņēmuma kods {code}",
+    "vatCode": "PVN numurs {code}",
+    "termsLink": "Lasīt noteikumus",
+    "order": "Pasūtījums ar pienākumu maksāt",
+    "error": "Pasūtījumu neizdevās sākt. Mēģiniet vēlreiz pēc dažām minūtēm.",
+    "alreadyHeld": "Jums tas jau ir. Atsvaidziniet lapu, lai to redzētu.",
+    "openElsewhere": "Cits pasūtījums vēl ir atvērts. Pabeidziet to vai pasūtiet vēlreiz pēc stundas.",
+    "termsStale": "Noteikumi ir mainīti. Atsvaidziniet lapu un izlasiet jauno versiju.",
+    "withdraw": {
+      "open": "Atteikties no līguma šeit",
+      "question": "Vai atteikties no līguma par {addOn}? Apstiprinājumu nosūtīsim uz {email}.",
+      "confirm": "Apstiprināt atteikšanos no līguma",
+      "keep": "Paturēt",
+      "until": "No līguma varat atteikties līdz {date}.",
+      "retry": "Mēģināt vēlreiz",
+      "done": "Jūs esat atteicies no līguma. Visa summa tiek atmaksāta uz izmantoto maksāšanas līdzekli.",
+      "doneNoCharge": "Jūs esat atteicies no līguma. Nauda nav iekasēta un netiks iekasēta.",
+      "pending": "Jūsu atteikums ir reģistrēts. Tas vēl nav pabeigts: maksājums vai atmaksa vēl nav noslēgta. Mēģiniet vēlreiz vēlāk.",
+      "receiptMissing": "Apstiprinājumu neizdevās nosūtīt pa e-pastu.",
+      "over": "Atteikuma termiņš ir beidzies.",
+      "error": "Atteikumu neizdevās reģistrēt. Mēģiniet vēlreiz pēc dažām minūtēm.",
+      "mailSubject": "Atteikums no līguma saņemts: {addOn}",
+      "mailReceived": "Jūsu atteikumu no līguma par {addOn} saņēmām {at}."
+    }
+  },
+  "cvSections": {
+    "languagePicker": {
+      "search": "Meklējiet valodu",
+      "empty": "Valoda nav atrasta."
+    }
   }
 }

@@ -42,6 +42,7 @@ const EMPLOYMENT_FORM: Record<string, L> = {
     de: "Unbefristet",
     pl: "Na czas nieokreślony",
     sv: "Tillsvidare",
+    da: "Fastansættelse",
   },
   temporary: {
     en: "Temporary",
@@ -51,6 +52,7 @@ const EMPLOYMENT_FORM: Record<string, L> = {
     de: "Befristet",
     pl: "Na czas określony",
     sv: "Visstid",
+    da: "Tidsbegrænset",
   },
   seasonal: {
     en: "Seasonal",
@@ -60,6 +62,7 @@ const EMPLOYMENT_FORM: Record<string, L> = {
     de: "Saisonal",
     pl: "Sezonowa",
     sv: "Säsongsarbete",
+    da: "Sæsonarbejde",
   },
 };
 
@@ -72,6 +75,7 @@ const WORKING_TIME: Record<string, L> = {
     de: "Vollzeit",
     pl: "Pełny etat",
     sv: "Heltid",
+    da: "Fuldtid",
   },
   part_time: {
     en: "Part time",
@@ -81,6 +85,7 @@ const WORKING_TIME: Record<string, L> = {
     de: "Teilzeit",
     pl: "Niepełny etat",
     sv: "Deltid",
+    da: "Deltid",
   },
 };
 
@@ -92,6 +97,7 @@ const POSITIONS: L = {
   de: "Stellen",
   pl: "miejsc",
   sv: "platser",
+  da: "stillinger",
 };
 
 /**

@@ -20,7 +20,12 @@ import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-sta
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
 import { paidTermsConsentLabels } from "@/lib/billing/paid-terms-labels";
 import { AccountBillingInvoices } from "@/components/app/account-billing-invoices";
-import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
+import { PersonAddOnSection } from "@/components/app/person-addon-section";
+import { readOrganizationInvoices, readPersonInvoices } from "@/lib/billing/org-invoices";
+import type { OrgInvoicesResult } from "@/lib/billing/org-invoices-core";
+import { readPersonAddOnAccount, type PersonAddOnAccount } from "@/lib/billing/person-addon-account";
+import { personAddOnName } from "@/lib/billing/person-addons-core";
+import { getPersonAddOn } from "@/lib/commercial/plan-catalogue";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { getPlan, ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { paidOrdersOpen } from "@/lib/legal/paid-terms";
@@ -158,8 +163,14 @@ export async function AccountBillingSection({
   const profileCheck = portalOn && !readOnly && ent.profileId && ent.source !== "vip" &&
     workspace.subject?.type === "profile" && workspace.subject.id === ent.profileId &&
     workspace.payerProfileId === ent.profileId && workspace.billingAuthority
-    ? canOpenPersonalPortal(ent.profileId, portalCfg.testMode)
-    : false;
+    ? personalPortalCustomer(ent.profileId, portalCfg.testMode)
+    : null;
+  // The person's own add-ons, in their personal workspace only. Nothing is on
+  // sale, so today both lists are empty and nothing is rendered.
+  const personAddOns = portalOn && !readOnly && ent.profileId &&
+    workspace.subject?.type === "profile" && workspace.subject.id === ent.profileId
+    ? await ownAddOns({ userId: ent.profileId, locale, testMode: portalCfg.testMode, justOrdered: returnKind === "success" })
+    : null;
   const organizationId =
     workspace.subject?.type === "organization" && workspace.billingAuthority ? workspace.subject.id : null;
   let portalAvailable = false;
@@ -189,7 +200,17 @@ export async function AccountBillingSection({
     if (own.status === "ok") cancelOnly = own.subscriptions;
   }
   const tCancelPlan = cancelOnly.some((s) => getPlan(s.planKey)) ? await getTranslations("planBoundary") : null;
-  const personalPortalAvailable = await profileCheck;
+  const cancelNames = new Map<string, string>();
+  for (const s of cancelOnly) {
+    const addOn = getPersonAddOn(s.planKey);
+    if (addOn) {
+      const tAddOns = await getTranslations("personAddOns");
+      cancelNames.set(s.planKey, personAddOnName(addOn.labelKey, (key) => tAddOns(key as never)));
+    }
+    else if (tCancelPlan && getPlan(s.planKey)) cancelNames.set(s.planKey, tCancelPlan(`plans.${s.planKey}` as never));
+  }
+  const personalCustomer = await profileCheck;
+  const personalPortalAvailable = personalCustomer !== null;
   const portalControl = (
     <>
       {portalAvailable && !readOnly ? (
@@ -221,7 +242,7 @@ export async function AccountBillingSection({
             subscriptionId={s.id}
             labels={{
               open: t("cancelOwn.open", {
-                plan: tCancelPlan && getPlan(s.planKey) ? tCancelPlan(`plans.${s.planKey}` as never) : "",
+                plan: cancelNames.get(s.planKey) ?? "",
               }),
               confirm: t("cancelOwn.confirm"),
               keep: t("cancelOwn.keep"),
@@ -238,7 +259,11 @@ export async function AccountBillingSection({
   // Registry 7.20: the organization's own Stripe invoices, read live for its
   // billing managers only (org-invoices.ts resolves the organization, the
   // authority and the customers on the server; a non-manager gets nothing).
-  const invoices = readOnly ? null : await readOrganizationInvoices();
+  // A person's own purchases: the invoices of the customer their portal opens.
+  const personInvoices = personalCustomer
+    ? await ownInvoices(personalCustomer, portalCfg.testMode)
+    : null;
+  const invoices = readOnly ? null : personInvoices ?? await readOrganizationInvoices();
   // Owner launch pricing 2026-09-05: the ONE paid plan (ORGANIZATION, €99 —
   // the figure lives in plans.price_eur_monthly, never here) is ordered HERE,
   // server-bound to the organization the person acts for with billing
@@ -423,7 +448,7 @@ export async function AccountBillingSection({
         </p>
       ) : !billingOn ? (
         <div className="mt-2 flex flex-col gap-2">
-          {invoicePlanLine ?? (!personalPortalAvailable ? (
+          {invoicePlanLine ?? (!personalPortalAvailable && !personAddOns ? (
             <p className="text-sm leading-relaxed text-text-secondary">{t("disabled")}</p>
           ) : null)}
           {ownerOrdersLine}
@@ -626,6 +651,8 @@ export async function AccountBillingSection({
         </div>
       )}
 
+      {personAddOns ? await PersonAddOnSection({ account: personAddOns }) : null}
+
       {/* Paid by invoice outside Stripe: "payments are off" and "no payment account"
           would contradict the plan above. Card invoices it already has stay listed. */}
       <AccountBillingInvoices
@@ -637,7 +664,8 @@ export async function AccountBillingSection({
           noCustomer: t("invoices.noCustomer"),
           unknown: t("invoices.unknown"),
           empty: t("invoices.empty"),
-          coverage: t("invoices.coverage"),
+          // "If the payer changed …" is an organization's case.
+          coverage: personInvoices ? null : t("invoices.coverage"),
           incomplete: t("invoices.incomplete"),
           number: t("invoices.number"),
           noNumber: t("invoices.noNumber"),
@@ -664,23 +692,50 @@ export async function AccountBillingSection({
   );
 }
 
-/** Only offer the same self-only portal that the POST route will re-authorize. */
-async function canOpenPersonalPortal(profileId: string, testMode: boolean): Promise<boolean> {
+/** The customer behind the self-only portal that the POST route will re-authorize; null = no portal. */
+async function personalPortalCustomer(profileId: string, testMode: boolean): Promise<string | null> {
   const config = getPersonBillingConfig();
   if ((config.state !== "stripe_test" && config.state !== "stripe_live") || config.testMode !== testMode) {
-    return false;
+    return null;
   }
   try {
     const lookup = await findSubjectBillingCustomer({ subject: { type: "profile", id: profileId }, testMode });
-    return lookup.status === "found" && (await portalCustomerAccess({
+    if (lookup.status !== "found") return null;
+    const access = await portalCustomerAccess({
       caller: { supabase: await createClient(), userId: profileId },
       customerId: lookup.customerId,
       testMode,
       profileOnly: true,
-    })) === "allowed";
+    });
+    return access === "allowed" ? lookup.customerId : null;
   } catch {
     // An unavailable personal mapping must not remove access to the payer's portal.
-    return false;
+    return null;
+  }
+}
+
+/** null = nothing to order and nothing to withdraw from. Never breaks the page. */
+async function ownAddOns(input: {
+  userId: string;
+  locale: string;
+  testMode: boolean;
+  justOrdered: boolean;
+}): Promise<PersonAddOnAccount | null> {
+  try {
+    const account = await readPersonAddOnAccount({ supabase: await createClient(), ...input });
+    return account.offers.length > 0 || account.withdrawable.length > 0 ? account : null;
+  } catch {
+    return null;
+  }
+}
+
+/** null = no invoice to show; an unreadable list says so in the invoice block. */
+async function ownInvoices(customerId: string, testMode: boolean): Promise<OrgInvoicesResult | null> {
+  try {
+    const result = await readPersonInvoices({ customerId, testMode });
+    return result.state === "list" && result.invoices.length === 0 && !result.incomplete ? null : result;
+  } catch {
+    return { state: "unknown" };
   }
 }
 

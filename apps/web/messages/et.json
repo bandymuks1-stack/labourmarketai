@@ -376,6 +376,9 @@
         "unread_messages": "Lugemata sõnumid",
         "incoming_service_requests": "Teenusepäringud ootavad vastust",
         "service_request_responses": "Vastused sinu päringutele",
+        "service_request_updates": "Uudised saadud päringute kohta",
+        "purchase_requests_to_answer": "Ostusoovid ootavad teie vastust",
+        "purchase_handovers_to_mark": "Vastu võetud ostud ootavad teie üleandmise märget",
         "pending_bookings": "Broneeringu ettepanekud ootavad vastust",
         "booking_responses": "Vastused sinu broneeringu ettepanekutele",
         "open_task_attention": "Tähelepanu vajavad ülesanded",
@@ -790,7 +793,6 @@
     "cookies": {
       "title": "[EN] Cookie Policy"
     },
-    "draftNote": "[EN] This document is a draft. The final, binding text will be reviewed by legal counsel before public launch (M5).",
     "privacy": {
       "title": "[EN] Privacy Policy"
     },
@@ -3006,7 +3008,8 @@
     "empty": "[EN] No languages added yet.",
     "notEnabled": "Praegu pole saadaval. Midagi ei salvestatud.",
     "error": "[EN] Saving failed. Please try again.",
-    "invalid": "[EN] Choose a language and a level."
+    "invalid": "[EN] Choose a language and a level.",
+    "added": "Keel lisatud."
   },
   "externalProfiles": {
     "title": "[EN] External profiles",
@@ -3069,6 +3072,7 @@
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
       "needClosed": "Tööandja sulges selle vajaduse, seega ei saa pakkumist enam vastu võtta. Saate selle siiski tagasi lükata.",
+      "alreadyAgreed": "Olete sama vajaduse kohta juba teise pakkumisega nõustunud, seega ei saa seda lisaks vastu võtta. Võite selle tagasi lükata.",
       "interestWithdrawn": "Võtsite oma huvi selle vajaduse vastu tagasi, seega ei saa seda pakkumist praegu vastu võtta. Vastuvõtmiseks näidake vajaduse vastu uuesti huvi või lükake pakkumine tagasi."
     },
     "propose": {
@@ -3135,7 +3139,9 @@
       "notRecordable": "Need kuupäevad kattuvad broneeringuga, mille oled juba vastu võtnud, ja seda kattuvust ei saa veel salvestada, seega võid selle pakkumise tagasi lükata või jätta selle avatuks, et ettevõte saaks kuupäevi muuta."
     },
     "proposedBy": "Pakub: {name}",
-    "termsChanged": "Ettevõte muutis tingimusi. Olid nõustunud: {previous}. Otsusta uute kuupäevade üle uuesti."
+    "termsChanged": "Ettevõte muutis tingimusi. Olid nõustunud: {previous}. Otsusta uute kuupäevade üle uuesti.",
+    "ledByOther": "Sinu agentuur {agency} pakkus sind teisele organisatsioonile, kes juhib seda töölerakendamist ja suhtleb ettevõttega. Kui nõustud, saab ka see organisatsioon teada sinu nime.",
+    "ledByOtherUnknown": "Me ei saanud kontrollida, kas seda töölerakendamist juhib teine organisatsioon. Enne nõustumist laadi leht uuesti."
   },
   "adminBilling": {
     "invoicePlan": {
@@ -3189,7 +3195,24 @@
   },
   "marketplace": {
     "experienceCta": "Kirjelda kogemust",
-    "acceptedNextNotYet": "Teenusepäringute puhul ei saa veel ostjale pakkumist saata, töö edenemist jälgida ega tööaruannet koostada.",
+    "acceptedNextNotYet": "Teenusepäringute puhul ei saa veel ostjale pakkumist saata ega tööaruannet koostada.",
+    "outcome": {
+      "buyer": "ostja",
+      "provider": "teenusepakkuja",
+      "cancelled": "Tühistatud",
+      "completed": "Tehtud",
+      "cancelledBy": "Tühistas",
+      "completedBy": "Tehtuks märkis",
+      "problemBy": "Probleemist teatas",
+      "complete": "Märgi tehtuks",
+      "completeConfirm": "Kas märkida töö tehtuks? Seda ei saa tagasi võtta.",
+      "cancel": "Tühista päring",
+      "cancelReason": "Põhjus (valikuline). Tühistamist ei saa tagasi võtta.",
+      "problem": "Teata probleemist",
+      "problemReason": "Mis on valesti? Teine pool näeb seda ja teksti ei saa muuta.",
+      "close": "Sulge",
+      "changed": "See päring on juba muutunud. Nüüd näete selle praegust olekut."
+    },
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -4966,6 +4989,11 @@
     }
   },
   "landing": {
+    "entry": {
+      "understood": {
+        "find-housing": "Otsite majutust. Pärast sisselogimist näete majutuskuulutusi."
+      }
+    },
     "audienceValueEyebrow": "Väärtus igale töö osapoolele",
     "audienceValueTitle": "Mida iga sihtrühm saab",
     "how": {
@@ -7370,6 +7398,17 @@
       "limitDaily": "[EN] You have sent 30 booking proposals in the last 24 hours — the daily limit. Accept this candidate later; nothing was sent and the agency's offer stays open.",
       "limitUnknown": "[EN] The booking proposal limit is reached (10 waiting for an answer, 30 per day). Withdraw proposals you no longer need or try later; the agency's offer stays open.",
       "openBookings": "[EN] Open bookings"
+    },
+    "placementTerm": {
+      "title": "[EN] {agency}'s placement fee",
+      "feeLine": "[EN] Placement fee – {fee} per successfully placed worker.",
+      "conditionLabel": "[EN] Condition:",
+      "termsLink": "[EN] The agency's full terms",
+      "termsPending": "[EN] The agency has not published its full terms yet.",
+      "onlyOnPlacement": "[EN] Due only if this worker is actually placed with you — not for viewing, contacting or this offer.",
+      "accept": "[EN] I accept this agency's placement fee and condition for this candidate.",
+      "mustAccept": "[EN] To accept this candidate, first accept the agency's placement fee.",
+      "changed": "[EN] The agency's placement fee has changed. Reload the page to see it before deciding."
     }
   },
   "roleDashboards": {
@@ -8845,8 +8884,8 @@
     }
   },
   "publicServices": {
-    "title": "[EN] Find personal services",
-    "lead": "[EN] Services published by individuals.",
+    "title": "[EN] Find services",
+    "lead": "[EN] Services published by individuals and organizations.",
     "search": "[EN] Search",
     "query": "[EN] Service or keyword",
     "country": "Riik",
@@ -8856,7 +8895,7 @@
     "unavailableHint": "[EN] Please try again later.",
     "retry": "[EN] Try again",
     "emptyFiltered": "[EN] No services match these filters",
-    "empty": "[EN] No personal services have been published publicly yet",
+    "empty": "[EN] No services have been published publicly yet",
     "results": "[EN] Services",
     "remote": "[EN] Remote",
     "pagination": "[EN] Search pages",
@@ -8867,7 +8906,7 @@
     "back": "[EN] All services",
     "delivery": "[EN] Delivery",
     "rate": "[EN] Rate",
-    "personalService": "[EN] Personal service",
+    "personalService": "[EN] Service",
     "signInToRequest": "[EN] Sign in to request",
     "manage": "[EN] Manage this service",
     "contactUnavailable": "[EN] The request action is unavailable. Please try again later.",
@@ -8877,7 +8916,7 @@
   },
   "serviceOfferings": {
     "form": {
-      "publicLabel": "[EN] Show this personal service publicly",
+      "publicLabel": "[EN] Show this service publicly",
       "publicHint": "[EN] When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
     },
     "publicAudience": "[EN] Public search selected",
@@ -8907,6 +8946,56 @@
       "notices": {
         "same_partner_already_accepted": "Olete selle partneri soovituse juba vastu võtnud."
       }
+    },
+    "referralReview": {
+      "title": "Mida {source} teie kohta märkis",
+      "intro": "Need read saadeti teie nõusolekul. Need on märgitud andmed, mitte kontrollitud faktid. Kinnitage, parandage või lükake iga rida tagasi. Kinnitatud rida lisatakse teie profiili, kui seal on selle jaoks väli, tagasilükatud rida mitte.",
+      "groups": {
+        "professions": "Ametid",
+        "sectors": "Tegevusalad",
+        "skills": "Oskused",
+        "experience": "Märgitud kogemus, aastad",
+        "languages": "Keeled",
+        "residence": "Elukoht",
+        "work_status": "Töötamise staatus",
+        "destinations": "Kus soovite töötada",
+        "freeText": "Teie enda sõnadega"
+      },
+      "decisions": {
+        "accepted": "Kinnitatud",
+        "rejected": "Tagasi lükatud",
+        "corrected": "Parandatud"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "ELi kodanik",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "ELi pikaajaline või alaline elanik",
+        "TEMPORARY_RESIDENCE": "Tähtajaline elamisluba",
+        "TEMPORARY_PROTECTION": "Ajutine kaitse",
+        "WORK_PERMIT_BASED_RESIDENCE": "Elamine tööloa alusel",
+        "EMPLOYED_IN_EU": "Töötab ELis",
+        "OTHER": "Muu"
+      },
+      "results": {
+        "added": "Profiili lisatud",
+        "already": "Juba profiilis",
+        "kept": "Profiil muutmata",
+        "pending": "Veel lisamata",
+        "not_added": "Ei ole profiilis"
+      },
+      "accept": "Õige",
+      "reject": "See ei ole minu kohta",
+      "correct": "Paranda",
+      "save": "Salvesta",
+      "cancel": "Tühista",
+      "correctionPlaceholder": "Teie sõnastus",
+      "failed": {
+        "not_enabled": "Praegu pole saadaval.",
+        "error": "Vastust ei õnnestunud salvestada. Proovige uuesti.",
+        "profile": "Teie vastus on salvestatud, kuid seda ei õnnestunud profiili lisada. Proovige uuesti.",
+        "changed": "Teie profiil muutus vahepeal. Proovige uuesti."
+      },
+      "boundary": "Kinnitatud read ilmuvad teie profiilis teie enda avaldusena, mitte kontrollitud faktidena. Rea tagasilükkamine ei eemalda teie profiilist midagi.",
+      "toProfile": "ava minu profiil"
     }
   },
   "candidatePipeline": {
@@ -9116,6 +9205,175 @@
       "crew_not_available": "See brigaad ei ole selle vajaduse jaoks saadaval. Midagi ei muudetud."
     }
   },
+  "agencySuggestion": {
+    "eyebrow": "Värbamisagentuur",
+    "title": "{agency} – kas soovite liituda selle kandidaatide nimekirjaga?",
+    "body": "Kui liitute, näeb {agency} teie profiili ja saab teid pakkuda sobivale tööle.",
+    "leave": "Nimekirjast saate igal ajal oma profiilil lahkuda.",
+    "consent": "Nõustun olema {agency} kandidaatide nimekirjas.",
+    "join": "Liitu nimekirjaga",
+    "joining": "Liitumine…",
+    "notNow": "Mitte praegu",
+    "joined": "Olete {agency} kandidaatide nimekirjas. Lahkuda saate oma profiilil.",
+    "errors": {
+      "consentRequired": "Kui soovite liituda, märkige kõigepealt ruut.",
+      "consentTextChanged": "Tekst on muutunud. Laadige leht uuesti ja lugege see uuesti läbi.",
+      "representedElsewhere": "Teid esindab juba teine agentuur, seega seda nimekirja ei pakuta.",
+      "alreadyKnown": "Olete sellele agentuurile juba vastanud.",
+      "notAvailable": "See pole praegu saadaval.",
+      "noWorkerProfile": "Lõpetage kõigepealt oma profiili loomine.",
+      "auth": "Logige uuesti sisse.",
+      "error": "See ei õnnestunud. Proovige uuesti."
+    }
+  },
+  "agencyPlacementTerm": {
+    "title": "Teie vahendustasu",
+    "intro": "Mida tööandjad teie kandidaatide juures näevad. Tööandja aktsepteerib selle ainult teie kandidaadi vastuvõtmisel ja see kehtib ainult tegelikult tööle võetud inimese kohta – mitte kunagi vaatamise, kontakti ega kandideerimise eest.",
+    "current": "Praegu tööandjatele näidatud",
+    "none": "Te pole vahendustasu märkinud. Tööandjad ei näe seda.",
+    "amount": "Summa",
+    "currency": "Valuuta",
+    "condition": "Millal tasu kehtib",
+    "conditionHint": "Teie enda sõnad, tööandjale näidatakse neid nii, nagu need on kirjutatud.",
+    "termsUrl": "Link teie täielikele tingimustele (valikuline)",
+    "termsUrlHint": "Kui jätate tühjaks, öeldakse tööandjatele, et täielikke tingimusi pole avaldatud.",
+    "save": "Salvesta",
+    "saving": "Salvestamine…",
+    "retire": "Lõpeta tasu näitamine",
+    "saved": "Salvestatud. Tööandjad näevad nüüd seda tasu teie kandidaatide juures.",
+    "retired": "Tööandjad ei näe enam tasu.",
+    "unavailable": "Vahendustasud pole veel saadaval.",
+    "feeLine": "Vahendustasu – {fee} iga edukalt tööle võetud töötaja eest.",
+    "errors": {
+      "invalid": "Kontrollige summat, kolmetähelist valuutat ja linki (https://).",
+      "notAgency": "Vahendustasu saab märkida ainult agentuur.",
+      "notFound": "Te ei saa selle organisatsiooni tasu muuta.",
+      "auth": "Logige uuesti sisse.",
+      "error": "Ei salvestatud. Proovige uuesti."
+    }
+  },
+  "agencyPartnerships": {
+    "title": "Partnerbürood",
+    "intro": "Andke kliendi vajadus edasi teisele büroole. Kui selle kandidaat tööle võetakse, saab büroo kokkulepitud osa teie vahendustasust.",
+    "unavailable": "Partnerbürood pole veel saadaval.",
+    "empty": "Partnerbüroosid veel pole.",
+    "working": "Salvestamine…",
+    "side": {
+      "lead": "Teie juhite",
+      "partner": "Teie olete partner",
+      "invited": "Kutse teile"
+    },
+    "status": {
+      "pending": "Kutsutud",
+      "active": "Aktiivne",
+      "declined": "Keeldutud",
+      "ended": "Lõpetatud"
+    },
+    "shareLine": "Partneri osa tasust: {percent} %",
+    "acceptConsequence": "Kui nõustute, saab {agency} anda teile edasi oma klientide vajadusi. Kui teie kandidaat tööle võetakse, saate {percent} % {agency} vahendustasust.",
+    "accept": "Nõustu",
+    "accepted": "Nõustutud.",
+    "decline": "Keeldu",
+    "declined": "Keeldutud.",
+    "end": "Lõpeta partnerlus",
+    "withdrawInvite": "Võta kutse tagasi",
+    "ended": "Lõpetatud. Selle kaudu edastatud vajadused on tagasi võetud ja avatud pakkumised tühistatud.",
+    "invite": {
+      "email": "Partnerbüroo e-post",
+      "share": "Partneri osa, %",
+      "submit": "Kutsu",
+      "sent": "Kutse loodud. Büroo näeb seda, kui logib sisse selle e-posti aadressiga."
+    },
+    "pass": {
+      "title": "Anna kliendi vajadus edasi",
+      "none": "Ükski klient pole teiega veel vajadust jaganud.",
+      "need": "Kliendi vajadus",
+      "choose": "Valige vajadus",
+      "submit": "Anna edasi: {agency}",
+      "done": "Edastatud.",
+      "takeBack": "Võta tagasi"
+    },
+    "passedToMe": {
+      "title": "Teile edastatud vajadused",
+      "from": "Saatja {agency} · teie osa {percent} %",
+      "noRoster": "Teie nimekirjas pole aktiivset töötajat, keda pakkuda.",
+      "worker": "Teie kandidaat",
+      "choose": "Valige töötaja",
+      "offer": "Paku juhtivale agentuurile",
+      "offered": "Pakutud. Juhtiv agentuur vaatab kandidaadi üle enne, kui tema klient seda näeb.",
+      "note": "Märkus juhtivale agentuurile (valikuline)",
+      "withdraw": "Võta tagasi",
+      "returnedWhy": "Tagastatud: {reason}",
+      "noteHint": "Ära kirjuta siia töötaja nime: juhtiv agentuur saab selle teada alles siis, kui töötaja pakkumise vastu võtab."
+    },
+    "offerStatus": {
+      "offered": "Pakutud",
+      "withdrawn": "Tagasi võetud",
+      "accepted": "Vastu võetud",
+      "declined": "Tagasi lükatud"
+    },
+    "commissions": {
+      "title": "Vahendustasud",
+      "intro": "Tasumisele kuuluvad alles siis, kui töötaja on tööle võetud. Siin midagi ei arveldata.",
+      "empty": "Vahendustasu pole veel aktsepteeritud.",
+      "need": "Kliendi vajadus",
+      "role": {
+        "direct": "Teie kandidaat",
+        "lead": "{agency} kandidaat",
+        "partner": "Teie kandidaat {agency} kaudu"
+      },
+      "amount": "{amount} ({percent} % summast {fee})",
+      "status": {
+        "pending": "Ootab töölevõtmist",
+        "placed": "Tasumisele kuuluv",
+        "unresolved": "Seos pakkumisega on ebaselge",
+        "not_placed": "Tööle ei võetud"
+      },
+      "due": "Tasumisele kuulub: {total}"
+    },
+    "errors": {
+      "not_owner": "Seda saab teha ainult büroo omanik.",
+      "not_agency": "See ettevõte ei ole büroo.",
+      "invalid_email": "Sisestage kehtiv e-posti aadress.",
+      "invalid_share": "Sisestage osa, mis on üle 0 ja alla 100 %.",
+      "already_invited": "Sellel aadressil on juba avatud kutse.",
+      "invitation_not_found": "See kutse ei ole enam avatud.",
+      "same_agency": "Büroo ei saa olla iseenda partner.",
+      "already_partners": "Need bürood on juba partnerid.",
+      "partnership_not_found": "Partnerlust ei leitud.",
+      "partnership_not_open": "See partnerlus on juba lõpetatud.",
+      "partnership_not_active": "See partnerlus ei ole aktiivne.",
+      "share_not_active": "Seda vajadust enam ei jagata.",
+      "partner_share_not_found": "See vajadus on juba tagasi võetud.",
+      "worker_not_on_roster": "Seda töötajat pole teie aktiivses nimekirjas.",
+      "invalid_note": "Märkus on liiga pikk.",
+      "needs_migration": "Partnerbürood pole veel saadaval.",
+      "error": "See ei õnnestunud. Proovige uuesti.",
+      "proposal_not_open": "See kandidaat ei oota enam ülevaatust.",
+      "rate_limited": "Praegu liiga palju pakkumisi. Proovige hiljem uuesti.",
+      "worker_not_discoverable": "See inimene ei ole valinud olla ettevõtetele nähtav. Ta saab selle oma privaatsusseadetes sisse lülitada.",
+      "worker_unavailable": "See inimene ei ole selle vajaduse jaoks saadaval."
+    },
+    "proposalStatus": {
+      "proposed": "Ootab juhtiva agentuuri ülevaatust",
+      "forwarded": "Kliendile edastatud",
+      "returned": "Tagastatud",
+      "withdrawn": "Tagasi võetud"
+    },
+    "review": {
+      "title": "Partnerite kandidaadid ülevaatamiseks",
+      "candidate": "{worker} · agentuurilt {agency}",
+      "partnerNote": "Partneri märkus, klient seda ei näe: {note}",
+      "forward": "Edasta oma kliendile",
+      "forwardConsequence": "Teie klient näeb seda kandidaati teie omana, koos allpool oleva märkusega. Kliendi ees vastutate selle kandidaadi eest teie.",
+      "yourNote": "Teie märkus kliendile (valikuline)",
+      "confirm": "Edasta",
+      "forwarded": "Edastatud.",
+      "return": "Tagasta partnerile",
+      "reason": "Põhjus, mida partner näeb (valikuline)",
+      "returned": "Tagastatud."
+    }
+  },
   "reports": {
     "org": {
       "hours": {
@@ -9181,5 +9439,127 @@
     "formAmountLabel": "Hind",
     "formExpiryHint": "Pärast seda kuupäeva teised kuulutust enam ei näe.",
     "priceHint": "Makseid siin ei võeta."
+  },
+  "listingPurchases": {
+    "sectionTitle": "Ostud",
+    "paymentHonest": "Tasumises lepivad ostja ja müüja kokku otse. LabourMarket.ai ei võta makseid vastu ega hoia neid.",
+    "unavailable": "Oste ei õnnestunud praegu lugeda. Proovige hetke pärast uuesti.",
+    "empty": "Oste veel ei ole.",
+    "buyingTitle": "Mida soovin osta",
+    "sellingTitle": "Ostusoovid minu kuulutustele",
+    "requestButton": "Soovin osta",
+    "quantityLabel": "Kogus",
+    "methodLabel": "Üleandmine",
+    "methodChoose": "Valige järeletulemine või kohaletoomine",
+    "methods": {
+      "pickup": "Järeletulemine",
+      "delivery": "Kohaletoomine"
+    },
+    "deliveryPlaceLabel": "Kohaletoomise koht",
+    "deliveryCountryLabel": "Riik",
+    "requestedDateLabel": "Vajalik hiljemalt",
+    "noteLabel": "Sõnum müüjale (valikuline)",
+    "buyAsLabel": "Ostan",
+    "buyAsSelf": "Endale",
+    "submit": "Saada ostusoov",
+    "sending": "Saatmine…",
+    "cancelForm": "Sulge",
+    "sent": "Ostusoov saadetud.",
+    "errorGeneric": "Midagi läks valesti. Midagi ei muudetud. Proovige uuesti.",
+    "errors": {
+      "quantity": "Sisestage nullist suurem kogus, mis ei ületa müüja märgitut.",
+      "fulfilmentMethod": "Valige järeletulemine või kohaletoomine.",
+      "deliveryLocationLabel": "Märkige, kuhu kaup tuua.",
+      "requestedDate": "Valige tänane või hilisem kuupäev."
+    },
+    "refusals": {
+      "listing_not_active": "See kuulutus ei ole enam aktiivne.",
+      "listing_not_purchasable": "See kuulutus ei ole kauba müük.",
+      "cannot_purchase_own_listing": "Enda ega oma organisatsiooni kuulutust osta ei saa.",
+      "not_authorized_for_organization": "Osta saate ainult organisatsioonile, mida haldate.",
+      "already_requested": "Teil on selle kuulutuse kohta juba avatud ostusoov.",
+      "too_many_requests": "Olete täna selle kuulutuse kohta juba mitu korda ostusoovi saatnud. Proovige homme uuesti."
+    },
+    "statuses": {
+      "requested": "Soov saadetud",
+      "accepted": "Vastu võetud",
+      "fulfilled": "Üle antud",
+      "declined": "Tagasi lükatud",
+      "cancelled": "Tühistatud"
+    },
+    "actions": {
+      "accept": "Võta vastu",
+      "decline": "Lükka tagasi",
+      "handed_over": "Märgi üleantuks",
+      "cancel": "Tühista"
+    },
+    "confirm": {
+      "decline": "Kas lükata ostusoov tagasi? Seda ei saa tagasi võtta.",
+      "handed_over": "Kas märkida üleantuks? Seda ei saa tagasi võtta.",
+      "cancel": "Kas tühistada ost? Seda ei saa tagasi võtta."
+    },
+    "sellerNoteLabel": "Sõnum ostjale (valikuline)",
+    "carrierNoteLabel": "Märkus veo või üleandmise kohta (valikuline)",
+    "transitionRefused": {
+      "not_found": "Seda ostu enam ei ole.",
+      "invalid_transition": "See ost on juba muutunud. Nüüd näete selle praegust olekut.",
+      "already_handed_over": "Olete üleandmise märkinud ega saa enam tühistada.",
+      "other_party_left": "Teise poole kontot enam ei ole."
+    },
+    "factPriceAsShown": "Hind soovi saatmise ajal",
+    "factRequestedOn": "Soov saadetud",
+    "factBuyerNote": "Ostja sõnum: {note}",
+    "factSellerNote": "Müüja sõnum: {note}",
+    "factCarrierNote": "Märkus veo kohta: {note}",
+    "handedOverByMe": "Märkisite üleandmise. Oodatakse teist poolt.",
+    "handedOverByBuyer": "Ostja märkis üleandmise.",
+    "handedOverBySeller": "Müüja märkis üleandmise.",
+    "cancelledByBuyer": "Ostja tühistas.",
+    "cancelledBySeller": "Müüja tühistas.",
+    "listingRemoved": "Kuulutus on eemaldatud; see ost jääb alles.",
+    "viaOrganization": "Teie organisatsioonile",
+    "formerOrganization": "Te ei esinda enam seda organisatsiooni.",
+    "openConversation": "Ava vestlus"
+  },
+  "personAddOns": {
+    "names": {
+      "person_cv_languages": "CV rohkemates keeltes",
+      "person_ai_cv_bundle": "AI Plus ja CV rohkemates keeltes"
+    },
+    "perMonth": "{price} kuus, koos käibemaksuga",
+    "perYear": "{price} aastas, koos käibemaksuga",
+    "period": "Makseperiood",
+    "renews": "Pikeneb automaatselt, kuni tühistate.",
+    "seller": "Müüja",
+    "companyCode": "Registrikood {code}",
+    "vatCode": "Käibemaksukohustuslase number {code}",
+    "termsLink": "Lugege tingimusi",
+    "order": "Tellimus koos maksekohustusega",
+    "error": "Tellimust ei saanud alustada. Proovige mõne minuti pärast uuesti.",
+    "alreadyHeld": "Teil on see juba olemas. Selle nägemiseks värskendage lehte.",
+    "openElsewhere": "Teine tellimus on veel avatud. Lõpetage see või tellige tunni aja pärast uuesti.",
+    "termsStale": "Tingimused on muutunud. Värskendage lehte ja lugege uut versiooni.",
+    "withdraw": {
+      "open": "Taganege lepingust siin",
+      "question": "Kas taganeda lepingust: {addOn}? Kinnituse saadame aadressile {email}.",
+      "confirm": "Kinnitage lepingust taganemine",
+      "keep": "Jätke alles",
+      "until": "Lepingust saate taganeda kuni {date}.",
+      "retry": "Proovi uuesti",
+      "done": "Olete lepingust taganenud. Kogu summa tagastatakse kasutatud makseviisile.",
+      "doneNoCharge": "Olete lepingust taganenud. Raha ei ole võetud ja ei võeta.",
+      "pending": "Teie taganemine on registreeritud. See ei ole veel lõpetatud: makse või tagasimakse on veel pooleli. Proovige hiljem uuesti.",
+      "receiptMissing": "Kinnitust ei õnnestunud e-postiga saata.",
+      "over": "Taganemistähtaeg on möödas.",
+      "error": "Taganemist ei saanud registreerida. Proovige mõne minuti pärast uuesti.",
+      "mailSubject": "Lepingust taganemine kätte saadud: {addOn}",
+      "mailReceived": "Saime teie lepingust taganemise avalduse ({addOn}) kätte {at}."
+    }
+  },
+  "cvSections": {
+    "languagePicker": {
+      "search": "Otsi keelt",
+      "empty": "Keelt ei leitud."
+    }
   }
 }

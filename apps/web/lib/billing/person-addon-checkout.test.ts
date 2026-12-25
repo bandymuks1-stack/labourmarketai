@@ -28,6 +28,12 @@ import { overlappingAddOns, startPersonAddOnCheckout } from "@/lib/billing/perso
 import { getPersonAddOn } from "@/lib/commercial/plan-catalogue";
 
 const TERMS = { slug: "consumer-terms", version: "v1", documentSha256: "a".repeat(64), path: "/x" };
+const TEXTS = {
+  lt: {
+    termsVersion: "v1", acceptTerms: "fixture", withdrawalRight: "fixture", immediateStart: "fixture",
+    products: { person_ai_plus: "fixture", person_cv_languages: "fixture", person_ai_cv_bundle: "fixture" },
+  },
+};
 const price = (cents: number, interval = "month", taxBehavior = "inclusive") => ({
   ok: true,
   price: { id: "p", unitAmountCents: cents, currency: "eur", interval, intervalCount: 1, taxBehavior, active: true, livemode: false },
@@ -35,7 +41,7 @@ const price = (cents: number, interval = "month", taxBehavior = "inclusive") => 
 const start = (o: Partial<Parameters<typeof startPersonAddOnCheckout>[0]> = {}) =>
   startPersonAddOnCheckout({
     addOn: getPersonAddOn("person_ai_plus")!, user: { id: "person-1", email: "p@example.com" }, interval: "month",
-    acceptedTermsVersion: "v1", immediateStartRequested: true, locale: "lt", testMode: true, terms: TERMS, ...o,
+    acceptedTermsVersion: "v1", immediateStartRequested: true, locale: "lt", testMode: true, terms: TERMS, texts: TEXTS, ...o,
   });
 
 beforeEach(() => {
@@ -57,6 +63,17 @@ const nothingWritten = () => {
 describe("startPersonAddOnCheckout", () => {
   it("with the real (unpublished) terms: refused, nothing read or written", async () => {
     expect(await start({ terms: undefined })).toEqual({ ok: false, status: 403, reason: "consumer_checkout_not_offered" });
+    expect(m.retrievePrice).not.toHaveBeenCalled();
+    nothingWritten();
+  });
+
+  it.each([
+    ["no approved statements at all (production)", { texts: undefined }],
+    ["none in the page's language", { locale: "de" }],
+    ["none for this add-on", { texts: { lt: { ...TEXTS.lt, products: { person_cv_languages: "fixture" } } } }],
+    ["statements of another terms version", { texts: { lt: { ...TEXTS.lt, termsVersion: "v0" } } }],
+  ])("published terms but %s: refused, nothing read or written", async (_name, o) => {
+    expect(await start(o)).toEqual({ ok: false, status: 403, reason: "consumer_checkout_not_offered" });
     expect(m.retrievePrice).not.toHaveBeenCalled();
     nothingWritten();
   });

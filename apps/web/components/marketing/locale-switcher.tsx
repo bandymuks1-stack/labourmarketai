@@ -8,6 +8,7 @@ import { AnchoredOverlay } from "@/components/ui/anchored-overlay";
 import { InlineConfirmBar } from "@/components/ui/InlineConfirm";
 import { activeLocales } from "@/lib/i18n/config";
 import { localeSwitchPath } from "@/lib/i18n/alternate-path";
+import { companyNeedLocaleSwitchSuffix } from "@/lib/staffing/company-need-prefill";
 import { persistLocalePreferenceAction } from "@/lib/i18n/locale-actions";
 import { cn } from "@/lib/utils";
 
@@ -113,7 +114,7 @@ export function LocaleSwitcher({
   const active = useLocale();
   const t = useTranslations("common");
   const [open, setOpen] = useState(false);
-  const [suffix, setSuffix] = useState("");
+  const [currentSuffix, setSuffix] = useState("");
   const [alternates, setAlternates] = useState<{ hreflang: string | null; href: string }[]>([]);
   const ref = useRef<HTMLDivElement>(null);
   const [discard, setDiscard] = useState<{
@@ -268,6 +269,7 @@ export function LocaleSwitcher({
         >
           {activeLocales.map((l) => {
             const isActive = l === active;
+            const suffix = companyNeedLocaleSwitchSuffix(pathname, currentSuffix, active, l);
             return (
               <Link
                 key={l}

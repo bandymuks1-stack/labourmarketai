@@ -247,7 +247,7 @@ describe("booking proposal (company.propose-booking, scouting button)", () => {
   });
 
   it("a declined proposal keeps its own answer first", async () => {
-    answers.booking_requests = { data: { status: "declined" }, error: null, count: 0 };
+    answers.booking_requests = { data: [{ status: "declined" }], error: null, count: 0 };
     answers.demand_interest_signals = { data: { status: "withdrawn" }, error: null };
     expect(await propose()).toEqual({ kind: "refused", reason: "already-answered" });
     expect(rpcCalls).toEqual([]);
