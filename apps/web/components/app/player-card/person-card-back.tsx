@@ -1,3 +1,4 @@
+import { hoursRangeText } from "@/lib/journal/hours-range";
 import type { ReactNode } from "react";
 import { ArrowDownRight, BadgeCheck, CalendarRange, Hammer, History } from "lucide-react";
 
@@ -145,7 +146,7 @@ export function PersonCardBack({
             <div className="flex flex-col gap-1 rounded-xl border border-ink-600 bg-surface-2/60 p-3">
               {noHours ? null : (
                 <p className="text-sm text-text-primary" data-testid="person-card-recorded">
-                  {labels.recorded(labels.hours(record.totals.recordedHours))}
+                  {labels.recorded(hoursRangeText(record.totals.recordedMinHours, record.totals.recordedHours, labels.hours))}
                 </p>
               )}
               {dayUnits > 0 ? (

@@ -47,6 +47,7 @@ import { MessageButton } from "@/components/app/message-button";
 import { JournalWorkIntelligence } from "@/components/app/journal-work-intelligence";
 import { activityNameResolver } from "@/components/app/journal-work-intelligence";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
+import { hoursRangeText } from "@/lib/journal/hours-range";
 import { experienceFiguresOf } from "@/lib/journal/experience-figures";
 import { readVisibleExperienceRelationships } from "@/lib/journal/professional-experience-read";
 import {
@@ -324,10 +325,14 @@ export default async function PersonPage({
   const visibleRelationships = orgWorkIntelligence
     ? await readVisibleExperienceRelationships(supabase, (worker.profile_id as string | null) ?? "")
     : null;
-  const experienceHours =
+  const experienceFigures =
     orgWorkIntelligence && !orgWorkIntelligence.coverage.truncated
-      ? experienceFiguresOf(orgWorkIntelligence, visibleRelationships).professionalExperienceHours
+      ? experienceFiguresOf(orgWorkIntelligence, visibleRelationships)
       : null;
+  const experienceHours = experienceFigures?.professionalExperienceHours ?? null;
+  // Same-day records that may be the same work make the figure a range
+  // (owner 2026-12-05) — never one falsely precise number.
+  const experienceMinHours = experienceFigures?.professionalExperienceMinHours ?? null;
   const tProfessions = await getTranslations("professions");
   const tUnits = await getTranslations("productivityUnits");
 
@@ -565,7 +570,7 @@ export default async function PersonPage({
                 {experienceHours !== null && experienceHours > 0
                   ? (() => {
                       const total = t("recordedExperienceHours", {
-                        hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(experienceHours),
+                        hours: hoursRangeText(experienceMinHours, experienceHours, (h) => hoursFormat.format(h)),
                       });
                       const chip =
                         "inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary";
