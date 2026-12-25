@@ -4,6 +4,7 @@
 > **Location:** `docs/PLATFORM_DOCTRINE.md`
 > **Last updated:** 2026-05-21
 > **Owner:** DI (product owner)
+> **Place in the document hierarchy (owner decision 2026-12-05):** recorded owner decisions → `docs/OWNER_TARGET_ARCHITECTURE_V1.md` (incl. §1.14 P1–P11) → this doctrine → numbered decisions → supporting documents (architecture §1.14.1 and §6). This doctrine is the binding technical and legal **safety** floor, which no other text overrides. On WHAT the product is, the canonical architecture governs. The paragraph below, which says this document governs WHAT the platform is, is kept as written and applies to the platform's safe structure.
 
 This document captures architectural and product principles that outlive any single PR, task, or sprint. If a task spec contradicts this doctrine, **the doctrine wins** — flag the contradiction in the PR description and propose a reconciled approach.
 

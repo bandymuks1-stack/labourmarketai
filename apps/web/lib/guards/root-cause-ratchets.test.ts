@@ -101,6 +101,9 @@ describe("root-cause ratchets — counts that may only go down", () => {
     // +2 (#2685, RED, owner-gated): lib/billing/tax-evidence-store.ts and its
     // test hold the fallback until 20261130090000_billing_tax_evidence_v1 is
     // applied; lower to 213 when that migration is applied and they retire it.
-    expect(files.length).toBeLessThanOrEqual(215);
+    // +1 (OI-197 / SELLER_AND_VAT, RED, owner-gated): lib/billing/sale-record-store.ts
+    // holds the fallback until 20261209210000_billing_subject_customers_one_time_v1
+    // is applied; lower by 1 when that migration is applied and it retires it.
+    expect(files.length).toBeLessThanOrEqual(216);
   });
 });

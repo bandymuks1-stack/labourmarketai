@@ -7,7 +7,11 @@ import { renderNotificationEmail } from "@/lib/email/notification-email";
 import { notificationEventHref } from "@/lib/notifications/events";
 import { getOrgDocumentRegister } from "./document-files";
 import { listMyDocuments } from "./readiness";
-import { parseDocumentNoticeTarget } from "./document-notice-target";
+import {
+  documentNoticeHref,
+  parseDocumentNoticeOrganization,
+  parseDocumentNoticeTarget,
+} from "./document-notice-target";
 
 const fixture = vi.hoisted(() => ({
   client: vi.fn(),
@@ -68,6 +72,22 @@ describe("exact Documents destinations from the stored entity", () => {
     expect(parseDocumentNoticeTarget({ [query]: ID })).toEqual({ kind, id: ID });
     const rendered = await renderNotificationEmail({ locale: "en", eventType, entityType: kind, entityId: ID });
     expect(rendered?.deepLink).toBe(`https://labourmarket.ai/en${href}`);
+  });
+
+  it("an org register notice names its organization's workspace (?org=) on web and mobile", async () => {
+    const href = `/dashboard/documents?orgDocument=${ID}&org=${ORG}`;
+    expect(notificationEventHref("org_document", { organizationId: ORG.toUpperCase() }, ID)).toBe(href);
+    expect(notificationDestination(href, "event_document_expiring")).toEqual({ kind: "web", path: href });
+    expect(parseDocumentNoticeOrganization({ orgDocument: ID, org: ORG })).toBe(ORG);
+    const rendered = await renderNotificationEmail({
+      locale: "en", eventType: "document_expiring", entityType: "org_document", entityId: ID,
+      metadata: { organizationId: ORG },
+    });
+    expect(rendered?.deepLink).toBe(`https://labourmarket.ai/en${href}`);
+    // Not a uuid, or not an org register entry: no `?org=`.
+    expect(notificationEventHref("org_document", { organizationId: "x&ack=1" }, ID)).toBe(`/dashboard/documents?orgDocument=${ID}`);
+    expect(documentNoticeHref("worker_document", ID, ORG)).toBe(`/dashboard/documents?workerDocument=${ID}`);
+    expect(parseDocumentNoticeOrganization({ org: "nope" })).toBeNull();
   });
 
   it("keeps older links reachable and rejects conflicting or injected selectors", () => {

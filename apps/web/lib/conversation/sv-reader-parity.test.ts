@@ -370,19 +370,16 @@ describe("who-available → readAvailabilityDay", () => {
 });
 
 describe("pay-statement → readPayStatement", () => {
+  const month = (min: number | null, max: number | null) => ({ kind: "pay", pay: { unit: "month", min, max } });
   it("reads a euro expectation said in Swedish", () => {
     const s = "Min löneförväntan är 3000 till 3500 euro";
     expect(intentOf(s)).toBe("pay-statement");
-    expect(readPayStatement(s)).toEqual({ kind: "range", min: 3000, max: 3500 });
-    expect(readPayStatement("Mitt löneanspråk är mellan 3 000 och 3 500 euro")).toEqual({
-      kind: "range",
-      min: 3000,
-      max: 3500,
-    });
-    expect(readPayStatement("Jag vill ha minst 3200 euro i månaden")).toEqual({ kind: "min", min: 3200 });
-    expect(readPayStatement("Högst 4000 euro per månad")).toEqual({ kind: "max", max: 4000 });
-    expect(readPayStatement("Jag vill ha 250 euro i veckan")).toEqual({ kind: "not-monthly" });
-    expect(readPayStatement("Jag vill ha 150 euro per dag")).toEqual({ kind: "not-monthly" });
+    expect(readPayStatement(s)).toEqual(month(3000, 3500));
+    expect(readPayStatement("Mitt löneanspråk är mellan 3 000 och 3 500 euro")).toEqual(month(3000, 3500));
+    expect(readPayStatement("Jag vill ha minst 3200 euro i månaden")).toEqual(month(3200, null));
+    expect(readPayStatement("Högst 4000 euro per månad")).toEqual(month(null, 4000));
+    expect(readPayStatement("Jag vill ha 250 euro i veckan")).toEqual({ kind: "none" });
+    expect(readPayStatement("Jag vill ha 150 euro per dag")).toEqual({ kind: "pay", pay: { unit: "day", min: 150, max: null } });
   });
 
   it("NEVER copies kronor into the work card's euro field", () => {
@@ -395,16 +392,16 @@ describe("pay-statement → readPayStatement", () => {
     expect(payPrefill(pay)).toEqual({});
     expect(readPayStatement("Jag vill ha minst 32000 kronor i månaden").kind).toBe("other-currency");
     expect(readPayStatement("SEK 32000 per månad").kind).toBe("other-currency");
-    expect(readPayStatement("Jag vill ha 200 kr i timmen")).toEqual({ kind: "not-monthly" });
+    expect(readPayStatement("Jag vill ha 200 kr i timmen")).toEqual({ kind: "other-currency", currency: "kr" });
   });
 
   it("controls: euro sentences in the other languages read as before", () => {
-    expect(readPayStatement("My salary expectation is 2500 to 3500 EUR")).toEqual({ kind: "range", min: 2500, max: 3500 });
-    expect(readPayStatement("Moje wynagrodzenie od 2500 do 3500 euro")).toEqual({ kind: "range", min: 2500, max: 3500 });
-    expect(readPayStatement("Mano atlyginimo lūkestis nuo 2500 iki 3500 eurų")).toEqual({ kind: "range", min: 2500, max: 3500 });
-    expect(readPayStatement("I want at least 3000 EUR per month")).toEqual({ kind: "min", min: 3000 });
-    expect(readPayStatement("salary 150 eur per day")).toEqual({ kind: "not-monthly" });
-    expect(readPayStatement("atlyginimas 15 €/val.")).toEqual({ kind: "none" });
+    expect(readPayStatement("My salary expectation is 2500 to 3500 EUR")).toEqual(month(2500, 3500));
+    expect(readPayStatement("Moje wynagrodzenie od 2500 do 3500 euro")).toEqual(month(2500, 3500));
+    expect(readPayStatement("Mano atlyginimo lūkestis nuo 2500 iki 3500 eurų")).toEqual(month(2500, 3500));
+    expect(readPayStatement("I want at least 3000 EUR per month")).toEqual(month(3000, null));
+    expect(readPayStatement("salary 150 eur per day")).toEqual({ kind: "pay", pay: { unit: "day", min: 150, max: null } });
+    expect(readPayStatement("atlyginimas 15 €/val.")).toEqual({ kind: "pay", pay: { unit: "hour", min: 15, max: null } });
   });
 });
 
@@ -576,10 +573,10 @@ describe("task-status / stage-status → readStatedProgress", () => {
   });
 });
 
-describe("language-statement: the router names only languages the reader can hold (review finding 12)", () => {
-  it("a language outside the closed set is not sent to the language reader", () => {
-    // `worker_languages.lang` is a closed set with no Finnish in it. The router
-    // used to send "Jag talar finska" to a reader that returned nothing.
+describe("language-statement: the router names only languages the reader knows (review finding 12)", () => {
+  it("a language the reader does not know is not sent to the language reader", () => {
+    // Finnish is recorded through the language picker; this reader does not
+    // know its name. The router used to send "Jag talar finska" to a reader that returned nothing.
     expect(intentOf("Jag talar finska")).not.toBe("language-statement");
     expect(intentOf("Jag talar ukrainska och svenska")).toBe("language-statement");
     expect(readStatedLanguages("Jag talar ukrainska och svenska").map((l) => l.lang)).toEqual(["uk", "sv"]);
@@ -634,7 +631,8 @@ describe("the smaller readers", () => {
     expect(educationModeFromText("Tilldela en student till programmet")).toBe("assign");
     expect(educationModeFromText("Mina program")).toBe("list");
     expect(educationModeFromText("Create a cohort")).toBe("cohort");
-    expect(educationModeFromText("Utwórz program")).toBe("list");
+    expect(educationModeFromText("Utwórz program")).toBe("create");
+    expect(educationModeFromText("Moje programy")).toBe("list");
     expect(educationModeFromText("Sukurk programą")).toBe("create");
   });
 

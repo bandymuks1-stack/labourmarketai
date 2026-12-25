@@ -187,7 +187,7 @@ export async function getLaunchReadiness(): Promise<LaunchReadinessResult> {
       (q as any).eq("availability_status", "available"),
     ),
     count(sb, "workers", "id", (q) =>
-      (q as any).or("salary_min_eur.not.is.null,salary_max_eur.not.is.null"),
+      (q as any).or("salary_min_eur.not.is.null,salary_max_eur.not.is.null,pay_rate_unit.not.is.null"),
     ),
     count(sb, "workers", "id, journal_entries!inner(id)"),
     count(sb, "workers", "id, worker_documents!inner(id)", (q) =>

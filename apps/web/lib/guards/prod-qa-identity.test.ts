@@ -12,6 +12,7 @@ import {
   PROD_QA_FRESH_IDENTITIES,
   PROD_QA_IDENTITIES,
   PROD_QA_INVITED_EMAIL,
+  PROD_QA_REGISTRATION_EMAIL,
   PROD_QA_WORKER_EMAIL,
   ProdQaGuardError,
   assertProdQaTarget,
@@ -81,15 +82,23 @@ describe("exactly the synthetic cast is allowlisted", () => {
         "qa.livingcv+read1@labourmarket.ai",
         "qa.manager+multiw@labourmarket.ai",
         "qa.owner+multiw@labourmarket.ai",
+        "qa.registration@labourmarket.ai",
         "qa.worker+goal3@labourmarket.ai",
         "qa.worker+multiw@labourmarket.ai",
       ].sort(),
     );
     expect(PROD_QA_IDENTITIES[0]).toBe(PROD_QA_WORKER_EMAIL);
     for (const email of PROD_QA_IDENTITIES) {
-      // Plus-tagged, except the one invited worker, which is the QA mailbox's own
-      // address (the mailbox host refuses plus addresses; owner D-4 2026-11-02).
-      expect(email).toMatch(email === PROD_QA_INVITED_EMAIL ? /^qa\.invited@labourmarket\.ai$/ : /^qa\.[a-z]+\+[a-z0-9]+@labourmarket\.ai$/);
+      // Plus-tagged, except the QA mailbox's own address and its one alias for
+      // the registration walks (FN-1.12): the mailbox host refuses plus
+      // addresses (owner D-4 2026-11-02).
+      expect(email).toMatch(
+        email === PROD_QA_INVITED_EMAIL
+          ? /^qa\.invited@labourmarket\.ai$/
+          : email === PROD_QA_REGISTRATION_EMAIL
+            ? /^qa\.registration@labourmarket\.ai$/
+            : /^qa\.[a-z]+\+[a-z0-9]+@labourmarket\.ai$/,
+      );
     }
   });
 
@@ -103,6 +112,7 @@ describe("exactly the synthetic cast is allowlisted", () => {
       "qa.freshworker+act2@labourmarket.ai",
       "qa.invited@labourmarket.ai",
       "qa.livingcv+read1@labourmarket.ai",
+      "qa.registration@labourmarket.ai",
     ]);
     // The mint looks the account up and refuses before any magic link exists.
     const mint = read(MINT);

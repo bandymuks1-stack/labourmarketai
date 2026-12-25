@@ -287,7 +287,12 @@ describe("no downstream reader turns an unreadable role table into a grant", () 
     const core = src("lib/conversation/dispatch-core.ts");
     expect(core).not.toMatch(/catch[\s\S]{0,60}return new Set<Role>\(\["worker"\]\)/);
     expect(core).toMatch(/set\.size > 0 \? set : new Set<Role>\(\["worker"\]\)/);
-    expect(dispatch).toMatch(/return heldDispatchRoles\(\{/);
+    // Held roles are exactly what the pure core decided: nothing is added to
+    // them, and no other set of roles is built in the dispatcher.
+    expect(dispatch).toMatch(
+      /const heldRoles = heldDispatchRoles\(\{[^}]*\}\);\s*return \{ heldRoles, workerReadFailed \};/,
+    );
+    expect(dispatch).not.toMatch(/new Set<Role>\(|heldRoles\.add\(/);
     expect(dispatch).toMatch(/readActiveProfileRoles\(/);
   });
 

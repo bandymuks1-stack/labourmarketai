@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { CvOrganizationHistoryEntry } from "@/lib/cv-export/organization-history";
 import { formatUtcDate } from "@/lib/time/display";
 
+import { CvOrganizationHistoryList } from "./cv-organization-history-list";
 import { organizationHistoryLines } from "./organization-history-lines";
 
 /**
@@ -29,9 +30,6 @@ const RELATIONSHIPS = new Set([
   "student", "graduate", "trainee", "apprentice", "programme_participant", "volunteer", "other",
 ]);
 
-/** Entries shown before the rest fold into a count. */
-const SHOWN = 8;
-
 export function CvOrganizationHistory({
   entries,
   headingClassName,
@@ -54,19 +52,23 @@ export function CvOrganizationHistory({
   const tRel = useTranslations("evidenceImport.relationship");
   if (entries.length === 0) return null;
 
+  // These are shared only for the current authorized render. Keep source labels server-side.
+  const hoursFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const periods = new Map<string, string | null>();
+  const periodLabel = periodLabelOf && ((source: string) => {
+    if (!periods.has(source)) periods.set(source, periodLabelOf(source));
+    return periods.get(source) ?? null;
+  });
   const words = {
     t: (k: string, v?: Record<string, string | number>) => t(k as never, v as never),
     h: (k: string, v?: Record<string, string | number>) => h(k as never, v as never),
     role: (s: string) => (ROLES.has(s) ? tRole(s as never) : null),
     sourceKind: (s: string) => (SOURCE_KINDS.has(s) ? tKind(s as never) : null),
     relationship: (s: string) => (RELATIONSHIPS.has(s) ? tRel(s as never) : null),
-    hours: (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n),
+    hours: (n: number) => hoursFormat.format(n),
     date: (iso: string) => formatUtcDate(iso, locale),
-    periodLabel: periodLabelOf,
+    periodLabel,
   };
-  const shown = entries.slice(0, SHOWN);
-  const folded = entries.length - shown.length;
-
   return (
     <section
       id="cv-organization-history"
@@ -77,55 +79,29 @@ export function CvOrganizationHistory({
       <p className="text-xs text-text-muted" data-testid="cv-organization-history-note">
         {t("note")}
       </p>
-      <ul className="flex flex-col gap-3">
-        {shown.map((e) => {
-          const l = organizationHistoryLines(e, words);
-          return (
-            <li
-              key={e.key}
-              className="flex flex-col gap-1 border-l-2 border-ink-600 pl-3"
-              data-testid="cv-organization-history-entry"
-              data-provenance="organization_provided"
-              data-proof={l.proof.map((p) => p.concept).join(" ")}
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <span className={`font-semibold ${bodyClassName}`}>{l.heading}</span>
-                {l.period ? (
-                  <span className="font-mono text-xs text-text-secondary">{l.period}</span>
-                ) : null}
-              </div>
-              {l.subheading ? (
-                <span className="text-xs text-text-secondary">{l.subheading}</span>
-              ) : null}
-              {l.details.length > 0 ? (
-                <dl className="flex flex-col gap-0.5">
-                  {l.details.map((d, i) => (
-                    <div key={i} className="flex flex-wrap gap-x-2 text-xs text-text-secondary">
-                      <dt className="text-text-muted">{d.term}</dt>
-                      <dd>{d.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : null}
-              {l.proof.length > 0 || l.contested ? (
-                <ul className="flex flex-col gap-0.5 text-xs text-text-muted">
-                  {l.proof.map((p) => (
-                    <li key={p.concept} data-concept={p.concept}>
-                      {p.text}
-                    </li>
-                  ))}
-                  {l.contested ? <li data-concept="CONTESTED">{t("contested")}</li> : null}
-                </ul>
-              ) : null}
-            </li>
-          );
-        })}
-        {folded > 0 ? (
-          <li className="text-xs text-text-muted" data-testid="cv-organization-history-more">
-            {t("more", { count: folded })}
-          </li>
-        ) : null}
-      </ul>
+      <CvOrganizationHistoryList
+        rows={entries.map((e) => ({
+          lines: organizationHistoryLines(e, words),
+          organization: e.organizationName,
+          project: e.project,
+          // A group's first dated record is not a continuous employment span.
+          year: e.from && formatUtcDate(e.from, locale) ? e.from.slice(0, 4) : null,
+        }))}
+        bodyClassName={bodyClassName}
+        labels={{
+          organization: t("organization"),
+          project: t("project"),
+          year: t("year"),
+          proof: t("proof"),
+          any: t("any"),
+          clear: t("clear"),
+          expand: t("expand"),
+          collapse: t("collapse"),
+          shown: t("shown"),
+          none: t("none"),
+          contested: t("contested"),
+        }}
+      />
     </section>
   );
 }

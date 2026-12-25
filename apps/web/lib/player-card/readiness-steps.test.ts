@@ -19,6 +19,7 @@ const EMPTY: WorkerPlayerCard = {
   professionOwnWords: null,
   professions: [],
   latestEvidenceAt: null,
+  latestEvidenceId: null,
   workHistory: [],
   unavailable: [],
   locationCountry: null,

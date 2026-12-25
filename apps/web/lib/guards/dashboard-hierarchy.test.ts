@@ -33,13 +33,11 @@ function expectOrder(src: string, needles: readonly string[], label: string) {
   }
 }
 
-describe("company page: action before explanation", () => {
-  it("the journey helper text explains the intake AFTER it, not before", () => {
-    expectOrder(
-      read("app/[locale]/dashboard/company/needs/page.tsx"),
-      ['data-testid="demand-intake-section"', 'data-testid="journey-progress-helper"'],
-      "company intake helper",
-    );
+describe("company page: action, no explanation", () => {
+  it("the intake carries no journey helper caption (owner 2026-12-20)", () => {
+    const page = read("app/[locale]/dashboard/company/needs/page.tsx");
+    expect(page).toMatch(/data-testid="demand-intake-section"/);
+    expect(page).not.toMatch(/journey-progress-helper|progressHelper/);
   });
 });
 

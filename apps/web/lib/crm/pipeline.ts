@@ -132,6 +132,7 @@ export async function getPipelineOverview(): Promise<PipelineOverview> {
         contactEmail: r.contactEmail,
         country: r.country,
         createdAt: r.createdAt,
+        sourcePath: r.sourcePath,
       }),
     );
     items.push(...rows);
@@ -179,7 +180,7 @@ export async function getPipelineOverview(): Promise<PipelineOverview> {
   // waitlist signups (no stored lifecycle — entry stage, storedStatus null).
   if (intake.waitlist.readable) {
     const rows = intake.waitlist.rows.map((r) =>
-      waitlistToItem({ id: r.id, email: r.email, createdAt: r.createdAt }),
+      waitlistToItem({ id: r.id, email: r.email, createdAt: r.createdAt, source: r.source }),
     );
     items.push(...rows);
     sources.push({ sourceType: "waitlist", state: "ok", count: rows.length });

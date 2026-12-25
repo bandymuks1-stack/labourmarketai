@@ -1,3 +1,4 @@
+import { Link } from "@/lib/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/Button";
@@ -180,7 +181,8 @@ export async function TripsSection({
     const template = templates.get(trip.organizationId);
     return (
       <li
-        className="flex flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/30 p-3"
+        id={`trip-${trip.id}`}
+        className="scroll-mt-20 flex flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/30 p-3"
         data-testid={`trip-${trip.id}`}
         data-status={trip.status}
       >
@@ -223,7 +225,12 @@ export async function TripsSection({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-ink-600 bg-ink-800/40 px-2 py-1.5 text-xs"
               >
                 <span className="min-w-0 break-words text-text-primary">
-                  {r.title}
+                  <Link
+                    href={`/dashboard/finance#finance-record-${r.id}` as "/dashboard"}
+                    className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                  >
+                    {r.title}
+                  </Link>
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="tabular-nums text-text-primary">

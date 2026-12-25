@@ -20,8 +20,7 @@ const ROOT = join(__dirname, "..", "..");
 const ALLOW: Record<string, { count: number; why: string }> = {
   "lib/company/agency-capability.ts": { count: 3, why: "the ONE rule itself (type arm of the union) and its audience/client helpers" },
   "lib/company/agency-capability-read.ts": { count: 1, why: "short-circuit of the same rule" },
-  "app/[locale]/dashboard/company/page.tsx": { count: 2, why: "type chip note (display) + client-invite read, which stays for every non-staffing type" },
-  "app/[locale]/dashboard/company/settings/page.tsx": { count: 1, why: "type note (display)" },
+  "app/[locale]/dashboard/company/page.tsx": { count: 1, why: "client-invite read, which stays for every non-staffing type (the type note left 2026-12-20)" },
   "lib/company/organization-switch.ts": { count: 2, why: "acting-role label / unnamed-organization phrase (classification)" },
   "lib/conversation/starter-signals.ts": { count: 1, why: "the TYPE fact fed into actsAsAgency" },
 };

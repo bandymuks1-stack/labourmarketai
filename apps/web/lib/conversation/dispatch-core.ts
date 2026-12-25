@@ -15,7 +15,7 @@ import type {
 
 export type AuthzDecision =
   | { ok: true }
-  | { ok: false; code: "unknown_action" | "not_authorized" | "not_executable" };
+  | { ok: false; code: "unknown_action" | "not_authorized" | "not_executable" | "error" };
 
 /**
  * WAS THE WRITE MADE FROM THE WORKSPACE THE SERVER IS ACTING IN?
@@ -39,7 +39,8 @@ export function isStaleWorkspaceContext(
   activeWorkspaceId: string,
 ): boolean {
   if (!expectedWorkspaceId) return false;
-  return expectedWorkspaceId !== activeWorkspaceId;
+  // UUIDs compare case-insensitively (PR #4014 round 13).
+  return expectedWorkspaceId.toLowerCase() !== activeWorkspaceId.toLowerCase();
 }
 
 /**
@@ -101,14 +102,18 @@ export function authorizeDispatch(params: {
   descriptor: ConversationActionDescriptor | undefined;
   heldRoles: ReadonlySet<Role>;
   executable: boolean;
+  /** The read of the person's own record did not answer. Grants nothing: it
+   *  only keeps a refusal that rests on it from claiming "no permission". */
+  workerReadFailed?: boolean;
 }): AuthzDecision {
-  const { descriptor, heldRoles, executable } = params;
+  const { descriptor, heldRoles, executable, workerReadFailed } = params;
   // An LLM (or a hand-crafted call) can never invent an action id.
   if (!descriptor) return { ok: false, code: "unknown_action" };
   // Role gate — checked against HELD roles; RLS + the canonical RPC remain the
   // true backstop, this is defence-in-depth at the conversation boundary.
   if (!descriptor.allowedRoles.some((r) => heldRoles.has(r))) {
-    return { ok: false, code: "not_authorized" };
+    const undecided = workerReadFailed === true && descriptor.allowedRoles.includes("worker");
+    return { ok: false, code: undecided ? "error" : "not_authorized" };
   }
   // Deep-link-only actions are navigations, not executions.
   if (!executable) return { ok: false, code: "not_executable" };

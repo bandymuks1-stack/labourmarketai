@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import {
   addStageAction,
+  updateStageDetailsAction,
   updateStageStatusAction,
   deleteStageAction,
   setStageResponsibleAction,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/projects/stage-responsible";
 import {
   STAGE_STATUSES,
+  editedStageFacts,
   localIsoDay,
   type ProjectStage,
   type ProjectStagesData,
@@ -197,6 +199,136 @@ export function ResponsibleControl({
   );
 }
 
+type StageFact = "name" | "dates";
+
+/** One recorded fact of a stage. Whoever manages the project presses it and
+ *  its own fields open right under it; everyone else reads it as text. */
+function StageFactButton({
+  fact,
+  editing,
+  onPress,
+  controls,
+  className,
+  children,
+}: {
+  fact: StageFact;
+  editing: StageFact | null;
+  onPress: (fact: StageFact, button: HTMLButtonElement) => void;
+  controls: string;
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      aria-expanded={editing === fact}
+      aria-controls={editing === fact ? controls : undefined}
+      onClick={(e) => onPress(fact, e.currentTarget)}
+      className={`min-h-11 min-w-0 !justify-start !px-0 text-left underline-offset-4 [overflow-wrap:anywhere] hover:!text-brand-blue hover:underline ${className}`}
+      data-testid={`project-stage-edit-${fact}`}
+    >
+      {children}
+    </Button>
+  );
+}
+
+function StageFactForm({
+  id,
+  stage,
+  fact,
+  onSaved,
+  onClose,
+}: {
+  id: string;
+  stage: ProjectStage;
+  fact: StageFact;
+  onSaved: () => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations("projectStages");
+  const [pending, startTransition] = useTransition();
+  const [name, setName] = useState(stage.name);
+  const [start, setStart] = useState(stage.plannedStart ?? "");
+  const [end, setEnd] = useState(stage.plannedEnd ?? "");
+  const [error, setError] = useState<string | null>(null);
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const edited = editedStageFacts(stage, fact === "name" ? { name } : { plannedStart: start, plannedEnd: end });
+    if (!edited) return onClose();
+    startTransition(async () => {
+      const res = await updateStageDetailsAction({ stageId: stage.id, ...edited });
+      if (res.ok) onSaved();
+      else setError(t(`outcome.${res.code}`));
+    });
+  }
+
+  return (
+    <form
+      id={id}
+      onSubmit={save}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
+      className="flex flex-wrap items-center gap-2"
+      data-testid={`project-stage-form-${fact}`}
+    >
+      {fact === "name" ? (
+        <Input
+          autoFocus
+          required
+          aria-label={t("nameLabel")}
+          value={name}
+          maxLength={160}
+          onChange={(e) => setName(e.target.value)}
+          className="w-auto min-w-40 flex-1 max-sm:min-h-11 max-sm:text-base"
+        />
+      ) : (
+        <>
+          {/* A recorded date can be moved, not removed (the update keeps the
+              stored value for an empty one): left cleared, it comes back. Not
+              while typing: a day half typed also reads as empty. */}
+          <Input
+            autoFocus
+            type="date"
+            required={stage.plannedStart !== null}
+            aria-label={t("plannedStartLabel")}
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+            onBlur={(e) => {
+              if (!e.target.value && !e.target.validity.badInput) setStart(stage.plannedStart ?? "");
+            }}
+            className="w-auto max-sm:min-h-11 max-sm:text-base"
+          />
+          <Input
+            type="date"
+            required={stage.plannedEnd !== null}
+            aria-label={t("plannedEndLabel")}
+            value={end}
+            min={start || undefined}
+            onChange={(e) => setEnd(e.target.value)}
+            onBlur={(e) => {
+              if (!e.target.value && !e.target.validity.badInput) setEnd(stage.plannedEnd ?? "");
+            }}
+            className="w-auto max-sm:min-h-11 max-sm:text-base"
+          />
+        </>
+      )}
+      <Button className="min-h-11" type="submit" size="sm" disabled={pending}>
+        {pending ? t("saving") : t("saveBlocked")}
+      </Button>
+      {error ? (
+        <p role="alert" className="w-full text-xs text-state-danger">
+          {error}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 function StageRow({
   stage,
   learned,
@@ -218,6 +350,34 @@ function StageRow({
   const [status, setStatus] = useState<StageStatus>(stage.status);
   const [saved, setSaved] = useState<StageStatus>(stage.status);
   const [blockedReason, setBlockedReason] = useState(stage.blockedReason ?? "");
+  const [editing, setEditing] = useState<StageFact | null>(null);
+  const pressed = useRef<HTMLButtonElement | null>(null);
+  const formId = `stage-edit-${stage.id}`;
+
+  function press(fact: StageFact, button: HTMLButtonElement) {
+    pressed.current = button;
+    setEditing(editing === fact ? null : fact);
+  }
+
+  function closeForm() {
+    pressed.current?.focus();
+    setEditing(null);
+  }
+
+  const form = (fact: StageFact) =>
+    editing === fact ? (
+      <StageFactForm
+        id={formId}
+        stage={stage}
+        fact={fact}
+        onClose={closeForm}
+        onSaved={() => {
+          closeForm();
+          onDone(t("outcome.updated"));
+        }}
+      />
+    ) : null;
+  const planned = `${t("plannedLabel")}: ${stage.plannedStart ?? "—"} → ${stage.plannedEnd ?? "—"}`;
 
   function applyStatus(next: StageStatus) {
     setStatus(next);
@@ -252,9 +412,21 @@ function StageRow({
         <span className="font-mono text-meta text-text-muted">
           #{stage.stageOrder}
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text-primary">
-          {stage.name}
-        </span>
+        {canManage ? (
+          <StageFactButton
+            fact="name"
+            editing={editing}
+            onPress={press}
+            controls={formId}
+            className="flex-1 !text-text-primary"
+          >
+            {stage.name}
+          </StageFactButton>
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text-primary">
+            {stage.name}
+          </span>
+        )}
         <span
           className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${STATUS_TONE[saved]}`}
           data-testid="project-stage-status-badge"
@@ -263,6 +435,7 @@ function StageRow({
           {t(`statuses.${saved}`)}
         </span>
       </div>
+      {form("name")}
 
       {learned ? <LearnedDurationLine reading={learned} /> : null}
 
@@ -284,11 +457,21 @@ function StageRow({
             </option>
           ))}
         </Select>
-        {(stage.plannedStart || stage.plannedEnd) && (
+        {canManage ? (
+          <StageFactButton
+            fact="dates"
+            editing={editing}
+            onPress={press}
+            controls={formId}
+            className="font-mono !text-meta !font-normal uppercase tracking-label !text-text-muted"
+          >
+            {planned}
+          </StageFactButton>
+        ) : (stage.plannedStart || stage.plannedEnd) ? (
           <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-            {t("plannedLabel")}: {stage.plannedStart ?? "—"} → {stage.plannedEnd ?? "—"}
+            {planned}
           </span>
-        )}
+        ) : null}
         <Button
           type="button"
           variant="secondary"
@@ -301,6 +484,7 @@ function StageRow({
           {t("delete")}
         </Button>
       </div>
+      {form("dates")}
 
       <ResponsibleControl
         stage={stage}
@@ -423,8 +607,6 @@ export function ProjectStagesPanel({
         <h2 className="font-display text-lg font-semibold text-text-primary">
           {t("title")}
         </h2>
-        <p className="text-sm text-text-secondary">{t("intro")}</p>
-        <p className="text-meta leading-relaxed text-text-muted">{t("honestNote")}</p>
         {learned?.status === "unavailable" ? (
           <p className="text-meta text-text-muted" data-testid="stage-learned-unavailable">
             {t("learned.unavailable")}

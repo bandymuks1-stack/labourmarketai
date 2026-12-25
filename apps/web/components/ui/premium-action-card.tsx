@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 
 import { Link as ClientLink } from "@/lib/i18n/navigation";
 import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
+import { LinkPendingMark } from "@/components/app/nav-link-pending";
 import { cn } from "@/lib/utils";
 
 /**
@@ -157,6 +158,8 @@ export function PremiumActionCard({
           </span>
         ) : null}
       </span>
+      {/* The tap answers at once: this card's own navigation in flight. */}
+      <LinkPendingMark />
     </Link>
   );
 }

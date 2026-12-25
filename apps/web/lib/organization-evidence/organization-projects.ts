@@ -26,6 +26,8 @@ export type OrganizationProjectItem = {
 };
 
 export type OrganizationProjects = {
+  /** Counts cover only the rows read when the paging ceiling is reached. */
+  readonly truncated?: boolean;
   readonly total: number;
   readonly running: number;
   readonly completed: number;
@@ -42,6 +44,7 @@ export function isCompletedProject(status: string | null): boolean {
 export function summarizeOrganizationProjects(
   rows: readonly OrganizationProjectRow[],
   limit = 12,
+  truncated = false,
 ): OrganizationProjects {
   const unique = [...new Map(rows.map((r) => [r.id, r] as const)).values()];
   const byNewest = (a: OrganizationProjectRow, b: OrganizationProjectRow) =>
@@ -49,6 +52,7 @@ export function summarizeOrganizationProjects(
   const running = unique.filter((r) => !isCompletedProject(r.status)).sort(byNewest);
   const completed = unique.filter((r) => isCompletedProject(r.status)).sort(byNewest);
   return {
+    truncated,
     total: unique.length,
     running: running.length,
     completed: completed.length,

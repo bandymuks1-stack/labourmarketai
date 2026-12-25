@@ -50,16 +50,16 @@ const NATIVE_NAV = new Set([
   // when the session died, or to the page's own honest ?error= state.
   // Feedback IS the navigation — the whole screen exists to leave it.
   "app/[locale]/oauth/consent/page.tsx",
+  // Recovery mail landing (PR #4007): one native POST to /auth/callback, which
+  // ALWAYS answers with a 303 (reset, retry, or the login/forgot-password
+  // error state). Feedback IS the navigation; the page exists so a GET (a
+  // mail scanner's prefetch) never spends the one-time token.
+  "app/[locale]/auth/forgot-password/page.tsx",
   "components/app/message-button.tsx", // open-conversation action → redirect
   // Accepted-booking message CTA (lifecycle v1) — openBookingConversationAction
   // form → redirect to the conversation; feedback is the navigation itself
   // (failure lands on the honest ?notice=cannot_open messages state).
   "app/[locale]/dashboard/bookings/page.tsx",
-  // The organization pilot pass — a native POST answered with a 303 to
-  // Stripe's hosted page, or back to the account page with an honest
-  // ?pilot_pass_refused= state rendered as a role="status" line. Feedback IS
-  // the navigation.
-  "components/app/pilot-pass-section.tsx",
   // Work tasks (control room PR D) — create/status/edit forms are
   // NATIVE-NAV server actions that ALWAYS redirect back to the tasks page
   // with an honest ?notice= outcome (rendered as a role="status" banner);
@@ -212,6 +212,17 @@ const NATIVE_NAV = new Set([
   // "showing N of M" line. The approve/reject controls are client components
   // in their own files and stay under the general rule.
   "app/[locale]/dashboard/inbox/quick/page.tsx",
+  // Team work over a period, and two teams beside one need (FN-3.18) — pure
+  // server components. Each has ONE plain GET form (`method="get"`, no server
+  // action, no client state) that picks the team, the period, or the need:
+  // the browser navigates and the feedback is the re-rendered block itself.
+  "components/app/organization/team-period-work.tsx",
+  "components/app/organization/team-need-comparison.tsx",
+  // Worker hours file (reports, `hours` view) — ONE plain GET form
+  // (`method="get"`, no server action, no client state) whose answer is the
+  // browser's own file download; a failed read ALWAYS redirects back here
+  // with ?failed=1, rendered as this form's role="alert" line.
+  "components/app/reports/crew-hours-form.tsx",
 ]);
 
 const PENDING_SIGNAL =

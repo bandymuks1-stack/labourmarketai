@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { adminGrantLmcAction } from "@/lib/admin/lmc-actions";
 import { Card } from "@/components/ui/Card";
+import { parseTypedInteger, parseTypedNumber } from "@/lib/numbers/number-text";
 
 /**
  * Admin LMC credit form (commercial safe-prep v1; harvested from draft PR
@@ -58,10 +59,10 @@ export function AdminLmcGrantForm({
       const res = await adminGrantLmcAction({
         locale,
         recipientEmail: email.trim(),
-        amountLmc: Number(amount),
+        amountLmc: parseTypedNumber(amount, 2) ?? NaN,
         reason: reason.trim(),
         campaign: campaign.trim(),
-        expiryDays: Number(expiryDays),
+        expiryDays: parseTypedInteger(expiryDays) ?? NaN,
         idempotencyKey:
           key.trim() || `lmc-grant:${campaign.trim()}:${email.trim()}`,
       });

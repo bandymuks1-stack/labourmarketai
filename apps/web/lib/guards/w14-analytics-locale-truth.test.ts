@@ -103,7 +103,7 @@ describe("the server emitters resolve the real locale", () => {
     // nothing about the behaviour it exists to protect.
     const all = src.match(/Promise\.all\(\[([\s\S]*?)\]\)/);
     expect(all, "the emitter must resolve its inputs in one Promise.all").toBeTruthy();
-    expect(all![1]).toMatch(/analyticsAttributionMetadata\(\)/);
+    expect(all![1]).toMatch(/analyticsAttributionMetadata\(/);
     expect(all![1]).toMatch(/serverEventLocale\(\)/);
     // Still fire-and-forget: a telemetry failure must never break the action.
     expect(src).toMatch(/\.catch\(/);

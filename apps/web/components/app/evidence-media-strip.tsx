@@ -10,6 +10,7 @@ import {
   type EvidenceMediaView,
 } from "@/lib/organization-evidence/evidence-media-read";
 import { signEvidenceMediaUrls } from "@/lib/organization-evidence/evidence-media-serve";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * HISTORICAL PHOTOS, BY THEIR STATED ANCHOR.
@@ -99,7 +100,7 @@ export async function EvidenceMediaStrip({
     caller,
     shown.map((m) => m.id),
   );
-  const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+  const dateFmt = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "medium", timeZone: "UTC" });
 
   const when = (m: EvidenceMediaView): string => {
     if (!m.originalTakenAt) return t("takenUnknown");

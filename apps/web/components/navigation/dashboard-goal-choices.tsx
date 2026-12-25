@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, type MouseEvent, type PropsWithCh
 import { useTranslations } from "next-intl";
 
 import { NAV_ICONS } from "@/components/app/nav-icons";
+import { LinkPendingMark } from "@/components/app/nav-link-pending";
 import { CardRail, type RailCard } from "@/components/navigation/card-rail";
 import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
 import { NAV_CARD_ICONS } from "@/components/navigation/nav-card-icon";
@@ -122,12 +123,13 @@ function MenuCardList({ cards, documentLinks = false, groups, areaDirectory = fa
                 } else rememberMenuOpener(event, card.id);
               } : undefined}
               className={cn(
-                "flex h-full min-h-11 items-center gap-2 rounded-lg border border-ink-600 px-2 py-1.5 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue",
+                "relative flex h-full min-h-11 items-center gap-2 rounded-lg border border-ink-600 px-2 py-1.5 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue",
                 overflow && "max-sm:h-auto max-sm:flex-1",
               )}
             >
               <Icon className="size-4 shrink-0 text-brand-blue" aria-hidden />
               <span className="min-w-0 [overflow-wrap:anywhere]">{card.label}</span>
+              <LinkPendingMark />
             </CardLink>
             {overflow?.map(group => (
               <LocalizedDocumentLink
@@ -213,7 +215,10 @@ export function DashboardGoalRail() {
           </Link>
         )}
       </div>
-      <CardRail layout="grid" label={menu.heading} cards={menu.cards} documentLinks rememberGoalEntry size="compact" prevLabel={menu.previous} nextLabel={menu.next} testId="goal-rail" />
+      {/* Home → category is a DOCUMENT load (production walk M-6): the one tap
+          that switches the dashboard from the conversation home to the panel
+          chrome. Menu → category stays a client navigation (MenuCardList). */}
+      <CardRail layout="grid" label={menu.heading} cards={menu.cards} documentLinks="native" rememberGoalEntry size="compact" prevLabel={menu.previous} nextLabel={menu.next} testId="goal-rail" />
     </section>
   );
 }

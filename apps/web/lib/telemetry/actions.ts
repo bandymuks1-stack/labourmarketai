@@ -10,7 +10,18 @@ import {
   telemetryAppVersion,
   telemetryOriginFromEnv,
 } from "./production-host";
-import { firstTouchFromUserMetadata } from "./first-touch-user-metadata";
+import {
+  boundCampaignRecord,
+  firstTouchFromUserMetadata,
+  USER_METADATA_FIRST_TOUCH_KEYS,
+} from "./first-touch-user-metadata";
+import {
+  SIGNUP_COMPLETED_DROPPED_KEYS,
+  redactRouteTokens,
+  signupAttribution,
+  signupRouteTemplate,
+  templatePathAttribution,
+} from "./signup-completed-canonical";
 
 /**
  * Pilot telemetry server action — single entry point for any client-side
@@ -57,6 +68,38 @@ export type TelemetryEventInput = {
   errorCode?: string | null;
   metadata?: Record<string, unknown> | null;
   appVersion?: string | null;
+  /** True when the caller knows the person refused analytics: the account's
+   *  first-touch campaign is then not read onto the row. It can only remove
+   *  data, so a client may set it. */
+  omitAccountCampaign?: boolean;
+  /** `signup_completed` only: the person's analytics choice on the device.
+   *  The database recorder writes the row only for the exact word "granted"
+   *  (20261208190000). */
+  analyticsConsent?: "granted" | "refused" | "none";
+  /** `signup_completed` only: the device's first-touch campaign, the
+   *  FALLBACK when the account record carries none. Bounded below by the
+   *  same allowlist as the account copy; the recorder bounds it again. */
+  firstTouchFallback?: Record<string, unknown> | null;
+  /** `signup_completed` only: the later-visit repair wrote it. The row is
+   *  marked `repaired: true` and stores locale "unknown" and no app version:
+   *  the return visit's are not the registration's (Codex P3, round 11; the
+   *  recorder applies the same rule). It can only remove data. */
+  signupRepaired?: boolean;
+  /** `signup_completed` only, server-side callers only: the onboarding
+   *  request that completed the onboarding. Sent to the recorder as
+   *  `completed_now: true`; only then may the row prefer the account's stored
+   *  campaign (Codex P2, 2026-12-05). Never with `signupRepaired`. */
+  signupCompletedNow?: boolean;
+  /** `signup_completed` repair only: the capture time of
+   *  `firstTouchFallback`, sent to the recorder as `captured_at`; the
+   *  recorder credits a repair's campaign only inside the account's
+   *  registration window (Codex P2, round 21). It can only remove data. */
+  firstTouchCapturedAt?: string | null;
+  /** `signup_completed` only, server-side callers only (a browser cannot
+   *  send a function): checked RIGHT BEFORE the recorder call; false means
+   *  the caller already stopped waiting, so nothing is started (Codex P2,
+   *  round 12; lib/telemetry/signup-completed.ts withTimeout). */
+  mayStart?: () => boolean;
 };
 
 export type PilotEventResult =
@@ -117,9 +160,10 @@ const ALLOWED_METADATA_KEYS = new Set<string>([
   "utm_medium",
   "utm_campaign",
   "utm_content",
-  "utm_term",
+  // No "utm_term": it can carry the visitor's own typed search query, so it
+  // is dropped from EVERY event (owner verification 2026-12-05).
   "referrer_host", // referrer HOST only, never the full URL
-  "landing_path", // first landing path (no query string)
+  "landing_path", // first landing path's route template (no query, no token)
   "mode", // canonical landing presentation: 'live' | 'focus'
   // ── Mid-funnel marketplace events (W14 Pilot Analytics slice v1).
   "candidate_count", // number — how many candidates a match preview produced
@@ -163,13 +207,43 @@ const BOUNDED_METADATA_VALUES: Readonly<Record<string, ReadonlySet<string>>> = {
 };
 
 const SCALAR_VALUE_MAX = 200;
+
+/** The campaign keys a metadata object may carry (first touch). */
+const CAMPAIGN_METADATA_KEYS: readonly string[] = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
+  "referrer_host",
+  "landing_path",
+];
+
+/** The caller's metadata with every string campaign value byte-capped
+ *  (lib/telemetry/first-touch-user-metadata.ts capCampaignValue); other keys
+ *  untouched. A non-object passes through for the sanitizer to refuse. */
+function boundCallerCampaign(raw: Record<string, unknown>): Record<string, unknown> {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const campaign: Record<string, unknown> = {};
+  for (const key of CAMPAIGN_METADATA_KEYS) {
+    if (key in raw) campaign[key] = raw[key];
+  }
+  const bounded = boundCampaignRecord(campaign, CAMPAIGN_METADATA_KEYS);
+  return { ...withoutCampaignKeys(raw), ...bounded };
+}
+
+function withoutCampaignKeys(raw: Record<string, unknown>): Record<string, unknown> {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  return Object.fromEntries(Object.entries(raw).filter(([k]) => !CAMPAIGN_METADATA_KEYS.includes(k)));
+}
 const METADATA_BYTE_MAX = 2048;
 
 export async function recordTelemetryEvent(
   input: TelemetryEventInput,
 ): Promise<RecordPilotEventResult> {
   const sessionId = (input.sessionId ?? "").trim().slice(0, 64);
-  const route = (input.route ?? "").trim().slice(0, 240);
+  // Any event's route: an invitation / auth token, a query string or a
+  // fragment never reaches the row (owner verification 2026-12-05).
+  const route = redactRouteTokens((input.route ?? "").trim()).slice(0, 240);
   const locale = (input.locale ?? "lt").trim().slice(0, 16);
   const eventName = (input.eventName ?? "").trim().slice(0, 64);
   const taskName = input.taskName ? String(input.taskName).slice(0, 64) : null;
@@ -243,15 +317,29 @@ export async function recordTelemetryEvent(
   // analytics at sign-up (lib/consent/analytics-consent.ts), and a client
   // event exists only after that same yes. If the extra keys would push the
   // row over the byte cap, the event is kept without them.
-  const accountFirstTouch = user ? firstTouchFromUserMetadata(user.user_metadata) : {};
+  // The caller's campaign values are capped by BYTES before the byte check
+  // (Codex P2, 2026-12-05): 120 multibyte characters per value could take the
+  // row over the cap and fail it before the database could drop them.
+  const callerMetadata = boundCallerCampaign(input.metadata ?? {});
+  const signupRepair = eventName === "signup_completed" && input.signupRepaired === true;
+  const accountFirstTouch =
+    user && !signupRepair && input.omitAccountCampaign !== true
+      ? firstTouchFromUserMetadata(user.user_metadata)
+      : {};
   const withAccountFirstTouch =
     Object.keys(accountFirstTouch).length > 0
-      ? sanitizeMetadata({ ...accountFirstTouch, ...(input.metadata ?? {}) }, originStamp)
+      ? sanitizeMetadata({ ...accountFirstTouch, ...callerMetadata }, originStamp)
       : "too_large";
-  const sanitizedMetadata =
+  let sanitizedMetadata =
     withAccountFirstTouch === "too_large" || withAccountFirstTouch === "invalid"
-      ? sanitizeMetadata(input.metadata ?? {}, originStamp)
+      ? sanitizeMetadata(callerMetadata, originStamp)
       : withAccountFirstTouch;
+  // signup_completed: a size failure is never final. Still over the cap, the
+  // row goes without its campaign keys, as the recorder itself does (it drops
+  // them first); the account's own campaign is read again by the recorder.
+  if (sanitizedMetadata === "too_large" && eventName === "signup_completed") {
+    sanitizedMetadata = sanitizeMetadata(withoutCampaignKeys(callerMetadata), originStamp);
+  }
   if (sanitizedMetadata === "too_large") {
     return {
       ok: false,
@@ -286,6 +374,83 @@ export async function recordTelemetryEvent(
       row: Record<string, unknown>,
     ) => Promise<{ error: { message?: string } | null }>;
   };
+
+  // ── signup_completed: ONE row per account, written ONLY by the database
+  //    recorder `record_signup_completed_v1` (20261208190000). A direct
+  //    insert of this event is refused by the database, so it is never tried.
+  //    The recorder takes the caller from the session (auth.uid()), sets the
+  //    time itself and answers with one closed-set word.
+  if (eventName === "signup_completed") {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rpcAny = (supabase as any).rpc.bind(supabase) as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ data: unknown; error: { message?: string; code?: string } | null }>;
+    const consent = input.analyticsConsent === "granted" ? "granted" : "none";
+    // No caller-supplied organization attribution on a registration (Codex
+    // P2): the recorder drops these keys too; the server derives it if ever.
+    // A path-like attribution key (landing_path) travels as its template,
+    // never a token (Codex P2), and referrer_host only as a bare host
+    // (Codex P2, 2026-12-05); the recorder applies the same rules.
+    const signupMetadata = signupAttribution(
+      Object.fromEntries(
+        Object.entries(sanitizedMetadata).filter(([k]) => !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k)),
+      ),
+    );
+    const repaired = signupRepair;
+    // A repair never sends the account's campaign keys in its metadata
+    // (Codex P2, round 21); the recorder ignores them on a repair as well.
+    if (repaired) for (const k of USER_METADATA_FIRST_TOUCH_KEYS) delete signupMetadata[k];
+    // The caller's start gate, read with nothing awaited before the call: a
+    // timed-out attempt never starts a write later (Codex P2, round 12).
+    if (typeof input.mayStart === "function" && !input.mayStart()) {
+      return { ok: false, code: "insert_failed", message: "signup_completed not started: caller timed out" };
+    }
+    const { data: outcome, error: rpcError } = await rpcAny("record_signup_completed_v1", {
+      p_consent: consent,
+      // The route's template only: no query string, fragment or token
+      // (Codex P2); the recorder applies the same rule.
+      p_route: signupRouteTemplate(route),
+      // A repair's locale and build are the return visit's: unknown.
+      p_locale: repaired ? null : locale,
+      p_app_version: repaired ? null : stampedAppVersion || appVersion,
+      p_metadata: repaired
+        ? { ...signupMetadata, repaired: true }
+        : input.signupCompletedNow === true
+          ? { ...signupMetadata, completed_now: true }
+          : signupMetadata,
+      p_attribution:
+        consent === "granted" && input.omitAccountCampaign !== true
+          ? {
+              ...signupAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null)),
+              ...(repaired && typeof input.firstTouchCapturedAt === "string" && input.firstTouchCapturedAt.length <= 64
+                ? { captured_at: input.firstTouchCapturedAt }
+                : {}),
+            }
+          : {},
+    });
+    if (rpcError) {
+      console.error("[pilot-events] signup_completed recorder failed:", rpcError.code, rpcError.message);
+      // The error code rides in the message so the caller can classify it
+      // precisely (lib/telemetry/signup-completed.ts): a missing recorder
+      // (PGRST202 / 42883, the app deployed before the migration) is
+      // retryable, never a final refusal.
+      return {
+        ok: false,
+        code: "insert_failed",
+        message: `pilot_events insert rejected: [${String(rpcError.code ?? "unknown").slice(0, 16)}] ${rpcError.message ?? "unknown"}`,
+      };
+    }
+    if (outcome === "recorded" || outcome === "exists" || outcome === "attribution_filled") {
+      return { ok: true };
+    }
+    // skipped | refused | not_onboarded: final answers, never retried.
+    return {
+      ok: false,
+      code: "insert_failed",
+      message: `signup_completed_${typeof outcome === "string" ? outcome.slice(0, 32) : "unknown"}`,
+    };
+  }
 
   const { error } = await fromAny("pilot_events").insert({
     profile_id: profileId,
@@ -352,6 +517,9 @@ function sanitizeMetadata(
       continue;
     }
   }
+  // A path-like attribution key (landing_path) is stored as its route
+  // template on EVERY event, never a token (owner verification 2026-12-05).
+  Object.assign(out, templatePathAttribution(out));
   for (const [k, v] of Object.entries(stamp)) out[k] = v;
   let serialized: string;
   try {

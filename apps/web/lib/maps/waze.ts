@@ -38,7 +38,9 @@ export interface MapDestination {
   readonly kind: "company" | "agency" | "request" | "project" | "person" | "area";
   readonly lat?: number | null;
   readonly lng?: number | null;
-  /** Approximate area label (city / region / operating area). */
+  /** What to search for. A person: an approximate area only (city / region).
+   *  An organization's own site (`project`): its street address, which the
+   *  organization entered and navigation needs. */
   readonly areaQuery?: string | null;
   /** Exact coordinates are owner/public-approved for this destination. */
   readonly exactAllowed?: boolean;

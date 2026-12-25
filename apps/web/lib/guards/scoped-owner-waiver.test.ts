@@ -308,23 +308,96 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // "no" answers and refused to waive itself; the waiver record arrived
     // WITH the owner approval, in the same commit that carries the
     // @human-gate-approved annotation on the RED migration.
-    expect(SCOPED_OWNER_WAIVERS).toHaveLength(10);
+    // The ELEVENTH record exists because an owner ruling exists — the
+    // 2026-11-13 approval, verbatim: "Tvirtinu A-01 išimtį tik šiems
+    // LabourMarket.ai viešiesiems puslapiams: "/for-education",
+    // "/for-service-providers". PR #3307" and "A-01 IŠIMTIS PATVIRTINTA."
+    // The two audience pages declared their honest "no" answers and the PR
+    // stayed red, with no waiver, until that approval arrived. Its boundary
+    // is asserted below, executable rather than trusted.
+    expect(SCOPED_OWNER_WAIVERS).toHaveLength(15);
     expect(SCOPED_OWNER_WAIVERS.map((r) => r.id)).toEqual([
       "public-acquisition-route-create-cv",
+      "public-jobs-danish",
+      "public-jobs-behaviour-not-notes",
+      "public-jobs-no-explanatory-text",
       "public-acquisition-route-jobs",
       "public-acquisition-route-landing-v1",
       "organization-multi-capability-card",
       "oauth-consent-auth-infrastructure",
       "work-hours-allocation-surface",
       "journal-photo-viewer-modal",
+      "public-services-phone-row",
       "public-acquisition-route-services",
       "public-navigation-directory",
       "public-acquisition-route-worker-guides",
+      "public-audience-pages-education-service-providers",
     ]);
+
+    // The 2026-12-20 boundary: the same three jobs surfaces, six codes each, A-01 only, one PR (#4142).
+    const noText = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-jobs-no-explanatory-text")!;
+    expect(noText.axioms).toEqual(["A-01"]);
+    expect(noText.pullRequests).toEqual([4142]);
+    expect(noText.files.filter((f) => !f.startsWith("apps/"))).toEqual(["/jobs", "/jobs/[id]", "components/marketing/public-vacancy-card.tsx"]);
+    expect(noText.expectedFindings).toHaveLength(18);
+
+    // The second 2026-12-20 boundary: the same three jobs surfaces, six codes each, A-01 only, one PR (#4152).
+    const behaviour = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-jobs-behaviour-not-notes")!;
+    expect(behaviour.axioms).toEqual(["A-01"]);
+    expect(behaviour.pullRequests).toEqual([4152]);
+    expect(behaviour.files).toEqual(noText.files);
+    expect(behaviour.expectedFindings).toEqual(noText.expectedFindings);
+
+    // The 2026-12-24 boundaries: the surfaces, codes and files of the older record, A-01 only, one PR each.
+    for (const [id, older, pr] of [
+      ["public-jobs-danish", "public-jobs-behaviour-not-notes", 4224],
+      ["public-services-phone-row", "public-acquisition-route-services", 4223],
+    ] as const) {
+      const [added, before] = [id, older].map((x) => SCOPED_OWNER_WAIVERS.find((r) => r.id === x)!);
+      expect(added.axioms).toEqual(["A-01"]);
+      expect(added.pullRequests).toEqual([pr]);
+      expect(added.files).toEqual(before.files);
+      expect(added.expectedFindings).toEqual(before.expectedFindings);
+    }
+
+    // The 2026-11-13 boundary: two routes, six codes each, A-01 only, one PR.
+    const audience = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-audience-pages-education-service-providers")!;
+    expect(audience.axioms).toEqual(["A-01"]);
+    expect(audience.pullRequests).toEqual([3307]);
+    expect(audience.files.filter((f) => f.startsWith("/"))).toEqual(["/for-education", "/for-service-providers"]);
+    expect(audience.expectedFindings).toHaveLength(12);
+    for (const route of ["/for-education", "/for-service-providers"]) {
+      expect(audience.expectedFindings.filter((f) => f.file === route).map((f) => f.code).sort()).toEqual([
+        "not_ai_controlled",
+        "not_reflected_on_map",
+        "not_world_state_driven",
+        "requires_leaving_workspace",
+        "requires_new_page",
+        "world_state_cannot_control_it",
+      ]);
+    }
+    // It covers no other surface and no other PR: the same finding on another
+    // route, or these findings in another PR that touches the pages, block.
+    // Since the 2026-12-05 no-self-grant order the record applies only once it
+    // is on the base branch and #3307 itself no longer edits the waiver file.
+    const today = new Date().toISOString().slice(0, 10);
+    const finding = { code: "not_ai_controlled", axiom: "A-01", what: "/for-education" };
+    const page = "apps/web/app/[locale]/(marketing)/for-education/page.tsx";
+    expect(decideWaiver(finding, { pullRequest: 3307, branch: null, headSha: null, today, changedFiles: [page] }).waived).toBe(true);
+    expect(
+      decideWaiver(finding, { pullRequest: 3307, branch: null, headSha: null, today, changedFiles: [page, ".github/scripts/owner-waivers.mjs"] }).rejection,
+    ).toBe("self-granted");
+    expect(decideWaiver(finding, { pullRequest: 9999, branch: null, headSha: null, today, changedFiles: null }).waived).toBe(false);
+    expect(
+      decideWaiver({ ...finding, what: "/for-workers" }, { pullRequest: 3307, branch: null, headSha: null, today, changedFiles: null }).waived,
+    ).toBe(false);
+    expect(
+      decideWaiver({ ...finding, code: "undeclared_surface" }, { pullRequest: 3307, branch: null, headSha: null, today, changedFiles: null }).waived,
+    ).toBe(false);
 
     // The 2026-08-31 boundary, executable rather than trusted: three codes,
     // one route (plus its page path for diff matching), one PR, A-01 only.
-    const hours = SCOPED_OWNER_WAIVERS[5];
+    const hours = SCOPED_OWNER_WAIVERS.find((r) => r.id === "work-hours-allocation-surface")!;
     expect(hours.axioms).toEqual(["A-01"]);
     expect(hours.pullRequests).toEqual([1344, 2101, 2159, 2234, 2526, 3140]);
     expect(hours.files).toEqual([
@@ -348,7 +421,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // The 2026-08-29 boundary, executable rather than trusted: seven codes,
     // one route (plus its page path for diff matching), one PR, and A-09
     // covering nothing beyond the single ai_cannot_work_with_entity finding.
-    const oauth = SCOPED_OWNER_WAIVERS[4];
+    const oauth = SCOPED_OWNER_WAIVERS.find((r) => r.id === "oauth-consent-auth-infrastructure")!;
     expect(oauth.axioms).toEqual(["A-01", "A-09"]);
     // #1786 (2026-09-18) joins on the owner's verbatim approval — "I approve
     // adding ONLY PR 1786 to the existing public-acquisition-route-jobs and
@@ -381,7 +454,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
 
     // The owner's boundary, executable rather than trusted: this record
     // excuses exactly two codes, on exactly one file, for exactly one PR.
-    const cap = SCOPED_OWNER_WAIVERS[3];
+    const cap = SCOPED_OWNER_WAIVERS.find((r) => r.id === "organization-multi-capability-card")!;
     expect(cap.axioms).toEqual(["A-01"]);
     expect(cap.pullRequests).toEqual([1299]);
     expect(cap.files).toEqual(["components/app/organization-capabilities-card.tsx"]);
@@ -463,7 +536,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     //
     // Six codes x three surfaces = 18. A nineteenth finding anywhere, including
     // on these surfaces, un-waives the entire run under the subset rule.
-    const jobs = SCOPED_OWNER_WAIVERS[1];
+    const jobs = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-acquisition-route-jobs")!;
     expect(jobs.id).toBe("public-acquisition-route-jobs");
     expect(jobs.axioms).toEqual(["A-01"]);
     // [1184, 1193, 1203] — and this pin is WHY each number had to be added
@@ -684,7 +757,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
   });
 
   it("the landing record is bound to the reviewed PRs and exactly six findings on root", () => {
-    const landing = SCOPED_OWNER_WAIVERS[2];
+    const landing = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-acquisition-route-landing-v1")!;
     expect(landing.id).toBe("public-acquisition-route-landing-v1");
     expect(landing.axioms).toEqual(["A-01"]);
     // #1221 shipped LIVE V1; #1231 restored the previous production landing

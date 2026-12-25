@@ -1,9 +1,11 @@
 "use client";
 
+import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import { PersonIdentityCard } from "@/components/app/identity/person-identity-card";
 import { Button } from "@/components/ui/Button";
 
 import { useActionState, useTransition, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import {
   createProjectAction,
@@ -75,7 +77,8 @@ export interface ProjectManagerLabels {
   notAuthorized: string;
   needsMigration: string;
   errorMsg: string;
-  noProjects: string;
+  /** A scoped zero count established that there are no active or finished projects. */
+  noProjects: string | null;
   noWorkers: string;
   assignmentsTitle: string;
   noAssignments: string;
@@ -166,6 +169,10 @@ function resultError(
   notAuthorized: string = l.notAuthorized,
 ) {
   if (!r || r.ok) return null;
+  // FN-7.15: the plan's project cap — the figure and the plan link.
+  if (r.code === "over_plan_cap") {
+    return <PlanCapRefusal refusal={r} workspaceId={null} testId="project-create-plan-cap" />;
+  }
   const msg =
     r.code === "not_authorized"
       ? notAuthorized
@@ -181,6 +188,36 @@ function resultError(
       {msg}
     </span>
   );
+}
+
+/**
+ * The reservation notice's words from their one catalog namespace
+ * (`projects.assign.reservation`), for client surfaces that render
+ * <ReservationNotice /> outside the projects page.
+ */
+export function useReservationLabels(): ReservationLabels {
+  const tRes = useTranslations("projects.assign.reservation");
+  return {
+    reservationCollidesTitle: tRes("collidesTitle"),
+    reservationNotBlocking: tRes("notBlocking"),
+    reservationUnknown: tRes("unknown"),
+    reservationUnknownWhy: {
+      undated_window: tRes("unknownWhy.undated_window"),
+      undated_commitment: tRes("unknownWhy.undated_commitment"),
+      source_unreadable: tRes("unknownWhy.source_unreadable"),
+    },
+    reservationAlternativesTitle: tRes("alternativesTitle"),
+    reservationSwap: tRes("swap"),
+    reservationUndo: tRes("undo"),
+    reservationKeep: tRes("keep"),
+    reservationSource: {
+      project: tRes("source.project"),
+      booking: tRes("source.booking"),
+      trip: tRes("source.trip"),
+      absence: tRes("source.absence"),
+      plan: tRes("source.plan"),
+    },
+  };
 }
 
 /**
@@ -243,7 +280,16 @@ export function ReservationNotice({
       <p className="text-xs font-semibold text-state-warning">{labels.reservationCollidesTitle}</p>
       <ul className="flex flex-col gap-0.5">
         {verdict.collisions.map((c) => (
-          <li key={`${c.source}:${c.sourceId}`} className="text-xs text-text-secondary">
+          <li
+            key={`${c.source}:${c.sourceId}`}
+            className="text-xs text-text-secondary"
+            data-collision-kind={c.source}
+            // The row id the override receipt stores (an opaque id); never
+            // for an absence, whose id the receipt does not keep either.
+            data-collision-source-id={c.source === "absence" ? undefined : c.sourceId}
+            data-overlap-start={c.overlapStart}
+            data-overlap-end={c.overlapEnd}
+          >
             <span className="font-mono uppercase tracking-label text-text-muted">
               {labels.reservationSource[c.source]}
             </span>{" "}
@@ -267,6 +313,7 @@ export function ReservationNotice({
                   disabled={busy}
                   onClick={() => onSwap(a.profileId)}
                   data-testid="assign-reservation-swap"
+                  data-profile-id={a.profileId}
                   variant="secondary"
                   size="sm"
                   className="min-h-11"
@@ -383,7 +430,9 @@ export function ProjectAssignmentManager({
   const [endPending, startEnd] = useTransition();
   // The human decision on a collision, keyed to the result it answers so a new
   // assignment never inherits the previous decision.
-  const [decision, setDecision] = useState<{ for: unknown } | null>(null);
+  // `receiptId`: the override receipt the Keep action returned (an opaque id;
+  // the existing receipt on an idempotent replay), absent for undo / swap.
+  const [decision, setDecision] = useState<{ for: unknown; receiptId?: string } | null>(null);
   const [deciding, startDeciding] = useTransition();
   const decided = decision !== null && decision.for === assignState;
   // Undo / swap that did not happen must say so: the manager otherwise reads
@@ -415,7 +464,7 @@ export function ProjectAssignmentManager({
         setKeepFailed(true);
         return;
       }
-      setDecision({ for: assignState });
+      setDecision({ for: assignState, receiptId: r.receipt === "recorded" ? r.receiptId : undefined });
     });
   };
   const swapAssignment = (profileId: string) => {
@@ -547,9 +596,11 @@ export function ProjectAssignmentManager({
 
       {/* Assign a worker to a project */}
       {projects.length === 0 ? (
-        <p className="card-border p-4 text-sm text-text-secondary" data-testid="projects-empty">
-          {labels.noProjects}
-        </p>
+        labels.noProjects && (
+          <p className="card-border p-4 text-sm text-text-secondary" data-testid="projects-empty">
+            {labels.noProjects}
+          </p>
+        )
       ) : workers.length === 0 && engagementWorkers.length === 0 ? (
         <p className="card-border p-4 text-sm text-text-secondary" data-testid={rosterAssignable ? undefined : "assign-roster-owner-only"}>
           {!rosterAssignable && labels.rosterOwnerOnly ? labels.rosterOwnerOnly : labels.noWorkers}
@@ -680,7 +731,12 @@ export function ProjectAssignmentManager({
             ) : null}
           </div>
           {decided ? (
-            <p className="text-xs text-state-success" role="status" data-testid="assign-reservation-decided">
+            <p
+              className="text-xs text-state-success"
+              role="status"
+              data-testid="assign-reservation-decided"
+              data-receipt-id={decision?.receiptId}
+            >
               {labels.reservationDecided}
             </p>
           ) : assignState?.ok && assignState.reservation ? (
@@ -715,7 +771,7 @@ export function ProjectAssignmentManager({
       <section className="card-border flex flex-col p-5" data-testid="project-assignments-panel">
         <h2 className="text-sm font-semibold text-text-primary">{labels.assignmentsTitle}</h2>
       {projects.map((p, projectIndex) => (
-        <section key={p.id} className="flex flex-col gap-2 border-t border-ink-600 py-4 first-of-type:border-0 last:pb-0" data-testid="project-assignments">
+        <section key={p.id} className="flex flex-col gap-2 border-t border-ink-600 py-4 first-of-type:border-0 last:pb-0" data-testid="project-assignments" data-project-id={p.id}>
           <p className="font-display text-sm font-semibold text-text-primary">
             {p.title ?? p.id.slice(0, 8)}{p.city ? ` · ${p.city}` : ""}
           </p>
@@ -735,6 +791,7 @@ export function ProjectAssignmentManager({
                       variant="assignment"
                       density="compact"
                       testid={`assignment-identity-${key}`}
+                          nameHref={a.workerId ? `/dashboard/people/${a.workerId}` : undefined}
                       name={a.name}
                       initials={playerInitials(a.name)}
                       avatarUrl={a.avatarUrl ?? null}

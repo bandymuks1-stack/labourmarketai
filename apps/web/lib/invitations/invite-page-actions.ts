@@ -6,6 +6,7 @@ import { after } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { readHeldProfileRoles } from "@/lib/auth/profile-roles";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 import { toActiveLocale } from "@/lib/i18n/config";
 import {
   acceptInvitationAction,
@@ -67,6 +68,17 @@ async function holdsCompanyRole(): Promise<boolean | null> {
   return roles.ok ? roles.value.includes("company") : null;
 }
 
+/**
+ * Has the signed-in person finished onboarding? The request's one `profiles`
+ * read (`getSessionProfile`). An unread row counts as NOT finished: the
+ * onboarding page itself sends a finished person on to `?next=` at once, so
+ * the cautious answer never strands anyone.
+ */
+async function finishedOnboarding(): Promise<boolean> {
+  const session = await getSessionProfile();
+  return Boolean(session.profile?.onboarded_at);
+}
+
 export async function acceptInviteFormAction(formData: FormData): Promise<void> {
   const token = String(formData.get("token") ?? "");
   const locale = toActiveLocale(String(formData.get("locale") ?? ""));
@@ -75,6 +87,9 @@ export async function acceptInviteFormAction(formData: FormData): Promise<void> 
   // lands afterwards; a forged value lands them on a page whose own reads
   // are RLS-scoped, and never changes what acceptance creates.
   const proposedRole = String(formData.get("proposedRole") ?? "") || null;
+  // The stored relationship, echoed the same way and for the same purpose only:
+  // where the person lands (a learner: their Learning Compass).
+  const relationshipSlug = String(formData.get("relationshipSlug") ?? "") || null;
   if (!token) redirect(`/${locale}/dashboard`);
 
   // The page puts REVIEW_NOTICE_VERSION in the form only when it showed the
@@ -112,8 +127,58 @@ export async function acceptInviteFormAction(formData: FormData): Promise<void> 
       invitationType: result.invitationType ?? "",
       projectId: result.projectId,
       proposedRole,
+      relationshipSlug,
     });
-    redirect(`/${locale}${destination}?notice=invitation_accepted`);
+    // The notice goes before a destination's #anchor, never after it.
+    const [destinationPath, destinationHash] = destination.split("#");
+    redirect(
+      `/${locale}${destinationPath}?notice=invitation_accepted${destinationHash ? `#${destinationHash}` : ""}`,
+    );
+  }
+  redirect(
+    `${invitePath(locale, token)}?notice=${encodeURIComponent(
+      result.status === "ok" ? result.outcome : "error",
+    )}`,
+  );
+}
+
+/**
+ * ACCEPT A LAPSED LINK THE PERSON REGISTERED FOR IN TIME (review round 3,
+ * 2026-12-04). The page offers it only when `invitation_registered_in_time_v1`
+ * is true for the signed-in caller and THIS link's invitation. The form
+ * carries the TOKEN only, and the accept goes through the TOKEN door
+ * (`acceptInvitationAction` -> accept_invitation_v2), which locks the row,
+ * re-reads its CURRENT token hash and runs the same registered-in-time
+ * revival under its locks (review round 6). The id is never resolved from the
+ * token first: a renewal that replaced the token in between would otherwise
+ * let the old link accept the renewed invitation; now the old link answers
+ * not_found and accepts nothing.
+ */
+export async function acceptRegisteredInTimeFormAction(formData: FormData): Promise<void> {
+  const token = String(formData.get("token") ?? "");
+  const locale = toActiveLocale(String(formData.get("locale") ?? ""));
+  if (!token) redirect(`/${locale}/dashboard`);
+  const result = await acceptInvitationAction({ token, locale, noticeSurface: "invite_page" });
+  if (result.status === "not-authed") {
+    redirect(loginNext(locale, token));
+  }
+  if (result.status === "needs-migration") {
+    redirect(`${invitePath(locale, token)}?notice=not_enabled`);
+  }
+  if (result.status === "ok" && result.outcome === "accepted") {
+    // A person who has not finished onboarding continues it WITH this
+    // invitation's context, exactly as the live link carries it (`?next=` the
+    // invite link): onboarding finds the accepted referral through the token,
+    // so the role question stays answered and the partner's declared trades
+    // are offered (review round 4 - the dashboard redirect lost both and the
+    // role picker came back).
+    if (!(await finishedOnboarding())) {
+      redirect(`/${locale}/onboarding?next=${encodeURIComponent(invitePath(locale, token))}`);
+    }
+    if (result.hasDeclaredContext) {
+      redirect(`${invitePath(locale, token)}?notice=referral_accepted`);
+    }
+    redirect(`/${locale}${acceptedDestination({ invitationType: "join_platform" })}?notice=invitation_accepted`);
   }
   redirect(
     `${invitePath(locale, token)}?notice=${encodeURIComponent(

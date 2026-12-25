@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { dashboardGoalHref, selectedDashboardGoal, selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
+import { dashboardDocumentDirectory, dashboardGoalHref, selectedDashboardGoal, selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
 import { PUBLIC_INTENT_IDS } from "@/lib/navigation/public-intents";
 import {
   SIGNED_IN_GOAL_FUNCTIONS,
@@ -39,6 +39,40 @@ const ids = (a: GoalAdmission, goal: string) =>
   signedInGoals(a).find((g) => g.id === goal)!.functions.map((f) => f.id);
 
 describe("addressed signed-in categories", () => {
+  it("only holds the two full directory documents for their native links", () => {
+    const document = new Headers({ "sec-fetch-dest": "document" });
+    for (const category of ["organization", "menu"]) {
+      const params = new URLSearchParams({ category });
+      expect(dashboardDocumentDirectory("/dashboard", params, document)).toBe(category);
+      expect(dashboardDocumentDirectory("/dashboard", params, new Headers({ accept: "text/html" }))).toBe(category);
+      expect(dashboardDocumentDirectory("/dashboard", params, new Headers({ rsc: "1", accept: "text/html" }))).toBeNull();
+      expect(dashboardDocumentDirectory("/dashboard", params, new Headers({ "sec-fetch-dest": "empty" }))).toBeNull();
+      expect(dashboardDocumentDirectory("/dashboard/journal", params, document)).toBeNull();
+    }
+    for (const query of ["", "category=workers", "category=menu&group=places",
+      "category=menu&category=organization", "category=organization&other=1"]) {
+      expect(dashboardDocumentDirectory("/dashboard", new URLSearchParams(query), document)).toBeNull();
+    }
+  });
+
+  it("keeps directory and group routing consistent without URLSearchParams.size", () => {
+    const document = new Headers({ "sec-fetch-dest": "document" });
+    for (const [query, goal, directory] of [
+      ["category=menu", "menu", "menu"],
+      ["category=organization", "organization", "organization"],
+      ["category=menu&group=places", "menu", null],
+      ["category=workers&group=2", "workers", null],
+      ["category=menu&category=menu", null, null],
+      ["category=menu&group=places&group=places", null, null],
+      ["category=menu&notice=1", null, null],
+    ] as const) {
+      const search = new URLSearchParams(query);
+      Object.defineProperty(search, "size", { value: undefined });
+      expect(selectedDashboardGoalFromSearch(search), query).toBe(goal);
+      expect(dashboardDocumentDirectory("/dashboard", search, document), query).toBe(directory);
+    }
+  });
+
   it("resolves every real category and leaves existing query views in control", () => {
     for (const id of [...PUBLIC_INTENT_IDS, "menu", "organization"] as const) {
       expect(dashboardGoalHref(id)).toBe(`/dashboard?category=${id}`);
@@ -91,6 +125,13 @@ describe("functions adapted to the role, never a page that turns the person away
     }
   });
 
+  it("offers the person's own documents in the Work category, for every person", () => {
+    for (const a of [WORKER, CUSTOMER, NOBODY]) {
+      const fn = signedInGoals(a).find((goal) => goal.id === "work")!.functions.find((f) => f.id === "documents");
+      expect(fn).toMatchObject({ href: "/dashboard/documents", source: "personal" });
+    }
+  });
+
   it("puts the canonical job board first in the worker's Work category", () => {
     const functions = signedInGoals(WORKER).find((goal) => goal.id === "work")!.functions;
     expect(functions[0]).toMatchObject({ id: "jobs", href: "/jobs" });
@@ -110,6 +151,20 @@ describe("functions adapted to the role, never a page that turns the person away
     expect(ids(INSTITUTION, "partners")).toContain("area-education");
     expect(ids(WORKER, "contractors")).not.toContain("area-buyer");
     expect(ids(CUSTOMER, "contractors")[0]).toBe("area-buyer");
+  });
+
+  // Owner instruction 2026-12-13: every person arriving for the first time
+  // must easily create their own needs. The held-role gate on /dashboard/buyer
+  // no longer hides that from a person: without the customer role they are
+  // offered the role's EXISTING activation (its setupRoute), first in the
+  // category; with it, their requests. Never both, never neither.
+  it("every signed-in person can start their own need from the contractors goal", () => {
+    for (const a of [WORKER, EMPLOYER, INSTITUTION, NOBODY]) {
+      const fns = signedInGoals(a).find((g) => g.id === "contractors")!.functions;
+      expect(fns[0]).toMatchObject({ id: "customer-setup", href: "/dashboard/start/buyer" });
+      expect(fns.map((f) => f.id)).not.toContain("area-buyer");
+    }
+    expect(ids(CUSTOMER, "contractors")).not.toContain("customer-setup");
   });
 
   it("keeps operator routes private and offers each addressed function once per goal", () => {

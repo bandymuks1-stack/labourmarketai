@@ -18,6 +18,8 @@ const read = (rel: string): string => readFileSync(join(ROOT, rel), "utf8");
 const CHAT = read("components/app/conversation/chat/conversation-chat.tsx");
 const LOADER = read("lib/conversation/project-move.ts");
 const EXEC = read("lib/conversation/company-executors.ts");
+const MOVE_CORE = read("lib/projects/move-worker-core.ts");
+const PROJECT_ACTIONS = read("lib/projects/actions.ts");
 
 describe("§11 what-if move — a person between projects", () => {
   it("the sentence routes to the intent in the routed locales", () => {
@@ -42,7 +44,8 @@ describe("§11 what-if move — a person between projects", () => {
     expect(LOADER).not.toMatch(/assignWorkerToProjectAction|endAssignmentAction/);
     // both sides are stated: headcount ± 1, the source's open work, the
     // destination's empty checklist, absences inside the destination's dates
-    expect(LOADER).toContain("headcountAfter: Math.max(0, from.workers.length - 1)");
+    // (null where it is not known whether a team keeps the person on the source)
+    expect(LOADER).toContain("headcountAfter: stays === null ? null : Math.max(0, from.workers.length - 1)");
     expect(LOADER).toContain("openTasksForWorker");
     // the destination SUGGESTS rows to agree (no universal list, decision 0021
     // extension 2026-10-24): A1 / posting only when the move changes country
@@ -58,12 +61,19 @@ describe("§11 what-if move — a person between projects", () => {
     expect(row?.allowedRoles).toEqual(["company"]);
     expect(COMPANY_ACTION_SCHEMAS["company.move-worker"]).toBeDefined();
     const at = EXEC.indexOf('"company.move-worker"');
-    const body = EXEC.slice(at, at + 1200);
-    const assign = body.indexOf("assignWorkerToProjectAction(");
-    const end = body.indexOf("endAssignmentAction(");
+    // The executor delegates to the ONE canonical move and maps its answer…
+    const body = EXEC.slice(at, EXEC.indexOf('"company.invite-worker"', at));
+    expect(body).toContain("const r = await moveWorkerAction(input);");
+    expect(body).toContain("ended: r.ended");
+    // …whose core keeps the safe order: assign the destination, then end the
+    // source; the action binds those steps to the two canonical RPC actions.
+    const assign = MOVE_CORE.indexOf("await steps.assign(toProjectId");
+    const end = MOVE_CORE.indexOf("await steps.end(fromProjectId");
     expect(assign).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(assign);
-    expect(body).toContain("ended: ended.ok");
+    expect(MOVE_CORE).toContain("ended: ended.ok");
+    expect(PROJECT_ACTIONS).toContain("return assignWorkerToProjectAction(null, form);");
+    expect(PROJECT_ACTIONS).toContain("end: endAssignmentAction,");
     // the chat: the what-if shows before the confirm chip exists; the chip
     // dispatches through the ONE dispatcher; a half-done move is said
     const whatIf = CHAT.indexOf("const runMoveWhatIf = useCallback");

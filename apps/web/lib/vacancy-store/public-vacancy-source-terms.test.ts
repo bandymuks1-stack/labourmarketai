@@ -129,4 +129,12 @@ describe("the board shows the same-job links (source guard)", () => {
     expect(page).toContain("href={`/jobs?q=${encodeURIComponent(t.term)}`}");
     expect(page).toContain('data-testid="public-jobs-same-job-search"');
   });
+
+  it("as chips after the results, with no sentence on screen (owner 2026-12-20)", () => {
+    const chips = page.indexOf('data-testid="public-jobs-same-job-search"');
+    expect(chips).toBeGreaterThan(page.indexOf('data-testid="public-jobs-list"'));
+    expect(chips).toBeGreaterThan(page.indexOf('data-testid="public-jobs-empty"'));
+    expect(page).toContain("aria-label={SAME_JOB_SEARCH[active]}");
+    expect(page).not.toContain("<span>{SAME_JOB_SEARCH[active]}</span>");
+  });
 });

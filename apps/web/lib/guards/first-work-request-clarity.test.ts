@@ -50,7 +50,7 @@ describe("Guard: the company dashboard exposes the canonical demand intake", () 
     const verifiedComparisons = page.match(/!==\s*["']verified["']/g) ?? [];
     expect(verifiedComparisons).toHaveLength(1);
     expect(page).toMatch(
-      /companyRow\.verificationStatus !== "verified" \? \(\s*<p[\s\S]*?data-testid="company-needs-not-verified-note"/,
+      /companyRow\.verificationStatus !== "verified" \? \(\s*<div[\s\S]*?data-testid="company-needs-not-verified-note"/,
     );
     expect(page.indexOf("<DemandRequestButton")).toBeGreaterThan(0);
     expect(page.indexOf("<DemandRequestButton")).toBeLessThan(page.indexOf('!== "verified"'));

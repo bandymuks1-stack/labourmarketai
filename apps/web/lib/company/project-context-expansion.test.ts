@@ -29,10 +29,10 @@ describe("journal page — project-context note removed (P0 UX rescue)", () => {
   });
 });
 
-describe("company card — explicit linking-not-enabled line", () => {
-  it("renders the linking note", () => {
-    expect(companyPage).toMatch(/data-testid="company-ops-projects-linking"/);
-    expect(companyPage).toMatch(/tOps\("projectsLinkingNote"\)/);
+describe("company card — no explaining line (owner rule 2026-12-20)", () => {
+  it("the card carries its count and its create link, not a note about linking", () => {
+    expect(companyPage).not.toMatch(/company-ops-projects-linking|projectsLinkingNote/);
+    expect(companyPage).toMatch(/data-testid="company-ops-projects-count"/);
   });
 });
 
@@ -67,26 +67,19 @@ describe("copy is honest in LT + EN (no fake project data, states the truth)", (
     const journal = JSON.parse(read(`messages/${locale}/journal.json`)) as {
       projectContext: Record<string, string>;
     };
-    it(`${locale} has the new keys`, () => {
+    it(`${locale} has the journal keys and no linking note`, () => {
       for (const k of ["title", "readyBadge", "body"]) {
         expect(journal.projectContext[k], `${locale} journal.projectContext.${k}`).toBeTruthy();
       }
-      expect(base.companyOps.projectsLinkingNote, `${locale} companyOps.projectsLinkingNote`).toBeTruthy();
+      expect(base.companyOps.projectsLinkingNote, `${locale} companyOps.projectsLinkingNote`).toBeUndefined();
     });
     it(`${locale} states linking is not active/enabled + nothing auto-filled`, () => {
       const body = journal.projectContext.body.toLowerCase();
-      const link = base.companyOps.projectsLinkingNote.toLowerCase();
       expect(body).toMatch(/neaktyv|not active/);
       expect(body).toMatch(/automati/);
-      // 2026-10-09: journal entries ARE attributed to projects in production
-      // (by the people who record them); the note says that, and that nothing
-      // is filled in automatically. It no longer claims linking is off.
-      expect(link).toMatch(/priskiria|attributed/);
-      expect(link).toMatch(/automati/);
     });
-    it(`${locale} new copy contains no fake/mock/demo/sample wording`, () => {
-      const blob = (journal.projectContext.body + base.companyOps.projectsLinkingNote).toLowerCase();
-      expect(blob).not.toMatch(/sample|demo|fake|mock|placeholder/);
+    it(`${locale} copy contains no fake/mock/demo/sample wording`, () => {
+      expect(journal.projectContext.body.toLowerCase()).not.toMatch(/sample|demo|fake|mock|placeholder/);
     });
   }
 });

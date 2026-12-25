@@ -1,0 +1,148 @@
+-- Run psql -X -v ON_ERROR_STOP=1 against a fresh loopback PG16 database
+-- named sitemap_keyset_proof. Uses the real table, v1, and board indexes.
+\set ON_ERROR_STOP on
+do $$
+begin
+  if current_database() <> 'sitemap_keyset_proof' or inet_server_addr() is distinct from inet '127.0.0.1'
+     or current_setting('server_version_num')::integer / 10000 <> 16
+     or to_regclass('public.public_vacancies') is not null then
+    raise exception 'expected a fresh disposable loopback PG16 database';
+  end if;
+end $$;
+create role anon;
+create role authenticated;
+create role service_role;
+create role sitemap_stranger;
+\ir ../../supabase/migrations/20260809160000_public_vacancy_persistence_v1.sql
+\ir ../../supabase/migrations/20260818160000_public_vacancy_sitemap_v1.sql
+\ir ../../supabase/migrations/20261001090000_public_vacancy_search_indexes_v1.sql
+\ir ../../supabase/migrations/20261104160000_public_vacancies_live_scan_idx_v1.sql
+create index public_vacancies_active_published_idx on public.public_vacancies
+  (published_at desc nulls last, id) where is_active;
+
+create function pg_temp.check_sitemap(label text, result boolean) returns void language plpgsql as $$
+begin
+  if result is distinct from true then raise exception 'FAIL %', label; end if;
+  raise notice 'PASS %', label;
+end $$;
+create temp table fixture(id uuid primary key, active boolean default true, expires timestamptz);
+create function pg_temp.insert_fixture() returns void language sql as $$
+  insert into public.public_vacancies
+    (id,provider_key,external_id,content_hash,channel,lifecycle,title_raw,description_raw,
+     source_language,country,published_at,captured_at,attribution_code,transform_version,request_ref,is_active,expires_at)
+  select f.id,'synthetic',f.id::text,'test','snapshot','published','Fixture',repeat(md5(f.id::text),16),
+         'en','LT','2025-01-01','2025-01-01','synthetic','test','fixture',f.active,f.expires
+    from pg_temp.fixture f;
+  truncate pg_temp.fixture;
+$$;
+create temp table legacy as
+  select pg_get_functiondef(p.oid) as def, p.proacl from pg_proc p
+   where p.oid = 'public.list_public_vacancy_sitemap_v1(integer,integer)'::regprocedure;
+\ir ../../supabase/migrations/20261226020000_public_vacancy_sitemap_keyset_v1.sql
+select pg_temp.check_sitemap('empty manifest', not exists (select from public.list_public_vacancy_sitemap_after_v1(-1)));
+insert into fixture(id) values ('00000000-0000-0000-0000-000000000000'),('03ffffff-ffff-ffff-ffff-ffffffffffff'),
+  ('04000000-0000-0000-0000-000000000000'),('fbffffff-ffff-ffff-ffff-ffffffffffff'),
+  ('fc000000-0000-0000-0000-000000000000'),('ffffffff-ffff-ffff-ffff-ffffffffffff');
+insert into fixture(id,active) values ('10000000-0000-0000-0000-000000000001',false);
+insert into fixture(id,expires) values ('12000000-0000-0000-0000-000000000001',now());
+insert into fixture(id) select ('010000000000000000000000' || lpad(to_hex(g),8,'0'))::uuid
+  from generate_series(1,1000) g;
+select pg_temp.insert_fixture();
+set role anon;
+select pg_temp.check_sitemap('one ordered public representative per occupied range', (
+  select array_agg(id order by ordinality) = array[
+    '00000000-0000-0000-0000-000000000000','04000000-0000-0000-0000-000000000000',
+    'fbffffff-ffff-ffff-ffff-ffffffffffff','fc000000-0000-0000-0000-000000000000']::uuid[]
+  from public.list_public_vacancy_sitemap_after_v1(-1,null,1) with ordinality
+));
+select pg_temp.check_sitemap('cursor at the maximum UUID', not exists (
+  select from public.list_public_vacancy_sitemap_after_v1(63,'ffffffff-ffff-ffff-ffff-ffffffffffff')
+));
+select pg_temp.check_sitemap('page limits and null default', (
+  select (select count(*) from public.list_public_vacancy_sitemap_after_v1(0,null,0)) = 1
+     and (select count(*) from public.list_public_vacancy_sitemap_after_v1(0,null,null)) = 1000
+     and (select count(*) from public.list_public_vacancy_sitemap_after_v1(0,null,99999)) = 1000
+));
+do $$
+begin
+  begin perform * from public.list_public_vacancy_sitemap_after_v1(64); raise exception 'accepted invalid shard';
+  exception when invalid_parameter_value then null; end;
+  begin perform * from public.list_public_vacancy_sitemap_after_v1(null); raise exception 'accepted null shard';
+  exception when invalid_parameter_value then null; end;
+  begin perform * from public.list_public_vacancy_sitemap_after_v1(-1,'00000000-0000-0000-0000-000000000000'); raise exception 'accepted manifest cursor';
+  exception when invalid_parameter_value then null; end;
+  begin perform * from public.list_public_vacancy_sitemap_after_v1(1,'00000000-0000-0000-0000-000000000000'); raise exception 'accepted foreign cursor';
+  exception when invalid_parameter_value then null; end;
+  begin perform id from public.public_vacancies limit 1; raise exception 'anon could read base table';
+  exception when insufficient_privilege then null; end;
+end $$;
+create temp table first_page as select * from public.list_public_vacancy_sitemap_after_v1(0);
+reset role;
+-- An edit leaves the ID in its range. A new higher ID is visible on the
+-- next page; a new lower ID is picked up on re-reading the same range.
+update public.public_vacancies set published_at = '2026-01-01' where id = '03ffffff-ffff-ffff-ffff-ffffffffffff';
+update public.public_vacancies set is_active = false where id = (select id from first_page order by id desc limit 1);
+insert into fixture(id) values ('00000000-0000-0000-0000-000000000001'),('03000000-0000-0000-0000-000000000001');
+select pg_temp.insert_fixture();
+set role anon;
+select pg_temp.check_sitemap('strict continuation after insertion, withdrawal of cursor and publication edit', (
+  select count(*) = 3 and bool_and(p.id > edge.id) and bool_or(p.last_modified = '2026-01-01')
+    from (select id from first_page order by id desc limit 1) edge
+    cross join lateral public.list_public_vacancy_sitemap_after_v1(0,edge.id) p
+));
+create temp table received(id uuid primary key, last_modified timestamptz);
+do $$
+declare shard integer; after_id uuid; page_row record; n integer;
+begin
+  for shard in 0..63 loop
+    after_id := null;
+    loop
+      n := 0;
+      for page_row in select * from public.list_public_vacancy_sitemap_after_v1(shard,after_id) loop
+        if after_id is not null and page_row.id <= after_id then raise exception 'unordered'; end if;
+        insert into received values (page_row.id,page_row.last_modified);
+        after_id := page_row.id;
+        n := n + 1;
+      end loop;
+      exit when n < 1000;
+    end loop;
+  end loop;
+end $$;
+select pg_temp.check_sitemap('UUID and publication-date parity in both directions', not exists (
+  (select * from received except select * from public.list_public_vacancy_sitemap_v1(5000,0))
+  union all
+  (select * from public.list_public_vacancy_sitemap_v1(5000,0) except select * from received)
+));
+reset role;
+set role authenticated;
+select pg_temp.check_sitemap('authenticated gets the final two edge UUIDs', (
+  select count(*) = 2 from public.list_public_vacancy_sitemap_after_v1(63)
+));
+reset role;
+set role sitemap_stranger;
+do $$
+begin
+  begin perform * from public.list_public_vacancy_sitemap_after_v1(0); raise exception 'unexpected public grant';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+\ir ../../supabase/rollbacks/20261226020000_public_vacancy_sitemap_keyset_v1.down.sql
+select pg_temp.check_sitemap('rollback removes the RPC and cover and preserves the legacy definition and grants', (
+  select to_regprocedure('public.list_public_vacancy_sitemap_after_v1(integer,uuid,integer)') is null
+     and to_regclass('public.public_vacancies_sitemap_uuid_cover_idx') is null
+     and l.def = pg_get_functiondef(p.oid) and l.proacl = p.proacl
+    from legacy l, pg_proc p where p.oid = 'public.list_public_vacancy_sitemap_v1(integer,integer)'::regprocedure
+));
+\ir ../../supabase/migrations/20261226020000_public_vacancy_sitemap_keyset_v1.sql
+
+-- Wide, heap-scattered synthetic ads, including inactive and expired rows.
+insert into fixture select md5('vacancy-' || g)::uuid, g % 3 <> 0,
+  case when g % 4 = 1 then now() - interval '1 day' end from generate_series(1,120000) g;
+select pg_temp.insert_fixture();
+vacuum (analyze) public.public_vacancies;
+set role anon;
+set statement_timeout = '3s';
+\set call 'select count(*) from public.list_public_vacancy_sitemap_after_v1(%L::integer)'
+\set terms '{-1,0,31,63}'
+\ir plan-cache-probe.sql
+reset role;

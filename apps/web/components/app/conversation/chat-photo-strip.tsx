@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Card } from "@/components/ui/Card";
 import type { PersonalGalleryPhoto } from "@/lib/journal/personal-gallery";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * THE PHOTO SHOWN BACK IN THE CHAT (issue #1689, defect G).
@@ -29,7 +30,7 @@ export function ChatPhotoStrip({
   previewsUnavailable: boolean;
 }) {
   const t = useTranslations("conversation.chat");
-  const fmt = new Intl.DateTimeFormat(locale, {
+  const fmt = new Intl.DateTimeFormat(dateLocale(locale), {
     dateStyle: "medium",
     timeZone: "UTC",
   });

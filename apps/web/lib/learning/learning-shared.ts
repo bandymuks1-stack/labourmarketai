@@ -79,7 +79,10 @@ export type ReviewQueueListResult =
 export type LearningPolicyListResult =
   | { kind: "ok"; rows: LearningPolicyRow[] }
   | { kind: "needs-migration" }
-  | { kind: "not-authed" };
+  | { kind: "not-authed" }
+  /** The read failed for another reason. Reported apart from "ok, no rows" so
+   *  the page never shows a manager a policy state it could not read. */
+  | { kind: "unreadable" };
 
 /** Terminal stale outcomes shared by the journal review surfaces and the
  *  learning queue: the source entry was edited (superseded) or removed after

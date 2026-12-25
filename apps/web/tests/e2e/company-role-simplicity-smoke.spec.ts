@@ -96,7 +96,6 @@ test("LT company type → staffing agency, reload shows agency-as-type chip", as
     /agentūra/i,
     { timeout: 15_000 },
   );
-  await expect(page.getByTestId("company-dashboard-type-note")).toBeVisible();
   await shot(page, "02-company-type-agency");
 
   // And back to construction (no stale mode in either direction).

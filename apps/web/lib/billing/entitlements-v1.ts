@@ -33,6 +33,9 @@ export type EntitlementSource =
   | "subscription"
   | "manual_override"
   | "free"
+  /** The subscription could not be READ: not free, not paid. Nothing is
+   *  refused on it and no paid plan is claimed (this read only). */
+  | "unknown"
   | "billing_disabled";
 
 export interface EntitlementContext {
@@ -69,6 +72,16 @@ export interface ResolveEntitlementsInput {
   readonly manualOverridePlanKey: string | null;
   /** The organization acted for is a permanent VIP (lib/billing/vip-organizations.ts). */
   readonly vip?: boolean;
+  /** The subscription read FAILED (as opposed to finding no subscription). */
+  readonly subscriptionReadFailed?: boolean;
+}
+
+/** The statuses below, for a query: kept equal to `subscriptionStatusEntitles` by test. */
+export const ENTITLING_STATUSES = ["active", "trialing", "past_due"] as const;
+
+/** Status of a provider subscription that currently grants plan rights, including grace. */
+export function subscriptionStatusEntitles(s: string | null): boolean {
+  return s === "active" || s === "trialing" || s === "past_due";
 }
 
 export function resolveEntitlements(
@@ -101,16 +114,13 @@ export function resolveEntitlements(
   }
 
   const s = input.subscriptionStatus;
-  const subActive = s === "active" || s === "trialing";
-  const subGrace = s === "past_due";
-
-  if (input.subscriptionPlanKey && (subActive || subGrace)) {
+  if (input.subscriptionPlanKey && subscriptionStatusEntitles(s)) {
     return {
       effectivePlanKey: input.subscriptionPlanKey,
       source: "subscription",
       subscriptionStatus: s,
       active: true,
-      grace: subGrace,
+      grace: s === "past_due",
       enforced: input.billingActive,
     };
   }
@@ -123,6 +133,20 @@ export function resolveEntitlements(
       active: true,
       grace: false,
       enforced: input.billingActive,
+    };
+  }
+
+  // A payer must not lose the plan to a technical failure: an unread
+  // subscription is UNKNOWN, so limits are not enforced on it. Nothing is
+  // granted either: no paid plan key, not active, and the next read decides.
+  if (input.billingActive && input.subscriptionReadFailed) {
+    return {
+      effectivePlanKey: freePlanFor(input.audience),
+      source: "unknown",
+      subscriptionStatus: null,
+      active: false,
+      grace: false,
+      enforced: false,
     };
   }
 

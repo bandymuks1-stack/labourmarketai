@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { countClientAcceptedEntries, selectStandingConfirmations } from "./confirmation-standing";
-import { cvLiveEntries } from "./cv-entries";
+import { cvLiveEntries, cvProofDates } from "./cv-entries";
 
 /**
  * C3 - the verified CV's proof rows and its "accepted by the client" count run
@@ -48,5 +48,28 @@ describe("cvLiveEntries", () => {
     const ids = new Set(cvLiveEntries(entries).map((e) => e.id));
     const proof = selectStandingConfirmations(confs.filter((c) => ids.has(c.entry_id)));
     expect(proof.map((p) => p.entry_id)).toEqual(["live"]);
+  });
+});
+
+describe("the dates in a confirmed CV work record", () => {
+  const saved = "2026-12-10T12:00:00Z";
+  const confirmed = "2026-12-15T08:30:00Z";
+  const stated = (day: string) => ({ metric_slug: "work_date", value_text: day, value_numeric: null, unit_slug: null });
+
+  it("omits the save day for dated entries, including on the worker's own screen", () => {
+    const metrics = [stated("2026-12-01")];
+    const expected = { entryDate: "2026-12-01", confirmedAt: confirmed };
+    expect(cvProofDates(metrics, saved, confirmed)).toEqual(expected);
+    expect(cvProofDates(metrics, saved, confirmed, "own-screen")).toEqual(expected);
+  });
+
+  it("adds a filing day only to locate an undated entry on the worker's own screen", () => {
+    for (const metrics of [[], [stated("2026-02-31")]]) {
+      const expected = { entryDate: null, confirmedAt: confirmed };
+      expect(cvProofDates(metrics, saved, confirmed)).toEqual(expected);
+      expect(cvProofDates(metrics, saved, confirmed, "document")).toEqual(expected);
+      expect(cvProofDates(metrics, saved, confirmed, "own-screen")).toEqual({ ...expected, entrySavedDay: "2026-12-10" });
+      expect(cvProofDates(metrics, null, confirmed, "own-screen")).toEqual(expected);
+    }
   });
 });

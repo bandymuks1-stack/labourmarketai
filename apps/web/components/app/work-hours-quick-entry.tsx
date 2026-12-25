@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { PersonName } from "@/components/app/identity/person-name";
 import { TimesheetImportReview } from "@/components/app/timesheet-import-review";
 import {
   recordAllocationAction,
@@ -17,7 +18,11 @@ import type {
   HoursPageObject,
   HoursPageWorker,
 } from "@/lib/work-hours/hours-page-data";
+import { UnconnectedPeopleNotice } from "@/components/app/unconnected-people";
+import { Link as LocaleLink } from "@/lib/i18n/navigation";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * QUICK ENTRY — built for a site manager entering a whole crew on a phone.
@@ -146,7 +151,10 @@ export function WorkHoursQuickEntry({
   // produce the exact same canonical facts (work_hour_allocations), just in
   // bulk and with a human-reviewed interpretation step in between. It renders
   // only here, on the employer/manager `ok` branch this component requires.
-  if (searchParams.get("import") === "1") {
+  // With nobody connected there is no one to match a row to, so neither the
+  // import nor the entry form is offered: the screen says so instead.
+  const noWorkers = workers.length === 0;
+  if (searchParams.get("import") === "1" && !noWorkers) {
     return (
       <div className="flex w-full flex-col gap-5">
         <Link
@@ -168,14 +176,25 @@ export function WorkHoursQuickEntry({
     // screen 620px wide at 390px and pushed Save off-screen (UX review
     // 2026-10-24).
     <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:items-start">
-      <Link
-        href="?import=1"
-        className="self-start text-sm underline underline-offset-4 lg:col-span-2"
-        data-testid="hours-import-link"
-      >
-        {t("import.entryLink")}
-      </Link>
-      <form
+      <div className="flex flex-wrap gap-x-6 gap-y-2 lg:col-span-2">
+        {noWorkers ? null : (
+          <Link
+            href="?import=1"
+            className="self-start text-sm underline underline-offset-4"
+            data-testid="hours-import-link"
+          >
+            {t("import.entryLink")}
+          </Link>
+        )}
+        <LocaleLink
+          href={keepWorkspaceParam("/dashboard/reports?view=hours", searchParams.get("org")) as "/dashboard"}
+          className="self-start text-sm underline underline-offset-4"
+          data-testid="hours-export-link"
+        >
+          {t("exportLink")}
+        </LocaleLink>
+      </div>
+      {noWorkers ? <UnconnectedPeopleNotice noWorkers /> : <form
         action={action}
         className="flex flex-col gap-4 rounded-card border border-ink-600 bg-surface-1/40 p-4 sm:p-5"
       >
@@ -193,6 +212,7 @@ export function WorkHoursQuickEntry({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
+            max={LAST_DATE}
             className="min-h-12 rounded-md border border-border-subtle bg-surface-1 px-3 text-base"
           />
         </label>
@@ -223,6 +243,7 @@ export function WorkHoursQuickEntry({
               {t("dayTotal")}: {selectedWorker.dayTotal} h
             </span>
           ) : null}
+          <UnconnectedPeopleNotice noWorkers={false} />
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -336,7 +357,7 @@ export function WorkHoursQuickEntry({
             </button>
           ) : null}
         </div>
-      </form>
+      </form>}
 
       <section
         className="flex flex-col gap-3 rounded-card border border-ink-600 bg-surface-1/40 p-4 sm:p-5"
@@ -370,7 +391,7 @@ export function WorkHoursQuickEntry({
                   {/* The entry WRAPS rather than truncates: the note is the
                       operator's own words and is read here, not opened. */}
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="break-words text-sm font-medium">{e.workerName}</span>
+                    <PersonName name={e.workerName} workerId={e.workerId} className="break-words text-sm font-medium" />
                     <span className="break-words text-xs text-text-secondary">
                       {e.objectName}
                       {e.note ? ` · ${e.note}` : ""}

@@ -123,7 +123,7 @@ async function chatForm(page: Page, translated: boolean): Promise<Locator> {
   return form;
 }
 
-type Case = { name: string; status: string; country: string; expectCountry?: string; click?: "dbl"; invalid?: boolean };
+type Case = { name: string; status: string; country: string; expectCountry?: string; click?: "dbl" };
 
 const results: string[] = [];
 function record(label: string, pass: boolean, detail: string): void {
@@ -139,7 +139,7 @@ async function chatSave(browser: Browser, translated: boolean, c: Case): Promise
   try {
     const form = await chatForm(page, translated);
     await form.getByTestId("field-availabilityStatus").selectOption(c.status);
-    await form.getByTestId("field-locationCountry").fill(c.country);
+    await form.getByTestId("field-locationCountry").selectOption(c.country);
     await form.getByTestId("inline-action-continue").click();
     await expect(form.getByTestId("inline-action-review")).toBeVisible({ timeout: 30_000 });
     await translationDone(page, form.getByTestId("inline-action-save"), translated);
@@ -154,8 +154,8 @@ async function chatSave(browser: Browser, translated: boolean, c: Case): Promise
     const dead = await deadScreen(page);
     const refusedShown = answered && (await refused.isVisible().catch(() => false));
     const stored = await storedCard();
-    const rowOk = c.invalid ? true : stored.status === c.status && stored.country === (c.expectCountry ?? c.country);
-    const ok = !dead && crashes.length === 0 && answered && (c.invalid ? refusedShown : !refusedShown) && rowOk;
+    const rowOk = stored.status === c.status && stored.country === (c.expectCountry ?? c.country);
+    const ok = !dead && crashes.length === 0 && answered && !refusedShown && rowOk;
     record(label, ok, `translated_nodes=${nodes} crash=${crashes.join("/") || "none"} dead_screen=${dead} answered=${answered} refused=${refusedShown} stored=${stored.status}/${stored.country}`);
   } catch (e) {
     record(label, false, `stopped (${short(e)}) crash=${crashes.join("/") || "none"} dead_screen=${await deadScreen(page)}`);
@@ -171,17 +171,16 @@ test("the work card saves through a translated page and a plain one, and what wa
   console.info(`[browser] ${browser.browserType().name()} ${browser.version()} channel=chrome scripted, translator emulated`);
 
   // The person's own steps first, then the same on an untranslated page as the control.
-  await chatSave(browser, true, { name: "available + Bangladesh", status: "available", country: "Bangladesh", expectCountry: "BD" });
-  await chatSave(browser, false, { name: "available + Bangladesh", status: "available", country: "Bangladesh", expectCountry: "BD" });
+  await chatSave(browser, true, { name: "available + Bangladesh", status: "available", country: "BD" });
+  await chatSave(browser, false, { name: "available + Bangladesh", status: "available", country: "BD" });
   await chatSave(browser, true, { name: "same again", status: "available", country: "BD" });
   await chatSave(browser, true, { name: "double click", status: "busy", country: "BD", click: "dbl" });
-  await chatSave(browser, true, { name: "unavailable", status: "unavailable", country: "bd", expectCountry: "BD" });
-  await chatSave(browser, true, { name: "label as listed", status: "available", country: "Bangladesh (BD)", expectCountry: "BD" });
-  await chatSave(browser, true, { name: "unknown country", status: "available", country: "Xyzland", invalid: true });
+  await chatSave(browser, true, { name: "unavailable", status: "unavailable", country: "BD" });
 
-  // The country isn't what breaks: other countries, by name and by code.
-  await chatSave(browser, true, { name: "another country by name", status: "available", country: "Vietnam", expectCountry: "VN" });
-  await chatSave(browser, true, { name: "another country by code", status: "available", country: "SE" });
+  // The country isn't what breaks: other countries (the form lists them, so a
+  // name that is no country can no longer be sent).
+  await chatSave(browser, true, { name: "another country", status: "available", country: "VN" });
+  await chatSave(browser, true, { name: "one more country", status: "available", country: "SE" });
   await chatSave(browser, true, { name: "back to Bangladesh", status: "available", country: "BD" });
 
   // Empty country keeps the stored one.
@@ -244,7 +243,7 @@ test("the work card saves through a translated page and a plain one, and what wa
 
   // The profile's other forms, translated: add with a double click, then remove.
   for (const f of [
-    { name: "education", hash: "cv-education", box: "worker-education", open: "worker-education-add-open", form: "worker-education-form", input: "worker-education-institution", type: "worker-education-type", typeName: "Profesinis", save: "worker-education-save", row: "worker-education-row", remove: '[data-testid^="worker-education-remove-"]' },
+    { name: "education", hash: "cv-education", box: "worker-education", open: "worker-education-add-open", form: "worker-education-form", input: "worker-education-institution", type: "worker-education-type", typeName: "Profesinis", save: "worker-education-save", row: "worker-education-row", remove: '[data-testid^="worker-education-remove-"]', confirm: '[data-testid^="worker-education-remove-"][data-testid$="-yes"]' },
     { name: "certificate", hash: "cv-achievements", box: "worker-achievements", open: "worker-achievements-add-open", form: "worker-achievements-form", input: "worker-achievements-title", type: "worker-achievements-type", typeName: "Nurodytas sertifikatas", save: "worker-achievements-save", row: "worker-achievements-row", remove: '[data-testid^="worker-achievements-remove-"]' },
   ]) {
     const label = `profile ${f.name} form translated`;
@@ -267,6 +266,13 @@ test("the work card saves through a translated page and a plain one, and what wa
       await settled(page);
       const rows = await row.count();
       await row.first().locator(f.remove).first().click();
+      // Education removal asks once (InlineConfirm, FN-11.2 S12). This walk
+      // runs against production, which may still be a build without the step:
+      // confirm when it appears, never wait on a step the build does not have.
+      if (f.confirm) {
+        const yes = row.first().locator(f.confirm).first();
+        if (await yes.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false)) await yes.click();
+      }
       await expect(row).toHaveCount(0, { timeout: SAVE_WAIT });
       await settled(page);
       const dead = await deadScreen(page);

@@ -56,6 +56,72 @@ company profile). It is NOT employment:
   and `organizations.owner_profile_id`, which moves to another active owner
   (or the exit is refused as `last_owner`) (revoke / leave,
   20261021093000; decision 0016 amendment);
+- the reverse holds too (owner order 2026-12-05): ending a person's last active
+  governance engagement in an organization through `end_org_membership_v1`
+  (or `end_engagement_lifecycle_v1`, which calls it) revokes their live
+  governance membership (`owner` / `admin` / `manager` / `external_manager`,
+  status `revoked`, row kept), or is refused as `last_owner` when it is the
+  organization's last owner membership (20261210090000). A plain `member`
+  membership ends with the person's last live (active or paused) engagement
+  in the organization (see the removal bullet below). Pausing is not access: a
+  paused governance engagement ends with a live removal. A repeat closes paused
+  siblings only after repairing a stale membership and only when every paused
+  sibling predates the original end and has stayed unchanged since then. Mixed
+  periods need separate review. Repeating the end revokes only the
+  membership that engagement was granted on and left behind (for a manager
+  engagement `grant_org_manager` created: the governance membership of the
+  grant, whatever its role, recorded as `membership_id` in the grant's audit
+  row; otherwise the engagement's own role), never one created or changed since
+  it ended;
+- one organization governance lock (20261210090000): `end_org_membership_v1`,
+  `grant_org_manager`, `membership_accept_v1`, `membership_revoke_v1`,
+  `membership_leave_v1`, `membership_change_role_v1`, `end_roster_link_v1`
+  (for a mapped organization) and the last-owner trigger
+  take `pg_advisory_xact_lock(hashtextextended('org_governance:' || org, 0))`
+  first and re-read the rows and the caller's authority under it, so a removal
+  and a grant, two owner removals, or an accept and a revocation cannot
+  interleave under PostgreSQL READ COMMITTED (also READ UNCOMMITTED). The
+  last-owner trigger rejects an active owner departure under REPEATABLE READ
+  or SERIALIZABLE (`owner_departure_requires_read_committed`, SQLSTATE `0A000`)
+  because a fixed snapshot can miss a departure committed during the wait.
+  Engagement end, mapped roster removal, grant, revoke, leave and role change
+  require fresh reads across rows after a lock wait. For those commands,
+  an authorized request in either
+  fixed-snapshot mode fails before locking or writing (`governance_requires_read_committed`,
+  SQLSTATE `0A000`). Accept still checks the row count of its conditional update.
+  Account erasure (`erase_user_account_v3`) locks the person's organizations
+  in sorted order and then the matching unused authorization. It checks expiry
+  against the wall clock after both waits. An expired authorization stays unused.
+  For a valid token, `consumed_at = now()` identifies the executing transaction
+  to the evidence guard until the executor records its outcome.
+- a removal ends every access the person no longer holds (owner order
+  2026-12-09, 20261210090000), through one internal step
+  (`membership_close_removed_access_v1`, no client grant) that every removal
+  door runs: `end_org_membership_v1` (and `end_engagement_lifecycle_v1`),
+  `membership_revoke_v1`, `membership_leave_v1`, `disband_team_v1` and
+  `end_roster_link_v1`. (1) Once the person holds no live membership, no live
+  engagement and not the owner pointer, their participation ends
+  (`revoked_at` / `revoked_by`, row kept, own messages kept) in the
+  organization's conversations they did not create: threads stamped as about
+  its demands or bookings and `team` threads its people
+  created, unless the two still share another live organization. A thread where
+  the person is the worker or candidate is never touched. Direct
+  threads and received work instructions stay theirs. (2) A plain `member`
+  membership ends with the last live engagement on the engagement and roster
+  doors; a member who still works there keeps it, and a demotion to `member`
+  is not a removal. (3) The company creator's owner rights
+  (`owns_company` / `owns_agency` through `creator_governance_ended_v1`) end
+  when their owner engagement ended and nothing current remains (no active
+  owner engagement, no active membership, not the owner pointer); a current
+  owner keeps them. The same rule now gates the other direct creator checks:
+  both legacy company location RPCs where already installed,
+  `can_access_match` and the `lmc_accounts` / `lmc_transactions` /
+  `lmc_lots` / `lmc_lot_consumptions` read policies. The migration and rollback
+  leave the retired location table and both RPCs absent on a work_objects-only
+  stack. A partial legacy installation blocks either direction. (4) Disbanding
+  a brigade ends active and paused
+  engagements and every remaining active membership but the owner pointer's
+  (never the last owner membership), and closes the brigade's conversations.
 - membership creates NO project assignment and ends none;
 - membership never alters the person's identity (no `profiles` /
   `profile_roles` writes);

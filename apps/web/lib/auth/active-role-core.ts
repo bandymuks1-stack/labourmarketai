@@ -1,4 +1,5 @@
 import "server-only";
+import { forgetReadOnlyScope } from "@/lib/supabase/request-scope";
 
 import type { DomainCaller } from "@/lib/domain/caller";
 import type { Role } from "@/lib/auth/actions";
@@ -34,6 +35,9 @@ export async function setActiveRoleCore(
   caller: DomainCaller,
   role: Role,
 ): Promise<SetActiveRoleResult> {
+  // Changes WHO the caller acts as: no memoised workspace / session
+  // resolution may outlive it (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
   const supabase = caller.supabase;
 
   // sanity: the role must already be one the user holds

@@ -30,7 +30,7 @@ import { WORLD_ELEMENTS } from "@/lib/product-gate/world-elements";
  *
  * Three things are enforced:
  *
- *   · THE GRAPH — 24 nodes, each realized by capabilities that exist. A node
+ *   · THE GRAPH — 28 nodes, each realized by capabilities that exist. A node
  *     may go empty, and only by saying so, with a date and a reason. Nothing
  *     may empty a node silently, because that is precisely how a labour/work
  *     graph becomes a job board.
@@ -112,7 +112,7 @@ describe("the canonical product graph stays whole", () => {
     // runs on, and `communication` is a surface over the graph rather than a
     // part of it — "chat is one universal interaction surface over the graph;
     // it is not the graph itself" (Product Constitution §14). Everything else
-    // must extend one of the 24 nodes, or it is a second product inside the
+    // must extend one of the 28 nodes, or it is a second product inside the
     // product.
     const SURFACE_OR_MACHINERY = new Set(["platform", "communication"]);
     const claimed = new Set(PRODUCT_GRAPH.flatMap((n) => n.capabilities));
@@ -120,7 +120,7 @@ describe("the canonical product graph stays whole", () => {
       if (row.internal || SURFACE_OR_MACHINERY.has(row.domain)) continue;
       expect(
         claimed.has(row.id),
-        `${row.id} (${row.title}) belongs to no graph node. Either it extends one of the 24 nodes, or it is a second product inside the product.`,
+        `${row.id} (${row.title}) belongs to no graph node. Either it extends one of the 28 nodes, or it is a second product inside the product.`,
       ).toBe(true);
     }
   });

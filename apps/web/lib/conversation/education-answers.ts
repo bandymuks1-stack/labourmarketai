@@ -11,6 +11,11 @@ import {
   readInstitutionLearnerOutcomes,
 } from "@/lib/education/institution-outcomes";
 import type { EducationQuestionKind } from "@/lib/conversation/education-question";
+import {
+  EDUCATION_CAPABILITIES_PATH,
+  EDUCATION_PROGRAMMES_PATH,
+} from "@/lib/conversation/education-workspace-contract";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /**
  * The institution's questions about its students, ANSWERED (window 6, lane
@@ -38,8 +43,9 @@ import type { EducationQuestionKind } from "@/lib/conversation/education-questio
  */
 export type EducationAnswerResult =
   | { readonly kind: "no-company" }
-  | { readonly kind: "not-institution" }
-  | { readonly kind: "unavailable"; readonly line: string }
+  /** Each chip href is bound by the server to the institution it read (PR #4014 round 7). */
+  | { readonly kind: "not-institution"; readonly capabilitiesHref: string }
+  | { readonly kind: "unavailable"; readonly line: string; readonly programmesHref: string }
   | { readonly kind: "ok"; readonly lines: readonly string[] };
 
 export async function loadEducationAnswerForChat(question: EducationQuestionKind): Promise<EducationAnswerResult> {
@@ -47,13 +53,16 @@ export async function loadEducationAnswerForChat(question: EducationQuestionKind
   const company = await requireEmployerCompany();
   if (!company.ok) return { kind: "no-company" };
   const organizationId = company.organizationId;
+  const programmesHref = workspaceHref(EDUCATION_PROGRAMMES_PATH, organizationId);
   let capabilities: readonly string[] = [];
   try {
     capabilities = await readOrganizationCapabilities(organizationId);
   } catch {
-    return { kind: "unavailable", line: t("eduUnavailable") };
+    return { kind: "unavailable", line: t("eduUnavailable"), programmesHref };
   }
-  if (!capabilities.includes("training_provider")) return { kind: "not-institution" };
+  if (!capabilities.includes("training_provider")) {
+    return { kind: "not-institution", capabilitiesHref: workspaceHref(EDUCATION_CAPABILITIES_PATH, organizationId) };
+  }
 
   if (question === "students-skills" || question === "students-fit") {
     return { kind: "ok", lines: [t("eduStudentsPrivacy")] };
@@ -63,7 +72,7 @@ export async function loadEducationAnswerForChat(question: EducationQuestionKind
   }
 
   const read = await readInstitutionLearnerOutcomes(organizationId);
-  if (read.status !== "ok") return { kind: "unavailable", line: t("eduOutcomesUnavailable") };
+  if (read.status !== "ok") return { kind: "unavailable", line: t("eduOutcomesUnavailable"), programmesHref };
   const tl = await getTranslations("roleDashboards.company.learners");
   const o = read.outcomes;
   const lines: string[] = [t("eduOutcomesConnected", { count: o.learnersConnected })];

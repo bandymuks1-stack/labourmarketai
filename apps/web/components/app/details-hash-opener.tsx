@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { WORK_CARD_EDITOR_ID, WORK_CARD_OPEN_EDITOR_EVENT } from "@/lib/worker/editor-anchor";
+
 /**
  * WHICH ELEMENT a URL hash asks one disclosure to reveal — or null when the
  * hash is not this disclosure's business. Pure, so the decision the opener
@@ -65,7 +67,12 @@ export function DetailsHashOpener({ targetId }: { targetId: string }) {
       );
       if (!target) return;
       if (!el.open) el.open = true;
-      requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
+      requestAnimationFrame(() => {
+        target.scrollIntoView({ block: "start" });
+        // A link to the work-card editor is a link to its fields, not to the
+        // closed button in front of them.
+        if (target.id === WORK_CARD_EDITOR_ID) window.dispatchEvent(new Event(WORK_CARD_OPEN_EDITOR_EVENT));
+      });
     };
     applyHash();
     const onHashChange = () => applyHash();

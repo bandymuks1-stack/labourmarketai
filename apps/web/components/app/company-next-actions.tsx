@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { companySetupHref, type CompanySetupField } from "@/lib/company/company-setup-anchors";
 import { Link } from "@/lib/i18n/navigation";
 import { Card } from "@/components/ui/Card";
 import { NeedDoorLink } from "@/components/app/need-door-link";
@@ -48,7 +49,22 @@ const FIXABLE_KEYS: CompanyCheckKey[] = [
   "contactEmail",
 ];
 
-export async function CompanyNextActions({ company }: { company: CompanyRow }) {
+const SETUP_FIELD: Partial<Record<CompanyCheckKey, CompanySetupField>> = {
+  country: "country",
+  registrationCode: "registration_code",
+  website: "website",
+  contactEmail: "contact_email",
+};
+
+export async function CompanyNextActions({
+  company,
+  canEditIdentity,
+}: {
+  company: CompanyRow;
+  /** Only the owner or an admin can change these facts; for anyone else the
+   *  form would be a blank "create", so the facts stay plain text. */
+  canEditIdentity: boolean;
+}) {
   const t = await getTranslations("roleDashboards.company.nextActions");
   const tSetup = await getTranslations("roleDashboards.company.setup");
 
@@ -93,17 +109,27 @@ export async function CompanyNextActions({ company }: { company: CompanyRow }) {
           <h2 className="font-display text-lg font-semibold text-text-primary">
             {/* Dead-UI repair: the company NAME is the natural first tap —
                 it opens the full identity readback (create/edit surface). */}
-            <Link
+            {canEditIdentity ? <Link
               href="/dashboard/start/company"
               className="rounded-sm transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
               data-testid="company-name-link"
             >
               {company.legalName ?? "—"}
-            </Link>
+            </Link> : <span data-testid="company-name">{company.legalName ?? "—"}</span>}
             {company.country ? (
-              <span className="ml-2 font-mono text-xs font-normal uppercase tracking-label text-text-muted">
+              canEditIdentity ? (
+                <Link
+                href={companySetupHref("country") as "/dashboard"}
+                className="ml-2 inline-flex min-h-11 min-w-11 items-center font-mono text-xs font-normal uppercase tracking-label text-text-muted transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                data-testid="company-country-link"
+              >
                 {company.country}
-              </span>
+              </Link>
+              ) : (
+                <span className="ml-2 font-mono text-xs font-normal uppercase tracking-label text-text-muted">
+                  {company.country}
+                </span>
+              )
             ) : null}
           </h2>
           <span
@@ -131,17 +157,26 @@ export async function CompanyNextActions({ company }: { company: CompanyRow }) {
             <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
               {toFix.map((k) => (
                 <li key={k} className="text-text-secondary">
-                  • {fieldLabel(k)}
+                  {canEditIdentity ? (
+                  <Link
+                    href={companySetupHref(SETUP_FIELD[k] ?? "legal_name") as "/dashboard"}
+                    className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  >
+                    • {fieldLabel(k)}
+                  </Link>
+                  ) : (
+                    <>• {fieldLabel(k)}</>
+                  )}
                 </li>
               ))}
             </ul>
-            <Link
+            {canEditIdentity ? <Link
               href={"/dashboard/start/company" as "/dashboard"}
               className="mt-1 inline-block text-meta font-medium text-brand-blue hover:underline"
               data-testid="company-next-actions-fix-link"
             >
               {t("fixCta")} →
-            </Link>
+            </Link> : null}
           </div>
         ) : null}
       </div>

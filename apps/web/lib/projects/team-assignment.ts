@@ -118,6 +118,28 @@ export async function endTeamAssignment(input: {
 }
 
 /**
+ * A TEAM FROM ONE PROJECT TO ANOTHER: the ONE RPC `move_team_assignment_v1`
+ * (one transaction: the source row locked, both authority rules checked before
+ * any write, the target row inserted and the source ended with a link to it
+ * and to this request). The raw answer goes to `moveTeamCore`, which reads it.
+ */
+export async function callMoveTeamAssignment(input: {
+  readonly sourceAssignmentId: string;
+  readonly targetProjectId: string;
+  readonly requestId: string;
+  readonly expectedMemberIds: readonly string[];
+}): Promise<{ readonly data: unknown; readonly error: { code?: string | null; message?: string | null } | null }> {
+  const supabase = await createClient();
+  const { data, error } = await asAny(supabase).rpc("move_team_assignment_v1", {
+    p_source_assignment_id: input.sourceAssignmentId,
+    p_target_project_id: input.targetProjectId,
+    p_request_id: input.requestId,
+    p_expected_member_ids: input.expectedMemberIds,
+  });
+  return { data, error: error ?? null };
+}
+
+/**
  * CAL-7 for a team, AFTER the write and advisory only (SEP-2): each resolved
  * member goes through the ONE existing reservation check, excluding this
  * project so the assignment just written is not reported against itself.

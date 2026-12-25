@@ -48,6 +48,8 @@ export type SkillPracticeFacts = {
   readonly sharedHours: number;
   /** Share of the person's ATTRIBUTED hours, 0..1. */
   readonly share: number;
+  /** Share of all recorded hours. Older practice snapshots lack this denominator. */
+  readonly recordedShare?: number;
   readonly entries: number;
   readonly days: number;
   readonly contexts: number;
@@ -79,6 +81,7 @@ export function skillPracticeFromIntelligence(
       confirmedHours: s.confirmedHours,
       sharedHours: s.sharedHours,
       share: s.share,
+      recordedShare: s.recordedShare,
       entries: s.entries,
       days: s.days,
       contexts: s.contexts,
@@ -210,6 +213,10 @@ export function presentSkills(input: {
   readonly practice: SkillPracticeBySlug | null;
   /** Catalogue name for a slug, in the reader's language. */
   readonly nameOf: (slug: string) => string;
+  /** The name shown for a stored free label, in the reader's language
+   *  (`localizeCapabilityLabel`). Display only: folding and `variants` keep
+   *  the stored labels, so a count never depends on the language. */
+  readonly claimNameOf?: (label: string) => string;
 }): SkillPresentation {
   const journalReadable = input.practice !== null;
   const practice = input.practice ?? {};
@@ -288,7 +295,7 @@ export function presentSkills(input: {
   }
   const selfStated: PresentedSkill[] = [...claimGroups.entries()].map(([fold, g]) => ({
     key: `claim:${fold}`,
-    name: preferredVariant(g.labels),
+    name: input.claimNameOf?.(preferredVariant(g.labels)) ?? preferredVariant(g.labels),
     kind: "claim",
     slug: null,
     tier: "self_stated",
@@ -349,7 +356,7 @@ export function topPresentedSkills(
  * or its own timed parts split the time between kinds of work without saying
  * where (work-intelligence.ts, basis `shared` / `multi_activity`). It is
  * INVOLVEMENT, not whole-session time and not the skill's own hours: stated
- * as "involved, not attributed to this skill", never split, never added.
+ * as "N h together with other work", never split, never added.
  *
  * Before this reading the Living CV showed attributed hours only, so a skill
  * whose every entry also used other skills showed no time at all — even
@@ -412,4 +419,10 @@ export function countDeclaredSkills(input: {
     practice: null,
     nameOf: input.nameOf,
   }).visible;
+}
+
+/** How much a skill is used, for ordering only: the larger of its own time and
+ *  the time worked together with other work. Never their sum; unread is last. */
+export function skillUseHours(facts: SkillPracticeFacts | null | undefined): number {
+  return facts ? Math.max(facts.attributedHours, facts.sharedHours) : -1;
 }

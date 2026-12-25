@@ -185,7 +185,16 @@ export default async function CounterpartyQueuePage({
             {BUCKET_ORDER.map((b) => (
               <span key={b}>
                 {t(`bucket.${b}`)}:{" "}
-                <span className="font-semibold text-text-primary">{allParts[b].length}</span>
+                {parts[b].length > 0 ? (
+                  <a
+                    href={`#counterparty-${b}`}
+                    className="inline-flex min-h-11 min-w-11 items-center font-semibold text-text-primary underline underline-offset-4 hover:text-brand-blue"
+                  >
+                    {allParts[b].length}
+                  </a>
+                ) : (
+                  <span className="font-semibold text-text-primary">{allParts[b].length}</span>
+                )}
               </span>
             ))}
           </div>
@@ -215,7 +224,7 @@ export default async function CounterpartyQueuePage({
         />
       ) : (
         BUCKET_ORDER.filter((b) => parts[b].length > 0).map((b) => (
-          <section key={b} className="flex flex-col gap-3" aria-label={t(`bucket.${b}`)}>
+          <section key={b} id={`counterparty-${b}`} className="flex scroll-mt-20 flex-col gap-3" aria-label={t(`bucket.${b}`)}>
             <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
               {t(`bucket.${b}`)} · {parts[b].length}
             </h2>

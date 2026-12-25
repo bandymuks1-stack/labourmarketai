@@ -85,6 +85,8 @@ export function cvHasContent(state: CvState): boolean {
  * decides what "I have a CV" means.
  */
 export function classifyCvState(result: VerifiedCvResult): CvState {
+  // A CV that could not be read is not "not a worker" (decision 0022).
+  if (!result.ok && result.code === "unavailable") return CV_STATE_UNREADABLE;
   if (!result.ok) {
     return {
       presence: result.code === "not_authenticated" ? "unauthenticated" : "not_a_worker",

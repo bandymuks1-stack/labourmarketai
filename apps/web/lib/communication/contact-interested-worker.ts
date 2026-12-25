@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { candidateProfileForContact } from "@/lib/visibility/discoverable-workers";
 import { getOrCreateDirectConversation } from "@/lib/communication/direct-conversation";
 import { acknowledgeInterest, actingDemandForInterest } from "@/lib/opportunities/interest";
+import { readWorkerInterestOnNeed } from "@/lib/opportunities/need-interest";
+import { isInterestWithdrawn } from "@/lib/scouting/candidate-actionability";
 import { revalidatePath } from "next/cache";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -31,13 +33,6 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
  * Nothing external is ever sent — a permission only opens an in-app thread;
  * the worker notices it through the real unread badge/bell.
  */
-
-const RELATION_NOT_FOUND = "42P01";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function asAny<T>(c: T): any {
-  return c;
-}
 
 export type ContactInterestedWorkerResult =
   | { ok: true; conversationId: string }
@@ -77,22 +72,12 @@ export async function contactInterestedWorkerAction(input: {
   if (acting.kind !== "ok") return { ok: false, reason: "not_owner" };
   const demand = { title: acting.title };
 
-  // 2) The worker's own, still-standing interest signal on THIS demand.
-  let interestStatus: string | null = null;
-  try {
-    const { data: signal } = await asAny(supabase)
-      .from("demand_interest_signals")
-      .select("status")
-      .eq("request_id", requestId)
-      .eq("worker_id", workerId)
-      .maybeSingle();
-    interestStatus = (signal?.status as string | null) ?? null;
-  } catch (e) {
-    if ((e as { code?: string })?.code === RELATION_NOT_FOUND) {
-      return { ok: false, reason: "needs_migration" };
-    }
-  }
-  if (!interestStatus || interestStatus === "withdrawn") {
+  // 2) The worker's own, still-standing interest signal on THIS demand —
+  //    the ONE pair reader and the ONE withdrawal rule. A read that did not
+  //    answer is an error, never "no interest" (decision 0022).
+  const signal = await readWorkerInterestOnNeed(supabase, requestId, workerId);
+  if (signal.kind === "unreadable") return { ok: false, reason: "error" };
+  if (!signal.status || isInterestWithdrawn(signal.status)) {
     return { ok: false, reason: "no_interest" };
   }
 

@@ -42,6 +42,7 @@ const SETUP = "components/app/company-setup-form.tsx";
 const NEEDS = "app/[locale]/dashboard/company/needs/page.tsx";
 const CANDIDATES = "components/app/workspace/candidates-result.tsx";
 const SCOUTING = "app/[locale]/dashboard/company/scouting/page.tsx";
+const PROJECT = "app/[locale]/dashboard/projects/[id]/page.tsx";
 
 /** Which file carries each door. Every surface the registry names is here. */
 const DOOR_FILES: Record<(typeof NEED_DOOR_SURFACES)[number], string> = {
@@ -54,6 +55,7 @@ const DOOR_FILES: Record<(typeof NEED_DOOR_SURFACES)[number], string> = {
   company_settings: SETTINGS_CARD,
   company_setup: SETUP,
   company_scouting_empty: SCOUTING,
+  project_positions: PROJECT,
 };
 
 function walk(dir: string, out: string[] = []): string[] {

@@ -26,6 +26,8 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+  readOrganizationBillingLinks,
+  readOrganizationPlanChangeRows,
   recordWebhookEvent,
   markWebhookProcessed,
   markWebhookFailed,
@@ -43,7 +45,7 @@ interface Call {
   filters: Array<[string, unknown]>;
 }
 
-type Outcome = { data?: unknown; error?: { code?: string; message?: string } | null };
+type Outcome = { data?: unknown; count?: number | null; error?: { code?: string; message?: string } | null };
 type Handler = (call: Call) => Outcome;
 
 function installFakeAdmin(handler: Handler): Call[] {
@@ -55,7 +57,7 @@ function installFakeAdmin(handler: Handler): Call[] {
         calls.push(call);
         const finish = () => {
           const out = handler(call);
-          return { data: out.data ?? null, error: out.error ?? null };
+          return { data: out.data ?? null, error: out.error ?? null, count: out.count ?? null };
         };
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const builder: any = {
@@ -66,6 +68,18 @@ function installFakeAdmin(handler: Handler): Call[] {
           // M-P0-7 subject scoping filters (`.is("origin_organization_id", null)`)
           is(col: string, val: unknown) {
             call.filters.push([col, val]);
+            return builder;
+          },
+          order: () => builder,
+          range(from: number, to: number) { call.filters.push(["range", [from, to]]); return builder; },
+          in(col: string, values: string[]) { call.filters.push([col, values]); return builder; },
+          like(col: string, pattern: string) { call.filters.push([col, pattern]); return builder; },
+          or(expr: string) {
+            call.filters.push(["or", expr]);
+            return builder;
+          },
+          limit: (count: number) => {
+            call.filters.push(["limit", count]);
             return builder;
           },
           maybeSingle: () => Promise.resolve(finish()),
@@ -88,6 +102,60 @@ function installFakeAdmin(handler: Handler): Call[] {
   );
   return calls;
 }
+
+describe("organization plan change read", () => {
+  const row = { plan_key: "company_pilot", status: "active", provider_subscription_id: "sub_current" };
+  it("reads one provider, organization and mode with the exact total and no payer identity", async () => {
+    const calls = installFakeAdmin(() => ({ data: [row], count: 1 }));
+    expect(await readOrganizationPlanChangeRows("org-1", true)).toEqual([row]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      table: "billing_subscriptions", op: "select",
+      args: ["id, plan_key, status, provider_subscription_id, provider_customer_id, current_period_end", { count: "exact" }],
+      filters: [["provider", "stripe"], ["organization_id", "org-1"], ["test_mode", true]],
+    });
+  });
+  it.each([false, true])("reads past 1,000 closed rows and retains every open obligation (second = %s)", async (second) => {
+    const history = Array.from({ length: 1_000 }, (_, i) => ({
+      ...row, id: String(i), status: "cancelled", provider_subscription_id: `sub_closed_${i}`,
+    }));
+    const live = [{ ...row, id: "current" }];
+    if (second) live.push({ ...row, status: "unpaid", id: "other", provider_subscription_id: "sub_other" });
+    const all = [...history, ...live];
+    installFakeAdmin((call) => {
+      const filters = Object.fromEntries(call.filters);
+      if (filters.status) {
+        expect(filters.provider_subscription_id).toBe("sub\\_%");
+        return { data: live, count: live.length };
+      }
+      const [from, to] = (filters.range ?? [0, 999]) as number[];
+      return { data: all.slice(from, to + 1), count: all.length };
+    });
+    const rows = await readOrganizationPlanChangeRows("org-1", false);
+    expect(rows?.filter((item) => item.status !== "cancelled")).toEqual(live);
+  });
+  it.each(["changed count", "repeated row", "failed page", "new obligation", "changed tier"])(
+    "refuses inconsistent evidence during pagination (%s)", async (change) => {
+      const current = { ...row, id: "current" };
+      const closed = { ...row, id: "closed", status: "cancelled" };
+      installFakeAdmin((call) => {
+        const filters = Object.fromEntries(call.filters);
+        if (filters.status) {
+          return { data: [{ ...current, plan_key: change === "changed tier" ? "company_business" : row.plan_key }],
+            count: change === "new obligation" ? 2 : 1 };
+        }
+        if (!filters.range) return { data: [closed], count: 2 };
+        if (change === "failed page") return { error: { code: "XX000" } };
+        return { data: [change === "repeated row" ? closed : current], count: change === "changed count" ? 3 : 2 };
+      });
+      expect(await readOrganizationPlanChangeRows("org-1", false)).toBeNull();
+    },
+  );
+  it.each([2, null])("refuses a partial or uncounted read (%s)", async (count) => {
+    installFakeAdmin(() => ({ data: [row], count }));
+    expect(await readOrganizationPlanChangeRows("org-1", false)).toBeNull();
+  });
+});
 
 const EVENT = {
   eventId: "evt_1",
@@ -225,6 +293,25 @@ describe("upsertSubscription — (owner, plan, provider) collision fallback", ()
     expect(patch.plan_key).toBeUndefined();
   });
 
+  it("23505: the colliding-row lookup applies the unique index's predicate IN THE QUERY, before its limit", async () => {
+    // Review of #4053: ended one-time rows are outside the personal index; a
+    // JS filter after the limit could let 20 of them hide the colliding row.
+    const calls = installFakeAdmin((call) => {
+      if (call.op === "upsert") return { error: { code: "23505" } };
+      if (isHeldRowSelect(call)) return { data: [{ id: "row-live", provider_subscription_id: "sub_old", status: "cancelled" }] };
+      return {};
+    });
+    expect(await upsertSubscription(SUB)).toBe("ok");
+    const held = calls.find(isHeldRowSelect)!;
+    const or = held.filters.findIndex(([c]) => c === "or");
+    const limit = held.filters.findIndex(([c]) => c === "limit");
+    expect(held.filters[or]).toEqual(["or", "kind.neq.one_time,status.not.in.(cancelled,expired)"]);
+    expect(or).toBeGreaterThanOrEqual(0);
+    expect(limit).toBeGreaterThan(or);
+    // Only the colliding row is updated, never an ended one-time row of the plan.
+    expect(calls.find((c) => c.op === "update")!.filters).toContainEqual(["id", "row-live"]);
+  });
+
   it("23505 when a paid one-time pass replaces an older row → the known payment outcome replaces the old one", async () => {
     const calls = installFakeAdmin((call) => {
       if (call.op === "upsert") return { error: { code: "23505" } };
@@ -319,6 +406,143 @@ describe("upsertSubscription — (owner, plan, provider) collision fallback", ()
     expect(await upsertSubscription(SUB)).toBe("needs-migration");
   });
 
+  // ─── B1 (review of #4056): plan change onto a plan the subject once held ──
+  const ORG = "00000000-0000-4000-8000-0000000000aa";
+  const isExistingRowSelect = (call: Call) =>
+    call.op === "select" && call.filters.some(([col]) => col === "provider_subscription_id");
+  const isHeldSelect = (call: Call) =>
+    call.op === "select" && !isExistingRowSelect(call) && call.filters.some(([col]) => col === "plan_key");
+
+  /** A tiny stateful fake of the two unique keys for one organization. */
+  function planSlotWorld(initialRows: Array<Record<string, unknown>>) {
+    const rows = initialRows.map((r) => ({ ...r }));
+    const calls = installFakeAdmin((call) => {
+      const f = Object.fromEntries(call.filters);
+      if (isExistingRowSelect(call)) {
+        return { data: rows.find((r) => r.provider_subscription_id === f.provider_subscription_id) ?? null };
+      }
+      if (isHeldSelect(call)) {
+        return { data: rows.find((r) => r.plan_key === f.plan_key && r.organization_id === f.organization_id) ?? null };
+      }
+      if (call.op === "update") {
+        const target = rows.find((r) => r.id === f.id && r.plan_key === f.plan_key);
+        if (target) Object.assign(target, call.args[0] as Record<string, unknown>);
+        return {};
+      }
+      if (call.op === "upsert") {
+        const next = call.args[0] as Record<string, unknown>;
+        const self = rows.find((r) => r.provider_subscription_id === next.provider_subscription_id);
+        const clash = rows.find(
+          (r) => r !== self && r.organization_id === next.organization_id && r.plan_key === next.plan_key,
+        );
+        if (clash) return { error: { code: "23505" } };
+        if (self) Object.assign(self, next);
+        else rows.push({ id: `row_${rows.length + 1}`, ...next });
+        return {};
+      }
+      return {};
+    });
+    return { rows, calls };
+  }
+
+  const ORG_SUB: SubscriptionUpsert = {
+    ...SUB,
+    providerSubscriptionId: "sub_live",
+    organizationId: ORG,
+    planKey: "company_start",
+  };
+
+  it("START cancelled → BUSINESS → downgrade to START: the dead START row is re-keyed as history, the live row moves to START", async () => {
+    const { rows, calls } = planSlotWorld([
+      { id: "row_old_start", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "sub_old", status: "cancelled", updated_at: "2026-10-01T00:00:00Z" },
+      { id: "row_live", owner_id: "owner_1", organization_id: ORG, plan_key: "company_business", provider_subscription_id: "sub_live", status: "active", updated_at: "2026-11-01T00:00:00Z" },
+    ]);
+    expect(await upsertSubscription(ORG_SUB)).toBe("ok");
+    const live = rows.find((r) => r.id === "row_live")!;
+    expect(live.plan_key).toBe("company_start");
+    expect(live.provider_subscription_id).toBe("sub_live");
+    const history = rows.find((r) => r.id === "row_old_start")!;
+    // The live subscription id is NEVER moved onto the dead row…
+    expect(history.provider_subscription_id).toBe("sub_old");
+    expect(history.status).toBe("cancelled");
+    // …the dead row keeps its history under a unique non-plan key, untouched updated_at.
+    expect(history.plan_key).toBe("retired:company_start:row_old_start");
+    expect(history.updated_at).toBe("2026-10-01T00:00:00Z");
+    const retire = calls.find((c) => c.op === "update")!;
+    expect(retire.filters).toContainEqual(["id", "row_old_start"]);
+    expect(retire.filters).toContainEqual(["plan_key", "company_start"]);
+    expect(Object.keys(retire.args[0] as object)).toEqual(["plan_key"]);
+  });
+
+  it("the dead row of ANOTHER billing manager of the same organization is found and re-keyed (no owner filter in the org scope)", async () => {
+    const { rows, calls } = planSlotWorld([
+      { id: "row_old", owner_id: "owner_2", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "sub_old", status: "expired" },
+      { id: "row_live", owner_id: "owner_1", organization_id: ORG, plan_key: "company_business", provider_subscription_id: "sub_live", status: "active" },
+    ]);
+    expect(await upsertSubscription(ORG_SUB)).toBe("ok");
+    const held = calls.find(isHeldSelect)!;
+    expect(held.filters.map(([c]) => c)).not.toContain("owner_id");
+    expect(rows.find((r) => r.id === "row_live")!.plan_key).toBe("company_start");
+  });
+
+  it("an old still-active pilot pass row on the target plan is re-keyed AND closed as expired", async () => {
+    const { rows } = planSlotWorld([
+      { id: "row_pass", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "pilotpass_cs_1", status: "active" },
+      { id: "row_live", owner_id: "owner_1", organization_id: ORG, plan_key: "company_business", provider_subscription_id: "sub_live", status: "active" },
+    ]);
+    expect(await upsertSubscription(ORG_SUB)).toBe("ok");
+    const pass = rows.find((r) => r.id === "row_pass")!;
+    expect(pass.plan_key).toBe("retired:company_start:row_pass");
+    expect(pass.status).toBe("expired");
+    expect(pass.provider_subscription_id).toBe("pilotpass_cs_1");
+    expect(rows.find((r) => r.id === "row_live")!.plan_key).toBe("company_start");
+  });
+
+  it("a late event of an ENDED card subscription never takes the slot from a plan paid by invoice", async () => {
+    const invoicePlan = { id: "row_inv", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "manual_1", status: "active", test_mode: false };
+    const { rows } = planSlotWorld([
+      invoicePlan,
+      { id: "row_old", owner_id: "owner_1", organization_id: ORG, plan_key: "retired:company_start:row_old", provider_subscription_id: "sub_live", status: "cancelled", test_mode: false },
+    ]);
+    expect(await upsertSubscription({ ...ORG_SUB, status: "cancelled", testMode: false })).toBe("stale-event");
+    expect(rows.find((r) => r.id === "row_inv")).toEqual(invoicePlan);
+    // A card subscription that is really paid still replaces it.
+    const paid = planSlotWorld([invoicePlan]);
+    expect(await upsertSubscription({ ...ORG_SUB, status: "active", testMode: false })).toBe("ok");
+    expect(paid.rows.find((r) => r.provider_subscription_id === "sub_live")?.status).toBe("active");
+  });
+
+  it("redelivery of the same plan-change event is idempotent (no second re-key, still ok)", async () => {
+    // The store stamps `updated_at` from the clock: frozen, so the snapshot
+    // compares every column and cannot differ by a millisecond.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T00:00:00.000Z") });
+    try {
+      const world = planSlotWorld([
+        { id: "row_old_start", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "sub_old", status: "cancelled" },
+        { id: "row_live", owner_id: "owner_1", organization_id: ORG, plan_key: "company_business", provider_subscription_id: "sub_live", status: "active" },
+      ]);
+      expect(await upsertSubscription(ORG_SUB)).toBe("ok");
+      const snapshot = JSON.stringify(world.rows);
+      expect(snapshot).toContain('"updated_at":"2026-12-10T00:00:00.000Z"');
+      world.calls.length = 0;
+      expect(await upsertSubscription(ORG_SUB)).toBe("ok");
+      expect(world.calls.filter((c) => c.op === "update")).toHaveLength(0);
+      expect(JSON.stringify(world.rows)).toBe(snapshot);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a plan change onto a slot held by ANOTHER LIVE subscription is still refused (conflict-live-subscription, nothing re-keyed)", async () => {
+    const { rows, calls } = planSlotWorld([
+      { id: "row_other", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "sub_other", status: "active" },
+      { id: "row_live", owner_id: "owner_1", organization_id: ORG, plan_key: "company_business", provider_subscription_id: "sub_live", status: "active" },
+    ]);
+    expect(await upsertSubscription(ORG_SUB)).toBe("conflict-live-subscription");
+    expect(calls.filter((c) => c.op === "update")).toHaveLength(0);
+    expect(rows.find((r) => r.id === "row_other")!.plan_key).toBe("company_start");
+  });
+
   it("a bare subscription event before checkout (no owner/plan, no row) is still ignored safely", async () => {
     const calls = installFakeAdmin(() => ({ data: null }));
     expect(
@@ -360,5 +584,46 @@ describe("applyInvoicePayment — duplicate success events are a no-op", () => {
     const calls = installFakeAdmin(() => ({}));
     expect(await applyInvoicePayment(null, "succeeded")).toBe("ok");
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("organization invoice history", () => {
+  it("uses only the organization's Stripe rows in the selected mode and caps the customer list", async () => {
+    const calls = installFakeAdmin(() => ({
+      data: [
+        { provider_customer_id: "cus_manual", provider_subscription_id: "manual_1" },
+        ...Array.from({ length: 50 }, (_, i) => ({
+          provider_customer_id: "cus_" + i, provider_subscription_id: "sub_" + i,
+        })),
+      ],
+    }));
+    const result = await readOrganizationBillingLinks({ organizationId: "org-a", testMode: true });
+    expect(calls).toEqual([{
+      table: "billing_subscriptions", op: "select", args: ["provider_customer_id, provider_subscription_id"],
+      filters: [["provider", "stripe"], ["organization_id", "org-a"], ["test_mode", true], ["limit", 51]],
+    }]);
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    expect(result.truncated).toBe(true);
+    expect(result.customerIds).toHaveLength(49);
+    expect(result.customerIds).not.toContain("cus_manual");
+    expect(result.customerIds).not.toContain("cus_49");
+    expect(result.subscriptionCustomers.has("sub_49")).toBe(false);
+    expect(result.subscriptionCustomers.get("sub_2")).toBe("cus_2");
+  });
+  it("an invalid or contradictory customer never authorizes a subscription", async () => {
+    installFakeAdmin(() => ({ data: [
+      { provider_customer_id: null, provider_subscription_id: "sub_missing" },
+      { provider_customer_id: "not_a_customer", provider_subscription_id: "sub_invalid" },
+      { provider_customer_id: "cus_1", provider_subscription_id: "sub_conflict" },
+      { provider_customer_id: "cus_2", provider_subscription_id: "sub_conflict" },
+    ] }));
+    const links = await readOrganizationBillingLinks({ organizationId: "org-a", testMode: false });
+    expect(links.status).toBe("ok");
+    if (links.status !== "ok") return;
+    expect(links.customerIds).toEqual(["cus_1", "cus_2"]);
+    for (const id of ["sub_missing", "sub_invalid", "sub_conflict"]) {
+      expect(links.subscriptionCustomers.get(id)).toBeNull();
+    }
   });
 });

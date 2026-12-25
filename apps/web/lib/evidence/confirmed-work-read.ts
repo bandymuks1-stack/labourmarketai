@@ -197,24 +197,21 @@ export async function readConfirmedWorkBySkill(
 ): Promise<ConfirmedWorkByWorker | null> {
   if (workers.length === 0) return new Map();
   try {
-    const rows = await readEveryPage<ConfirmedEntryRow>(() =>
-      ((supabase as Sb).from("journal_entries").select(
-        "id, worker_id, created_at, journal_entry_confirmations!inner(confirmation_scope, created_at, confirmer_id), journal_entry_skills!inner(skills(slug)), journal_entry_metrics(metric_slug, value_text, created_at)",
-      ) as AnyQuery)
-        .in(
-          "worker_id",
-          workers.map((w) => w.id),
-        )
-        .is("deleted_at", null)
-        .is("superseded_by", null)
-        .order("id", { ascending: true }),
-    );
-    if (rows === null) return null;
-    const corrected = await readCorrectedOriginalIds(
-      supabase,
-      workers.map((w) => w.id),
-    );
-    if (corrected === null) return null;
+    // Both reads are keyed by the same worker ids; neither needs the other.
+    const ids = workers.map((w) => w.id);
+    const [rows, corrected] = await Promise.all([
+      readEveryPage<ConfirmedEntryRow>(() =>
+        ((supabase as Sb).from("journal_entries").select(
+          "id, worker_id, created_at, journal_entry_confirmations!inner(confirmation_scope, created_at, confirmer_id), journal_entry_skills!inner(skills(slug)), journal_entry_metrics(metric_slug, value_text, created_at)",
+        ) as AnyQuery)
+          .in("worker_id", ids)
+          .is("deleted_at", null)
+          .is("superseded_by", null)
+          .order("id", { ascending: true }),
+      ),
+      readCorrectedOriginalIds(supabase, ids),
+    ]);
+    if (rows === null || corrected === null) return null;
     return aggregateConfirmedWork(
       rows,
       new Map(workers.map((w) => [w.id, w.profileId])),

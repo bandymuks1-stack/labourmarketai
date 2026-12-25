@@ -28,7 +28,8 @@ import type { AbstractIntlMessages } from "next-intl";
  *  - (marketing) layout      → MARKETING_CLIENT_MESSAGE_ROOTS
  *  - auth + onboarding       → AUTH_CLIENT_MESSAGE_ROOTS
  *  - dashboard + design      → CLIENT_MESSAGE_ROOTS (full union pick)
- *  - cv, invite, [...rest]   → none beyond BASE (guard-enforced: zero
+ *  - invite proof prompt   → network.incoming.verify only
+ *  - cv, [...rest]           → none beyond BASE (guard-enforced: zero
  *                              client-reachable namespaces)
  *
  * `lib/guards/client-messages-allowlist.test.ts` re-derives EVERY list from
@@ -103,6 +104,9 @@ export const CLIENT_MESSAGE_ROOTS = [
   "marketRecognition",
   "marketplace",
   "marketplaceListings",
+  // Goods purchase requests (2026-10-23): the request form and the purchase
+  // cards are interactive client components.
+  "listingPurchases",
   "messaging",
   // Organization work-area labels (16 short strings): the one header names an
   // organization's core areas for the person who runs it (owner P0-2,
@@ -120,6 +124,9 @@ export const CLIENT_MESSAGE_ROOTS = [
   "organizationCapabilities",
   // Roster ingestion panel on /dashboard/company (people-import-panel).
   "peopleImport",
+  // The plan-cap refusal (FN-7.15: users, people, projects) rendered inside
+  // client forms (components/app/plan-cap-refusal.tsx).
+  "planCaps",
   // The work behind an organization's record (HistoryContextBlock). It renders
   // inside client sections (the profile's organization history), so its words
   // must reach the browser or the person reads raw keys.
@@ -135,6 +142,8 @@ export const CLIENT_MESSAGE_ROOTS = [
   // travel as props from the page, exactly as the operations board does.
   "projectField",
   "projectStages",
+  // The project's team by stage (components/app/projects/team-view).
+  "projectTeamView",
   "projects",
   "relationshipTypes",
   "reports",
@@ -169,6 +178,18 @@ export const CLIENT_MESSAGE_ROOTS = [
  *  every route-group provider, and `useTranslations` throws without a
  *  provider in scope — so `errorBoundary` must stay at the root. (~0.1 KB) */
 export const BASE_CLIENT_MESSAGE_ROOTS = ["errorBoundary"] as const;
+
+/** Only the invitation proof prompt needs client translations here.
+ * Keep the rest of the Network catalog on the server. */
+export function pickInvitationProofMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
+  const network = messages.network;
+  const incoming = network && typeof network === "object" ? network.incoming : undefined;
+  const verify = incoming && typeof incoming === "object" ? incoming.verify : undefined;
+  if (!verify || typeof verify !== "object") {
+    throw new Error("Missing invitation proof translations");
+  }
+  return { network: { incoming: { verify } } };
+}
 
 /** Public navigation passes its category labels from the server. Shared controls read common. */
 export const NAVIGATION_CLIENT_MESSAGE_ROOTS = ["common"] as const;

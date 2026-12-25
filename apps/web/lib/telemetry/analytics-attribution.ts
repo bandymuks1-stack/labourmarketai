@@ -104,12 +104,14 @@ export const resolveFirstTouchAttribution = cache(
  *  Since 2026-09-22 this also carries the user's own first-touch campaign
  *  keys (see `resolveFirstTouchAttribution`) — placed UNDER the workspace
  *  keys, which are reserved and never collide with them. */
-export async function analyticsAttributionMetadata(): Promise<
-  Record<string, string>
-> {
+export async function analyticsAttributionMetadata(
+  opts: { campaign?: boolean } = {},
+): Promise<Record<string, string>> {
+  // `campaign: false` (a refusal is known): the account's campaign is not
+  // even read.
   const [a, firstTouch] = await Promise.all([
     resolveAnalyticsAttribution(),
-    resolveFirstTouchAttribution(),
+    opts.campaign === false ? Promise.resolve({}) : resolveFirstTouchAttribution(),
   ]);
   const meta: Record<string, string> = {};
   for (const [key, value] of Object.entries(firstTouch)) {

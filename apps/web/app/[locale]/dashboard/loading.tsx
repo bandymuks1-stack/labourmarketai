@@ -1,8 +1,4 @@
-import {
-  SkeletonBlock,
-  SkeletonCardGrid,
-  SkeletonScreen,
-} from "@/components/app/skeleton";
+import { DashboardSectionSkeleton } from "@/components/app/skeleton";
 
 /**
  * Dashboard-tree route-transition skeleton (P0 interaction-latency audit).
@@ -15,19 +11,11 @@ import {
  * response.
  *
  * Composed from the shared primitive (components/app/skeleton.tsx) — the
- * markup is no longer hand-rolled here. It stays a SYNCHRONOUS server
- * component: an async one would suspend and defeat the boundary it fills.
+ * markup is no longer hand-rolled here; the section shape itself is the one
+ * `DashboardSectionSkeleton` the nested section loaders show too. It stays a
+ * SYNCHRONOUS server component: an async one would suspend and defeat the
+ * boundary it fills.
  */
 export default function DashboardSectionLoading() {
-  return (
-    <SkeletonScreen testId="dashboard-section-loading">
-      <div className="flex flex-col gap-3">
-        <SkeletonBlock height="h-6" width="w-40" radius="rounded-full" />
-        <SkeletonBlock height="h-9" width="w-72 max-w-full" />
-      </div>
-      <SkeletonBlock height="h-44" variant="surface" />
-      <SkeletonCardGrid count={3} height="h-28" />
-      <SkeletonBlock height="h-32" variant="surface" />
-    </SkeletonScreen>
-  );
+  return <DashboardSectionSkeleton />;
 }

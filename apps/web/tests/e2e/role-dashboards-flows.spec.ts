@@ -115,7 +115,6 @@ test.describe("organization role contexts (company session)", () => {
 
     await page.goto("/lt/dashboard/company/settings#settings-more", { waitUntil: "networkidle" });
     await expect(page.getByTestId("company-settings")).toBeVisible();
-    await expect(page.getByTestId("company-dashboard-pilot-disclaimer")).toBeVisible();
     await assertProfileLink(page, "company-dashboard-profile-link");
     // No blanket "no Patvirtinta" scan HERE: Settings is the surface that shows
     // the organization's REAL verification state ("Patvirtinta — … suteikiama

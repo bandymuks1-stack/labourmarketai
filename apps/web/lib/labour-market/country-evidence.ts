@@ -20,7 +20,7 @@ import { type SourceId, isKnownSource } from "./sources";
 import type { ClaimType } from "./evidence";
 
 /** Countries with a live evidence page (Baltic home market + priority EU). */
-export type CountryCode = "LT" | "LV" | "EE" | "PL" | "DE" | "NL";
+export type CountryCode = "LT" | "LV" | "EE" | "PL" | "DE" | "NL" | "SE" | "NO";
 
 export const SUPPORTED_COUNTRIES: readonly CountryCode[] = [
   "LT",
@@ -29,6 +29,8 @@ export const SUPPORTED_COUNTRIES: readonly CountryCode[] = [
   "PL",
   "DE",
   "NL",
+  "SE",
+  "NO",
 ];
 
 /** The full priority-market list shown on the index (others are "coming").
@@ -54,10 +56,8 @@ export const PRIORITY_MARKETS: readonly string[] = [
   "CH",
 ];
 
-/** Markets with no evidence page whose job ads ARE on the public board, so
- *  "coming soon" would be false. Measured 2026-11-04: Sweden 46,022 and Norway
- *  8,457 live ads, and no other country. The card links to the board and claims
- *  nothing else about the market. */
+/** Markets whose job ads ARE on the public board. Their evidence page links to
+ *  the board. */
 export const MARKETS_WITH_PUBLIC_JOB_ADS: readonly string[] = ["SE", "NO"];
 
 export interface CountrySignal {
@@ -79,6 +79,10 @@ const EURES_REPORT_2024 =
   "https://www.ela.europa.eu/en/publications/labour-shortages-and-surpluses-europe-2024";
 const EURES_LMI_LT =
   "https://eures.europa.eu/living-and-working/labour-market-information/labour-market-information-lithuania_en";
+const EURES_LMI_SE =
+  "https://eures.europa.eu/living-and-working/labour-market-information/labour-market-information-sweden_en";
+const EURES_LMI_NO =
+  "https://eures.europa.eu/living-and-working/labour-market-information/labour-market-information-norway_en";
 const CEDEFOP_SKILLS =
   "https://www.cedefop.europa.eu/en/tools/skills-forecast";
 
@@ -205,6 +209,47 @@ export const COUNTRY_SIGNALS: Record<CountryCode, readonly CountrySignal[]> = {
       figureDate: "Cedefop Skills Forecast (latest)",
       lastChecked: VERIFIED,
       claimType: "skills_signal",
+    },
+  ],
+  // Read on the EURES country pages on 2026-12-10 ("Vacancies" section).
+  SE: [
+    {
+      country: "SE",
+      id: "shortages",
+      sourceId: "eures",
+      sourceUrl: EURES_LMI_SE,
+      figureDate: "EURES 2024",
+      lastChecked: "2026-12-10",
+      claimType: "shortage_signal",
+    },
+    {
+      country: "SE",
+      id: "surplus",
+      sourceId: "eures",
+      sourceUrl: EURES_LMI_SE,
+      figureDate: "EURES 2024",
+      lastChecked: "2026-12-10",
+      claimType: "trend",
+    },
+  ],
+  NO: [
+    {
+      country: "NO",
+      id: "shortages",
+      sourceId: "eures",
+      sourceUrl: EURES_LMI_NO,
+      figureDate: "EURES 2024",
+      lastChecked: "2026-12-10",
+      claimType: "shortage_signal",
+    },
+    {
+      country: "NO",
+      id: "surplus",
+      sourceId: "eures",
+      sourceUrl: EURES_LMI_NO,
+      figureDate: "EURES 2024",
+      lastChecked: "2026-12-10",
+      claimType: "trend",
     },
   ],
 };

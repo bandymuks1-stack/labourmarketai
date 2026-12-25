@@ -1,3 +1,4 @@
+import { monthlyPayMin, payRateOf, statedPayOf } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -173,7 +174,7 @@ export async function buildOwnWorkerContext(
 /** Every declared CATALOGUE profession, primary first — own-words rows with
  *  no catalogue mapping carry no slug and so are never matched to a guessed
  *  profession (owner decision 2026-09-28). */
-function declaredCatalogueSlugs(rows: readonly WorkerProfessionRow[]): string[] {
+export function declaredCatalogueSlugs(rows: readonly WorkerProfessionRow[]): string[] {
   const ordered = [...rows].sort((a, b) => Number(b.is_primary === true) - Number(a.is_primary === true));
   const out: string[] = [];
   for (const r of ordered) {
@@ -281,7 +282,8 @@ function assembleOwnWorkerContext({
       // said "atlygio lūkestis nenurodytas" to a worker whose card held
       // 2750–3750, because this OWN subject never carried it — the employer
       // side's supply subject always did (match-subject). Same column.
-      salaryMinEur: worker.salary_min_eur ?? null,
+      salaryMinEur: monthlyPayMin(statedPayOf(worker)),
+      payRate: payRateOf(statedPayOf(worker)),
       // Contract v2 — engagement-form criterion (fires only when the demand
       // also states its engagement form via structured_v2).
       preferredContractType: worker.preferred_contract_type ?? null,

@@ -219,7 +219,9 @@ describe("company overview decisions strip", () => {
     expect(page).toMatch(/data-testid="company-decisions-strip"/);
     expect(page).toMatch(/reviewPendingCount/);
     // Count-gated: zero pending renders nothing (no fake urgency).
-    expect(page).toMatch(/\.filter\(\(e\) => e\.count > 0\)/);
+    // (the split lives in the home model since PR #4077; the page calls it)
+    expect(page).toMatch(/splitDecisionEntries\(decisionCandidates\)/);
+    expect(read("lib/company/company-home-field-model.ts")).toMatch(/\.filter\(\(e\) => e\.count > 0\)/);
     expect(page).toMatch(/decisionEntries\.length > 0 \?/);
   });
 
@@ -235,7 +237,7 @@ describe("company overview decisions strip", () => {
 // ── 7. i18n keys exist in every active locale ───────────────────────────────
 
 describe("company/account i18n keys (lt/en/ru/nl/de)", () => {
-  const locales = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+  const locales = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
   for (const locale of locales) {
     it(`${locale}: companySwitcher + roleDashboards.company.decisions keys exist and are translated`, () => {
       const m = JSON.parse(read(`messages/${locale}.json`));

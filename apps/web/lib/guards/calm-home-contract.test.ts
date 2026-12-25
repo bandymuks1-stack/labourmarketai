@@ -138,7 +138,7 @@ describe("ŠIANDIEN owns the attention it already renders", () => {
       expect(brief.kind).toBe("brief");
       if (brief.kind !== "brief") return;
       expect(brief.lines).toEqual(["briefInstructions"]);
-      expect(brief.chips.map((c) => c.id)).toEqual(["link:/dashboard/instructions"]);
+      expect(brief.chips.map((c) => c.id)).toEqual(["link:/dashboard/instructions?view=received"]);
       // The readers ŠIANDIEN already ran are not run a second time.
       expect(spies.bookings).not.toHaveBeenCalled();
       expect(spies.invitations).not.toHaveBeenCalled();
@@ -222,8 +222,10 @@ describe("ŠIANDIEN leaves an empty line out instead of stating it", () => {
 
 describe("the home's Context Panel shows no map at depth 0", () => {
   it("the one map mount is gated on a selection and on being visible", () => {
+    // …and on the selection being a type the map can place at all (a
+    // selection it cannot show would leave other pins reading as its place).
     expect(PANEL).toMatch(
-      /const mapAsked = panel\.mode === "entity" && \(expanded \|\| wideScreen\);/,
+      /const mapAsked =\s*panel\.mode === "entity" && isMappedEntityType\(panel\.ref\.type\) && \(expanded \|\| wideScreen\);/,
     );
     const mounts = [...PANEL.matchAll(/<WorkspaceMap\b/g)];
     expect(mounts, "one map mount").toHaveLength(1);

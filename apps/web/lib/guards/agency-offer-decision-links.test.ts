@@ -41,7 +41,7 @@ describe("an offered candidate on a closed need has no live control", () => {
   });
 
   it("contact, dates and shortlist in that card are behind an open need", () => {
-    const gate = section.indexOf("{needOpen ? (\n                <div className=\"flex flex-col gap-2\">");
+    const gate = section.indexOf("{needOpen && oc.workerId ? (\n                <div className=\"flex flex-col gap-2\">");
     expect(gate).toBeGreaterThan(-1);
     for (const control of ["<RequestCommunicationButton", "<ProposeBookingButton", "<ScoutingShortlistButtons"]) {
       expect(section.indexOf(control), control).toBeGreaterThan(gate);

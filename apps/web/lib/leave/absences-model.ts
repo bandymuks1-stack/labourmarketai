@@ -2,6 +2,8 @@
  * Workforce leave & absence — client-safe model (Wagon 7 slice).
  */
 
+import { WORK_TOOLS_MANAGER_ROLES } from "@/lib/company/organization-authority";
+
 export const ABSENCE_TYPES = [
   "annual_leave",
   "sickness",
@@ -33,7 +35,9 @@ export interface WorkerAbsence {
 
 export type MyAbsencesData =
   | { applied: false }
-  | { applied: true; workerId: string | null; absences: WorkerAbsence[] };
+  /** `readFailed`: the list could not be read — FAILED ≠ EMPTY, so a reader
+   *  never answers "you have no leave" from it. */
+  | { applied: true; workerId: string | null; absences: WorkerAbsence[]; readFailed?: true };
 
 export type ManagerAbsencesData =
   | { applied: false; readFailed?: true }
@@ -44,13 +48,15 @@ export function isAbsenceType(v: unknown): v is AbsenceType {
 }
 
 /**
- * Roles whose holder can be asked to REVIEW someone else's absence. Mirrors
- * the gate the absences page already applies; exported so the notification
- * spine cannot drift from the page it links to.
+ * Stored roles whose holder can be asked to REVIEW someone else's absence —
+ * the ROLE arm of the one manager-side predicate (`workToolsManagerSide`),
+ * which the absences page and the notification spine both ask
+ * (`reviewsLeave`). A person who manages an organization without one of these
+ * roles is admitted by that predicate's workspace arm, not here.
  */
-export const ABSENCE_MANAGER_ROLES = ["company", "agency"] as const;
+export const ABSENCE_MANAGER_ROLES = WORK_TOOLS_MANAGER_ROLES;
 
-/** True when this role is ever asked to review another person's absence. */
+/** True when this stored role alone is asked to review another person's absence. */
 export function canReviewAbsences(role: string | null | undefined): boolean {
   return (ABSENCE_MANAGER_ROLES as readonly string[]).includes(role ?? "");
 }

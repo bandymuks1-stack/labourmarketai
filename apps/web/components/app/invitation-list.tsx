@@ -9,6 +9,7 @@ import { Check, Copy } from "lucide-react";
 
 import {
   acceptInvitationByIdAction,
+  declineInvitationByIdAction,
   resendInvitationAction,
   revokeInvitationAction,
 } from "@/lib/invitations/actions";
@@ -17,6 +18,11 @@ import type {
   SentInvitationRow,
 } from "@/lib/invitations/network";
 import { formatUtcDate } from "@/lib/time/display";
+import {
+  answeredBySamePartner,
+  focusedInvitationGoneNoteShown,
+  incomingRowRevived,
+} from "@/lib/invitations/model";
 // The ONE list that says "this happened and it was a placement, not a job".
 import { PRACTICE_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
 
@@ -232,9 +238,19 @@ function rowShowsReviewNotice(row: IncomingInvitationRow): boolean {
 export function IncomingInvitationList({
   items,
   locale,
+  focusedId = null,
+  focusedGone = false,
+  focusedUnread = false,
 }: {
   items: IncomingInvitationRow[];
   locale: string;
+  /** The invitation the URL opened the list on (`invitation=`), if any. */
+  focusedId?: string | null;
+  /** The server no longer lists that invitation (review round 21). */
+  focusedGone?: boolean;
+  /** The list was full and that invitation's own read did not answer
+   *  (review round 28): the read-failed note, never silence. */
+  focusedUnread?: boolean;
 }) {
   const t = useTranslations("network.incoming");
   const tTypes = useTranslations("network.invite.types");
@@ -244,6 +260,13 @@ export function IncomingInvitationList({
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Partner -> the referral accepted on this page a moment ago (before the
+  // refreshed read marks its siblings `sameSourceAccepted`).
+  const [acceptedSources, setAcceptedSources] = useState<ReadonlyMap<string, string>>(new Map());
+  // Rows answered on this page: the refreshed focused URL no longer lists
+  // such a row, and its success notice - not "not found" - says why
+  // (review round 27).
+  const [answeredIds, setAnsweredIds] = useState<ReadonlySet<string>>(new Set());
 
   async function onAccept(row: IncomingInvitationRow) {
     const id = row.id;
@@ -253,6 +276,8 @@ export function IncomingInvitationList({
       const r = await acceptInvitationByIdAction({
         invitationId: id,
         locale,
+        // The person accepts THIS row here: a revived referral may be accepted.
+        allowRevival: true,
         noticeSurface: "network",
         // Only when this row showed the review sentence (rendered below).
         reviewNotice: rowShowsReviewNotice(row) ? REVIEW_NOTICE_VERSION : null,
@@ -260,26 +285,60 @@ export function IncomingInvitationList({
       setNotice(
         r.status === "ok" ? t(`notices.${r.outcome}`) : t("notices.error"),
       );
+      if (r.status === "ok") setAnsweredIds((s) => new Set(s).add(id));
+      const slug = row.externalSourceSlug;
+      if (r.status === "ok" && slug && (r.outcome === "accepted" || r.outcome === "already_accepted")) {
+        setAcceptedSources((m) => new Map(m).set(slug, id));
+      }
       router.refresh();
     } finally {
       setBusyId(null);
     }
   }
 
-  if (items.length === 0) return null;
+  // A REVIVED row (review round 19) has no link on this list: it is declined
+  // here, by id, under the same database rule that lets it be accepted.
+  async function onDecline(row: IncomingInvitationRow) {
+    setBusyId(row.id);
+    setNotice(null);
+    try {
+      const r = await declineInvitationByIdAction({ invitationId: row.id, locale });
+      setNotice(r.status === "ok" ? t(`notices.${r.outcome}`) : t("notices.error"));
+      if (r.status === "ok") setAnsweredIds((s) => new Set(s).add(row.id));
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const goneNote = focusedInvitationGoneNoteShown(focusedGone, focusedId, answeredIds);
+  const unreadNote = focusedUnread && Boolean(focusedId) && !goneNote;
+  if (items.length === 0 && !notice && !goneNote && !unreadNote) return null;
 
   return (
     <div className="flex flex-col gap-2">
+      {goneNote && (
+        <p role="status" className="text-sm text-text-secondary" data-testid="network-invitation-gone">
+          {t("notices.not_found")}
+        </p>
+      )}
+      {unreadNote && (
+        <p role="status" className="text-sm text-text-secondary" data-testid="network-invitation-unread">
+          {t("notices.error")}
+        </p>
+      )}
       {notice && (
         <p role="status" className="text-xs text-text-secondary" data-testid="incoming-invitations-notice">
           {notice}
         </p>
       )}
+      {items.length > 0 && (
       <ul className="flex flex-col gap-2" data-testid="incoming-invitations">
         {items.map((row) => (
           <li
             key={row.id}
-            className="flex flex-col gap-1.5 rounded-md border border-brand-blue/40 bg-brand-blue/5 px-3 py-2"
+            id={`incoming-invitation-${row.id}`}
+            className="flex scroll-mt-20 flex-col gap-1.5 rounded-md border border-brand-blue/40 bg-brand-blue/5 px-3 py-2"
             data-testid={`incoming-invitation-${row.id}`}
           >
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -332,6 +391,14 @@ export function IncomingInvitationList({
                 testId={`incoming-invitation-review-notice-${row.id}`}
               />
             )}
+            {answeredBySamePartner(row, acceptedSources) ? (
+              <p
+                className="text-xs text-text-secondary"
+                data-testid={`incoming-invitation-answered-${row.id}`}
+              >
+                {t("notices.same_partner_already_accepted")}
+              </p>
+            ) : (
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -342,15 +409,33 @@ export function IncomingInvitationList({
               >
                 {busyId === row.id ? t("accepting") : t("accept")}
               </button>
+              {incomingRowRevived(row) && (
+                <button
+                  type="button"
+                  onClick={() => onDecline(row)}
+                  disabled={busyId === row.id}
+                  data-testid={`incoming-invitation-decline-${row.id}`}
+                  className="inline-flex min-h-9 items-center rounded-md border border-ink-500 px-3 py-1.5 text-xs text-text-secondary hover:border-brand-blue hover:text-text-primary disabled:opacity-50"
+                >
+                  {tPage("decline")}
+                </button>
+              )}
+              {/* A row past its date is on this list only because it is
+                  revivable (registered in time): the date shown is the end of
+                  its acceptance window, never the past one (review round 5),
+                  as the SERVER read gives it - never the browser clock
+                  (review round 6). */}
               <span className="text-meta text-text-muted">
                 {t("expires", {
-                  date: formatUtcDate(row.expiresAt, locale) ?? "",
+                  date: formatUtcDate(row.acceptUntil ?? row.expiresAt, locale) ?? "",
                 })}
               </span>
             </div>
+            )}
           </li>
         ))}
       </ul>
+      )}
     </div>
   );
 }

@@ -26,6 +26,7 @@
  * Pure module: no IO, no server-only, safe for client + server + tests.
  */
 import { z } from "zod";
+import { readNumberText } from "@/lib/numbers/number-text";
 
 // ── Closed vocabularies ──────────────────────────────────────────────────────
 
@@ -371,25 +372,27 @@ function hasSubstance(v2: StructuredDemandV2): boolean {
 }
 
 /**
- * Validate untrusted input into a canonical StructuredDemandV2 — or null.
+ * Read untrusted input: the canonical cluster, `null` when nothing is stated,
+ * or `"refused"` when something is stated and cannot be stored as it is. A
+ * write answers a refusal; it never saves without what the person stated.
  *
  * Closed-set discipline: an invalid ANY-field rejects the whole cluster
  * (strict schemas, no partial salvage) so a client can never smuggle
- * near-valid free text into the canonical payload. Empty/valueless input →
- * null (absence is honest; nothing is fabricated). Cross-field sanity:
+ * near-valid free text into the canonical payload. Cross-field sanity:
  * min>max compensation and reversed date ranges reject.
  */
-export function sanitizeStructuredDemandV2(input: unknown): StructuredDemandV2 | null {
-  if (input == null || typeof input !== "object") return null;
+export function readStructuredDemandInput(input: unknown): StructuredDemandV2 | null | "refused" {
+  if (input == null) return null;
+  if (typeof input !== "object") return "refused";
   const parsed = structuredDemandV2Schema.safeParse({
     ...(input as Record<string, unknown>),
     meta: { contract_version: STRUCTURED_DEMAND_CONTRACT_VERSION },
   });
-  if (!parsed.success) return null;
+  if (!parsed.success) return "refused";
   const v2 = parsed.data;
   const c = v2.compensation;
   if (c?.min_cents != null && c?.max_cents != null && c.min_cents > c.max_cents) {
-    return null;
+    return "refused";
   }
   const t = v2.time;
   if (
@@ -397,10 +400,10 @@ export function sanitizeStructuredDemandV2(input: unknown): StructuredDemandV2 |
     t?.start_latest &&
     t.start_earliest > t.start_latest
   ) {
-    return null;
+    return "refused";
   }
   if (t?.start_earliest && t?.end_date && t.end_date < t.start_earliest) {
-    return null;
+    return "refused";
   }
   if (
     c?.min_cents != null &&
@@ -408,9 +411,16 @@ export function sanitizeStructuredDemandV2(input: unknown): StructuredDemandV2 |
     c.guaranteed_base_cents > c.min_cents
   ) {
     // A guaranteed base above the stated minimum is contradictory input.
-    return null;
+    return "refused";
   }
   return hasSubstance(v2) ? v2 : null;
+}
+
+/** The canonical cluster, or null when nothing is stated or it is refused. For
+ *  a preview; a write asks `readStructuredDemandInput`. */
+export function sanitizeStructuredDemandV2(input: unknown): StructuredDemandV2 | null {
+  const v2 = readStructuredDemandInput(input);
+  return v2 === "refused" ? null : v2;
 }
 
 /** Read a stored payload back into a typed v2 cluster (old records without
@@ -516,12 +526,11 @@ export function formatCents(centsValue: number): string {
   return rem === 0 ? String(euros) : `${euros}.${String(rem).padStart(2, "0")}`;
 }
 
-/** Parse a user-entered amount string ("14.5", "14,50", "1200") into integer
+/** Parse a user-entered amount string ("14.5", "14,50", "1 250,50") into integer
  *  cents, or null for empty/invalid input. Rejects negatives and >2 decimals. */
 export function parseAmountToCents(raw: string): number | null {
-  const s = raw.trim().replace(",", ".");
-  if (s.length === 0) return null;
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(s)) return null;
+  const s = readNumberText(raw, 2);
+  if (s === null || !/^\d{1,10}(\.\d{1,2})?$/.test(s)) return null;
   const [whole, frac = ""] = s.split(".");
   const value = Number(whole) * 100 + Number((frac + "00").slice(0, 2));
   return Number.isSafeInteger(value) ? value : null;
@@ -562,4 +571,39 @@ export function structuredV2FromDeclaredDemand(input: {
         }
       : {}),
   };
+}
+
+/**
+ * DIRECTION OF A DEMAND-INTAKE ROW (OI-194). `intent` decides the direction:
+ * `hire_workers` → `company_request` (the organization NEEDS people, a team or
+ * a subcontractor — demand), `partner` → `agency_offer` (the organization
+ * OFFERS its own people or teams — supply). `opportunity_type` describes the
+ * opportunity a NEED offers; no surface has ever stored it on an offer.
+ *
+ * So `partner` together with a stated opportunity type contradicts itself:
+ * the words describe a need while the intent files it as supply, where it
+ * would be shown to employers as available workforce and hidden from the
+ * agencies and subcontractors who could answer it. The direction is never
+ * guessed from the other fields — the write is refused and the caller says
+ * which one it meant.
+ */
+export const INTENT_DIRECTION_CONFLICT_MESSAGE =
+  "This describes a need: use intent hire_workers. intent partner is only for an organization OFFERING its own people or teams. Nothing was created.";
+
+/** The raw stated opportunity type of a `structured_v2` wire value, before
+ *  any sanitizing (an invalid value is still a stated one). */
+export function statedOpportunityType(structuredV2: unknown): unknown {
+  if (!structuredV2 || typeof structuredV2 !== "object" || Array.isArray(structuredV2)) return null;
+  return (structuredV2 as { opportunity_type?: unknown }).opportunity_type ?? null;
+}
+
+/** True when `intent` files the row as an OFFER while a demand-only field is
+ *  stated. Empty / null / absent opportunity type = not stated. */
+export function isIntentDirectionConflict(intent: string, opportunityType: unknown): boolean {
+  return (
+    intent === "partner" &&
+    opportunityType !== null &&
+    opportunityType !== undefined &&
+    !(typeof opportunityType === "string" && opportunityType.trim() === "")
+  );
 }

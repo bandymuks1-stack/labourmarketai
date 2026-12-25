@@ -130,7 +130,7 @@ const INVOICE_LT_21: Record<string, unknown> = {
 describe("Checkout tax — the current paid plans carry it, the ended pilot pass gets none", () => {
   const adapter = readFileSync(join(__dirname, "providers", "stripe-test.ts"), "utf8");
   it("the subscription Checkout (START / BUSINESS / PREMIUM) asks for automatic tax, a required address and the VAT id", () => {
-    const sub = adapter.slice(adapter.indexOf("async createCheckoutSession("), adapter.indexOf("async createOneTimeCheckoutSession("));
+    const sub = adapter.slice(adapter.indexOf("async createCheckoutSession("), adapter.indexOf("async createCustomer("));
     expect(sub).toContain("automatic_tax: { enabled: true }");
     expect(sub).toContain('billing_address_collection: "required"');
     expect(sub).toContain("tax_id_collection: { enabled: true }");
@@ -138,11 +138,15 @@ describe("Checkout tax — the current paid plans carry it, the ended pilot pass
     // The switch gates evidence capture only; it never alters a Checkout.
     expect(adapter).not.toContain("billingStripeTaxEnabled");
   });
-  it("the one-time pilot-pass Checkout is left as it is on main: no Stripe Tax handling of its own (the pilot is over)", () => {
-    const one = adapter.slice(adapter.indexOf("async createOneTimeCheckoutSession("), adapter.indexOf("async createCustomer("));
-    expect(one).not.toContain("automatic_tax");
-    expect(one).not.toContain("tax_behavior");
-    expect(one).not.toContain("tax_id_collection");
+  it("the one-time pilot-pass Checkout is gone (retired, FN-7.6): the subscription Checkout is the only one", () => {
+    expect(adapter).not.toContain("createOneTimeCheckoutSession");
+    // OI-197 (owner 2026-12-09): a second create, for a catalogue one-time
+    // PERSON add-on only (mode payment, same automatic tax, billing address required).
+    expect(adapter.match(/checkout\.sessions\.create\(/g)?.length).toBe(2);
+    const start = adapter.indexOf('if (input.mode === "payment")');
+    const once = adapter.slice(start, adapter.indexOf("checkout.sessions.create(", start) + 1500);
+    expect(once).toContain("automatic_tax: { enabled: true }");
+    expect(once).toContain('billing_address_collection: "required"');
   });
 });
 

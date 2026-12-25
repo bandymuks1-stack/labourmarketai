@@ -389,13 +389,17 @@ export const DOMAIN_ACTION_CAPABILITIES: readonly CapabilityDescriptor[] = [
 
   // ── MARKETPLACE: service offerings ────────────────────────────────────────
   read("service_offering.list_own", "My service offerings", "The caller's own service offerings in every status (draft, active, paused).", none, async () => (await offeringsMod()).listOwnServiceOfferings()),
-  read("service_offering.discover", "Discover services", "Active service offerings other providers publish, optionally in one country.", z.object({ country: country.optional() }).strict(), async ({ country: c }) =>
+  read("service_offering.discover", "Discover services", "Active service offerings other providers publish (services, including subcontracting services), optionally in one country. A need for workers or a subcontractor is not here: it is published with demand_create_draft.", z.object({ country: country.optional() }).strict(), async ({ country: c }) =>
     (await requestsMod()).listDiscoverableOfferings(c ? { country: c.toUpperCase() } : undefined),
   ),
   oneStep({
     id: "service_offering.create",
     title: "Create a service offering (draft)",
-    description: "Creates a service offering as a DRAFT (not visible to anyone until published with service_offering_status_set_draft/confirm).",
+    description:
+      "Creates a service offering as a DRAFT (not visible to anyone until published with service_offering_status_set_draft/confirm). " +
+      "This is where an organization OFFERS a service, including subcontracting services. Not for needs: looking for workers " +
+      "or for a subcontractor is demand_create_draft with intent hire_workers; offering the organization's own people or " +
+      "teams as workforce is demand_create_draft with intent partner.",
     inputSchema: serviceOffering,
     run: async (input) => (await offeringsMod()).createServiceOffering(input),
   }),
@@ -458,7 +462,7 @@ export const DOMAIN_ACTION_CAPABILITIES: readonly CapabilityDescriptor[] = [
   read(
     "marketplace_listing.discover",
     "Discover marketplace listings",
-    "Active listings in the universal marketplace, optionally filtered by domain, category or listing kind.",
+    "Active listings in the universal marketplace, optionally filtered by domain, category or listing kind. Housing somebody looks for (a room, a flat, beds for a crew) is category accommodation. Finding a listing reserves nothing.",
     z.object({ domain: z.string().max(64).optional(), category: z.string().max(64).optional(), listingKind: z.enum(LISTING_KINDS).optional() }).strict(),
     async (f) => (await listingsMod()).discoverMarketplaceListings(f),
   ),
@@ -702,7 +706,9 @@ export const DOMAIN_ACTION_CAPABILITIES: readonly CapabilityDescriptor[] = [
   }),
   read("finance.records.list", "Finance records", "The caller's finance records (costs, invoices, expenses) and the summary.", none, async () => {
     const f = await import("@/lib/finance/finance");
-    const [records, summary] = await Promise.all([f.listMyFinanceRecords(), f.getFinanceSummary()]);
+    // The active workspace only, like the finance page (decision 0024).
+    const workspace = { companyId: await (await import("@/lib/projects/projects")).callerCompanyId() };
+    const [records, summary] = await Promise.all([f.listMyFinanceRecords(workspace), f.getFinanceSummary(workspace)]);
     return { kind: "ok", records, summary };
   }),
   read("cv.verified.get", "My verified CV (export data)", "The caller's verified Living CV as structured data — the same content the printable CV page renders — with each item's evidence state.", none, async () =>

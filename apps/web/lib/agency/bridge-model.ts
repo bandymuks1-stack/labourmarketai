@@ -26,6 +26,16 @@ export type OfferReviewStage =
   | "booking_started"
   | "accepted";
 
+/**
+ * A connection made when a client CHOSE an agency's candidate on an open need
+ * (20261209233000) carries no person's e-mail: its NOT NULL invite field holds
+ * a non-routable marker (RFC 2606 `.invalid`). Show a label, never the marker.
+ */
+export const OPEN_NEED_CONNECTION_MARKER = /^open-need\+[0-9a-f]{32}@connection\.invalid$/i;
+export function isOpenNeedConnection(invitedEmail: string): boolean {
+  return OPEN_NEED_CONNECTION_MARKER.test(invitedEmail.trim());
+}
+
 export interface AgencyConnection {
   readonly id: string;
   readonly agencyCompanyId: string;
@@ -60,7 +70,8 @@ export interface SharedRequestRow {
 export interface OfferProgressRow {
   readonly offerId: string;
   readonly requestId: string;
-  readonly workerId: string;
+  /** Null: a partner agency's candidate, whose worker has not accepted yet. */
+  readonly workerId: string | null;
   readonly offerStatus: OfferStatus;
   readonly reviewStage: OfferReviewStage;
   readonly createdAt: string;
@@ -69,7 +80,9 @@ export interface OfferProgressRow {
 /** An agency-offered candidate for a request the CLIENT owns (client side). */
 export interface OfferedCandidateRow {
   readonly offerId: string;
-  readonly workerId: string;
+  /** Null until the worker accepted the booking (20261210121000): the client
+   *  chooses by the offer, and does not learn who it is before that. */
+  readonly workerId: string | null;
   readonly agencyName: string;
   readonly note: string | null;
   readonly createdAt: string;

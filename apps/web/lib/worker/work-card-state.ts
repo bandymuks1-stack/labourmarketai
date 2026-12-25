@@ -35,6 +35,15 @@
  * human-path order (work → availability → location → pay) applies unchanged.
  */
 
+/**
+ * Whether `save_worker_card` takes `p_stamp_confirmed` and
+ * `p_expected_updated_at` (migration 20261223102300, owner decision 2026-12-02
+ * on #3903). On since it was applied; a guard refuses `true` while
+ * docs/APPLIED_LEDGER.md does not list that migration. Kept in this PURE module
+ * so tests can read it.
+ */
+export const WORK_CARD_PARTIAL_STAMP_AVAILABLE = true;
+
 export type WorkDim = "work" | "availability" | "location" | "pay" | "evidence";
 
 export type WorkCardState = "new" | "returning" | "stale";
@@ -51,8 +60,9 @@ export interface WorkCardSignals {
   readonly locationSet: boolean;
   /** kiek tikiuosi — salary_min_eur and/or salary_max_eur saved. */
   readonly paySet: boolean;
-  /** kuo įrodau — number of work-journal entries. */
-  readonly evidenceCount: number;
+  /** kuo įrodau — number of work-journal entries; null = the count could
+   *  not be read (UNKNOWN): neither set nor missing, never the first step. */
+  readonly evidenceCount: number | null;
   /** work_card_confirmed_at as epoch ms, or null if never saved / not migrated. */
   readonly confirmedAtMs: number | null;
 }
@@ -136,16 +146,21 @@ function isSet(s: WorkCardSignals, dim: WorkDim): boolean {
     case "pay":
       return s.paySet;
     case "evidence":
-      return s.evidenceCount > 0;
+      return s.evidenceCount !== null && s.evidenceCount > 0;
   }
+}
+
+/** A dimension whose read did not answer is neither clear nor missing. */
+function isKnown(s: WorkCardSignals, dim: WorkDim): boolean {
+  return !(dim === "evidence" && s.evidenceCount === null);
 }
 
 export function deriveWorkCardState(
   s: WorkCardSignals,
   nowMs: number,
 ): WorkCardDerived {
-  const clear = ORDER.filter((d) => isSet(s, d));
-  const missing = ORDER.filter((d) => !isSet(s, d));
+  const clear = ORDER.filter((d) => isKnown(s, d) && isSet(s, d));
+  const missing = ORDER.filter((d) => isKnown(s, d) && !isSet(s, d));
 
   // EVIDENCE FIRST: no recorded work yet → the first work entry leads, and the
   // human-path dimension it displaced stays reachable as `secondary`.
@@ -154,7 +169,7 @@ export function deriveWorkCardState(
   const firstMissing = missing[0];
   let next: WorkCardNext;
   let secondary: WorkCardNext | null = null;
-  if (!isSet(s, "evidence")) {
+  if (isKnown(s, "evidence") && !isSet(s, "evidence")) {
     next = { dim: "evidence", href: HREF.evidence, whyKey: WHY_EVIDENCE_FIRST };
     const displaced = missing.find((d) => d !== "evidence");
     secondary = displaced
@@ -163,7 +178,13 @@ export function deriveWorkCardState(
   } else if (firstMissing) {
     next = { dim: firstMissing, href: HREF[firstMissing], whyKey: WHY[firstMissing] };
   } else {
-    next = { dim: "evidence", href: "/dashboard/journal", whyKey: "why.complete" };
+    // "Complete" only when the evidence count was actually read: an unread
+    // count keeps the plain evidence line, never "your card is complete".
+    next = {
+      dim: "evidence",
+      href: "/dashboard/journal",
+      whyKey: isKnown(s, "evidence") ? "why.complete" : WHY.evidence,
+    };
   }
 
   // "new" = nothing meaningful saved yet → show the guided path once. After ANY
@@ -205,3 +226,6 @@ export function preferredCountriesCleared(
 ): boolean {
   return saved.length > 0 && typed.trim() === "";
 }
+
+/** The list the save keeps at most (`normalizeCountryList`). */
+export const MAX_PREFERRED_COUNTRIES = 12;

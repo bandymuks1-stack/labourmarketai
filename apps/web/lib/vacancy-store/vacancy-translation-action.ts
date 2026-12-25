@@ -6,6 +6,7 @@ import { aiTaskServableNow } from "@/lib/ai/egress-precheck-server";
 import { createClient } from "@/lib/supabase/server";
 import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
 import { getPublicVacancyById } from "@/lib/vacancy-store/vacancy-read";
+import { translationAllowance } from "@/lib/vacancy-store/vacancy-translation-entitlement";
 import { translateVacancyOnDemand } from "@/lib/vacancy-store/vacancy-translation-read";
 import type {
   TranslationAvailabilityV1,
@@ -19,10 +20,32 @@ import type {
  * in words. This ONLY ASKS the same egress pre-check the translation path uses:
  * it runs no provider, spends nothing and switches nothing on. A question that
  * fails to answer is off, never a button that may fail.
+ *
+ * The plan's quantity is part of the answer (2026-12-23): while the owner has set
+ * none, every request ends as `not_configured`, so a working engine alone is not
+ * a translation the reader can get.
+ *
+ * So is the ad's language: for a pair no engine has there is no button, and no
+ * note either, because "not switched on" would be untrue. The language is read
+ * from the ad itself, and only once there is a translation to offer.
  */
-export async function vacancyTranslationAvailabilityAction(): Promise<TranslationAvailabilityV1> {
-  const on = await aiTaskServableNow("translate_vacancy").catch(() => false);
-  if (on) return { on: true };
+export async function vacancyTranslationAvailabilityAction(
+  vacancyId: string,
+): Promise<TranslationAvailabilityV1> {
+  const offer = { evenIfResting: true };
+  const on = await aiTaskServableNow("translate_vacancy", undefined, offer)
+    .then(async (servable) => servable && (await translationAllowance()).configured)
+    .catch(() => false);
+  if (on) {
+    const served = await (async () => {
+      const [target, supabase] = await Promise.all([getLocale(), createClient()]);
+      const found = await getPublicVacancyById(supabase, vacancyId);
+      if (found.status !== "ok") return false;
+      const languages = { source: found.vacancy.sourceLanguage, target };
+      return aiTaskServableNow("translate_vacancy", languages, offer);
+    })().catch(() => false);
+    return served ? { on: true } : { on: false, note: null };
+  }
   const t = await getTranslations("vacancySources.language");
   return { on: false, note: t("notSwitchedOn") };
 }

@@ -144,6 +144,10 @@ describe("company executors delegate only — canonical modules, no DB access (P
       // wrapper that switches a person's journal review on. Added consciously.
       "@/lib/journal/quick-confirm-actions",
       "@/lib/operations/org-membership",
+      // FN-7.15 (2026-12-09): the plan-cap refusal's words for a chat reply.
+      // A PURE module (no DB, no I/O): it only formats the refusal the
+      // project action already returned.
+      "@/lib/billing/plan-caps-core",
     ]);
     const imports = [...src.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
     expect(imports.length).toBeGreaterThan(5);

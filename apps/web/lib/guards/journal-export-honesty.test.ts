@@ -73,24 +73,33 @@ describe("the export route reads ONLY the caller's own journal", () => {
 });
 
 describe("the documents surface stays honest about formats", () => {
+  const page = read("app/[locale]/dashboard/documents/page.tsx");
+
   it("the journal export card is a real download anchor", () => {
-    const page = read("app/[locale]/dashboard/documents/page.tsx");
     expect(page).toMatch(/documents-report-\$\{e\.key\}/);
     expect(page).toMatch(/journal\/export/);
     expect(page).toMatch(/download: true/);
   });
 
+  it("each export names its real format on the control, and only real formats are offered", () => {
+    expect(page).toMatch(/format: "CSV",\s*download: true/);
+    expect(page.match(/format: "PDF"/g)?.length).toBe(2);
+    expect(page).toMatch(/documents-report-\$\{e\.key\}-format/);
+    // Excel / Word do not exist as exports: not offered, and no line says so.
+    expect(page).not.toMatch(/format: "(XLSX|DOCX|Excel|Word)"/);
+    expect(page).not.toContain('t("reports.formatStatus")');
+    expect(page).not.toContain("documents-export-format-status");
+  });
+
   for (const loc of activeLocales) {
-    it(`${loc}: journal export copy exists; Excel/Word stay 'preparing'`, () => {
+    it(`${loc}: journal export copy exists; no note or format-status line`, () => {
       const msgs = JSON.parse(read(`messages/${loc}.json`)) as {
         documents: { reports: Record<string, string> };
       };
       const r = msgs.documents.reports;
       expect(r.journal?.trim().length, `${loc}: reports.journal`).toBeGreaterThan(0);
-      expect(r.journalNote?.trim().length, `${loc}: reports.journalNote`).toBeGreaterThan(0);
-      expect(r.formatStatus).toMatch(/CSV/);
-      // The unavailable formats remain stated, not offered.
-      expect(r.formatStatus).toMatch(/Excel \/ Word/);
+      expect(r.journalNote, `${loc}: reports.journalNote`).toBeUndefined();
+      expect(r.formatStatus, `${loc}: reports.formatStatus`).toBeUndefined();
     });
   }
 });

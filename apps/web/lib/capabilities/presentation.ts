@@ -175,6 +175,8 @@ function summarizeInterestConfirm(
 const WORK_CARD_FIELD_KEYS: Record<string, string> = {
   availabilityStatus: "workCardFieldAvailability",
   availableFrom: "workCardFieldAvailableFrom",
+  payUnit: "workCardFieldSalary",
+  payBasis: "workCardFieldSalary",
   salaryMin: "workCardFieldSalary",
   salaryMax: "workCardFieldSalary",
   locationCountry: "workCardFieldLocation",
@@ -234,6 +236,32 @@ function summarizeWorkCardConfirm(
   return data.status === "saved" ? t("workCardSaved") : null;
 }
 
+/** The four facts of one hours entry, as the capability returned them: who,
+ *  which day, which site, how many hours. Null when any is missing. */
+function hoursEntryValues(
+  source: Record<string, unknown> | null,
+): { worker: string; date: string; site: string; hours: string } | null {
+  const worker = text(asRecord(source?.worker)?.name);
+  const date = text(source?.workDate);
+  const site = text(asRecord(source?.workObject)?.name);
+  const hours = source?.hours;
+  if (!worker || !date || !site || typeof hours !== "number") return null;
+  return { worker, date, site, hours: String(hours) };
+}
+
+function summarizeHoursDraft(t: Translator, data: Record<string, unknown>): string | null {
+  const preview = asRecord(data.preview);
+  const values = hoursEntryValues(preview);
+  const org = text(preview?.actingFor);
+  return values && org ? t("hoursDraftSummary", { ...values, org }) : null;
+}
+
+function summarizeHoursRecorded(t: Translator, data: Record<string, unknown>): string | null {
+  if (data.status !== "recorded") return null;
+  const values = hoursEntryValues(data);
+  return values ? t("hoursRecorded", values) : null;
+}
+
 const SUMMARIZERS: Record<
   string,
   (t: Translator, data: Record<string, unknown>) => string | null
@@ -250,6 +278,8 @@ const SUMMARIZERS: Record<
   "demand.create_draft": summarizeDemandDraft,
   "demand.create_confirm": summarizeDemandConfirm,
   "context.switch": summarizeContextSwitch,
+  "work_hours.allocation.record_draft": summarizeHoursDraft,
+  "work_hours.allocation.record_confirm": summarizeHoursRecorded,
 };
 
 /**

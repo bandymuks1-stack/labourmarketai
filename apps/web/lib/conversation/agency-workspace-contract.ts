@@ -37,9 +37,17 @@ export type AgencyChatConnection = {
   readonly status: string;
 };
 
+/** The organization hub: the bridge answers' chat chip, bound by the server. */
+export const AGENCY_CHAT_HUB_PATH = "/dashboard/company";
+
+/**
+ * Every kind that knows its organization carries `hubHref`, the hub link the
+ * SERVER bound to that organization (`workspaceHref`, PR #4014 round 7).
+ */
 export type AgencyBridgeChatResult =
   | {
       readonly kind: "ok";
+      readonly hubHref: string;
       readonly agencyCompanyId: string;
       readonly connections: readonly AgencyChatConnection[];
       readonly shared: readonly AgencyChatSharedRequest[];
@@ -49,9 +57,9 @@ export type AgencyBridgeChatResult =
   /** The active workspace has no company the caller governs. */
   | { readonly kind: "no-company" }
   /** The governed company is not a staffing agency. */
-  | { readonly kind: "not-agency" }
-  | { readonly kind: "needs-migration" }
-  | { readonly kind: "error" };
+  | { readonly kind: "not-agency"; readonly hubHref: string }
+  | { readonly kind: "needs-migration"; readonly hubHref: string }
+  | { readonly kind: "error"; readonly hubHref: string };
 
 /** Chat lists stay short — the full surface is one chip away. */
 export const AGENCY_CHAT_LIST_LIMIT = 6;

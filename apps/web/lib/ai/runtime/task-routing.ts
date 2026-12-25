@@ -512,6 +512,10 @@ export const TASK_POLICIES: Record<AiTaskType, AiTaskPolicy> = {
     // A rendering shown beside the original with its provenance named; the
     // human decision it supports is reading. Never a record of fact.
     humanReview: false,
+    // Same dedicated-engine preference as translate_message. It opens nothing:
+    // each engine is still env-gated and egress-gated, and only a self-hosted
+    // one may receive this task without an owner grant.
+    languageRouting: { preferredProvider: "deepl" },
   },
   draft_follow_up: {
     taskType: "draft_follow_up",
@@ -635,7 +639,13 @@ export type RouteBlockReason =
    * neither counted as a run nor summed into the month's spend.
    */
   | "daily_run_budget"
-  | "org_daily_run_cap";
+  | "org_daily_run_cap"
+  /**
+   * The person's own monthly AI allowance (OI-197,
+   * lib/billing/person-ai-allowance-core.ts) refused the run before dispatch.
+   * Same reason as above: the ledger row lands as `rejected`.
+   */
+  | "person_monthly_allowance";
 
 export interface TaskRouteDecision {
   readonly taskType: AiTaskType;

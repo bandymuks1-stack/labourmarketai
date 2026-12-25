@@ -67,9 +67,10 @@ export async function userId(address: string): Promise<string> {
   return rows[0].id;
 }
 
-/** The public sign-up form → the onboarding wizard (Confirm email is OFF locally). */
-export async function signUp(page: Page, origin: string, address: string): Promise<void> {
-  await page.goto(`${origin}/en/auth/signup`);
+/** The public sign-up form → the onboarding wizard (Confirm email is OFF locally).
+ *  `door` is the sign-up address a link on the site gave (its `?next=` included). */
+export async function signUp(page: Page, origin: string, address: string, door = "/en/auth/signup"): Promise<void> {
+  await page.goto(`${origin}${door}`);
   await page.locator('input[type="email"]').fill(address);
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.locator('input[name="confirm_password"]').fill(PASSWORD);
@@ -80,8 +81,10 @@ export async function signUp(page: Page, origin: string, address: string): Promi
 
 /** Step 1: what they came for. Step 2: name, country, then submit. */
 export async function onboard(page: Page, intent: string, displayName: string): Promise<void> {
-  await page.getByTestId(`onboarding-intent-${intent}`).click();
-  await expect(page.getByTestId(`onboarding-intent-${intent}`)).toHaveAttribute("aria-pressed", "true");
+  const choice = page.getByTestId(`onboarding-intent-${intent}`);
+  // The door the person came through may have chosen it already; a click would clear it.
+  if ((await choice.getAttribute("aria-pressed")) !== "true") await choice.click();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("onboarding-intents-continue").click();
   await page.getByTestId("onboarding-display-name").fill(displayName);
   await page.getByTestId("onboarding-country").click();
@@ -162,14 +165,33 @@ export async function publishNeed(page: Page, origin: string, role: string, coun
 }
 
 /** A worker's Work Journal entry, saved through the journal's own flow. */
-export async function recordJournal(page: Page, origin: string, text: string): Promise<void> {
+export async function recordJournal(
+  page: Page,
+  origin: string,
+  text: string,
+  choose: { contextId?: string; projectId?: string } = {},
+): Promise<void> {
   await page.goto(`${origin}/en/dashboard/journal`);
   const main = page.getByRole("main");
   await main.getByTestId("journal-quick-record-text").fill(text);
   await main.getByTestId("journal-quick-record-understand").click();
   await expect(main.getByTestId("worklog-flow")).toBeVisible({ timeout: 30_000 });
+  // A person with several work contexts (or several projects in one) is ASKED
+  // which one (Rule C / the 2+ project rule): answer the way a person does.
+  const context = main.getByTestId("worklog-context");
+  if (choose.contextId && (await context.count())) await context.selectOption(choose.contextId);
+  const project = main.getByTestId("worklog-project").filter({ visible: true });
+  if (choose.projectId && (await project.count())) await project.last().selectOption(choose.projectId);
   await main.getByTestId("worklog-save").click();
-  await main.getByTestId("worklog-confirm").click();
+  // "Continue" either opens the review or says, on screen, why not: never wait
+  // for a review that is not coming.
+  const confirmButton = main.getByTestId("worklog-confirm");
+  const refusal = main.getByTestId("worklog-error");
+  await expect(confirmButton.or(refusal), "the review opens or the form says why not").toBeVisible({ timeout: 30_000 });
+  if (await refusal.isVisible()) {
+    throw new Error(`the work log did not open its review: ${(await refusal.innerText()).trim()}`);
+  }
+  await confirmButton.click();
   const done = main.getByTestId("worklog-done");
   await expect(done.or(main.getByTestId("worklog-error")).or(main.getByTestId("worklog-blocked"))).toBeVisible({
     timeout: 30_000,

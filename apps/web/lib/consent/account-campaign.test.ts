@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = {
@@ -90,5 +93,13 @@ describe("refusing clears the signed-in account", () => {
   it("a failing read never throws", async () => {
     auth.getUser.mockRejectedValue(new Error("offline"));
     await expect(clearAccountCampaign()).resolves.toBeUndefined();
+  });
+});
+
+describe("weight of every public page", () => {
+  it("the consent path never imports the Supabase client statically", () => {
+    const src = readFileSync(join(__dirname, "account-campaign.ts"), "utf8");
+    expect(src).not.toMatch(/^import [^;]*supabase/m);
+    expect(src).toContain('await import("@/lib/supabase/client")');
   });
 });

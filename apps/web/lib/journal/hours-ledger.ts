@@ -422,6 +422,8 @@ function shapeOf(l: LedgerLine): CapacityShape | null {
     for (const n of sorted) prefix.push(prefix[prefix.length - 1] + byDay.get(n)!);
     return { kind: "days", days: sorted, prefix };
   }
+  // Dated hours without one real date have no known place: never the span's.
+  if (l.days?.length) return null;
   if (!isIsoDay(l.from) || !isIsoDay(l.to) || dayNumber(l.to!) < dayNumber(l.from!)) return null;
   return { kind: "span", a: dayNumber(l.from!), b: dayNumber(l.to!), hours: l.hours };
 }

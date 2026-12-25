@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
  */
 const ROOT = resolve(__dirname, "../..");
 const MESSAGES = join(ROOT, "messages");
-const ACTIVE = ["lt", "en", "ru", "pl", "de", "nl", "sv"];
+const ACTIVE = ["lt", "en", "ru", "pl", "de", "nl", "sv", "da"];
 
 function values(node: unknown, prefix = "", out: [string, string][] = []): [string, string][] {
   if (typeof node === "string") out.push([prefix, node]);

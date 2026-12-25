@@ -52,6 +52,8 @@ export const NEED_DOOR_SURFACES = [
   "company_setup",
   /** Scouting's empty state, when the company has no need to scout for. */
   "company_scouting_empty",
+  /** The project page's "missing positions" block (manager view). */
+  "project_positions",
 ] as const;
 
 export type NeedDoorSurface = (typeof NEED_DOOR_SURFACES)[number];

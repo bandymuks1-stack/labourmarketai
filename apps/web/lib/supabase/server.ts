@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { requireSupabaseClientEnv } from "@/lib/env";
 import { currentBearerCaller } from "@/lib/api/bearer-caller-scope";
+import { memoOnRequest } from "@/lib/supabase/request-scope";
 import type { Database } from "@/lib/supabase/types";
 
 /**
@@ -21,8 +22,23 @@ import type { Database } from "@/lib/supabase/types";
  * (callback exchange, logout) never read getUser before mutating, so the
  * memo can't serve a pre-mutation value.
  */
+type CookieStore = Awaited<ReturnType<typeof cookies>>;
+
+/**
+ * ONE client per request, ALSO inside server actions (DB load, 2026-12-02):
+ * React `cache()` (kept below for the render) does not memoise in a server
+ * action, so each reader there built its own client and validated the user
+ * again. `memoOnRequest` keys the client on THIS request's `cookies()` store
+ * (never module-wide, never across requests) plus a hash of the session
+ * cookies as they stand now, so a sign-in / sign-out / refresh inside the
+ * request yields a fresh client. See lib/supabase/request-scope.ts.
+ */
 const createCookieClient = cache(async () => {
   const cookieStore = await cookies();
+  return memoOnRequest(cookieStore, "supabase-cookie-client", () => buildCookieClient(cookieStore));
+});
+
+function buildCookieClient(cookieStore: CookieStore) {
   const { url, anonKey } = requireSupabaseClientEnv();
 
   const client = createServerClient<Database>(url, anonKey, {
@@ -64,9 +80,17 @@ const createCookieClient = cache(async () => {
     memo ??= realGetUser();
     return memo;
   }) as typeof client.auth.getUser;
+  // Any change of the session or the user inside this request (sign-in,
+  // sign-out, token refresh, user update, password recovery) forgets the
+  // memoised answer, so the next getUser() validates afresh.
+  if (typeof client.auth.onAuthStateChange === "function") {
+    client.auth.onAuthStateChange((event) => {
+      if (event !== "INITIAL_SESSION") memo = null;
+    });
+  }
 
   return client;
-});
+}
 
 /**
  * The caller's RLS-scoped client for this request.

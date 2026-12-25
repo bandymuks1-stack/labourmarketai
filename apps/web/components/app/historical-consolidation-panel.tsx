@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { hoursKnown } from "@/components/app/work-in-numbers/format";
 import { Card } from "@/components/ui/Card";
 import { createClient } from "@/lib/supabase/server";
 import { HistoricalConsolidationApplyForm } from "@/components/app/historical-consolidation-apply-form";
@@ -15,7 +16,14 @@ import { loadConsolidationProposal } from "@/lib/projects/historical-consolidati
  * administrator from the audit log. Never shown to anyone without
  * governance authority; renders nothing when there is nothing to propose.
  */
-export async function HistoricalConsolidationPanel({ organizationId }: { organizationId: string }) {
+export async function HistoricalConsolidationPanel({
+  organizationId,
+  workspaceId,
+}: {
+  organizationId: string;
+  /** The active workspace of the Projects page render that chose `organizationId`. */
+  workspaceId: string;
+}) {
   const supabase = await createClient();
   const proposal = await loadConsolidationProposal(supabase, organizationId);
   if (!proposal || proposal.groups.length === 0) return null;
@@ -42,7 +50,7 @@ export async function HistoricalConsolidationPanel({ organizationId }: { organiz
                   <span className="ml-2 font-mono text-meta uppercase tracking-label text-text-muted">{g.basis}</span>
                 </span>
                 <span className="font-mono text-meta text-text-muted">
-                  {t("counts", { rows: g.fragmentIds.length + 1, records: g.records, hours: g.hours })}
+                  {t("counts", { rows: g.fragmentIds.length + 1, records: g.records, hours: hoursKnown({ hours: g.hours, entries: g.records }) ? g.hours : "—" })}
                 </span>
               </span>
               {g.level === "B" ? (
@@ -52,6 +60,7 @@ export async function HistoricalConsolidationPanel({ organizationId }: { organiz
               ) : null}
               <HistoricalConsolidationApplyForm
                 groupKey={g.key}
+                workspaceId={workspaceId}
                 needsDecision={g.level === "B"}
                 labels={{
                   apply: t("apply", { rows: g.fragmentIds.length }),

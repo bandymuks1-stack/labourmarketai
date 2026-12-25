@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 
 import { PersonPortrait } from "@/components/app/identity/person-portrait";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { cn } from "@/lib/utils";
 
 /**
  * Living CV identity and canonical facts, before the detailed sections.
@@ -20,7 +23,17 @@ export function LivingCvIdentityFrame({ children, testId }: { readonly children:
   );
 }
 
-export type PremiumCvFact = { readonly value: string; readonly label: string; readonly testid?: string };
+export type PremiumCvFact = {
+  readonly value: string;
+  readonly label: string;
+  readonly testid?: string;
+  /** The records this figure is made of (owner standard 2026-11-26: every aggregate opens its source). */
+  readonly href?: string;
+  readonly icon?: LucideIcon;
+};
+
+const FACT_LINK =
+  "inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
 /** ISO-3166 alpha-2 to the stated country's flag, or null. */
 function flagOf(countryCode: string | null): string | null {
@@ -40,6 +53,7 @@ export function PremiumLivingCv({
   countryName = null,
   languages = [],
   actions,
+  editors,
 }: {
   readonly name: string;
   readonly eyebrow: string;
@@ -51,73 +65,115 @@ export function PremiumLivingCv({
   readonly countryName?: string | null;
   readonly languages?: readonly string[];
   readonly actions?: ReactNode;
+  /** The person's own editors: pressing a fact opens where it is changed. */
+  readonly editors?: {
+    readonly photo: string;
+    readonly profession: string;
+    readonly summary: string;
+    readonly languages: string;
+    readonly country?: string;
+  };
 }) {
   const flag = flagOf(countryCode);
-  const factGridColumns = facts.length === 2
-    ? "grid-cols-2"
-    : "grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]";
+  const country = (
+    <>
+      <span className="leading-none text-text-primary" role="img" aria-label={countryName ?? countryCode ?? undefined} data-testid="premium-cv-card-flag">{flag}</span>
+      {countryName ? <span aria-hidden="true">{countryName}</span> : null}
+    </>
+  );
   return (
-    <article className="print:hidden" data-testid="premium-living-cv">
+    <article className="flex min-w-0 flex-col gap-3 print:hidden sm:gap-4" data-testid="premium-living-cv">
       <section
-        className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-5 rounded-2xl border border-ink-600 bg-ink-800 p-4 sm:gap-x-6 sm:p-6 md:grid-cols-[12rem_minmax(0,1fr)]"
+        className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-4 rounded-2xl border border-brand-blue/30 bg-ink-800 bg-gradient-to-r from-brand-blue/10 to-transparent p-4 sm:gap-x-6 sm:p-6 md:grid-cols-[10rem_minmax(0,1fr)] lg:grid-cols-[10rem_minmax(0,1fr)_auto]"
         data-testid="premium-cv-identity"
       >
-        <div className="min-w-0 md:row-span-3">
-          <LivingCvIdentityFrame testId="premium-cv-card">
-            <div className="flex min-w-0 flex-col items-center gap-2 rounded-xl bg-ink-700/40 py-2 md:gap-3 md:py-4">
-              <PersonPortrait
-                name={name}
-                avatarUrl={portraitUrl}
-                initials={initials}
-                width="clamp(76px, 14vw, 144px)"
-                className="max-w-full"
-                testids={{ photo: "premium-cv-photo", monogram: "premium-cv-monogram" }}
-              />
-              <p aria-hidden="true" className="sr-only" data-testid="premium-cv-card-name">{name}</p>
-              <p aria-hidden="true" className="sr-only" data-testid="premium-cv-card-profession">{eyebrow}</p>
+        <LivingCvIdentityFrame testId="premium-cv-card">
+          <div className="relative flex min-w-0 flex-col items-center">
+            {editors ? <a href={editors.photo} aria-label={name} className={CARD_LINK_CLASS} data-testid="premium-cv-photo-open" /> : null}
+            <PersonPortrait
+              name={name}
+              avatarUrl={portraitUrl}
+              initials={initials}
+              width="clamp(84px, 14vw, 140px)"
+              className="max-w-full"
+              testids={{ photo: "premium-cv-photo", monogram: "premium-cv-monogram" }}
+            />
+            <p aria-hidden="true" className="sr-only" data-testid="premium-cv-card-name">{name}</p>
+            <p aria-hidden="true" className="sr-only" data-testid="premium-cv-card-profession">{eyebrow}</p>
+          </div>
+        </LivingCvIdentityFrame>
+
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <div className="min-w-0">
+            <h1 className="break-words font-display text-[clamp(1.5rem,3.5vw,2.5rem)] font-semibold leading-tight tracking-tight text-text-primary" data-testid="premium-cv-name">{name}</h1>
+            <p className="mt-1 text-sm leading-relaxed text-text-secondary sm:text-base" data-testid="premium-cv-professions">
+              {editors ? <a href={editors.profession} className={FACT_LINK}>{eyebrow}</a> : eyebrow}
+            </p>
+          </div>
+          {flag || languages.length > 0 ? (
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               {flag ? (
-                <span className="text-xl leading-none text-text-primary" role="img" aria-label={countryName ?? countryCode ?? undefined} data-testid="premium-cv-card-flag">
-                  {flag}
+                editors?.country ? (
+                  <a href={editors.country} className={cn("mr-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-text-secondary", FACT_LINK)}>{country}</a>
+                ) : (
+                  <span className="mr-1 inline-flex min-h-7 items-center gap-1.5 text-sm text-text-secondary">{country}</span>
+                )
+              ) : null}
+              {languages.length > 0 ? (
+                <span className="flex flex-wrap gap-1.5" data-testid="premium-cv-languages">
+                  {languages.map((l) => {
+                    const chip = "inline-flex items-center rounded-md border border-ink-600 bg-ink-700/40 px-2 text-meta font-medium text-text-secondary";
+                    return editors ? (
+                      <a key={l} href={editors.languages} className={cn(chip, "min-h-11 min-w-11 justify-center hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue")}>{l}</a>
+                    ) : (
+                      <span key={l} className={cn(chip, "min-h-7")}>{l}</span>
+                    );
+                  })}
                 </span>
               ) : null}
             </div>
-          </LivingCvIdentityFrame>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-3 md:col-start-2">
-          <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="min-w-0">
-              <h1 className="break-words font-display text-[clamp(1.5rem,3.5vw,2.5rem)] font-semibold leading-tight tracking-tight text-text-primary" data-testid="premium-cv-name">{name}</h1>
-              <p className="mt-1 text-sm leading-relaxed text-text-secondary sm:text-base" data-testid="premium-cv-professions">{eyebrow}</p>
-            </div>
-          </div>
-          {languages.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5" data-testid="premium-cv-languages">
-              {languages.map((l) => (
-                <span key={l} className="inline-flex min-h-7 items-center rounded-md border border-ink-600 bg-ink-700/40 px-2 text-meta font-medium text-text-secondary">{l}</span>
-              ))}
-            </div>
           ) : null}
         </div>
 
-        <div className="col-span-2 flex min-w-0 flex-col gap-4 md:col-span-1 md:col-start-2">
-          {summary ? <p className="max-w-[72ch] text-sm leading-relaxed text-text-secondary">{summary}</p> : null}
-          {actions ? (
-            <div className="flex flex-wrap gap-2 max-sm:[&>*]:flex-1" data-testid="premium-cv-actions">{actions}</div>
-          ) : null}
-        </div>
-
-        {facts.length > 0 ? (
-          <dl className={["col-span-2 grid min-w-0", factGridColumns, "gap-3 border-t border-ink-600 pt-4 md:col-span-1 md:col-start-2 sm:gap-5"].join(" ")} data-testid="premium-cv-facts">
-            {facts.map((f) => (
-              <div key={f.label} className="flex min-w-0 flex-col gap-1.5" data-testid={f.testid}>
-                <dd className="order-1 min-w-0 whitespace-normal break-words font-display text-[clamp(1.25rem,3vw,2rem)] font-semibold leading-tight tracking-tight tabular-nums text-text-primary">{f.value}</dd>
-                <dt className="order-2 text-meta leading-relaxed text-text-muted">{f.label}</dt>
-              </div>
-            ))}
-          </dl>
+        {actions ? (
+          <div className="col-span-2 flex flex-wrap gap-2 max-sm:[&>*]:flex-1 lg:col-span-1 lg:flex-col" data-testid="premium-cv-actions">{actions}</div>
         ) : null}
+        {summary ? <p className="col-span-2 max-w-[72ch] text-sm leading-relaxed text-text-secondary lg:col-span-3">
+          {editors ? <a href={editors.summary} className={FACT_LINK}>{summary}</a> : summary}
+        </p> : null}
       </section>
+
+      {facts.length > 0 ? (
+        <dl className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none" data-testid="premium-cv-facts">
+          {facts.map((f) => {
+            const Icon = f.icon;
+            return (
+              <div
+                key={f.label}
+                className={cn(
+                  "relative flex min-w-0 flex-col justify-center gap-1 rounded-xl border border-ink-600 bg-ink-800 p-3 transition-colors focus-within:border-brand-blue has-[a]:hover:border-brand-blue sm:p-4",
+                  Icon && "sm:pl-[4.25rem]",
+                )}
+                data-testid={f.testid}
+              >
+                <dt className="text-meta leading-snug text-text-muted">
+                  {Icon ? (
+                    <span className="absolute left-4 top-1/2 hidden size-10 -translate-y-1/2 items-center justify-center rounded-lg border border-brand-blue/30 bg-brand-blue/10 text-brand-blue sm:inline-flex" aria-hidden="true">
+                      <Icon className="size-5" />
+                    </span>
+                  ) : null}
+                  <span className="block first-letter:uppercase">{f.label}</span>
+                </dt>
+                <dd className="min-w-0 break-words font-display text-[clamp(1.125rem,2.2vw,1.5rem)] font-semibold leading-tight tracking-tight tabular-nums text-text-primary">
+                  {f.href ? (
+                    <a href={f.href} aria-label={`${f.label}: ${f.value}`} className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-blue">{f.value}</a>
+                  ) : f.value}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      ) : null}
     </article>
   );
 }

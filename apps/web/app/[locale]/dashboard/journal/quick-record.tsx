@@ -113,7 +113,6 @@ export function JournalQuickRecord({
         >
           {heading}
         </h2>
-        <p className="text-support leading-relaxed text-text-secondary">{t("hint")}</p>
       </div>
 
       {draft === null ? (
@@ -186,7 +185,9 @@ export function JournalQuickRecord({
       {/* the other doors — every existing way to record stays reachable,
           as text links, not competing buttons (one primary action per
           screen) */}
-      {otherDoors}
+      {/* Wrapped: an element from the server that arrives late is not known as
+          a fixed child, and React would ask it for a key. */}
+      <>{otherDoors}</>
     </Card>
   );
 }

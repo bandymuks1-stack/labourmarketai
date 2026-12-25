@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
   DEFAULT_ORG_STORAGE_CAP_BYTES,
-  journalPhotoQuotaExceeded,
   readOrgStorageUsedBytes,
   resolveJournalEntryOrganizationId,
   assessOrgStorage,
@@ -80,24 +79,17 @@ describe("org storage quota", () => {
       expect(await orgStorageQuotaExceeded(d, "o", 10, 100)).toBe(true);
       expect(await orgStorageQuotaExceeded(d, "o", 5, 100)).toBe(false);
     });
-    it("journal photo: personal entry (no org) is never refused", async () => {
+    it("journal entry org lookup: a personal entry resolves to no organization", async () => {
       const d = rpcDb({
         org_storage_journal_entry_org_v1: { data: null, error: null },
-        org_storage_used_bytes_v1: { data: 10 ** 12, error: null },
       });
       expect(await resolveJournalEntryOrganizationId(d, "e1")).toBeNull();
-      expect(await journalPhotoQuotaExceeded(d, "e1", 5, 100)).toBe(false);
     });
-    it("journal photo: org entry is counted against the org total", async () => {
-      const d = rpcDb({
-        org_storage_journal_entry_org_v1: { data: "org-9", error: null },
-        org_storage_used_bytes_v1: { data: 98, error: null },
-      });
-      expect(await journalPhotoQuotaExceeded(d, "e1", 5, 100)).toBe(true);
-      expect(await journalPhotoQuotaExceeded(d, "e1", 2, 100)).toBe(false);
+    it("journal entry org lookup: RPC absent resolves to null", async () => {
+      expect(await resolveJournalEntryOrganizationId(rpcDb({}), "e1")).toBeNull();
     });
-    it("journal photo: entry-org RPC absent fails open", async () => {
-      expect(await journalPhotoQuotaExceeded(rpcDb({}), "e1", 5, 0)).toBe(false);
-    });
+    // OI-196: there is no journal-photo refusal here any more. A worker's photo
+    // is counted in the org total (accounting) but never refused by the cap;
+    // see lib/guards/personal-history-never-plan-capped.test.ts.
   });
 });

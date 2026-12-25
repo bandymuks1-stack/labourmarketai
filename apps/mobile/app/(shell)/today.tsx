@@ -87,6 +87,11 @@ export default function Screen() {
             href="/(shell)/projects"
           />
           <TodayDestination
+            testID="today-open-calendar"
+            label={t("today.openCalendar")}
+            href="/(shell)/calendar"
+          />
+          <TodayDestination
             testID="today-open-profile"
             label={t("today.openProfile")}
             href="/(shell)/profile"

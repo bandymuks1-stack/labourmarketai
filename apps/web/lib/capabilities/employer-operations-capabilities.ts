@@ -1,4 +1,5 @@
 import { runAutoMatchForDemand } from "@/lib/scouting/auto-match";
+import { planCapMessage } from "@/lib/billing/plan-caps-core";
 import { resolveCountryCode } from "@/lib/location/country-model";
 import "server-only";
 
@@ -113,9 +114,10 @@ const demandListInput = z
 const demandList: CapabilityDescriptor = {
   id: "demand.list",
   kind: "read",
-  title: "This organization's worker needs",
+  title: "This organization's needs (workers or subcontractors)",
   description:
-    "Lists the worker-needs (demand) of the organization the caller is ACTING " +
+    "Lists the needs (demand: looking for workers or for a subcontractor) of " +
+    "the organization the caller is ACTING " +
     "FOR — the caller's own plus colleagues' needs stamped with that " +
     "organization — newest first, at most 50. Each carries its status and two " +
     "counts read from real rows: people who expressed interest, and shortlist " +
@@ -222,17 +224,25 @@ const demandList: CapabilityDescriptor = {
 
 const demandLifecycleFields = z.object({ requestId: z.string().uuid() }).strict();
 
+/** A read that did not answer: never "no such need" (decision 0022). */
+const NEED_READ_FAILED: ExecResult = {
+  ok: false,
+  code: "unavailable",
+  message: "The need could not be read right now. Nothing was changed.",
+};
+
 async function readNeedForLifecycle(
   caller: CapabilityCaller,
   organizationId: string,
   requestId: string,
-): Promise<{ id: string; title: string | null; status: string | null; kind: string | null } | null> {
-  const { data } = await asAny(caller.supabase)
+): Promise<{ id: string; title: string | null; status: string | null; kind: string | null } | null | "unavailable"> {
+  const { data, error } = await asAny(caller.supabase)
     .from("customer_requests")
     .select("id, title, status, kind")
     .eq("id", requestId)
     .or(demandsOfWorkspaceFilter(caller.userId, organizationId))
     .maybeSingle();
+  if (error) return "unavailable";
   return (data as { id: string; title: string | null; status: string | null; kind: string | null } | null) ?? null;
 }
 
@@ -261,6 +271,7 @@ function makeDemandLifecyclePair(op: "close" | "reopen"): [CapabilityDescriptor,
       const employer = await employerOrRefusal(caller);
       if (!employer.ok) return demandContextRefusal(employer.reason);
       const need = await readNeedForLifecycle(caller, employer.organizationId, requestId);
+      if (need === "unavailable") return NEED_READ_FAILED;
       if (!need || !isDemandKind(need.kind)) {
         return { ok: false, code: "not_found", message: "No such need in the organization the caller is acting for." };
       }
@@ -308,6 +319,7 @@ function makeDemandLifecyclePair(op: "close" | "reopen"): [CapabilityDescriptor,
       const employer = await employerOrRefusal(caller);
       if (!employer.ok) return demandContextRefusal(employer.reason);
       const need = await readNeedForLifecycle(caller, employer.organizationId, requestId);
+      if (need === "unavailable") return NEED_READ_FAILED;
       if (!need) return { ok: false, code: "not_found", message: "No such need in the organization the caller is acting for." };
       const verdict = await verifyCapabilityConfirmation({
         actionId: confirmId,
@@ -352,7 +364,7 @@ function makeDemandLifecyclePair(op: "close" | "reopen"): [CapabilityDescriptor,
           status: op === "close" ? "closed" : "reopened",
           actingFor: employer.organizationName,
           requestId,
-          readBack: back ? { id: back.id, title: back.title, status: back.status } : null,
+          readBack: back && back !== "unavailable" ? { id: back.id, title: back.title, status: back.status } : null,
           structuredDestination: "/dashboard/company/scouting",
         },
       };
@@ -652,12 +664,19 @@ const projectCreateConfirm: CapabilityDescriptor = {
       return { ok: false, code: "confirmation_rejected", message: `Confirmation token rejected (${verdict.reason}). Draft again.` };
     }
     const n = normalizedProject(draft);
-    const created = await insertProjectForCompany(caller.supabase, employer.companyId, {
-      title: n.title as string,
-      city: (n.city as string | null) ?? null,
-      country: (n.country as string | null) ?? null,
-    });
+    const created = await insertProjectForCompany(
+      caller.supabase,
+      employer.companyId,
+      {
+        title: n.title as string,
+        city: (n.city as string | null) ?? null,
+        country: (n.country as string | null) ?? null,
+      },
+      { userId: caller.userId },
+    );
     if (!created.ok) {
+      // FN-7.15: the plan's project cap, said plainly. Nothing was created.
+      if (created.reason === "over_plan_cap") return { ok: false, code: "over_plan_cap", message: planCapMessage(created) };
       if (created.reason === "country_required") return projectCountryMissing(draft) ?? { ok: false, code: "country_required" };
       if (created.code && PG_UNDEFINED.has(created.code)) {
         return { ok: false, code: "needs_migration", message: "Projects are not enabled on this environment." };
@@ -876,19 +895,23 @@ async function resolveAssignmentSubject(
       result: { ok: false, code: "not_found", message: "No such project in the organization the caller is acting for." },
     };
   }
-  const { data: worker } = await asAny(caller.supabase)
+  const { data: worker, error: wErr } = await asAny(caller.supabase)
     .from("workers")
     .select("id, display_name")
     .eq("profile_id", input.workerProfileId)
     .maybeSingle();
+  // A failed read is not "no such worker" or "not assigned" (decision 0022):
+  // the assignment state the token binds must be KNOWN.
+  if (wErr) return { ok: false, result: { ok: false, code: "unavailable", message: "The worker read failed." } };
   let currentStatus: string | null = null;
   if (worker?.id) {
-    const { data: a } = await asAny(caller.supabase)
+    const { data: a, error: aErr } = await asAny(caller.supabase)
       .from("project_worker_assignments")
       .select("status")
       .eq("project_id", p.id)
       .eq("worker_id", worker.id)
       .maybeSingle();
+    if (aErr) return { ok: false, result: { ok: false, code: "unavailable", message: "The assignment read failed." } };
     currentStatus = (a?.status as string | null) ?? null;
   }
   return {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveEntitlements, entitlementAllows } from "./entitlements-v1";
+import { ENTITLING_STATUSES, resolveEntitlements, entitlementAllows, subscriptionStatusEntitles } from "./entitlements-v1";
 import { limitFor } from "./entitlements";
 import { getPlan } from "./plans";
 
@@ -14,6 +14,11 @@ const base = {
 };
 
 describe("resolveEntitlements — subscription-derived", () => {
+  it("the queried statuses are exactly the entitling ones", () => {
+    const all = ["none", "trialing", "active", "past_due", "unpaid", "cancelled", "incomplete", "expired"];
+    expect(all.filter(subscriptionStatusEntitles).sort()).toEqual([...ENTITLING_STATUSES].sort());
+  });
+
   it("an ACTIVE subscription grants its plan", () => {
     const c = resolveEntitlements({ ...base, subscriptionPlanKey: "company_pilot", subscriptionStatus: "active" });
     expect(c.source).toBe("subscription");

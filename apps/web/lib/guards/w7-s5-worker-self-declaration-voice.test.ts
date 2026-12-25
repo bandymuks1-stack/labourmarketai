@@ -181,6 +181,9 @@ describe("W7-S5 — scope boundary is deliberate", () => {
     // Only the checkbox claims are first person, and the two must not be
     // conflated by a future sweep.
     const en = load("en") as { workerPrefs?: { hint?: string } };
-    expect(en.workerPrefs?.hint).toMatch(/applies to you/);
+    // Owner rule 2026-12-20 cut the instruction sentence; the privacy
+    // clause that stays still addresses the worker in the second person.
+    expect(en.workerPrefs?.hint).toMatch(/\byour\b/);
+    expect(en.workerPrefs?.hint).not.toMatch(/applies to you/);
   });
 });

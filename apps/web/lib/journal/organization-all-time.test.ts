@@ -8,7 +8,7 @@ import { historicalPersonIntelligence } from "@/lib/journal/work-intelligence-re
 import { buildCvOrganizationHistory } from "@/lib/cv-export/organization-history";
 import { orgLedger } from "@/lib/journal/work-in-numbers-view";
 import { readEvidenceRecordsForWorker } from "@/lib/organization-evidence/worker-evidence-read";
-import { organizationAllTime, organizationHoursBeyondJournal } from "./organization-all-time";
+import { hasOpenRecordedPeriod, organizationAllTime, organizationHoursBeyondJournal } from "./organization-all-time";
 
 /**
  * #2169 (owner correction 2026-10-09): imported historical work is recognised
@@ -87,6 +87,26 @@ async function readFor(records: unknown[]) {
 }
 
 describe("historical work is recognised from the record alone (#2169)", () => {
+  it("explains an unfinished period even when no completed hours can be shown yet", async () => {
+    const { wi } = await readFor([PRODUCTION_PERIOD_RECORD]);
+    if (!wi) throw new Error("expected a readable ledger");
+    const open = { ...wi, historyEndIso: "2025-06-01" };
+    expect(hasOpenRecordedPeriod(open)).toBe(true);
+    expect(organizationAllTime(open)?.totalHours).toBe(0);
+    expect(hasOpenRecordedPeriod({ ...open, historyEndIso: "2025-11-29" })).toBe(true);
+    expect(hasOpenRecordedPeriod({ ...open, historyEndIso: "2025-11-30" })).toBe(false);
+    expect(hasOpenRecordedPeriod({ ...open, historyEndIso: "2025-05-31" })).toBe(false);
+    expect(hasOpenRecordedPeriod({ ...open, historyEndIso: "2025-06-31" })).toBe(false);
+    expect(hasOpenRecordedPeriod({ ...open, organizationRecords: null })).toBe(false);
+    expect(hasOpenRecordedPeriod({ ...open, organizationPeriodRecords: [] })).toBe(false);
+    expect(hasOpenRecordedPeriod(null)).toBe(false);
+    const period = open.organizationPeriodRecords?.[0];
+    if (!period) throw new Error("expected the recorded period");
+    for (const invalid of [{ hours: 0 }, { hours: NaN }, { periodStart: "2025-04-31" }, { periodEnd: "2025-11-31" }]) {
+      expect(hasOpenRecordedPeriod({ ...open, organizationPeriodRecords: [{ ...period, ...invalid }] })).toBe(false);
+    }
+  });
+
   it("the production 800 h period record reaches every surface", async () => {
     const { ev, wi } = await readFor([PRODUCTION_PERIOD_RECORD]);
     // Evidence read (the canonical reader).

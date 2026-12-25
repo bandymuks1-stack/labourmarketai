@@ -39,20 +39,22 @@ describe("stadium read service is real-data-only", () => {
     // Audit 2026-10-16 (C-3): "today" is the VIEWER's day (lm_tz), not the
     // server's UTC midnight — the same rule as the journal and planning.
     expect(lib).toMatch(/\.gte\("created_at", dayStart\)/);
-    expect(lib).toMatch(/const dayStart = await viewerDayStartIso\(\);/);
+    expect(lib).toMatch(/const \[supabase, dayStart\] = await Promise\.all\(\[createClient\(\), viewerDayStartIso\(\)\]\);/);
     expect(lib).toMatch(/dayStartInstantIso\(today\.todayIso, today\.timeZone\)/);
   });
   it("degrades to nulls/0 on error — never fabricates", () => {
     expect(lib).toMatch(/catch \{/);
     // A count that could not be read is null, never 0 (SEP-7, audit 2026-10-16).
     expect(lib).toMatch(/let entriesToday: number \| null = workerIds\.length > 0 \? null : 0;/);
-    expect(lib).toMatch(/if \(!todayRes\.error && typeof todayRes\.count === "number"\) entriesToday = todayRes\.count;/);
+    expect(lib).toMatch(/return !res\.error && typeof res\.count === "number" \? res\.count : null;/);
+    expect(lib).toMatch(/return report\.applied \? report\.totals\.entries : null;/);
+    expect(lib).toMatch(/entriesListed = inActiveOrganization && today !== null;/);
   });
 });
 
 describe("the stadium page shows real states with honest emptiness", () => {
   it("is role-aware: manager stadium, assigned-worker view, honest no-access (F11)", () => {
-    expect(page).toMatch(/MANAGER_ROLES/);
+    expect(page).toMatch(/const managesProject = await callerManagesProject\(id\);/);
     expect(page).toMatch(/getWorkerProjectView/);
     expect(page).toMatch(/WorkerProjectPanel/);
     expect(page).toMatch(/stadium-not-authorized/);

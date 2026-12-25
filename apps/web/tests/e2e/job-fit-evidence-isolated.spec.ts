@@ -400,8 +400,13 @@ test("F-5. the board: a real fit band from the work; the licence is a missing FO
   const skill = free.getByTestId("opportunity-skill-match");
   await expect(skill).toBeAttached();
   await expect(skill).toHaveAttribute("data-band", /^(strong|possible)$/);
-  // Probable, not confirmed: the derived requirement set says so.
-  await expect(skill).toContainText("not confirmed yet");
+  // Probable, not confirmed: the derived requirement set names its state.
+  const unconfirmed = skill.getByTestId("opportunity-skill-match-unconfirmed");
+  await expect(unconfirmed).toBeAttached();
+  await expect(unconfirmed).toHaveText("Requirements unconfirmed");
+  const matched = free.getByTestId("opportunity-matched-skills");
+  await expect(matched, "the matched requirements are the recognised, unconfirmed set").toHaveAttribute("data-recognized", "yes");
+  await expect(matched, "each chip names its state to a screen reader").toContainText("(Requirements unconfirmed)");
   test.info().annotations.push({ type: "free-text-need-band", description: (await free.getAttribute("data-band")) ?? "none" });
 
   const licence = page.locator(`li[id="opp-${state.licenceNeed}"]`).first();

@@ -20,6 +20,7 @@
 
 import type { NavItem } from "@/lib/config/navigation";
 import { TODAY_STATIONS, type TodayStationId } from "@/lib/today/today-route";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 export type WorkAreaIconKey =
   | "compass"
@@ -134,7 +135,7 @@ export const WORKER_INVITE_HREF = "/dashboard/network?invite=1&type=join_as_empl
 
 /** Open the existing worker invitation form for the organization the caller is viewing. */
 export function workerInviteHref(organizationId: string): string {
-  return `${WORKER_INVITE_HREF}&org=${encodeURIComponent(organizationId)}`;
+  return workspaceHref(WORKER_INVITE_HREF, organizationId);
 }
 
 /** "Add / create an organisation": the setup form in CREATE mode. Without
@@ -149,7 +150,7 @@ export const NEW_ORGANIZATION_HREF = "/dashboard/start/company?new=1";
 export function learnerInviteHref(organizationId: string): string {
   // `invite=1`: the page opens AS the invite action (button = action, owner
   // directive 2026-11-21), not as the relationships overview.
-  return `/dashboard/network?invite=1&type=join_organization&org=${organizationId}&relationship=student`;
+  return workspaceHref("/dashboard/network?invite=1&type=join_organization&relationship=student", organizationId);
 }
 
 const HEADER_AREA_LEADS: Record<"company" | "agency", readonly string[]> = {

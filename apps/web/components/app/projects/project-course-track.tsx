@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import type { CourseStep, ProjectCourse } from "@/lib/projects/project-course";
+import { stageTimelineHref } from "@/lib/projects/stage-gantt";
 import { formatUtcDate } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
@@ -26,9 +28,13 @@ import { cn } from "@/lib/utils";
 export async function ProjectCourseTrack({
   course,
   locale,
+  projectId,
 }: {
   readonly course: ProjectCourse;
   readonly locale: string;
+  /** Given only to the project's manager: each stage then opens its own panel
+   *  on the operations page, where it is changed. */
+  readonly projectId?: string;
 }) {
   if (course.kind === "none") return null;
   const t = await getTranslations("projectCourse");
@@ -57,6 +63,19 @@ export async function ProjectCourseTrack({
               ? t("state.cancelled")
               : t("state.planned");
 
+  const stageName = (s: { readonly id: string; readonly name: string }) =>
+    projectId ? (
+      <Link
+        href={`/${locale}${stageTimelineHref(projectId, s.id)}`}
+        className="after:absolute after:inset-0 after:content-[''] hover:text-brand-blue focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+        data-testid="project-course-stage"
+      >
+        {s.name}
+      </Link>
+    ) : (
+      s.name
+    );
+
   const SEGMENT: Record<CourseStep["edge"], string> = {
     done: "bg-text-secondary border-text-secondary",
     now: "bg-ink-700 border-brand-blue",
@@ -78,7 +97,7 @@ export async function ProjectCourseTrack({
       {/* DESKTOP / TABLET — one track; the marker floats over "here". */}
       <ol className="hidden gap-1.5 sm:flex" data-testid="project-course-track">
         {course.steps.map((s, i) => (
-          <li key={s.id} className="flex min-w-0 flex-1 flex-col gap-2" data-edge={s.edge}>
+          <li key={s.id} className="relative flex min-w-0 flex-1 flex-col gap-2" data-edge={s.edge}>
             <span className="h-5 text-meta font-semibold text-brand-blue">
               {course.here === i ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue px-2 py-0.5 text-text-on-brand" data-testid="project-course-here">
@@ -88,7 +107,7 @@ export async function ProjectCourseTrack({
             </span>
             <span aria-hidden className={cn("h-2.5 rounded-full border-2", SEGMENT[s.edge])} />
             <span className={cn("truncate text-support font-medium", s.edge === "cancelled" ? "text-text-muted line-through" : "text-text-primary")}>
-              {s.name}
+              {stageName(s)}
             </span>
             <span className="flex items-center gap-1.5 text-meta text-text-muted">
               <StepMark edge={s.edge} />
@@ -105,7 +124,7 @@ export async function ProjectCourseTrack({
           <li key={s.id} className="relative flex flex-col" data-edge={s.edge}>
             <span aria-hidden className={cn("absolute -left-6 top-1 h-3.5 w-3.5 rounded-full border-2", SEGMENT[s.edge])} />
             <span className={cn("text-body font-medium", s.edge === "cancelled" ? "text-text-muted line-through" : "text-text-primary")}>
-              {s.name}
+              {stageName(s)}
               {course.here === i ? (
                 <span className="ml-2 rounded-full bg-brand-blue px-2 py-0.5 text-meta font-semibold text-text-on-brand">{t("here")}</span>
               ) : null}

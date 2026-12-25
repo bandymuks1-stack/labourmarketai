@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase/client";
 import { setAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import {
   firstTouchFromUserMetadata,
@@ -28,6 +27,9 @@ export function campaignClearPatch(userMetadata: unknown): Record<string, null> 
  *  best-effort; an anonymous visitor has no account to clear. */
 export async function clearAccountCampaign(): Promise<void> {
   try {
+    // Loaded only on a refusal: this module sits behind the consent notice on EVERY page, and a static
+    // import put the whole Supabase client (about 90 KB gzip) into every public page's first load.
+    const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
     const { data } = await supabase.auth.getUser();
     if (!data.user) return;

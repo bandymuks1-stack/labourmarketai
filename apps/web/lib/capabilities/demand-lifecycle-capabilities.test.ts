@@ -47,6 +47,23 @@ function caller(need: { status: string; kind?: string }) {
 const cap = (id: string) => EMPLOYER_OPERATIONS_CAPABILITIES.find((c) => c.id === id)!;
 
 describe("demand close / reopen over the ONE lifecycle", () => {
+  it("a need read that did not answer is 'unavailable', never 'no such need' (decision 0022)", async () => {
+    const supabase = {
+      from() {
+        const chain: Record<string, unknown> = {};
+        for (const m of ["select", "eq", "or"]) chain[m] = () => chain;
+        chain.maybeSingle = async () => ({ data: null, error: { code: "57014", message: "timeout" } });
+        return chain;
+      },
+    } as unknown as CapabilityCaller["supabase"];
+    const c = { userId: "u-1", transport: "bearer", supabase, locale: "lt" } as CapabilityCaller;
+    for (const id of ["demand.close_draft", "demand.reopen_draft"]) {
+      const r = await cap(id).run(c, { requestId: REQ });
+      expect(r.ok === false && r.code, id).toBe("unavailable");
+    }
+    expect(close).not.toHaveBeenCalled();
+  });
+
   it("a closed need cannot be closed again, and nothing is called", async () => {
     const { c } = caller({ status: "closed" });
     const r = await cap("demand.close_draft").run(c, { requestId: REQ });

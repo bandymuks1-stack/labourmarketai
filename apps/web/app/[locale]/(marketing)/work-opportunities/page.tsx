@@ -25,6 +25,7 @@ const CTA_PROFILE: L = {
   de: "Profil / Lebenslauf erstellen →",
   pl: "Zbuduj swój profil / CV →",
   sv: "Skapa din profil / ditt CV →",
+  da: "Opret din profil / dit CV →",
 };
 
 const CTA_SKILLS: L = {
@@ -35,6 +36,7 @@ const CTA_SKILLS: L = {
   de: "Über Fähigkeiten",
   pl: "O umiejętnościach",
   sv: "Om färdigheter",
+  da: "Om færdigheder",
 };
 
 const INTRO: Record<string, L> = {
@@ -46,6 +48,7 @@ const INTRO: Record<string, L> = {
     de: "Arbeitsmöglichkeiten",
     pl: "Możliwości pracy",
     sv: "Arbetsmöjligheter",
+    da: "Jobmuligheder",
   },
   title: {
     en: "Find work across sectors in Europe",
@@ -55,6 +58,7 @@ const INTRO: Record<string, L> = {
     de: "Finden Sie Arbeit in verschiedenen Branchen in Europa",
     pl: "Znajdź pracę w wielu branżach w Europie",
     sv: "Hitta arbete inom olika branscher i Europa",
+    da: "Find arbejde på tværs af brancher i Europa",
   },
   subcopy: {
     en: "Whatever your trade — construction, logistics, manufacturing, hospitality, care, cleaning, agriculture or office work — LabourMarket.ai helps you turn real experience into a profile employers can act on.",
@@ -64,6 +68,7 @@ const INTRO: Record<string, L> = {
     de: "Ganz gleich, welches Gewerk Sie ausüben — Bau, Logistik, Produktion, Gastgewerbe, Pflege, Reinigung, Landwirtschaft oder Büroarbeit — LabourMarket.ai hilft Ihnen, echte Erfahrung in ein Profil zu verwandeln, auf das Arbeitgeber reagieren können.",
     pl: "Niezależnie od branży — budownictwo, logistyka, produkcja, hotelarstwo, opieka, sprzątanie, rolnictwo czy praca biurowa — LabourMarket.ai pomoże Ci zamienić realne doświadczenie w profil, na który pracodawca może zareagować.",
     sv: "Oavsett yrke – bygg, logistik, tillverkning, hotell och restaurang, vård, städ, jordbruk eller kontorsarbete – hjälper LabourMarket.ai dig att göra verklig erfarenhet till en profil som arbetsgivare kan agera på.",
+    da: "Uanset dit fag – byggeri, logistik, produktion, hotel og restaurant, pleje, rengøring, landbrug eller kontorarbejde – hjælper LabourMarket.ai dig med at gøre reel erfaring til en profil, som arbejdsgivere kan handle på.",
   },
   stepsTitle: {
     en: "How it works for workers",
@@ -73,6 +78,7 @@ const INTRO: Record<string, L> = {
     de: "So funktioniert es für Arbeitskräfte",
     pl: "Jak to działa dla pracowników",
     sv: "Så fungerar det för arbetstagare",
+    da: "Sådan fungerer det for arbejdstagere",
   },
   problemsTitle: {
     en: "Questions workers search for",
@@ -82,6 +88,7 @@ const INTRO: Record<string, L> = {
     de: "Fragen, nach denen Arbeitskräfte suchen",
     pl: "Pytania, które wyszukują pracownicy",
     sv: "Frågor som arbetstagare söker efter",
+    da: "Spørgsmål, som arbejdstagere søger svar på",
   },
 };
 
@@ -95,6 +102,7 @@ const STEPS: { title: L; body: L }[] = [
       de: "1. Erstellen Sie Ihr Profil und Ihren Lebenslauf",
       pl: "1. Zbuduj profil i CV",
       sv: "1. Skapa din profil och ditt CV",
+      da: "1. Opret din profil og dit CV",
     },
     body: {
       en: "A structured intake captures your professions, skills, experience and availability — even if you have no written CV yet.",
@@ -104,6 +112,7 @@ const STEPS: { title: L; body: L }[] = [
       de: "Eine strukturierte Erfassung hält Ihre Berufe, Fähigkeiten, Erfahrung und Verfügbarkeit fest — auch wenn Sie noch keinen geschriebenen Lebenslauf haben.",
       pl: "Ustrukturyzowane zgłoszenie zbiera Twoje zawody, umiejętności, doświadczenie i dostępność — nawet jeśli nie masz jeszcze spisanego CV.",
       sv: "En strukturerad registrering samlar dina yrken, färdigheter, erfarenheter och din tillgänglighet – även om du ännu inte har något skrivet CV.",
+      da: "En struktureret oprettelse samler dine fag, færdigheder, din erfaring og din tilgængelighed – også selv om du endnu ikke har et skrevet CV.",
     },
   },
   {
@@ -115,6 +124,7 @@ const STEPS: { title: L; body: L }[] = [
       de: "2. Zeigen Sie echte Fähigkeiten",
       pl: "2. Pokaż realne umiejętności",
       sv: "2. Visa verkliga färdigheter",
+      da: "2. Vis virkelige færdigheder",
     },
     body: {
       en: "Skills appear as verified or self-declared, so employers see what you can actually do.",
@@ -124,6 +134,7 @@ const STEPS: { title: L; body: L }[] = [
       de: "Fähigkeiten werden als bestätigt oder selbst angegeben angezeigt, damit Arbeitgeber sehen, was Sie wirklich können.",
       pl: "Umiejętności są widoczne jako zweryfikowane lub zadeklarowane, więc pracodawcy widzą, co naprawdę potrafisz.",
       sv: "Färdigheter visas som verifierade eller självdeklarerade, så att arbetsgivare ser vad du faktiskt kan.",
+      da: "Færdigheder vises som verificerede eller selvangivne, så arbejdsgivere kan se, hvad du faktisk kan.",
     },
   },
   {
@@ -135,6 +146,7 @@ const STEPS: { title: L; body: L }[] = [
       de: "3. Erreichen Sie echten Bedarf",
       pl: "3. Dotrzyj do realnego zapotrzebowania",
       sv: "3. Nå verkliga behov",
+      da: "3. Nå reelle behov",
     },
     body: {
       en: "Your profile is reviewed against employer and agency needs across countries — no fake job promises.",
@@ -144,6 +156,7 @@ const STEPS: { title: L; body: L }[] = [
       de: "Ihr Profil wird anhand der Bedarfe von Arbeitgebern und Agenturen in verschiedenen Ländern geprüft — keine falschen Jobversprechen.",
       pl: "Twój profil jest zestawiany z zapotrzebowaniem pracodawców i agencji w różnych krajach — bez obiecywania nieistniejącej pracy.",
       sv: "Din profil jämförs med behov hos arbetsgivare och bemanningsföretag i olika länder – inga falska jobblöften.",
+      da: "Din profil sammenlignes med behov hos arbejdsgivere og bemandingsbureauer i forskellige lande – ingen falske jobløfter.",
     },
   },
 ];

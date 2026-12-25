@@ -28,8 +28,9 @@ import { createClient } from "@/lib/supabase/server";
  *   - INSERT routes through the SECURITY DEFINER RPC which asserts
  *     ownership of the parent request and pins the storage_path to
  *     `<uid>/<request_id>/...`.
- *   - Signed read URLs are issued server-side with a 5-minute TTL.
- *     We never hand out public CDN URLs (the bucket is private).
+ *   - Files are opened only through GET /api/buyer/attachments/:id, which
+ *     re-checks access per request and streams the bytes; no storage URL
+ *     is ever handed out (the bucket is private).
  */
 
 const RPC_NOT_FOUND_CODE = "42883";
@@ -128,31 +129,6 @@ export function isAllowedMimeType(mime: string): mime is AttachmentMimeType {
   return (ALLOWED_MIME_TYPES as readonly string[]).includes(mime);
 }
 
-export async function listAttachmentsForRequest(
-  requestId: string,
-): Promise<AttachmentsListResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { kind: "ok", rows: [] };
-  const { data, error } = await asAny(supabase)
-    .from("customer_request_attachments")
-    .select(
-      "id, request_id, profile_id, file_name, mime_type, file_size_bytes, storage_path, upload_status, analysis_status, created_at, updated_at",
-    )
-    .eq("request_id", requestId)
-    .order("created_at", { ascending: false })
-    .limit(50);
-  if (error) {
-    if (error.code === RELATION_NOT_FOUND_CODE) return { kind: "needs-migration" };
-    return { kind: "error", message: error.message };
-  }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const rows = (data ?? []).map((r: any) => mapRow(r));
-  return { kind: "ok", rows };
-}
-
 export async function listOwnAttachments(): Promise<AttachmentsListResult> {
   const supabase = await createClient();
   const {
@@ -246,18 +222,4 @@ export async function removeAttachment(
     return { kind: "error", message: deleteError.message };
   }
   return { kind: "ok" };
-}
-
-export async function createSignedDownloadUrl(
-  storagePath: string,
-  ttlSeconds = 300,
-): Promise<{ kind: "ok"; url: string } | { kind: "error"; message: string }> {
-  const supabase = await createClient();
-  const { data, error } = await asAny(supabase).storage
-    .from(ATTACHMENTS_BUCKET)
-    .createSignedUrl(storagePath, ttlSeconds);
-  if (error || !data?.signedUrl) {
-    return { kind: "error", message: error?.message ?? "no signed url" };
-  }
-  return { kind: "ok", url: data.signedUrl as string };
 }

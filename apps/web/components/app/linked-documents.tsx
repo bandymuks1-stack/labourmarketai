@@ -92,7 +92,44 @@ export async function LinkedDocuments({
     );
   }
 
+  const linkedDocument = ({ document: d, currentFile }: (typeof result.entries)[number]) => (
+    <li key={d.id} data-testid="linked-document" data-status={d.status}>
+      <Card compact className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-sm font-medium text-text-primary">{d.title}</span>
+          <span className="font-mono text-meta uppercase tracking-label text-text-muted">
+            {tDoc.has(`types.${d.documentTypeSlug}` as never)
+              ? tDoc(`types.${d.documentTypeSlug}` as never)
+              : d.documentTypeSlug}
+          </span>
+          <span className="font-mono text-meta uppercase tracking-label text-text-secondary">
+            {tDoc.has(`status.${d.status}` as never) ? tDoc(`status.${d.status}` as never) : d.status}
+          </span>
+          {d.classification === "classified" ? (
+            <span className="font-mono text-meta uppercase tracking-label text-text-secondary">
+              {tDoc("classification.classified")}
+            </span>
+          ) : null}
+        </div>
+        {currentFile ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-meta text-text-muted">{currentFile.originalFilename}</span>
+            <a
+              href={`/api/documents/file/${currentFile.id}`}
+              className="font-mono text-meta uppercase tracking-label text-brand-blue underline-offset-2 hover:underline"
+              data-testid="linked-document-download"
+            >
+              {t("download")}
+            </a>
+          </div>
+        ) : (
+          <p className="text-meta text-text-muted">{t("noFile")}</p>
+        )}
+      </Card>
+    </li>
+  );
   const shown = result.entries.slice(0, SHOWN);
+  const rest = result.entries.slice(SHOWN);
   return (
     <section
       className="flex flex-col gap-3"
@@ -105,45 +142,15 @@ export async function LinkedDocuments({
         {scope.kind === "project" ? t("introProject") : t("introPerson")}
       </p>
       <ul className="flex flex-col gap-2">
-        {shown.map(({ document: d, currentFile }) => (
-          <li key={d.id} data-testid="linked-document" data-status={d.status}>
-            <Card compact className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="text-sm font-medium text-text-primary">{d.title}</span>
-                <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                  {tDoc.has(`types.${d.documentTypeSlug}` as never)
-                    ? tDoc(`types.${d.documentTypeSlug}` as never)
-                    : d.documentTypeSlug}
-                </span>
-                <span className="font-mono text-meta uppercase tracking-label text-text-secondary">
-                  {tDoc.has(`status.${d.status}` as never) ? tDoc(`status.${d.status}` as never) : d.status}
-                </span>
-                {d.classification === "classified" ? (
-                  <span className="font-mono text-meta uppercase tracking-label text-text-secondary">
-                    {tDoc("classification.classified")}
-                  </span>
-                ) : null}
-              </div>
-              {currentFile ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-meta text-text-muted">{currentFile.originalFilename}</span>
-                  <a
-                    href={`/api/documents/file/${currentFile.id}`}
-                    className="font-mono text-meta uppercase tracking-label text-brand-blue underline-offset-2 hover:underline"
-                    data-testid="linked-document-download"
-                  >
-                    {t("download")}
-                  </a>
-                </div>
-              ) : (
-                <p className="text-meta text-text-muted">{t("noFile")}</p>
-              )}
-            </Card>
-          </li>
-        ))}
+        {shown.map(linkedDocument)}
       </ul>
-      {result.entries.length > shown.length ? (
-        <p className="text-meta text-text-muted">{t("more", { n: result.entries.length - shown.length })}</p>
+      {rest.length > 0 ? (
+        <details data-testid="linked-documents-rest">
+          <summary className="flex min-h-11 w-fit cursor-pointer items-center text-meta text-brand-blue underline-offset-2 hover:underline">
+            {t("more", { n: rest.length })}
+          </summary>
+          <ul className="flex flex-col gap-2">{rest.map(linkedDocument)}</ul>
+        </details>
       ) : null}
       {registerLink}
     </section>

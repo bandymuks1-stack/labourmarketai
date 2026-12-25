@@ -187,7 +187,11 @@ export async function listPrivacyRequestQueue(): Promise<PrivacyRequestQueueResu
   const supabase = await createClient();
   const { data, error } = await asAny(supabase)
     .from("customer_requests")
-    .select("id, profile_id, status, created_at, payload, profiles(email)")
+    // customer_requests has TWO keys to profiles (profile_id and, since
+    // 20260928190000, drafted_by): a bare `profiles(email)` embed is ambiguous
+    // and PostgREST refuses the whole read (PGRST201), so the queue said
+    // "unavailable" for every request. The requester is named by its key.
+    .select("id, profile_id, status, created_at, payload, profiles!customer_requests_profile_id_fkey(email)")
     .eq("payload->>source", PRIVACY_REQUEST_SOURCE)
     .order("created_at", { ascending: false })
     .limit(READ_LIMIT);

@@ -82,17 +82,20 @@ export interface WorkerOps {
    *  (also when they are in a team too - they count once). Manager controls that
    *  write a per-person row (status, checklist) are not offered for these. */
   viaTeam?: boolean;
-  journalEntries: number;
-  declaredSkills: number;
+  /** `null` = UNKNOWN (worker-readiness.ts): shown as unknown, never 0. */
+  journalEntries: number | null;
+  declaredSkills: number | null;
   /** Standing skill confirmations; `null` = UNKNOWN (worker-readiness.ts), never 0. */
   confirmedSkills: number | null;
-  openReviewItems: number;
+  openReviewItems: number | null;
   lastActivity: string | null;
   /** Ready ONLY according to the fields actually checked (see notes/readiness). */
   ready: boolean;
   /** Honest, explainable reason codes this worker is not yet "ready". */
   missing: string[];
   needsFollowUp: boolean;
+  /** Skills or journal could not be read: the person is neither ready nor missing. */
+  readinessUnknown: boolean;
   /** Manager-set operational status (v2). null = not set yet. */
   operationalStatus: OperationalStatus | null;
   /** Manager-maintained readiness/document checklist for this project worker (v2). */
@@ -120,8 +123,12 @@ export interface OpsCounters {
   needsDeclaredSkills: number;
   needsEvidence: number;
   needsFollowUp: number;
-  openReviewItems: number;
-  instructionsSent: number;
+  /** `null` = UNKNOWN for at least one person: never a partial sum shown as the total. */
+  openReviewItems: number | null;
+  /** `null` = the count could not be read: never 0. */
+  instructionsSent: number | null;
+  /** People whose skills or journal could not be read: neither ready nor missing. */
+  readinessUnknown: number;
   /** Count of workers per manager-set operational status (v2). */
   byOperationalStatus: Record<OperationalStatus, number>;
   /** Workers with at least one row the manager explicitly marked missing. */
@@ -181,10 +188,16 @@ export function deriveWorkerOps(input: WorkerOpsInput): WorkerOps {
   const { readiness } = input;
   const missing: string[] = [];
   if (!input.hasRealName) missing.push("name");
-  if (readiness.declaredSkills <= 0) missing.push("declared_skills");
-  if (readiness.journalEntries <= 0) missing.push("work_evidence");
+  // UNKNOWN (a read that did not answer) is never "missing": it would tell the
+  // manager to chase a person for skills or work they have recorded.
+  if (readiness.declaredSkills !== null && readiness.declaredSkills <= 0) missing.push("declared_skills");
+  if (readiness.journalEntries !== null && readiness.journalEntries <= 0) missing.push("work_evidence");
+  const unread = readiness.declaredSkills === null || readiness.journalEntries === null;
+  // "Not known" only while no gap was actually read: a person with a read gap
+  // is not ready, whatever the other read would have said.
+  const readinessUnknown = unread && missing.length === 0;
 
-  const needsFollowUp = readiness.lastActivity == null;
+  const needsFollowUp = readiness.journalEntries !== null && readiness.lastActivity == null;
 
   const items = input.readinessItems ?? [];
   const countWith = (preds: ReadinessStatus[]) =>
@@ -201,7 +214,9 @@ export function deriveWorkerOps(input: WorkerOpsInput): WorkerOps {
     confirmedSkills: readiness.confirmedSkills,
     openReviewItems: readiness.openReviewItems,
     lastActivity: readiness.lastActivity,
-    ready: missing.length === 0,
+    // Nor "ready": what was not read was not checked.
+    ready: missing.length === 0 && !unread,
+    readinessUnknown,
     missing,
     needsFollowUp,
     operationalStatus: input.operationalStatus ?? null,
@@ -217,7 +232,7 @@ export function deriveWorkerOps(input: WorkerOpsInput): WorkerOps {
 /** PURE: roll per-worker rows up into honest project counters. */
 export function deriveOpsCounters(
   workers: WorkerOps[],
-  instructionsSent: number,
+  instructionsSent: number | null,
 ): OpsCounters {
   const byOperationalStatus = emptyStatusCounts();
   for (const w of workers) {
@@ -230,8 +245,11 @@ export function deriveOpsCounters(
     needsDeclaredSkills: workers.filter((w) => w.missing.includes("declared_skills")).length,
     needsEvidence: workers.filter((w) => w.missing.includes("work_evidence")).length,
     needsFollowUp: workers.filter((w) => w.needsFollowUp).length,
-    openReviewItems: workers.reduce((n, w) => n + w.openReviewItems, 0),
-    instructionsSent: Math.max(0, instructionsSent),
+    openReviewItems: workers.some((w) => w.openReviewItems === null)
+      ? null
+      : workers.reduce((n, w) => n + (w.openReviewItems ?? 0), 0),
+    instructionsSent: instructionsSent === null ? null : Math.max(0, instructionsSent),
+    readinessUnknown: workers.filter((w) => w.readinessUnknown).length,
     byOperationalStatus,
     withMissingDocs: workers.filter((w) => w.docsMissing > 0).length,
     docsMissing: workers.reduce((n, w) => n + w.docsMissing, 0),

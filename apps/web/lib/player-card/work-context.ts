@@ -55,16 +55,16 @@ export function buildWorkContext(card: WorkerPlayerCard): readonly WorkContextNo
 
   const records: WorkContextNode = {
     key: "records",
-    status: card.evidenceEntries > 0 ? "done" : "absent",
-    count: card.evidenceEntries,
+    status: unreadable("evidenceEntries") ? "unknown" : card.evidenceEntries > 0 ? "done" : "absent",
+    count: unreadable("evidenceEntries") ? null : card.evidenceEntries,
     names: [],
     href: "/dashboard/journal#journal-entries",
   };
 
   const manager: WorkContextNode = {
     key: "manager",
-    status: card.managerConfirmations > 0 ? "done" : "absent",
-    count: card.managerConfirmations,
+    status: unreadable("managerConfirmations") ? "unknown" : card.managerConfirmations > 0 ? "done" : "absent",
+    count: unreadable("managerConfirmations") ? null : card.managerConfirmations,
     names: [],
     href: "/dashboard/journal#journal-entries",
   };

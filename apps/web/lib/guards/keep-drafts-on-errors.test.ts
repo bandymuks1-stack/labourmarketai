@@ -118,9 +118,9 @@ describe("surfaces keep what was typed", () => {
     expect(read("lib/worker/actions.ts")).toMatch(/\.insert\(\{ worker_id: workerId, label: words, original_language: language \}\)\n\s+\.select\("id, label"\)/);
   });
 
-  it("the public company-need form puts back what was typed after a refused send", () => {
+  it("the public company-need form puts back what was typed until a send is persisted", () => {
     const src = read("components/app/company-need-form.tsx");
-    expect(src).toContain("if (!state || state.ok !== false) return;");
+    expect(src).toMatch(/if \(state\.ok && state\.persisted\) \{\s+typedRef\.current = \[\];\s+prefilledValues\.current\.clear\(\);\s+return;\s+\}/);
     expect(src).toContain("queueMicrotask(refill);");
     expect(src).toContain("typedRef.current = form");
   });

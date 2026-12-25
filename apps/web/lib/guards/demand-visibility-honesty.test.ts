@@ -60,7 +60,7 @@ describe("worker-visibility honesty note (F-E1)", () => {
  */
 describe("needs reach workers only after verification — the copy says so (2026-09-22)", () => {
   const ALL_LOCALES = ["da", "de", "en", "et", "lt", "lv", "nl", "no", "pl", "ru", "sv"] as const;
-  const ACTIVE = ["en", "lt", "ru", "nl", "de", "pl", "sv"] as const;
+  const ACTIVE = ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"] as const;
   const EXPLAINER_KEYS = ["active_unverified", "needs_checks", "pending_verification", "unverified"] as const;
 
   it("the RPC still shows needs to workers for verified companies only (the fact the copy states)", () => {
@@ -71,25 +71,28 @@ describe("needs reach workers only after verification — the copy says so (2026
     expect(sql).toMatch(/join public\.companies c\s+on c\.profile_id = cr\.profile_id\s+and c\.verification_status = 'verified'/);
   });
 
-  it("the employer needs page renders one honest line whenever the status is not 'verified'", () => {
+  it("the employer needs page shows the consequence as a state chip whenever the status is not 'verified'", () => {
+    // Owner 2026-12-20: the sentence became a chip ("not shown to workers")
+    // plus the way forward ("verify company"); the consequence stays stated.
     const page = read("app/[locale]/dashboard/company/needs/page.tsx");
     expect(page).toMatch(/companyRow\.verificationStatus !== "verified" \? \(/);
     expect(page).toMatch(/data-testid="company-needs-not-verified-note"/);
-    expect(page).toMatch(/tReadback\("notVerifiedYet"\)/);
+    expect(page).toMatch(/tReadback\("hiddenFromWorkers"\)/);
+    expect(page).toMatch(/tReadback\("notVerifiedHowTo"\)/);
+    expect(page).not.toMatch(/notVerifiedYet/);
   });
 
-  it("demandReadback.notVerifiedYet exists in EVERY catalog, in that language (no [EN] placeholder)", () => {
+  it("demandReadback.hiddenFromWorkers exists in EVERY catalog, in that language (no [EN] placeholder)", () => {
     for (const locale of ALL_LOCALES) {
       const msgs = JSON.parse(read(`messages/${locale}.json`));
-      const v = String(msgs.demandReadback?.notVerifiedYet ?? "");
-      expect(v.length, `notVerifiedYet ${locale}`).toBeGreaterThan(20);
-      expect(v, `notVerifiedYet ${locale} is a placeholder`).not.toMatch(/^\[EN\]/);
+      const v = String(msgs.demandReadback?.hiddenFromWorkers ?? "");
+      expect(v.length, `hiddenFromWorkers ${locale}`).toBeGreaterThan(5);
+      expect(v, `hiddenFromWorkers ${locale} is a placeholder`).not.toMatch(/^\[EN\]/);
+      expect(msgs.demandReadback?.notVerifiedYet, `notVerifiedYet ${locale}`).toBeUndefined();
     }
     const en = JSON.parse(read("messages/en.json"));
-    expect(en.demandReadback.notVerifiedYet).toMatch(/not verified yet/i);
-    // "inquiries", never "needs": demandReadback.* is inside the inquiry
-    // terminology chain (lib/guards/inquiry-terminology.test.ts).
-    expect(en.demandReadback.notVerifiedYet).toMatch(/the inquiries you submit here are not shown to workers until verification/i);
+    expect(en.demandReadback.hiddenFromWorkers).toMatch(/not shown to workers/i);
+    expect(JSON.parse(read("messages/lt.json")).demandReadback.hiddenFromWorkers).toBe("Nerodoma darbuotojams");
   });
 
   it("every non-verified setup explainer (active locales) says needs reach workers only after verification", () => {
@@ -102,6 +105,7 @@ describe("needs reach workers only after verification — the copy says so (2026
       de: /erst nach der Verifizierung Ihres Unternehmens angezeigt/i,
       pl: /pokazywane pracownikom dopiero po weryfikacji/i,
       sv: /visas för arbetstagare först när ditt företag är verifierat/i,
+      da: /vises først for arbejdstagere, når din virksomhed er verificeret/i,
     };
     for (const locale of ACTIVE) {
       const msgs = JSON.parse(read(`messages/${locale}.json`));

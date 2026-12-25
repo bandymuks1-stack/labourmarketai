@@ -66,9 +66,16 @@ ok "env content not changed through the link" "$(cat $D/env)" "invented env secr
 rm $BK/verified.log $BK/lm-db-$B.dump.age; cp -p /tmp/rec $BK/verified.log
 C=$(st | sed 's/Z$/2Z/')
 ln -s $D/backup.age.key $BK/lm-db-$C.dump.age
-ok "link as the target name: replaced" "$(store lm-db-$C.dump.age)" "BACKUP_OK lm-db-$C.dump.age"
-ok "the key not changed through the link" "$(mode $D/backup.age.key)" "600 root root"
-sed -i "/lm-db-$C/d" $BK/verified.log; rm $BK/lm-db-$C.dump.age
+# A stored name is never replaced (2026-12-08): a link planted at the target name is refused, not replaced.
+KEYSUM=$(sha256sum $D/backup.age.key | cut -d' ' -f1); RECS=$(wc -l < $BK/verified.log)
+printf 'age-encryption.org/v1 invented %s\n' "lm-db-$C.dump.age" > /tmp/in
+SSH_ORIGINAL_COMMAND="backup lm-db-$C.dump.age $(sha256sum /tmp/in | cut -d' ' -f1)" sh $D/bin/lm-deploy-receive.sh < /tmp/in > /tmp/out 2>&1; rc=$?
+ok "link as the target name: refused" "$(tail -n 1 /tmp/out)" "BACKUP_FAIL exists: a stored backup is never replaced"
+ok "link as the target name: non-zero exit" "$([ "$rc" -ne 0 ] && echo nonzero)" nonzero
+ok "the planted link is still the same link" "$(readlink $BK/lm-db-$C.dump.age)" "$D/backup.age.key"
+ok "the key not changed through the link" "$(mode $D/backup.age.key) $(sha256sum $D/backup.age.key | cut -d' ' -f1)" "600 root root $KEYSUM"
+ok "nothing stored, nothing recorded, no partial, no lock left" "$(grep -c "lm-db-$C" $BK/verified.log) $(wc -l < $BK/verified.log) $(ls -1A $BK | grep -c -e '\.part$' -e '^\.receive\.lock')" "0 $RECS 0"
+rm $BK/lm-db-$C.dump.age
 mv $BK /tmp/bk-real; ln -s /tmp/bk-real $BK
 ok "the folder itself a link: refused" "$(store lm-db-$C.dump.age)" "BACKUP_FAIL the folder is a link"
 rm $BK; mv /tmp/bk-real $BK

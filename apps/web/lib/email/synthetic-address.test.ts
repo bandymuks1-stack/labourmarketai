@@ -32,6 +32,8 @@ describe("isSyntheticQaPlusAddress", () => {
 
   it.each([
     "qa.invited@labourmarket.ai",
+    // FN-1.12: the registration walks' alias of the QA mailbox must receive its mail.
+    "qa.registration@labourmarket.ai",
     "qa.worker@labourmarket.ai",
     "info@labourmarket.ai",
     "qa.worker+tag@example.com",

@@ -71,7 +71,7 @@ export const ANON_SECDEF_ALLOWLIST: ReadonlyArray<AnonSecdefContract> = [
     publicCaller:
       "The public job board (app/[locale]/(marketing)/jobs). Reachable logged-out by design — this is the acquisition surface for 38,142 live imported vacancies.",
     authorization:
-      "No caller identity is consulted, because the projection itself is the authorization: since 20260824120000 the function returns only fields the owner ruled public (category/occupation, employment form, working time, positions, publication date, compensation where genuinely supplied, source language). `title_raw` and `attribution_code` are returned as NULL — the raw title embeds employer and location wording, and the named source identifies the country (owner directive 2026-08-24). The public title may be searched, never returned (owner 2026-11-05). Employer identity, homepage, country, region, city, coordinates, application URL, full description and the compensation note are never selected. Row filter `is_active AND (expires_at is null OR expires_at > now())` so withdrawn and expired ads are invisible.",
+      "No caller identity is consulted, because the projection itself is the authorization: since 20260824120000 the function returns only fields the owner ruled public (category/occupation, employment form, working time, positions, publication date, compensation where genuinely supplied, source language). `title_raw` is returned as NULL — the raw title embeds employer and location wording (owner directive 2026-08-24). `attribution_code` is a fixed label key of the known public source (NAV or Arbetsförmedlingen), NULL for any other (20261127120000, owner-approved 2026-11-27). The public title may be searched, never returned (owner 2026-11-05). Employer identity, homepage, country, region, city, coordinates, application URL, full description and the compensation note are never selected. Row filter `is_active AND (expires_at is null OR expires_at > now())` so withdrawn and expired ads are invisible.",
     inputValidation:
       "`p_query` is trimmed and folded by `public_vacancy_search_fold`, which turns every LIKE metacharacter into a space, so a caller cannot turn the search box into a wildcard scan, and a term with nothing searchable finds nothing. Matching reads only `public_vacancy_search`: the folded public title and occupation (owner 2026-11-05). The description, employer and place are deliberately NOT searched, because probing a restricted field is a disclosure by another route. `p_limit` is clamped to 1..50 and `p_offset` floored at 0.",
     abuseControls:
@@ -79,7 +79,7 @@ export const ANON_SECDEF_ALLOWLIST: ReadonlyArray<AnonSecdefContract> = [
     definerJustification:
       "`public_vacancies` grants SELECT to `authenticated` only and has no anon policy — proven in production: a direct anon read fails with 42501. DEFINER is what allows a NARROWER public projection without weakening that policy, which is the explicit requirement (expose by projection, never by widening RLS).",
     residualRisk:
-      "Owner directive 2026-08-24 reversed the v1 attribution decision: the named source identified the country, so `attribution_code` is now NULL for anonymous callers and the UI renders a generic source line. The full named licence attribution is rendered for members, where the licensed content (title, description, employer, apply URL) is actually displayed. Whether the source licence also requires named attribution beside the anonymous occupation-only projection is recorded as an open owner/legal question.",
+      "Naming the source tells an anonymous reader its country (NAV is Norwegian, Arbetsförmedlingen Swedish). Owner directive 2026-08-24 had withheld it; since 20261127120000 (owner-approved 2026-11-27) the label of those two known sources is returned, because the provider requires the credit wherever its records render. A source outside the whitelist stays NULL and the UI renders a generic source line. Employer, place and apply URL stay for members.",
   },
   {
     name: "get_public_vacancy_preview_v1",
@@ -96,7 +96,7 @@ export const ANON_SECDEF_ALLOWLIST: ReadonlyArray<AnonSecdefContract> = [
     definerJustification:
       "Identical to the search function: the base table has no anon grant, and DEFINER is what narrows anon access to the published columns instead of opening the table.",
     residualRisk:
-      "Same NULLed title/attribution boundary as the search function since 20260824120000. No JobPosting JSON-LD is emitted on the page, because that schema requires hiringOrganization and jobLocation, which are restricted fields.",
+      "Same boundary as the search function: the title is NULL, and `attribution_code` names only a known public source since 20261127120000. No JobPosting JSON-LD is emitted on the page, because that schema requires hiringOrganization and jobLocation, which are restricted fields.",
   },
   {
     name: "public_plans_v1",
@@ -151,20 +151,19 @@ export const ANON_SECDEF_ALLOWLIST: ReadonlyArray<AnonSecdefContract> = [
   },
   {
     name: "list_public_vacancy_sitemap_after_v1",
-    identityArgs: "p_after_published_at timestamp with time zone, p_after_id uuid, p_limit integer",
+    identityArgs: "p_shard integer, p_after_id uuid, p_limit integer",
     mutates: false,
-    publicCaller:
-      "The public job sitemap (app/jobs-sitemap.xml + app/jobs-sitemap/[shard]) — the keyset successor of list_public_vacancy_sitemap_v1 (P0 2026-11-03: deep OFFSET shards exceeded anon's 3 s statement timeout). Read by anonymous crawlers.",
+    publicCaller: "The public job sitemap index and its fixed UUID-range shards.",
     authorization:
-      "Identical projection to list_public_vacancy_sitemap_v1: RETURNS TABLE exposes only `id` (the public /jobs/[id] URL) and `last_modified` (the publisher's published_at). Same live-row filter (`is_active` AND not expired). Only the paging differs: rows after a (published_at, id) key instead of after N rows.",
+      "Returns only the public vacancy ID and publisher's publication date for active, unexpired ads. The manifest uses the same filter and projection.",
     inputValidation:
-      "`p_limit` clamped to 1..50000 inside the body; the cursor is typed timestamptz + uuid, so malformed input is rejected before the body runs. A NULL cursor reads the first page.",
+      "Accepts shards 0..63 with an optional UUID cursor in that shard. The manifest (-1) disallows a cursor. Page limits are clamped to 1..1000.",
     abuseControls:
-      "No DB-level rate limit. Read-only and idempotent. Each call is one index seek on public_vacancies_active_board_cover_idx (19 ms measured for a deep page vs 4.2 s by OFFSET), so it is cheaper than the function it replaces. Enumerates only opaque uuids and dates, as v1 does.",
+      "Each page seeks within one UUID interval. The manifest requests at most one row in each of 64 intervals. Anonymous callers have no direct table access.",
     definerJustification:
-      "`public_vacancies` has no anon SELECT grant and no anon RLS policy. DEFINER narrows anon access to the two sitemap columns instead of opening the table — same as v1.",
+      "The public sitemap needs two fields of live vacancies. The definer exposes those fields with the live-row filter and an empty search path.",
     residualRisk:
-      "Same as list_public_vacancy_sitemap_v1: full enumeration of public job URLs and publication dates, which the sitemap exists to publish.",
+      "Anyone can enumerate public job URLs and their publication dates, as intended for crawlers.",
   },
   {
     name: "get_public_business_profile_v1",
@@ -207,13 +206,13 @@ export const ANON_SECDEF_ALLOWLIST: ReadonlyArray<AnonSecdefContract> = [
     publicCaller:
       "Services section of the public business profile page (app/[locale]/business/[slug]).",
     authorization:
-      "Double filter: `o.public_profile_enabled = true` AND `s.status = 'active'`. Inactive offerings are never returned.",
+      "Only services offered in this organization's own name (`s.organization_id = p_org_id`, 20261224100000): `o.public_profile_enabled = true`, `s.status = 'active'`, `s.public_search_enabled = true`, not expired, the author still manages the organization, and it is not a test row. A person's own services are never returned.",
     inputValidation:
       "`p_org_id` is uuid-typed so malformed input is rejected by the type system; result bounded by `limit 50`.",
     abuseControls:
       "No DB-level rate limit. Bounded by `limit 50` and read-only, so the abuse ceiling is scraping already-public data.",
     definerJustification:
-      "`service_offerings` has no anon grant; DEFINER exposes only published service rows.",
+      "`service_offerings` has no anon grant; DEFINER exposes only the published columns of the organization's own public services.",
     residualRisk:
       "None identified beyond scraping of services the organization deliberately published.",
   },

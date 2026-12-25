@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { readBookingRegister } from "@/lib/booking/read-booking-register";
 
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -373,7 +374,7 @@ async function readAgencyOfferProgress(): Promise<OfferProgressState> {
         (r: Record<string, unknown>): OfferProgressRow => ({
           offerId: r.offer_id as string,
           requestId: r.request_id as string,
-          workerId: r.worker_id as string,
+          workerId: typeof r.worker_id === "string" ? r.worker_id : null,
           offerStatus: r.offer_status as OfferProgressRow["offerStatus"],
           reviewStage: r.review_stage as OfferProgressRow["reviewStage"],
           createdAt: r.created_at as string,
@@ -540,18 +541,23 @@ export const getBridgeSpineCounts = cache(async (): Promise<BridgeSpineCounts> =
   }
 });
 
+/** The answer of one offered-candidates read: the rows, or "could not read".
+ *  A failed read is never an empty list (decision 0022, SEP-7). */
+export type OfferedCandidatesRead =
+  | { readonly status: "ok"; readonly rows: readonly OfferedCandidateRow[] }
+  | { readonly status: "unavailable" };
+
 /** CLIENT side: agency-offered candidate worker ids for a request the caller
  *  owns — the client's scouting page renders these as candidates. */
-export async function listOfferedCandidatesForRequest(
-  requestId: string,
-): Promise<readonly OfferedCandidateRow[]> {
-  return (await readOfferedCandidatesForRequest(requestId)) ?? [];
+export async function listOfferedCandidatesForRequest(requestId: string): Promise<OfferedCandidatesRead> {
+  const rows = await readOfferedCandidatesForRequest(requestId);
+  return rows === null ? { status: "unavailable" } : { status: "ok", rows };
 }
 
 export const readOfferedCandidatesForRequest = cache(async (requestId: string): Promise<readonly OfferedCandidateRow[] | null> => {
   const toRow = (r: Record<string, unknown>): OfferedCandidateRow => ({
     offerId: r.offer_id as string,
-    workerId: r.worker_id as string,
+    workerId: (r.worker_id as string | null) ?? null,
     agencyName: (r.agency_name as string | null) ?? "—",
     note: (r.note as string | null) ?? null,
     createdAt: r.created_at as string,
@@ -595,10 +601,9 @@ export async function readOfferBookingStatuses(
   if (bookingIds.length === 0) return out;
   try {
     const supabase = await createClient();
-    const { data, error } = await asAny(supabase)
-      .from("booking_requests")
-      .select("id, status")
-      .in("id", [...bookingIds]);
+    const { data, error } = await readBookingRegister<{ id: string; status: string }[]>((source) =>
+      asAny(supabase).from(source).select("id, status").in("id", [...bookingIds]),
+    );
     if (error) return out;
     for (const r of (data ?? []) as { id: string; status: string }[]) out.set(r.id, r.status);
   } catch {

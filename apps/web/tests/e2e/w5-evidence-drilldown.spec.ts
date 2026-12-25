@@ -86,6 +86,36 @@ test("desktop: an evidence bar drills into the skill-filtered journal, and clear
     await skillsTab.click();
     await expect(skillsTab).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
   }).toPass({ timeout: 60_000 });
+  // Roving focus opens only the requested section. A shared card never
+  // steals the other dashboard parameters or leaves an empty identity panel.
+  const rail = skillsTab.locator("..");
+  await skillsTab.focus();
+  await skillsTab.press("ArrowRight");
+  await expect(rail.getByTestId("player-card-mode-evidence")).toBeFocused();
+  await expect(page).toHaveURL(/[?&]card=evidence(?:&|$)/);
+  await expect(page).toHaveURL(/[?&]result=player-card(?:&|$)/);
+  await page.keyboard.press("Home");
+  await expect(rail.getByTestId("player-card-mode-identity")).toBeFocused();
+  await expect(rail.getByRole("tab", { selected: true })).toHaveCount(1);
+  await expect(page).not.toHaveURL(/[?&]card=/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(rail.getByTestId("player-card-mode-next")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(skillsTab).toBeFocused();
+  await expect(skillsTab).toHaveAttribute("aria-selected", "true");
+  const editPortrait = page.getByTestId("player-card-result").filter({ visible: true }).getByTestId("identity-edit-portrait");
+  await expect(editPortrait).toHaveAttribute(
+    "href", /\/dashboard\/profile\?tab=details#profile-identity$/,
+  );
+  await editPortrait.press("Enter");
+  await expect(page.getByTestId("profile-avatar-section")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("profile-avatar-label")).toBeInViewport();
+  await page.goBack();
+  await expect(page).toHaveURL(/[?&]result=player-card(?:&|$)/);
+  await expect(page).toHaveURL(/[?&]card=skills(?:&|$)/);
+  await expect(skillsTab).toHaveAttribute("aria-selected", "true", { timeout: 60_000 });
   const drill = page.getByTestId("player-card-skill-drilldown").first();
   await expect(drill).toBeVisible({ timeout: 60_000 });
   await drill.click();

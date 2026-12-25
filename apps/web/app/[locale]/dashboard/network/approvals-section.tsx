@@ -45,6 +45,7 @@ import {
 } from "@/lib/approvals/approvals";
 import { createUtcFormatter } from "@/lib/time/display";
 import { WorkflowTemplatesPanel } from "./workflow-templates-panel";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 /**
  * Approvals area of the network page (Workflow & Approval Engine v1).
@@ -94,7 +95,6 @@ export async function ApprovalsSection({
       <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
         {t("title")}
       </h2>
-      <p className="text-xs text-text-muted">{t("intro")}</p>
     </div>
   );
 
@@ -727,9 +727,9 @@ export async function ApprovalsSection({
                       </label>
                       <label className="flex flex-col gap-1">
                         <Label>{t("templates.deadlineLabel")}</Label>
-                        <Input
+                        <NumberInput
                           name={`step${n}DeadlineHours`}
-                          type="number"
+                          decimals={0}
                           min={1}
                           max={2160}
                         />

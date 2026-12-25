@@ -108,8 +108,10 @@ refuses **everything** — this is the shipped state.
 
 ## Refresh jobs
 
-**None are installed.** Repo rule: no schedulers before proven value (same
-discipline as the Agentai OS "no scheduler before first real delivery" rule).
+**Eurostat only:** the weekly `eurostat-import` cron route
+([eurostat-source-v1.md §11](./eurostat-source-v1.md)). No other source has one:
+no schedulers before proven value (same discipline as the Agentai OS "no
+scheduler before first real delivery" rule).
 Recompute of internal observations is manual and idempotent (deterministic
 transforms + `content_hash` dedupe make re-runs safe). Background refresh
 with freshness SLAs is a PLANNED item — a separate owner decision.

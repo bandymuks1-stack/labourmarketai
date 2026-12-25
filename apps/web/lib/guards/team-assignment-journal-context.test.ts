@@ -203,10 +203,13 @@ describe("rollback — restores the live bodies and drops only what was added", 
 });
 
 describe("app — the team's project is offered, labelled 'via team', from one reader", () => {
-  it("one server reader wraps the RPC and degrades to empty", () => {
+  it("one server reader wraps the RPC; a failure is null, and the display wrapper degrades to empty", () => {
     const src = strip(read("lib/projects/team-work-context.ts"));
     expect(src).toMatch(/my_team_work_contexts_v1/);
-    expect(src).toMatch(/catch \{\s*return \[\];/);
+    // The attribution rule needs "could not read" apart from "no teams"
+    // (decision 0022); display readers keep the empty fallback.
+    expect(src).toMatch(/catch \{\s*return null;/);
+    expect(src).toMatch(/readMyTeamWorkContextsOrNull\(supabase\)\)\s*\?\?\s*\[\]/);
     expect(src).not.toMatch(/project_worker_assignments/);
     expect(src).not.toMatch(/\.insert\(|\.update\(|\.upsert\(/);
   });

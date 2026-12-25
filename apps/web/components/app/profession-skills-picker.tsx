@@ -125,7 +125,6 @@ export function ProfessionSkillsPicker({
             </span>
           )}
         </h2>
-        <p className="mt-1 text-xs text-text-secondary">{t("pickerHelp")}</p>
       </div>
 
       {skills === null ? (

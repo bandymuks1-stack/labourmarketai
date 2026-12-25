@@ -24,6 +24,7 @@ import { csvExportCell } from "@/lib/projects/operations-report";
  */
 
 import { minorToDecimalString } from "@/lib/finance/invoice-currency";
+import { readNumberText } from "@/lib/numbers/number-text";
 
 export const FINANCE_RECORD_TYPES = [
   "invoice_issued",
@@ -200,14 +201,14 @@ export function isOverdueRecord(
 /* ------------------------------------------------------------------ */
 
 /**
- * Parse a manual EUR amount ("123.45" or "123,45") into integer cents with
- * PURE integer math — no parseFloat, no float rounding. Accepts at most two
- * decimals; rejects negatives, signs, exponents, thousands separators and
- * anything above the contract bound. Returns null on any invalid input.
+ * Parse a manual EUR amount ("123.45", "123,45", "1 250,50") into integer
+ * cents with PURE integer math — no parseFloat, no float rounding. Reads the
+ * text through the ONE number reader (`readNumberText`); accepts at most two
+ * decimals, rejects negatives, signs, exponents and anything above the
+ * contract bound. Returns null on any invalid input.
  */
 export function parseAmountInputToCents(input: string): number | null {
-  const raw = input.trim().replace(",", ".");
-  const m = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(raw);
+  const m = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(readNumberText(input, 2) ?? "");
   if (!m) return null;
   // Digit-only strings parse to exact integers (both far below 2^53).
   const whole = Number(m[1]);

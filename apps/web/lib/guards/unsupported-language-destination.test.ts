@@ -27,12 +27,14 @@ import {
 
 describe("a language code we do not route is not a page name", () => {
   it("sends the unrouted acquisition languages to the English product", () => {
-    expect(unsupportedLanguageRedirectPath("/da")).toBe("/en");
+    expect(unsupportedLanguageRedirectPath("/no")).toBe("/en");
     expect(unsupportedLanguageRedirectPath("/uk")).toBe("/en");
     expect(unsupportedLanguageRedirectPath("/ka")).toBe("/en");
     // PL is ROUTED since 2026-09-20 (owner approval): no redirect, the list is
     // derived from the active set and dropped it by itself.
     expect(unsupportedLanguageRedirectPath("/pl")).toBeNull();
+    // DA is ROUTED since 2026-12-24 (owner decision 21, complete catalogue).
+    expect(unsupportedLanguageRedirectPath("/da")).toBeNull();
   });
 
   it("never sends any of them into Lithuanian", () => {
@@ -46,16 +48,16 @@ describe("a language code we do not route is not a page name", () => {
   });
 
   it("keeps the rest of the path so a deep link survives", () => {
-    expect(unsupportedLanguageRedirectPath("/da/dashboard")).toBe(
+    expect(unsupportedLanguageRedirectPath("/no/dashboard")).toBe(
       "/en/dashboard",
     );
-    expect(unsupportedLanguageRedirectPath("/da/for-workers/carpenter")).toBe(
+    expect(unsupportedLanguageRedirectPath("/no/for-workers/carpenter")).toBe(
       "/en/for-workers/carpenter",
     );
   });
 
   it("is case-insensitive on the language segment", () => {
-    expect(unsupportedLanguageRedirectPath("/DA")).toBe("/en");
+    expect(unsupportedLanguageRedirectPath("/NO")).toBe("/en");
   });
 });
 

@@ -84,9 +84,8 @@ describe("social auth — ONE shared same-tab flow for every provider", () => {
     expect(button).not.toMatch(/["']linkedin["']/);
   });
 
-  it("each provider keeps the bounded signup-surface marker", () => {
-    expect(button).toMatch(/markSignupPending\("linkedin_oidc"\)/);
-    expect(button).toMatch(/markSignupPending\("facebook"\)/);
+  it("no provider writes a press-time signup marker (signup_completed is decided by the server)", () => {
+    expect(button).not.toMatch(/markSignupPending|markPending/);
   });
 
   it("forms import every provider button from the ONE shared module", () => {

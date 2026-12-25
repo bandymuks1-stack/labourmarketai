@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type {
-  WorkIntelligenceOrganizationPeriodRecord,
-  WorkIntelligenceOrganizationRecord,
+import { organizationAllTime } from "@/lib/journal/organization-all-time";
+import { deriveProfessionalExperience } from "@/lib/journal/professional-experience";
+import { orgLedger } from "@/lib/journal/work-in-numbers-view";
+import {
+  deriveWorkIntelligence,
+  type WorkIntelligenceOrganizationPeriodRecord,
+  type WorkIntelligenceOrganizationRecord,
 } from "@/lib/journal/work-intelligence";
 import {
   buildHistoryContext,
@@ -93,6 +97,43 @@ describe("buildCvOrganizationHistory", () => {
     expect(Object.keys(e)).not.toContain("days");
     expect(Object.keys(e)).not.toContain("totalHours");
     expect(e.to).toBe("2025-11-30");
+  });
+
+  it("planned work after the history's end is not history yet, so it adds no hours", () => {
+    const [e, ...rest] = buildCvOrganizationHistory(
+      [day("a", "2025-03-04", 8), day("b", "2027-03-05", 6)],
+      [period("p", "2027-06-01", "2027-11-30", 800)],
+      "2026-12-17",
+    );
+    expect([e.dayHours, e.periodHours, e.to, rest.length]).toEqual([8, null, "2025-03-04", 0]);
+  });
+
+  it.each([
+    { asOf: "2026-12-17", daily: false, total: 0, to: null, cvPeriod: null },
+    { asOf: "2026-12-17", daily: true, total: 8, to: "2026-12-17", cvPeriod: null },
+    { asOf: "2026-12-31", daily: false, total: 160, to: "2026-12-31", cvPeriod: 160 },
+    { asOf: "2026-12-31", daily: true, total: 14, to: "2026-12-18", cvPeriod: 160 },
+  ])("keeps the original month intact at $asOf with daily records $daily", ({ asOf, daily, total, to, cvPeriod }) => {
+    const month = period("month", "2026-12-01", "2026-12-31", 160);
+    const days = daily ? [day("a", "2026-12-17", 8), day("b", "2026-12-18", 6)] : [];
+    const wi = deriveWorkIntelligence({
+      entries: [], skills: [], todayIso: asOf,
+      organizationRecords: days, organizationPeriodRecords: [month],
+    });
+    expect(orgLedger(wi)).toMatchObject({ kind: "rows", periodRecords: [month] });
+    expect(organizationAllTime(wi)).toMatchObject({ totalHours: total, to });
+    const experience = deriveProfessionalExperience({ wi, relationships: [] });
+    expect(experience.hours?.total).toBe(total);
+    expect(experience.to).toBe(to);
+    const cv = buildCvOrganizationHistory(days, [month], wi.historyEndIso);
+    if (!daily && cvPeriod === null) {
+      expect(cv).toEqual([]);
+    } else {
+      expect(cv).toHaveLength(1);
+      expect(cv[0]).toMatchObject({
+        dayHours: daily ? total : null, periodHours: cvPeriod, to: cvPeriod === null ? to : month.periodEnd,
+      });
+    }
   });
 
   it("no day records means dayHours is null (absent), not zero; likewise period", () => {

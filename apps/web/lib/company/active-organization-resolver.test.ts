@@ -30,6 +30,7 @@ const state = {
   owned: [OWNED] as string[],
   engagement: [] as { organization_id: string; relationship_slug: string }[],
   engagementIn: [] as unknown[],
+  engagementFails: false,
 };
 
 function builder(table: string) {
@@ -38,6 +39,7 @@ function builder(table: string) {
       return { data: { active_organization_id: state.dbPointer }, error: null };
     }
     if (table === "engagement_contexts") {
+      if (state.engagementFails) return { data: null, error: { code: "XX000", message: "read failed" } };
       return {
         data: state.engagement.map((e) => ({
           ...e,
@@ -115,6 +117,7 @@ beforeEach(() => {
   state.owned = [OWNED];
   state.engagement = [];
   state.engagementIn = [];
+  state.engagementFails = false;
 });
 
 describe("getWorkspaceContext — one pointer rule, one identity", () => {
@@ -160,6 +163,20 @@ describe("getWorkspaceContext — one pointer rule, one identity", () => {
       companyBound: true,
       relationship: "owner",
     });
+  });
+});
+
+describe("getWorkspaceContext — carries whether the membership list is complete", () => {
+  // PR #3922 review: the session path dropped `membershipsComplete`, so a
+  // failed membership read that left a managed organization out of the list
+  // was shown as "unavailable" instead of "try again".
+  it("every source answered → membershipsComplete: true", async () => {
+    expect((await getWorkspaceContext()).membershipsComplete).toBe(true);
+  });
+
+  it("a membership source failed → membershipsComplete: false on the session path", async () => {
+    state.engagementFails = true;
+    expect((await getWorkspaceContext()).membershipsComplete).toBe(false);
   });
 });
 

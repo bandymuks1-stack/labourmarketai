@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { StatusChip } from "@/components/app/status-chip";
 import type { PersonalWorkspaceIntro as IntroModel } from "@/lib/workspace/personal-workspace-intro";
 import type { PersonalWorkspaceLabels } from "@/lib/workspace/personal-workspace-labels";
 
@@ -57,7 +58,6 @@ export function PersonalWorkspaceIntro({
           <h2 className="font-display text-card-title font-bold tracking-tightest text-text-primary">
             {labels.title}
           </h2>
-          <p className="text-support text-text-secondary">{labels.intro}</p>
         </header>
 
         {intro.kind === "unavailable" ? (
@@ -98,7 +98,7 @@ export function PersonalWorkspaceIntro({
                   {intro.met.map((key) => labels.pillar[key]).join(" · ")}
                 </p>
               )}
-              {intro.nextMissing === null ? (
+              {intro.nextMissing === null && intro.hasUnknown ? null : intro.nextMissing === null ? (
                 <p
                   data-testid="personal-workspace-intro-complete"
                   className="text-support text-text-secondary"
@@ -116,15 +116,12 @@ export function PersonalWorkspaceIntro({
               )}
             </section>
 
-            {/* Everything named above is SELF-DECLARED. The block never claims
-                verification, so it says so rather than letting "already set"
-                read as "checked by us". */}
-            <p
-              data-testid="personal-workspace-intro-self-declared"
-              className="text-meta text-text-muted"
-            >
+            {/* Everything named above is SELF-DECLARED: a state chip, never
+                a sentence (owner 2026-12-20), so "already set" never reads
+                as "checked by us". */}
+            <StatusChip variant="neutral" testid="personal-workspace-intro-self-declared">
               {labels.unverifiedNote}
-            </p>
+            </StatusChip>
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Default `md` size, NOT `sm`: `sm` is px-4 py-2 → a 36px box,

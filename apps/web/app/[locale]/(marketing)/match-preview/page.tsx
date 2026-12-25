@@ -84,6 +84,7 @@ export default async function MatchPreviewPage({
     aiDisabled: t("aiDisabled"),
     aiNone: t("aiNone"),
     statusInvalid: t("statusInvalid"),
+    reasons: t.raw("reasons"),
   };
 
   const categories = buildWorkCategoryOptions(locale);

@@ -28,7 +28,7 @@ export function Region({
   featured = false,
   children,
 }: {
-  readonly id: "waiting" | "running" | "because" | "outside" | "trace";
+  readonly id: "waiting" | "running" | "because" | "outside" | "trace" | "start";
   /** Numbered or not. A numbered region shows its POSITION among the
    *  regions actually drawn ("01", "02", …), counted by CSS from the
    *  container that resets `home-region` — never a hard-coded figure, so a

@@ -125,6 +125,9 @@ export async function projectExternalVacancies(
     const fit = deriveFitBand(c.match);
     return {
       key: c.key,
+      // The store row id — what the workspace opens the ad by. Null when the
+      // card has none, and the row then stays plain text.
+      vacancyId: c.vacancyId ?? null,
       title: c.view.title,
       employerName: c.view.employerName,
       city: c.view.city,

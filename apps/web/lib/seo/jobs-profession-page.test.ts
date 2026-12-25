@@ -45,8 +45,9 @@ describe("profession page copy", () => {
       expect(copy.heading, locale).toContain(name);
       expect(copy.description, locale).toContain(name);
       expect(copy.description, locale).toContain("329");
-      expect(copy.scopeNote, locale).toContain(name);
-      expect(copy.allJobsLink.length, locale).toBeGreaterThan(0);
+      // Owner rule 2026-12-20: no scope sentence and no "all jobs" link above
+      // the list; the h1 and the pre-selected profession say the scope.
+      expect(Object.keys(copy).sort(), locale).toEqual(["description", "heading"]);
       expect(browseByProfessionHeading(locale).length, locale).toBeGreaterThan(0);
     }
   });

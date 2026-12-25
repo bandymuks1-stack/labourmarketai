@@ -139,6 +139,8 @@ export const WORKER_EXECUTORS: {
         available_from: input.availableFrom ?? "",
         salary_min: input.salaryMin != null ? String(input.salaryMin) : "",
         salary_max: input.salaryMax != null ? String(input.salaryMax) : "",
+        pay_unit: input.payUnit ?? "",
+        pay_basis: input.payBasis ?? "",
         location_country: input.locationCountry ?? "",
         preferred_countries: (input.preferredCountries ?? []).join(","),
         preferred_countries_clear: clearCountries ? "1" : undefined,
@@ -189,6 +191,16 @@ export const WORKER_EXECUTORS: {
         },
       };
     }
+    // 3.35 — the first clashing day travels with the clash, so the card's
+    // "View in calendar" opens the day the collision starts.
+    if (r.kind === "conflict" && r.clashFrom) {
+      return {
+        ok: false,
+        code: mapKind(r.kind),
+        clashFrom: r.clashFrom,
+        ...(r.clashBookingId ? { clashBookingId: r.clashBookingId } : {}),
+      };
+    }
     return { ok: false, code: mapKind(r.kind) };
   },
 
@@ -208,6 +220,9 @@ export const WORKER_EXECUTORS: {
       const r = await acceptInvitationByIdAction({
         invitationId: input.invitationId,
         locale: ctx.locale,
+        // The person accepts THIS row in the chat: a revived referral may be
+        // accepted (accept_invitation_by_id_v2 p_allow_revival = true).
+        allowRevival: true,
         noticeSurface: "conversation",
         reviewNotice: input.reviewNotice ?? null,
       });

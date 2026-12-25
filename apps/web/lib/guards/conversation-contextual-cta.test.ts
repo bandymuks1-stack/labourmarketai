@@ -24,7 +24,6 @@ describe("generic starter chips appear only where a menu belongs", () => {
       "calendarHint",
       "reminderBlocked",
       "translateBlocked",
-      "writeEmployerHint",
     ]) {
       // assistant(labels.X) with no second argument — as a statement (`;`)
       // or as a registry handler's arrow-expression body (`,`).

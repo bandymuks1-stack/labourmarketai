@@ -344,10 +344,7 @@ describe("3. CommandFinder stays registry-first and accessible", () => {
   it("recent commands store command IDS only — never query text or labels", () => {
     expect(FINDER).toMatch(/RECENT_COMMANDS_STORAGE_KEY/);
     // The single write stores the ids array built from entry ids.
-    // (the one-time vendor-speech disclosure flag is a consent marker, not a command or text)
-    const writes = [...FINDER.matchAll(/localStorage\.setItem\(/g)].filter(
-      (m) => !FINDER.slice(m.index, m.index + 60).includes("SPEECH_CONSENT_KEY"),
-    );
+    const writes = [...FINDER.matchAll(/localStorage\.setItem\(/g)];
     expect(writes.length).toBe(1);
     expect(FINDER).toMatch(
       /localStorage\.setItem\(\s*RECENT_COMMANDS_STORAGE_KEY,\s*JSON\.stringify\(next\),?\s*\)/,
@@ -566,7 +563,6 @@ describe("6. copy resolves in every ACTIVE locale", () => {
     "reports.eyebrow",
     "reports.title",
     "reports.intro",
-    "reports.honestyNote",
     "reports.state.needsMigration",
     "reports.state.unavailable",
     "reports.basis.label",
@@ -591,7 +587,6 @@ describe("6. copy resolves in every ACTIVE locale", () => {
     "reports.worker.activity.unavailable",
     "reports.worker.activity.link",
     "reports.exports.title",
-    "reports.exports.note",
     "reports.exports.evidence",
     "reports.exports.cv",
     "reports.exports.journalCsv",

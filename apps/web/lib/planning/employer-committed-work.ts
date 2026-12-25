@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -82,6 +83,13 @@ export type EmployerCommittedWorkResult =
       readonly status: "ok";
       readonly commitments: readonly WorkerCommitment[];
       readonly undatedProjects: readonly UndatedProjectCommitment[];
+      /** A read answered its row ceiling, or more people were asked about
+       *  than one read covers: a person with no row here may still be
+       *  committed (unknown, never "nothing held"). The rows that WERE read
+       *  stand. */
+      readonly mayBeCut?: true;
+      /** With `mayBeCut`: the kinds whose rows may be missing. */
+      readonly cutSources?: readonly WorkerCommitment["kind"][];
     }
   /** A store is not provisioned here. NOT "nobody is committed to anything". */
   | { readonly status: "needs-migration" }
@@ -107,8 +115,18 @@ function started(query: PromiseLike<any>): Promise<any> {
 }
 
 /** Bounded like every other planning read — a roster this large is a data
- *  problem, not a page to render. */
+ *  problem, not a page to render. Each bounded read asks for ONE ROW PAST the
+ *  bound, so an answer that reached it is told from a whole one (the reads
+ *  carry no order: which rows a cut keeps is arbitrary). */
 const READ_LIMIT = 500;
+
+const ALL_KINDS: readonly WorkerCommitment["kind"][] = ["project", "booking", "trip", "plan"];
+
+/** The rows of one bounded read, and whether the read reached its bound. */
+function bounded<T>(rows: readonly T[] | null | undefined): { rows: T[]; cut: boolean } {
+  const all = rows ?? [];
+  return { rows: all.slice(0, READ_LIMIT), cut: all.length > READ_LIMIT };
+}
 
 /**
  * Every dated commitment the caller may see, for the workers they manage.
@@ -116,6 +134,12 @@ const READ_LIMIT = 500;
  * `workerIds` narrows the read to the roster the caller is asking about. It is
  * a filter, never a grant: RLS decides what comes back regardless of what is
  * asked for, so a fabricated id simply returns nothing.
+ *
+ * REQUEST-CACHED (see below): within one render the same client and id set
+ * get the first answer again. Do NOT call it again after a write that changes
+ * commitments (a booking, an assignment, a plan entry, a trip) in the SAME
+ * render and expect the new state — it would serve the pre-write answer. A
+ * server action is outside React's render cache and always reads afresh.
  */
 export async function getEmployerWorkerCommitments(
   workerIds: readonly string[],
@@ -125,6 +149,28 @@ export async function getEmployerWorkerCommitments(
   if (workerIds.length === 0) return { status: "ok", commitments: [], undatedProjects: [] };
   const supabase = caller?.supabase ?? (await createClient());
   const ids = workerIds.slice(0, READ_LIMIT);
+  // More people asked about than one read covers: the rest were never asked,
+  // so the answer says so for every kind instead of leaving them "free".
+  const beyond = new Set(workerIds).size > new Set(ids).size;
+  // REQUEST-SCOPED (DB load, 2026-12-02): the company page asks for the same
+  // roster's commitments from more than one block (roster commitments, the
+  // utilisation strip, capacity) — production edge logs show the six reads
+  // below twice in one `/dashboard/company` render. React `cache()` answers
+  // the second ask from the first, keyed on the SAME client (so the same
+  // caller and RLS scope) and the same set of ids; a new render reads again.
+  const read = await readCommitmentsOnce(supabase, [...new Set(ids)].sort().join(","));
+  return beyond && read.status === "ok" ? { ...read, mayBeCut: true, cutSources: ALL_KINDS } : read;
+}
+
+const readCommitmentsOnce = cache(
+  (supabase: SupabaseClient, idsKey: string): Promise<EmployerCommittedWorkResult> =>
+    readCommitments(supabase, idsKey.split(",")),
+);
+
+async function readCommitments(
+  supabase: SupabaseClient,
+  ids: string[],
+): Promise<EmployerCommittedWorkResult> {
 
   // ONE WAVE (perf 2026-10-22). The bookings, assignments, team assignments,
   // worker-identity and planned-window reads depend on nothing but `ids`, so
@@ -144,7 +190,7 @@ export async function getEmployerWorkerCommitments(
       .select("id, worker_id, start_date, expected_end_date, status")
       .in("worker_id", ids)
       .eq("status", "accepted")
-      .limit(READ_LIMIT),
+      .limit(READ_LIMIT + 1),
   );
   const assignRead = started(
     // ACTIVE PROJECT ASSIGNMENTS. The dates live on the project, not the
@@ -155,14 +201,14 @@ export async function getEmployerWorkerCommitments(
       .select("id, worker_id, project_id, status")
       .in("worker_id", ids)
       .eq("status", "active")
-      .limit(READ_LIMIT),
+      .limit(READ_LIMIT + 1),
   );
   const teamRead = started(
     asAny(supabase)
       .from("team_assignments")
       .select("id, project_id, work_object_id, task_id")
       .is("ended_at", null)
-      .limit(READ_LIMIT),
+      .limit(READ_LIMIT + 1),
   );
   const workerRead = started(
     asAny(supabase)
@@ -177,7 +223,7 @@ export async function getEmployerWorkerCommitments(
       .select(select)
       .in("worker_id", ids)
       .eq("status", "planned")
-      .limit(READ_LIMIT);
+      .limit(READ_LIMIT + 1);
   const planRead = started(planQuery("id, worker_id, start_date, end_date, recurrence"));
 
   const bookingsRes = await bookingsRead;
@@ -194,7 +240,13 @@ export async function getEmployerWorkerCommitments(
       : { status: "unavailable" };
   }
 
-  const assignments = (assignRes.data ?? []) as Record<string, unknown>[];
+  // Kinds whose read reached its bound: their rows may be missing.
+  const cut = new Set<WorkerCommitment["kind"]>();
+  const bookings = bounded(bookingsRes.data as Record<string, unknown>[] | null);
+  if (bookings.cut) cut.add("booking");
+  const assigned = bounded(assignRes.data as Record<string, unknown>[] | null);
+  if (assigned.cut) cut.add("project");
+  const assignments = assigned.rows;
 
   // The worker identities (started in the first wave) map worker → profile for
   // the trips read, which depends on nothing else — so the trips read starts
@@ -221,7 +273,7 @@ export async function getEmployerWorkerCommitments(
             .select("id, profile_id, destination, date_from, date_to")
             .in("profile_id", profileIds)
             .in("status", [...PLANNED_TRIP_STATUSES])
-            .limit(READ_LIMIT),
+            .limit(READ_LIMIT + 1),
         )
       : null;
 
@@ -244,12 +296,14 @@ export async function getEmployerWorkerCommitments(
   if (teamRes.error) {
     if (!MISSING_OBJECT_CODES.has(teamRes.error.code ?? "")) return { status: "unavailable" };
   } else {
-    const teamRows = (teamRes.data ?? []) as {
-      id: string;
-      project_id: string;
-      work_object_id: string | null;
-      task_id: string | null;
-    }[];
+    const teams = bounded(
+      teamRes.data as
+        | { id: string; project_id: string; work_object_id: string | null; task_id: string | null }[]
+        | null,
+    );
+    // A team assignment holds its members on a project.
+    if (teams.cut) cut.add("project");
+    const teamRows = teams.rows;
     if (teamRows.length > 0) {
       const memRes = await asAny(supabase).rpc("list_team_assignment_members_v1", {
         p_assignment_ids: teamRows.map((r) => r.id),
@@ -368,7 +422,9 @@ export async function getEmployerWorkerCommitments(
         ? { status: "needs-migration" }
         : { status: "unavailable" };
     }
-    tripRows = (tripsRes.data ?? []) as TripRow[];
+    const trips = bounded(tripsRes.data as TripRow[] | null);
+    if (trips.cut) cut.add("trip");
+    tripRows = trips.rows;
   }
 
   // PLANNED WORK WINDOWS (CAL-8, `work_plan_entries`). The organization's own
@@ -398,7 +454,9 @@ export async function getEmployerWorkerCommitments(
       return { status: "unavailable" };
     }
   } else {
-    planRows = (planRes.data ?? []) as Record<string, unknown>[];
+    const plans = bounded(planRes.data as Record<string, unknown>[] | null);
+    if (plans.cut) cut.add("plan");
+    planRows = plans.rows;
   }
 
   const commitments: WorkerCommitment[] = [];
@@ -443,7 +501,7 @@ export async function getEmployerWorkerCommitments(
       endDate: t.date_to,
     });
   }
-  for (const b of (bookingsRes.data ?? []) as Record<string, unknown>[]) {
+  for (const b of bookings.rows) {
     commitments.push({
       workerId: b.worker_id as string,
       kind: "booking",
@@ -496,5 +554,10 @@ export async function getEmployerWorkerCommitments(
       label: projectById.get(t.projectId)?.title ?? null,
     });
   }
-  return { status: "ok", commitments, undatedProjects };
+  return {
+    status: "ok",
+    commitments,
+    undatedProjects,
+    ...(cut.size > 0 ? { mayBeCut: true as const, cutSources: ALL_KINDS.filter((k) => cut.has(k)) } : {}),
+  };
 }

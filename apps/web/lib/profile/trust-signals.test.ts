@@ -206,19 +206,18 @@ describe("the surface refuses to coach someone on numbers it could not read", ()
     expect(BLOCK).toMatch(/value === null \? \(\s*<span aria-hidden>—<\/span>/);
   });
 
-  it("the unread state has its own visible line, not the zero hint", () => {
-    expect(BLOCK).toContain('data-testid="trust-unread-hint"');
-    expect(BLOCK).toContain("labels.unreadHint");
+  it("the unread state offers 'read again', not the zero hint and not a sentence", () => {
+    expect(BLOCK).toContain('testid="trust-unread-retry"');
+    expect(BLOCK).toMatch(/anyUnread \? \(\s*<HomeRetry/);
+    expect(BLOCK).not.toContain("unreadHint");
   });
 
-  it("every locale says it — a silent English string here would be its own defect", () => {
-    for (const locale of ["en", "lt", "de", "nl", "ru", "pl", "sv", "da", "et", "lv", "no"]) {
+  it("the explaining sentence is gone from every catalogue", () => {
+    for (const locale of ["en", "lt", "de", "nl", "ru", "pl", "sv", "da", "et", "lv", "no", "uk"]) {
       const messages = JSON.parse(
         readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"),
       ) as { trust?: Record<string, string> };
-      expect(typeof messages.trust?.unreadHint, `${locale}: trust.unreadHint`).toBe(
-        "string",
-      );
+      expect(messages.trust?.unreadHint, `${locale}: trust.unreadHint`).toBeUndefined();
     }
   });
 });

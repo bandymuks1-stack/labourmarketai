@@ -159,10 +159,8 @@ describe("6. new copy resolves in every ACTIVE locale", () => {
 
   const KEYS = [
     "activityCentre.storedTitle",
-    "activityCentre.storedIntro",
     "activityCentre.storedEmpty",
     "notificationPrefs.title",
-    "notificationPrefs.intro",
     "notificationPrefs.inAppHeader",
     "notificationPrefs.emailHeader",
     "notificationPrefs.emailConsentNote",

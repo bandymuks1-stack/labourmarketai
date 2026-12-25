@@ -102,16 +102,40 @@ describe("prod billing walk — test mode before any card", () => {
 });
 
 describe("prod billing walk — hosts", () => {
-  it("never the Stripe Dashboard, only the two hosted Stripe hosts", () => {
+  it("only Checkout and the portal at top level; Stripe JS only for the card frame", () => {
     // This scans the spec's SOURCE TEXT. Every dotted name in it that ends in
-    // ".stripe.com" must be exactly one of the two hosted hosts, so the Dashboard
+    // ".stripe.com" must be one of the two hosted hosts or the pinned frame origin, so the Dashboard
     // and the API host (dashboard./api.stripe.com) can never appear. Exact-set
     // equality, not substring or unanchored-regex checks (CodeQL alerts 139/141).
     const src = SPEC.toLowerCase();
     const hosts = new Set(
       (src.match(/[a-z0-9.-]+/g) ?? []).filter((w) => w === "stripe.com" || w.endsWith(".stripe.com")),
     );
-    expect([...hosts].sort()).toEqual(["billing.stripe.com", "checkout.stripe.com"]);
+    expect([...hosts].sort()).toEqual(["billing.stripe.com", "checkout.stripe.com", "js.stripe.com"]);
+    // Count source occurrences only. The exact host set and exact declaration pin the origin.
+    expect(src.split("js.stripe.com")).toHaveLength(2);
+    expect(SPEC).toContain('const STRIPE_PAYMENT_FRAME_ORIGIN = "https://js.stripe.com"');
+    const pay = functionBody("payWithTestCard");
+    expect(pay).toContain("frame.parentFrame() !== page.mainFrame()");
+    expect(pay).toContain("origin !== STRIPE_PAYMENT_FRAME_ORIGIN");
+    // All uses are comparisons in the form selection / interaction path.
+    expect((SPEC.match(/STRIPE_PAYMENT_FRAME_ORIGIN/g) ?? []).length).toBe(1 + (pay.match(/(?:origin [!=]== |paymentFrame \? )STRIPE_PAYMENT_FRAME_ORIGIN/g) ?? []).length);
+    expect(functionBody("proveStripeTestMode")).toContain("onStripeHost(url, STRIPE_CHECKOUT_HOST)");
+    expect(functionBody("proveStripeTestMode")).toContain("onStripeHost(url, STRIPE_PORTAL_HOST)");
+  });
+
+  it("binds the TEST portal response to the first request of the same-origin redirect chain", () => {
+    const cancel = functionBody("cancelInPortal");
+    expect(cancel).toContain("body.testMode !== true || !isTestPortalEntry(body.url)");
+    expect(cancel).toContain("request.redirectedFrom()");
+    expect(cancel).toContain("!request.redirectedFrom()");
+    expect(cancel).toContain("request.url() === entry");
+    expect(cancel).toContain("e.ownerDocument === doc, portalDocument");
+    expect(cancel).toContain("const open = await portalControl(openControl)");
+    expect(cancel).toContain("await (await portalControl(confirm)).click()");
+    const proof = cancel.indexOf('await proveStripeTestMode(page, "portal", entry)');
+    expect(proof).toBeGreaterThan(0);
+    expect(proof).toBeLessThan(cancel.indexOf("await open.click()"));
   });
 
   it("every page.goto in the walk is relative to the production base URL", () => {
@@ -140,6 +164,22 @@ describe("prod billing walk — synthetic cast only", () => {
     expect(SPEC).toMatch(/import \{ PROD_QA_MANAGER_EMAIL, PROD_QA_OWNER_EMAIL \} from "\.\.\/\.\.\/lib\/testing\//);
   });
 
+  it("binds every payer context to the exact synthetic organization and TEST account", () => {
+    const payerSteps = SPEC.split(/(?=^test\("\d+ )/m).filter((step) => step.includes("await as(browser, PAYER.slot"));
+    expect(payerSteps.length).toBe(8);
+    for (const step of payerSteps) expect(step).toContain("await selectTestPayerWorkspace(page)");
+    const select = functionBody("selectTestPayerWorkspace");
+    expect(select).toContain("workspace-option-${payerOrganizationId}");
+    expect(select).toContain("await openAccount(page, payerOrganizationId)");
+    expect(select).toContain('toBe("stripe_test")');
+    const paid = SPEC.slice(SPEC.indexOf('test("4 '), SPEC.indexOf('test("5 '));
+    for (const [body, effect] of [[paid, "createNeed(page"], [functionBody("cancelInPortal"), ".click()"]]) {
+      const bound = body.indexOf("await requirePayerStart(page)");
+      expect(bound).toBeGreaterThan(0);
+      expect(body.indexOf(effect)).toBeGreaterThan(bound);
+    }
+  });
+
   it("acts only for QA-SYNTHETIC organizations", () => {
     const orgs = SPEC.match(/const (ALFA|GAMA) = "([^"]+)"/g) ?? [];
     expect(orgs.length).toBe(2);
@@ -148,12 +188,42 @@ describe("prod billing walk — synthetic cast only", () => {
 });
 
 describe("prod billing walk — VAT total before paying (owner 2026-10-21)", () => {
-  it("checks the Checkout total is the START total (€95.00 / €114.95, or the former €99.00 / €119.79) before the pay button, and only then submits", () => {
+  it("checks the Lithuanian START amount payable today before submitting", () => {
     const pay = SPEC.slice(SPEC.indexOf("async function payWithTestCard"));
     const check = pay.indexOf("await proveTestTotal(page);");
     const submit = pay.indexOf(`await page.locator('button[type="submit"]').first().click();`);
     expect(check).toBeGreaterThan(0);
     expect(check).toBeLessThan(submit);
+    const frameSubmit = pay.indexOf('await (await pinned(form.getByRole("button", { name: "Pay and subscribe", exact: true }))).click();');
+    expect(check).toBeLessThan(frameSubmit);
     expect(SPEC).toContain("vat_total_unexpected");
+    const total = functionBody("proveTestTotal");
+    expect(total).toContain("due today");
+    expect(total).toContain("toHaveCount(1)");
+    expect(total).toContain('due.locator("..")');
+    expect(total).not.toContain('locator("body")');
+  });
+});
+
+describe("the organization TEST walk requires paid evidence", () => {
+  it("binds a fresh, non-trial order to a new paid receipt in the same workspace", () => {
+    expect(SPEC).toContain("body.trialDays === null && body.reused === false");
+    expect(SPEC.indexOf("priorInvoices = new Set")).toBeGreaterThan(0);
+    expect(SPEC.indexOf("priorInvoices = new Set")).toBeLessThan(SPEC.indexOf("await orderButton(page).click()"));
+    const verify = functionBody("verifyPaidReceipt");
+    for (const required of [
+      "openAccount(page, payerOrganizationId)", 'current.status !== "active"', 'row.status === "paid"',
+      "!prior.has(row.number)", "fresh.length === 1", '"95.00", "19.95", "114.95"',
+    ]) expect(verify).toContain(required);
+    const management = functionBody("openTestManager");
+    expect(management).toContain("await openAccount(page);");
+    expect(management).toContain('manager.state).toBe("stripe_test")');
+    expect(management).toContain('getAttribute("data-test-billing-manager")');
+    expect(management).toContain("=== payerOrganizationId");
+    expect(verify.indexOf("openTestManager(page)")).toBeGreaterThan(verify.indexOf("openAccount(page, payerOrganizationId)"));
+    expect(verify.indexOf("visibleReceipts(page)")).toBeGreaterThan(verify.indexOf("openTestManager(page)"));
+    expect(verify).toContain('manager.status !== "active"');
+    expect(verify).toContain("ORGANIZATION_PLAN_KEY");
+    expect(SPEC).toContain("await verifyPaidReceipt(page);");
   });
 });

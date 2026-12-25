@@ -110,7 +110,7 @@ describe("every moved section lives INSIDE its disclosure", () => {
     ["profile-edit", ["<ProfileTextFirstFlow", "<WorkerTradeProfile"]],
     ["cv-details", ['id="profile-identity"', "<ProfileAvatar", 'id="cv-availability"', "<WorkCardEditor"]],
     ["capabilities", ["<CapabilityProfileSection", 'id="candidate-skills"', "<SkillClarifySection"]],
-    ["profile-about", ["<TrustBlock", "<FeatureNote"]],
+    ["profile-about", ["<TrustBlock"]],
   ];
 
   for (const [id, mounts] of cases) {

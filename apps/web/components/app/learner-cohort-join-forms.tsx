@@ -26,10 +26,12 @@ export type CohortJoinLabels = {
   readonly error: string;
 };
 
+// The same 44 px field and button classes as institution-program-forms.tsx
+// (UX_GAPS I-5), so the student side of the join flow meets the phone floor.
 const inputCls =
-  "w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-brand-blue";
+  "min-h-11 w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-brand-blue";
 const btnCls =
-  "inline-flex items-center rounded-md bg-gradient-cta px-3 py-1.5 text-xs font-semibold text-text-on-brand transition-opacity hover:opacity-90 disabled:opacity-60";
+  "inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-3 py-1.5 text-xs font-semibold text-text-on-brand transition-opacity hover:opacity-90 disabled:opacity-60";
 
 function StateLine({ state, labels }: { state: CohortJoinActionState; labels: CohortJoinLabels }) {
   if (state.status === "idle") return null;
@@ -91,7 +93,7 @@ export function WithdrawCohortJoinButton({ cohortId, labels }: { readonly cohort
       <button
         type="submit"
         disabled={pending}
-        className="text-xs text-text-muted hover:text-text-secondary hover:underline disabled:opacity-60"
+        className="inline-flex min-h-11 items-center text-xs text-text-muted hover:text-text-secondary hover:underline disabled:opacity-60"
         data-testid={`cohort-join-withdraw-${cohortId}`}
       >
         {pending ? labels.saving : labels.withdraw}

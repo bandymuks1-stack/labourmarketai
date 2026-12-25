@@ -15,6 +15,8 @@ const ctx = (id: string | null, hours: number, confirmedHours: number, entries: 
   hours,
   confirmedHours,
   entries,
+  firstWorkedDay: null,
+  lastWorkedDay: null,
 });
 
 describe("contextHoursById", () => {
@@ -32,6 +34,10 @@ describe("contextHoursById", () => {
   it("an engagement with no journal entries has NO figure — not a zero", () => {
     const m = contextHoursById([{ id: "e1" }], [ctx("e1", 0, 0, 0)]);
     expect(m.size).toBe(0);
+  });
+
+  it("an engagement whose entries state no hours has NO figure — not 0 h", () => {
+    expect(contextHoursById([{ id: "e1" }], [ctx("e1", 0, 0, 3)]).size).toBe(0);
   });
 
   it("a ledger that was not loaded yields nothing (UNKNOWN ≠ ZERO)", () => {

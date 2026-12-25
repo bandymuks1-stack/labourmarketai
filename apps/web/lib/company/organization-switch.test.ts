@@ -54,3 +54,22 @@ describe("resolveActiveOrganizationId (membership-validated)", () => {
     expect(resolveActiveOrganizationId([], "anything")).toBeNull();
   });
 });
+
+describe("switchReturnTarget (open-workspace keeps the page's #anchor)", () => {
+  it("returns the same address with its fragment", async () => {
+    const { switchReturnTarget } = await import("./organization-switch");
+    expect(
+      switchReturnTarget({
+        pathname: "/lt/dashboard/company/education",
+        search: "?view=programs&org=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        hash: "#cohort-join-requests-c1",
+      }),
+    ).toBe("/lt/dashboard/company/education?view=programs&org=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa#cohort-join-requests-c1");
+  });
+
+  it("NEGATIVE: no fragment means nothing to navigate (no second render)", async () => {
+    const { switchReturnTarget } = await import("./organization-switch");
+    expect(switchReturnTarget({ pathname: "/lt/dashboard", search: "", hash: "" })).toBeNull();
+    expect(switchReturnTarget({ pathname: "/lt/dashboard", search: "?a=1", hash: "#" })).toBeNull();
+  });
+});

@@ -304,7 +304,7 @@ for (const device of DEVICES) {
       await clickUntilVisible(section.getByTestId("service-offering-add"), section.getByTestId("service-offering-title"), { what: "the service form" });
       await section.getByTestId("service-offering-title").fill(SERVICE);
       await section.getByTestId("service-offering-category").fill(CATEGORY);
-      await section.getByTestId("service-offering-country").fill("LT");
+      await section.getByTestId("service-offering-country").selectOption("LT");
       await section.getByTestId("service-offering-rate").fill("25 EUR/m²");
       await section.getByTestId("service-offering-save").click();
       const row = section.locator('[data-testid^="service-offering-row-"]', { hasText: SERVICE }).first();

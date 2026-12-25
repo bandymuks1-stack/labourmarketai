@@ -13,6 +13,7 @@ import {
   useInitialFile,
   type RegisterAttachSink,
 } from "@/components/app/conversation/attach-sink";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 
 export type DocumentFileEmbedLabels = {
   readonly choose: string;
@@ -54,6 +55,7 @@ export function DocumentFileEmbed({
   onRegisterAttachSink?: RegisterAttachSink;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const recordWorldChange = useRecordWorldChange();
   const [file, setFile] = useState<File | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,6 +124,7 @@ export function DocumentFileEmbed({
       if (res.notice === "uploaded") {
         setDone(true);
         onUploaded();
+        recordWorldChange();
       } else {
         setError(noticeText(res.notice));
       }

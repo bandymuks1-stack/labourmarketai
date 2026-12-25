@@ -155,6 +155,9 @@ export async function resendAddressedInviteConfirmationAction(input: {
  */
 export async function retryInvitationAcceptanceAtSignIn(input: {
   locale: string;
+  /** The sign-in's `?next=` destination: a sign-in from an invitation link
+   *  considers ONLY that link's invitation (retryInvitedAcceptanceAtSignIn). */
+  next?: string | null;
 }): Promise<{ kind: "none" | "accepted" | "failed" }> {
   try {
     const supabase = await createClient();
@@ -168,7 +171,11 @@ export async function retryInvitationAcceptanceAtSignIn(input: {
       .eq("id", user.id)
       .maybeSingle();
     if (!profile?.onboarded_at) return { kind: "none" };
-    const r = await retryInvitedAcceptanceAtSignIn(toActiveLocale(input.locale), user.created_at ?? null);
+    const r = await retryInvitedAcceptanceAtSignIn(
+      toActiveLocale(input.locale),
+      user.created_at ?? null,
+      typeof input.next === "string" ? input.next : null,
+    );
     return { kind: r.kind };
   } catch {
     return { kind: "none" };

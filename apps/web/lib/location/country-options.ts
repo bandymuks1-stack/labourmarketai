@@ -1,6 +1,7 @@
 import {
   ALL_ISO_COUNTRIES,
   countryDisplayName,
+  countryCodesNamingWords,
   countryNameKey,
   resolveCountryCode,
 } from "@/lib/location/country-model";
@@ -96,4 +97,27 @@ export function filterCountryOptions<T extends CountryOption>(
   return matched.sort(
     (a, b) => Number(b.value === exact) - Number(a.value === exact),
   );
+}
+
+/**
+ * The ONE country whose name (in any product language) or documented alias
+ * the typed words exactly are, from the same resolver the search ranks by, or
+ * null. A searchable list keeps it on a tap away even when other countries
+ * match the words by prefix (in Lithuanian, "Niger" is Niger, though
+ * "Nigerija" also starts with it). A bare two-letter code is the listbox's
+ * own rule: only Enter takes it.
+ *
+ * "ambiguous" when the words are a whole word of the names of more than one
+ * country, in ANY language: "Congo" is an alias of Congo - Brazzaville and a
+ * word of Congo - Kinshasa's names, so it names neither, whichever language
+ * the screen is in (in Lithuanian only one visible label contained it, and
+ * the visible rows alone picked Brazzaville; Codex P2 on #3997).
+ */
+export function exactCountryOption<T extends CountryOption>(
+  options: readonly T[],
+  query: string,
+): T | "ambiguous" | null {
+  if (countryCodesNamingWords(query).length > 1) return "ambiguous";
+  const code = resolveCountryCode(query);
+  return code ? (options.find((option) => option.value === code) ?? null) : null;
 }

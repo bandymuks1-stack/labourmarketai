@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { ProjectStage } from "@/lib/projects/stages-model";
 import {
+  pendingInvitationCount,
+  splitDecisionEntries,
   attentionChipHref,
+  attentionChipInPageAnchor,
+  lineDoorHref,
   deriveStageTimeline,
   selectOpenNeeds,
   unpackRiskSignals,
@@ -173,5 +177,49 @@ describe("attentionChipHref — every chip leads to a page, or is not shown", ()
   });
   it("an unknown chat-answer chip yields null (the line stays, the shortcut does not)", () => {
     expect(attentionChipHref("something-else")).toBeNull();
+  });
+  it("only a section of the company home itself becomes a bare in-page anchor", () => {
+    expect(attentionChipInPageAnchor("/dashboard/company#company-home-attention-title")).toBe(
+      "#company-home-attention-title",
+    );
+    // a hash on another page keeps its whole path (the join-request chip, the agency chip)
+    expect(
+      attentionChipInPageAnchor("/dashboard/company/education?view=programs#institution-programs-title"),
+    ).toBeNull();
+    expect(attentionChipInPageAnchor("/dashboard/company/partners#company-agency")).toBeNull();
+    expect(attentionChipInPageAnchor("/dashboard/inbox")).toBeNull();
+  });
+  it("a brief line is a door only when a chip names it as its own and leads to a page", () => {
+    const chips = [
+      { id: "link:/dashboard/inbox" },
+      { id: "link:/dashboard/company/education?view=programs#cohort-join-requests-c1", line: 1 },
+      { id: "something-else", line: 2 },
+    ];
+    expect(lineDoorHref(chips, 1)).toBe("/dashboard/company/education?view=programs#cohort-join-requests-c1");
+    expect(lineDoorHref(chips, 0)).toBeNull();
+    expect(lineDoorHref(chips, 2)).toBeNull();
+  });
+});
+
+describe("company home counts moved out of the page (PR #4077, same behaviour)", () => {
+  it("pending invitations: no read → 0, failed read → null (never 0), ok → pending only", () => {
+    expect(pendingInvitationCount(null)).toBe(0);
+    expect(pendingInvitationCount({ kind: "error" })).toBeNull();
+    expect(pendingInvitationCount({ kind: "needs-migration" })).toBeNull();
+    expect(pendingInvitationCount({ kind: "ok", rows: [{ status: "pending" }, { status: "accepted" }, { status: "pending" }] })).toBe(2);
+  });
+
+  it("decision entries: an unread count is listed apart; zero is dropped; the rest keep their order", () => {
+    const { unread, entries } = splitDecisionEntries([
+      { key: "a", count: 2, href: "/a" },
+      { key: "b", count: null, href: "/b" },
+      { key: "c", count: 0, href: "/c" },
+      { key: "d", count: 1, href: "/d" },
+    ]);
+    expect(unread.map((e) => e.key)).toEqual(["b"]);
+    expect(entries).toEqual([
+      { key: "a", count: 2, href: "/a" },
+      { key: "d", count: 1, href: "/d" },
+    ]);
   });
 });

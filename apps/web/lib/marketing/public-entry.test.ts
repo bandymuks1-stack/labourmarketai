@@ -25,7 +25,7 @@ import {
 } from "./public-entry";
 
 // 2026-09-20: PL is an active UI locale; the Polish catalog reached full parity in the same PR, so pl is covered here like the other five.
-const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 const MESSAGES = join(__dirname, "..", "..", "messages");
 
 function entryExamples(locale: string): Record<string, string> {
@@ -115,6 +115,7 @@ describe("public entry — one sentence, the one router (P1 acceptance)", () => 
       de: /buchhalter/i,
       pl: /księgow/i,
       sv: /redovisningsekonom/i,
+      da: /bogholder|regnskab/i,
     };
     for (const locale of ACTIVE_LOCALES) {
       expect(entryExamples(locale).professional).toMatch(WORD[locale]);
@@ -240,6 +241,28 @@ describe("the doors — window 6 G-C1: an institution has its own door", () => {
         /\b(four|ketverios|четыре|vier|fire|fyra|czworo|četras|neli)\b/i,
       );
     }
+  });
+});
+
+describe("a sentence the map answers keeps the family of the route it had (FN-12.1)", () => {
+  it("does not hand an organization's projects to the worker's card", () => {
+    // The map shows the projects by place; whose they are does not change.
+    for (const sentence of ["Parodyk mano projektus Vilniuje", "parodyk projektus žemėlapyje"]) {
+      expect(readPublicEntry(sentence)).toMatchObject({ kind: "recognised", intent: "market-map", family: "hire" });
+    }
+    expect(readPublicEntry("Parodyk mano projektus")).toMatchObject({ intent: "projects", family: "hire" });
+    expect(readPublicEntry("parodyk mano darbuotojus žemėlapyje")).toMatchObject({
+      intent: "market-map",
+      family: "hire",
+    });
+  });
+
+  it("keeps the map's own family when nothing else claimed the sentence", () => {
+    expect(readPublicEntry("Parodyk rinkos žemėlapį")).toMatchObject({
+      intent: "market-map",
+      family: familyOfIntent("market-map"),
+    });
+    expect(readPublicEntry("parodyk žemėlapyje, kur dirbu")).toMatchObject({ intent: "market-map", family: "work" });
   });
 });
 

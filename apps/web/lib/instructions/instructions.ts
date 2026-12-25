@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { readCounterpartIdentities } from "@/lib/communication/contact-permission";
 import { CONVERSATION_ID_BATCH, readActiveConversationParticipants } from "@/lib/communication/unread";
 import { readActiveAssignmentRowsForProjects } from "@/lib/projects/operations";
+import { resolveCompanyIdForOrganization } from "@/lib/company/resolve-organization-id";
 
 /**
  * Work-instructions read service (slice work-instructions-v1).
@@ -208,6 +209,10 @@ export interface ManagedWorker {
    *  projects (a direct hire, a placement): the database admits a project-scoped
    *  instruction there and nothing team-level (send_work_instruction_to_project). */
   projectIds?: string[];
+  /** A roster worker's active assignments on the manager's projects: the only
+   *  projects a project-scoped instruction to them can name (the database
+   *  refuses the rest). Team level stays open. */
+  assignedProjectIds?: string[];
 }
 
 /** Workers the caller manages (active roster link to a company/agency they own).
@@ -287,11 +292,38 @@ export async function listProjectAssignedWorkers(projectIds: readonly string[]):
   return [...out.values()];
 }
 
+/**
+ * The composer's team-level roster, bound to the workspace the manager stands
+ * in (decision 0024).
+ *
+ *   - personal workspace (no organization): every roster the caller's RLS
+ *     shows, as before;
+ *   - an organization the caller governs (owner / admin): THAT organization's
+ *     company roster only — never another organization's people;
+ *   - an organization the caller does not govern: nobody. A team-level
+ *     instruction is owner/admin only in SQL (`owns_company`), so a manager
+ *     instructs people on the projects they manage; offering the roster would
+ *     offer a send the database always refuses.
+ */
+export async function listInstructionRoster(scope: {
+  readonly organizationId: string | null;
+  readonly governsActiveOrganization: boolean;
+}): Promise<ManagedWorker[]> {
+  if (scope.organizationId === null) return listManagedWorkers();
+  if (!scope.governsActiveOrganization) return [];
+  const companyId = await resolveCompanyIdForOrganization(await createClient(), scope.organizationId);
+  return companyId ? listCompanyRosterWorkers(companyId) : [];
+}
+
 /** The picker: the roster (team-level and project-level), then anyone reachable
  *  only through a project assignment (project-level only). One row per person. */
 export function mergeInstructionRecipients(roster: ManagedWorker[], assigned: ManagedWorker[]): ManagedWorker[] {
+  const byId = new Map(assigned.map((w) => [w.profileId, w.projectIds ?? []]));
   const seen = new Set(roster.map((w) => w.profileId));
-  return [...roster, ...assigned.filter((w) => !seen.has(w.profileId))].sort((a, b) => a.name.localeCompare(b.name));
+  return [
+    ...roster.map((w) => ({ ...w, assignedProjectIds: byId.get(w.profileId) ?? [] })),
+    ...assigned.filter((w) => !seen.has(w.profileId)),
+  ].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**

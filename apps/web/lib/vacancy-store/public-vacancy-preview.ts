@@ -29,6 +29,8 @@ import { cache } from "react";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { anonClient } from "@/lib/supabase/anon";
+import { withTimeout } from "@/lib/async/with-timeout";
 
 /**
  * These three functions were applied to production on 2026-08-18 but are not in
@@ -138,6 +140,8 @@ interface PreviewRow {
   source_language: string | null;
   attribution_code: string | null;
   published_at: string | null;
+  /** Not in the anonymous projection today; honoured by the preview cache when present. */
+  expires_at?: string | null;
   total_count?: number | string | null;
 }
 
@@ -255,6 +259,8 @@ function remember(key: string, entry: CacheEntry): void {
 export function __resetPublicVacancyCache(): void {
   resultCache.clear();
   inFlight.clear();
+  previewCache.clear();
+  previewInFlight.clear();
   lastTimeoutAt = 0;
 }
 
@@ -378,8 +384,140 @@ async function runSearch(
 export const getPublicVacancyPreview = cache(async function getPublicVacancyPreview(
   id: string,
 ): Promise<PublicVacancyPreview | null | "not_provisioned"> {
-  return readPublicVacancyPreviewWith(await createClient(), id);
+  // One entry per ad: the upper- and lower-case spellings of the same UUID
+  // share the cache entry and the in-flight read (previewKey).
+  const key = previewKey(id);
+  const hit = previewCache.get(key);
+  if (hit) {
+    // Read-time check: an entry is a miss once its window has passed; a kept
+    // entry's window never reaches past the ad's own expiry (rememberPreview).
+    if (Date.now() < hit.until) return hit.value;
+    previewCache.delete(key);
+  }
+  let shared = previewInFlight.get(key);
+  if (!shared) {
+    shared = withTimeout(
+      readAnonymousPreview(key),
+      PREVIEW_SHARED_READ_MS,
+      PREVIEW_TIMEOUT_LABEL,
+    )
+      .then(({ value, remember }) => {
+        // Runs only when the read beat the bound: a read that answers after it
+        // is never kept.
+        remember();
+        return value;
+      })
+      .finally(() => previewInFlight.delete(key));
+    previewInFlight.set(key, shared);
+  }
+  try {
+    return await shared;
+  } catch (error) {
+    if (!isSharedReadTimeout(error)) throw error;
+    // The shared read hung. It no longer holds anybody: this visitor asks for
+    // themselves, exactly as before the read was shared.
+    return (await readAnonymousPreview(key)).value;
+  }
 });
+
+/**
+ * One anonymous read. The cookie-less anon client: the read is shared by every
+ * waiter, so it must not ride one caller's session (an expired token would
+ * fail them all). `remember` keeps a found, live ad; "not found" and "not
+ * provisioned" are re-asked every time, so a new or reopened ad is never
+ * hidden by a cache. Freshness counts from before the read, not from its answer.
+ */
+async function readAnonymousPreview(key: string): Promise<{
+  readonly value: PublicVacancyPreview | null | "not_provisioned";
+  readonly remember: () => void;
+}> {
+  const askedAt = Date.now();
+  const read = await readPreviewRowWith(anonClient(), key);
+  if (!read || read === "not_provisioned") return { value: read, remember: () => {} };
+  return {
+    value: read.preview,
+    remember: () => rememberPreview(key, read.preview, read.expiresAt, askedAt),
+  };
+}
+
+/**
+ * ── THE ANONYMOUS PREVIEW, SHARED ACROSS REQUESTS (DB load, 2026-12-02) ────
+ * Job pages are rendered mostly for crawlers, and each render asked the
+ * database for the same preview (measured in production; evidence in the
+ * private record). The page itself is `force-dynamic`, and stays so: a
+ * member's full ad must never be replayed from a shared cache.
+ *
+ * What IS shareable is this RPC's RESULT, for the same reason as the search
+ * cache above: `get_public_vacancy_preview_v1` reads no `auth.uid()`, no
+ * `auth.jwt()` and no `current_setting` (verified against the live function
+ * 2026-12-02); it depends on `p_id` and `now()` only, and returns the
+ * anonymous projection (no employer, no place, no apply URL; `title_raw` is
+ * NULL). Two callers asking for the same id are entitled to identical bytes.
+ *
+ * FRESHNESS. Only a source on PREVIEW_CACHEABLE_SOURCES is kept, for at most
+ * PREVIEW_FRESH_MS (the window the search cache above already uses), and never
+ * past the ad's own `expires_at` when the row carries it.
+ *   NAV is NOT on that list: its terms, accepted by the company, require an ad
+ *   to disappear immediately when NAV removes it
+ *   (docs/human-gates/nav-activation-gate.md, obligation 1). Every NAV render
+ *   asks the database, whose own filter drops withdrawn and expired ads.
+ *   An UNLABELLED source is not kept either: it cannot be shown not to be NAV.
+ * Simultaneous renders still share one read, whatever the source; that read is
+ * bounded by PREVIEW_SHARED_READ_MS, so it never serves an older answer and a
+ * hung one never holds the visitors behind it.
+ * Bounded: at most PREVIEW_MAX_ENTRIES ids (small records), oldest out first.
+ */
+const PREVIEW_FRESH_MS = FRESH_MS;
+/** Just past the `anon` role's 3 s statement timeout: the database has given
+ *  up by then, so a shared read still pending is hung, not slow. */
+const PREVIEW_SHARED_READ_MS = 4_000;
+/** The label `withTimeout` is given, so its rejection is recognisable. */
+const PREVIEW_TIMEOUT_LABEL = "public-vacancy-preview";
+function isSharedReadTimeout(error: unknown): boolean {
+  return error instanceof Error && error.message === `${PREVIEW_TIMEOUT_LABEL}-timeout`;
+}
+/** The sources whose terms allow a short-lived copy. An allow-list: a source
+ *  added later is not cached until its terms are read. */
+const PREVIEW_CACHEABLE_SOURCES: ReadonlySet<string> = new Set([
+  "vacancySources.attribution.arbetsformedlingen",
+]);
+const PREVIEW_MAX_ENTRIES = 2_000;
+const previewCache = new Map<string, { readonly until: number; readonly value: PublicVacancyPreview }>();
+const previewInFlight = new Map<string, Promise<PublicVacancyPreview | null | "not_provisioned">>();
+
+const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * The cache and in-flight key: a well-formed UUID in lower case, so the
+ * spellings of one id cannot hold separate entries (and push other ads out of
+ * the bounded cache). Anything else is passed through unchanged: the RPC
+ * answers it as before (an invalid uuid is "not found", never kept).
+ */
+export function previewKey(id: string): string {
+  return UUID_SHAPE.test(id) ? id.toLowerCase() : id;
+}
+
+function rememberPreview(
+  id: string,
+  value: PublicVacancyPreview,
+  expiresAt: string | null,
+  askedAt: number,
+): void {
+  if (!value.attributionCode || !PREVIEW_CACHEABLE_SOURCES.has(value.attributionCode)) return;
+  const until = askedAt + PREVIEW_FRESH_MS;
+  if (expiresAt) {
+    const expiry = Date.parse(expiresAt);
+    // An unreadable expiry is not trusted to be far away: do not keep it.
+    if (!Number.isFinite(expiry)) return;
+    // An ad expiring inside the window is not cached: every render re-asks,
+    // so the RPC's own expiry check answers the moment it lapses.
+    if (expiry <= until) return;
+  }
+  if (previewCache.size >= PREVIEW_MAX_ENTRIES) {
+    const oldest = previewCache.keys().next();
+    if (!oldest.done) previewCache.delete(oldest.value);
+  }
+  previewCache.set(id, { until, value });
+}
 
 /**
  * The same single-preview read over a SUPPLIED client — the capability door
@@ -391,6 +529,15 @@ export async function readPublicVacancyPreviewWith(
   supabase: SupabaseClient,
   id: string,
 ): Promise<PublicVacancyPreview | null | "not_provisioned"> {
+  const read = await readPreviewRowWith(supabase, id);
+  return read && read !== "not_provisioned" ? read.preview : read;
+}
+
+/** The one RPC read; also hands back the row's own expiry when it carries one. */
+async function readPreviewRowWith(
+  supabase: SupabaseClient,
+  id: string,
+): Promise<{ preview: PublicVacancyPreview; expiresAt: string | null } | null | "not_provisioned"> {
   const { data, error } = await asAny(supabase).rpc("get_public_vacancy_preview_v1", {
     p_id: id,
   });
@@ -404,7 +551,13 @@ export async function readPublicVacancyPreviewWith(
 
   const rows = (data ?? []) as PreviewRow[];
   const row = rows[0];
-  return row ? toPreview(row) : null;
+  return row ? { preview: toPreview(row), expiresAt: row.expires_at ?? null } : null;
+}
+
+const supplyCountRpc = "count_public_vacancies_v1";
+
+function readSupplyCountRows(client: SupabaseClient) {
+  return asAny(client).rpc(supplyCountRpc);
 }
 
 /**
@@ -415,9 +568,7 @@ export async function readPublicVacancySupplyCounts(
   suppliedClient?: SupabaseClient,
 ): Promise<PublicVacancySupplyCounts> {
   const supabase = suppliedClient ?? (await createClient());
-  const { data, error } = await asAny(supabase).rpc(
-    "count_public_vacancies_v1",
-  );
+  const { data, error } = await readSupplyCountRows(supabase);
 
   if (error) {
     if (isNotProvisioned(error.code)) {
@@ -468,15 +619,36 @@ export interface PublicVacancySitemapPage {
   readonly entries: readonly PublicVacancySitemapEntry[];
 }
 
-/**
- * Rows per sitemap shard — PostgREST's own `max_rows` (supabase/config.toml:
- * 1000). The server answers at most that many rows per RPC call and says
- * nothing about the rest, so a larger shard is silently cut: at 5000 every
- * shard returned 1000 rows and the index (ceil(count / 5000) shards) left
- * four in five live job pages out of the sitemap (production, 2026-11-03:
- * 11,000 of 53,095). One shard = one call = one full page.
- */
+/** PostgREST page size. Each legacy OFFSET shard consists of one such page. */
 export const PUBLIC_VACANCY_SITEMAP_SHARD_SIZE = 1000;
+
+// PostgREST resolves the requested endpoint before running SQL. In contrast,
+// SQLSTATE 42883 can also mean the endpoint called a missing SQL dependency.
+function isMissingSitemapRpc(error: { code?: string; message?: string }, name: string): boolean {
+  if (error.code === POSTGREST_UNKNOWN_RPC) {
+    // When the provider includes an endpoint name, it must be this request.
+    if (error.message === undefined) return true;
+    const reported = /^could not find the function (?:public\.)?([a-z0-9_]+)(?:\(|\s|$)/i.exec(error.message);
+    return reported?.[1] === name;
+  }
+  if (error.code !== UNDEFINED_FUNCTION) return false;
+  const absent = /^function (?:public\.)?([a-z0-9_]+)\([^()]*\) does not exist$/i.exec(error.message ?? "");
+  return absent?.[1] === name;
+}
+
+/** The sitemap can publish an empty index only for a proven zero or an absent feature. */
+export async function readSitemapActiveVacancyCount(client: SupabaseClient): Promise<number | null> {
+  const { data, error } = await readSupplyCountRows(client);
+  if (error) {
+    if (isMissingSitemapRpc(error, supplyCountRpc)) return null;
+    throw error;
+  }
+  if (!Array.isArray(data) || data.length !== 1) throw new Error("Invalid sitemap supply count");
+  const raw = data[0]?.active_vacancies;
+  const count = typeof raw === "string" && /^(?:0|[1-9]\d*)$/.test(raw) ? Number(raw) : raw;
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) throw new Error("Invalid sitemap supply count");
+  return count;
+}
 
 export async function listPublicVacancySitemapEntries(
   input: { shard: number },
@@ -493,50 +665,60 @@ export async function listPublicVacancySitemapEntries(
   );
 
   if (error) {
-    // A missing function means the feature is not switched on. The route then
-    // emits a valid EMPTY sitemap rather than a 500 — a crawler must never be
-    // served an error page at a sitemap URL.
-    if (isNotProvisioned(error.code)) return { status: "not_provisioned", entries: [] };
+    if (isMissingSitemapRpc(error, "list_public_vacancy_sitemap_v1")) return { status: "not_provisioned", entries: [] };
     throw error;
   }
-
-  const rows = (data ?? []) as { id: string; last_modified: string | null }[];
-  return {
-    status: "ok",
-    entries: rows.map((r) => ({ id: r.id, lastModified: r.last_modified })),
-  };
+  const entries = sitemapEntries(data, limit, true);
+  if (new Set(entries.map(({ id }) => id)).size !== entries.length) throw new Error("Duplicate legacy sitemap ID");
+  return { status: "ok", entries };
 }
 
-/** The last row of a sitemap page: where the next page starts. */
-export interface PublicVacancySitemapCursor {
-  readonly publishedAt: string;
-  readonly id: string;
+export const SITEMAP_BUCKET_COUNT = 64;
+const sitemapUuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const publicationTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function sitemapEntries(data: unknown, limit: number, allowNullDate: boolean): PublicVacancySitemapEntry[] {
+  if (!Array.isArray(data) || data.length > limit) throw new Error("Invalid sitemap page");
+  return data.map((row) => {
+    if (typeof row?.id !== "string" || !sitemapUuid.test(row.id)) throw new Error("Invalid sitemap UUID");
+    const timestamp = row.last_modified;
+    if (timestamp === null && allowNullDate) return { id: row.id, lastModified: null };
+    if (typeof timestamp !== "string" || !publicationTimestamp.test(timestamp) || !Number.isFinite(Date.parse(timestamp))) {
+      throw new Error("Invalid sitemap publication time");
+    }
+    return { id: row.id, lastModified: timestamp };
+  });
 }
 
-/**
- * KEYSET sitemap page (P0 2026-11-03): the live rows AFTER `after` in the
- * sitemap order, via `list_public_vacancy_sitemap_after_v1`. Same projection
- * as the OFFSET reader above; a deep page costs ~19 ms instead of ~4 s.
- * `not_provisioned` while the function is not applied (or rolled back) — the
- * caller then pages with the OFFSET reader.
- */
+/** The first six bits of a PostgreSQL UUID are independent of publication time. */
+export function sitemapBucket(id: string): number {
+  return Number.parseInt(id.slice(0, 2), 16) >>> 2;
+}
+
+/** Shard -1 returns the first visible ID in each nonempty bucket. */
 export async function listPublicVacancySitemapAfter(
-  after: PublicVacancySitemapCursor | null,
+  shard: number,
+  afterId: string | null,
   suppliedClient?: SupabaseClient,
 ): Promise<PublicVacancySitemapPage> {
   const supabase = suppliedClient ?? (await createClient());
+  const limit = shard === -1 ? SITEMAP_BUCKET_COUNT : PUBLIC_VACANCY_SITEMAP_SHARD_SIZE;
   const { data, error } = await asAny(supabase).rpc("list_public_vacancy_sitemap_after_v1", {
-    p_after_published_at: after?.publishedAt ?? null,
-    p_after_id: after?.id ?? null,
-    p_limit: PUBLIC_VACANCY_SITEMAP_SHARD_SIZE,
+    p_shard: shard, p_after_id: afterId, p_limit: limit,
   });
   if (error) {
-    if (isNotProvisioned(error.code)) return { status: "not_provisioned", entries: [] };
+    if (isMissingSitemapRpc(error, "list_public_vacancy_sitemap_after_v1")) return { status: "not_provisioned", entries: [] };
     throw error;
   }
-  const rows = (data ?? []) as { id: string; last_modified: string | null }[];
-  return {
-    status: "ok",
-    entries: rows.map((r) => ({ id: r.id, lastModified: r.last_modified })),
-  };
+  const entries = sitemapEntries(data, limit, false);
+  let previous = afterId;
+  let previousBucket = -1;
+  for (const { id } of entries) {
+    if (previous !== null && id <= previous) throw new Error("Invalid sitemap UUID sequence");
+    const bucket = sitemapBucket(id);
+    if (shard === -1 ? bucket <= previousBucket : bucket !== shard) throw new Error("Invalid sitemap bucket");
+    previous = id;
+    previousBucket = bucket;
+  }
+  return { status: "ok", entries };
 }

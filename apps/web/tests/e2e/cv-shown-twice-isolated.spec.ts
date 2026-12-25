@@ -5,6 +5,7 @@ import { expect, test, type Browser, type BrowserContext, type Locator, type Pag
 
 import { clickUntilVisible } from "./click-until-visible";
 import { BASE, isolatedStack, lit, onboard, recordJournal, signIn, signUp, sql, userId } from "./isolated-web-a-helpers";
+import { setPreferredCountries } from "./preferred-countries";
 
 /**
  * "CV SKILLS AND WORK EXPERIENCE SHOWN TWICE" (owner P0 2026-11-23), on the
@@ -169,10 +170,22 @@ test.describe("CV2 — overlapping evidence, shown once", () => {
       // or skill chip anywhere in the page, outside the career-journey DIAGRAM
       // (its legend is a key to the drawing, not a list of skills). Before the
       // fix the hero's "What you can do" list made this 2.
-      const tilingChips = skills.locator("[data-magnitude]", { hasText: /^\s*Tiling/ });
-      const anyListing = cv.locator(':is(li, [data-magnitude]):not([data-testid="cv-journey"] *)', { hasText: /^\s*Tiling/ });
+      // Counted as the person sees it: only entries actually rendered on the
+      // screen. The achievements block's work milestones (FN-2.8) hold a
+      // competence row for the skill in another tab's panel, in a closed
+      // disclosure and in the print-only copy: in the DOM, not on the screen.
+      const tilingChips = skills.locator("[data-magnitude]", { hasText: /^\s*Tiling/ }).filter({ visible: true });
+      const anyListing = cv
+        .locator(':is(li, [data-magnitude]):not([data-testid="cv-journey"] *)', { hasText: /^\s*Tiling/ })
+        .filter({ visible: true });
       const skillShown = await anyListing.count();
       expect.soft(skillShown, `${width}px: tiling is listed once`).toBe(1);
+      // Off-screen copies are only the work milestones' own competence row
+      // (folded and print-only); no other tab or copy lists the skill again.
+      const offMilestones = await cv
+        .locator(':is(li, [data-magnitude]):not([data-testid="cv-journey"] *):not([data-testid="cv-work-milestones"] *)', { hasText: /^\s*Tiling/ })
+        .count();
+      expect.soft(offMilestones, `${width}px: outside the work milestones, tiling is in the DOM once`).toBe(1);
       await expect(tilingChips, `${width}px: the one listing is the canonical skill presentation`).toHaveCount(1);
       // The claim "tiling" is folded into the skill it already is — said, not hidden.
       await expect(tilingChips.first(), "the claim stands inside the skill").toHaveAttribute("data-variants", "2");
@@ -239,7 +252,7 @@ test.describe("CV2 — overlapping evidence, shown once", () => {
     await expect(flow.getByTestId("conversation-cv-skill-applied")).toBeVisible({ timeout: 30_000 });
     expect(stored(), "only the selected claim was stored").toEqual([labels[0]]);
     await p.goto(`${BASE}/lt/cv?tab=experience`);
-    await expect(p.getByRole("main").getByTestId("cv-skills").getByText(labels[0]!, { exact: true }))
+    await expect(p.getByRole("main").getByTestId("cv-skills").getByText(labels[0]!, { exact: true }).filter({ visible: true }))
       .toBeVisible({ timeout: 60_000 });
   });
 });
@@ -315,7 +328,7 @@ for (const screen of SCREENS) {
     const v = {
       headline: `QA-SYNTHETIC headline ${tag}`,
       bio: `QA-SYNTHETIC bio ${tag}`,
-      language: "Українська",
+      language: "Ukrainian",
       level: "B2",
       job: `QA-SYNTHETIC job ${tag}`,
       school: `QA-SYNTHETIC school ${tag}`,
@@ -500,7 +513,7 @@ for (const screen of SCREENS) {
           await expect(form).toBeVisible({ timeout: 2_000 });
         }, "the work card editor opens").toPass({ timeout: 30_000 });
         await form.locator('select[name="availability_status"]').selectOption(v.status);
-        await form.locator('input[name="preferred_countries"]').fill("LT, NO");
+        await setPreferredCountries(form, "LT, NO");
         await press(form.getByTestId("work-card-save"));
         await expect(form.getByTestId("work-card-saved").or(form.getByTestId("work-card-error")), "the work card save answers").toBeVisible({ timeout: 30_000 });
         await expect(form.getByTestId("work-card-error"), "the work card save is not refused").toHaveCount(0);
@@ -634,7 +647,8 @@ for (const screen of SCREENS) {
       const main = await profileAt("cv-education");
       const sec = main.getByTestId("worker-education");
       const rowOf = (text: string) => sec.getByTestId("worker-education-row").filter({ hasText: text });
-      await press(rowOf(v.school).getByRole("button", { name: "Edit", exact: true }));
+      // Each row names its own Edit button after the school (FN-11.2).
+      await press(rowOf(v.school).getByRole("button", { name: `Edit ${v.school}`, exact: true }));
       const form = sec.getByTestId("worker-education-form");
       await expect(form.getByTestId("worker-education-institution"), "the edit opens with the saved text").toHaveValue(v.school, { timeout: 30_000 });
       await form.getByTestId("worker-education-institution").fill(v.schoolEdited);

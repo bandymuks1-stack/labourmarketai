@@ -1,32 +1,32 @@
 /**
- * BEFORE AND AFTER THE SIGN-UP WALK (function register 1.1) — run by
+ * BEFORE AND AFTER THE SIGN-UP WALK (function register 1.1, FN-1.12) — run by
  * `.github/workflows/prod-qa-walk.yml` around
  * `tests/e2e/prod-signup-form.spec.ts`, which signs up ONE account through the
- * real form with the synthetic mailbox address `qa.invited@labourmarket.ai`.
+ * real form with the registration walks' synthetic address
+ * `qa.registration@labourmarket.ai` (FN-1.12, 2026-12-08; it moved off
+ * `qa.invited@`, whose account and rows are not touched).
  *
  *   --precheck  stops (exit 1) when an auth user with that address already
- *               exists: the walk must create its own account, and the
- *               clean-up must never delete one the owner provisioned for
- *               another walk. Prints the time; the workflow hands it to
- *               --cleanup as PROD_QA_SIGNUP_NOT_BEFORE.
- *   --cleanup   finds the account. It is deleted ONLY when it was created at
- *               or after PROD_QA_SIGNUP_NOT_BEFORE and carries no owner
- *               provisioning mark. Steps:
- *                 1. mark it `app_metadata.qa_synthetic = true` (so the
- *                    owner's guarded SQL recognises it if step 3 fails);
- *                 2. count the analytics events that name it. Such a row
- *                    blocks the delete and the service role cannot remove it
- *                    (SELECT only on `pilot_events`). The walk refuses
- *                    analytics, so 0 is expected;
- *                 3. delete the auth user through the Admin API. Its profile,
- *                    worker, role and personal engagement rows go by cascade;
- *                 4. the orphan check, with what the service role may read:
- *                    no auth user, profile, worker, role or analytics event
- *                    is left. Anything left fails the job.
- *               When the delete cannot be done the account is BANNED (its
- *               sessions die) and the job fails, naming the owner's SQL:
- *               docs/qa/invited-worker-purge.sql, then
- *               docs/qa/invited-worker-orphans.sql.
+ *               exists: the walk must create its own account, and nothing
+ *               here acts on one the owner provisioned for another walk.
+ *               Prints the time; the workflow hands it to --cleanup as
+ *               PROD_QA_SIGNUP_NOT_BEFORE.
+ *   --cleanup   finds the account. It acts ONLY on one created at or after
+ *               PROD_QA_SIGNUP_NOT_BEFORE that carries no owner provisioning
+ *               mark. It NEVER deletes it: since FN-1.12 the walk accepts the
+ *               synthetic referral, and the audit rows that records are
+ *               append-only (a plain delete is refused by their guard, and
+ *               audit history is never changed). The walk itself requests and
+ *               confirms the account's deletion through the platform's own
+ *               privacy functions; the erasure runner removes it after the
+ *               grace period. Steps:
+ *                 1. mark it `app_metadata.qa_synthetic = true`;
+ *                 2. ban it (every session of it dies; nobody signs in again);
+ *                 3. check that its deletion is confirmed
+ *                    (`privacy_erasure_confirmations_v1`). Not confirmed, or
+ *                    not readable, fails the job: the owner confirms that one
+ *                    synthetic account's deletion through the existing privacy
+ *                    path (written approval).
  *
  * No grant is widened for this: it uses only what the service role already
  * holds. Refuses every address but the one allowlisted identity and refuses
@@ -37,11 +37,11 @@ import { appendFileSync } from "node:fs";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import { PROD_QA_INVITED_EMAIL, ProdQaGuardError, assertProdQaTarget, describeProdQaTarget } from "../lib/testing/prod-qa-guard";
+import { PROD_QA_REGISTRATION_EMAIL, ProdQaGuardError, assertProdQaTarget, describeProdQaTarget } from "../lib/testing/prod-qa-guard";
 import { findAuthUserByEmail } from "../lib/testing/prod-qa-find-user";
 
 const ACK = "--i-understand-production";
-const OWNER_SQL = "docs/qa/invited-worker-purge.sql, then docs/qa/invited-worker-orphans.sql";
+const OWNER_STEP = "the owner confirms the deletion of that one synthetic account through the existing privacy path (written approval)";
 
 function fail(message: string): void {
   console.error(`[prod-qa-signup-form] ${message}`);
@@ -65,7 +65,7 @@ async function main(): Promise<void> {
   if (!serviceKey) return fail("PROD_QA_SERVICE_ROLE_KEY is not set (approved secret path only).");
   let target;
   try {
-    target = assertProdQaTarget({ url: process.env.PROD_QA_SUPABASE_URL, email: PROD_QA_INVITED_EMAIL, serviceKey });
+    target = assertProdQaTarget({ url: process.env.PROD_QA_SUPABASE_URL, email: PROD_QA_REGISTRATION_EMAIL, serviceKey });
   } catch (err) {
     if (err instanceof ProdQaGuardError) return fail(err.message);
     throw err;
@@ -78,7 +78,7 @@ async function main(): Promise<void> {
     if (existing) {
       return fail(
         `an account with the synthetic address already exists (id=${existing.id.slice(0, 8)}…). The sign-up walk does not run and nothing was changed. ` +
-          `The owner removes it first (${OWNER_SQL}) or finishes the walk that owns it.`,
+          "A sign-up walk runs once per address: its account stays until the platform's erasure removes it.",
       );
     }
     const notBefore = new Date(Date.now() - 60_000).toISOString(); // one minute of clock slack
@@ -96,43 +96,23 @@ async function main(): Promise<void> {
   const createdAt = Date.parse(got.user.created_at);
   const mark = (got.user.app_metadata ?? {}) as Record<string, unknown>;
   if (!Number.isFinite(notBefore) || !Number.isFinite(createdAt) || createdAt < notBefore || mark.qa_provisioned_by === "owner") {
-    return fail(`the account (id=${short}) was not created by this run; it is NOT deleted. The owner decides (${OWNER_SQL}).`);
+    return fail(`the account (id=${short}) was not created by this run; nothing was changed. The owner decides.`);
   }
-
-  const ban = async (why: string): Promise<void> => {
-    const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: "876000h" });
-    fail(`${why} The account (id=${short}) is ${error ? "NOT banned either" : "banned (sessions are dead)"}. The owner runs ${OWNER_SQL}.`);
-  };
 
   const marked = await admin.auth.admin.updateUserById(id, {
-    app_metadata: { qa_synthetic: true, qa_purpose: "labourmarket.ai production E2E — sign-up through the form (register 1.1)", qa_provisioned_by: "signup-form walk" },
+    app_metadata: { qa_synthetic: true, qa_purpose: "labourmarket.ai production E2E — sign-up through the form (register 1.1, FN-1.12)", qa_provisioned_by: "signup-form walk" },
   });
-  if (marked.error) return ban("The account could not be marked synthetic.");
+  if (marked.error) fail(`the account (id=${short}) could not be marked synthetic.`);
+  const banned = await admin.auth.admin.updateUserById(id, { ban_duration: "876000h" });
+  if (banned.error) fail(`the account (id=${short}) could not be banned; its sessions may still be alive.`);
 
-  const events = await count(admin, "pilot_events", "profile_id", id);
-  if (events === null) return ban("The analytics events could not be counted.");
-  if (events > 0) return ban(`${events} analytics event(s) name the account; they block the delete and the service role cannot remove them.`);
-
-  const { data: workers } = await admin.from("workers").select("id").eq("profile_id", id);
-  const removed = await admin.auth.admin.deleteUser(id);
-  if (removed.error) return ban("The Admin API refused to delete the account.");
-
-  const left: string[] = [];
-  if (await findAuthUserByEmail(admin, target.email)) left.push("auth user");
-  for (const [table, column] of [["profiles", "id"], ["workers", "profile_id"], ["profile_roles", "profile_id"], ["pilot_events", "profile_id"]] as const) {
-    const n = await count(admin, table, column, id);
-    if (n === null) left.push(`${table} (unreadable)`);
-    else if (n > 0) left.push(`${table} (${n})`);
-  }
-  for (const w of (workers ?? []) as { id: string }[]) {
-    const n = await count(admin, "worker_professions", "worker_id", w.id);
-    if (n === null) left.push("worker_professions (unreadable)");
-    else if (n > 0) left.push(`worker_professions (${n})`);
-  }
-  if (left.length > 0) return fail(`ORPHANS after the delete: ${left.join(", ")}. The owner runs docs/qa/invited-worker-orphans.sql.`);
+  const confirmed = await count(admin, "privacy_erasure_confirmations_v1", "profile_id", id);
+  if (confirmed === null) return fail(`the deletion confirmation of the account (id=${short}) is not readable here; ${OWNER_STEP}.`);
+  if (confirmed < 1) return fail(`the walk did not confirm the deletion of its account (id=${short}); ${OWNER_STEP}.`);
+  if (process.exitCode) return;
   console.info(
-    `[prod-qa-signup-form] REMOVED the walk's account (id=${short}): no auth user, profile, worker, role, profession or analytics event is left. ` +
-      "Not readable by the service role, removed by the same cascade: engagement_contexts. The auth server keeps its own audit log entries.",
+    `[prod-qa-signup-form] KEPT FOR ERASURE (id=${short}): marked synthetic, banned, deletion confirmed; ` +
+      "the platform's erasure runner removes it after the grace period. Nothing was deleted here and no audit row was changed.",
   );
 }
 

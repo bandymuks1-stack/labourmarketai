@@ -3,51 +3,6 @@ import { Link } from "@/lib/i18n/navigation";
 import { LocaleSwitcher } from "@/components/marketing/locale-switcher";
 import { copyrightLine, PRIVACY_CONTACT_EMAIL } from "@/lib/legal/entity-identity";
 
-/** Decorative live-market activity map (brief §10.4): glowing dot grid.
- *  NOT placeholder data — purely ornamental, deterministic coordinates. */
-function ActivityMap() {
-  const cols = 24;
-  const rows = 6;
-  const dots = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const seed = (r * 7 + c * 13) % 11;
-      const lit = seed === 0 || seed === 5;
-      dots.push(
-        <circle
-          key={`${r}-${c}`}
-          cx={c * 20 + 10}
-          cy={r * 20 + 10}
-          r={lit ? 2.4 : 1.4}
-          fill="currentColor"
-          fillOpacity={lit ? 0.85 : 0.18}
-          filter={lit ? "url(#fdot)" : undefined}
-        />,
-      );
-    }
-  }
-  return (
-    <svg
-      data-decor
-      aria-hidden
-      viewBox={`0 0 ${cols * 20} ${rows * 20}`}
-      preserveAspectRatio="none"
-      className="h-20 w-full text-brand-blue"
-    >
-      <defs>
-        <filter id="fdot">
-          <feGaussianBlur stdDeviation="1.6" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-      {dots}
-    </svg>
-  );
-}
-
 export async function SiteFooter({
   compact = false,
 }: {
@@ -104,18 +59,11 @@ export async function SiteFooter({
   return (
     <footer className="relative z-10 mt-24 border-t border-ink-600/60">
       <div className="mx-auto max-w-container px-6 sm:px-12">
-        <div className="py-8">
-          {/* Only the map is dimmed: an opacity on the wrapper took the label
-              below WCAG AA contrast (axe color-contrast, 2026-11-04). */}
-          <p className="mb-3 font-mono text-meta uppercase tracking-label text-text-secondary">
-            {t("activity")}
-          </p>
-          <div className="opacity-70">
-            <ActivityMap />
-          </div>
-        </div>
-
-        <div className="grid gap-10 border-t border-ink-600/60 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        {/* No decorative "market overview" dot strip (design QA 2026-12-20,
+            decision 0032): a label promising a market overview over
+            ornamental dots read as invented data. Real market figures live on
+            /jobs and the landing, with their source. */}
+        <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="font-display text-base font-bold text-text-primary">
               LabourMarket<span className="text-gradient-accent">.ai</span>

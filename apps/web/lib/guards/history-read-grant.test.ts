@@ -133,7 +133,7 @@ describe("a history read grant opens exactly two pages", () => {
       /const historyGrantPage =\s*companyMembershipArm && isHistoryGrantPath\(gatedPath\) && \(await hasLiveHistoryReadGrant\(\)\);/,
     );
     expect(LAYOUT).toMatch(
-      /if \(companyMembershipArm && requirement && !workspaceOpensCompanySpace\(workspace\) && !historyGrantPage\)/,
+      /if \(companyMembershipArm && requirement && !workspaceOpensCompanySpace\(workspace\) && !historyGrantPage && !orgLinkRecoveryPage && !educationOrgLinkPage\)/,
     );
     // No other refusal (admin, worker, buyer) consults the grant.
     expect((LAYOUT.match(/hasLiveHistoryReadGrant\(/g) ?? []).length).toBe(1);
@@ -169,7 +169,9 @@ describe("a history read grant opens exactly two pages", () => {
 
   it("the history page renders no write control for a grant", () => {
     const grantBranch = HISTORY_PAGE.slice(
-      HISTORY_PAGE.indexOf('if (access === "grant") {'),
+      // The grant branch also opens for a manager holding a grant to another
+      // organization (PR #4014 round 12): `readThroughGrant`.
+      HISTORY_PAGE.indexOf("if (readThroughGrant) {"),
       HISTORY_PAGE.indexOf('data-testid="company-history">'),
     );
     expect(grantBranch).toContain('data-access="read-grant"');
@@ -190,8 +192,11 @@ describe("a history read grant opens exactly two pages", () => {
   it("the person page hides the profile link, photos and documents for a grant and keeps ?org=", () => {
     expect(PERSON_PAGE).toContain('const readGrant = access === "grant";');
     expect(PERSON_PAGE).toContain("loadCompanyPerson(locale, personId, org)");
-    expect(PERSON_PAGE).toMatch(/person\.linkedWorkerId && !readGrant \?/);
-    expect(PERSON_PAGE).toMatch(/\{readGrant \? null : \(\s*<EvidenceMediaStrip/);
-    expect(PERSON_PAGE).toMatch(/\{readGrant \? null : person\.linkedWorkerId \? \(\s*<LinkedDocuments/);
+    // Round 15: the grant scope also covers a read-only load reached from a
+    // governed workspace (`grantScoped`), not only a grant-only reader.
+    expect(PERSON_PAGE).toMatch(/const grantScoped = readGrant \|\|/);
+    expect(PERSON_PAGE).toMatch(/person\.linkedWorkerId && !grantScoped \?/);
+    expect(PERSON_PAGE).toMatch(/\{grantScoped \? null : \(\s*<EvidenceMediaStrip/);
+    expect(PERSON_PAGE).toMatch(/\{grantScoped \? null : person\.linkedWorkerId \? \(\s*<LinkedDocuments/);
   });
 });

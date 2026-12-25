@@ -5,6 +5,7 @@ import {
   skillPracticeFromIntelligence,
   skillMagnitude,
   skillTimeReading,
+  skillUseHours,
   topPresentedSkills,
   type SkillPracticeFacts,
 } from "./skill-presentation";
@@ -28,6 +29,24 @@ const NAMES: Record<string, string> = {
   tiling: "Plytelių klojimas",
 };
 const nameOf = (slug: string) => NAMES[slug] ?? slug;
+
+describe("a self-stated skill is named in the reader's language", () => {
+  it("only the shown name changes; the stored label and the count stay", () => {
+    const input = {
+      tiers: { confirmed: [], evidence: [], declared: [] },
+      claims: [{ label: "Pipe welding", origin: "profile" as const }, { label: "Aitvarų gamyba", origin: "profile" as const }],
+      practice: null,
+      nameOf,
+    };
+    const itemsOf = (claimNameOf?: (label: string) => string) =>
+      presentSkills({ ...input, claimNameOf }).groups.flatMap((g) => g.items);
+    const stored = itemsOf();
+    const shown = itemsOf((label) => (label === "Pipe welding" ? "Vamzdžių suvirinimas" : label));
+    expect(stored.map((s) => s.name).sort()).toEqual(["Aitvarų gamyba", "Pipe welding"]);
+    expect(shown.map((s) => s.name).sort()).toEqual(["Aitvarų gamyba", "Vamzdžių suvirinimas"]);
+    expect(shown.map((s) => s.variants)).toEqual(stored.map((s) => s.variants));
+  });
+});
 
 describe("canonical skill sample projection", () => {
   it("passes bounded examples through to the same presented skill without creating evidence for a claim", () => {
@@ -210,5 +229,13 @@ describe("skill time reading — attributed hours and unattributed involvement s
     expect(skillTimeReading(undefined, true)).toEqual({ kind: "none" });
     expect(skillTimeReading(facts({ entries: 2 }), true)).toEqual({ kind: "none" });
     expect(skillTimeReading(facts({ attributedHours: 5 }), false)).toEqual({ kind: "unknown" });
+  });
+});
+
+describe("skillUseHours — the overview order", () => {
+  it("uses the larger of own and mixed time, never their sum; unread stays last", () => {
+    expect(skillUseHours(facts({ attributedHours: 1, sharedHours: 850 }))).toBe(850);
+    expect(skillUseHours(facts({ attributedHours: 108, sharedHours: 35 }))).toBe(108);
+    expect(skillUseHours(null)).toBe(-1);
   });
 });

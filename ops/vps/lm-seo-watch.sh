@@ -20,6 +20,10 @@ umask 077
 ROOT=/var/lib/lm-seo; MAIL_FILE=""; ACCESS_CHECK=1; BASE="https://labourmarket.ai"; NOW=$(date -u +%FT%TZ)
 UA="Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
 MIN_JOB_SHARDS=30
+# One legacy page holds 1,000 ads. Nonempty UUID ranges alone no longer
+# prove the minimum live supply, so also check the existing public count.
+MIN_JOB_ADS=$(((MIN_JOB_SHARDS - 1) * 1000 + 1))
+UUID_INDEX=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --root) ROOT="$2"; shift 2;;
@@ -53,6 +57,14 @@ check_page() {
   name="$2"
   fetch "$1"
   [ "$CODE" = "200" ] || { problem "status:$name:$CODE"; return 0; }
+  if [ "$name" = /en ] && [ "$UUID_INDEX" = 1 ]; then
+    # Match the English live-ad figure only, never the number of employers.
+    ads=$(tr '<' '\n' < "$T/b" | sed -nE 's#^span [^>]*data-testid="landing-market-line"[^>]*>([1-9][0-9]{0,2}(,[0-9]{3}){0,2}|0) active job adverts .*#\1#p' | tr -d ',')
+    case "$ads" in
+      ''|*[!0-9]*) problem "jobs_volume:unknown";;
+      *) [ "$ads" -ge "$MIN_JOB_ADS" ] || problem "jobs_volume:low";;
+    esac
+  fi
   sed -n '1,/<\/head>/p' "$T/b" | sed 's#</head>.*##' > "$T/head"
   grep -qi 'name="robots"[^>]*noindex' "$T/head" && problem "noindex:$name"
   canon=$(grep -o '<link[^>]*rel="canonical"[^>]*>' "$T/head" | sed -n 's/.*href="\([^"]*\)".*/\1/p' | head -n 1)
@@ -85,7 +97,8 @@ if [ "$CODE" != "200" ]; then
 else
   # One shard per line whatever the layout: production serves the index on ONE line, which a per-line sed
   # read as at most one shard (and `tr '>' '>\n'` splits nothing), so every run alerted jobs_shards falsely.
-  tr '>' '\n' < "$T/b" | sed -n 's#^\(.*jobs-sitemap/[0-9]*\.xml\)</loc$#\1#p' > "$T/shards"
+  tr '>' '\n' < "$T/b" | sed -nE 's#^(https://labourmarket\.ai/jobs-sitemap/([0-9]+|u64-([0-9]|[1-5][0-9]|6[0-3]))\.xml)</loc$#\1#p' > "$T/shards"
+  if grep -q '/jobs-sitemap/u64-' "$T/shards"; then UUID_INDEX=1; fi
   n=$(wc -l < "$T/shards" | tr -d ' ')
   [ "$n" -ge "$MIN_JOB_SHARDS" ] || problem "jobs_shards:$n"
   last=$(tail -n 1 "$T/shards")

@@ -286,7 +286,16 @@ export default async function AssistPage({
           </div>
         ) : null}
 
-        {!view.workerSummary && view.projects.state === "not-applicable" ? (
+        {view.workerSummaryUnavailable ? (
+          <p
+            className="rounded-md border border-dashed border-ink-500 p-4 text-sm text-text-secondary"
+            data-testid="assist-worker-summary-unavailable"
+          >
+            {tAll("reports.state.unavailable")}
+          </p>
+        ) : null}
+
+        {!view.workerSummary && !view.workerSummaryUnavailable && view.projects.state === "not-applicable" ? (
           <p
             className="rounded-md border border-dashed border-ink-500 p-4 text-sm text-text-secondary"
             data-testid="assist-summaries-none"

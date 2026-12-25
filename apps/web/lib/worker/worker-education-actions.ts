@@ -134,7 +134,7 @@ export async function saveWorkerEducationAction(
       start_year: input.startYear,
       end_year: input.endYear,
       is_current: input.isCurrent,
-      note: input.note,
+      ...(formData.has("note") ? { note: input.note } : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)

@@ -164,7 +164,16 @@ async function readOne(
     if (rel.rpc) {
       // Subject derived from auth.uid() inside the function; no ids sent.
       const res = await db.rpc(rel.rpc);
-      return { data: res.data ?? null, error: res.error ?? null };
+      if (res.error || !Array.isArray(res.data)) return { data: res.data ?? null, error: res.error ?? null };
+      // The API answers at most one page: read on until a page is not full.
+      const all: Row[] = [...res.data];
+      for (let last = res.data.length; last === PAGE_SIZE; ) {
+        const next = await db.rpc(rel.rpc).range(all.length, all.length + PAGE_SIZE - 1);
+        if (next.error || !Array.isArray(next.data)) return { data: null, error: next.error ?? { message: "unreadable" } };
+        all.push(...next.data);
+        last = next.data.length;
+      }
+      return { data: all, error: null };
     }
     if (!chunked) {
       const res = await db.from(rel.table).select(select).in(column, ids);

@@ -7,6 +7,8 @@ import {
   isLiveSecret,
   isStripeActive,
   billingConfigForSubject,
+  billingConfigForPerson,
+  parsePersonBillingEnabled,
   parsePilotOrganizations,
   type BillingConfig,
 } from "@/lib/billing/config-core";
@@ -38,7 +40,8 @@ export function getBillingConfig(): BillingConfig {
     mode: env.STRIPE_MODE,
     secretKey: env.STRIPE_SECRET_KEY,
     webhookSecret: env.STRIPE_WEBHOOK_SECRET,
-    publishableKey: env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+    // The server value first; `||` because an unset GitHub variable is built in as "".
+    publishableKey: env.STRIPE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
     // D3: live arms ONLY with the owner token (env) + the confirmed price
     // table (code). Both are owner actions; neither alone changes anything.
     liveActivation: {
@@ -63,15 +66,35 @@ export function getBillingConfigFor(organizationId: string | null): BillingConfi
   );
 }
 
+/**
+ * Server-only: the billing config of the customer portal, which ignores the
+ * pilot list: whoever still pays can always cancel. It offers no purchase.
+ */
+export function getPortalBillingConfig(): BillingConfig {
+  return getBillingConfig();
+}
+
+/**
+ * Server-only: whether a person may buy a person add-on (OI-197). OFF unless
+ * `BILLING_PERSON_ENABLED` is exactly "true". Independent of the organization
+ * pilot list.
+ */
+export function personBillingEnabled(): boolean {
+  return parsePersonBillingEnabled(env.BILLING_PERSON_ENABLED);
+}
+
+/**
+ * Server-only: the billing config for a PERSON's own purchase or add-on read
+ * (OI-197). Same adapter as the organizations; behind the person switch only.
+ */
+export function getPersonBillingConfig(): BillingConfig {
+  return billingConfigForPerson(getBillingConfig(), personBillingEnabled());
+}
+
 /** Server-only: whether a NEW organization subscription starts with the 14-day trial.
  *  Off unless the env says exactly "true" (owner 2026-11-29: no public trial). */
 export function billingTrialEnabled(): boolean {
   return env.BILLING_TRIAL_ENABLED === "true";
-}
-
-/** Server-only: whether the organization pilot pass (1 € → the plan for the pilot period) is on. */
-export function billingPilotPassEnabled(): boolean {
-  return env.BILLING_PILOT_PASS_ENABLED === "true";
 }
 
 /**

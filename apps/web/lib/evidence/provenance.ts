@@ -238,6 +238,8 @@ export type ProvenanceTextKey =
   /** The client / customer accepted the work - not an employer confirmation. */
   | "evidenceClientAccepted"
   | "employerConfirmed"
+  /** A confirmation whose organization the reader may not see by name. */
+  | "employerConfirmedUnnamed"
   | "employerConfirmedNoDate"
   | "systemDerived";
 
@@ -258,14 +260,12 @@ export function provenanceTextKey(p: Provenance): ProvenanceTextKey {
       if (p.journalEntries === 0) return "evidenceRecorded";
       return "evidenceEntries";
     case "EMPLOYER_CONFIRMED":
-      return p.confirmedAt ? "employerConfirmed" : "employerConfirmedNoDate";
+      if (!p.confirmedAt) return "employerConfirmedNoDate";
+      return p.confirmedBy ? "employerConfirmed" : "employerConfirmedUnnamed";
     case "SYSTEM_DERIVED":
       return "systemDerived";
   }
 }
-
-/** The dash that stands for a confirmer the caller could not read. */
-export const PROVENANCE_UNREADABLE_CONFIRMER = "—";
 
 /**
  * Parameters for the text key. Dates are formatted by the caller-supplied
@@ -286,7 +286,7 @@ export function provenanceTextParams(
       };
     case "EMPLOYER_CONFIRMED":
       return {
-        org: p.confirmedBy ?? PROVENANCE_UNREADABLE_CONFIRMER,
+        ...(p.confirmedBy ? { org: p.confirmedBy } : {}),
         ...(p.confirmedAt ? { date: format.date(p.confirmedAt) } : {}),
       };
     case "SYSTEM_DERIVED":

@@ -55,6 +55,7 @@ const HEADING: L<(name: string) => string> = {
   de: (n) => `${n}: offene Stellen`,
   pl: (n) => `${n}: oferty pracy`,
   sv: (n) => `${n}: lediga jobb`,
+  da: (n) => `${n}: ledige job`,
 };
 
 /** "label: number" keeps the noun in one form for every count. */
@@ -73,6 +74,7 @@ const DESCRIPTION_WITH_COUNT: L<(name: string, count: string) => string> = {
     `${n}: otwartych ofert pracy z oficjalnych źródeł – ${c}. Zaloguj się bezpłatnie: pracodawca, miejsce i sposób aplikowania.`,
   sv: (n, c) =>
     `${n}: lediga jobb från officiella offentliga källor – ${c}. Logga in gratis för att se arbetsgivaren, platsen och hur du söker.`,
+  da: (n, c) => `${n}: ledige job fra officielle offentlige kilder – ${c}. Log ind gratis for at se arbejdsgiveren, stedet og hvordan du søger.`,
 };
 
 const DESCRIPTION_NO_COUNT: L<(name: string) => string> = {
@@ -90,27 +92,7 @@ const DESCRIPTION_NO_COUNT: L<(name: string) => string> = {
     `${n}: otwarte oferty pracy z oficjalnych źródeł. Zaloguj się bezpłatnie: pracodawca, miejsce i sposób aplikowania.`,
   sv: (n) =>
     `${n}: lediga jobb från officiella offentliga källor. Logga in gratis för att se arbetsgivaren, platsen och hur du söker.`,
-};
-
-/** The line under the h1 that says which part of the board this is. */
-const SCOPE_NOTE: L<(name: string) => string> = {
-  en: (n) => `Only vacancies in the profession “${n}” are listed here.`,
-  lt: (n) => `Čia rodomos tik profesijos „${n}“ darbo vietos.`,
-  ru: (n) => `Здесь показаны только вакансии по профессии «${n}».`,
-  nl: (n) => `Hier staan alleen vacatures voor het beroep “${n}”.`,
-  de: (n) => `Hier stehen nur Stellen für den Beruf „${n}“.`,
-  pl: (n) => `Tutaj są tylko oferty pracy w zawodzie „${n}”.`,
-  sv: (n) => `Här visas bara lediga jobb inom yrket ”${n}”.`,
-};
-
-const ALL_JOBS_LINK: L = {
-  en: "All open jobs",
-  lt: "Visos laisvos darbo vietos",
-  ru: "Все открытые вакансии",
-  nl: "Alle openstaande vacatures",
-  de: "Alle offenen Stellen",
-  pl: "Wszystkie otwarte oferty pracy",
-  sv: "Alla lediga jobb",
+  da: (n) => `${n}: ledige job fra officielle offentlige kilder. Log ind gratis for at se arbejdsgiveren, stedet og hvordan du søger.`,
 };
 
 const BROWSE_HEADING: L = {
@@ -121,14 +103,13 @@ const BROWSE_HEADING: L = {
   de: "Stellen nach Beruf",
   pl: "Oferty pracy według zawodu",
   sv: "Lediga jobb efter yrke",
+  da: "Ledige job efter fag",
 };
 
 export interface ProfessionPageCopy {
   /** Title before the brand suffix, and the page's h1. */
   readonly heading: string;
   readonly description: string;
-  readonly scopeNote: string;
-  readonly allJobsLink: string;
 }
 
 export function professionPageCopy(
@@ -145,8 +126,6 @@ export function professionPageCopy(
             professionName,
             new Intl.NumberFormat(locale).format(liveCount),
           ),
-    scopeNote: SCOPE_NOTE[locale](professionName),
-    allJobsLink: ALL_JOBS_LINK[locale],
   };
 }
 

@@ -31,6 +31,33 @@ const base: WorkerOpsInput = {
 };
 
 describe("deriveWorkerOps — honest readiness", () => {
+  it("a read that did not answer is UNKNOWN: neither missing, nor ready, nor a follow-up (decision 0022)", () => {
+    const r = deriveWorkerOps({
+      ...base,
+      readiness: { ...base.readiness, declaredSkills: null, journalEntries: null, openReviewItems: null, lastActivity: null },
+    });
+    expect(r.missing).not.toContain("declared_skills");
+    expect(r.missing).not.toContain("work_evidence");
+    expect(r.ready).toBe(false);
+    expect(r.readinessUnknown).toBe(true);
+    expect(r.needsFollowUp).toBe(false);
+    const c = deriveOpsCounters([r], null);
+    expect(c.readinessUnknown).toBe(1);
+    expect(c.openReviewItems).toBeNull();
+    expect(c.instructionsSent).toBeNull();
+    expect(c.needsDeclaredSkills).toBe(0);
+  });
+
+  it("one read unknown, the other read a real gap: not ready, and not 'not known'", () => {
+    const r = deriveWorkerOps({
+      ...base,
+      readiness: { ...base.readiness, declaredSkills: null, journalEntries: 0, lastActivity: null },
+    });
+    expect(r.missing).toEqual(["work_evidence"]);
+    expect(r.ready).toBe(false);
+    expect(r.readinessUnknown).toBe(false);
+  });
+
   it("is ready ONLY when name + declared skill + work evidence are all present", () => {
     const ready = deriveWorkerOps({
       ...base,
@@ -97,6 +124,7 @@ describe("deriveOpsCounters — exact rolls", () => {
     ready: false,
     missing: [],
     needsFollowUp: false,
+    readinessUnknown: false,
     operationalStatus: null,
     readinessItems: [],
     docsMissing: 0,
@@ -133,6 +161,7 @@ describe("deriveOpsCounters — exact rolls", () => {
       needsFollowUp: 0,
       openReviewItems: 0,
       instructionsSent: 0,
+      readinessUnknown: 0,
       byOperationalStatus: {
         candidate: 0,
         contacted: 0,
@@ -208,6 +237,7 @@ describe("v2 — manager-set status + checklist are carried through honestly", (
       ready: false,
       missing: [],
       needsFollowUp: false,
+      readinessUnknown: false,
       operationalStatus: null,
       readinessItems: [],
       docsMissing: 0,

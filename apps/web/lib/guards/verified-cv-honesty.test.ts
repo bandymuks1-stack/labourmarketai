@@ -143,6 +143,7 @@ describe("Guard: cvExport copy is present + honest in all 10 locales", () => {
     "primary",
     "skills",
     "skillsEmpty",
+    "skillsEmptyCta",
     "tiers.confirmed",
     "tiers.evidence",
     "tiers.declared",

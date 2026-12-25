@@ -10,7 +10,7 @@ import { GrowthKinds, type GrowthSkillDirection } from "@/components/app/work-in
 import { HoursRemainder } from "@/components/app/work-in-numbers/hours-remainder";
 import { OrgLedger } from "@/components/app/work-in-numbers/org-ledger";
 import { PeriodNav, scopeText } from "@/components/app/work-in-numbers/period-nav";
-import { ExperienceScale } from "@/components/app/work-in-numbers/experience-scale";
+import { OwnExperienceScale as ExperienceScale } from "@/components/app/work-in-numbers/experience-scale";
 import { SkillShareList } from "@/components/app/work-in-numbers/skill-share-list";
 import { Link } from "@/lib/i18n/navigation";
 import { deriveAttributionExpectation } from "@/lib/journal/attribution-expectation";
@@ -32,6 +32,7 @@ import {
   loadOwnPrimaryProfessionSlug,
   loadOwnWorkIntelligence,
 } from "@/lib/journal/work-intelligence-read";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { readOwnExperienceRelationships } from "@/lib/journal/professional-experience-read";
 import { createClient } from "@/lib/supabase/server";
 import { skillsForProfession } from "@/lib/taxonomy/profession-skills";
@@ -108,6 +109,7 @@ export default async function WorkInNumbersPage({
 
   const t = await getTranslations("journal.intelligence");
   const tTier = await getTranslations("evidenceTier");
+  const tOpen = await getTranslations("todayScreen.home.open");
   const tSkillName = await getTranslations("skillNames");
   const tProf = await getTranslations("professions");
   const tUnit = await getTranslations("productivityUnits");
@@ -233,7 +235,7 @@ export default async function WorkInNumbersPage({
           <h2 id="wi-question" className="font-mono text-meta uppercase tracking-label text-text-secondary">
             {t("numbers.question")}
           </h2>
-          <DominantLead answer={answer} period={period} scope={scope} locale={locale} t={t} compact />
+          <DominantLead answer={answer} period={period} scope={scope} locale={locale} t={t} untimedWords={(n) => tOpen("untimed", { n })} compact />
           {wi ? (
             <>
               <PeriodNav wi={wi} locale={locale} t={t} href={periodHref} rangeHref={rangeHref} />
@@ -260,7 +262,7 @@ export default async function WorkInNumbersPage({
               locale={locale}
               t={t}
               tTier={tTier}
-              linkHref={(slug) => `/dashboard/journal?skill=${slug}#journal-entries`}
+              linkHref={(slug) => journalRecordReviewHref("recorded", period, slug)}
               unitName={unitNameOf}
               dayLabel={dayLabel}
               attributionNote={attribution}
@@ -272,13 +274,15 @@ export default async function WorkInNumbersPage({
           </Card>
 
           {/* 4 · the organization's ledger — beside, never summed */}
-          <OrgLedger view={orgLedger(wi)} periodWord={scope} locale={locale} t={t} />
+          <OrgLedger view={orgLedger(wi)} periodWord={scope} locale={locale} t={t} own />
 
           {/* 5 · plausibility checks with the ONE acknowledgement flow */}
           {wi.checks.length > 0 ? (
-            <Card compact>
-              <ChecksList checks={wi.checks} locale={locale} t={t} unitName={unitNameOf} dayLabel={dayLabel} />
-            </Card>
+            <div id="wi-checks" className="scroll-mt-20">
+              <Card compact>
+                <ChecksList checks={wi.checks} locale={locale} t={t} unitName={unitNameOf} dayLabel={dayLabel} />
+              </Card>
+            </div>
           ) : null}
 
           {/* 6 · growth kinds with their WHY — a reading, said to be one */}
@@ -299,6 +303,7 @@ export default async function WorkInNumbersPage({
                 directionsCap={capLine("directions", directions.length, directionsAll.length)}
                 intro={t("growthDerivedHint")}
                 potential={potential}
+                own
               />
             </Card>
           ) : null}
@@ -330,7 +335,7 @@ export default async function WorkInNumbersPage({
           nothing, "unknown" says it could not be read), still beside and never
           summed with anything. */}
       {wi && period && answer.kind === "no_entries" ? (
-        <OrgLedger view={orgLedger(wi)} periodWord={scope} locale={locale} t={t} />
+        <OrgLedger view={orgLedger(wi)} periodWord={scope} locale={locale} t={t} own />
       ) : null}
 
       <PageBack href="/dashboard/journal" data-testid="wi-back-to-journal">{t("numbers.backToJournal")}</PageBack>

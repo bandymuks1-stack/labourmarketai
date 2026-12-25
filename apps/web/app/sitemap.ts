@@ -50,6 +50,7 @@ const STATIC_PATHS: readonly string[] = [
   // Compliance explanation pack (CR train WAGON 2).
   "/legal/data-protection",
   "/legal/data-access",
+  "/legal/data-deletion",
   // Canonical legal notice / imprint (legal-entity truth v1).
   "/legal/legal-notice",
   // Answer-engine hub. llms.txt advertised it and every answer page

@@ -191,6 +191,7 @@ describe("deep-link claim — exactly the screens the app has", () => {
         "/agency",
         "/agency-offers",
         "/availability",
+        "/calendar",
         "/candidates",
         "/conversation",
         "/correct-entry",

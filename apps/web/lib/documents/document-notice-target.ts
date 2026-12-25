@@ -1,3 +1,5 @@
+import { workspaceHref } from "@/lib/navigation/workspace-href";
+
 const DOCUMENTS = "/dashboard/documents";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -13,9 +15,23 @@ function documentId(value: unknown): string | null {
   return typeof value === "string" && UUID.test(value) ? value.toLowerCase() : null;
 }
 
-export function documentNoticeHref(entity: DocumentEntity, id: string | undefined): string {
+/** `organizationId` (org register entries only) names the workspace the entry
+ *  belongs to as `?org=`, so the page can offer to open that workspace when
+ *  another one is active instead of answering "unavailable". */
+export function documentNoticeHref(
+  entity: DocumentEntity,
+  id: string | undefined,
+  organizationId?: string,
+): string {
   const valid = documentId(id);
-  return valid ? `${DOCUMENTS}?${TARGETS[entity]}=${valid}` : DOCUMENTS;
+  if (!valid) return DOCUMENTS;
+  const org = entity === "org_document" ? documentId(organizationId) : null;
+  return workspaceHref(`${DOCUMENTS}?${TARGETS[entity]}=${valid}`, org);
+}
+
+/** The `?org=` a document notice names, when it is a uuid. */
+export function parseDocumentNoticeOrganization(params: Record<string, unknown>): string | null {
+  return documentId(params.org);
 }
 
 export function parseDocumentNoticeTarget(params: Record<string, unknown>) {

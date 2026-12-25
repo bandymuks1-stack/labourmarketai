@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { routeRequirement } from "@/lib/auth/role-gated-routes";
+import { getConversationAction } from "@/lib/conversation/action-registry";
+import { authorizeDispatch, heldDispatchRoles } from "@/lib/conversation/dispatch-core";
+import { createJournalEntryCore } from "@/lib/journal/journal-write-core";
 import { deriveNonWorkerIdentityNotice } from "@/lib/profile/non-worker-identity";
 
 /**
@@ -35,17 +39,17 @@ const code = (rel: string) =>
 const PROFILE = code("app/[locale]/dashboard/profile/page.tsx");
 const NOTICE = code("components/app/non-worker-identity-notice.tsx");
 
-// Active locales (lt/en/ru/nl/de) must carry real copy; da carries real
-// Danish because the DA debt ratchet forbids new `[EN]` strings.
-const REAL_LOCALES = ["lt", "en", "ru", "nl", "de", "da"] as const;
+// Every active locale must carry real copy.
+const REAL_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 const KEYS = [
   "title",
-  "bodySectionsEmpty",
   "bodySectionsHidden",
-  "companyProfileHint",
   "companyProfileLink",
-  "addIdentityHint",
+  "turnOnPersonProfile",
+  "turnOnPersonProfileFailed",
 ] as const;
+// Owner rule 2026-12-20: the empty-sections lecture and the two hints are gone.
+const REMOVED = ["bodySectionsEmpty", "companyProfileHint", "addIdentityHint"] as const;
 
 describe("W7-S5b — derivation keys on identity, presents the entity truth", () => {
   it("hidden whenever the person role is held — the page is genuinely theirs", () => {
@@ -114,9 +118,9 @@ describe("W7-S5b — the page mounts THE one notice honestly", () => {
     ).toBe(1);
   });
 
-  it("the body says the sentence that is true for the presentation", () => {
-    expect(PROFILE).toMatch(/"bodySectionsEmpty"/);
-    expect(PROFILE).toMatch(/"bodySectionsHidden"/);
+  it("only the failed read carries a body; empty sections say nothing", () => {
+    expect(PROFILE).not.toMatch(/bodySectionsEmpty/);
+    expect(PROFILE).toMatch(/"sections-empty"\s*\?\s*null\s*:\s*tIdentityNotice\("bodySectionsHidden"\)/);
   });
 
   it("its namespace joined the ONE translation batch — no new await", () => {
@@ -135,13 +139,8 @@ describe("W7-S5b — the page mounts THE one notice honestly", () => {
     expect(PROFILE).not.toMatch(/getOwnedOrganizations\(/);
   });
 
-  it("the FeatureNote gate is identity — a workerId gate would never fire", () => {
-    expect(PROFILE).toMatch(
-      /identityNotice\.kind === "hidden"\s*\?\s*tFeatureNotes\("workerProfile"\)\s*:\s*tFeatureNotes\("identityModel"\)/,
-    );
-    expect(PROFILE).not.toMatch(
-      /workerId\s*\?\s*tFeatureNotes\("workerProfile"\)/,
-    );
+  it("the profile carries no feature note (owner rule 2026-12-20)", () => {
+    expect(PROFILE).not.toMatch(/FeatureNote|tFeatureNotes/);
   });
 });
 
@@ -162,6 +161,18 @@ describe("W7-S5b — the notice component explains, never fabricates", () => {
     expect(NOTICE).toMatch(
       /min-h-11[^"]*"[\s\S]{0,120}data-testid="profile-identity-company-link"/,
     );
+  });
+
+  it("the state carries its own way out: one named control on the canonical role path", () => {
+    expect(NOTICE).toMatch(/<TurnOnPersonProfileButton\s/);
+    const button = code("components/app/turn-on-person-profile-button.tsx");
+    expect(button).toContain('data-testid="profile-identity-turn-on-person"');
+    expect(button).toContain("turnOnPersonProfileAction()");
+    expect(button).toMatch(/role="alert"/);
+    const action = code("lib/profile/person-identity-actions.ts");
+    expect(action).toMatch(/addRole\("worker"\)/);
+    expect(action).toMatch(/switchActiveRole\("worker"\)/);
+    expect(action).not.toMatch(/supabase|rpc\(/);
   });
 
   it("presentational only: no data reads, no person fabrication", () => {
@@ -192,9 +203,56 @@ describe("W7-S5b — copy is real, honest and silo-free in every shipped locale"
       }
       // The notice must never imply the person sections were "verified" or
       // that a person profile exists.
-      for (const key of ["bodySectionsEmpty", "bodySectionsHidden"] as const) {
+      for (const key of ["bodySectionsHidden"] as const) {
         expect(ns?.[key] ?? "").not.toMatch(/verified|patvirtinta|подтвержд/i);
       }
+      for (const key of REMOVED) expect(ns?.[key], `${locale}.${key} removed`).toBeUndefined();
     });
   }
+});
+
+/**
+ * Owner principle 2026-12-10: one person = one identity with one life history.
+ * A journal and a Living CV never depend on the worker ROLE. The one mechanism
+ * is the 0009 trigger (a personal record for every profile); no second one.
+ */
+describe("a person's own journal and CV never depend on the worker role", () => {
+  const migrations = join(root, "..", "..", "supabase", "migrations");
+
+  it("every new profile gets a personal record, and nothing removes that trigger", () => {
+    const creators = readdirSync(migrations).filter(
+      (f) =>
+        f.endsWith(".sql") &&
+        /(create|drop) trigger (if exists )?on_profile_created_ensure_worker/i.test(
+          readFileSync(join(migrations, f), "utf8"),
+        ),
+    );
+    expect(creators).toEqual(["0009_auth_role_architecture_v1.sql"]);
+  });
+
+  it("the personal record is created empty: no profession, no availability, no name", () => {
+    const sql = readFileSync(join(migrations, "0009_auth_role_architecture_v1.sql"), "utf8");
+    expect(sql).toMatch(/insert into public\.workers \(profile_id\)\s+values \(new\.id\)/);
+  });
+
+  it("the journal and the CV are open to every signed-in person", () => {
+    for (const path of ["/dashboard/journal", "/dashboard/journal/hours", "/cv", "/dashboard/profile"]) {
+      expect(routeRequirement(path), path).toBeNull();
+    }
+  });
+
+  it.each(["company", "agency", "customer"])("a %s-only account may save a journal entry in the chat", (role) => {
+    const held = heldDispatchRoles({ profileRoles: [role], opensCompanySpace: false, ownsWorkerProfile: true });
+    const descriptor = getConversationAction("worker.log-work");
+    expect(authorizeDispatch({ descriptor, heldRoles: held, executable: true })).toEqual({ ok: true });
+  });
+
+  it("a read of the personal record that failed is never answered as 'no record'", async () => {
+    const q: Record<string, unknown> = {};
+    for (const m of ["select", "eq"]) q[m] = () => q;
+    q.maybeSingle = async () => ({ data: null, error: { code: "57014", message: "timeout" } });
+    const deps = { supabase: { from: () => q }, userId: "u", t: (k: string) => k };
+    const result = await createJournalEntryCore(deps as never, new FormData());
+    expect(result).toEqual({ ok: false, code: "entry_insert_failed", message: "saveFailed" });
+  });
 });

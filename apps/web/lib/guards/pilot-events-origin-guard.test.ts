@@ -333,13 +333,16 @@ describe("origin guard — every accepted row says where it was written from", (
 
   it("the stamp counts toward the byte cap — a payload at the edge cannot slip past it", async () => {
     process.env.VERCEL_ENV = "production";
-    // 10 allowlisted 200-char strings ≈ 2.1 KB serialized → over the 2 KB cap
-    // with or without the stamp; the point is that the stamp is INSIDE the
-    // measured object (the rejection code is the same one the cap uses).
+    // Allowlisted NON-campaign 200-char strings, ≈ 2.2 KB serialized → over
+    // the 2 KB cap with or without the stamp; the point is that the stamp is
+    // INSIDE the measured object (the rejection code is the same one the cap
+    // uses). Campaign keys are byte-capped to 120 characters before the check
+    // (Codex P2, 2026-12-05), so they are not used to reach the cap here.
     const big: Record<string, unknown> = {};
     for (const k of [
-      "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
-      "referrer_host", "landing_path", "surface", "step", "result_kind",
+      "audience", "cta_id", "mode", "workspace_type", "organization_id",
+      "org_role", "billing_subject", "ref_type", "ref_id", "status",
+      "surface",
     ]) big[k] = "x".repeat(200);
     const out = await recordTelemetryEvent({ ...baseInput, metadata: big });
     expect(out.ok).toBe(false);

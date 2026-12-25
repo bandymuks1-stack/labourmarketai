@@ -63,6 +63,24 @@ function previewTitle(answer: Answer): MessageKey {
   return answer.decision === "accepted" ? "offers.previewAcceptBooking" : "offers.previewDeclineBooking";
 }
 
+/** The server's answer to an accept whose dates overlap work the person
+ *  already accepted. The web's executor names it `conflict` (mapKind); the
+ *  older words stay recognised. Confirming the same accept again can only
+ *  fail the same way, so the screen offers the alternatives instead. */
+const isBookingClash = (code: string): boolean => /^conflict$|clash|overlap/.test(code);
+
+function clashedAccept(flow: FlowState): flow is Extract<FlowState, { kind: "send_failed" }> & {
+  readonly answer: Extract<Answer, { kind: "booking" }>;
+} {
+  return (
+    flow.kind === "send_failed" &&
+    flow.answer.kind === "booking" &&
+    flow.answer.decision === "accepted" &&
+    flow.failure.kind === "capability_refused" &&
+    isBookingClash(flow.failure.code)
+  );
+}
+
 /** The accepted dates a changed proposal replaced, worded as the web does. */
 function previousDates(from: NonNullable<BookingOffer["changedFrom"]>): string {
   return from.expectedEndDate ? `${from.startDate ?? "—"} – ${from.expectedEndDate}` : (from.startDate ?? "—");
@@ -103,7 +121,7 @@ export function OffersScreen() {
     (code: string) =>
       code === "no_worker_profile"
         ? t("profile.noWorkerProfile")
-        : /clash|overlap/.test(code)
+        : isBookingClash(code)
           ? t("offers.clash")
           : /stale|already|expired|not_found|not_pending/.test(code)
             ? t("offers.changed")
@@ -190,6 +208,12 @@ export function OffersScreen() {
   if (flow.kind !== "listing") {
     const preparing = flow.kind === "preparing" || flow.kind === "prepare_failed";
     const busy = flow.kind === "preparing" || flow.kind === "sending";
+    // A date clash on an accept: no retry and no second confirm (both can only
+    // clash again). The alternative here is declining, through its own
+    // preview; the clash sentence also points to the website, where the
+    // override lives.
+    const clashAnswer = clashedAccept(flow) ? flow.answer : null;
+    const clashed = clashAnswer !== null;
     return (
       <View style={styles.stack} testID="offers-preview">
         <NotAvailable title={t(previewTitle(flow.answer))} body={t("offers.previewBody")}>
@@ -201,14 +225,24 @@ export function OffersScreen() {
             title={flow.kind === "prepare_failed" ? "offers.prepareFailedTitle" : "offers.confirmFailedTitle"}
             refusalText={refusalText}
             retry={
-              flow.kind === "prepare_failed"
+              clashed
+                ? undefined
+                : flow.kind === "prepare_failed"
                 ? () => void prepare(flow.answer)
                 : () => void confirm(flow.answer, flow.prepared)
             }
             testID="offers-failure"
           />
         ) : null}
-        {!preparing ? (
+        {clashAnswer ? (
+          <Button
+            variant="quiet"
+            testID="offers-clash-decline"
+            label={t("offers.decline")}
+            onPress={() => void prepare({ kind: "booking", offer: clashAnswer.offer, decision: "declined" })}
+          />
+        ) : null}
+        {!preparing && !clashed ? (
           <Button
             testID="offers-confirm"
             label={t("offers.confirm")}

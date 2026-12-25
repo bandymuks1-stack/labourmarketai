@@ -18,6 +18,7 @@ import {
 import type { EvidenceImportActionState } from "@/lib/organization-evidence/import-actions";
 import type { IssueProjection } from "@/lib/organization-evidence/import-projections";
 import { cn } from "@/lib/utils";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * ATTENTION — only what needs a human, and nothing else
@@ -63,6 +64,7 @@ const TILE = cn("flex shrink-0 items-center justify-center rounded-full font-dis
 const TOKEN = "inline-flex items-center gap-1 rounded-full border border-ink-500 px-2 py-0.5 font-mono text-meta uppercase tracking-label";
 
 export function HistoricalAttention({
+  workspaceId,
   issues,
   sessionId,
   locale,
@@ -70,6 +72,8 @@ export function HistoricalAttention({
   workObjects,
   actions,
 }: {
+  /** The workspace the page render that read this session was in. */
+  workspaceId: string;
   issues: readonly IssueProjection[];
   sessionId: string;
   locale: string;
@@ -79,7 +83,7 @@ export function HistoricalAttention({
 }) {
   const fmt = useMemo(() => {
     const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-    const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: locale === "lt" ? "long" : "short", timeZone: "UTC" });
+    const day = new Intl.DateTimeFormat(dateLocale(locale), { day: "numeric", month: locale === "lt" ? "long" : "short", timeZone: "UTC" });
     return { hours: (n: number) => num.format(n), day: (iso: string) => day.format(new Date(`${iso}T00:00:00Z`)) };
   }, [locale]);
   const blocking = issues.filter((i) => i.blocking);
@@ -88,6 +92,7 @@ export function HistoricalAttention({
   const labelQuestion = (i: IssueProjection) =>
     i.key && i.label ? (
       <EvidenceLabelResolveForm
+        workspaceId={workspaceId}
         action={actions.resolveLabel}
         sessionId={sessionId}
         labelKey={i.key}
@@ -188,6 +193,7 @@ export function HistoricalAttention({
                           always taken the rows it is given; the form now
                           gives it exactly this one. */}
                       <EvidenceTimeSemanticsForm
+                        workspaceId={workspaceId}
                         action={actions.resolveTime}
                         sessionId={sessionId}
                         rowIds={[r.rowId]}

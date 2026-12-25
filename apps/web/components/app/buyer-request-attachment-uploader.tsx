@@ -219,7 +219,15 @@ export function BuyerRequestAttachmentUploader({
             data-testid={`buyer-request-attachment-${a.id}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-text-primary">{a.fileName}</span>
+              <a
+                href={`/api/buyer/attachments/${a.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 min-w-0 items-center text-brand-blue hover:underline [overflow-wrap:anywhere]"
+                data-testid={`buyer-request-attachment-open-${a.id}`}
+              >
+                {a.fileName}
+              </a>
               <span className="font-mono text-meta text-text-muted">
                 {Math.round(a.fileSizeBytes / 1024)} KB
               </span>

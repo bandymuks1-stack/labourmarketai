@@ -48,14 +48,19 @@ export type DarkListboxOption = {
   readonly disabled?: boolean;
 };
 
-/** Case- and diacritic-insensitive fold for the default filter. A Lithuanian
- *  person types "plyteliu", not "plytelių", and a filter that ignores that
- *  finds nothing and reads as broken. */
-function fold(s: string): string {
+/** Case-, diacritic- and punctuation-insensitive fold for the default filter
+ *  and for deciding what typed words name. A Lithuanian person types
+ *  "plyteliu", not "plytelių", and a filter that ignores that finds nothing
+ *  and reads as broken. Runs of spaces and punctuation (straight or curly
+ *  apostrophes, hyphens, dots) compare as one space: the SAME rule as the
+ *  country search's fold (`countryNameKey`), so words the search matched
+ *  ("Cote d'Ivoire" for "Côte d’Ivoire") are also kept on a tap away. */
+export function foldLabel(s: string): string {
   return s
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    .replace(/[\s\-_./'’`,()]+/g, " ")
     .trim();
 }
 
@@ -65,8 +70,130 @@ function defaultFilter(
   options: readonly DarkListboxOption[],
   query: string,
 ): readonly DarkListboxOption[] {
-  const q = fold(query);
-  return options.filter((o) => fold(o.label).includes(q));
+  const q = foldLabel(query);
+  return options.filter((o) => foldLabel(o.label).includes(q));
+}
+
+/**
+ * What a filter the person TYPED and then left (a tap outside the open panel)
+ * unambiguously names: the row whose LABEL is exactly the typed words (any
+ * case), or, when at least TYPED_MATCH_MIN_CHARS characters were typed, the
+ * ONE row the search shows. That is the same filter that produced the visible
+ * rows, aliases and other-language names included: in Lithuanian, "Germany"
+ * shows the single row "Vokietija", and that row is what the person saw and
+ * meant, though its label does not contain the typed words. Two-letter codes
+ * ("DE", "UK", "QA") are kept only by a deliberate Enter, never by a tap away
+ * (two letters are a code, even when they also begin one label: "QA" is not
+ * Qatar unless Enter says so), and words that several rows share are no
+ * answer: a guess is never made on the person's behalf, and the form's own
+ * validation asks instead.
+ *
+ * Why: on a phone a person typed the country into the search field and tapped
+ * Finish; that tap closed the panel, cleared the words and sent no country.
+ */
+export const TYPED_MATCH_MIN_CHARS = 3;
+
+/** The domain's own answer to "which ONE row are these words exactly the name
+ *  of", beyond the visible label: a name in another language or a documented
+ *  alias (countries: `exactCountryOption`). Null when the words are no row's
+ *  exact name; "ambiguous" when the domain knows they name several rows
+ *  (whatever the visible labels say), so no row is taken on a tap away. */
+export type DarkListboxExactMatch = (
+  options: readonly DarkListboxOption[],
+  query: string,
+) => DarkListboxOption | "ambiguous" | null;
+
+export function typedChoice(
+  options: readonly DarkListboxOption[],
+  query: string,
+  filter: (options: readonly DarkListboxOption[], query: string) => readonly DarkListboxOption[] = defaultFilter,
+  exactMatch?: DarkListboxExactMatch,
+): DarkListboxOption | null {
+  const q = query.trim();
+  if (!q) return null;
+  const hits = filter(options, q).filter((o) => !o.disabled);
+  const key = foldLabel(q);
+  const exact = hits.filter((o) => foldLabel(o.label) === key);
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return null;
+  if (key.length < TYPED_MATCH_MIN_CHARS) return null;
+  // The words are exactly the name or alias of one row (in Lithuanian, "Niger"
+  // is Niger's English name though "Nigerija" also starts with it): that row,
+  // even when other rows match by prefix. Only when it is the ONE row the
+  // words name: when another visible row carries the same words as whole
+  // words of its name (in English, "Congo" is an alias of Congo - Brazzaville
+  // and also the name in Congo - Kinshasa), the words name two countries and
+  // no guess is made (Codex P2 on #3997). The domain answers that from ALL
+  // its names, not the visible labels ("ambiguous"): in Lithuanian only one
+  // label contains "Congo", and that one row is still no answer.
+  const named = exactMatch?.(options, q);
+  if (named === "ambiguous") return null;
+  if (named && !named.disabled && hits.some((o) => o.value === named.value)) {
+    const shared = hits.some((o) => o.value !== named.value && hasWholeWords(foldLabel(o.label), key));
+    return shared ? null : named;
+  }
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/** Whether folded `label` contains folded `words` as whole words. */
+function hasWholeWords(label: string, words: string): boolean {
+  return ` ${label} `.includes(` ${words} `);
+}
+
+/**
+ * Whether a blur means the person left the list by keyboard (Tab to the next
+ * field or to Finish): focus moved to an element outside the list. A blur
+ * with no new focus target is a pointer press (a tap on a row does not focus
+ * it on every browser), which the outside-press handler owns; treating it as
+ * leaving would close the panel under the tapped row.
+ */
+export function focusLeftList(
+  root: { contains(node: Node | null): boolean } | null,
+  nextFocus: EventTarget | null,
+): boolean {
+  if (!root || !nextFocus) return false;
+  return !root.contains(nextFocus as Node);
+}
+
+/**
+ * The row Enter commits: the arrowed-to row, or, with words in the filter, the
+ * first match (the filter owns the order, so a typed country code ranks its
+ * country first). Nothing when neither applies.
+ */
+export function enterTarget(
+  visible: readonly DarkListboxOption[],
+  activeIndex: number,
+  query: string,
+): DarkListboxOption | undefined {
+  if (activeIndex >= 0) return visible[activeIndex];
+  return query.trim().length > 0 ? visible[0] : undefined;
+}
+
+/**
+ * The value a searchable list should hold once the panel closes with words
+ * still in its filter. `null` = leave the value as it is.
+ *
+ * - The words name a row: that row.
+ * - The words name nothing, and the earlier choice is not the row they rank
+ *   first (a code or alias of ANOTHER row, e.g. "DE" over Denmark, ranks that
+ *   row first): the earlier choice is cleared, so the form's own validation
+ *   asks again instead of silently sending a value the person was typing over.
+ * - The words rank the earlier choice first ("Den" over Denmark): it stays.
+ */
+export function valueAfterTypedFilter(
+  options: readonly DarkListboxOption[],
+  query: string,
+  value: string,
+  filter: (options: readonly DarkListboxOption[], query: string) => readonly DarkListboxOption[] = defaultFilter,
+  exactMatch?: DarkListboxExactMatch,
+): string | null {
+  const q = query.trim();
+  if (!q) return null;
+  const typed = typedChoice(options, q, filter, exactMatch);
+  if (typed) return typed.value === value ? null : typed.value;
+  if (!value) return null;
+  const top = filter(options, q).find((o) => !o.disabled);
+  return top?.value === value ? null : "";
 }
 
 export function DarkListbox({
@@ -83,6 +210,7 @@ export function DarkListbox({
   searchPlaceholder,
   searchEmptyLabel,
   filter = defaultFilter,
+  exactMatch,
   invalid = false,
   describedBy,
   buttonId,
@@ -107,6 +235,9 @@ export function DarkListbox({
     options: readonly DarkListboxOption[],
     query: string,
   ) => readonly DarkListboxOption[];
+  /** Domain rule for which ONE row typed words are exactly the name or alias
+   *  of (beyond its label), so a tap away keeps it; see `typedChoice`. */
+  exactMatch?: DarkListboxExactMatch;
   /** The field failed validation: the toggle carries the danger border and
    *  (with `describedBy`) points at the message right under it, so the error
    *  is AT the field. `aria-invalid` is not a supported state of the `button`
@@ -160,11 +291,23 @@ export function DarkListbox({
     setOpen(true);
   }
 
+  /** Closes the panel the person left (a press outside, or Tab out of it).
+   *  Words typed into the filter and left are kept when they name exactly one
+   *  row, and never leave an earlier, different choice standing (see
+   *  `valueAfterTypedFilter`); the result is shown on the field. */
+  function leavePanel() {
+    const next = searchable ? valueAfterTypedFilter(options, query, value, filter, exactMatch) : null;
+    if (next !== null) onChange(next);
+    setOpen(false);
+  }
+
   // Close on outside click + Escape (mobile-portrait friendly).
   useEffect(() => {
     if (!open) return;
     function onDoc(e: MouseEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        const next = searchable ? valueAfterTypedFilter(options, query, value, filter, exactMatch) : null;
+        if (next !== null) onChange(next);
         setOpen(false);
       }
     }
@@ -177,7 +320,7 @@ export function DarkListbox({
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, searchable, options, query, filter, exactMatch, value, onChange]);
 
   // A fresh open starts from the whole list, and the filter is reachable
   // without a second click: the person types straight away (the owner's
@@ -220,12 +363,7 @@ export function DarkListbox({
         // Enter on a filtered list takes the one row the person is looking at:
         // the arrowed-to row, or — having typed "Vok" and seen one answer —
         // the first match, so the choice costs no extra keystroke.
-        const target =
-          activeIndex >= 0
-            ? visible[activeIndex]
-            : q.length > 0
-              ? visible[0]
-              : undefined;
+        const target = enterTarget(visible, activeIndex, q);
         if (target && !target.disabled) {
           e.preventDefault();
           commit(target.value);
@@ -238,7 +376,15 @@ export function DarkListbox({
   }
 
   return (
-    <div ref={rootRef} className={cn("relative", className)}>
+    <div
+      ref={rootRef}
+      className={cn("relative", className)}
+      // Tab out of the open list (to the next field or to Finish) applies the
+      // typed words exactly as a press outside does.
+      onBlur={(e) => {
+        if (open && focusLeftList(rootRef.current, e.relatedTarget)) leavePanel();
+      }}
+    >
       {name ? <input type="hidden" name={name} value={value} /> : null}
       <button
         ref={buttonRef}

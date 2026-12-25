@@ -42,9 +42,9 @@ describe("professional facts — derived only from the canonical reading", () =>
           { month: "2026-09", hours: 8, confirmedHours: 8, entries: 1 },
         ],
         contexts: [
-          { engagementContextId: "a", hours: 100, confirmedHours: 40, entries: 10 },
-          { engagementContextId: null, hours: 28.25, confirmedHours: 0, entries: 4 },
-          { engagementContextId: "b", hours: 0, confirmedHours: 0, entries: 0 },
+          { engagementContextId: "a", hours: 100, confirmedHours: 40, entries: 10, firstWorkedDay: null, lastWorkedDay: null },
+          { engagementContextId: null, hours: 28.25, confirmedHours: 0, entries: 4, firstWorkedDay: null, lastWorkedDay: null },
+          { engagementContextId: "b", hours: 0, confirmedHours: 0, entries: 0, firstWorkedDay: null, lastWorkedDay: null },
         ],
       }),
     )!;

@@ -8,6 +8,7 @@ import { Images, NotebookPen } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getPersonalGallery } from "@/lib/journal/personal-gallery";
 import { isIsoDay } from "@/lib/journal/journal-calendar";
+import { journalRecordHref } from "@/lib/journal/journal-record-selection";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { formatUtcDate } from "@/lib/time/display";
 
@@ -101,9 +102,13 @@ export default async function PersonalGalleryPage({
             {photos.map((p) => (
               <li
                 key={p.photoId}
-                className="card-border flex flex-col gap-2 overflow-hidden"
                 data-testid="personal-gallery-photo"
               >
+                {/* The photo opens the journal record it belongs to. */}
+                <Link
+                  href={`/${locale}${journalRecordHref(p.entryId)}`}
+                  className="card-border flex h-full flex-col gap-2 overflow-hidden hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                >
                 {p.signedUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -127,6 +132,7 @@ export default async function PersonalGalleryPage({
                     {p.entryCreatedAt.slice(0, 10)}
                   </span>
                 </div>
+                </Link>
               </li>
             ))}
           </ul>

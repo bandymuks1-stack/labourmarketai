@@ -82,13 +82,18 @@ describe("no English leakage on LT/RU country content", () => {
   }
 });
 
-describe("markets whose job ads are on the board are not called coming soon", () => {
-  it("Sweden and Norway link to the board, and only markets without an evidence page do", () => {
+describe("markets whose job ads are on the board have a page, and the page links the board", () => {
+  it("Sweden and Norway", () => {
     expect(MARKETS_WITH_PUBLIC_JOB_ADS).toEqual(["SE", "NO"]);
     for (const code of MARKETS_WITH_PUBLIC_JOB_ADS) {
       expect(PRIORITY_MARKETS).toContain(code);
-      expect(isSupportedCountry(code)).toBe(false);
+      expect(isSupportedCountry(code)).toBe(true);
     }
+    const page = readFileSync(
+      resolve(webRoot, "app", "[locale]", "(marketing)", "labour-market", "[country]", "page.tsx"),
+      "utf-8",
+    );
+    expect(page).toMatch(/MARKETS_WITH_PUBLIC_JOB_ADS\.includes\(code\)[\s\S]{0,120}href="\/jobs"/);
   });
 });
 

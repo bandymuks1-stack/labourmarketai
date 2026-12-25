@@ -83,6 +83,23 @@
             "NSPrivacyCollectedDataTypePurposes": [
               "NSPrivacyCollectedDataTypePurposeAppFunctionality"
             ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeHealth",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeProductInteraction",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAnalytics",
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
           }
         ],
         "NSPrivacyTrackingDomains": []
@@ -127,6 +144,7 @@
             { "scheme": "https", "host": "labourmarket.ai", "path": "/need" },
             { "scheme": "https", "host": "labourmarket.ai", "path": "/project" },
             { "scheme": "https", "host": "labourmarket.ai", "path": "/projects" },
+            { "scheme": "https", "host": "labourmarket.ai", "path": "/calendar" },
             { "scheme": "https", "host": "labourmarket.ai", "path": "/notifications" },
             { "scheme": "https", "host": "labourmarket.ai", "path": "/conversation" },
             { "scheme": "https", "host": "labourmarket.ai", "path": "/messages" },
@@ -158,6 +176,7 @@
             { "scheme": "https", "host": "www.labourmarket.ai", "path": "/need" },
             { "scheme": "https", "host": "www.labourmarket.ai", "path": "/project" },
             { "scheme": "https", "host": "www.labourmarket.ai", "path": "/projects" },
+            { "scheme": "https", "host": "www.labourmarket.ai", "path": "/calendar" },
             { "scheme": "https", "host": "www.labourmarket.ai", "path": "/notifications" },
             { "scheme": "https", "host": "www.labourmarket.ai", "path": "/conversation" },
             { "scheme": "https", "host": "www.labourmarket.ai", "path": "/messages" },

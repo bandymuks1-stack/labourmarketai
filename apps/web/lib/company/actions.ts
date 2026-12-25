@@ -15,6 +15,7 @@ import {
   type EmployerContextReason,
 } from "./employer-company-context";
 import { hasOrganizationCapability } from "./role-capabilities";
+import type { PlanCapRefusal } from "@/lib/billing/plan-caps-core";
 
 /** The two roster RPCs below are `owns_company`-gated in SQL: owner or admin. */
 function isCompanyOwnerOrAdmin(role: string): boolean {
@@ -67,7 +68,9 @@ export type InviteCompanyFormState =
         Extract<InviteCompanyWorkerResult, { kind: "ok" }>["outcome"]
       >;
     }
-  | { ok: false; code: "no_company" | "needs_migration" | "error"; message?: string };
+  | { ok: false; code: "no_company" | "needs_migration" | "error"; message?: string }
+  /** The organization's plan has no room for one more person (FN-7.15). */
+  | ({ ok: false } & PlanCapRefusal);
 
 export async function inviteCompanyWorkerAction(
   _prev: InviteCompanyFormState | null,
@@ -98,8 +101,12 @@ export async function inviteCompanyWorkerAction(
     return { ok: false, code: "no_company" };
   }
 
-  const r = await inviteCompanyWorker(company.companyId, email, note);
+  // FN-7.15: the plan's people cap is checked inside, before the write.
+  const r = await inviteCompanyWorker(company.companyId, email, note, company.organizationId);
   if (r.kind === "needs-migration") return { ok: false, code: "needs_migration" };
+  if (r.kind === "over-plan-cap") {
+    return { ok: false, code: r.code, cap: r.cap, limit: r.limit, used: r.used, next: r.next };
+  }
   if (r.kind === "error") return { ok: false, code: "error", message: r.message };
 
   // TTFV: a NEW roster invitation is a real state-changing act by the company

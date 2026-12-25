@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { buildPageMetadataFor } from "@/lib/seo/metadata";
@@ -14,9 +15,9 @@ export async function generateMetadata({
   return buildPageMetadataFor("pricing", locale, "/pricing");
 }
 import { PricingTable } from "@/components/marketing/pricing-table";
-import { PilotPassInvite } from "@/components/app/pilot-pass-invite";
 import { PrePaymentPlanBoundary } from "@/components/marketing/pre-payment-plan-boundary";
 import { getBillingConfigFor } from "@/lib/billing/config";
+import { readLiveOrdersOpen } from "@/lib/commercial/live-payments-flag";
 import { isStripeActive } from "@/lib/billing/config-core";
 import { isCheckoutCancelledReturn } from "@/lib/billing/checkout-return-core";
 import { PRICING_READINESS_STATE } from "@/lib/billing/readiness";
@@ -50,12 +51,15 @@ export default async function PricingPage({
   const { billing } = await searchParams;
   // LIVE Stripe (owner-armed) changes the page's own words: the hero no longer
   // says prices are not final, and the pre-payment boundary is not shown.
-  const billingLive = isStripeActive(getBillingConfigFor(null));
+  // Armed keys with the owner's switch still off sell nothing, so the page reads closed.
+  const billingConfig = getBillingConfigFor(null);
+  const billingLive = isStripeActive(billingConfig) && (await readLiveOrdersOpen(billingConfig.state));
   // The hero words and the hero CTA follow the REAL readiness state, never a
-  // static sentence: (1) prices not confirmed -> "not finalised" + waitlist;
-  // (2) prices confirmed but no Stripe adapter armed -> "confirmed, online
-  // activation not open" + waitlist; (3) confirmed AND billing armed ->
-  // "confirmed and in force" + the organization-account CTA (no waitlist).
+  // static sentence: (1) prices not confirmed -> "not finalised";
+  // (2) prices confirmed but no Stripe adapter armed -> the one sentence that
+  // online payment is not open yet, and each plan card carries its own order
+  // request; (3) confirmed AND billing armed -> "confirmed and in force" + the
+  // organization-account CTA.
   const pricesConfirmed = PRICING_READINESS_STATE === "owner_confirmed";
   const activationOpen = pricesConfirmed && billingLive;
   setRequestLocale(locale);
@@ -89,8 +93,8 @@ export default async function PricingPage({
               ? t("subcopyConfirmed")
               : t("subcopy")
         }
-        ctaKind={activationOpen ? "signup" : "waitlist"}
-        ctaLabel={activationOpen ? t("ctaSubscribe") : t("planCta")}
+        ctaKind={activationOpen ? "signup" : "none"}
+        ctaLabel={activationOpen ? t("ctaSubscribe") : undefined}
         ctaSource="pricing_hero"
         ctaNext={activationOpen ? "/dashboard/account" : undefined}
         ctaAudience={activationOpen ? "companies" : undefined}
@@ -105,20 +109,13 @@ export default async function PricingPage({
           </p>
         </div>
       ) : null}
-      {/* The organization pilot pass, for the signed-in owner it is offered
-          to — public billing stays off, so without this the pricing page told
-          that owner payments were not open (2026-10-22). */}
-      <div className="mx-auto max-w-container px-6 sm:px-12">
-        <PilotPassInvite />
-      </div>
       {/* Public commercial surface only: the technical billing state banner
           and the Stripe TEST checkout moved to the superadmin-gated
           /dashboard/admin/billing (launch repair Scope C). */}
-      <ConciergeAccessBanner />
+      {billingLive ? <ConciergeAccessBanner /> : null}
       <PricingTable />
-      {/* The pre-payment boundary explained "payments not enabled"; once the
-          Stripe adapter is LIVE that sentence would be false, so the block is
-          not rendered — the canonical PricingTable above is the truth. */}
+      {/* The comparison lists limits that start with paid plans; once the
+          Stripe adapter is LIVE the PricingTable above is the truth. */}
       {billingLive ? null : <PrePaymentPlanBoundary />}
       {/* The recruitment SERVICE of UAB "Nonstop Group" is not a platform plan
           (owner correction 2026-11-13): it sits BELOW the plans in its own
@@ -133,22 +130,26 @@ export default async function PricingPage({
           where the offers belong (a separate /services page is the obvious
           home). Pinned by lib/guards/pricing-page-beta-honesty.test.ts. */}
 
-      <section className="mx-auto max-w-container px-6 pb-20 sm:px-12">
-        <h2 className="font-display text-2xl font-bold tracking-tightest text-text-primary">
+      <section className="mx-auto max-w-container px-6 pb-16 pt-10 sm:px-12" data-testid="pricing-faq">
+        <h2 className="font-display text-xl font-bold tracking-tightest text-text-primary">
           {t("faqTitle")}
         </h2>
-        <dl className="mt-6 grid gap-6 md:grid-cols-2">
+        {/* A question is its own line; the answer opens on a tap and stays in
+            the document (owner 2026-11-24, decisions 0032 / 0034). */}
+        <div className="mt-4 divide-y divide-ink-600/60 border-y border-ink-600/60">
           {faq.map((item) => (
-            <div key={item.q} className="card-border p-6">
-              <dt className="font-display text-base font-semibold text-text-primary">
-                {item.q}
-              </dt>
-              <dd className="mt-2 text-sm leading-relaxed text-text-secondary">
-                {item.a}
-              </dd>
-            </div>
+            <details key={item.q} className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue [&::-webkit-details-marker]:hidden">
+                <span className="font-display text-base font-semibold text-text-primary">{item.q}</span>
+                <ChevronDown
+                  aria-hidden
+                  className="size-4 shrink-0 text-text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                />
+              </summary>
+              <p className="max-w-3xl pb-4 text-sm leading-relaxed text-text-secondary">{item.a}</p>
+            </details>
           ))}
-        </dl>
+        </div>
         {faqLd ? (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqLd) }} />
         ) : null}

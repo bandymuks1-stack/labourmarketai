@@ -1,11 +1,14 @@
 "use client";
 
+import { Fragment } from "react";
 import { Check, FileText, Languages, Clock, CircleDashed } from "lucide-react";
 import { useWorldStateOptional } from "@/components/app/world-state/world-state-provider";
 import { AssistantMark } from "./assistant-identity";
 import { ChatAction, ChatActionRow } from "./chat-action";
 import { iconControl, iconInline } from "./icon-scale";
 import type { ChatMessage, ChoiceChip } from "./types";
+import { lineDoorHref } from "@/lib/company/company-home-field-model";
+import { Link } from "@/lib/i18n/navigation";
 
 /** Callbacks the thread wires into interactive messages. */
 export type MessageHandlers = {
@@ -42,6 +45,62 @@ function Chips({ chips, onChip }: { chips: ChoiceChip[]; onChip: (c: ChoiceChip)
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * A brief's lines arrive as one text joined by newlines. A line whose chip
+ * names it as its own (`ChoiceChip.line`, the same `lineDoorHref` mapping the
+ * company home uses) and only navigates (`link:`) opens that place itself, one
+ * activation from the fact to where it is acted on; every other line, and
+ * every text without such a chip, renders unchanged.
+ */
+const LINE_BREAK = "\n";
+
+/** The chip row without the doors whose line already IS the chip (same text,
+ *  same place): an answer never names one destination twice. */
+function chipsBesideLines(text: string, chips: ChoiceChip[] | undefined): ChoiceChip[] {
+  const lines = text.split(LINE_BREAK);
+  return (chips ?? []).filter(
+    (c) => !(c.id.startsWith("link:") && typeof c.line === "number" && lines[c.line] === c.label),
+  );
+}
+
+function TextWithLineDoors({
+  text,
+  chips,
+}: {
+  text: string;
+  chips: ChoiceChip[] | undefined;
+}) {
+  const linkChips = (chips ?? []).filter((c) => c.id.startsWith("link:"));
+  if (!linkChips.some((c) => typeof c.line === "number")) return <>{text}</>;
+  return (
+    <>
+      {text.split(LINE_BREAK).map((line, i) => {
+        // Navigation is a link (a real href: open in a new tab, announced as a
+        // link), the same destination the `link:` chip routes to.
+        const href = lineDoorHref(linkChips, i);
+        // A line that IS its chip carries the chip's id: the one door it is.
+        const self = linkChips.find((c) => c.line === i && c.label === line);
+        return (
+          <Fragment key={i}>
+            {i > 0 ? LINE_BREAK : null}
+            {href ? (
+              <Link
+                href={href as "/dashboard"}
+                data-testid={self ? `chat-chip-${self.id}` : `chat-line-door-${i}`}
+                className="text-left underline decoration-ink-500 underline-offset-2 hover:decoration-brand-blue"
+              >
+                {line}
+              </Link>
+            ) : (
+              line
+            )}
+          </Fragment>
+        );
+      })}
+    </>
   );
 }
 
@@ -267,8 +326,12 @@ export function ChatMessageView({
         <div className="min-w-0 max-w-[46rem] pt-0.5">
           {/* pre-line: structured server readbacks (criteria, summaries) send
               real newlines; collapsing them would mash facts into one line. */}
-          <div className="whitespace-pre-line text-body text-text-primary">{m.text}</div>
-          {isLast && m.chips && m.chips.length > 0 && <Chips chips={m.chips} onChip={h.onChip} />}
+          <div className="whitespace-pre-line text-body text-text-primary">
+            <TextWithLineDoors text={m.text} chips={m.chips} />
+          </div>
+          {isLast && chipsBesideLines(m.text, m.chips).length > 0 && (
+            <Chips chips={chipsBesideLines(m.text, m.chips)} onChip={h.onChip} />
+          )}
         </div>
       </AssistantTurn>
     );

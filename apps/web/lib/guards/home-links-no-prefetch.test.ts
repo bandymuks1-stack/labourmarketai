@@ -19,6 +19,7 @@ const read = (rel: string) => readFileSync(join(APP, rel), "utf8");
 
 const FILES = [
   "components/app/home/home-regions.tsx",
+  "components/app/home/home-entity-row.tsx",
   "components/app/home/home-trace.tsx",
   "components/app/home/home-employer-visibility.tsx",
   "components/app/area-switcher.tsx",

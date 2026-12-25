@@ -50,7 +50,7 @@ const EXAMPLES: readonly Example[] = [
     name: "Synthetic Example Electrician",
     school: `Synthetic Vocational Centre ${RUN}`,
     educationType: /Vocational/,
-    language: { option: /Deutsch/i, level: /B2/, code: "de", shown: /(Deutsch|German|DE) · B2/ },
+    language: { option: /^German$/, level: /B2/, code: "de", shown: /German · B2/ },
     jobs: [
       { title: "Electrician, residential installations", from: "2019", to: null },
       { title: "Apprentice electrician", from: "2016", to: "2019" },
@@ -61,7 +61,7 @@ const EXAMPLES: readonly Example[] = [
     name: "Synthetic Example Care Assistant",
     school: `Synthetic College of Health ${RUN}`,
     educationType: /^College$/,
-    language: { option: /English/i, level: /C1/, code: "en", shown: /(English|EN) · C1/ },
+    language: { option: /^English$/, level: /C1/, code: "en", shown: /English · C1/ },
     jobs: [
       { title: "Care assistant, residential care home", from: "2021", to: null },
       { title: "Kitchen assistant, hospital canteen", from: "2018", to: "2021" },

@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { readOffersOfWorkers } from "@/lib/agency/withheld-offers";
 import { requireEmployerCompanyForCaller } from "@/lib/company/employer-company-context";
 import { hasOrganizationCapability } from "@/lib/company/role-capabilities";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
@@ -119,6 +120,10 @@ const candidateSearch: CapabilityDescriptor = {
               lastActive: c.lastActiveBucket,
             })),
             retrieval: result.retrieval,
+            // Which candidate states could not be read (decision 0022): a null
+            // `shortlistStatus` or a missing interest is then UNKNOWN, and no
+            // contact is offered while interest is unknown.
+            statesUnreadable: result.statesUnreadable ?? [],
             structuredDestination: `/dashboard/company/scouting?request=${result.demand.id}`,
           },
         };
@@ -187,6 +192,7 @@ const shortlistGet: CapabilityDescriptor = {
     const employer = await requireEmployerCompanyForCaller(caller);
     if (!employer.ok) return demandContextRefusal(employer.reason);
     const need = await readNeed(caller, employer.organizationId, requestId);
+    if (need === "unavailable") return { ok: false, code: "unavailable", message: "The need could not be read right now." };
     if (!need) return { ok: false, code: "not_found", message: "No such need in the organization the caller is acting for." };
     const sl = await readShortlist(caller, requestId);
     if (!sl.ok) return { ok: false, code: "unavailable", message: "The shortlist read failed." };
@@ -211,13 +217,15 @@ async function readNeed(
   caller: CapabilityCaller,
   organizationId: string,
   requestId: string,
-): Promise<{ id: string; title: string | null; status: string | null; profile_id: string } | null> {
-  const { data } = await asAny(caller.supabase)
+): Promise<{ id: string; title: string | null; status: string | null; profile_id: string } | null | "unavailable"> {
+  const { data, error } = await asAny(caller.supabase)
     .from("customer_requests")
     .select("id, title, status, profile_id")
     .eq("id", requestId)
     .or(demandsOfWorkspaceFilter(caller.userId, organizationId))
     .maybeSingle();
+  // A read that did not answer is never "no such need" (decision 0022).
+  if (error) return "unavailable";
   return (data as { id: string; title: string | null; status: string | null; profile_id: string } | null) ?? null;
 }
 
@@ -308,6 +316,9 @@ function makeShortlistPair(op: ShortlistOp): [CapabilityDescriptor, CapabilityDe
     const employer = await requireEmployerCompanyForCaller(caller);
     if (!employer.ok) return { ok: false, result: demandContextRefusal(employer.reason) };
     const need = await readNeed(caller, employer.organizationId, d.requestId as string);
+    if (need === "unavailable") {
+      return { ok: false, result: { ok: false, code: "unavailable", message: "The need could not be read right now. Nothing was changed." } };
+    }
     if (!need) {
       return { ok: false, result: { ok: false, code: "not_found", message: "No such need in the organization the caller is acting for." } };
     }
@@ -783,12 +794,12 @@ const marketplaceFunnel: CapabilityDescriptor = {
     if (ids.length > 0) {
       const [a, o] = await Promise.all([
         asAny(caller.supabase).from("project_worker_assignments").select("worker_id").in("worker_id", ids),
-        asAny(caller.supabase).from("agency_candidate_offers").select("worker_id").in("worker_id", ids),
+        readOffersOfWorkers(asAny(caller.supabase), ids),
       ]);
       offerOrAssignment =
-        a.error || o.error
+        a.error || !o
           ? null
-          : new Set([...(a.data ?? []), ...(o.data ?? [])].map((r: { worker_id: string }) => r.worker_id)).size;
+          : new Set([...((a.data ?? []) as { worker_id: string }[]).map((r) => r.worker_id), ...o.map((r) => r.workerId)]).size;
     }
 
     const matchable = rows.filter((r) => r.matchable).length;

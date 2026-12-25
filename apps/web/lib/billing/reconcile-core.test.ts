@@ -170,3 +170,39 @@ describe("anomaly classes", () => {
     expect(kinds(input({ checkoutOperations: [open("a", "2026-09-05T12:30:00Z"), open("b", "2026-09-05T12:40:00Z", "completed")] }))).not.toContain("open_checkout_operations_overlap");
   });
 });
+
+describe("every paid plan is judged by its OWN price (START / BUSINESS / PREMIUM)", () => {
+  const byPlan = {
+    company_pilot: { priceId: "price_start", unitAmountCents: 9500 },
+    company_business: { priceId: "price_business", unitAmountCents: 49500 },
+    company_premium: { priceId: "price_premium", unitAmountCents: 99500 },
+  };
+  const run = (planKey: string, over: Partial<ProviderSubscriptionRecord>, expectedByPlan: ReconcileInput["expectedByPlan"] = byPlan) =>
+    detectAnomalies(input({
+      subscriptions: [sub({ planKey })],
+      providerSubscriptions: { "loc-1": prov(over) },
+      expectedPriceId: "price_start",
+      expectedUnitAmountCents: 9500,
+      expectedByPlan,
+    })).map((a) => a.kind);
+
+  it.each([
+    ["company_pilot", "price_start", 9500],
+    ["company_business", "price_business", 49500],
+    ["company_premium", "price_premium", 99500],
+  ])("%s at its own price is healthy", (planKey, priceId, unitAmountCents) => {
+    expect(run(planKey, { priceId, unitAmountCents })).toEqual([]);
+  });
+
+  it("BUSINESS billed at START's price is named on both counts", () => {
+    expect(run("company_business", { priceId: "price_start", unitAmountCents: 9500 })).toEqual([
+      "unexpected_price",
+      "unexpected_amount_or_currency",
+    ]);
+  });
+
+  it("a plan with no configured figures makes no price claim; the other checks still run", () => {
+    const none = { ...byPlan, company_premium: { priceId: null, unitAmountCents: null } };
+    expect(run("company_premium", { priceId: "price_x", unitAmountCents: 1, status: "cancelled" }, none)).toEqual(["status_mismatch"]);
+  });
+});

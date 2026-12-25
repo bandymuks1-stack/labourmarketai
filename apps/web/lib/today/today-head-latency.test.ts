@@ -156,7 +156,7 @@ describe("the head's work card adds no sequential round-trip", () => {
     );
     expect(card.signals.confirmedAtMs).toBeNull();
     expect(card.signals.paySet).toBe(false);
-    expect(card.values.salaryMin).toBeNull();
+    expect(card.values.pay).toBeNull();
     expect(m.createClient).not.toHaveBeenCalled();
   });
 

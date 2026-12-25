@@ -433,6 +433,11 @@ No billing, payments, production deploy, DNS, env, Supabase migrations, RLS/RPC
 changes, destructive schema changes, external scraping, fake AI/matching/verification,
 or fake jobs/candidates/companies — introduced as part of product/UX work.
 
+> **Annotation (2026-12-10):** the billing and payments words above are superseded
+> in part by the owner's directives of 2026-12-08 and 2026-12-10: payments and all
+> approved plans are to go live. Migrations, RLS and other protected changes keep
+> their approval rules. See `docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.15.
+
 ## Change control
 
 This constitution is amended only by explicit owner/DI decision, recorded here or

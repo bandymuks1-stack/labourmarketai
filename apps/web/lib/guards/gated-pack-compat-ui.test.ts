@@ -162,7 +162,8 @@ describe("(b) tri-state honesty — null never becomes false", () => {
   });
   it("language / level parse: closed-set only, never coerced", () => {
     expect(parseWorkerLanguage("lt")).toBe("lt");
-    expect(parseWorkerLanguage("fi")).toBeNull(); // not in the 11-set
+    expect(parseWorkerLanguage("fi")).toBe("fi"); // ISO 639-1, not an interface language
+    for (const raw of ["xx", "fin", "Finnish"]) expect(parseWorkerLanguage(raw), raw).toBeNull();
     expect(parseWorkerLanguage("")).toBeNull();
     expect(parseWorkerLanguageLevel("B2")).toBe("B2");
     expect(parseWorkerLanguageLevel("native")).toBe("native");

@@ -184,6 +184,7 @@ export async function loadCompanyWorkHistory(
           .neq("record_state", "duplicate")
           .order("id", { ascending: true })
           .range(from, to),
+      { probeAtCeiling: true },
     ),
     readOrganizationJournal(supabase, org.organizationId),
   ]);
@@ -198,6 +199,7 @@ export async function loadCompanyWorkHistory(
           createdAt: r.created_at,
         })),
         options.projectLimit,
+        projectRows.truncated,
       )
     : null;
 
@@ -343,15 +345,17 @@ async function readOrganizationJournal(
   organizationId: string,
 ): Promise<OrganizationJournal | null> {
   try {
-    const contexts = await readAllPages<{ id: string }>((from, to) =>
-      db(supabase)
-        .from("engagement_contexts")
-        .select("id")
-        .eq("organization_id", organizationId)
-        .order("id", { ascending: true })
-        .range(from, to),
+    const contexts = await readAllPages<{ id: string }>(
+      (from, to) =>
+        db(supabase)
+          .from("engagement_contexts")
+          .select("id")
+          .eq("organization_id", organizationId)
+          .order("id", { ascending: true })
+          .range(from, to),
+      { probeAtCeiling: true },
     );
-    if (!contexts) return null;
+    if (!contexts || contexts.truncated) return null;
     const ids = contexts.rows.map((r) => r.id);
     const select = [
       "id, worker_id, created_at, correction_of, engagement_context_id, subject:workers(profile_id)",

@@ -179,7 +179,7 @@ describe("onboarding asks what work the person does", () => {
     expect(src).toMatch(/const declaredSuggestions = useMemo\(/);
     expect(src).toMatch(/data-testid="onboarding-declared-suggestion"/);
     const page = read(join(web, "app", "[locale]", "onboarding", "page.tsx"));
-    expect(page).toMatch(/const declaredProfessions = impliedWorker \? await readDeclaredOnboardingProfessions\(\) : \[\];/);
+    expect(page).toMatch(/impliedWorker && tradesInvitationId \? await readDeclaredOnboardingProfessions\(tradesInvitationId\) : \[\];/);
     // The draft field starts empty: nothing is typed on anyone's behalf.
     expect(src).toContain('useState("")');
     expect(src).toContain("profession_placeholder");

@@ -18,6 +18,10 @@ import { Card } from "@/components/ui/Card";
 import { MarketEntryChip } from "@/components/app/market-entry-lifecycle";
 import { DemandEntryLifecycle } from "@/components/app/demand-entry-lifecycle";
 import { demandAdapter, demandReachesWorkers } from "@/lib/market-lifecycle/adapters";
+import { needProgressIsEmpty, type NeedProgress } from "@/lib/demand/need-progress";
+import type { NeedProgressRead } from "@/lib/demand/need-progress-read";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { demandReadbackDetails } from "@/lib/demand/demand-readback-details";
 
 /** The statuses the owner moves (lifecycle contract); the rest are the admin
  *  review pipeline and keep their own honest label. */
@@ -63,10 +67,12 @@ export interface DemandRequestsReadbackLabels {
   /** Heading for the OTHER direction: capacity this organisation has offered,
    *  which is not something it asked for. */
   readonly supplyHeading: string;
-  /** Honest statement of what happens to an offer today — employer-facing
-   *  discovery of offered capacity is not live yet, and the surface says so
-   *  rather than implying a route that does not exist. */
+  /** Honest statement of what happens to an offer today — employers discover
+   *  it without the supplier's name (`list_open_supply_for_employers`), so it
+   *  carries no contact; the door below leads to the needs board. */
   readonly supplyNote: string;
+  /** The way on: the board of open needs an organization offers itself on. */
+  readonly supplyBoardDoor: string;
   /** Honest gap statement: workers cannot see submitted needs until the
    *  approved-route migration is applied (audit finding F-E1). */
   readonly workerVisibilityNote: string;
@@ -105,6 +111,68 @@ export interface DemandRequestsReadbackLabels {
   readonly urgencyValues: Readonly<Record<string, string>>;
   /** Localized labels for `structured_v2.opportunity_type` (closed set). */
   readonly opportunityTypeValues: Readonly<Record<string, string>>;
+  /** Per-need progress (lib/demand/need-progress.ts): each count is a link to
+   *  the place its next step happens. Optional: without it the rows render
+   *  exactly as before. */
+  readonly progress?: {
+    readonly label: string;
+    readonly reviewing: (n: number) => string;
+    readonly awaiting: (n: number) => string;
+    readonly agreed: (n: number) => string;
+    readonly declined: (n: number) => string;
+    readonly unreadable: string;
+  };
+}
+
+/**
+ * WHERE THIS NEED STANDS — the caller's own pipeline on it, as counts that
+ * are doors: people in review and declined proposals lead back to the need's
+ * candidates, open proposals to the bookings list, people who agreed to the
+ * projects page where they are put on a project (the same next steps as
+ * `nextActionForStage` in lib/pipeline/candidate-pipeline.ts). Zero counts
+ * are not printed; a need nobody has acted on shows nothing new.
+ */
+function NeedProgressLinks({
+  requestId,
+  progress,
+  labels,
+  locale,
+  workspaceOrg,
+}: {
+  requestId: string;
+  progress: NeedProgress;
+  labels: NonNullable<DemandRequestsReadbackLabels["progress"]>;
+  locale: string;
+  workspaceOrg: string | null;
+}) {
+  if (needProgressIsEmpty(progress)) return null;
+  const scouting = keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${requestId}`, workspaceOrg);
+  const items: Array<{ key: string; count: number; text: string; href: string; tone: string }> = [
+    { key: "agreed", count: progress.agreed, text: labels.agreed(progress.agreed), href: keepWorkspaceParam(`/${locale}/dashboard/projects`, workspaceOrg), tone: "border-state-success/40 bg-state-success/10 text-state-success" },
+    { key: "awaiting", count: progress.awaiting, text: labels.awaiting(progress.awaiting), href: keepWorkspaceParam(`/${locale}/dashboard/bookings`, workspaceOrg), tone: "border-brand-blue/40 bg-brand-blue/10 text-brand-blue" },
+    { key: "declined", count: progress.declined, text: labels.declined(progress.declined), href: scouting, tone: "border-state-warning/40 bg-state-warning/10 text-state-warning" },
+    { key: "reviewing", count: progress.reviewing, text: labels.reviewing(progress.reviewing), href: scouting, tone: "border-ink-500 bg-ink-900 text-text-secondary" },
+  ];
+  return (
+    <nav aria-label={labels.label} data-testid="demand-readback-progress">
+      <ul className="flex flex-wrap gap-2">
+        {items
+          .filter((i) => i.count > 0)
+          .map((i) => (
+            <li key={i.key}>
+              <Link
+                href={i.href}
+                className={`inline-flex min-h-11 items-center rounded-sm border px-2 text-xs font-medium underline-offset-2 hover:underline sm:min-h-8 ${i.tone}`}
+                data-testid={`demand-readback-progress-${i.key}`}
+                data-count={i.count}
+              >
+                {i.text} →
+              </Link>
+            </li>
+          ))}
+      </ul>
+    </nav>
+  );
 }
 
 /** A single label/value row inside the submitted-details list. */
@@ -119,10 +187,6 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function str(v: unknown): string {
-  return typeof v === "string" ? v.trim() : "";
-}
-
 /**
  * ONE stored request, rendered. Both directions use it — what differs is the
  * section it sits in and whether a scouting link is honest for it.
@@ -134,11 +198,17 @@ function RequestRow({
   pendingInterest,
   scoutable,
   gateMet,
+  progress,
+  workspaceOrg = null,
 }: {
   r: CustomerRequestRow;
   labels: DemandRequestsReadbackLabels;
   locale: string;
   pendingInterest?: ReadonlyMap<string, { count: number; label: string }>;
+  /** This need's progress; absent → nothing is said about it. */
+  progress?: NeedProgress;
+  /** The workspace the page rendered for: the progress links keep it. */
+  workspaceOrg?: string | null;
   /** Workers see this organisation's inquiries (the demand visibility gate). */
   gateMet: boolean;
   /** Scouting answers "who could fill this need". That question is meaningless
@@ -146,37 +216,15 @@ function RequestRow({
    *  the person into a view that cannot describe their row. */
   scoutable: boolean;
 }) {
-  const p = r.payload ?? {};
-  const description = str(r.needSummary);
-  const role = str(p.role) || str(r.roleOrWorkType);
-  const location = str(p.location) || str(r.location);
-  const skills = str(p.skills);
-  const urgencyKey = str(p.urgency);
-  const urgency = urgencyKey ? labels.urgencyValues[urgencyKey] ?? "" : "";
-  const notes = str(p.notes) || str(r.notes);
-  // The DECLARED opportunity type (internship / apprenticeship / …) from the
-  // structured cluster — shown back to the employer so the row says the same
-  // thing the worker board and compass show.
-  const s2 =
-    p.structured_v2 && typeof p.structured_v2 === "object"
-      ? (p.structured_v2 as Record<string, unknown>)
-      : null;
-  const opportunityTypeKey = s2 ? str(s2.opportunity_type) : "";
-  const opportunityType = opportunityTypeKey
-    ? labels.opportunityTypeValues[opportunityTypeKey] ?? ""
-    : "";
-  const detailRows: Array<[string, string]> = [
-    [labels.fields.description, description],
-    [labels.fields.role, role],
-    [labels.fields.opportunityType, opportunityType],
-    [labels.fields.location, location],
-    [labels.fields.skills, skills],
-    [labels.fields.urgency, urgency],
-    [labels.fields.notes, notes],
-  ].filter(([, v]) => v.length > 0) as Array<[string, string]>;
+  // The ONE precedence rule for a need's stated details, shared with the
+  // Context Panel's need view (`lib/demand/demand-readback-details.ts`).
+  const detailRows: Array<[string, string]> = demandReadbackDetails(r, labels).map(
+    (d) => [d.label, d.value],
+  );
   const waiting = pendingInterest?.get(r.id) ?? null;
   // Tolerant: older requests have no estimate → null, section omitted.
   const estimate = parseStoredEstimate(r.payload);
+  const scoutingHref = keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${r.id}`, workspaceOrg);
   return (
     <li
       className="flex flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/50 p-3"
@@ -185,9 +233,20 @@ function RequestRow({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium text-text-primary">
-            {resolveDemandTitle(r.title, labels.syntheticTitle)}
-          </span>
+          {scoutable ? (
+            <Link
+              href={scoutingHref}
+              // The 44 px target reaches into the card's padding, not into its height.
+              className="-my-3 flex min-h-11 min-w-0 items-center text-sm font-medium text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-cyan"
+              data-testid="demand-readback-open"
+            >
+              <span className="min-w-0 truncate">{resolveDemandTitle(r.title, labels.syntheticTitle)}</span>
+            </Link>
+          ) : (
+            <span className="truncate text-sm font-medium text-text-primary">
+              {resolveDemandTitle(r.title, labels.syntheticTitle)}
+            </span>
+          )}
           <span className="font-mono text-meta uppercase tracking-label text-text-muted">
             {labels.created}: {r.createdAt.slice(0, 10)}
           </span>
@@ -245,13 +304,23 @@ function RequestRow({
           or nobody had, and the only surface that knew was a page the employer
           had to open unprompted. */}
       {waiting ? (
-        <p
-          className="inline-flex w-fit items-center gap-2 rounded-sm border border-state-warning/50 bg-state-warning/10 px-2 py-1 text-xs font-medium text-state-warning"
+        <Link
+          href={scoutingHref}
+          className="inline-flex min-h-11 w-fit items-center gap-2 rounded-sm border border-state-warning/50 bg-state-warning/10 px-2 py-1 text-xs font-medium text-state-warning hover:border-state-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
           data-testid="demand-readback-interest-waiting"
           data-count={waiting.count}
         >
           {waiting.label}
-        </p>
+        </Link>
+      ) : null}
+      {progress && labels.progress ? (
+        <NeedProgressLinks
+          requestId={r.id}
+          progress={progress}
+          labels={labels.progress}
+          locale={locale}
+          workspaceOrg={workspaceOrg}
+        />
       ) : null}
       {/* PR10: every demand row deep-links its OWN scouting view — matched
           workers, interest signals, acknowledgement and the confirm/close
@@ -265,7 +334,7 @@ function RequestRow({
       <div className="flex flex-wrap items-center justify-between gap-x-3">
       {scoutable ? (
         <Link
-          href={`/${locale}/dashboard/company/scouting?request=${r.id}`}
+          href={scoutingHref}
           className={
             waiting
               ? "inline-flex w-fit items-center gap-1 text-xs font-semibold text-brand-blue underline underline-offset-2 transition-colors hover:text-brand-champagne"
@@ -316,7 +385,7 @@ function RequestRow({
               <TrackedLink
                 event={FUNNEL_EVENTS.companyDemandActionClicked}
                 eventMetadata={{ surface: "company_needs_repeat", role_context: "company" }}
-                href={`/${locale}/dashboard/company/needs?repeat=${r.id}#demand-intake`}
+                href={keepWorkspaceParam(`/${locale}/dashboard/company/needs?repeat=${r.id}#demand-intake`, workspaceOrg)}
                 className="inline-flex w-fit items-center gap-1 text-xs font-medium text-text-secondary transition-colors hover:text-brand-blue"
                 data-testid="demand-readback-repeat-link"
               >
@@ -337,8 +406,16 @@ export function DemandRequestsReadback({
   pendingInterest,
   locale,
   companyVerificationStatus = null,
+  progress,
+  workspaceOrg = null,
 }: {
   result: CustomerRequestsListResult;
+  /** The caller's own pipeline per need (lib/demand/need-progress-read.ts).
+   *  Absent → the rows render exactly as before; unreadable → one line says
+   *  so, never a list of needs that look untouched. */
+  progress?: NeedProgressRead;
+  /** The workspace the page rendered for; the progress links keep it. */
+  workspaceOrg?: string | null;
   labels: DemandRequestsReadbackLabels;
   /** The company's verification status, read through the demand adapter's
    *  `demandReachesWorkers`. Absent → a row never claims a
@@ -373,7 +450,7 @@ export function DemandRequestsReadback({
         <div className="flex flex-col gap-1">
           <h2
             id="demand-readback-title"
-            className="font-display text-base font-semibold text-text-primary"
+            className="scroll-mt-20 font-display text-base font-semibold text-text-primary"
           >
             {labels.heading}
           </h2>
@@ -383,6 +460,11 @@ export function DemandRequestsReadback({
           >
             {labels.workerVisibilityNote}
           </p>
+          {progress?.kind === "unreadable" && labels.progress && needs.length > 0 ? (
+            <p className="text-meta text-state-warning" data-testid="demand-readback-progress-unreadable">
+              {labels.progress.unreadable}
+            </p>
+          ) : null}
         </div>
 
         {needs.length === 0 ? (
@@ -401,6 +483,8 @@ export function DemandRequestsReadback({
                 pendingInterest={pendingInterest}
                 scoutable
                 gateMet={workersSeeNeeds}
+                progress={progress?.kind === "ok" ? progress.byNeed.get(r.id) : undefined}
+                workspaceOrg={workspaceOrg}
               />
             )}
           />
@@ -410,9 +494,10 @@ export function DemandRequestsReadback({
 
       {/* THE OTHER DIRECTION. Rendered only when this organisation has actually
           offered capacity — an empty supply section would be noise for every
-          employer who never offers any. The note states the honest gap: the
-          offer is stored and readable here, and employer-facing discovery of
-          it is not live yet. `#agency-offers` is the address the company
+          employer who never offers any. The note says what
+          employers see of it (no name, so no contact), and the door leads to
+          the board where the organization offers itself on a concrete need.
+          `#agency-offers` is the address the company
           home's "what you offer" block links to (COMPANY_OFFERS_HREF). */}
       {offers.length > 0 && (
         <Card compact>
@@ -435,6 +520,13 @@ export function DemandRequestsReadback({
             >
               {labels.supplyNote}
             </p>
+            <Link
+              href={`/${locale}/dashboard/services`}
+              className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-brand-blue underline-offset-2 hover:underline sm:min-h-9"
+              data-testid="supply-readback-board-door"
+            >
+              {labels.supplyBoardDoor}
+            </Link>
           </div>
           <FoldedRows
             rows={offers}

@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 import { entitlementAllows, highestOrganizationPlanKey, resolveEntitlements, type ResolveEntitlementsInput } from "./entitlements-v1";
 import { decideOpenNeedsGate } from "./open-needs-gate";
 import { limitFor } from "./entitlements";
-import { FREE_ORGANIZATION_PLAN_KEY, ORGANIZATION_PLAN_KEY, PRE_PAYMENT_PLANS, getPlan } from "./plans";
+import { FREE_ORGANIZATION_PLAN_KEY, ORGANIZATION_PLAN_KEY, PREMIUM_PLAN_KEY, PRE_PAYMENT_PLANS, getPlan } from "./plans";
 import { effectivePilotPassStatus } from "./pilot-pass-core";
 import { VIP_ORGANIZATIONS, VIP_PLAN_LABEL, isVipOrganization } from "./vip-organizations";
+import { PLAN_CAP_KEYS } from "@/lib/commercial/plan-caps-ladder";
 
 /**
  * PERMANENT VIP ORGANIZATIONS (owner decision 2026-11-15).
@@ -52,8 +53,8 @@ describe("the VIP list", () => {
 });
 
 describe("the highest organization plan", () => {
-  it("is today's one paid organization plan, derived from the catalogue", () => {
-    expect(highestOrganizationPlanKey()).toBe(ORGANIZATION_PLAN_KEY);
+  it("is PREMIUM, the top paid organization plan, derived from the catalogue (OI-189)", () => {
+    expect(highestOrganizationPlanKey()).toBe(PREMIUM_PLAN_KEY);
     const plan = getPlan(highestOrganizationPlanKey())!;
     expect(plan.audience).toBe("company");
     expect(plan.launch).toBe("sellable");
@@ -63,6 +64,14 @@ describe("the highest organization plan", () => {
     const top = getPlan(highestOrganizationPlanKey())!;
     const free = getPlan(FREE_ORGANIZATION_PLAN_KEY)!;
     for (const [k, v] of Object.entries(free.entitlements)) {
+      // FN-7.15: users / people / projects are the one owner-approved place
+      // where FREE is "as today (no limit)" while every paid plan is capped
+      // (paid-tiers proposal §1). A VIP is not held to the catalogue's START
+      // figure: `planCapLimit` reads PREMIUM for it (plan-caps-core.test.ts).
+      if ((PLAN_CAP_KEYS as readonly string[]).includes(k)) continue;
+      // OI-191: FREE carries no storage figure (the fair-use cap applies); a
+      // VIP is held to PREMIUM's 150 GB (storage-allowance-core.test.ts).
+      if (k === "organization_storage_gb") continue;
       const t = top.entitlements[k as keyof typeof top.entitlements];
       if (v === true) expect(t, k).toBe(true);
       if (typeof v === "number") expect(t === true || (typeof t === "number" && t >= v), k).toBe(true);
@@ -144,10 +153,10 @@ describe("the server wiring", () => {
     expect(src).toMatch(/reason: "vip_organization"/);
   });
 
-  it("the pilot pass is neither offered to nor sold to a VIP organization", () => {
-    for (const p of ["lib/billing/pilot-pass-offer.ts", "app/api/billing/pilot-pass/route.ts"]) {
-      expect(read(p), p).toMatch(/ent\.source === "subscription" \|\| ent\.source === "vip"\) && ent\.active/);
-    }
+  it("the retired pilot pass is neither offered nor sold to anyone, a VIP organization included (FN-7.6)", () => {
+    const route = read("app/api/billing/pilot-pass/route.ts");
+    expect(route).toContain('{ ok: false, reason: "offer_ended" }, { status: 410 }');
+    expect(route).not.toMatch(/getBillingProvider|createClient|CheckoutSession/);
   });
 
   it("the account shows the plan name VIP and no order, card, end date or portal", () => {

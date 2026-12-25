@@ -1,0 +1,41 @@
+# CODE OWNERS — protected paths (owner order 2026-12-05; OWNER_TARGET_ARCHITECTURE_V1 §1.14 P11).
+#
+# Generated from, and checked against, the ONE list: .github/protected-paths.json
+# (apps/web/lib/guards/architecture-protection.test.ts fails on any drift).
+# Change both together, and only through the owner gate.
+#
+# @bandymuks1-stack is the OWNER's personal account. When agents move to their
+# own GitHub identity (bot account or GitHub App), this stays the owner's login:
+# an agent identity is never a code owner.
+
+/docs/OWNER_TARGET_ARCHITECTURE_V1.md @bandymuks1-stack
+/docs/PLATFORM_DOCTRINE.md @bandymuks1-stack
+/docs/DECISIONS/** @bandymuks1-stack
+/apps/web/lib/journal/professional-experience* @bandymuks1-stack
+/apps/web/lib/journal/hours-ledger* @bandymuks1-stack
+/apps/web/lib/skills/potential-skills* @bandymuks1-stack
+/apps/web/lib/cv-export/** @bandymuks1-stack
+/apps/web/lib/config/roles.ts @bandymuks1-stack
+/apps/web/lib/auth/active-role-core* @bandymuks1-stack
+/apps/web/lib/product-gate/** @bandymuks1-stack
+/supabase/migrations/** @bandymuks1-stack
+/CLAUDE.md @bandymuks1-stack
+/AGENTS.md @bandymuks1-stack
+/docs/AGENT_CHANGE_RULES.md @bandymuks1-stack
+/.github/** @bandymuks1-stack
+/apps/web/lib/guards/owner-target-architecture.test.ts @bandymuks1-stack
+/apps/web/lib/guards/professional-experience-one-history.test.ts @bandymuks1-stack
+/apps/web/lib/guards/capability-register.test.ts @bandymuks1-stack
+/apps/web/lib/guards/product-graph-journeys.test.ts @bandymuks1-stack
+/apps/web/lib/guards/product-gate.test.ts @bandymuks1-stack
+/apps/web/lib/guards/scoped-owner-waiver.test.ts @bandymuks1-stack
+/apps/web/lib/guards/architecture-protection.test.ts @bandymuks1-stack
+/apps/web/lib/authority/internal-authority-validity.mjs @bandymuks1-stack
+/apps/web/lib/authority/internal-authority-validity.d.mts @bandymuks1-stack
+/apps/web/lib/authority/internal-authority-validity.test.ts @bandymuks1-stack
+/apps/web/lib/guards/living-cv-potential-inference.test.ts @bandymuks1-stack
+/apps/web/lib/guards/memory-architecture-0024.test.ts @bandymuks1-stack
+/apps/web/lib/guards/public-claims-registry.test.ts @bandymuks1-stack
+/apps/web/lib/guards/public-content-status-labels.test.ts @bandymuks1-stack
+/apps/web/lib/guards/product-copy-forbidden-terms.test.ts @bandymuks1-stack
+/apps/web/lib/guards/product-copy-forbidden-terms.ts @bandymuks1-stack

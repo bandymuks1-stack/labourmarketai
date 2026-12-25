@@ -4,6 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { callerCompanyId } from "@/lib/projects/projects";
+import { deriveIsAdmin } from "@/lib/auth/admin-signal";
+import { readActiveRoleRows } from "@/lib/auth/profile-roles";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 import { isMigrationMissingCode } from "@/lib/tasks/task-model";
 import { getTeamBrigadesData } from "@/lib/company/team-brigades";
 import { mergeAssignedPeople, readTeamAssignedPeople } from "@/lib/projects/assigned-people";
@@ -17,6 +20,7 @@ import {
 } from "@/lib/workforce/future-work-model";
 import type {
   BrigadeInput,
+  CommitmentRange,
   WorkerAssignmentInput,
   WorkerCapacityInput,
 } from "@/lib/workforce/capacity-model";
@@ -63,6 +67,13 @@ export type WorkforceSourceStatus =
 export interface WorkforceSourceState {
   readonly status: WorkforceSourceStatus;
   readonly count: number;
+  /**
+   * Worker detail reads only: the RAW row count reached the read bound, so
+   * rows may be missing. Judged on the rows the database returned, not on
+   * `count`, which leaves out rows the reader drops (no slug, no worker) and
+   * would let a cut-off read look complete.
+   */
+  readonly truncated?: boolean;
 }
 
 export interface WorkforceSources {
@@ -74,6 +85,9 @@ export interface WorkforceSources {
   readonly professions: WorkforceSourceState;
   readonly languages: WorkforceSourceState;
   readonly certificates: WorkforceSourceState;
+  /** Confirmed Living-CV skill claims (`profile_skill_claims`) — a second
+   *  skill source; when it does not answer, skills are unknown too. */
+  readonly claims: WorkforceSourceState;
   readonly brigades: WorkforceSourceState;
 }
 
@@ -279,6 +293,7 @@ async function readAssignments(
       workerId: r.workerId,
       startDate: dates?.start ?? null,
       endDate: dates?.end ?? null,
+      projectId: r.projectId,
     });
   }
   return {
@@ -328,7 +343,7 @@ async function readWorkers(
   };
 }
 
-async function readWorkerSkills(
+export async function readWorkerSkills(
   supabase: SupabaseClient,
   workerIds: readonly string[],
 ): Promise<{ state: WorkforceSourceState; byWorker: Map<string, string[]> }> {
@@ -355,7 +370,10 @@ async function readWorkerSkills(
     byWorker.set(r.worker_id, list);
     count += 1;
   }
-  return { state: { status: "ok", count }, byWorker };
+  return {
+    state: { status: "ok", count, truncated: readHitBound(res.data) },
+    byWorker,
+  };
 }
 
 async function readWorkerProfessions(
@@ -390,7 +408,10 @@ async function readWorkerProfessions(
     byWorker.set(r.worker_id, list);
     count += 1;
   }
-  return { state: { status: "ok", count }, byWorker };
+  return {
+    state: { status: "ok", count, truncated: readHitBound(res.data) },
+    byWorker,
+  };
 }
 
 async function readWorkerLanguages(
@@ -423,7 +444,10 @@ async function readWorkerLanguages(
     byWorker.set(r.worker_id, list);
     count += 1;
   }
-  return { state: { status: "ok", count }, byWorker };
+  return {
+    state: { status: "ok", count, truncated: readHitBound(res.data) },
+    byWorker,
+  };
 }
 
 async function readWorkerCertificates(
@@ -432,8 +456,8 @@ async function readWorkerCertificates(
 ): Promise<{ state: WorkforceSourceState; byWorker: Map<string, string[]> }> {
   const byWorker = new Map<string, string[]>();
   if (workerIds.length === 0) return { state: { status: "ok", count: 0 }, byWorker };
-  // RLS may show the manager only a subset of worker documents — the count
-  // is honest about what THIS caller can actually see.
+  // This read can be per-worker incomplete for the caller; getWorkforce
+  // marks such workers' certificates unknown (ownerOnlySourceVisible).
   const res = await asAny(supabase)
     .from("worker_documents")
     .select("worker_id, document_type_slug, status")
@@ -458,24 +482,41 @@ async function readWorkerCertificates(
     byWorker.set(r.worker_id, list);
     count += 1;
   }
-  return { state: { status: "ok", count }, byWorker };
+  return {
+    state: { status: "ok", count, truncated: readHitBound(res.data) },
+    byWorker,
+  };
 }
 
-async function readConfirmedClaims(
+export async function readConfirmedClaims(
   supabase: SupabaseClient,
   profileIds: readonly string[],
-): Promise<{ byProfile: Map<string, string[]>; counts: Map<string, number> }> {
+): Promise<{
+  state: WorkforceSourceState;
+  byProfile: Map<string, string[]>;
+  counts: Map<string, number>;
+}> {
   const byProfile = new Map<string, string[]>();
   const counts = new Map<string, number>();
-  if (profileIds.length === 0) return { byProfile, counts };
+  if (profileIds.length === 0) {
+    return { state: { status: "ok", count: 0 }, byProfile, counts };
+  }
   const res = await asAny(supabase)
     .from("profile_skill_claims")
     .select("profile_id, normalized_label, status")
     .in("profile_id", [...profileIds])
     .eq("status", "confirmed")
     .limit(WORKER_DETAIL_READ_LIMIT);
-  if (res.error) return { byProfile, counts }; // claims are additive — degrade silently into fewer skills
+  // Claims add skills, so a claims read that did not answer (or was cut off
+  // at its bound) leaves skills unknown — never a proven miss (SEP-7).
+  if (res.error) {
+    if (isMigrationMissingCode(res.error.code)) {
+      return { state: { status: "needs-migration", count: 0 }, byProfile, counts };
+    }
+    return { state: { status: "error", count: 0 }, byProfile, counts };
+  }
   type Row = { profile_id: string | null; normalized_label: string | null };
+  let count = 0;
   for (const r of (res.data ?? []) as Row[]) {
     if (!r.profile_id) continue;
     counts.set(r.profile_id, (counts.get(r.profile_id) ?? 0) + 1);
@@ -483,8 +524,13 @@ async function readConfirmedClaims(
     const list = byProfile.get(r.profile_id) ?? [];
     list.push(r.normalized_label);
     byProfile.set(r.profile_id, list);
+    count += 1;
   }
-  return { byProfile, counts };
+  return {
+    state: { status: "ok", count, truncated: readHitBound(res.data) },
+    byProfile,
+    counts,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -529,6 +575,133 @@ async function readBrigades(
   return { state: { status: "ok", count: brigades.length }, brigades };
 }
 
+/**
+ * A worker detail source is the whole answer only when it read cleanly and
+ * below its bound. Otherwise an empty per-worker list means "not read", and
+ * the capacity model reports that worker as unknown on the dimension rather
+ * than as a miss (SEP-7).
+ */
+export function sourceComplete(state: WorkforceSourceState): boolean {
+  return state.status === "ok" && state.truncated !== true;
+}
+
+/**
+ * A worker's skills come from two reads — `worker_skills` and confirmed
+ * `profile_skill_claims` — so the skill answer is whole only when BOTH are.
+ */
+export function skillsComplete(
+  skills: WorkforceSourceState,
+  claims: WorkforceSourceState,
+): boolean {
+  return sourceComplete(skills) && sourceComplete(claims);
+}
+
+/**
+ * Certificates and confirmed skill claims are not visible to every caller
+ * who can see the worker. Where they are not, an empty answer says nothing
+ * about the worker, so that worker's certificate and skill answers are
+ * unknown for this caller — never a proven miss (SEP-7).
+ */
+export function ownerOnlySourceVisible(input: {
+  readonly callerId: string;
+  readonly callerIsAdmin: boolean;
+  readonly workerProfileId: string | null;
+}): boolean {
+  if (input.callerIsAdmin) return true;
+  return input.workerProfileId !== null && input.workerProfileId === input.callerId;
+}
+
+/**
+ * ONE worker's skills as the workforce view reads them: `worker_skills` UNION
+ * the confirmed claims, and whole only when both reads are whole AND this
+ * caller may see the worker's claims. `known: false` means the list says
+ * nothing about what is missing from it.
+ */
+export function workerSkillReading(input: {
+  readonly recorded: readonly string[];
+  readonly claimed: readonly string[];
+  readonly skillsState: WorkforceSourceState;
+  readonly claimsState: WorkforceSourceState;
+  readonly ownerOnlyVisible: boolean;
+}): { skills: string[]; known: boolean } {
+  return {
+    skills: [...new Set([...input.recorded, ...input.claimed])],
+    known: skillsComplete(input.skillsState, input.claimsState) && input.ownerOnlyVisible,
+  };
+}
+
+/**
+ * The same skill reading for people a caller already holds (a project's
+ * roster): worker id → the skills this caller can SEE, and whether that list
+ * is the whole answer (`known`). Where it is not, the list still states what
+ * was seen and says nothing about what is missing. A person without a worker
+ * row is keyed by the stand-in id given. No new source: the two reads and the
+ * visibility rule `getWorkforce` uses.
+ */
+export async function readWorkerSkillReadings(
+  supabase: SupabaseClient,
+  people: readonly { readonly workerId: string; readonly profileId: string | null }[],
+): Promise<Map<string, { skills: string[]; known: boolean }>> {
+  const out = new Map<string, { skills: string[]; known: boolean }>(
+    people.map((p) => [p.workerId, { skills: [], known: false }]),
+  );
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return out;
+  const profileIds = [...new Set(people.map((p) => p.profileId).filter((p): p is string => Boolean(p)))];
+  const [skillsRead, claims, callerIsAdmin] = await Promise.all([
+    readWorkerSkills(supabase, [...out.keys()].filter(Boolean)),
+    readConfirmedClaims(supabase, profileIds),
+    readCallerIsAdmin(supabase, user.id),
+  ]);
+  for (const p of people) {
+    out.set(
+      p.workerId,
+      workerSkillReading({
+        recorded: skillsRead.byWorker.get(p.workerId) ?? [],
+        claimed: p.profileId ? claims.byProfile.get(p.profileId) ?? [] : [],
+        skillsState: skillsRead.state,
+        claimsState: claims.state,
+        ownerOnlyVisible: ownerOnlySourceVisible({
+          callerId: user.id,
+          callerIsAdmin,
+          workerProfileId: p.profileId,
+        }),
+      }),
+    );
+  }
+  return out;
+}
+
+/** Whether the caller is a platform admin (`deriveIsAdmin`), from the
+ *  request-cached session profile and active role rows, so it adds no read
+ *  of its own. Any doubt or failure answers "not admin": those sources then
+ *  read as unknown, never as a miss. */
+async function readCallerIsAdmin(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<boolean> {
+  try {
+    const [session, roleRows] = await Promise.all([
+      getSessionProfile(),
+      readActiveRoleRows(supabase, userId),
+    ]);
+    return deriveIsAdmin({
+      activeRole: session.profile?.active_role ?? null,
+      profileRoles: roleRows,
+    });
+  } catch {
+    return false;
+  }
+}
+
+/** True when a bounded worker detail read returned as many raw rows as its
+ *  bound allows — the read may have been cut off. */
+export function readHitBound(rows: readonly unknown[] | null | undefined): boolean {
+  return (rows ?? []).length >= WORKER_DETAIL_READ_LIMIT;
+}
+
 /* ------------------------------------------------------------------ */
 /* Combined read                                                        */
 /* ------------------------------------------------------------------ */
@@ -547,10 +720,11 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
   } = await supabase.auth.getUser();
   if (!user) return { status: "not-authed" };
 
-  const [demand, project, brigadeRead] = await Promise.all([
+  const [demand, project, brigadeRead, callerIsAdmin] = await Promise.all([
     readDemandInputs(supabase, user.id),
     readProjectInputs(supabase, user.id),
     readBrigades(supabase),
+    readCallerIsAdmin(supabase, user.id),
   ]);
 
   const projectDates = new Map(
@@ -586,27 +760,39 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
     }
   }
 
-  const commitmentsByWorker = new Map<
-    string,
-    { startDate: string; endDate: string | null }[]
-  >();
+  const commitmentsByWorker = new Map<string, CommitmentRange[]>();
   for (const a of assignmentRead.assignments) {
     if (!a.startDate) continue;
     const list = commitmentsByWorker.get(a.workerId) ?? [];
-    list.push({ startDate: a.startDate, endDate: a.endDate });
+    list.push({
+      startDate: a.startDate,
+      endDate: a.endDate,
+      projectId: a.projectId ?? null,
+    });
     commitmentsByWorker.set(a.workerId, list);
   }
 
   const workers: WorkerCapacityInput[] = workersRead.rows.map((w) => {
-    const claimSkills = w.profile_id
-      ? claims.byProfile.get(w.profile_id) ?? []
-      : [];
+    // Where certificates and skill claims are not visible to this caller, an
+    // empty read is "not visible", never "has none".
+    const ownerOnlyVisible = ownerOnlySourceVisible({
+      callerId: user.id,
+      callerIsAdmin,
+      workerProfileId: w.profile_id,
+    });
+    const skillReading = workerSkillReading({
+      recorded: skillsRead.byWorker.get(w.id) ?? [],
+      claimed: w.profile_id ? claims.byProfile.get(w.profile_id) ?? [] : [],
+      skillsState: skillsRead.state,
+      claimsState: claims.state,
+      ownerOnlyVisible,
+    });
     return {
       workerId: w.id,
       availabilityStatus: w.availability_status ?? null,
       availableFrom: w.available_from ?? null,
       plannedCommitments: commitmentsByWorker.get(w.id) ?? [],
-      skills: [...new Set([...(skillsRead.byWorker.get(w.id) ?? []), ...claimSkills])],
+      skills: skillReading.skills,
       professions: professionsRead.byWorker.get(w.id) ?? [],
       certificates: certificatesRead.byWorker.get(w.id) ?? [],
       languages: languagesRead.byWorker.get(w.id) ?? [],
@@ -623,6 +809,10 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
       confirmedWorkHistoryCount: w.profile_id
         ? claims.counts.get(w.profile_id) ?? 0
         : 0,
+      skillsKnown: skillReading.known,
+      professionsKnown: sourceComplete(professionsRead.state),
+      certificatesKnown: sourceComplete(certificatesRead.state) && ownerOnlyVisible,
+      languagesKnown: sourceComplete(languagesRead.state),
     };
   });
 
@@ -655,6 +845,7 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
       professions: professionsRead.state,
       languages: languagesRead.state,
       certificates: certificatesRead.state,
+      claims: claims.state,
       brigades: brigadeRead.state,
     },
   };

@@ -7,6 +7,7 @@ import {
   parseWorkerLanguage,
   parseWorkerLanguageLevel,
   WORKER_LANGUAGES,
+  WORKER_RECORDABLE_LANGUAGES,
   type WorkerLanguageEntry,
 } from "./worker-languages-model";
 
@@ -38,6 +39,12 @@ export type WorkerLanguagesRead =
   | { kind: "ok"; languages: WorkerLanguageEntry[] }
   | { kind: "needs-migration" }
   | { kind: "no-worker" };
+
+/** The languages an employer can require keep their order; the others follow. */
+function languageOrder(code: string): number {
+  const first = (WORKER_LANGUAGES as readonly string[]).indexOf(code);
+  return first >= 0 ? first : WORKER_LANGUAGES.length + WORKER_RECORDABLE_LANGUAGES.indexOf(code);
+}
 
 /** Load the signed-in worker's own saved languages (self-stated). */
 export async function getOwnWorkerLanguages(): Promise<WorkerLanguagesRead> {
@@ -80,9 +87,7 @@ export async function getOwnWorkerLanguages(): Promise<WorkerLanguagesRead> {
     })
     .filter((e): e is WorkerLanguageEntry => e !== null)
     // Stable canonical order (the closed set's order), independent of insert order.
-    .sort(
-      (a, b) => WORKER_LANGUAGES.indexOf(a.lang) - WORKER_LANGUAGES.indexOf(b.lang),
-    );
+    .sort((a, b) => languageOrder(a.lang) - languageOrder(b.lang));
 
   return { kind: "ok", languages };
 }

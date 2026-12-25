@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
@@ -350,6 +350,31 @@ for (const { slot, org, label } of [
   test(`H-2 (3.33). ${label} records today's hours for its worker, and they persist`, async ({ browser }) => {
     const { ctx, page } = await as(browser, slot);
     await recordHours(page, org, `${NOTE} ${slot}`);
+    await ctx.close();
+  });
+
+  test(`H-3. ${label} downloads its workers' hours as CSV and Excel, today's entry in both`, async ({ browser }) => {
+    const { ctx, page } = await as(browser, slot);
+    await useWorkspace(page, org);
+    await page.goto("/lt/dashboard/hours");
+    await page.getByRole("main").getByTestId("hours-export-link").click();
+    const form = page.getByRole("main").getByTestId("crew-hours-form");
+    await expect(form).toBeVisible({ timeout: 30_000 });
+    for (const format of ["csv", "xlsx"] as const) {
+      const [download] = await Promise.all([
+        page.waitForEvent("download", { timeout: 60_000 }),
+        form.getByTestId(`crew-hours-${format}`).click(),
+      ]);
+      expect(download.suggestedFilename()).toMatch(new RegExp(`^worker-hours-.+\\.${format}$`));
+      const bytes = readFileSync((await download.path())!);
+      if (format === "csv") {
+        const lines = bytes.toString("utf8").trim().split("\r\n");
+        expect(lines[0]).toContain("Darbuotojas,Data,");
+        expect(lines.some((l) => l.includes(workerId) && l.includes(",1.5,"))).toBe(true);
+      } else {
+        expect(bytes.subarray(0, 2).toString("latin1")).toBe("PK");
+      }
+    }
     await ctx.close();
   });
 }

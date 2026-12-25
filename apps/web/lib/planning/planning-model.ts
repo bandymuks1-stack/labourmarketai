@@ -26,6 +26,8 @@
  * row) and managed project date bands are never flagged.
  */
 
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+
 export const PLANNING_SOURCE_TYPES = [
   "booking",
   "project",
@@ -44,6 +46,9 @@ export const PLANNING_SOURCE_TYPES = [
   // a planned work window for one worker (work_plan_entries). A FORECAST,
   // never a fact: the work journal stays the fact.
   "plan",
+  // Registry 6.25: the place an organization rents and where the person stays.
+  // A fact about WHERE, never a claim on working time: no conflict.
+  "stay",
 ] as const;
 export type PlanningSourceType = (typeof PLANNING_SOURCE_TYPES)[number];
 
@@ -65,6 +70,21 @@ export const PLANNING_WINDOW_DAYS = 14;
 export const PLANNING_WEEK_STRIP_DAYS = 7;
 /** Bounded reads everywhere — planning never streams unbounded rows. */
 export const PLANNING_PROJECT_READ_LIMIT = 100;
+
+/**
+ * IS THE PLAN KNOWN IN FULL? (PR #4014 round 14) A source whose read FAILED
+ * (`error`) or answered its row cap (`mayBeCut`) leaves the calendar unknown,
+ * not empty (SEP-7): no "nothing planned" line may then claim the days are
+ * free. Any source counts — bookings, projects, stages, tasks, finance,
+ * plans, every one. A source that is not switched on (`unavailable`) or is
+ * another role's (`managers-only` / `workers-only`) is not a failed read.
+ * Pure.
+ */
+type PlanningSourceLike = { readonly status: string; readonly mayBeCut?: boolean };
+export function planningSourcesIncomplete<T extends { readonly [K in keyof T]: PlanningSourceLike }>(sources: T): boolean {
+  return (Object.values(sources) as PlanningSourceLike[])
+    .some((source) => source.status === "error" || source.mayBeCut === true);
+}
 
 /** Whose plan-line an item is — display context, never a security signal. */
 export type PlanningRoleContext =
@@ -120,6 +140,17 @@ export interface PlanningItem {
   readonly counterpart: string | null;
   /** The related organization (company that proposed a booking, project org). */
   readonly organization: string | null;
+  /** The source's OWN organization id when the read carries it (a project's
+   *  `organization_id`). Optional: a link made from this row names it
+   *  (PR #4014 round 9); absent → the link stays bare. */
+  readonly organizationId?: string | null;
+  /** The project the row belongs to, by id (a project band is its own; a
+   *  task names its project). Optional, never guessed. */
+  readonly projectId?: string | null;
+  /** The company a finance record is linked to (`finance_records.company_id`,
+   *  PR #4014 round 13): a scoped calendar keeps it only when its
+   *  organization is known to be the scope. Optional, never guessed. */
+  readonly companyId?: string | null;
 }
 
 /**
@@ -250,7 +281,31 @@ export function hrefForSource(
       // The plan list lives on the workforce planning zone; the projector
       // overrides this with the dated day-view link.
       return `/dashboard/company/planning#work-plan-${sourceId}`;
+    case "stay":
+      // The person has no page of the rental (it is the organization's); the
+      // projector links the first day in their own calendar.
+      return "/dashboard/planning";
   }
+}
+
+/**
+ * A SCOPED CALENDAR KEEPS ITS WORKSPACE ON EVERY ITEM (PR #4014 round 15).
+ * A calendar opened for organization A (`?org=A`) binds each item's link —
+ * the row, a week block, a plan band, a plan's dated day view — with the
+ * same `org=A` when the destination is an organization page
+ * (`keepWorkspaceParam`: the calendar's day / shift views, a project, the
+ * company planning zone); a personal destination (bookings, journal, finance)
+ * stays bare. No `org` → items unchanged. Pure.
+ */
+export function planningItemsKeepWorkspace<T extends { readonly href: string }>(
+  items: readonly T[],
+  currentOrg: string | null | undefined,
+): readonly T[] {
+  if (!currentOrg) return items;
+  return items.map((item) => {
+    const href = keepWorkspaceParam(item.href, currentOrg);
+    return href === item.href ? item : { ...item, href };
+  });
 }
 
 /** One naming source per lifecycle — booking and task statuses reuse the
@@ -291,6 +346,7 @@ export function statusKeyForSource(
       // for the same six states.
       return `trips.status.${status}`;
     case "plan":
+    case "stay":
       return `planning.planStatus.${status}`;
   }
 }
@@ -1005,6 +1061,12 @@ export interface FinancePlanningInput {
   readonly dueDate: string | null;
   /** ISO timestamp or null. */
   readonly paidAt: string | null;
+  /** The record's project and company (round 13): carried so a scoped
+   *  calendar can tell whose record it is. Ids only — no money, no names. */
+  readonly projectId?: string | null;
+  readonly companyId?: string | null;
+  /** The organization of `companyId` when the read knows it. */
+  readonly organizationId?: string | null;
 }
 
 /** Unpaid lifecycle states — mirrors UNPAID_FINANCE_STATUSES in the finance
@@ -1054,6 +1116,8 @@ export function projectFinanceItem(
     href: hrefForSource("finance", record.id),
     roleContext: "mine",
     ...meta,
+    ...(record.projectId ? { projectId: record.projectId } : {}),
+    ...(record.companyId ? { companyId: record.companyId, organizationId: record.organizationId ?? null } : {}),
   };
 }
 
@@ -1075,6 +1139,10 @@ export interface SentInvitationPlanningInput {
 export interface IncomingInvitationPlanningInput {
   readonly id: string;
   readonly expiresAt: string;
+  /** The last moment it can be accepted, as the DATABASE computed it
+   *  (`accept_until`): a revived referral's revival-window end. Absent or
+   *  null -> the row's own expiry is the deadline. */
+  readonly acceptUntil?: string | null;
   readonly organizationName: string | null;
   readonly projectTitle: string | null;
   readonly inviterName: string | null;
@@ -1163,14 +1231,42 @@ export function projectIncomingInvitationItem(
     sourceId: row.id,
     label,
     detail: null,
-    startDate: toIsoDay(row.expiresAt),
+    // The deadline the database computed (a revived referral's window end,
+    // review round 9), never the lapsed original expiry.
+    startDate: toIsoDay(row.acceptUntil ?? row.expiresAt),
     endDate: null,
     status: "pending",
     statusKey: statusKeyForSource("invitation", "pending"),
-    href: hrefForSource("invitation", row.id),
+    // The invitation's OWN row (review round 20): the incoming list, anchored
+    // on the row (`incoming-invitation-<id>` in IncomingInvitationList) where
+    // it is accepted or declined - a revived referral included.
+    href: incomingInvitationHref(row.id),
     roleContext: "incoming",
     ...meta,
   };
+}
+
+/** One incoming invitation's row on the incoming list (its anchor id is
+ *  `incoming-invitation-<id>`, IncomingInvitationList). The id travels in the
+ *  QUERY too (`invitation=<id>`, review round 21), which the server reads: an
+ *  invitation no longer on the list (answered, withdrawn, lapsed past its
+ *  window) gets one short note instead of a list that silently lacks it. */
+export function incomingInvitationHref(invitationId: string): string {
+  const id = encodeURIComponent(invitationId);
+  return `/dashboard/network?view=pending-invitations&invitation=${id}#incoming-invitation-${id}`;
+}
+
+/** Where the incoming list sends a person back to after the mailbox proof
+ *  (review round 24): the SAME focused row when one was asked for (query id
+ *  and anchor, as incomingInvitationHref), else the plain incoming list. */
+export function incomingInvitationsReturnPath(focusedId: string | null): string {
+  return focusedId ? incomingInvitationHref(focusedId) : "/dashboard/network?view=pending-invitations";
+}
+
+/** The `invitation` query value of the incoming list, or null when absent or
+ *  not one id (an array, empty). Only compared with listed ids, never shown. */
+export function focusedIncomingInvitationId(value: string | string[] | undefined): string | null {
+  return typeof value === "string" && value.length > 0 && value.length <= 64 ? value : null;
 }
 
 /**
@@ -1297,6 +1393,44 @@ export function projectTripItem(row: TripPlanningInput): PlanningItem | null {
   };
 }
 
+/** Where the person stays (listing_rental_people): the place, its town, the days
+ *  and the organization that rents it. No terms of the rental. */
+export interface StayPlanningInput {
+  readonly rentalId: string;
+  readonly place: string;
+  readonly town: string | null;
+  readonly organizationId: string;
+  readonly organizationName: string | null;
+  readonly startDate: string;
+  readonly endDate: string;
+}
+
+/** ONE calendar item per place, over the days the person stays there. */
+export function projectStayItem(row: StayPlanningInput): PlanningItem | null {
+  const start = toIsoDay(row.startDate);
+  const end = toIsoDay(row.endDate);
+  if (!start || !end) return null;
+  return {
+    id: `stay:${row.rentalId}`,
+    sourceType: "stay",
+    sourceId: row.rentalId,
+    label: row.place.trim() || null,
+    detail: row.organizationName,
+    startDate: start,
+    endDate: end,
+    status: "planned",
+    statusKey: statusKeyForSource("stay", "planned"),
+    href: `/dashboard/planning?view=day&date=${start}`,
+    roleContext: "mine",
+    organizationId: row.organizationId,
+    ...planningMeta({
+      duration: daySpanDays(start, end),
+      place: row.town,
+      counterpart: row.organizationName,
+    }),
+  };
+}
+
 /** The stage fields the calendar sees (project_stages, W6 model). */
 export interface StagePlanningInput {
   readonly id: string;
@@ -1355,4 +1489,59 @@ export function projectStageItem(
     roleContext: "managed",
     ...meta,
   };
+}
+
+/**
+ * THE CALENDAR OF ONE ORGANIZATION (PR #4014 rounds 10–11). A planning page
+ * opened with `?org=A` (A active — its gate answered otherwise) shows A's
+ * calendar: the project bands and bookings are A's only, and every row that
+ * belongs to a project (its stages, its tasks) stays only when THAT project's
+ * organization is A — read from the project itself (`projectOrganizations`,
+ * the loader's read of `projects.organization_id` for the rows' projects),
+ * never inferred from whether a band of it happens to be on the calendar
+ * (round 11: a task of another organization's project with no band in range
+ * leaked through). A project whose organization is unknown is not A's. Work
+ * plans are their planning organization's (round 12: the loader reads every
+ * organization's plans). A finance record keeps its project and company
+ * (round 13): one linked to another organization's company or project is not
+ * this calendar's. The person's own rows that name no project
+ * (journal, absence, trips) stay — they are the person's day, not another
+ * organization's. Pure.
+ */
+export function scopePlanningToOrganization(
+  items: readonly PlanningItem[],
+  organizationId: string,
+  projectOrganizations: ReadonlyMap<string, string | null> = new Map(),
+): PlanningItem[] {
+  const scope = organizationId.toLowerCase();
+  const isScope = (org: string | null | undefined) => (org ?? "").toLowerCase() === scope;
+  // Each project's organization: its band's own (when on the calendar), else
+  // the project read.
+  const orgOfProject = new Map<string, string | null>(projectOrganizations);
+  for (const i of items) {
+    if (i.sourceType === "project" && i.organizationId) orgOfProject.set(i.projectId ?? i.sourceId, i.organizationId);
+  }
+  return items.filter((i) => {
+    // A work plan is its planning organization's (round 12): carried on the
+    // item, never inferred; a plan without one is not this organization's.
+    if (i.sourceType === "project" || i.sourceType === "booking" || i.sourceType === "plan" || i.sourceType === "stay") return isScope(i.organizationId);
+    // A finance record linked to a company is that company's organization's
+    // (round 13): kept only when its organization is KNOWN to be the scope.
+    if (i.companyId && !isScope(i.organizationId)) return false;
+    if (!i.projectId) return true;
+    return isScope(orgOfProject.get(i.projectId));
+  });
+}
+
+/** The project ids whose organization the scoped calendar still has to read:
+ *  every project a row names that has no band (with an organization) here. */
+export function projectIdsWithoutOrganization(items: readonly PlanningItem[]): string[] {
+  const known = new Set(
+    items.filter((i) => i.sourceType === "project" && i.organizationId).map((i) => i.projectId ?? i.sourceId),
+  );
+  const out = new Set<string>();
+  for (const i of items) {
+    if (i.sourceType !== "project" && i.projectId && !known.has(i.projectId)) out.add(i.projectId);
+  }
+  return [...out];
 }

@@ -109,7 +109,6 @@ export function CompareBar({
     open: string;
     close: string;
     clear: string;
-    limitNote: string;
     title: string;
   };
   factLabels: Readonly<Record<CompareFactKey, string>>;
@@ -187,10 +186,10 @@ export function CompareBar({
         ) : null}
         <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-2">
           <span className="text-xs text-text-secondary" data-testid="compare-count">
-            {labels.selectedLabel}: {selected.length}
-            {!canCompare ? (
-              <span className="text-text-muted"> · {labels.limitNote}</span>
-            ) : null}
+            {/* "1 / 3" states the capacity; the Compare button unlocks at
+                COMPARE_MIN and full chips disable at COMPARE_MAX — the limits
+                are in the controls, never in a sentence (owner 2026-12-20). */}
+            {labels.selectedLabel}: {selected.length} / {COMPARE_MAX}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <button

@@ -147,7 +147,9 @@ describe("R-2 GREEN — the section renders each truth as its own state", () => 
     expect(memberRow).not.toContain("join_as_employee");
     // Unnamed is stated, never replaced by an id.
     expect(memberRow).toContain("unnamed");
-    expect(memberRow).not.toContain("w2");
+    expect(memberRow.replace(/ href="[^"]*"/g, "")).not.toContain("w2");
+    // The person's own page is one press away.
+    expect(memberRow).toContain('href="/dashboard/people/w2"');
   });
 
   it("a reader sees the same booking and review status without a worker invitation", async () => {

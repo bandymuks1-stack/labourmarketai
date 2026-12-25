@@ -42,6 +42,13 @@ export type WorkPlanReadResult =
        *  the form then hides its repeat controls instead of offering a
        *  pattern the database cannot keep. */
       readonly shiftPatterns: boolean;
+      /** The read FAILED (an error or a statement timeout, PR #4014 round
+       *  15): `entries` is empty because nothing was read, not because
+       *  nothing is planned. The calendar marks its plan source error. */
+      readonly readFailed?: boolean;
+      /** The read hit its row cap (PR #4014 round 16): more plans may exist
+       *  than `entries` holds, so the list is not known to be complete. */
+      readonly mayBeCut?: boolean;
     };
 
 type Row = {
@@ -100,6 +107,8 @@ export async function listWorkPlanEntries(opts: {
   rangeStart: string;
   rangeEnd: string;
   organizationId?: string | null;
+  /** One project's plans only (the project's team view). */
+  projectId?: string | null;
   includeCancelled?: boolean;
 }): Promise<WorkPlanReadResult> {
   const supabase = await createClient();
@@ -114,8 +123,10 @@ export async function listWorkPlanEntries(opts: {
       .lte("start_date", opts.rangeEnd)
       .gte("end_date", opts.rangeStart)
       .order("start_date", { ascending: true })
-      .limit(WORK_PLAN_READ_LIMIT);
+      // One past the cap: a full answer is told from a cut one (round 16).
+      .limit(WORK_PLAN_READ_LIMIT + 1);
     if (opts.organizationId) q = q.eq("organization_id", opts.organizationId);
+    if (opts.projectId) q = q.eq("project_id", opts.projectId);
     if (!opts.includeCancelled) q = q.eq("status", "planned");
     return q;
   };
@@ -127,14 +138,16 @@ export async function listWorkPlanEntries(opts: {
   }
   if (error) {
     if (MISSING_RELATION.has(error.code)) return { applied: false };
-    return { applied: true, entries: [], shiftPatterns };
+    return { applied: true, entries: [], shiftPatterns, readFailed: true };
   }
+  const rows = (data ?? []) as Row[];
+  const mayBeCut = rows.length > WORK_PLAN_READ_LIMIT;
   const entries: WorkPlanEntry[] = [];
-  for (const r of (data ?? []) as Row[]) {
+  for (const r of rows.slice(0, WORK_PLAN_READ_LIMIT)) {
     const e = toEntry(r);
     if (e) entries.push(e);
   }
-  return { applied: true, entries, shiftPatterns };
+  return mayBeCut ? { applied: true, entries, shiftPatterns, mayBeCut: true } : { applied: true, entries, shiftPatterns };
 }
 
 /** Calendar source: the caller's planned windows. A manager sees the windows
@@ -144,8 +157,10 @@ export async function listWorkPlanEntries(opts: {
 export async function readWorkPlanItems(
   rangeStart: string,
   rangeEnd: string,
+  /** One organization's calendar (PR #4014 round 12): only its plans. */
+  organizationId: string | null = null,
 ): Promise<{
-  state: { status: "ok" | "unavailable" | "error"; count: number };
+  state: { status: "ok" | "unavailable" | "error"; count: number; mayBeCut?: boolean };
   items: PlanningItem[];
 }> {
   const supabase = await createClient();
@@ -153,8 +168,10 @@ export async function readWorkPlanItems(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { state: { status: "error", count: 0 }, items: [] };
-  const result = await listWorkPlanEntries({ rangeStart, rangeEnd });
+  const result = await listWorkPlanEntries({ rangeStart, rangeEnd, organizationId });
   if (!result.applied) return { state: { status: "unavailable", count: 0 }, items: [] };
+  // A failed or timed-out read is an ERROR, never "no plans" (round 15).
+  if (result.readFailed) return { state: { status: "error", count: 0 }, items: [] };
   const { data: own } = await asAny(supabase)
     .from("workers")
     .select("id")
@@ -171,7 +188,13 @@ export async function readWorkPlanItems(
       ),
     );
   }
-  return { state: { status: "ok", count: items.length }, items };
+  // A capped read is NOT "every plan" (round 16): the source says it may be
+  // cut, so the calendar shows its incomplete note and no empty state
+  // (`planningSourcesIncomplete`).
+  return {
+    state: result.mayBeCut ? { status: "ok", count: items.length, mayBeCut: true } : { status: "ok", count: items.length },
+    items,
+  };
 }
 
 /** `name` is null when the person has no name on record; the page words it
@@ -187,7 +210,9 @@ const PLANNABLE_ENGAGEMENT_SLUGS = ["employee", "collaborator", "freelancer"] as
  *  lib/guards/agency-workers-not-api-exposed.test.ts), plus — for the active organization — the
  *  people engaged through it (a "join as employee" invitation writes
  *  engagement_contexts only; walk 2026-10-11 found them unplannable although
- *  the RPC already accepts them). Names come from the worker's own display name. */
+ *  the RPC already accepts them), and its plain members (`company_memberships`,
+ *  role `member`; review of #4230). A person whose worker row the caller may not
+ *  read is not listed. Names come from the worker's own display name. */
 export async function listPlannableWorkers(
   organizationId?: string | null,
 ): Promise<readonly PlannableWorker[]> {
@@ -197,7 +222,7 @@ export async function listPlannableWorkers(
   } = await supabase.auth.getUser();
   if (!user) return [];
   const select = "worker_id, workers(id, display_name, profiles(full_name))";
-  const [cw, ec] = await Promise.all([
+  const [cw, ec, cm] = await Promise.all([
     asAny(supabase).from("company_workers").select(select).eq("status", "active").limit(200),
     organizationId
       ? asAny(supabase)
@@ -208,14 +233,27 @@ export async function listPlannableWorkers(
           .in("relationship_slug", [...PLANNABLE_ENGAGEMENT_SLUGS])
           .limit(200)
       : Promise.resolve({ data: [] }),
+    organizationId
+      ? asAny(supabase)
+          .from("company_memberships")
+          .select("profile_id")
+          .eq("organization_id", organizationId)
+          .eq("status", "active")
+          .eq("role", "member")
+          .limit(200)
+      : Promise.resolve({ data: [] }),
   ]);
   type R = {
     worker_id: string;
     workers: { id: string; display_name: string | null; profiles: { full_name: string | null } | null } | null;
   };
-  const engagedProfiles = ((ec.data ?? []) as { profile_id: string | null }[])
-    .map((r) => r.profile_id)
-    .filter((p): p is string => Boolean(p));
+  const engagedProfiles = [
+    ...new Set(
+      ([...(ec.data ?? []), ...(cm.data ?? [])] as { profile_id: string | null }[])
+        .map((r) => r.profile_id)
+        .filter((p): p is string => Boolean(p)),
+    ),
+  ];
   let engaged: R[] = [];
   if (engagedProfiles.length > 0) {
     const { data } = await asAny(supabase)

@@ -24,25 +24,24 @@ const mgr = (j: Record<string, unknown>) =>
 
 describe("the manager composer offers team-level OR project-level scope (F5)", () => {
   const comp = read("components/app/manager-instruction-composer.tsx");
-  it("renders the scope note + the optional project selector", () => {
-    expect(comp).toMatch(/data-testid="instruction-scope-note"/);
-    expect(comp).toMatch(/labels\.scopeNote/);
+  it("renders the optional project selector; its options name the scope, no note", () => {
+    expect(comp).not.toMatch(/instruction-scope-note|scopeNote/);
     expect(comp).toMatch(/data-testid="instruction-project-scope"/);
     expect(comp).toMatch(/name="project_id"/);
   });
-  it("LT scope note describes team-level OR project-level (project = assigned only)", () => {
-    const s = mgr(lt).scopeNote;
-    expect(s).toBeTruthy();
-    expect(s).toMatch(/komandos lyg/i);
-    expect(s).toMatch(/projekt/i);
-    expect(s).toMatch(/priskirti/i); // project instruction → only assigned workers
+  it("offers only the projects the chosen worker is actively assigned to", () => {
+    // The database refuses a project instruction without an active assignment,
+    // so the picker never lists a project that would end in not_authorized.
+    expect(comp).toMatch(/chosen\?\.assignedProjectIds/);
+    expect(comp).toMatch(/projects\.filter\(\(p\) => allowedProjects\.includes\(p\.id\)\)/);
+    const lib = read("lib/instructions/instructions.ts");
+    expect(lib).toMatch(/assignedProjectIds: byId\.get\(w\.profileId\) \?\? \[\]/);
   });
-  it("EN scope note describes team-level OR project-level", () => {
-    const s = mgr(en).scopeNote;
-    expect(s).toBeTruthy();
-    expect(s).toMatch(/team-level|team level/i);
-    expect(s).toMatch(/project/i);
-    expect(s).toMatch(/assigned/i);
+  it("the team-level option names the whole team (LT + EN)", () => {
+    expect(mgr(lt).scopeNote).toBeUndefined();
+    expect(mgr(en).scopeNote).toBeUndefined();
+    expect(mgr(lt).teamLevelOption).toMatch(/komand/i);
+    expect(mgr(en).teamLevelOption).toMatch(/team/i);
   });
 });
 

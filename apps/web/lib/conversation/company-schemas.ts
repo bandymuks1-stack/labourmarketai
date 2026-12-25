@@ -3,6 +3,14 @@ import { z } from "zod";
 import { OPPORTUNITY_TYPES } from "@/lib/demand/structured-demand-v2";
 import { OVERRIDE_REASON_CODES } from "@/lib/projects/override-receipt-model";
 import { PROJECT_CITY_MAX, PROJECT_TITLE_MAX, PROJECT_TITLE_MIN } from "@/lib/projects/project-title-limits";
+import {
+  companyConfirmOfferTermsSchema,
+  companyNameOfferCrewSchema,
+  companyStartOfferWorkSchema,
+  companyWithdrawTeamOfferSchema,
+  companyOfferOrganizationSchema,
+  companyProposeOfferTermsSchema,
+} from "@/lib/conversation/organization-offer-schemas";
 
 /**
  * Zod input schemas for the executable EMPLOYER-side conversation actions
@@ -20,6 +28,30 @@ import { PROJECT_CITY_MAX, PROJECT_TITLE_MAX, PROJECT_TITLE_MIN } from "@/lib/pr
  */
 
 const uuid = z.string().uuid();
+
+/**
+ * THE FOUR CASES (OI-194, owner 2026-12-09), said the same way to people and
+ * to AI agents. Each maps to an EXISTING mechanism:
+ *   1. looking for workers      → demand, intent hire_workers + a worker type
+ *   2. looking for a subcontractor → demand, intent hire_workers + subcontract /
+ *      service_request (still a NEED: kind company_request)
+ *   3. offering own people/teams → demand intake, intent partner (agency_offer),
+ *      no opportunityType (refused as intent_direction_conflict)
+ *   4. offering subcontracting services → service_offering_create
+ */
+export const DEMAND_INTENT_DESCRIPTION =
+  "Direction of the row. hire_workers (default) = this organization NEEDS people, a team or a " +
+  "subcontractor: looking for workers, or looking for a subcontractor. Stored as demand and shown on worker, agency and subcontractor boards. " +
+  "partner = this organization OFFERS its own people or teams (workforce supply). Stored as an offer and " +
+  "shown to other employers as available workforce; opportunityType must not be set with it " +
+  "(refused as intent_direction_conflict). partner never means \"looking for a partner\". " +
+  "To offer subcontracting services, use service_offering_create, not this tool.";
+
+export const DEMAND_OPPORTUNITY_TYPE_DESCRIPTION =
+  "What kind of NEED this is; only with intent hire_workers. Looking for workers: employment, " +
+  "temporary_assignment, project_work, internship or apprenticeship. Looking for a subcontractor: " +
+  "subcontract or service_request (still a need). Omit it when the person did not state it; it is never " +
+  "inferred. With intent partner it is refused (intent_direction_conflict).";
 const isoDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 /**
@@ -37,7 +69,13 @@ const isoDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/);
  *  not a persisted `customer_requests` draft row; see registry). Consumers
  *  use `.safeExtend()` so the declared date-range check stays intact. */
 export const companyCreateDemandFields = z.object({
-  intent: z.enum(["hire_workers", "partner"]).default("hire_workers"),
+  /** The DIRECTION of the row (OI-194) — `partner` is NOT "looking for a
+   *  partner": it maps to the agency_offer kind (supply). The wording is
+   *  pinned by lib/guards/demand-direction-four-cases.test.ts. */
+  intent: z
+    .enum(["hire_workers", "partner"])
+    .default("hire_workers")
+    .describe(DEMAND_INTENT_DESCRIPTION),
   description: z.string().trim().min(3).max(4000),
   role: z.string().trim().max(120).nullable().optional(),
   location: z.string().trim().max(120).nullable().optional(),
@@ -63,7 +101,7 @@ export const companyCreateDemandFields = z.object({
   /** DECLARED opportunity type (closed set shared with the structured demand
    *  cluster) — internship / apprenticeship / temporary assignment … Never
    *  inferred from the description; absent = the employer stated none. */
-  opportunityType: z.enum(OPPORTUNITY_TYPES).nullable().optional(),
+  opportunityType: z.enum(OPPORTUNITY_TYPES).nullable().optional().describe(DEMAND_OPPORTUNITY_TYPE_DESCRIPTION),
   /** Stated start day (ISO) → `structured_v2.time.start_earliest`. */
   startDate: z.iso.date()
     .nullable()
@@ -241,6 +279,9 @@ export const companyRespondOfferSchema = z.object({
 export const companyRespondTeamOfferSchema = z.object({
   offerId: uuid,
   decision: z.enum(["accepted", "declined"]),
+  /** The terms version the person was SHOWN and agrees to. Absent = the offer
+   *  had no open terms. An accept is refused when it is not the current one. */
+  expectedVersion: z.number().int().min(1).nullable().optional(),
 });
 
 /** A work package (task) on the company's project, by sentence — the shape
@@ -364,6 +405,13 @@ export const COMPANY_ACTION_SCHEMAS = {
   "company.create-project": companyCreateProjectSchema,
   "company.respond-offer": companyRespondOfferSchema,
   "company.respond-team-offer": companyRespondTeamOfferSchema,
+  // OI-195: the SUPPLY side answering another organization's open need.
+  "company.offer-organization": companyOfferOrganizationSchema,
+  "company.propose-offer-terms": companyProposeOfferTermsSchema,
+  "company.withdraw-team-offer": companyWithdrawTeamOfferSchema,
+  "company.confirm-offer-terms": companyConfirmOfferTermsSchema,
+  "company.name-offer-crew": companyNameOfferCrewSchema,
+  "company.start-offer-work": companyStartOfferWorkSchema,
   "company.accept-connection": companyAcceptConnectionSchema,
   "company.decline-connection": companyDeclineConnectionSchema,
   "company.share-request": companyShareRequestSchema,

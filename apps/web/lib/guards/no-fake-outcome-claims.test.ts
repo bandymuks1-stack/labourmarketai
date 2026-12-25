@@ -48,11 +48,14 @@ describe("no fake outcome / paid claims in user-facing copy", () => {
   }
 });
 
-describe("honest 'matching not offered' framing is preserved (sanity)", () => {
-  it("LT + EN still state matching is not offered yet", () => {
+describe("no claim that matching is offered or automatic (sanity)", () => {
+  // The company Settings disclaimer that said "matching is not offered yet"
+  // left with the owner's no-explanatory-text rule (2026-12-20); what stays
+  // pinned is that no copy claims the opposite.
+  it("LT + EN never claim automatic or guaranteed matching", () => {
     const lt = JSON.stringify(load("lt.json")).toLowerCase();
     const en = JSON.stringify(load("en.json")).toLowerCase();
-    expect(lt).toMatch(/matching dar nesiūlom|atitikim\w*.*nesiūlom/);
-    expect(en).toMatch(/matching is not offered/);
+    expect(lt).not.toMatch(/automatinis atitikimas jau veikia|garantuotas atitikimas/);
+    expect(en).not.toMatch(/matching is (now )?(live|guaranteed)|guaranteed match/);
   });
 });

@@ -10,6 +10,7 @@ import {
 } from "@/lib/company/organization-switch";
 import { isStaleWorkspaceContext } from "@/lib/conversation/dispatch-core";
 import { toActiveLocale } from "@/lib/i18n/config";
+import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
 
 /**
  * SELECTED WORKSPACE = ACTION CONTEXT, for the server actions that write into
@@ -39,12 +40,21 @@ export async function refuseStaleWorkspace(expected: unknown): Promise<void> {
   if (typeof expected !== "string" || expected.length === 0 || expected.length > 64) return;
   const workspace = await getWorkspaceContext();
   if (!isStaleWorkspaceContext(expected, workspace.activeWorkspaceId)) return;
+  await redirectStaleWorkspace();
+}
+
+/**
+ * The refusal itself: the home with the "your workspace changed in another
+ * window, nothing was saved" line. Shared with the checks that compare the
+ * displayed workspace with the organization a target belongs to.
+ */
+export async function redirectStaleWorkspace(): Promise<never> {
   const locale = toActiveLocale(await getLocale());
   redirect(`/${locale}/dashboard?notice=${STALE_CONTEXT_NOTICE}`);
 }
 
-/** The displayed workspace a form carried (`DISPLAYED_WORKSPACE_FIELD`). */
+/** The displayed workspace a form carried (`DISPLAYED_WORKSPACE_FIELD`),
+ *  parsed by the ONE workspace-id parse (a UUID lowercased, round 13). */
 export function displayedWorkspaceOf(formData: FormData): string | null {
-  const raw = formData.get(DISPLAYED_WORKSPACE_FIELD);
-  return typeof raw === "string" && raw.length > 0 ? raw : null;
+  return normalizeWorkspaceParam(formData.get(DISPLAYED_WORKSPACE_FIELD));
 }

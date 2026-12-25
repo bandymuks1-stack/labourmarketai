@@ -21,10 +21,13 @@ import {
   isProfessionItemKey,
   pickedRegistryTrade,
   type ReferralApplyOutcome,
+  type ReferralProfileDeps,
 } from "@/lib/invitations/referral-profile-apply";
 import { saveProfileSkillClaims } from "@/lib/profile/profile-skill-claims";
 import { promoteConfirmedClaimsAction } from "@/lib/profile/claim-catalog-promotion-actions";
 import { parseWorkerLanguageLevel } from "@/lib/worker/worker-languages-model";
+import { saveWorkerCardCore } from "@/lib/worker/work-card-core";
+import type { DomainCaller } from "@/lib/domain/caller";
 import {
   isTransactionalEmailConfigured,
 } from "@/lib/email/transactional";
@@ -36,6 +39,7 @@ import {
   resolveRecipientLocale,
 } from "@/lib/invitations/email-content";
 import {
+  acceptOutcomeOf,
   buildInviteLink,
   clampCampaignUses,
   DEFAULT_INVITATION_EXPIRY_DAYS,
@@ -549,7 +553,7 @@ export async function acceptInvitationAction(input: {
       ? { status: "needs-migration" }
       : { status: "ok", outcome: "error" };
   }
-  const outcome = (data?.outcome ?? "error") as string;
+  const outcome = acceptOutcomeOf(data);
   const invitationId = (data?.invitation_id ?? null) as string | null;
   const relationship = (data?.relationship ?? null) as string | null;
   if (outcome === "accepted") {
@@ -615,6 +619,47 @@ export async function declineInvitationAction(input: {
   return { status: "ok", outcome };
 }
 
+/**
+ * DECLINE A REVIVED REFERRAL FROM THE NETWORK LIST, BY ID (review round 19).
+ * The list holds no token, so the token decline cannot serve it. The
+ * database door (`decline_invitation_by_id_v1`) declines ONLY a row the
+ * registered-in-time rule revives, for its verified addressee, through the
+ * same decline step as the invite page's token decline; any other row
+ * answers its state and nothing is written.
+ */
+export async function declineInvitationByIdAction(input: {
+  invitationId: string;
+  locale: string;
+}): Promise<SimpleInvitationResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { status: "not-authed" };
+  const { data, error } = await asAny(supabase).rpc("decline_invitation_by_id_v1", {
+    p_invitation_id: input.invitationId,
+  });
+  if (error) {
+    return isMissingSchema(error)
+      ? { status: "needs-migration" }
+      : { status: "ok", outcome: "error" };
+  }
+  const outcome = (data?.outcome ?? "error") as string;
+  if (outcome === "declined") {
+    emitServerFunnelEvent(FUNNEL_EVENTS.invitationDeclined, {
+      source: "invitations",
+      route: "/dashboard/network",
+      metadata: {
+        surface: "network",
+        entity_type: String(data?.invitation_type ?? "unknown"),
+        success: true,
+      },
+    });
+  }
+  revalidatePath(`/${input.locale}/dashboard/network`);
+  return { status: "ok", outcome };
+}
+
 export async function acceptInvitationByIdAction(input: {
   invitationId: string;
   locale: string;
@@ -622,6 +667,14 @@ export async function acceptInvitationByIdAction(input: {
   noticeSurface?: ReviewNoticeSurface;
   /** `REVIEW_NOTICE_VERSION` only when that surface showed the review sentence. */
   reviewNotice?: string | null;
+  /**
+   * MAY THIS CALL REVIVE a lapsed referral the person registered for in time
+   * (review round 21)? Only a surface where the person accepts THAT row
+   * themselves passes true: the Network list, the chat, onboarding. Absent
+   * (the sign-in retry): the database accepts a LIVE row only and refuses a
+   * lapsed one under its row lock (`p_allow_revival` defaults to false).
+   */
+  allowRevival?: boolean;
 }): Promise<SimpleInvitationResult> {
   const supabase = await createClient();
   const {
@@ -630,9 +683,19 @@ export async function acceptInvitationByIdAction(input: {
   if (!user) return { status: "not-authed" };
   // v2 (the shared acceptance core — demand arm, ledger, seats) first; the
   // v1 by-id function while v2 is not applied.
-  let { data, error } = await asAny(supabase).rpc("accept_invitation_by_id_v2", {
-    p_invitation_id: input.invitationId,
-  });
+  let { data, error } = await asAny(supabase).rpc(
+    "accept_invitation_by_id_v2",
+    input.allowRevival === true
+      ? { p_invitation_id: input.invitationId, p_allow_revival: true }
+      : { p_invitation_id: input.invitationId },
+  );
+  if (error && input.allowRevival === true && isMissingV2(error)) {
+    // Before 20261204130000 the door has no p_allow_revival (and nothing to
+    // revive): the id alone is the same acceptance.
+    ({ data, error } = await asAny(supabase).rpc("accept_invitation_by_id_v2", {
+      p_invitation_id: input.invitationId,
+    }));
+  }
   if (error && isMissingV2(error)) {
     ({ data, error } = await asAny(supabase).rpc("accept_invitation_by_id_v1", {
       p_invitation_id: input.invitationId,
@@ -643,7 +706,7 @@ export async function acceptInvitationByIdAction(input: {
       ? { status: "needs-migration" }
       : { status: "ok", outcome: "error" };
   }
-  const outcome = (data?.outcome ?? "error") as string;
+  const outcome = acceptOutcomeOf(data);
   if (outcome === "accepted") {
     await afterInvitationAccepted({
       userId: user.id,
@@ -834,7 +897,8 @@ export async function createShareableInvitationAction(input: {
  * own acceptance row with provenance (`review_referral_context_v1`).
  *
  * Nonstop referral P2 (2026-12-01): a CONFIRMED or CORRECTED profession,
- * skill or language then reaches the profile through the canonical writers
+ * skill or language — and (owner 2026-12-02) residence country or a country
+ * to work in — then reaches the profile through the canonical writers
  * (`applyReferralDecision`), in this same session, from the line as
  * stored on the server. A rejected line writes nothing. A language needs the
  * level the person chose; without one nothing is recorded or written.
@@ -938,48 +1002,70 @@ async function applyRecordedReferralDecision(
     if (!row) return "failed";
     const item = findDeclaredItem(row.declared, input.itemKey);
     if (!item) return "not_written_invalid";
-    return await applyReferralDecision(
-      {
-        addProfessionBySlug: async (slug, primary) => {
-          if (primary) return setPrimaryProfessionBySlug(slug);
-          const { data: prof } = await supabase
-            .from("professions")
-            .select("id")
-            .eq("slug", slug)
-            .eq("is_active", true)
-            .maybeSingle();
-          const id = (prof as { id?: string } | null)?.id;
-          if (!id) return false;
-          await addWorkerDirection(id);
-          return true;
-        },
-        addOwnWords: async (label) => {
-          const fd = new FormData();
-          fd.set("label", label);
-          // No locale: the partner's words carry no language we could state.
-          const r = await addOwnProfession(fd);
-          return r.ok ? "ok" : r.reason === "duplicate" ? "duplicate" : "failed";
-        },
-        saveSkillClaim: async (label) => {
-          await saveProfileSkillClaims([label]);
-        },
-        promoteSkill: async (label) => {
-          await promoteConfirmedClaimsAction([label]);
-        },
-        saveLanguage: async (lang, level) => {
-          const { error } = await asAny(supabase).rpc("save_worker_language_v1", { p_lang: lang, p_level: level });
-          return !error;
-        },
+    const deps: ReferralProfileDeps = {
+      addProfessionBySlug: async (slug, primary) => {
+        if (primary) return setPrimaryProfessionBySlug(slug);
+        const { data: prof } = await supabase
+          .from("professions")
+          .select("id")
+          .eq("slug", slug)
+          .eq("is_active", true)
+          .maybeSingle();
+        const id = (prof as { id?: string } | null)?.id;
+        if (!id) return false;
+        await addWorkerDirection(id);
+        return true;
       },
-      snap,
-      {
-        item,
-        decision: input.decision,
-        correction: input.correction,
-        languageLevel: input.languageLevel,
-        professionSlug: input.professionSlug,
+      addOwnWords: async (label) => {
+        const fd = new FormData();
+        fd.set("label", label);
+        // No locale: the partner's words carry no language we could state.
+        const r = await addOwnProfession(fd);
+        return r.ok ? "ok" : r.reason === "duplicate" ? "duplicate" : "failed";
       },
-    );
+      saveSkillClaim: async (label) => {
+        await saveProfileSkillClaims([label]);
+      },
+      promoteSkill: async (label) => {
+        await promoteConfirmedClaimsAction([label]);
+      },
+      saveLanguage: async (lang, level) => {
+        const { error } = await asAny(supabase).rpc("save_worker_language_v1", { p_lang: lang, p_level: level });
+        return !error;
+      },
+      // The work card's ONE writer (the web form, the chat and MCP run it):
+      // residence country and the countries the person wants to work in.
+      // A PARTIAL confirmation: no card confirmation stamp, and refused when
+      // the card changed since it was read (owner decision on #3903).
+      saveWorkCard: async (card) => {
+        const r = await saveWorkerCardCore(
+          { supabase, userId: profileId } as DomainCaller,
+          {
+            ...(card.locationCountry ? { locationCountry: card.locationCountry } : {}),
+            ...(card.preferredCountriesVerbatim
+              ? { preferredCountriesVerbatim: [...card.preferredCountriesVerbatim] }
+              : {}),
+            stampConfirmed: false,
+            expectedUpdatedAt: card.expectedUpdatedAt,
+          },
+        );
+        return r.ok ? "ok" : r.code === "stale" || r.code === "needs_migration" ? r.code : "failed";
+      },
+    };
+    const decision = {
+      item,
+      decision: input.decision,
+      correction: input.correction,
+      languageLevel: input.languageLevel,
+      professionSlug: input.professionSlug,
+    };
+    const outcome = await applyReferralDecision(deps, snap, decision);
+    if (outcome !== "not_written_profile_changed") return outcome;
+    // The card changed since it was read: read it again and decide once more
+    // against what it holds now (already there, kept, or written). A second
+    // change in between is reported, never forced.
+    const fresh = await readProfileSnapshot(supabase, profileId);
+    return fresh ? await applyReferralDecision(deps, fresh, decision) : "failed";
   } catch (e) {
     console.error("[referral-review] profile write failed", { code: (e as { code?: string })?.code ?? null });
     return "failed";

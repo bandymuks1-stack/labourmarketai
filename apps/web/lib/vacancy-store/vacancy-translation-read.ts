@@ -153,7 +153,8 @@ async function translateOne(
     // `translate_vacancy` holds no egress grant today: without a local or
     // granted provider every call is a refusal row. Skip the run, keep the
     // honest null (audit 2026-10-16, AI-1).
-    if (!(await aiTaskServableNow("translate_vacancy"))) return null;
+    const languages = { source: sourceLocale, target: targetLocale };
+    if (!(await aiTaskServableNow("translate_vacancy", languages))) return null;
     const outcome = await runAiAgent(
       "vacancy_translation",
       { sourceLocale, targetLocale, items: [item] },

@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { resolveOrganizationIdForCompany } from "@/lib/company/resolve-organization-id";
 import { resolveCountryCode } from "@/lib/location/country-model";
+import { gatePlanCap } from "@/lib/billing/plan-caps-gate";
+import { planCapRefusal, type PlanCapRefusal } from "@/lib/billing/plan-caps-core";
 
 /**
  * THE one project-creation core (rebuild W5). Both existing entry points —
@@ -23,9 +25,16 @@ import { PROJECT_TITLE_MAX, PROJECT_TITLE_MIN } from "./project-title-limits";
 
 export { PROJECT_TITLE_MAX, PROJECT_TITLE_MIN };
 
+/** The plan-cap refusal as project callers see it (FN-7.15). Re-exported so
+ *  project/company action modules need no billing import of their own. */
+export type ProjectPlanCapRefusal = PlanCapRefusal;
+
 export type CreateProjectCoreResult =
   | { ok: true; id: string }
-  | { ok: false; reason: "invalid_title" | "country_required" | "insert_failed"; code?: string; message?: string };
+  | { ok: false; reason: "invalid_title" | "country_required" | "insert_failed"; code?: string; message?: string }
+  /** FN-7.15: the organization's plan has no room for one more open project.
+   *  Nothing was written; no existing project was touched. */
+  | ({ ok: false; reason: "over_plan_cap" } & PlanCapRefusal);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(c: SupabaseClient): any {
@@ -36,6 +45,9 @@ export async function insertProjectForCompany(
   supabase: SupabaseClient,
   companyId: string,
   input: { title: string; city: string | null; country?: string | null },
+  /** The authenticated caller (the plan is resolved for them acting in the
+   *  organization; FN-7.15). When omitted, read from the client's session. */
+  actor?: { readonly userId: string },
 ): Promise<CreateProjectCoreResult> {
   const title = input.title.trim();
   if (title.length < PROJECT_TITLE_MIN || title.length > PROJECT_TITLE_MAX) {
@@ -54,6 +66,19 @@ export async function insertProjectForCompany(
   // W10: bind the canonical organization at creation so the project is never
   // left org-less (the stale state the W10 backfill corrected).
   const organizationId = await resolveOrganizationIdForCompany(supabase, companyId);
+
+  // FN-7.15: the plan's project cap, checked BEFORE the insert, at the ONE
+  // core every create door shares. Without a mirror organization there is no
+  // organization plan to read (the billing subject IS the organization), so
+  // that rare unbound case is not counted — exactly as before this change.
+  if (organizationId) {
+    const userId = actor?.userId ?? (await supabase.auth.getUser()).data.user?.id ?? null;
+    // No signed-in caller: the insert below is refused by RLS anyway; the cap
+    // gate needs a person to resolve the plan for, so it fails closed here.
+    if (!userId) return { ok: false, reason: "insert_failed", code: "42501", message: "not signed in" };
+    const room = await gatePlanCap({ supabase, userId, organizationId }, "organization_projects");
+    if (!room.allowed) return { ok: false, reason: "over_plan_cap", ...planCapRefusal(room) };
+  }
 
   const { data, error } = await asAny(supabase)
     .from("projects")

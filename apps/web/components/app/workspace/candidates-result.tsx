@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
+import { Link } from "@/lib/i18n/navigation";
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import {
   dispatchWorkerAction,
   prepareConfirmationAction,
 } from "@/lib/conversation/dispatch";
 import { useAuthOptional } from "@/lib/auth/context";
+import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import {
   loadEmployerCandidatesForChat,
   loadEmployerDemandsForChat,
@@ -19,6 +22,7 @@ import type {
   EmployerDemandsResult,
   EmployerHandRaiserRow,
 } from "@/lib/conversation/employer-workspace-contract";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * THE CANDIDATES RESULT — the employer's half of the chat-first workspace.
@@ -336,10 +340,15 @@ function CandidateList({
     return (
       <div className="flex flex-col gap-3" data-testid="candidates-not-structured">
         {back}
-        <DemandHeader title={view.demand.title} status={view.demand.status} />
+        <DemandHeader requestId={view.demand.requestId} title={view.demand.title} status={view.demand.status} />
         {/* NOT "no candidates": there is nothing to match against yet. */}
         <p className="text-basis text-text-secondary">{t("candidatesNotStructured")}</p>
         <DemandActions demand={view.demand} locale={locale} onDone={reload} />
+        {view.statesUnreadable && (
+          <p className="text-meta text-state-amber" data-testid="candidates-hand-raisers-states-unreadable">
+            {t("candidatesStatesUnreadable")}
+          </p>
+        )}
         {/* Owner decision 2026-10-22: people who raised a hand on this need
             are shown NOW — labelled, never matched. The note says the match
             was not assessed; each row repeats it where a match line would be. */}
@@ -385,7 +394,7 @@ function CandidateList({
   return (
     <div className="flex flex-col gap-3" data-testid="candidates-view">
       {back}
-      <DemandHeader title={view.demand.title} status={view.demand.status} />
+      <DemandHeader requestId={view.demand.requestId} title={view.demand.title} status={view.demand.status} />
       <DemandActions demand={view.demand} locale={locale} onDone={reload} />
 
       {/* W10 slice 3 — an employer reading a short list is entitled to know
@@ -393,6 +402,11 @@ function CandidateList({
       {view.retrievalCapped && (
         <p className="text-meta text-state-amber" data-testid="candidates-retrieval-capped">
           {t("candidatesRetrievalCapped")}
+        </p>
+      )}
+      {view.statesUnreadable && (
+        <p className="text-meta text-state-amber" data-testid="candidates-states-unreadable">
+          {t("candidatesStatesUnreadable")}
         </p>
       )}
 
@@ -409,6 +423,7 @@ function CandidateList({
                 requestId={view.demand.requestId}
                 locale={locale}
                 onDone={reload}
+                contactPaused={view.interestUnknown}
               />
             </li>
           ))}
@@ -429,13 +444,17 @@ function CandidateList({
   );
 }
 
-function DemandHeader({ title, status }: { title: string; status: string }) {
+function DemandHeader({ requestId, title, status }: { requestId: string; title: string; status: string }) {
   const t = useTranslations("conversation.results");
   return (
     <div className="flex flex-col gap-0.5" data-testid="candidates-demand-header">
-      <span className="font-display text-card-title font-semibold text-text-primary">
+      <Link
+        href={`${FULL_ROUTE}?request=${requestId}` as "/dashboard"}
+        prefetch={false}
+        className="font-display text-card-title font-semibold text-text-primary inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+      >
         {title}
-      </span>
+      </Link>
       <span className="font-mono text-meta uppercase tracking-label text-text-muted">
         {DEMAND_STATUSES.includes(status)
           ? t(`demandStatus.${status}` as "demandStatus.draft")
@@ -533,6 +552,7 @@ function CandidateCard({
   requestId,
   locale,
   onDone,
+  contactPaused = false,
 }: {
   /** A ranked candidate, or a hand-raiser on a need that names no trade —
    *  the latter carries NO match fields and says so instead. */
@@ -540,6 +560,8 @@ function CandidateCard({
   requestId: string;
   locale: string;
   onDone: () => void;
+  /** Raised hands could not be read: contact is withheld for that reason. */
+  contactPaused?: boolean;
 }) {
   const t = useTranslations("conversation.results");
   const tStage = useTranslations("candidatePipeline.stage");
@@ -594,6 +616,7 @@ function CandidateCard({
               <Row
                 label={t("candidateConfirmedLabel")}
                 value={String(matched.confirmedCount)}
+                href={`/dashboard/people/${candidate.workerId}#person-skills`}
               />
             )}
             {candidate.bookingStatus && (
@@ -666,7 +689,7 @@ function CandidateCard({
 
           {!candidate.canContact && (
             <p className="text-meta text-text-muted" data-testid="candidate-cannot-contact">
-              {t("candidateCannotContact")}
+              {contactPaused ? t("candidateContactPaused") : t("candidateCannotContact")}
             </p>
           )}
 
@@ -730,6 +753,7 @@ function BookingProposal({
           value={startDate}
           onChange={(e) => setStartDate(e.target.value)}
           data-testid="candidate-booking-start"
+          max={LAST_DATE}
           className={inputCls}
         />
       </label>
@@ -741,6 +765,7 @@ function BookingProposal({
           onChange={(e) => setEndDate(e.target.value)}
           data-testid="candidate-booking-end"
           aria-describedby="candidate-booking-end-hint"
+          max={LAST_DATE}
           className={inputCls}
         />
         {/* W7 P2-1: an empty end date is NOT an open-ended booking, and until
@@ -836,12 +861,17 @@ function ActionButton({
   const t = useTranslations("conversation.results");
   const tUi = useTranslations("conversation.forms.ui");
   const tChat = useTranslations("conversation.chat");
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   // The organization these rows were read for — sent with the write so a
   // switch made elsewhere meanwhile is refused (`stale_context`) instead of
   // acting in an organization other than the one on screen.
   const expectedWorkspaceId = useAuthOptional()?.activeWorkspaceId ?? undefined;
+  const recordWorldChange = useRecordWorldChange();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // The plan does not include this action (`plan_limit`): the refusal links
+  // the plan of the organization on screen, like the standalone booking form.
+  const [planLink, setPlanLink] = useState(false);
   const [done, setDone] = useState(false);
 
   // The registry's confirmation tier decides this, not the caller's opinion:
@@ -853,6 +883,7 @@ function ActionButton({
 
   const run = useCallback(() => {
     setError(null);
+    setPlanLink(false);
     start(async () => {
       let confirmationToken: string | undefined;
       if (needsToken) {
@@ -881,10 +912,21 @@ function ActionButton({
         // `contact_requested` server-side.
         setDone(true);
         onDone();
+        recordWorldChange();
         return;
       }
+      // Reopening a closed need over the free plan's active-position limit is
+      // the same refusal the chat form names (inline-action-form): the limit
+      // message and the plan link; the paid ceiling names the individual plan.
+      setPlanLink(res.code === "plan_limit" || res.code === "over_open_need_limit_upgrade");
       setError(
-        res.code === "stale_context"
+        res.code === "plan_limit"
+          ? t("actionPlanLimit")
+          : res.code === "over_open_need_limit_upgrade"
+          ? tUi("errorOpenNeedLimitUpgrade")
+          : res.code === "over_open_need_limit_individual"
+          ? tUi("errorOpenNeedLimitIndividual")
+          : res.code === "stale_context"
           ? tChat("staleContext")
           : res.code === "invalid"
             ? tUi("errorInvalid")
@@ -898,10 +940,14 @@ function ActionButton({
                     ? t("actionReasonRequired")
                     : res.code === "not_authorized"
                       ? t("actionNotAuthorized")
-                      : tUi("errorGeneric"),
+                      : res.code === "worker_unavailable"
+                        ? tRecheck("notAvailable")
+                        : res.code === "interest_unreadable"
+                          ? tRecheck("interestUnread")
+                          : tUi("errorGeneric"),
       );
     });
-  }, [actionId, input, locale, needsToken, onDone, t, tUi, tChat, expectedWorkspaceId]);
+  }, [actionId, input, locale, needsToken, onDone, recordWorldChange, t, tUi, tChat, tRecheck, expectedWorkspaceId]);
 
   return (
     <span className="flex flex-col gap-1">
@@ -921,6 +967,7 @@ function ActionButton({
           data-testid={`${testId}-error`}
         >
           {error}
+          {planLink ? <PlanLimitLink workspaceId={expectedWorkspaceId} testId={`${testId}-plan-link`} /> : null}
         </span>
       )}
     </span>
@@ -931,11 +978,23 @@ function ActionButton({
 // Small shared pieces (presentation only)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, href = null }: { label: string; value: string; href?: string | null }) {
   return (
     <div className="flex justify-between gap-3">
       <dt className="text-text-muted">{label}</dt>
-      <dd className="text-text-primary">{value}</dd>
+      <dd className="text-text-primary">
+        {href ? (
+          <Link
+            href={href as "/dashboard"}
+            prefetch={false}
+            className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          >
+            {value}
+          </Link>
+        ) : (
+          value
+        )}
+      </dd>
     </div>
   );
 }

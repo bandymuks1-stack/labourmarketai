@@ -6,8 +6,14 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/company/resolve-organization-id", () => ({
   resolveOrganizationIdForCompany: async () => "org-1",
 }));
+// The plan's project cap (FN-7.15) is its own unit; here it always has room.
+vi.mock("@/lib/billing/plan-caps-gate", () => ({
+  gatePlanCap: async () => ({ allowed: true, enforced: false, cap: "organization_projects", limit: null, used: 0 }),
+}));
 
 import { insertProjectForCompany } from "./create-project-core";
+
+const ACTOR = { userId: "u-1" };
 
 /**
  * A project with a place carries its COUNTRY (owner decision 2026-11-12,
@@ -39,7 +45,7 @@ describe("the project create core and the country", () => {
     ["a non-country even without a city", { city: null, country: "XX" }],
   ])("%s is refused before any write", async (_label, place) => {
     const { supabase, inserted } = fakeSupabase();
-    const r = await insertProjectForCompany(supabase, "c-1", { title: "Harbour site", ...place });
+    const r = await insertProjectForCompany(supabase, "c-1", { title: "Harbour site", ...place }, ACTOR);
     expect(r).toEqual({ ok: false, reason: "country_required" });
     expect(inserted).toHaveLength(0);
   });
@@ -47,7 +53,7 @@ describe("the project create core and the country", () => {
   it("a code or a name is stored as the ISO code", async () => {
     for (const country of ["SE", "se", "Sweden"]) {
       const { supabase, inserted } = fakeSupabase();
-      const r = await insertProjectForCompany(supabase, "c-1", { title: "Harbour site", city: "Göteborg", country });
+      const r = await insertProjectForCompany(supabase, "c-1", { title: "Harbour site", city: "Göteborg", country }, ACTOR);
       expect(r).toEqual({ ok: true, id: "p-1" });
       expect(inserted[0]).toMatchObject({ city: "Göteborg", country: "SE" });
     }
@@ -55,7 +61,7 @@ describe("the project create core and the country", () => {
 
   it("a project with no place may stay without a country (nothing is guessed)", async () => {
     const { supabase, inserted } = fakeSupabase();
-    const r = await insertProjectForCompany(supabase, "c-1", { title: "Office tasks", city: null });
+    const r = await insertProjectForCompany(supabase, "c-1", { title: "Office tasks", city: null }, ACTOR);
     expect(r).toEqual({ ok: true, id: "p-1" });
     expect(inserted[0]).toMatchObject({ city: null, country: null });
   });
@@ -67,7 +73,7 @@ describe("every create interface carries the country to the core", () => {
 
   it("the inline create action and the dedicated route pass it and name the refusal", () => {
     const inline = read("lib", "projects", "actions.ts");
-    expect(inline).toContain("insertProjectForCompany(supabase, companyId, { title, city, country })");
+    expect(inline).toContain("insertProjectForCompany(supabase, companyId, { title, city, country }, { userId: user.id })");
     expect(inline).toContain('if (created.reason === "country_required") return { ok: false, code: "country_required" };');
     const route = read("lib", "company", "project-context-actions.ts");
     expect(route).toMatch(/city: location,\s*country,/);

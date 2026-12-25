@@ -53,7 +53,6 @@ export async function CvCompletenessGrid({
             {t("title")}
           </h2>
         )}
-        <p className="text-xs leading-relaxed text-text-secondary">{t("hint")}</p>
       </header>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {sections.map((s) => (

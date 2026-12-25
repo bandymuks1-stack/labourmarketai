@@ -26,7 +26,7 @@ export function OpenInWaze({
       target="_blank"
       rel="noopener noreferrer nofollow"
       data-testid="open-in-waze"
-      className="inline-flex w-fit items-center gap-1.5 rounded-md border border-border-subtle bg-surface-1 px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-brand-blue"
+      className="inline-flex w-fit items-center gap-1.5 rounded-md border border-border-subtle bg-surface-1 px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-brand-blue max-sm:min-h-11"
     >
       <Navigation className="h-3.5 w-3.5 text-brand-blue" strokeWidth={1.75} aria-hidden />
       {t("open")}

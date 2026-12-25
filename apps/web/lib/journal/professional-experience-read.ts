@@ -1,9 +1,11 @@
 import "server-only";
+import { cache } from "react";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { readHistoricalOrgNames, withHistoricalOrgNames } from "@/lib/company/historical-org-names";
 import { orgDisplayName } from "@/lib/company/org-display";
+import { readAllPages } from "@/lib/journal/journal-list-core";
 import type { ExperienceRelationship } from "@/lib/journal/professional-experience";
 import { readMyLedOrganizations } from "@/lib/organization-evidence/my-organizations-read";
 import {
@@ -27,7 +29,10 @@ import {
  *  · the organizations the person leads through a governing membership
  *    (`readMyLedOrganizations`: owner / manager, with the organization's
  *    stated business periods, e.g. an earlier trading name of the same
- *    business) — a leader with no engagement row is still a leader.
+ *    business) — a leader with no engagement row is still a leader;
+ *  · the period of that leadership, and leadership that ENDED or changed
+ *    (`my_leadership_history_v1`, the person's own membership rows and role
+ *    changes): losing access does not take the role out of their history.
  *
  * A trigger-provisioned personal context (no organization, no title, no
  * dates) is not a relationship and is dropped by the same rule the profile
@@ -75,12 +80,33 @@ export async function readWorkedOrganizationPeriods(
   const out = new Map<string, ExperienceRelationship["businessPeriods"]>();
   if (orgIds.length === 0) return out;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase as any).rpc("my_worked_organization_periods_v1", {
-      p_org_ids: orgIds.slice(0, 100),
-    });
-    if (error || !Array.isArray(data)) return out;
-    const rows = data as WorkedPeriodRow[];
+    // The existing RPC accepts at most 100 distinct organizations per call.
+    const ids = [...new Set(orgIds)];
+    const rows: WorkedPeriodRow[] = [];
+    for (let start = 0; start < ids.length; start += 100) {
+      // A replacement may be on the last page. Never expose the obsolete
+      // statement if a page is missing or changes during this read.
+      const batch = ids.slice(start, start + 100);
+      const seen = new Set<string>();
+      let total: number | undefined;
+      for (;;) {
+        const { data, error, count } = await supabase
+          .rpc("my_worked_organization_periods_v1", { p_org_ids: batch }, { count: "exact" })
+          .order("created_at")
+          .order("id")
+          .range(seen.size, seen.size + READ_LIMIT - 1);
+        if (error || !Array.isArray(data) || count == null) return out;
+        total ??= count;
+        if (count !== total || (!data.length && seen.size !== total)) return out;
+        for (const row of data as WorkedPeriodRow[]) {
+          if (seen.has(row.id)) return out;
+          seen.add(row.id);
+          rows.push(row);
+        }
+        if (seen.size > total) return out;
+        if (seen.size === total) break;
+      }
+    }
     const superseded = new Set(rows.map((r) => r.supersedes_id).filter((x): x is string => !!x));
     for (const r of rows) {
       if (superseded.has(r.id)) continue;
@@ -101,6 +127,55 @@ export async function readWorkedOrganizationPeriods(
     return out;
   }
   return out;
+}
+
+/** One owner / manager role the caller holds or held through a membership. */
+type LeadershipRow = {
+  episode_id: string;
+  organization_id: string;
+  display_name: string | null;
+  legal_name: string | null;
+  relationship: string;
+  started_on: string | null;
+  ended_on: string | null;
+};
+
+/** Read only the caller's membership history. An opaque, stable key keeps
+ * same-day changes distinct. A truncated page must not become a complete CV.
+ * The old schema still supports current leadership during a rolling deploy. */
+async function readLeadershipHistory(supabase: SupabaseClient): Promise<LeadershipRow[] | null> {
+  const rows: LeadershipRow[] = [];
+  let after: string | undefined;
+  try {
+    for (;;) {
+      const query = supabase
+        .rpc("my_leadership_history_v1", {}, { count: "exact" })
+        .order("episode_id", { ascending: true })
+        .limit(READ_LIMIT);
+      const { data, error, count } = await (after ? query.gt("episode_id", after) : query);
+      if (error?.code === "PGRST202" && !after) return [];
+      if (error || !Array.isArray(data)) return null;
+      const page = data as LeadershipRow[];
+      for (const row of page) {
+        if (!/^[0-9a-f]{64}$/.test(row.episode_id) || (after && row.episode_id <= after)) return null;
+        after = row.episode_id;
+        rows.push(row);
+      }
+      // Exact count is for the filtered page query, including rows beyond
+      // the API limit. With no count, continue until the first empty page.
+      if (count != null && count < page.length) return null;
+      if (count === page.length || (count == null && !page.length)) break;
+      if (!page.length) return null;
+    }
+    return rows.sort((a, b) => {
+      if (a.ended_on === b.ended_on) return 0;
+      if (!a.ended_on) return -1;
+      if (!b.ended_on) return 1;
+      return a.ended_on < b.ended_on ? 1 : -1;
+    });
+  } catch {
+    return null;
+  }
 }
 
 /** Engagement rows → relationships: the ONE mapping both readers use (a
@@ -169,27 +244,41 @@ export async function readVisibleExperienceRelationships(
   return engagementRelationships(supabase, contexts.data ?? [], new Map());
 }
 
-export async function readOwnExperienceRelationships(
+/**
+ * REQUEST-SCOPED (DB load, 2026-12-02): the journal, the player card, the
+ * work-history card and the CV each ask for the person's ONE professional
+ * history in the same render; production edge logs show its engagement,
+ * historical-name and worked-period reads 2–4 times in one /dashboard/journal
+ * load. React `cache()` answers every ask of one render from the first —
+ * keyed on the same client (same caller, same RLS) and the same user. A new
+ * render, and every server action, reads afresh. Do not re-read it after a
+ * write to the person's history in the same render.
+ */
+export const readOwnExperienceRelationships = cache(async function readOwnExperienceRelationships(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<ExperienceRelationship[] | null> {
-  const [contexts, led, roster] = await Promise.all([
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (supabase as any)
-      .from("engagement_contexts")
-      .select(ENGAGEMENT_SELECT)
-      .eq("profile_id", userId)
-      .in("relationship_slug", [...PROFESSIONAL_HISTORY_RELATIONSHIPS, ...LEADERSHIP_RELATIONSHIPS])
-      .order("started_at", { ascending: false, nullsFirst: false })
-      .limit(READ_LIMIT) as Promise<{ data: ContextRow[] | null; error: { code?: string } | null }>,
+  const [contexts, led, roster, leadership] = await Promise.all([
+    // An older engagement can explain a manager grant. Never classify it as
+    // leadership just because it fell outside the first page of relationships.
+    readAllPages<ContextRow>(() =>
+      supabase
+        .from("engagement_contexts")
+        .select(ENGAGEMENT_SELECT)
+        .eq("profile_id", userId)
+        .in("relationship_slug", [...PROFESSIONAL_HISTORY_RELATIONSHIPS, ...LEADERSHIP_RELATIONSHIPS])
+        .order("started_at", { ascending: false, nullsFirst: false })
+        .order("id"),
+    ),
     readMyLedOrganizations().catch(() => ({ kind: "unavailable" }) as const),
     readOwnConfirmedRosterRows(supabase, userId),
+    readLeadershipHistory(supabase),
   ]);
-  if (contexts.error) {
-    console.error("[experience] engagement read failed:", contexts.error.code);
+  if (contexts.error || contexts.truncated) {
+    console.error("[experience] engagement read failed or incomplete");
     return null;
   }
-  if (led.kind === "unavailable") return null;
+  if (led.kind === "unavailable" || leadership === null) return null;
 
   const periodsByOrg = new Map<string, ExperienceRelationship["businessPeriods"]>();
   for (const o of led.organizations) {
@@ -216,32 +305,39 @@ export async function readOwnExperienceRelationships(
   // there, not only its managers. Absent function / failed read → none.
   const workedOnly = [
     ...new Set(
-      [...(contexts.data ?? []).map((r) => r.organization_id), ...roster.map((r) => r.organizationId)].filter(
-        (id): id is string => !!id && !periodsByOrg.has(id),
-      ),
+      [
+        ...contexts.rows.map((r) => r.organization_id),
+        ...roster.map((r) => r.organizationId),
+        ...leadership.map((r) => r.organization_id),
+      ].filter((id): id is string => !!id && !periodsByOrg.has(id)),
     ),
   ];
   for (const [id, periods] of await readWorkedOrganizationPeriods(supabase, workedOnly)) {
     periodsByOrg.set(id, periods);
   }
 
-  const out = await engagementRelationships(supabase, contexts.data ?? [], periodsByOrg);
+  const out = await engagementRelationships(supabase, contexts.rows, periodsByOrg);
   // A governing membership with no engagement row of the same relationship
   // is a role of its own — the owner who never wrote themselves into their
   // company's roster, the manager appointed by membership only.
   for (const o of led.organizations) {
-    const already = out.some(
-      (r) => r.organizationId === o.organizationId && r.relationship === o.relationship,
+    const startedOn = leadership.find(
+      (l) => l.organization_id === o.organizationId && l.relationship === o.relationship && !l.ended_on,
+    )?.started_on ?? null;
+    // A previous engagement ending before this appointment cannot describe it.
+    // Unknown dates retain the existing conservative access-only check.
+    const concurrent = out.filter(
+      (r) => r.organizationId === o.organizationId && (!startedOn || !r.endedAt || r.endedAt.slice(0, 10) >= startedOn),
     );
-    if (already) continue;
-    if (managerMembershipIsAccessOnly(o.relationship, o.organizationId, out)) continue;
+    if (concurrent.some((r) => r.relationship === o.relationship)) continue;
+    if (managerMembershipIsAccessOnly(o.relationship, o.organizationId, concurrent)) continue;
     out.push({
       engagementContextId: null,
       organizationId: o.organizationId,
       organizationName: o.name || null,
       relationship: o.relationship,
       title: null,
-      startedAt: null,
+      startedAt: startedOn,
       endedAt: null,
       current: true,
       source: "membership",
@@ -277,7 +373,53 @@ export async function readOwnExperienceRelationships(
       });
     }
   }
+  // Leadership that ended — the membership was closed, or the role changed —
+  // stays in the history with its period, beside every other relationship. An
+  // engagement row of the same role and time already says it, and a manager's
+  // grant during a recorded engagement is access, not a role, exactly as for
+  // a current one. An engagement of another time says nothing about this one.
+  const liveWorkspaces = new Set(led.organizations.map((o) => o.organizationId));
+  for (const l of leadership) {
+    // Archiving a workspace does not necessarily close the membership.
+    // Keep that record in personal history without claiming current authority
+    // or dating its end. Live workspaces were handled above.
+    if (!l.ended_on && liveWorkspaces.has(l.organization_id)) continue;
+    const during = out.filter((r) => {
+      if (r.source !== "engagement" || r.organizationId !== l.organization_id) return false;
+      if (!l.ended_on) return !l.started_on || !r.endedAt || r.endedAt.slice(0, 10) >= l.started_on;
+      return engagementCoversLeadership(r, { startedOn: l.started_on, endedOn: l.ended_on });
+    });
+    if (during.some((r) => r.relationship === l.relationship)) continue;
+    if (managerMembershipIsAccessOnly(l.relationship, l.organization_id, during)) continue;
+    out.push({
+      engagementContextId: null,
+      leadershipEpisodeId: l.episode_id,
+      organizationId: l.organization_id,
+      organizationName: orgDisplayName(l.display_name, l.legal_name),
+      relationship: l.relationship,
+      title: null,
+      startedAt: l.started_on,
+      endedAt: l.ended_on,
+      current: false,
+      source: "membership",
+      businessPeriods: periodsByOrg.get(l.organization_id) ?? [],
+    });
+  }
   return out;
+});
+
+/** Whether an engagement and an ended leadership were at the same time. A
+ *  start the leadership does not state cannot place it before the engagement:
+ *  then the engagement must reach its end. An undated engagement is not
+ *  proof of another time. */
+export function engagementCoversLeadership(
+  engagement: Pick<ExperienceRelationship, "startedAt" | "endedAt">,
+  leadership: { readonly startedOn: string | null; readonly endedOn: string },
+): boolean {
+  const from = engagement.startedAt?.slice(0, 10) ?? null;
+  const to = engagement.endedAt?.slice(0, 10) ?? null;
+  if (from !== null && from > leadership.endedOn) return false;
+  return to === null || to >= (leadership.startedOn ?? leadership.endedOn);
 }
 
 /**

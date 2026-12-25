@@ -1,3 +1,12 @@
+> **SUPPORTING — NOT the canonical vision (status recorded 2026-12-05, owner decision 2026-12-05).**
+> The banner directly below ("THIS DOCUMENT IS THE CANONICAL VISION SOURCE") is kept as history and
+> no longer governs. The canonical product vision is
+> [`docs/product/LABOURMARKET_AI_CANONICAL_PRODUCT_VISION.md`](product/LABOURMARKET_AI_CANONICAL_PRODUCT_VISION.md);
+> the canonical architecture and entry point is
+> [`docs/OWNER_TARGET_ARCHITECTURE_V1.md`](OWNER_TARGET_ARCHITECTURE_V1.md) (2026-09-14), with the
+> document hierarchy in its §1.14.1. This file stays as the founder's idea book and history; where
+> it differs from those two, they govern. Registered in the architecture's §9.
+
 > **THIS DOCUMENT IS THE CANONICAL VISION SOURCE.** Before starting any
 > major slice on labourmarket.ai, all AI agents (Claude Code, Codex,
 > Antigravity, new sessions) **must read this file**. It defines what we

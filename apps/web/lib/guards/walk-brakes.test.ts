@@ -6,6 +6,7 @@ import {
   THRESHOLDS,
   gapRemainingSeconds,
   judgeDeployBrake,
+  judgeDeployedBuild,
   runShippedFromJobs,
   readDeployVerdict,
   readStandaloneDeployVerdict,
@@ -68,6 +69,41 @@ describe("health brake", () => {
     expect(judgeHealthSamples([good, { status: 503, report: { ...healthy, ok: false } }, good]).ok).toBe(false);
     expect(judgeHealthSamples([good, good, { status: 0, report: null }]).ok).toBe(false);
     expect(judgeHealthSamples([good, good]).ok).toBe(false);
+  });
+});
+
+describe("build brake: a push walk tests only the build of its own commit (PR #4006 review)", () => {
+  const sha = "abcdef12" + "3".repeat(32);
+
+  it("a push walk passes when production serves the pushed commit, and names the build", () => {
+    const v = judgeDeployedBuild({ event: "push", sha, report: healthy });
+    expect(v.ok).toBe(true);
+    expect(v.build).toBe("abcdef12");
+    expect(v.why).toContain("tested build abcdef12");
+  });
+
+  it("a push whose commit never deployed (gates red, freeze, newer deploy) is NOT RUN with the reason", () => {
+    const v = judgeDeployedBuild({ event: "push", sha, report: { ...healthy, build: "0badc0de" } });
+    expect(v.ok).toBe(false);
+    expect(v.build).toBe("0badc0de");
+    expect(v.why).toBe("deployed build 0badc0de is not the pushed commit abcdef12");
+  });
+
+  it.each([null, {}, { ...healthy, build: null }, { ...healthy, build: "<script>" }])(
+    "a push walk with an unreadable build is NOT RUN (%#)",
+    (report) => {
+      const v = judgeDeployedBuild({ event: "push", sha, report });
+      expect(v.ok).toBe(false);
+      expect(v.build).toBeNull();
+      expect(v.why).toMatch(/unreadable/);
+    },
+  );
+
+  it.each(["workflow_dispatch", "schedule"])("a %s walk keeps walking what production serves, and prints it", (event) => {
+    const v = judgeDeployedBuild({ event, sha, report: { ...healthy, build: "0badc0de" } });
+    expect(v.ok).toBe(true);
+    expect(v.why).toContain("tested build 0badc0de");
+    expect(judgeDeployedBuild({ event, sha, report: null }).ok).toBe(true);
   });
 });
 
@@ -624,5 +660,20 @@ describe("workflow wiring", () => {
     expect(walk.indexOf("walk-brakes.mjs health")).toBeLessThan(provision);
     expect(walk.indexOf("walk-brakes.mjs gap")).toBeGreaterThan(-1);
     expect(walk.indexOf("walk-brakes.mjs gap")).toBeLessThan(provision);
+  });
+
+  it("the walk job compares the deployed build with the pushed commit last, right before the mint", () => {
+    const provision = walk.indexOf("Provision + mint");
+    const build = walk.indexOf("walk-brakes.mjs build");
+    expect(build).toBeGreaterThan(walk.indexOf("walk-brakes.mjs health"));
+    expect(build).toBeGreaterThan(walk.indexOf("walk-brakes.mjs deploy"));
+    expect(build).toBeLessThan(provision);
+    const step = walk.slice(walk.lastIndexOf("- name:", build), build);
+    expect(step).toContain("WALK_EVENT: ${{ github.event_name }}");
+    expect(step).toContain("WALK_SHA: ${{ github.sha }}");
+    expect(step).not.toMatch(/OVERRIDE|budget_override/);
+    // The tested build is a job output, and the NOT RUN summary prints it.
+    expect(walk).toContain("build: ${{ steps.brake_wg.outputs.build }}");
+    expect(yml.slice(yml.indexOf("\n  not-run:"))).toContain("BUILD: ${{ needs.walk.outputs.build || 'not read' }}");
   });
 });

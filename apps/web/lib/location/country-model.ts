@@ -631,6 +631,60 @@ function buildCountryNameIndex(): Map<string, string> {
   return index;
 }
 
+let countryNamesByCode: Map<string, string[]> | null = null;
+
+/** Every folded name the resolver knows per code: the CLDR name in each of
+ *  `COUNTRY_NAME_LOCALES` and each documented alias. The SAME sources the
+ *  resolver's name index is built from, kept per code. */
+function buildCountryNamesByCode(): Map<string, string[]> {
+  const byCode = new Map<string, string[]>();
+  const add = (code: string, key: string): void => {
+    if (key === "") return;
+    const names = byCode.get(code);
+    if (!names) byCode.set(code, [key]);
+    else if (!names.includes(key)) names.push(key);
+  };
+  for (const locale of COUNTRY_NAME_LOCALES) {
+    let names: Intl.DisplayNames;
+    try {
+      names = new Intl.DisplayNames([locale], { type: "region", fallback: "none" });
+    } catch {
+      continue;
+    }
+    for (const code of ALL_ISO_COUNTRIES) {
+      let name: string | undefined;
+      try {
+        name = names.of(code);
+      } catch {
+        name = undefined;
+      }
+      if (name) add(code, countryNameKey(name));
+    }
+  }
+  for (const [alias, code] of Object.entries(COUNTRY_NAME_ALIASES)) {
+    if (isIsoCountry(code)) add(code, countryNameKey(alias));
+  }
+  return byCode;
+}
+
+/**
+ * The ISO codes with a name in ANY product language, or a documented alias,
+ * that contains the typed words as whole words ("congo" → CG and CD; "niger"
+ * → NE only). Independent of the language the screen is in, so whether typed
+ * words name one country or several never depends on which labels happen to
+ * be visible.
+ */
+export function countryCodesNamingWords(input: string): string[] {
+  const words = countryNameKey(input);
+  if (words === "") return [];
+  countryNamesByCode ??= buildCountryNamesByCode();
+  const out: string[] = [];
+  for (const [code, names] of countryNamesByCode) {
+    if (names.some((name) => ` ${name} `.includes(` ${words} `))) out.push(code);
+  }
+  return out;
+}
+
 /**
  * ISO-3166-1 alpha-2 for a typed country, or null. Accepts the code, a CLDR
  * name in any product language, a documented alias, or a name with its code as

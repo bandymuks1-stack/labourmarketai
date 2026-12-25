@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Camera, Trash2, Loader2 } from "lucide-react";
@@ -28,6 +28,7 @@ export function ProfileAvatar({
 }) {
   const t = useTranslations("profileAvatar");
   const router = useRouter();
+  const inputId = useId();
   const [busy, setBusy] = useState<Busy>("idle");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -87,10 +88,17 @@ export function ProfileAvatar({
 
   return (
     <div className="flex items-center gap-4" data-testid="profile-avatar">
-      <AvatarDisplay signedUrl={signedUrl} displayName={displayName} alt={t("alt")} size="lg" />
+      {/* The photo itself opens the same picker as the button beside it. */}
+      <label
+        htmlFor={inputId}
+        className="shrink-0 cursor-pointer rounded-full transition-opacity hover:opacity-80"
+        data-testid="profile-avatar-photo-label"
+      >
+        <AvatarDisplay signedUrl={signedUrl} displayName={displayName} alt={t("alt")} size="lg" />
+      </label>
       <div className="flex flex-col gap-1.5">
         <label
-          className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-1.5 rounded-md border border-brand-blue/40 bg-brand-blue/10 px-3 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue/20"
+          className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-1.5 rounded-md border border-brand-blue/40 bg-brand-blue/10 focus-within:ring-2 focus-within:ring-brand-blue px-3 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue/20"
           data-testid="profile-avatar-label"
         >
           {working ? (
@@ -100,9 +108,10 @@ export function ProfileAvatar({
           )}
           {signedUrl ? t("change") : t("upload")}
           <input
+            id={inputId}
             type="file"
             accept="image/jpeg,image/png,image/webp"
-            className="hidden"
+            className="sr-only"
             data-testid="profile-avatar-input"
             onChange={onPick}
             disabled={busy !== "idle"}

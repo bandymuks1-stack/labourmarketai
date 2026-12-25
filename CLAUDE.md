@@ -48,6 +48,25 @@
 > precedence rule, the ACTIVE/SUPPORTING/SUPERSEDED document registry, and the
 > open owner decisions.
 >
+> **Foundational principles P1–P11 and the document hierarchy** (owner decision
+> 2026-12-05) are its §1.14: one person with one lifelong identity; roles as
+> context and access attributes; one continuous history across organizations;
+> isolation without loss of personal history; the journal as actual activity;
+> the Living CV as all accumulated experience; open competences; nothing counted
+> twice; declarations, organization confirmations and verified facts kept apart;
+> no parallel systems; owner approval gates. Each row names its decision
+> (incl. 0023, 0025, 0028, 0030) and its enforcing test. Decision 0034 (one
+> screen per block) binds every interface change. Hierarchy: recorded owner
+> decisions → §1.14 + the canonical architecture → `PLATFORM_DOCTRINE` →
+> numbered decisions → supporting documents. Superseded provisions are
+> annotated, never deleted.
+>
+> **Owner vision mandate (2026-12-10):** its §1.15 holds the owner's full text,
+> 26 sections. Read it and place your task inside it. Never narrow a person to a
+> worker, or the product to the current commercial stage.
+>
+> **Crystal growth (2026-12-10):** every change extends the existing structure and keeps what works: its §1.15.3.
+>
 > **TARGET is not STATUS.** Missing code never weakens the target architecture;
 > existing code never silently redefines an owner decision. Current status is a
 > separate section and a separate document.
@@ -91,6 +110,21 @@
 > (axiom A-13). Joks feature/UX/copy sprendimas negali produkto suvesti į
 > "tik job board / tik recruitment / tik CV / tik marketplace / tik ERP /
 > tik žurnalas / tik chatbot" struktūrą.
+
+## Finish the platform — no artificial blockers (binding, owner directive 2026-12-09)
+
+Finish required functionality, check, merge and deploy under the approval rules in force;
+production functionality, payments and revenue come first. Check earlier decisions, the
+register and permissions before asking the owner; never re-raise a settled question or
+invent an approval round; fix related gaps inside the current work; the coordinator
+organizes all agents so none is idle. Full text:
+[AGENTS.md](AGENTS.md#finish-the-platform--no-artificial-blockers-binding-owner-directive-2026-12-09).
+
+## Finish existing work first
+
+Apply [AGENTS.md](AGENTS.md#finish-existing-work-first) and the
+[coordination limits and reservation procedure](docs/program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits)
+before starting or switching work. The limits are shared across agents and sessions.
 
 ## No second implementation (binding, owner P0 2026-11-23)
 
@@ -177,20 +211,68 @@ First line ≤72 chars, present tense, no period. Body (optional) explains WHY.
   path. `DROP TABLE` / `DROP COLUMN` only after asserting the target has zero
   rows, and must still ship a reversible recreate.
 
-## Merge model — Auto-merge Safety Envelope
+## Merge model — the coordinator merges ordinary PRs; the owner approves critical changes (P11, owner decision 2026-12-09)
 
-**Claude Code controls merge timing.** DI is removed from routine merges; a hard
-stop fires only for the irreversible RED class. Two CI checks gate `main`:
-`quality` (Quality Gates) and `migration-safety` (static, secret-free, no-DB —
-`.github/scripts/migration-safety.mjs`).
+**Ordinary PRs.** The coordinator may merge an ordinary PR on its own only
+when ALL of these hold:
 
-**GREEN class → zero-human auto-merge.** Scope = code / docs / tests / additive
-or guarded migrations that **pass `migration-safety`** (no RED flags).
-- Claude Code opens the PR **only once the slice is fully pushed** (no more
-  commits coming). This kills the mid-slice merge race.
-- Claude Code then enables **GitHub native auto-merge (squash)**
-  (`gh pr merge --auto --squash`). It merges automatically the moment the
-  required checks pass. No DI action, no manual merge, no waiting human.
+1. the change fits the approved product concept;
+2. all required checks pass;
+3. the required independent review is done;
+4. no unresolved conflicts or review comments remain;
+5. it adds no duplicate functionality;
+6. the foundational architecture principles and the security mechanisms are
+   unchanged.
+
+If any condition fails or cannot be shown, the coordinator does not merge.
+
+**Critical changes need the owner's personal approval.** Critical changes to
+the architecture, security, access rights, database migrations and the control
+mechanisms themselves (protected paths, workflows, guards, CODEOWNERS, the WIP
+gate) merge only after the owner approves that exact head.
+
+**What owner approval is.** The gate accepts only the PR comment
+`owner-approve <full head sha>` posted by the owner's account with
+`performed_via_github_app` null. Nothing else counts: not a GitHub review, a
+label, or a comment made through an App.
+
+**Agent sessions currently act through the owner's own GitHub account**, so
+GitHub cannot tell an agent's comment or merge from the owner's: this rule
+binds the agent, not GitHub. Until identity separation (open item OI-172) is
+done:
+
+- an owner approval for a critical change must ALSO be given by the owner in
+  chat, in the owner's own words, and the agent quotes that line in the PR
+  handoff;
+- an `owner-approve` comment is valid only when it corresponds to such a chat
+  approval of that exact head;
+- agents never post `owner-approve`, `owner-wip-*` or `WIP:` lines that grant
+  slots on the owner's behalf.
+
+After separation (agents act through their own App or machine-user identity,
+without the owner's token), the owner's comment alone suffices. **Agents never
+imitate owner approval**, never enable GitHub auto-merge
+(`gh pr merge --auto`), never grant themselves a waiver and never use the owner's
+account or identity to simulate an approval. The
+`lm-wip-executor` App is meant for register writes only. Two CI checks gate
+`main`: `quality` and `migration-safety`.
+
+**Current-main compatibility (binding, owner order 2026-12-06).** This applies
+to every merge. In the existing PR handoff, record live `main` commit `B`,
+independently reviewed PR head `H`, and the tested integration commit or tree.
+Each required integration job must pass on that exact checkout. Read the actual
+checkout from the job log and prove the tested merge commit has ordered parents
+`[B, H]`, or verify equivalent evidence of the exact integration tree. Verify
+any base-dependent inputs that affect what the job checked. Green CI for an
+older base, GitHub PR base metadata, mergeability and a clean local merge
+preview are insufficient.
+
+If evidence is missing or stale, refresh the integration on the existing PR
+and rerun the required checks. Re-read live `main` and the PR head immediately
+before squash merging. If either changed, revalidate the evidence and any
+affected reviews and approvals. Pin the merge to `H` and verify the resulting
+commit has parent `B` and the tested tree. While `main` checks fail, hold
+unrelated merges and continue preparing independent work.
 
 **RED class → hard human gate (no auto-merge).** Any of:
 - a migration that trips `migration-safety` (unguarded `drop`, missing rollback,
@@ -201,7 +283,8 @@ or guarded migrations that **pass `migration-safety`** (no RED flags).
 
 For RED: do **not** enable auto-merge. Open the PR as **draft**, add the
 **`needs-human-gate`** label, and post the **exact migration SQL + RLS policy
-diff** in the description for explicit **DI / Chat-Claude approval**. Prod
+diff** in the description for the owner's approval of that head
+(`owner-approve <head sha>`, see above). Prod
 migration APPLY for RED stays **manual via Supabase MCP `apply_migration` after
 approval** — never `supabase db push` (the repo's filenames don't match the
 ledger versions; a push would re-run applied migrations).
@@ -213,10 +296,9 @@ approval). It is an acknowledgement, not an auto-merge pass.
 **Structural rules always hold** (NOT bypassable by the annotation): §16
 filename convention; no reuse of an existing migration version (re-run hazard).
 
-**One-time prerequisites (DI, GitHub UI — see the envelope PR for exact steps):**
-repo setting *Allow auto-merge* must be ON, and branch protection on `main` must
-require both `quality` and `migration-safety` status checks. Until those are set,
-auto-merge is inert and Claude Code falls back to waiting for CI then merging.
+**Repository settings (owner, GitHub UI):** branch protection on `main` must
+require both `quality` and `migration-safety` status checks. The *Allow
+auto-merge* setting does not change this policy: agents do not use it.
 
 ## Deploy freeze emergency — the owner only, in person (binding — follows from owner P0 2026-11-24; owner to confirm)
 
@@ -234,17 +316,15 @@ freeze reports the blocker and the fix PR to the owner and waits.
 ## Branch strategy
 
 - `main` — production branch, deployed to the VPS by `.github/workflows/deploy-vps.yml` after Quality Gates passes on `main`
-- Small fixes (≤3 files OR ≤200 LOC): commit directly to `main` is OK only
-  where the **Merge model** above allows it. When branch protection requires the
-  `quality` and `migration-safety` checks on `main`, a small fix also goes
-  through a PR and those checks.
+- Small fixes (≤3 files OR ≤200 LOC) also go through a PR, the `quality` and
+  `migration-safety` checks and the **Merge model** above. Use the existing PR path for every change. Direct pushes to `main` remain forbidden.
 - Larger features (>3 files OR new module): use feature branch
   - Claude Code: `feat/cc/<short-name>` or `fix/cc/<short-name>`
   - Antigravity: `feat/ag/...`, `fix/ag/...`
   - Codex: `codex/...`
   - Manual DI work: `feat/manual/...`
-- Feature branches: GREEN-class PRs auto-merge once CI is green (see **Merge
-  model** above); RED-class PRs open as **draft** with `needs-human-gate` for DI.
+- Feature branches: follow the **Merge model** above. RED-class PRs open as
+  **draft** with `needs-human-gate` for DI.
 
 ## Reading owner instructions (binding, decision 0022)
 
@@ -346,6 +426,7 @@ that task.
 
 This policy supersedes any prior "review-only / no merge / no deploy / no send" 
 slice rules. Auto-commit is now the default; manual review is the exception.
+The **Merge model** applies to all merges, including exact integration checks and the applicable owner gates.
 
 ## Universal Architecture Migration (May 2026)
 

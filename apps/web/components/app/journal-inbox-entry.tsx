@@ -10,6 +10,7 @@ import {
   type ReviewActionState,
   type ConfirmSkillsState,
 } from "@/lib/journal/review-actions";
+import { Link } from "@/lib/i18n/navigation";
 import { formatUtcDate } from "@/lib/time/display";
 
 export type InboxSkill = { id: string; name: string; verified: boolean };
@@ -18,6 +19,8 @@ export type InboxEntry = {
   id: string;
   originalText: string;
   workerName: string;
+  /** The person's page, when the viewer may read that person; else null. */
+  personHref?: string | null;
   createdAt: string;
   /** The day the work was done (YYYY-MM-DD), when the worker stated one. */
   workDate?: string | null;
@@ -194,12 +197,24 @@ export function JournalInboxEntry({ entry }: { entry: InboxEntry }) {
   const canAct = !done && !permissionBlocked && !noApproveRight;
 
   return (
-    <li className="card-border flex flex-col gap-3 p-4" data-testid={`inbox-entry-${entry.id}`}>
+    // The anchor the learning review queue links to (FN-11.2 S8), so the
+    // manager lands on this entry, not on the top of the inbox.
+    <li id={`inbox-entry-${entry.id}`} className="card-border flex scroll-mt-20 flex-col gap-3 p-4" data-testid={`inbox-entry-${entry.id}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-display text-sm font-semibold text-text-primary">
-            {entry.workerName}
-          </p>
+          {entry.personHref ? (
+            <Link
+              href={entry.personHref as "/dashboard"}
+              data-testid={`inbox-person-${entry.id}`}
+              className="inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] font-display text-sm font-semibold text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+            >
+              {entry.workerName}
+            </Link>
+          ) : (
+            <p className="font-display text-sm font-semibold text-text-primary">
+              {entry.workerName}
+            </p>
+          )}
           <p className="mt-0.5 text-meta text-text-muted">
             {formatUtcDate(entry.workDate ?? entry.createdAt, locale)}
           </p>

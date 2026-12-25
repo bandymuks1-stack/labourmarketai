@@ -39,7 +39,8 @@ describe("a team offer reaches the receiving company", () => {
     expect(spine).toContain("const { groups } = await readPendingTeamOffers()");
     expect(spine).toContain("group.offers.length");
     expect(view).toContain('kind === "teams" ? readPendingTeamOffers()');
-    expect(view).toContain("requestId={demand.id}");
+    expect(view).toContain("demandId: demand.id");
+    expect(read("components/app/pending-team-offers.tsx")).toContain("requestId={demandId}");
 
     fixture.demands.mockResolvedValue({ rows: [
       { id: "first", status: "submitted", ownedByCaller: true },

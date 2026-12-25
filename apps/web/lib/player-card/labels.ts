@@ -15,6 +15,7 @@ import type { ContextWorkTime, WorkPeriodTotals } from "@/lib/journal/work-intel
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
 import { buildIdentityFacts } from "@/lib/player-card/identity-facts";
 import { mobilityLabels } from "@/lib/people/person-page-labels";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * One place that turns the player-card's REAL data into resolved viewer-locale
@@ -43,10 +44,12 @@ export async function buildPlayerCardLabels(
      *  profile hub passes; absent → the strip shows the journal only. */
     readonly organizationHistoryHours?: number | null;
     readonly professionalExperienceHours?: number | null;
+    readonly professionalExperienceMinHours?: number | null;
   } = {},
 ): Promise<PlayerCardLabels> {
   const locale = await getLocale();
   const t = await getTranslations("playerCard");
+  const tAvatar = await getTranslations("profileAvatar");
   const tAttention = await getTranslations("instructions.attention");
   const tProf = await getTranslations("professions");
   const tSkill = await getTranslations("skillNames");
@@ -90,7 +93,7 @@ export async function buildPlayerCardLabels(
     (best, m) => (m.entries > 0 && (best === null || m.entries > best.entries) ? m : best),
     null,
   );
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const dateFmt = new Intl.DateTimeFormat(dateLocale(locale), {
     dateStyle: "medium",
     timeZone: "UTC",
   });
@@ -137,19 +140,27 @@ export async function buildPlayerCardLabels(
   ];
   // THE FACT STRIP — the ONE rule (identity-facts.ts) the profile hub uses too.
   const tIdentity = await getTranslations("playerCard.identity");
+  // The card's doors to the direction block and the map carry those
+  // destinations' own names (one wording per place).
+  const tQuickNav = await getTranslations("quickNav");
+  const tMap = await getTranslations("marketMap");
   const identityFacts = buildIdentityFacts({
+    // This card is only ever the person's own (the sample drops the links).
+    own: true,
     allTime: opts.allTime,
     truncated: opts.allTimeTruncated ?? false,
     locale,
     t: (key, values) => tIdentity(key, values),
     organizationHistoryHours: opts.organizationHistoryHours ?? null,
     professionalExperienceHours: opts.professionalExperienceHours ?? null,
+    professionalExperienceMinHours: opts.professionalExperienceMinHours ?? null,
   });
 
   return {
     professionNames,
     currentWork,
     currentWorkLabel: t("identity.currentWork"),
+    portraitActions: { upload: tAvatar("upload"), change: tAvatar("change") },
     identityFacts,
     modes: {
       label: t("identity.modes.label"),
@@ -159,6 +170,8 @@ export async function buildPlayerCardLabels(
       doorCalendar: t("identity.modes.doorCalendar"),
       doorJournal: t("identity.modes.doorJournal"),
       doorCv: t("identity.modes.doorCv"),
+      doorDirection: tQuickNav("direction"),
+      doorMap: tMap("pageTitle"),
       work: t("identity.modes.work"),
       skills: t("identity.modes.skills"),
       evidence: t("identity.modes.evidence"),
@@ -172,12 +185,15 @@ export async function buildPlayerCardLabels(
     provenance: {
       class: card.provenance.class,
       label: tProv("label"),
-      text: tProv(
-        provenanceTextKey(card.provenance),
-        provenanceTextParams(card.provenance, {
-          date: (iso) => dateFmt.format(new Date(iso)),
-        }),
-      ),
+      // A class derived from reads that did not answer is not stated (SEP-7).
+      text: (card.unavailable ?? []).includes("provenance")
+        ? t("skillsUnavailable")
+        : tProv(
+            provenanceTextKey(card.provenance),
+            provenanceTextParams(card.provenance, {
+              date: (iso) => dateFmt.format(new Date(iso)),
+            }),
+          ),
     },
     skillsLabel: t("skillsLabel"),
     skillsHint: t("skillsHint"),
@@ -247,7 +263,8 @@ export async function buildPlayerCardLabels(
       card.managerConfirmations > 0
         ? t("reputationValue", { count: card.managerConfirmations })
         : null,
-    reputationEmpty: t("reputationEmpty"),
+    // An unread confirmation count is not "nobody marked anything" (SEP-7).
+    reputationEmpty: card.unavailable.includes("managerConfirmations") ? t("skillsUnavailable") : t("reputationEmpty"),
     reputationHint: t("reputationHint"),
     workHistoryLabel: t("workHistoryLabel"),
     workHistoryUnnamed: t("workHistoryUnnamed"),
@@ -264,7 +281,10 @@ export async function buildPlayerCardLabels(
     latestEvidenceValue: card.latestEvidenceAt
       ? dateFmt.format(new Date(card.latestEvidenceAt))
       : null,
-    latestEvidenceEmpty: t("latestEvidenceEmpty"),
+    // An unread date is not "no entry yet".
+    latestEvidenceEmpty: (card.unavailable ?? []).includes("latestEvidence")
+      ? t("skillsUnavailable")
+      : t("latestEvidenceEmpty"),
     thermoLabel: t("thermoLabel"),
     thermoHint: t("thermoHint"),
     thermoMissingPosition: t("thermoMissingPosition"),

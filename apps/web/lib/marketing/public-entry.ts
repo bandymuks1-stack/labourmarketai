@@ -157,7 +157,10 @@ export function readPublicEntry(raw: string | null | undefined): PublicEntryRead
     kind: "recognised",
     sentence,
     intent: match.intent,
-    family: familyForSentence(match.intent, sentence),
+    // The map shows what was asked; WHOSE it is stays with the route the
+    // sentence had before the map took it ("parodyk mano projektus Vilniuje"
+    // is still about an organization's projects).
+    family: familyForSentence(match.before ?? match.intent, sentence),
   };
 }
 

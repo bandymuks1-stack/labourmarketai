@@ -111,7 +111,8 @@ describe("Guard: honest-source i18n exists in all active locales", () => {
       for (const k of ["recognized", "confirmed", "manual"] as const) {
         expect(src?.[k], `${loc}.journalSkillLinks.source.${k}`).toBeTruthy();
       }
-      for (const k of ["reviewHeading", "reviewHelper", "reviewAgain", "unlinkFlagged"] as const) {
+      expect(jsl.reviewHelper, `${loc}.journalSkillLinks.reviewHelper removed`).toBeUndefined();
+      for (const k of ["reviewHeading", "reviewAgain", "unlinkFlagged"] as const) {
         expect(jsl[k], `${loc}.journalSkillLinks.${k}`).toBeTruthy();
       }
     });

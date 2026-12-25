@@ -59,6 +59,8 @@ export interface AdminReviewRequestRow {
   readonly needSummary: string | null;
   readonly createdAt: string;
   readonly attachmentCount: number;
+  /** The files themselves, opened through GET /api/buyer/attachments/:id. */
+  readonly files: readonly { readonly id: string; readonly fileName: string }[];
   readonly priority: AdminReviewPriorityStatus;
   readonly order: number;
   /** Whether the free-text need summary is useful enough to act on. */
@@ -112,20 +114,27 @@ export async function listRequestsForAdminReview(
 
   // Attachment counts + file-readiness tally per request. A missing
   // attachments table is non-fatal — every request simply counts as 0
-  // files. We read only the MIME type (metadata) — never file bytes —
+  // files. We read only metadata (name, MIME type) — never file bytes —
   // to classify what KIND of future reader each file would need.
   const countByRequest = new Map<string, number>();
+  const filesByRequest = new Map<string, { id: string; fileName: string }[]>();
   const readinessByRequest = new Map<string, Record<ExtractionReadiness, number>>();
   if (ids.length > 0) {
     const { data: attachments, error: attErr } = await asAny(supabase)
       .from("customer_request_attachments")
-      .select("request_id, mime_type")
+      .select("id, request_id, mime_type, file_name")
       .in("request_id", ids);
     if (!attErr) {
       for (const a of (attachments ?? []) as {
+        id: string;
         request_id: string;
         mime_type: string | null;
+        file_name: string;
       }[]) {
+        filesByRequest.set(a.request_id, [
+          ...(filesByRequest.get(a.request_id) ?? []),
+          { id: a.id, fileName: a.file_name },
+        ]);
         countByRequest.set(
           a.request_id,
           (countByRequest.get(a.request_id) ?? 0) + 1,
@@ -154,6 +163,7 @@ export async function listRequestsForAdminReview(
       needSummary: (r.need_summary as string | null) ?? null,
       createdAt: r.created_at as string,
       attachmentCount,
+      files: filesByRequest.get(r.id as string) ?? [],
       priority: priority.status,
       order: priority.order,
       hasUsefulDescription: priority.hasUsefulDescription,

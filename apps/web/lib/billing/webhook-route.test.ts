@@ -30,6 +30,10 @@ vi.mock("@/lib/billing/subscription-store", () => ({
   markWebhookFailed: vi.fn(),
   upsertSubscription: vi.fn(),
   applyInvoicePayment: vi.fn(),
+  // OI-197: every refund with a payment intent is recorded; a full one ends a
+  // person ONE-TIME purchase only (every organization plan: recorded, no row).
+  recordPaymentRefund: vi.fn(async () => "ok"),
+  readSubscriptionState: vi.fn(async () => ({ status: "none" })),
 }));
 // Billing safety v1: the route also books the server-side checkout operation
 // (checkout.session.completed / expired). Mocked so no service-role client is
@@ -39,6 +43,9 @@ vi.mock("@/lib/billing/checkout-operations-store", () => ({
   expireCheckoutOperationBySession: vi.fn(async () => "ok"),
 }));
 
+vi.mock("@/lib/billing/failed-refund", () => ({ reopenAfterFailedRefund: vi.fn() }));
+
+import { reopenAfterFailedRefund } from "@/lib/billing/failed-refund";
 import { getBillingProvider } from "@/lib/billing/provider";
 import {
   recordWebhookEvent,
@@ -288,7 +295,8 @@ describe("webhook route — invoice.paid parity", () => {
     id: `evt_${type}`,
     type,
     testMode: true,
-    object: { parent: { subscription_details: { subscription: "sub_9" } } },
+    object: { id: "in_trial", status: "paid", total: 0, amount_paid: 0, currency: "eur",
+      parent: { subscription_details: { subscription: "sub_9" } } },
   });
 
   // Billing safety v1: the route now also passes the event {id, created} for
@@ -362,5 +370,32 @@ describe("webhook route — D3 mode match under stripe_live", () => {
     expect(record).toHaveBeenCalledTimes(1);
     expect(upsert).toHaveBeenCalledTimes(1);
     expect(processed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("webhook route — a refund that failed after Stripe had accepted it (FN-7.31)", () => {
+  const EVENT = { id: "evt_rf", type: "refund.failed", testMode: true, object: { id: "re_1", status: "failed", metadata: {} } };
+  const reopen = vi.mocked(reopenAfterFailedRefund);
+
+  it.each(["reopened", "not_ours"] as const)("%s → 200, processed, no subscription state is touched", async (outcome) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    withEvent(EVENT);
+    reopen.mockResolvedValue(outcome);
+    const res = await post();
+    expect(res.status).toBe(200);
+    expect(reopen).toHaveBeenCalledWith(EVENT.object, true);
+    expect(processed).toHaveBeenCalledWith("evt_rf");
+    expect(upsert).not.toHaveBeenCalled();
+    expect(invoicePay).not.toHaveBeenCalled();
+  });
+
+  it("a record that could not be opened again → 500 and the event stays open, so Stripe retries", async () => {
+    withEvent(EVENT);
+    for (const fail of [() => reopen.mockResolvedValueOnce("retry"), () => reopen.mockRejectedValueOnce(new Error("down"))]) {
+      fail();
+      expect((await post()).status).toBe(500);
+      expect(failed).toHaveBeenLastCalledWith("evt_rf", "failed_refund_not_recorded");
+    }
+    expect(processed).not.toHaveBeenCalled();
   });
 });

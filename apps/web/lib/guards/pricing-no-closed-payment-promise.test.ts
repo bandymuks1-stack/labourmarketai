@@ -31,9 +31,36 @@ const page = read("app/[locale]/(marketing)/pricing/page.tsx");
 const POSITION_COUNT =
   /\b(1|one|eine|één|jedno|одна|viena|en)\s+(aktyvi|active|aktive|actieve|aktywne|активная|aktiv)/i;
 
+/** "Online payment is not open", as each routed language says it on this page. */
+const CLOSED: Record<string, RegExp> = {
+  lt: /Mokėjim\S* internetu/i,
+  en: /online payment/i,
+  ru: /онлайн-оплат/i,
+  nl: /online betalen/i,
+  de: /online-zahlung/i,
+  pl: /płatność online/i,
+  sv: /onlinebetalning/i,
+  da: /onlinebetaling/i,
+};
+
 describe("closed online payment is said as closed", () => {
-  it("the plan card uses the closed sentence when billing is not armed", () => {
-    expect(table).toMatch(/confirmed && !billingOn\s*\?\s*t\("priceState\.owner_confirmed_closed"\)/);
+  it.each(activeLocales)("%s: once on the page, in the hero (design-public-01)", (locale) => {
+    const m = JSON.parse(read(`messages/${locale}.json`));
+    const rest = [m.pricing.priceState.owner_confirmed_closed, ...m.pricing.faqClosed, m.planBoundary.title, m.planBoundary.limitValue];
+    expect(m.pricing.subcopyConfirmed).toMatch(CLOSED[locale]);
+    for (const s of rest) expect(s, `${locale}: ${s}`).not.toMatch(CLOSED[locale]);
+  });
+
+  it("a closed paid card opens the order request, the free card goes to sign-up", () => {
+    expect(table).toMatch(/isOrderPlan\(slug\) \? \(\s*<PlanRequest\s+plan=\{slug\}/);
+    expect(table).toContain("href={FREE_SIGNUP_HREF}");
+    expect(table).not.toMatch(/WaitlistModal/);
+    // The strip's own sentence is about open checkout, so it renders only then.
+    expect(page).toMatch(/billingLive \? <ConciergeAccessBanner \/> : null/);
+  });
+
+  it("a plan card that cannot be ordered uses the closed sentence (billing not armed, or that plan has no price slot)", () => {
+    expect(table).toMatch(/confirmed && !open\s*\?\s*t\("priceState\.owner_confirmed_closed"\)/);
   });
 
   it("the free card lists its closed-state features while activation is closed", () => {
@@ -62,9 +89,8 @@ describe("closed online payment is said as closed", () => {
     // What a visitor can be shown while payment is closed (the admin plan and
     // the draft-pricing sentence are never rendered publicly).
     const shown = [
-      b.title, b.subcopy, b.note, b.featuresLabel, b.readiness.owner_confirmed,
+      b.title, b.featuresLabel, b.readiness.owner_confirmed,
       b.plans.free_worker, b.plans.worker_plus, b.plans.company_pilot, b.plans.agency_pilot, b.plans.free_organization,
-      b.access.free, b.access.payment_not_enabled, ...Object.values(b.cta), ...Object.values(b.freeToday),
       b.enforcement.free_surface, b.enforcement.server_gate, b.enforcement.declared_boundary_only,
       m.pricing.priceState.owner_confirmed_closed, m.pricing.subcopyConfirmed,
       ...m.conciergeOffer.steps.map((x: { body: string }) => x.body),
@@ -93,6 +119,8 @@ describe("closed online payment is said as closed", () => {
       const m = JSON.parse(read(`messages/${locale}.json`));
       // One sentence per fact, in every routed language.
       expect(m.pricing.subcopyConfirmed.split(". ").length, "free / one paid plan / not purchasable").toBeGreaterThanOrEqual(3);
+      // Said once, in the hero: the card's line is the VAT note alone.
+      expect(m.pricing.priceState.owner_confirmed_closed.length).toBeLessThan(40);
       expect(m.pricing.priceState.owner_confirmed_closed).toMatch(/VAT|PVM|НДС|MwSt|btw|moms/);
       expect(m.pricing.priceState.owner_confirmed).toMatch(/VAT|PVM|НДС|MwSt|btw|moms/);
       // A hiring fee is never stated without "agreed in advance"; no figure is published.

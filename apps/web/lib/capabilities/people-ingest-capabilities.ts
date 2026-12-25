@@ -1,5 +1,6 @@
 import "server-only";
 
+import { planCapMessage } from "@/lib/billing/plan-caps-core";
 import { z } from "zod";
 
 import type { ExecResult } from "@/lib/conversation/executor-contract";
@@ -126,6 +127,9 @@ function fail(f: IngestFailure): ExecResult {
         code: "too_many_rows",
         message: `At most ${f.limit} people per batch. Split the list and submit in batches.`,
       };
+    case "over-plan-cap":
+      // FN-7.15: the plan's people cap, for the whole batch. Nothing written.
+      return { ok: false, code: "over_plan_cap", message: planCapMessage(f) };
     case "unresolved":
       return {
         ok: false,

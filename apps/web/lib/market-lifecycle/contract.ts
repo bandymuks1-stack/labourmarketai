@@ -177,6 +177,17 @@ export function visibilityReason(facts: EntryFacts, v: VisibilityFacts = {}): Vi
   return "visible";
 }
 
+/**
+ * The `marketLifecycle.states.*` key an entry's state is SAID with — the word
+ * the owner-facing chip (`MarketEntryChip`) prints, and the one the Context
+ * Panel's need view states, so the two surfaces never word one state twice.
+ */
+export function entryStateKey(facts: EntryFacts): string {
+  if (facts.ownerLocked) return "locked";
+  if (facts.state === "closed") return facts.closedOutcome ?? "closed";
+  return facts.state;
+}
+
 export function isEntryState(v: unknown): v is EntryState {
   return typeof v === "string" && (ENTRY_STATES as readonly string[]).includes(v);
 }
