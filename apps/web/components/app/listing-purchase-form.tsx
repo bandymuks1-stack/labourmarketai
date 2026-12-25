@@ -3,16 +3,17 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ShoppingBag } from "lucide-react";
+import { CalendarDays, ShoppingBag } from "lucide-react";
 
 import { CountrySelect } from "@/components/app/country-select";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { Link } from "@/lib/i18n/navigation";
-import { requestListingPurchaseAction } from "@/lib/marketplace/listing-purchases";
+import { requestListingPurchaseAction, requestListingRentalAction } from "@/lib/marketplace/listing-purchases";
 import {
   PURCHASE_LIMITS,
   purchaseMessageKey,
   validatePurchaseInput,
+  validateRentalInput,
   type FulfilmentMethod,
 } from "@/lib/marketplace/listing-purchase-model";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
@@ -25,7 +26,8 @@ const inputCls =
 const labelCls = "flex min-w-0 flex-col gap-1 text-sm";
 
 /**
- * "Request to buy" on a goods listing (registry 6.13, delivery fields 6.14).
+ * "Request to buy" on a goods listing (registry 6.13, delivery fields 6.14) and
+ * "Request to rent" on a rental (6.25), which asks for the days as well.
  * The parent decides whether the row offers it; the database checks every rule
  * again.
  */
@@ -33,12 +35,18 @@ export function ListingPurchaseForm({
   listingId,
   stock,
   buyerOrganization,
+  rental = null,
+  projects = [],
 }: {
   listingId: string;
   /** The listing's stated quantity, when it states one. */
   stock: number | null;
   /** The organization the person acts for now and may buy for. */
   buyerOrganization: { id: string; name: string } | null;
+  /** Set on a rental listing; property has no pickup or delivery. */
+  rental?: { property: boolean } | null;
+  /** That organization's projects, for a rental made for one of them. */
+  projects?: readonly { id: string; title: string }[];
 }) {
   const t = useTranslations("listingPurchases");
   const locale = useLocale();
@@ -50,6 +58,8 @@ export function ListingPurchaseForm({
   const [place, setPlace] = useState("");
   const [country, setCountry] = useState("");
   const [date, setDate] = useState("");
+  const [endsOn, setEndsOn] = useState("");
+  const [projectId, setProjectId] = useState("");
   const [note, setNote] = useState("");
   const [asOrg, setAsOrg] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +71,7 @@ export function ListingPurchaseForm({
         data-testid={`listing-purchase-sent-${listingId}`}
         className="relative z-20 flex flex-wrap items-center gap-x-2 text-sm text-state-success"
       >
-        {t("sent")}
+        {t(rental ? "rental.sent" : "sent")}
         <Link
           href={
             workspaceHref(
@@ -85,31 +95,40 @@ export function ListingPurchaseForm({
         data-testid={`listing-purchase-open-${listingId}`}
         className="relative z-20 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-brand-blue px-3 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-brand-blue/10"
       >
-        <ShoppingBag aria-hidden className="h-4 w-4" />
-        {t("requestButton")}
+        {rental ? <CalendarDays aria-hidden className="h-4 w-4" /> : <ShoppingBag aria-hidden className="h-4 w-4" />}
+        {t(rental ? "rental.requestButton" : "requestButton")}
       </button>
     );
   }
 
   function submit() {
     setError(null);
-    const input = {
+    const shared = {
       listingId,
       quantity: Number(parseTypedNumber(quantity, 3) ?? Number.NaN),
-      fulfilmentMethod: method as FulfilmentMethod,
       note,
       deliveryLocationLabel: place,
       deliveryCountry: country,
-      requestedDate: date || null,
       buyerOrganizationId: buyerOrganization && asOrg ? buyerOrganization.id : null,
     };
-    const valid = validatePurchaseInput(input, { stock, today: personCalendarDay() });
+    const purchase = { ...shared, fulfilmentMethod: method as FulfilmentMethod, requestedDate: date || null };
+    const rent = {
+      ...shared,
+      fulfilmentMethod: method || null,
+      startsOn: date,
+      endsOn,
+      projectId: shared.buyerOrganizationId ? projectId || null : null,
+    };
+    const today = personCalendarDay();
+    const valid = rental
+      ? validateRentalInput(rent, { stock, today, property: rental.property })
+      : validatePurchaseInput(purchase, { stock, today });
     if (!valid.ok) {
       setError(t(purchaseMessageKey({ kind: "invalid", field: valid.field })));
       return;
     }
     startTransition(async () => {
-      const res = await requestListingPurchaseAction(input);
+      const res = rental ? await requestListingRentalAction(rent) : await requestListingPurchaseAction(purchase);
       if (res.kind === "ok") {
         setStep("sent");
         router.refresh();
@@ -133,24 +152,26 @@ export function ListingPurchaseForm({
           data-testid="listing-purchase-quantity"
         />
       </label>
-      <label className={labelCls}>
-        <span className="text-text-secondary">{t("methodLabel")}</span>
-        <select
-          className={inputCls}
-          value={method}
-          onChange={(e) => {
-            setError(null);
-            setMethod(e.target.value as FulfilmentMethod);
-          }}
-          data-testid="listing-purchase-method"
-        >
-          <option value="" disabled>
-            {t("methodChoose")}
-          </option>
-          <option value="pickup">{t("methods.pickup")}</option>
-          <option value="delivery">{t("methods.delivery")}</option>
-        </select>
-      </label>
+      {!rental?.property && (
+        <label className={labelCls}>
+          <span className="text-text-secondary">{t("methodLabel")}</span>
+          <select
+            className={inputCls}
+            value={method}
+            onChange={(e) => {
+              setError(null);
+              setMethod(e.target.value as FulfilmentMethod);
+            }}
+            data-testid="listing-purchase-method"
+          >
+            <option value="" disabled>
+              {t("methodChoose")}
+            </option>
+            <option value="pickup">{t("methods.pickup")}</option>
+            <option value="delivery">{t("methods.delivery")}</option>
+          </select>
+        </label>
+      )}
       {method === "delivery" && (
         <>
           <label className={labelCls}>
@@ -176,7 +197,7 @@ export function ListingPurchaseForm({
         </>
       )}
       <label className={labelCls}>
-        <span className="text-text-secondary">{t("requestedDateLabel")}</span>
+        <span className="text-text-secondary">{t(rental ? "rental.fromLabel" : "requestedDateLabel")}</span>
         <input
           type="date"
           max={LAST_DATE}
@@ -186,8 +207,22 @@ export function ListingPurchaseForm({
           data-testid="listing-purchase-date"
         />
       </label>
+      {rental && (
+        <label className={labelCls}>
+          <span className="text-text-secondary">{t("rental.toLabel")}</span>
+          <input
+            type="date"
+            min={date || undefined}
+            max={LAST_DATE}
+            className={inputCls}
+            value={endsOn}
+            onChange={(e) => setEndsOn(e.target.value)}
+            data-testid="listing-rental-until"
+          />
+        </label>
+      )}
       <label className={labelCls}>
-        <span className="text-text-secondary">{t("noteLabel")}</span>
+        <span className="text-text-secondary">{t(rental ? "rental.noteLabel" : "noteLabel")}</span>
         <textarea
           className={inputCls}
           rows={2}
@@ -199,7 +234,7 @@ export function ListingPurchaseForm({
       </label>
       {buyerOrganization && (
         <label className={labelCls}>
-          <span className="text-text-secondary">{t("buyAsLabel")}</span>
+          <span className="text-text-secondary">{t(rental ? "rental.forLabel" : "buyAsLabel")}</span>
           <select
             className={inputCls}
             value={asOrg ? "organization" : "self"}
@@ -210,8 +245,26 @@ export function ListingPurchaseForm({
           </select>
         </label>
       )}
+      {rental && buyerOrganization && asOrg && projects.length > 0 && (
+        <label className={labelCls}>
+          <span className="text-text-secondary">{t("rental.projectLabel")}</span>
+          <select
+            className={inputCls}
+            value={projectId}
+            onChange={(e) => setProjectId(e.target.value)}
+            data-testid="listing-rental-project"
+          >
+            <option value="">{t("rental.projectNone")}</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <p className="text-xs text-text-muted" data-testid="listing-purchase-payment-honest">
-        {t("paymentHonest")}
+        {t(rental ? "rental.paymentHonest" : "paymentHonest")}
       </p>
       {error && (
         <p role="alert" className="text-sm text-state-danger">
@@ -226,7 +279,7 @@ export function ListingPurchaseForm({
           data-testid={`listing-purchase-submit-${listingId}`}
           className="inline-flex min-h-11 items-center rounded-md border border-brand-blue bg-brand-blue px-3 py-2 text-sm font-semibold text-text-on-brand transition-colors hover:bg-brand-champagne disabled:opacity-60"
         >
-          {pending ? t("sending") : t("submit")}
+          {pending ? t("sending") : t(rental ? "rental.submit" : "submit")}
         </button>
         <button
           type="button"

@@ -404,12 +404,12 @@
     "formPriceNotePlaceholder": "bijv. in overleg"
   },
   "listingPurchases": {
-    "sectionTitle": "Aankopen",
+    "sectionTitle": "Kopen en huren",
     "paymentHonest": "Koper en verkoper regelen de betaling rechtstreeks met elkaar. LabourMarket.ai ontvangt of bewaart geen betalingen.",
-    "unavailable": "De aankopen konden nu niet worden gelezen. Probeer het zo opnieuw.",
-    "empty": "Nog geen aankopen.",
-    "buyingTitle": "Wat ik wil kopen",
-    "sellingTitle": "Koopverzoeken op mijn advertenties",
+    "unavailable": "De verzoeken konden nu niet worden gelezen. Probeer het zo opnieuw.",
+    "empty": "Nog geen verzoeken.",
+    "buyingTitle": "Mijn verzoeken",
+    "sellingTitle": "Verzoeken op mijn advertenties",
     "requestButton": "Kopen aanvragen",
     "quantityLabel": "Aantal",
     "methodLabel": "Overdracht",
@@ -430,10 +430,11 @@
     "sent": "Koopverzoek verstuurd.",
     "errorGeneric": "Er ging iets mis. Er is niets gewijzigd — probeer het opnieuw.",
     "errors": {
-      "quantity": "Vul een aantal boven nul in, niet meer dan de verkoper opgeeft.",
+      "quantity": "Vul een aantal boven nul in, niet meer dan de advertentie vermeldt.",
       "fulfilmentMethod": "Kies ophalen of bezorgen.",
       "deliveryLocationLabel": "Geef voor bezorging aan waar bezorgd moet worden.",
-      "requestedDate": "Kies vandaag of een latere datum."
+      "requestedDate": "Kies vandaag of een latere datum.",
+      "rentalPeriod": "Kies een begin vanaf vandaag en een later einde."
     },
     "refusals": {
       "listing_not_active": "Deze advertentie is niet meer actief.",
@@ -441,7 +442,10 @@
       "cannot_purchase_own_listing": "U kunt uw eigen advertentie (of die van uw organisatie) niet kopen.",
       "not_authorized_for_organization": "U kunt alleen kopen voor een organisatie die u beheert.",
       "already_requested": "U hebt al een open verzoek voor deze advertentie.",
-      "too_many_requests": "U hebt vandaag al meerdere keren een verzoek voor deze advertentie gestuurd. Probeer het morgen opnieuw."
+      "too_many_requests": "U hebt vandaag al meerdere keren een verzoek voor deze advertentie gestuurd. Probeer het morgen opnieuw.",
+      "listing_not_rentable": "Deze advertentie is geen verhuur.",
+      "cannot_rent_own_listing": "U kunt uw eigen advertentie (of die van uw organisatie) niet huren.",
+      "period_not_available": "Zoveel zijn er in deze periode niet vrij."
     },
     "statuses": {
       "requested": "Aangevraagd",
@@ -454,20 +458,23 @@
       "accept": "Accepteren",
       "decline": "Afwijzen",
       "handed_over": "Markeren als overgedragen",
-      "cancel": "Annuleren"
+      "cancel": "Annuleren",
+      "end_rental": "Huur vandaag beëindigen"
     },
     "confirm": {
       "decline": "Dit verzoek afwijzen? Dit kan niet ongedaan worden gemaakt.",
       "handed_over": "Markeren als overgedragen? Dit kan niet ongedaan worden gemaakt.",
-      "cancel": "Deze aankoop annuleren? Dit kan niet ongedaan worden gemaakt."
+      "cancel": "Deze aankoop annuleren? Dit kan niet ongedaan worden gemaakt.",
+      "end_rental": "Huur vandaag beëindigen? Dit kan niet ongedaan worden gemaakt."
     },
     "sellerNoteLabel": "Bericht aan de koper (optioneel)",
     "carrierNoteLabel": "Notitie over vervoerder of overdracht (optioneel)",
     "transitionRefused": {
-      "not_found": "Deze aankoop bestaat niet meer.",
-      "invalid_transition": "Deze aankoop is al veranderd. U ziet nu de huidige stand.",
+      "not_found": "Dit verzoek bestaat niet meer.",
+      "invalid_transition": "Dit verzoek is al veranderd. U ziet nu de huidige stand.",
       "already_handed_over": "U hebt de overdracht gemarkeerd en kunt niet meer annuleren.",
-      "other_party_left": "Het account van de andere partij bestaat niet meer."
+      "other_party_left": "Het account van de andere partij bestaat niet meer.",
+      "period_not_available": "Zoveel zijn er in deze periode niet vrij."
     },
     "factPriceAsShown": "Prijs zoals getoond bij het verzoek",
     "factRequestedOn": "Aangevraagd op",
@@ -479,10 +486,40 @@
     "handedOverBySeller": "De verkoper heeft de overdracht gemarkeerd.",
     "cancelledByBuyer": "Geannuleerd door de koper.",
     "cancelledBySeller": "Geannuleerd door de verkoper.",
-    "listingRemoved": "De advertentie is verwijderd; deze aankoop blijft vastgelegd.",
+    "listingRemoved": "De advertentie is verwijderd; dit verzoek blijft vastgelegd.",
     "viaOrganization": "Voor uw organisatie",
     "formerOrganization": "U handelt niet meer namens deze organisatie.",
-    "openConversation": "Gesprek openen"
+    "openConversation": "Gesprek openen",
+    "rental": {
+      "requestButton": "Huren aanvragen",
+      "fromLabel": "Van",
+      "toLabel": "Tot",
+      "noteLabel": "Bericht aan de eigenaar (optioneel)",
+      "forLabel": "Huren voor",
+      "projectLabel": "Voor project",
+      "projectNone": "Geen project",
+      "submit": "Huurverzoek versturen",
+      "sent": "Huurverzoek verstuurd.",
+      "paymentHonest": "Huurder en eigenaar regelen de betaling rechtstreeks met elkaar. LabourMarket.ai ontvangt of bewaart geen betalingen.",
+      "factPeriod": "Periode",
+      "factRenterNote": "Bericht van de huurder: {note}",
+      "factOwnerNote": "Bericht van de eigenaar: {note}",
+      "ownerNoteLabel": "Bericht aan de huurder (optioneel)",
+      "handedOverByRenter": "De huurder heeft de overdracht gemarkeerd.",
+      "handedOverByOwner": "De eigenaar heeft de overdracht gemarkeerd.",
+      "cancelledByRenter": "Geannuleerd door de huurder.",
+      "cancelledByOwner": "Geannuleerd door de eigenaar.",
+      "endedByRenter": "De huurder heeft vastgelegd dat de huur op {date} eindigde.",
+      "endedByOwner": "De eigenaar heeft vastgelegd dat de huur op {date} eindigde.",
+      "confirmCancel": "Deze huur annuleren? Dit kan niet ongedaan worden gemaakt.",
+      "peopleTitle": "Wie hier verblijft",
+      "personLabel": "Persoon",
+      "personSave": "Opslaan",
+      "personRemove": "Verwijderen",
+      "personUnnamed": "Naam niet beschikbaar",
+      "invalidDays": "De dagen moeten binnen de huurperiode vallen, met minstens één nacht.",
+      "personNotInOrganization": "Deze persoon werkt niet voor uw organisatie."
+    }
   },
   "quality": {
     "title": "Gebreken & kwaliteit",
@@ -5231,8 +5268,8 @@
         "incoming_service_requests": "Dienstaanvragen die op een reactie wachten",
         "service_request_responses": "Antwoorden op uw aanvragen",
         "service_request_updates": "Updates over ontvangen aanvragen",
-        "purchase_requests_to_answer": "Koopverzoeken wachten op uw antwoord",
-        "purchase_handovers_to_mark": "Geaccepteerde aankopen wachten tot u de overdracht markeert",
+        "purchase_requests_to_answer": "Verzoeken op uw advertenties wachten op uw antwoord",
+        "purchase_handovers_to_mark": "Geaccepteerde verzoeken wachten tot u de overdracht markeert",
         "pending_bookings": "Boekingsvoorstellen die op een reactie wachten",
         "booking_responses": "Antwoorden op uw boekingsvoorstellen",
         "open_task_attention": "Taken die aandacht vragen",
@@ -12058,7 +12095,8 @@
       "invitation": "Uitnodiging",
       "absence": "Verlof",
       "stage": "Fasen",
-      "plan": "Gepland werk"
+      "plan": "Gepland werk",
+      "stay": "Huisvesting"
     },
     "sourceNotes": {
       "bookingError": "Boekingen konden nu niet worden geladen. De planning is mogelijk onvolledig.",
@@ -12069,7 +12107,8 @@
       "financeError": "Financiële records konden nu niet worden geladen. De rest van het plan wordt normaal weergegeven.",
       "invitationError": "Uitnodigingen konden nu niet worden geladen. De rest van het plan wordt normaal weergegeven.",
       "absenceError": "Verlofrecords konden niet worden gelezen — het plan wordt zonder deze getoond.",
-      "stageError": "Projectfasen konden niet worden gelezen — het plan wordt zonder deze getoond."
+      "stageError": "Projectfasen konden niet worden gelezen — het plan wordt zonder deze getoond.",
+      "stayError": "De huisvesting kon nu niet worden geladen. Het plan is mogelijk onvolledig."
     },
     "week": {
       "label": "Komende 7 dagen"
@@ -12105,7 +12144,8 @@
       "invitation": "Uitnodiging",
       "absence": "Verlof / afwezigheid",
       "stage": "Projectfase",
-      "plan": "Gepland werk"
+      "plan": "Gepland werk",
+      "stay": "Huisvesting"
     },
     "projectStatus": {
       "draft": "Concept",

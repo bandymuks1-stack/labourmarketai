@@ -10,17 +10,21 @@ import {
   isFulfilmentMethod,
   isPurchasableListing,
   isPurchaseStatus,
+  isRentableListing,
   orderPurchases,
   purchaseWaitsFor,
   sideOf,
   type ListingPurchaseListResult,
   type ListingPurchaseRow,
+  type ListingRental,
   type PurchaseParties,
   type PurchaseSide,
   type PurchaseStatus,
   type PurchaseViewer,
+  type RentalPerson,
 } from "@/lib/marketplace/listing-purchase-model";
 import type { MarketplaceDiscoveryRow } from "@/lib/marketplace/listings-model";
+import { utcTodayKey } from "@/lib/time/display";
 
 /**
  * Listing purchases, the reads (registry 6.13), through the caller's own RLS.
@@ -28,7 +32,7 @@ import type { MarketplaceDiscoveryRow } from "@/lib/marketplace/listings-model";
  */
 
 const COLS =
-  "id, listing_id, seller_id, seller_organization_id, buyer_id, buyer_organization_id, listing_title, unit, price_amount, currency, price_text, quantity, buyer_note, fulfilment_method, delivery_location_label, delivery_country, requested_date, carrier_note, status, seller_note, seller_handed_over_at, buyer_handed_over_at, cancelled_by, created_at";
+  "id, listing_id, seller_id, seller_organization_id, buyer_id, buyer_organization_id, listing_title, unit, price_amount, currency, price_text, quantity, buyer_note, fulfilment_method, delivery_location_label, delivery_country, requested_date, carrier_note, status, seller_note, seller_handed_over_at, buyer_handed_over_at, cancelled_by, created_at, starts_on, ends_on, ended_on, ended_by, project:projects(title), people:listing_rental_people(worker_id, starts_on, ends_on, workers(display_name, profiles(full_name)))";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(c: SupabaseClient): any {
@@ -93,6 +97,45 @@ const parties = (r: Record<string, unknown>): PurchaseParties => ({
   seller_organization_id: text(r.seller_organization_id),
 });
 
+const sideValue = (v: unknown): PurchaseSide | null => (v === "buyer" || v === "seller" ? v : null);
+
+/** Who stays in the place. The policy of the table answers the renting
+ *  organization only; anybody else reads none. */
+function peopleOf(v: unknown): RentalPerson[] {
+  type Row = {
+    worker_id: string;
+    starts_on: string;
+    ends_on: string;
+    workers: { display_name: string | null; profiles: { full_name: string | null } | null } | null;
+  };
+  return ((v ?? []) as Row[])
+    .map((p) => ({
+      workerId: p.worker_id,
+      name: p.workers?.profiles?.full_name?.trim() || p.workers?.display_name?.trim() || null,
+      startsOn: p.starts_on,
+      endsOn: p.ends_on,
+    }))
+    .sort((a, b) => a.startsOn.localeCompare(b.startsOn) || (a.name ?? "").localeCompare(b.name ?? ""));
+}
+
+/** The period of a rental; null for a purchase. The day is the database's (UTC),
+ *  so the button is offered exactly while the function accepts it. */
+function rentalOf(r: Record<string, unknown>): ListingRental | null {
+  const startsOn = text(r.starts_on);
+  const endsOn = text(r.ends_on);
+  if (!startsOn || !endsOn) return null;
+  const endedOn = text(r.ended_on);
+  return {
+    startsOn,
+    endsOn,
+    endedOn,
+    endedBy: sideValue(r.ended_by),
+    projectTitle: text((r.project as { title?: unknown } | null)?.title),
+    running: endedOn === null && utcTodayKey() < endsOn,
+    people: peopleOf(r.people),
+  };
+}
+
 /** Who marked the handover, as this side reads it. */
 function handoverMarks(r: Record<string, unknown>, side: PurchaseSide) {
   const seller = r.seller_handed_over_at != null;
@@ -103,27 +146,28 @@ function handoverMarks(r: Record<string, unknown>, side: PurchaseSide) {
 }
 
 /** The caller's purchases, and those of the organization they work for now:
- *  what waits on them first. Open and closed ones are read apart, so closed
- *  ones never crowd out a waiting request. */
+ *  what waits on them first. Open ones, rentals that still run and closed ones
+ *  are read apart, so closed ones never crowd out what can still be acted on. */
 export async function listMyListingPurchases(): Promise<ListingPurchaseListResult> {
   const viewer = await purchaseViewer();
   if (!viewer) return { kind: "not-authed" };
   // Unknown memberships must not read as "you left this organization".
   if (!viewer.complete) return { kind: "unavailable" };
 
-  const read = (statuses: readonly PurchaseStatus[], limit: number) =>
+  const read = (statuses: readonly PurchaseStatus[]) =>
     asAny(viewer.supabase)
       .from("listing_purchases")
       .select(COLS)
       .or(mine(viewer))
       .in("status", statuses)
-      .order("updated_at", { ascending: false })
-      .limit(limit);
-  const [open, closed] = await Promise.all([
-    read(OPEN_PURCHASE_STATUSES, 500),
-    read(PURCHASE_STATUSES.filter((s) => !OPEN_PURCHASE_STATUSES.includes(s)), 200),
+      .order("updated_at", { ascending: false });
+  const [open, running, closed] = await Promise.all([
+    read(OPEN_PURCHASE_STATUSES).limit(500),
+    // Handed over and not over yet: still ended early, and its people still named.
+    read(["fulfilled"]).gt("ends_on", utcTodayKey()).is("ended_on", null).limit(500),
+    read(PURCHASE_STATUSES.filter((s) => !OPEN_PURCHASE_STATUSES.includes(s))).limit(200),
   ]);
-  const error = open.error ?? closed.error;
+  const error = open.error ?? running.error ?? closed.error;
   if (error) {
     console.error("[listing-purchases] read failed:", error.code ?? "unknown");
     return { kind: "unavailable" };
@@ -131,9 +175,14 @@ export async function listMyListingPurchases(): Promise<ListingPurchaseListResul
 
   const buying: ListingPurchaseRow[] = [];
   const selling: ListingPurchaseRow[] = [];
-  for (const r of [...(open.data ?? []), ...(closed.data ?? [])] as Array<Record<string, unknown>>) {
+  const all = [...(open.data ?? []), ...(running.data ?? []), ...(closed.data ?? [])] as Array<Record<string, unknown>>;
+  // A running rental is also among the closed ones when it was touched lately.
+  for (const r of new Map(all.map((x) => [x.id, x])).values()) {
     const who = sideOf(parties(r), viewer);
-    if (!who || !isPurchaseStatus(r.status) || !isFulfilmentMethod(r.fulfilment_method)) continue;
+    if (!who || !isPurchaseStatus(r.status)) continue;
+    const rental = rentalOf(r);
+    const method = isFulfilmentMethod(r.fulfilment_method) ? r.fulfilment_method : null;
+    if (method === null && rental === null) continue;
     const row: ListingPurchaseRow = {
       id: String(r.id),
       listingId: text(r.listing_id),
@@ -149,7 +198,8 @@ export async function listMyListingPurchases(): Promise<ListingPurchaseListResul
       priceText: text(r.price_text),
       quantity: num(r.quantity) ?? 0,
       buyerNote: text(r.buyer_note),
-      fulfilmentMethod: r.fulfilment_method,
+      fulfilmentMethod: method,
+      rental,
       deliveryLocationLabel: text(r.delivery_location_label),
       deliveryCountry: text(r.delivery_country),
       requestedDate: text(r.requested_date),
@@ -157,7 +207,7 @@ export async function listMyListingPurchases(): Promise<ListingPurchaseListResul
       status: r.status,
       ...handoverMarks(r, who.side),
       sellerNote: text(r.seller_note),
-      cancelledBy: r.cancelled_by === "buyer" || r.cancelled_by === "seller" ? r.cancelled_by : null,
+      cancelledBy: sideValue(r.cancelled_by),
       createdAt: String(r.created_at),
     };
     (who.side === "buyer" ? buying : selling).push(row);
@@ -221,10 +271,11 @@ export async function getListingPurchaseAttention(): Promise<{
 }
 
 /**
- * Mark the goods SALES the caller may ask to buy (registry 6.13): not their
- * own, nor one of the organization they act for. The index drops the listing
+ * Mark the goods SALES the caller may ask to buy (registry 6.13) and the RENTALS
+ * they may ask to rent (6.25): not their own, nor one of the organization they
+ * act for. The index drops the listing
  * kind (sale and rental are both `offer`), so it is read back for the
- * candidate rows only. A failed read marks nothing purchasable; the enquiry
+ * candidate rows only. A failed read marks nothing; the enquiry
  * still works.
  */
 export async function attachPurchasable(
@@ -238,7 +289,8 @@ export async function attachPurchasable(
       r.direction === "offer" &&
       !r.isMine &&
       !(myOrganizationId && r.organizationId === myOrganizationId) &&
-      isPurchasableListing({ listingKind: "sale", subject: r.subject }),
+      (isPurchasableListing({ listingKind: "sale", subject: r.subject }) ||
+        isRentableListing({ listingKind: "rental", subject: r.subject })),
   );
   if (candidates.length === 0) return;
   const { data, error } = await asAny(supabase)
@@ -249,14 +301,12 @@ export async function attachPurchasable(
       candidates.map((r) => r.id),
     );
   if (error) return;
-  const sale = new Set(
-    ((data ?? []) as { id: string; listing_kind: string }[])
-      .filter((r) => r.listing_kind === "sale")
-      .map((r) => r.id),
-  );
+  const kinds = new Map(((data ?? []) as { id: string; listing_kind: string }[]).map((r) => [r.id, r.listing_kind]));
   for (let i = 0; i < rows.length; i++) {
-    if (rows[i].sourceTable === "marketplace_listings" && sale.has(rows[i].id)) {
-      rows[i] = { ...rows[i], purchasable: true };
-    }
+    const listingKind = rows[i].sourceTable === "marketplace_listings" ? kinds.get(rows[i].id) : undefined;
+    if (!listingKind) continue;
+    const of = { listingKind, subject: rows[i].subject };
+    if (isPurchasableListing(of)) rows[i] = { ...rows[i], purchasable: true };
+    else if (isRentableListing(of)) rows[i] = { ...rows[i], rentable: true };
   }
 }
