@@ -87,7 +87,13 @@ describe("recovery pages render the intended action", () => {
     ]) {
       expect(await render(query)).toContain('href="/auth/login"');
     }
-    const invalid = await render({ next: `${base}?number_of_workers=1001&engagement=unknown&from=private-id` });
+    for (const workers of ["1000", "1001", "100000"]) {
+      const bounded = base + "?number_of_workers=" + workers;
+      const back = await render({ next: bounded + "&description=private-note&token=private-value" });
+      expect(back).toContain('href="/auth/login?next=' + encodeURIComponent(bounded) + '"');
+      expect(back).not.toContain("private-");
+    }
+    const invalid = await render({ next: `${base}?number_of_workers=100001&engagement=unknown&from=private-id` });
     expect(invalid).toContain(`href="/auth/login?next=${encodeURIComponent(base)}"`);
     const confirm = await render({ ...link, next });
     expect(confirm).not.toMatch(/company-need|private-|name="next"/);
