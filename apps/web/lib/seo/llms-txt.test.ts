@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildLlmsTxt, LLMS_TXT_PUBLIC_PATHS } from "./llms-txt";
+import { buildLlmsTxt, LLMS_TXT_COMPANY_PATHS, LLMS_TXT_PUBLIC_PATHS } from "./llms-txt";
 
 describe("llms.txt (AEO)", () => {
   const txt = buildLlmsTxt("https://labourmarket.ai/");
@@ -14,13 +14,26 @@ describe("llms.txt (AEO)", () => {
   });
 
   it("links every public path under the English locale and names all three sitemaps", () => {
-    for (const { path } of LLMS_TXT_PUBLIC_PATHS) {
+    for (const { path } of [...LLMS_TXT_COMPANY_PATHS, ...LLMS_TXT_PUBLIC_PATHS]) {
       expect(txt).toContain(`(https://labourmarket.ai/en${path})`);
     }
     expect(txt).toContain("/sitemap.xml");
     expect(txt).toContain("/questions-sitemap.xml");
     expect(txt).toContain("/jobs-sitemap.xml");
     expect(txt).toContain("/.well-known/security.txt");
+  });
+
+  it("answers a company before a worker: company pages precede the job board and the guides", () => {
+    const company = txt.indexOf("## For companies that need");
+    expect(company).toBeGreaterThan(0);
+    expect(company).toBeLessThan(txt.indexOf("## Public pages"));
+    expect(company).toBeLessThan(txt.indexOf("## Guides for workers"));
+    for (const p of ["/company-need", "?need=subcontracting", "?need=agency", "?market=lu", "?market=nl", "?market=dk"]) {
+      expect(txt).toContain(`${p})`);
+    }
+    // One entry per page.
+    const urls = [...txt.matchAll(/^- \[[^\]]+\]\((\S+)\)/gm)].map((m) => m[1]);
+    expect(new Set(urls).size).toBe(urls.length);
   });
 
   it("never points an LLM at a private surface", () => {

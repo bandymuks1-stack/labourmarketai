@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type Route } from "./prod-walk";
+import { test, expect, type Browser, type BrowserContext, type Frame, type Locator, type Page, type Route } from "./prod-walk";
 import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 
 import { bearerOf, qaApi, subOf } from "./prod-qa-api";
@@ -82,6 +82,8 @@ test.use({ actionTimeout: 30_000 });
 /** The only two Stripe hosts this walk may ever be on. */
 const STRIPE_CHECKOUT_HOST = "checkout.stripe.com";
 const STRIPE_PORTAL_HOST = "billing.stripe.com";
+// Only a direct child frame of the proven TEST Checkout document may use this origin.
+const STRIPE_PAYMENT_FRAME_ORIGIN = "https://js.stripe.com";
 /** Stripe's documented always-succeeds TEST card. No other card number is in this file. */
 const STRIPE_TEST_CARD = "4242 4242 4242 4242";
 const APP_HOST = new URL(process.env.E2E_BASE_URL ?? "https://labourmarket.ai").hostname;
@@ -258,9 +260,22 @@ async function closeNeedsMatching(page: Page, text: string): Promise<[number, nu
  * `cs_live_` / `session/live_`) and, on Checkout, Stripe shows its test badge.
  * Called before ANY card field is touched.
  */
-async function proveStripeTestMode(page: Page, kind: "checkout" | "portal"): Promise<void> {
+function onStripeHost(url: URL, host: string): boolean {
+  return url.origin === "https://" + host && !url.username && !url.password;
+}
+
+function isTestPortalEntry(raw: unknown): raw is string {
+  if (typeof raw !== "string" || !URL.canParse(raw)) return false;
+  const url = new URL(raw);
+  if (!onStripeHost(url, STRIPE_PORTAL_HOST) || raw !== url.href || url.hash) return false;
+  if (url.pathname === "/p/session") return /^\?secret=test_[A-Za-z0-9_-]+$/.test(url.search);
+  return !url.search && /^\/(?:p\/)?session\/test_[A-Za-z0-9_-]+\/?$/.test(url.pathname);
+}
+
+async function proveStripeTestMode(page: Page, kind: "checkout" | "portal", verifiedPortalDocument?: string): Promise<void> {
   const url = new URL(page.url());
   if (kind === "checkout") {
+    expect(onStripeHost(url, STRIPE_CHECKOUT_HOST) && /^\/c\/pay\/cs_test_[a-zA-Z0-9]+$/.test(url.pathname), "verified TEST Checkout origin and path").toBe(true);
     expect(url.hostname, "the order button opened Stripe Checkout").toBe(STRIPE_CHECKOUT_HOST);
     expect(url.pathname, "live_mode_refused: the Checkout session is not a TEST session").toMatch(/\/cs_test_/);
     await expect(
@@ -270,7 +285,11 @@ async function proveStripeTestMode(page: Page, kind: "checkout" | "portal"): Pro
     evidence(`7.15 checkout host=${url.hostname} session=cs_test_ badge=test-mode`);
   } else {
     expect(url.hostname, "the manage button opened the Stripe customer portal").toBe(STRIPE_PORTAL_HOST);
-    expect(url.pathname, "live_mode_refused: the portal session is not a TEST session").toMatch(/\/session\/test_/);
+    expect(onStripeHost(url, STRIPE_PORTAL_HOST), "the portal stayed on the pinned HTTPS origin").toBe(true);
+    expect(isTestPortalEntry(url.href) && url.href === verifiedPortalDocument, "the current portal still has the issued TEST entry").toBe(true);
+    if (url.pathname !== "/p/session") {
+      expect(url.pathname, "live_mode_refused: the portal session is not a TEST session").toMatch(/\/session\/test_/);
+    }
     const badge = await page
       .getByText(/^\s*(test mode|sandbox)\s*$/i)
       .first()
@@ -280,12 +299,6 @@ async function proveStripeTestMode(page: Page, kind: "checkout" | "portal"): Pro
   }
 }
 
-/** A visible Stripe field, filled only when the hosted page asks for it. */
-async function fillIfShown(page: Page, selector: string, value: string): Promise<void> {
-  const field = page.locator(selector);
-  if (await field.isVisible().catch(() => false)) await field.fill(value);
-}
-
 /**
  * Pay on Stripe Checkout with the TEST card. The test-mode proof is the first
  * statement — no card field is touched before it passes (guard-pinned:
@@ -293,28 +306,79 @@ async function fillIfShown(page: Page, selector: string, value: string): Promise
  */
 async function payWithTestCard(page: Page): Promise<void> {
   await proveStripeTestMode(page, "checkout");
+  const checkoutDocument = await page.evaluateHandle(() => document);
+  const legacyCard = page.locator("#cardNumber");
+  const legacyChoice = page.getByRole("button", { name: /^card$/i }).or(page.getByRole("radio", { name: /^card$/i })).first();
+  let paymentFrame: Frame | undefined;
+  await expect.poll(async () => {
+    const matches: Frame[] = [];
+    for (const frame of page.frames()) {
+      if (frame.parentFrame() !== page.mainFrame() || new URL(frame.url(), page.url()).origin !== STRIPE_PAYMENT_FRAME_ORIGIN) continue;
+      if (await frame.locator("#paymentForm-businessNameInput").isVisible()) matches.push(frame);
+    }
+    const legacy = await legacyCard.isVisible() || await legacyChoice.isVisible();
+    if (matches.length + Number(legacy) !== 1) return false;
+    paymentFrame = matches[0];
+    return true;
+  }, { message: "one supported Stripe checkout form", timeout: 30_000 }).toBe(true);
+  const form: Page | Frame = paymentFrame ?? page;
+  // An ElementHandle belongs to one document. A locator alone can retry on a
+  // replacement document after iframe navigation. Bind each field before use.
+  const doc = paymentFrame ? await paymentFrame.evaluateHandle(() => document) : checkoutDocument;
+  const expectedOrigin = paymentFrame ? STRIPE_PAYMENT_FRAME_ORIGIN : "https://" + STRIPE_CHECKOUT_HOST;
+  if (await doc.evaluate(d => d.location.origin) !== expectedOrigin) throw new Error("Unexpected payment document");
+  const pinned = async (target: Locator, document = doc) => {
+    const element = await target.elementHandle();
+    if (!element || !await element.evaluate((e, d) => e.ownerDocument === d, document)) throw new Error("Payment document changed");
+    return element;
+  };
+  const fillIfShown = async (selector: string, value: string) => {
+    const field = form.locator(selector);
+    if (await field.isVisible()) await (await pinned(field)).fill(value);
+  };
   const email = page.locator("#email");
-  if ((await email.isVisible().catch(() => false)) && (await email.inputValue()) === "") await email.fill(PAYER.email);
-  const card = page.locator("#cardNumber");
-  if (!(await card.isVisible().catch(() => false))) {
-    await page.getByRole("button", { name: /^card$/i }).or(page.getByRole("radio", { name: /^card$/i })).first().click();
+  if (await email.isVisible()) {
+    await proveStripeTestMode(page, "checkout");
+    const emailField = await pinned(email, checkoutDocument);
+    if ((await emailField.inputValue()) === "") await emailField.fill(PAYER.email);
+  }
+  const card = paymentFrame ? form.locator("#payment-numberInput") : legacyCard;
+  if (paymentFrame) {
+    await (await pinned(form.locator("#paymentForm-businessNameInput"))).fill(PAYER.org);
+    if (!(await card.isVisible())) await (await pinned(form.getByText("Card", { exact: true }))).click();
+  } else if (!(await card.isVisible())) {
+    await legacyChoice.click();
   }
   await expect(card, "Stripe Checkout shows the card form").toBeVisible({ timeout: 30_000 });
-  await card.fill(STRIPE_TEST_CARD);
+  await proveStripeTestMode(page, "checkout");
+  if (paymentFrame) expect(new URL(paymentFrame.url()).origin === STRIPE_PAYMENT_FRAME_ORIGIN, "trusted Stripe payment frame").toBe(true);
+  await (await pinned(card)).fill(STRIPE_TEST_CARD);
   const yy = String((new Date().getUTCFullYear() + 3) % 100).padStart(2, "0");
-  await page.locator("#cardExpiry").fill(`12 / ${yy}`);
-  await page.locator("#cardCvc").fill("123");
-  await fillIfShown(page, "#billingName", "QA-SYNTHETIC Walk");
-  const country = page.locator("#billingCountry");
-  if (await country.isVisible().catch(() => false)) await country.selectOption("LT");
+  await (await pinned(form.locator(paymentFrame ? "#payment-expiryInput" : "#cardExpiry"))).fill(`12 / ${yy}`);
+  await (await pinned(form.locator(paymentFrame ? "#payment-cvcInput" : "#cardCvc"))).fill("123");
+  await fillIfShown(paymentFrame ? "#billingAddress-nameInput" : "#billingName", "QA-SYNTHETIC Walk");
+  const country = form.locator(paymentFrame ? "#billingAddress-countryInput" : "#billingCountry");
+  if (await country.isVisible().catch(() => false)) await (await pinned(country)).selectOption("LT");
   await expect(country, "the TEST buyer bills in Lithuania").toHaveValue("LT");
-  const manual = page.getByRole("button", { name: /enter address manually/i });
-  if (await manual.isVisible().catch(() => false)) await manual.click();
-  await fillIfShown(page, "#billingAddressLine1", "Gedimino pr. 1");
-  await fillIfShown(page, "#billingLocality", "Vilnius");
-  await fillIfShown(page, "#billingPostalCode", "01103");
+  const manual = form.getByRole("button", { name: /enter address manually/i });
+  if (await manual.isVisible().catch(() => false)) await (await pinned(manual)).click();
+  await fillIfShown(paymentFrame ? "#billingAddress-addressLine1Input" : "#billingAddressLine1", "Gedimino pr. 1");
+  await fillIfShown(paymentFrame ? "#billingAddress-localityInput" : "#billingLocality", "Vilnius");
+  await fillIfShown(paymentFrame ? "#billingAddress-postalCodeInput" : "#billingPostalCode", "01103");
+  if (paymentFrame) {
+    const optIn = form.locator("#payment-linkOptInInput");
+    if (await optIn.isVisible()) {
+      await (await pinned(optIn)).uncheck();
+      await expect(optIn).not.toBeChecked();
+    }
+  }
   await proveTestTotal(page);
-  await page.locator('button[type="submit"]').first().click();
+  if (paymentFrame) {
+    expect(new URL(paymentFrame.url()).origin === STRIPE_PAYMENT_FRAME_ORIGIN, "trusted Stripe payment frame").toBe(true);
+    await (await pinned(form.getByRole("button", { name: "Pay and subscribe", exact: true }))).click();
+  } else {
+    await page.locator('button[type="submit"]').first().click();
+  }
 }
 
 /** English Stripe TEST Checkout, Lithuanian billing address, START billed immediately. */
@@ -339,19 +403,59 @@ async function cancelInPortal(page: Page): Promise<"immediately" | "at_period_en
   // The ?org= view is read-only. Open the management view in this same selected workspace.
   const managerView = await openTestManager(page);
   await expect(managerView.section.getByTestId("account-billing-plan")).toHaveAttribute("data-plan-key", ORGANIZATION_PLAN_KEY);
-  await managerView.section.getByTestId("billing-organization-portal-open").click();
-  await page.waitForURL((u) => u.hostname === STRIPE_PORTAL_HOST, { timeout: 60_000 });
-  await proveStripeTestMode(page, "portal");
+  let entry: string | undefined;
+  await page.route("**/api/billing/portal", async route => {
+    const response = await route.fetch({ maxRedirects: 0 });
+    const body = await response.json().catch(() => null);
+    if (!response.ok() || body?.ok !== true || body.testMode !== true || !isTestPortalEntry(body.url)) {
+      await route.fulfill({ status: 409, json: { ok: false, reason: "walk_refused_not_test_mode" } });
+      return;
+    }
+    entry = body.url;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  const [landing] = await Promise.all([
+    page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 60_000 }),
+    managerView.section.getByTestId("billing-organization-portal-open").click(),
+  ]).catch(() => { throw new Error("TEST portal navigation failed"); });
+  if (!landing?.ok() || !entry) throw new Error("Missing verified TEST portal navigation");
+  const request = landing.request();
+  expect(!request.redirectedFrom() && request.frame() === page.mainFrame() && request.isNavigationRequest() &&
+    request.url() === entry && landing.url() === entry, "portal navigation used the exact issued TEST entry").toBe(true);
+  const portalDocument = await page.evaluateHandle(() => document);
+  await proveStripeTestMode(page, "portal", entry);
+  const portalControl = async (locator: Locator) => {
+    const control = await locator.elementHandle();
+    if (!control || !await control.evaluate((e, doc) => e.ownerDocument === doc, portalDocument)) {
+      throw new Error("Portal document changed before the action");
+    }
+    return control;
+  };
   const cancelName = /^\s*cancel (plan|subscription)\s*$/i;
-  const open = page.getByRole("link", { name: cancelName }).or(page.getByRole("button", { name: cancelName })).first();
-  await expect(open, "the portal offers cancellation (portal configuration)").toBeVisible({ timeout: 30_000 });
+  const openControl = page.getByRole("link", { name: cancelName }).or(page.getByRole("button", { name: cancelName })).first();
+  const plans = page.getByText("Active plans", { exact: true });
+  await expect(openControl.or(plans).first()).toBeVisible({ timeout: 30_000 });
+  if (!(await openControl.isVisible())) {
+    await expect(plans).toBeVisible();
+    const name = "LabourMarket.ai — Organization";
+    const active = page.locator("section, [role=region], div").filter({ has: plans })
+      .filter({ has: page.getByText(name, { exact: true }) })
+      .filter({ hasNot: page.getByText("History", { exact: true }) }).last();
+    const plan = active.getByText(name, { exact: true }).filter({ visible: true });
+    await expect(plan, "one synthetic organization plan on the portal overview").toHaveCount(1);
+    await (await portalControl(plan)).click();
+    await expect(page.getByText("Upcoming payment", { exact: true })).toBeVisible();
+    await expect(page.getByText(name, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  }
+  await expect(openControl, "the portal offers cancellation (portal configuration)").toBeVisible({ timeout: 30_000 });
+  const open = await portalControl(openControl);
   await open.click();
   const confirm = page.getByRole("button", { name: cancelName }).first();
   await expect(confirm, "the portal asks to confirm the cancellation").toBeVisible({ timeout: 30_000 });
-  await confirm.click();
+  await (await portalControl(confirm)).click();
   // An optional cancellation-reason survey: a person may skip it.
   const skip = page.getByRole("button", { name: /^\s*(skip|no thanks)\s*$/i }).first();
-  if (await skip.isVisible({ timeout: 5_000 }).catch(() => false)) await skip.click();
+  if (await skip.isVisible({ timeout: 5_000 }).catch(() => false)) await (await portalControl(skip)).click();
   await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
   const text = await page.locator("body").innerText();
   const mode = /cancels on|will be cancel+ed|renew (plan|subscription)/i.test(text)
@@ -362,7 +466,7 @@ async function cancelInPortal(page: Page): Promise<"immediately" | "at_period_en
   // Back to the product through the portal's own return link (the return_url
   // the portal route set); a direct load of the same URL when Stripe hides it.
   const back = page.locator('a[href*="billing=portal_return"]').first();
-  if (await back.isVisible().catch(() => false)) await back.click();
+  if (await back.isVisible().catch(() => false)) await (await portalControl(back)).click();
   else await page.goto("/lt/dashboard/account?billing=portal_return");
   await page.waitForURL((u) => u.hostname === APP_HOST && /\/dashboard\/account/.test(u.pathname), { timeout: 60_000 });
   return mode;
