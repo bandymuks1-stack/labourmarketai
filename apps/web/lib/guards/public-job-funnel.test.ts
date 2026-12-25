@@ -175,12 +175,13 @@ describe("no raw English leaks into a declared locale", () => {
       const values = Object.fromEntries(
         [...body.matchAll(/(\w+):\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => [m[1], m[2]]),
       );
-      for (const locale of ["lt", "ru", "nl", "de"]) {
-        expect(values[locale], `${name}.${locale} missing`).toBeTruthy();
-        expect(
-          values[locale],
-          `${name}.${locale} is byte-identical to English`,
-        ).not.toBe(values.en);
+      const english = values.en?.trim();
+      expect(english, `${name}.en missing`).toBeTruthy();
+      for (const locale of activeLocales) {
+        if (locale === "en") continue;
+        const translated = values[locale]?.trim();
+        expect(translated, `${name}.${locale} missing`).toBeTruthy();
+        expect(translated, `${name}.${locale} matches the English copy`).not.toBe(english);
       }
     });
   }
