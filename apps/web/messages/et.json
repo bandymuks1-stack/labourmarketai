@@ -9018,7 +9018,8 @@
     },
     "sourceNotes": {
       "bookingError": "Broneeringuid ei õnnestunud praegu laadida. Plaan võib olla puudulik.",
-      "planError": "Planeeritud tööd ei õnnestunud praegu laadida. Plaan võib olla puudulik."
+      "planError": "Planeeritud tööd ei õnnestunud praegu laadida. Plaan võib olla puudulik.",
+      "stayError": "Majutust ei õnnestunud praegu laadida. Plaan võib olla puudulik."
     }
   },
   "telemetry": {
@@ -9548,7 +9549,14 @@
       "cancelledByOwner": "Omanik tühistas.",
       "endedByRenter": "Üürnik märkis, et üür lõppes {date}.",
       "endedByOwner": "Omanik märkis, et üür lõppes {date}.",
-      "confirmCancel": "Kas tühistada üür? Seda ei saa tagasi võtta."
+      "confirmCancel": "Kas tühistada üür? Seda ei saa tagasi võtta.",
+      "peopleTitle": "Kes siin elab",
+      "personLabel": "Inimene",
+      "personSave": "Salvesta",
+      "personRemove": "Eemalda",
+      "personUnnamed": "Nimi pole saadaval",
+      "invalidDays": "Päevad peavad jääma üüriperioodi sisse, vähemalt üks öö.",
+      "personNotInOrganization": "See inimene ei tööta teie organisatsioonis."
     }
   },
   "personAddOns": {

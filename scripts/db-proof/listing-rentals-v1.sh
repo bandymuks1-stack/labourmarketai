@@ -189,6 +189,45 @@ rent "$BUY" 10 1 1 9 >/dev/null; C=$(rid 10 "$BUY")
 check "the listing is deleted while the request is accepted: no deadlock, the request stands" "ok accepted|-" \
   "$(both "$SELL" "$(act "$C" accept)" "$SELL" "select public.delete_marketplace_listing_v1('$(l 10)')" | awk '{print $1}') $(su "select status||'|'||coalesce(listing_id::text,'-') from public.listing_purchases where id='$C'")"
 
+echo "== who stays there ============================================================="
+W1=e0000000-0000-4000-8000-000000000001; W2=e0000000-0000-4000-8000-000000000002; W3=e0000000-0000-4000-8000-000000000003
+seed "insert into public.workers (id, profile_id, display_name) values ('$W1','$OUT','One'),('$W2','$BUY2','Two'),('$W3','$BUY','Three') on conflict (profile_id) do update set id = excluded.id;"
+seed "insert into public.company_memberships (organization_id, profile_id, role, status, accepted_at) values ('$BORG','$OUT','member','active',now()),('$BORG','$BUY2','member','active',now()),('$SORG','$BUY','member','active',now()) on conflict do nothing;"
+seed "update public.marketplace_listings set quantity = 9, location_label = 'Oslo' where id = '$(l 07)'; delete from public.listing_purchases where listing_id = '$(l 07)';"
+check "a house for the company, still waiting" "made" "$(rent "$BOWN" 07 4 1 30 ", null, null, null, null, '$BORG'")"
+R7=$(su "select id from public.listing_purchases where listing_id = '$(l 07)' and buyer_id = '$BOWN'")
+put() { as "$1" "select public.set_listing_rental_person_v1('$2', '$3'${4:+, current_date + $4, current_date + $5})"; }
+stays() { su "select coalesce(string_agg(right(worker_id::text,1)||':'||(starts_on - current_date)||'-'||(ends_on - current_date), ' ' order by worker_id),'-') from public.listing_rental_people where rental_id = '$1'"; }
+check "nobody is named before the owner accepts" "invalid_transition ok" "$(put "$BOWN" "$R7" "$W1" 1 30) $(go "$SELL" "$R7" accept)"
+check "a manager of the company names two people; naming one again changes the days" "ok ok ok 1:2-9 2:1-30" "$(put "$BMGR" "$R7" "$W1" 1 30) $(put "$BOWN" "$R7" "$W2" 1 30) $(put "$BOWN" "$R7" "$W1" 2 9) $(stays "$R7")"
+check "the row holds the place and the town, no terms" "Two rooms|Oslo|$BORG" "$(su "select concat_ws('|', place, location_label, organization_id) from public.listing_rental_people where worker_id = '$W1'")"
+check "days outside the rental, no night, one day missing" "invalid_days invalid_days invalid_days invalid_days" \
+  "$(put "$BOWN" "$R7" "$W1" 0 9) $(put "$BOWN" "$R7" "$W1" 2 31) $(put "$BOWN" "$R7" "$W1" 3 3) $(as "$BOWN" "select public.set_listing_rental_person_v1('$R7', '$W1', current_date + 2)")"
+check "somebody of another company; nobody" "person_not_in_organization person_not_in_organization" "$(put "$BOWN" "$R7" "$W3" 1 9) $(put "$BOWN" "$R7" 00000000-0000-4000-8000-000000000009 1 9)"
+check "the owner of the listing, a stranger, the person: none of them names or removes" "not_found not_found not_found not_found" "$(put "$SELL" "$R7" "$W1" 1 9) $(put "$OWN" "$R7" "$W1") $(put "$OUT" "$R7" "$W1") $(put "$BOWN" "$P0" "$W1" 1 9)"
+check "not signed in" "REFUSED REFUSED" "$(refused 'permission denied' "$(as anon "select public.set_listing_rental_person_v1('$R7', '$W1')")") $(refused 'permission denied' "$(as anon "select count(*) from public.listing_rental_people")")"
+check "nobody writes the table directly" "REFUSED REFUSED" "$(refused 'permission denied' "$(as "$BOWN" "delete from public.listing_rental_people")") $(refused 'permission denied' "$(as "$BOWN" "update public.listing_rental_people set place = 'x'")")"
+check "who reads: the company both, the person their own, the owner of the house none" "2 2 1 0" \
+  "$(as "$BOWN" "select count(*) from public.listing_rental_people") $(as "$BMGR" "select count(*) from public.listing_rental_people") $(as "$OUT" "select count(*) from public.listing_rental_people") $(as "$SELL" "select count(*) from public.listing_rental_people")"
+check "the person does not see the rental itself" "0" "$(as "$OUT" "select count(*) from public.listing_purchases where id = '$R7'")"
+M=$(rid 08 "$BUY2"); su "update public.listing_purchases set buyer_organization_id = '$BORG', status = 'accepted' where id = '$M'" >/dev/null
+check "nobody lives in a drill" "invalid_transition" "$(as "$BOWN" "select public.set_listing_rental_person_v1('$M', '$W1', current_date + 4, current_date + 5)")"
+check "taken off, and taken off again" "ok ok 1:2-9" "$(put "$BOWN" "$R7" "$W2") $(put "$BOWN" "$R7" "$W2") $(stays "$R7")"
+su "update public.listing_purchases set starts_on = current_date - 10, status = 'fulfilled', seller_handed_over_at = now(), buyer_handed_over_at = now() where id = '$R7'" >/dev/null
+put "$BOWN" "$R7" "$W2" -5 20 >/dev/null
+check "the rental ends today: who is there leaves today, who had not come is not expected" "ok 2:-5-0" "$(go "$BOWN" "$R7" end_rental) $(stays "$R7")"
+check "after the end nobody is named for later days" "invalid_days" "$(put "$BOWN" "$R7" "$W1" 1 5)"
+room; rent "$BOWN" 07 1 40 50 ", null, null, null, null, '$BORG'" >/dev/null
+R8=$(su "select id from public.listing_purchases where listing_id = '$(l 07)' and starts_on = current_date + 40"); go "$SELL" "$R8" accept >/dev/null; put "$BOWN" "$R8" "$W1" 40 50 >/dev/null
+check "a cancelled rental keeps nobody" "1:40-50 ok -" "$(stays "$R8") $(go "$SELL" "$R8" cancel) $(stays "$R8")"
+rent "$BOWN" 07 1 60 70 ", null, null, null, null, '$BORG'" >/dev/null
+R9=$(su "select id from public.listing_purchases where listing_id = '$(l 07)' and starts_on = current_date + 60"); go "$SELL" "$R9" accept >/dev/null
+check "the rental is cancelled while a person is named: nobody is left in it" "ok invalid_transition -" \
+  "$(both "$SELL" "$(act "$R9" cancel)" "$BOWN" "select public.set_listing_rental_person_v1('$R9', '$W1', current_date + 60, current_date + 70)") $(stays "$R9")"
+check "the person's column has its erasure decision" "allow_cascade" "$(su "select treatment from public.privacy_erasure_registry_v3 where table_name = 'listing_rental_people'")"
+su "delete from public.workers where id = '$W2'" >/dev/null
+check "a deleted person leaves no stay, the rental remains" "- fulfilled" "$(stays "$R7") $(st "$R7")"
+
 echo "== the project, and erasure ===================================================="
 su "delete from public.projects where id='$PR1'" >/dev/null
 check "a deleted project leaves the rental" "fulfilled|-" "$(su "select status||'|'||coalesce(project_id::text,'-') from public.listing_purchases where id='$R1'")"

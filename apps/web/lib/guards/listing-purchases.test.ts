@@ -7,6 +7,7 @@ import { EXPORTED_RELATIONS } from "@/lib/privacy/personal-relations";
 import { LAST_DATE } from "@/lib/time/last-date";
 import {
   PURCHASE_STATUSES,
+  RENTAL_PERSON_RESULTS,
   RENTAL_REFUSALS,
   REQUEST_REFUSALS,
   TRANSITION_RESULTS,
@@ -205,10 +206,18 @@ describe("1b. rentals (6.25): the same table, plus a period", () => {
   const body = (text: string, name: string) =>
     new RegExp(`function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`).exec(text)?.[0] ?? "";
 
-  it("creates no table and no policy, removes nothing, opens nothing", () => {
+  it("one table, for who stays in the place, with one policy; removes nothing, opens nothing", () => {
     expect(readRepo(`supabase/migrations/${RENTALS}.sql`)).toMatch(/^-- @human-gate-approved/);
-    expect(up).not.toMatch(/create table|create policy|drop (table|column|policy|function)|to anon\b/i);
-    expect(up.match(/^grant /gim)).toHaveLength(1);
+    expect(up.match(/create table [a-z._]+/gi)).toEqual(["create table public.listing_rental_people"]);
+    expect(up.match(/create policy/gi)).toHaveLength(1);
+    expect(up).toMatch(/alter table public\.listing_rental_people force row level security;/);
+    expect(up).toMatch(/revoke all on public\.listing_rental_people from authenticated;/);
+    expect(up).not.toMatch(/drop (table|column|policy|function)|to anon\b/i);
+    expect(up.match(/^grant .*$/gim)).toEqual([
+      "grant select on public.listing_rental_people to authenticated;",
+      expect.stringMatching(/^grant execute on function public\.request_listing_rental_v1/),
+      expect.stringMatching(/^grant execute on function public\.set_listing_rental_person_v1/),
+    ]);
     expect(up).toMatch(/grant execute on function public\.request_listing_rental_v1\([^)]*\) to authenticated;/);
     for (const role of ["public", "anon", "authenticated"]) {
       expect(up).toMatch(new RegExp(`revoke all on function public\\.listing_rental_peak_v1\\([^)]*\\) from ${role};`));
@@ -231,6 +240,20 @@ describe("1b. rentals (6.25): the same table, plus a period", () => {
     expect(RENTAL_REFUSALS.filter((r) => !raised.includes(r))).toEqual([]);
     const answers = [...body(up, "transition_listing_purchase_v1").matchAll(/return '([a-z_]+)';/g)].map((m) => m[1]);
     expect(new Set(answers)).toEqual(new Set(TRANSITION_RESULTS));
+  });
+
+  it("naming a person: the renting organization, its own people, words the model knows; no terms are copied", () => {
+    const name = body(up, "set_listing_rental_person_v1");
+    expect(name).toMatch(/manages_organization\(v_row\.buyer_organization_id\)/);
+    expect(name).toMatch(/work_plan_worker_in_scope_v1\(v_row\.buyer_organization_id, p_worker_id\)/);
+    const answers = [...name.matchAll(/return '([a-z_]+)';/g)].map((m) => m[1]);
+    expect(new Set(answers)).toEqual(new Set(RENTAL_PERSON_RESULTS));
+    const table = /create table public\.listing_rental_people \([\s\S]*?\n\);/.exec(up)?.[0] ?? "";
+    expect(table).toContain("worker_id");
+    expect(table).not.toMatch(/price|amount|currency|seller|note/);
+    // A person column needs its erasure decision and its place in the export.
+    expect(up).toMatch(/'listing_rental_people', 'worker_id', 'workers', 'cascade', 'allow_cascade'/);
+    expect(EXPORTED_RELATIONS.some((r) => r.table === "listing_rental_people" && r.key === "worker_id")).toBe(true);
   });
 
   it("the rollback refuses while a rental exists and restores the earlier function word for word", () => {
@@ -291,7 +314,8 @@ describe("3. writes, doors and the conversation", () => {
   const server = read("lib/marketplace/listing-purchases.ts");
   const reads = read("lib/marketplace/listing-purchases-read.ts");
 
-  it("the server module writes ONLY through the two RPCs", () => {
+  it("the server module writes ONLY through the RPCs", () => {
+    expect(server).toMatch(/\.rpc\("set_listing_rental_person_v1"/);
     expect(server).toMatch(/\.rpc\("request_listing_purchase_v1"/);
     expect(server).toMatch(/\.rpc\("request_listing_rental_v1"/);
     expect(server).toMatch(/\.rpc\("transition_listing_purchase_v1"/);

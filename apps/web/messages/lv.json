@@ -9018,7 +9018,8 @@
     },
     "sourceNotes": {
       "bookingError": "Rezervācijas pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
-      "planError": "Plānoto darbu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
+      "planError": "Plānoto darbu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
+      "stayError": "Izmitināšanu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
     }
   },
   "telemetry": {
@@ -9548,7 +9549,14 @@
       "cancelledByOwner": "Atcēla īpašnieks.",
       "endedByRenter": "Īrnieks atzīmēja, ka īre beidzās {date}.",
       "endedByOwner": "Īpašnieks atzīmēja, ka īre beidzās {date}.",
-      "confirmCancel": "Atcelt šo īri? To nevarēs atsaukt."
+      "confirmCancel": "Atcelt šo īri? To nevarēs atsaukt.",
+      "peopleTitle": "Kas šeit dzīvo",
+      "personLabel": "Persona",
+      "personSave": "Saglabāt",
+      "personRemove": "Noņemt",
+      "personUnnamed": "Vārds nav pieejams",
+      "invalidDays": "Dienām jābūt nomas periodā, vismaz viena nakts.",
+      "personNotInOrganization": "Šī persona nestrādā jūsu organizācijā."
     }
   },
   "personAddOns": {

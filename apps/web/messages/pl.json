@@ -511,7 +511,14 @@
       "cancelledByOwner": "Anulowane przez właściciela.",
       "endedByRenter": "Najemca zaznaczył, że najem zakończył się {date}.",
       "endedByOwner": "Właściciel zaznaczył, że najem zakończył się {date}.",
-      "confirmCancel": "Anulować ten najem? Tego nie można cofnąć."
+      "confirmCancel": "Anulować ten najem? Tego nie można cofnąć.",
+      "peopleTitle": "Kto tu mieszka",
+      "personLabel": "Osoba",
+      "personSave": "Zapisz",
+      "personRemove": "Usuń",
+      "personUnnamed": "Imię niedostępne",
+      "invalidDays": "Dni muszą mieścić się w okresie najmu, co najmniej jedna noc.",
+      "personNotInOrganization": "Ta osoba nie pracuje w Państwa organizacji."
     }
   },
   "quality": {
@@ -12088,7 +12095,8 @@
       "invitation": "Zaproszenie",
       "absence": "Urlop",
       "stage": "Etapy",
-      "plan": "Zaplanowana praca"
+      "plan": "Zaplanowana praca",
+      "stay": "Zakwaterowanie"
     },
     "sourceNotes": {
       "bookingError": "Nie udało się teraz wczytać rezerwacji. Plan może być niepełny.",
@@ -12099,7 +12107,8 @@
       "financeError": "Nie udało się teraz wczytać zapisów finansowych. Reszta planu wyświetla się normalnie.",
       "invitationError": "Nie udało się teraz wczytać zaproszeń. Reszta planu wyświetla się normalnie.",
       "absenceError": "Nie udało się odczytać zapisów urlopowych — plan jest pokazany bez nich.",
-      "stageError": "Nie udało się odczytać etapów projektu — plan jest pokazany bez nich."
+      "stageError": "Nie udało się odczytać etapów projektu — plan jest pokazany bez nich.",
+      "stayError": "Nie udało się teraz wczytać zakwaterowania. Plan może być niekompletny."
     },
     "week": {
       "label": "Najbliższe 7 dni"
@@ -12135,7 +12144,8 @@
       "invitation": "Zaproszenie",
       "absence": "Urlop / nieobecność",
       "stage": "Etap projektu",
-      "plan": "Zaplanowana praca"
+      "plan": "Zaplanowana praca",
+      "stay": "Zakwaterowanie"
     },
     "projectStatus": {
       "draft": "Szkic",

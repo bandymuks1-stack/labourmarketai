@@ -46,6 +46,9 @@ export const PLANNING_SOURCE_TYPES = [
   // a planned work window for one worker (work_plan_entries). A FORECAST,
   // never a fact: the work journal stays the fact.
   "plan",
+  // Registry 6.25: the place an organization rents and where the person stays.
+  // A fact about WHERE, never a claim on working time: no conflict.
+  "stay",
 ] as const;
 export type PlanningSourceType = (typeof PLANNING_SOURCE_TYPES)[number];
 
@@ -278,6 +281,10 @@ export function hrefForSource(
       // The plan list lives on the workforce planning zone; the projector
       // overrides this with the dated day-view link.
       return `/dashboard/company/planning#work-plan-${sourceId}`;
+    case "stay":
+      // The person has no page of the rental (it is the organization's); the
+      // projector links the first day in their own calendar.
+      return "/dashboard/planning";
   }
 }
 
@@ -339,6 +346,7 @@ export function statusKeyForSource(
       // for the same six states.
       return `trips.status.${status}`;
     case "plan":
+    case "stay":
       return `planning.planStatus.${status}`;
   }
 }
@@ -1385,6 +1393,44 @@ export function projectTripItem(row: TripPlanningInput): PlanningItem | null {
   };
 }
 
+/** Where the person stays (listing_rental_people): the place, its town, the days
+ *  and the organization that rents it. No terms of the rental. */
+export interface StayPlanningInput {
+  readonly rentalId: string;
+  readonly place: string;
+  readonly town: string | null;
+  readonly organizationId: string;
+  readonly organizationName: string | null;
+  readonly startDate: string;
+  readonly endDate: string;
+}
+
+/** ONE calendar item per place, over the days the person stays there. */
+export function projectStayItem(row: StayPlanningInput): PlanningItem | null {
+  const start = toIsoDay(row.startDate);
+  const end = toIsoDay(row.endDate);
+  if (!start || !end) return null;
+  return {
+    id: `stay:${row.rentalId}`,
+    sourceType: "stay",
+    sourceId: row.rentalId,
+    label: row.place.trim() || null,
+    detail: row.organizationName,
+    startDate: start,
+    endDate: end,
+    status: "planned",
+    statusKey: statusKeyForSource("stay", "planned"),
+    href: `/dashboard/planning?view=day&date=${start}`,
+    roleContext: "mine",
+    organizationId: row.organizationId,
+    ...planningMeta({
+      duration: daySpanDays(start, end),
+      place: row.town,
+      counterpart: row.organizationName,
+    }),
+  };
+}
+
 /** The stage fields the calendar sees (project_stages, W6 model). */
 export interface StagePlanningInput {
   readonly id: string;
@@ -1478,7 +1524,7 @@ export function scopePlanningToOrganization(
   return items.filter((i) => {
     // A work plan is its planning organization's (round 12): carried on the
     // item, never inferred; a plan without one is not this organization's.
-    if (i.sourceType === "project" || i.sourceType === "booking" || i.sourceType === "plan") return isScope(i.organizationId);
+    if (i.sourceType === "project" || i.sourceType === "booking" || i.sourceType === "plan" || i.sourceType === "stay") return isScope(i.organizationId);
     // A finance record linked to a company is that company's organization's
     // (round 13): kept only when its organization is KNOWN to be the scope.
     if (i.companyId && !isScope(i.organizationId)) return false;

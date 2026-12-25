@@ -21,6 +21,7 @@ import {
   type PurchaseSide,
   type PurchaseStatus,
   type PurchaseViewer,
+  type RentalPerson,
 } from "@/lib/marketplace/listing-purchase-model";
 import type { MarketplaceDiscoveryRow } from "@/lib/marketplace/listings-model";
 import { utcTodayKey } from "@/lib/time/display";
@@ -31,7 +32,7 @@ import { utcTodayKey } from "@/lib/time/display";
  */
 
 const COLS =
-  "id, listing_id, seller_id, seller_organization_id, buyer_id, buyer_organization_id, listing_title, unit, price_amount, currency, price_text, quantity, buyer_note, fulfilment_method, delivery_location_label, delivery_country, requested_date, carrier_note, status, seller_note, seller_handed_over_at, buyer_handed_over_at, cancelled_by, created_at, starts_on, ends_on, ended_on, ended_by, project:projects(title)";
+  "id, listing_id, seller_id, seller_organization_id, buyer_id, buyer_organization_id, listing_title, unit, price_amount, currency, price_text, quantity, buyer_note, fulfilment_method, delivery_location_label, delivery_country, requested_date, carrier_note, status, seller_note, seller_handed_over_at, buyer_handed_over_at, cancelled_by, created_at, starts_on, ends_on, ended_on, ended_by, project:projects(title), people:listing_rental_people(worker_id, starts_on, ends_on, workers(display_name, profiles(full_name)))";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(c: SupabaseClient): any {
@@ -98,6 +99,25 @@ const parties = (r: Record<string, unknown>): PurchaseParties => ({
 
 const sideValue = (v: unknown): PurchaseSide | null => (v === "buyer" || v === "seller" ? v : null);
 
+/** Who stays in the place. The policy of the table answers the renting
+ *  organization only; anybody else reads none. */
+function peopleOf(v: unknown): RentalPerson[] {
+  type Row = {
+    worker_id: string;
+    starts_on: string;
+    ends_on: string;
+    workers: { display_name: string | null; profiles: { full_name: string | null } | null } | null;
+  };
+  return ((v ?? []) as Row[])
+    .map((p) => ({
+      workerId: p.worker_id,
+      name: p.workers?.profiles?.full_name?.trim() || p.workers?.display_name?.trim() || null,
+      startsOn: p.starts_on,
+      endsOn: p.ends_on,
+    }))
+    .sort((a, b) => a.startsOn.localeCompare(b.startsOn) || (a.name ?? "").localeCompare(b.name ?? ""));
+}
+
 /** The period of a rental; null for a purchase. The day is the database's (UTC),
  *  so the button is offered exactly while the function accepts it. */
 function rentalOf(r: Record<string, unknown>): ListingRental | null {
@@ -112,6 +132,7 @@ function rentalOf(r: Record<string, unknown>): ListingRental | null {
     endedBy: sideValue(r.ended_by),
     projectTitle: text((r.project as { title?: unknown } | null)?.title),
     running: endedOn === null && utcTodayKey() < endsOn,
+    people: peopleOf(r.people),
   };
 }
 

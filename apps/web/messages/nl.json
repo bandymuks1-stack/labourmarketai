@@ -511,7 +511,14 @@
       "cancelledByOwner": "Geannuleerd door de eigenaar.",
       "endedByRenter": "De huurder heeft vastgelegd dat de huur op {date} eindigde.",
       "endedByOwner": "De eigenaar heeft vastgelegd dat de huur op {date} eindigde.",
-      "confirmCancel": "Deze huur annuleren? Dit kan niet ongedaan worden gemaakt."
+      "confirmCancel": "Deze huur annuleren? Dit kan niet ongedaan worden gemaakt.",
+      "peopleTitle": "Wie hier verblijft",
+      "personLabel": "Persoon",
+      "personSave": "Opslaan",
+      "personRemove": "Verwijderen",
+      "personUnnamed": "Naam niet beschikbaar",
+      "invalidDays": "De dagen moeten binnen de huurperiode vallen, met minstens één nacht.",
+      "personNotInOrganization": "Deze persoon werkt niet voor uw organisatie."
     }
   },
   "quality": {
@@ -12088,7 +12095,8 @@
       "invitation": "Uitnodiging",
       "absence": "Verlof",
       "stage": "Fasen",
-      "plan": "Gepland werk"
+      "plan": "Gepland werk",
+      "stay": "Huisvesting"
     },
     "sourceNotes": {
       "bookingError": "Boekingen konden nu niet worden geladen. De planning is mogelijk onvolledig.",
@@ -12099,7 +12107,8 @@
       "financeError": "Financiële records konden nu niet worden geladen. De rest van het plan wordt normaal weergegeven.",
       "invitationError": "Uitnodigingen konden nu niet worden geladen. De rest van het plan wordt normaal weergegeven.",
       "absenceError": "Verlofrecords konden niet worden gelezen — het plan wordt zonder deze getoond.",
-      "stageError": "Projectfasen konden niet worden gelezen — het plan wordt zonder deze getoond."
+      "stageError": "Projectfasen konden niet worden gelezen — het plan wordt zonder deze getoond.",
+      "stayError": "De huisvesting kon nu niet worden geladen. Het plan is mogelijk onvolledig."
     },
     "week": {
       "label": "Komende 7 dagen"
@@ -12135,7 +12144,8 @@
       "invitation": "Uitnodiging",
       "absence": "Verlof / afwezigheid",
       "stage": "Projectfase",
-      "plan": "Gepland werk"
+      "plan": "Gepland werk",
+      "stay": "Huisvesting"
     },
     "projectStatus": {
       "draft": "Concept",

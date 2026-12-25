@@ -511,7 +511,14 @@
       "cancelledByOwner": "Atšaukė savininkas.",
       "endedByRenter": "Nuomininkas pažymėjo, kad nuoma baigėsi {date}.",
       "endedByOwner": "Savininkas pažymėjo, kad nuoma baigėsi {date}.",
-      "confirmCancel": "Atšaukti šią nuomą? Grąžinti jos nebus galima."
+      "confirmCancel": "Atšaukti šią nuomą? Grąžinti jos nebus galima.",
+      "peopleTitle": "Kas čia gyvena",
+      "personLabel": "Žmogus",
+      "personSave": "Išsaugoti",
+      "personRemove": "Pašalinti",
+      "personUnnamed": "Vardas neprieinamas",
+      "invalidDays": "Dienos turi būti nuomos laikotarpyje, bent viena naktis.",
+      "personNotInOrganization": "Šis žmogus nedirba jūsų organizacijoje."
     }
   },
   "quality": {
@@ -12088,7 +12095,8 @@
       "invitation": "Kvietimas",
       "absence": "Atostogos",
       "stage": "Etapai",
-      "plan": "Suplanuotas darbas"
+      "plan": "Suplanuotas darbas",
+      "stay": "Apgyvendinimas"
     },
     "sourceNotes": {
       "bookingError": "Užsakymų šiuo metu nepavyko įkelti. Planas gali būti neišsamus.",
@@ -12099,7 +12107,8 @@
       "financeError": "Finansų įrašų šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
       "invitationError": "Kvietimų šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
       "absenceError": "Atostogų įrašų nepavyko perskaityti — planas rodomas be jų.",
-      "stageError": "Projektų etapų nepavyko perskaityti — planas rodomas be jų."
+      "stageError": "Projektų etapų nepavyko perskaityti — planas rodomas be jų.",
+      "stayError": "Apgyvendinimo šiuo metu nepavyko įkelti. Planas gali būti neišsamus."
     },
     "week": {
       "label": "Artimiausios 7 dienos"
@@ -12135,7 +12144,8 @@
       "invitation": "Kvietimas",
       "absence": "Atostogos / nedarbingumas",
       "stage": "Projekto etapas",
-      "plan": "Suplanuotas darbas"
+      "plan": "Suplanuotas darbas",
+      "stay": "Apgyvendinimas"
     },
     "projectStatus": {
       "draft": "Juodraštis",

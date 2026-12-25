@@ -74,6 +74,15 @@ export function availablePurchaseActions(row: {
   return [];
 }
 
+/** One of the renting organization's people in the rented place. */
+export interface RentalPerson {
+  readonly workerId: string;
+  /** Null when the caller may not read the name. */
+  readonly name: string | null;
+  readonly startsOn: string;
+  readonly endsOn: string;
+}
+
 /** The rental part of a row; null for a purchase. */
 export interface ListingRental {
   readonly startsOn: string;
@@ -85,6 +94,38 @@ export interface ListingRental {
   readonly projectTitle: string | null;
   /** The agreed last day is still ahead and nobody recorded an earlier end. */
   readonly running: boolean;
+  /** Who stays in the place: read by the renting organization only, empty for the owner. */
+  readonly people: readonly RentalPerson[];
+}
+
+/** Mirrors set_listing_rental_person_v1: the renting ORGANIZATION names its
+ *  people for a place it has, until the last day. */
+export function canNameRentalPeople(row: ListingPurchaseRow): boolean {
+  return (
+    row.side === "buyer" &&
+    row.mayAct &&
+    row.viaOrganization &&
+    row.fulfilmentMethod === null &&
+    row.rental?.running === true &&
+    (row.status === "accepted" || row.status === "fulfilled")
+  );
+}
+
+/** The words set_listing_rental_person_v1 answers with (never raised). */
+export const RENTAL_PERSON_RESULTS = [
+  "ok",
+  "not_found",
+  "invalid_transition",
+  "invalid_days",
+  "person_not_in_organization",
+] as const;
+export type RentalPersonResult = (typeof RENTAL_PERSON_RESULTS)[number];
+
+/** The words of a refusal under `listingPurchases`. */
+export function rentalPersonMessageKey(answer: Exclude<RentalPersonResult, "ok"> | "error"): string {
+  if (answer === "error") return "errorGeneric";
+  if (answer === "not_found" || answer === "invalid_transition") return `transitionRefused.${answer}`;
+  return `rental.${answer === "invalid_days" ? "invalidDays" : "personNotInOrganization"}`;
 }
 
 /** Work-resource subjects that are movable goods (property is not a goods purchase). */

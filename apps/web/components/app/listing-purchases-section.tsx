@@ -9,15 +9,18 @@ import { countryReadback } from "@/components/app/country-select";
 import { FoldedRows } from "@/components/app/folded-rows";
 import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
-import { transitionListingPurchaseAction } from "@/lib/marketplace/listing-purchases";
+import { setListingRentalPersonAction, transitionListingPurchaseAction } from "@/lib/marketplace/listing-purchases";
 import { openListingPurchaseConversationAction } from "@/lib/marketplace/listing-purchase-conversation";
 import {
   PURCHASE_LIMITS,
   availablePurchaseActions,
+  canNameRentalPeople,
   canOpenPurchaseConversation,
   purchaseMessageKey,
+  rentalPersonMessageKey,
   type ListingPurchaseListResult,
   type ListingPurchaseRow,
+  type ListingRental,
   type PurchaseAction,
   type PurchaseSide,
 } from "@/lib/marketplace/listing-purchase-model";
@@ -26,6 +29,8 @@ import { formatUtcDate } from "@/lib/time/display";
 /** Requests on marketplace listings (registry 6.13 purchases with the delivery
  *  fields 6.14, 6.25 rentals): what I asked for, and what others asked of me.
  *  Its own tab. */
+
+type PersonOption = { readonly workerId: string; readonly name: string | null };
 
 const inputCls =
   "w-full min-w-0 rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue";
@@ -55,9 +60,12 @@ function chipVariant(row: ListingPurchaseRow): StatusChipVariant {
 
 export function ListingPurchasesSection({
   result,
+  people = [],
   locale,
 }: {
   result: ListingPurchaseListResult;
+  /** The active organization's own people, for the places it rents. */
+  people?: readonly PersonOption[];
   locale: string;
 }) {
   const t = useTranslations("listingPurchases");
@@ -81,8 +89,8 @@ export function ListingPurchasesSection({
   }
   return (
     <div className="flex flex-col gap-5" data-testid="listing-purchases-section">
-      <PurchaseList title={t("sellingTitle")} rows={result.selling} testId="listing-purchases-selling" locale={locale} />
-      <PurchaseList title={t("buyingTitle")} rows={result.buying} testId="listing-purchases-buying" locale={locale} />
+      <PurchaseList title={t("sellingTitle")} rows={result.selling} testId="listing-purchases-selling" people={people} locale={locale} />
+      <PurchaseList title={t("buyingTitle")} rows={result.buying} testId="listing-purchases-buying" people={people} locale={locale} />
     </div>
   );
 }
@@ -91,11 +99,13 @@ function PurchaseList({
   title,
   rows,
   testId,
+  people,
   locale,
 }: {
   title: string;
   rows: readonly ListingPurchaseRow[];
   testId: string;
+  people: readonly PersonOption[];
   locale: string;
 }) {
   const tDisclosure = useTranslations("common.disclosure");
@@ -107,13 +117,21 @@ function PurchaseList({
         rows={rows}
         testId={`${testId}-more`}
         showAll={(count) => tDisclosure("showAll", { count })}
-        render={(row) => <PurchaseCard key={row.id} row={row} locale={locale} />}
+        render={(row) => <PurchaseCard key={row.id} row={row} people={people} locale={locale} />}
       />
     </section>
   );
 }
 
-function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string }) {
+function PurchaseCard({
+  row,
+  people,
+  locale,
+}: {
+  row: ListingPurchaseRow;
+  people: readonly PersonOption[];
+  locale: string;
+}) {
   const t = useTranslations("listingPurchases");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -214,6 +232,9 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
           {t(rental.endedBy === "buyer" ? "rental.endedByRenter" : "rental.endedByOwner", { date: day(rental.endedOn) })}
         </p>
       )}
+      {rental && (rental.people.length > 0 || (canNameRentalPeople(row) && people.length > 0)) && (
+        <RentalPeople row={row} rental={rental} options={people} locale={locale} />
+      )}
       {row.listingId === null && <p className="text-xs text-text-muted">{t("listingRemoved")}</p>}
       {!row.mayAct && <p className="text-xs text-text-muted">{t("formerOrganization")}</p>}
 
@@ -286,5 +307,141 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
         )}
       </div>
     </li>
+  );
+}
+
+/** Who of the renting organization stays in the place, and on which days. */
+function RentalPeople({
+  row,
+  rental,
+  options,
+  locale,
+}: {
+  row: ListingPurchaseRow;
+  rental: ListingRental;
+  options: readonly PersonOption[];
+  locale: string;
+}) {
+  const t = useTranslations("listingPurchases");
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [worker, setWorker] = useState("");
+  const [from, setFrom] = useState(rental.startsOn);
+  const [to, setTo] = useState(rental.endsOn);
+  const [error, setError] = useState<string | null>(null);
+  const editable = canNameRentalPeople(row);
+  const day = (d: string) => formatUtcDate(d, locale) ?? d;
+
+  function set(workerId: string, days: { startsOn: string; endsOn: string } | null) {
+    setError(null);
+    startTransition(async () => {
+      const answer = await setListingRentalPersonAction(row.id, workerId, days);
+      if (answer === "ok") setWorker("");
+      else setError(t(rentalPersonMessageKey(answer)));
+      if (answer !== "error") router.refresh();
+    });
+  }
+
+  return (
+    <section className="flex flex-col gap-2 border-t border-ink-600 pt-2" data-testid="listing-rental-people">
+      <h3 className="text-sm font-medium text-text-primary">{t("rental.peopleTitle")}</h3>
+      {rental.people.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {rental.people.map((p) => (
+            <li
+              key={p.workerId}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-secondary"
+              data-testid="listing-rental-person"
+              data-worker={p.workerId}
+            >
+              <span className="min-w-0 text-text-primary">
+                {p.name ?? options.find((o) => o.workerId === p.workerId)?.name ?? t("rental.personUnnamed")}
+              </span>
+              <span>
+                {day(p.startsOn)} – {day(p.endsOn)}
+              </span>
+              {editable && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => set(p.workerId, null)}
+                  data-testid="listing-rental-person-remove"
+                  className={quietCls}
+                >
+                  {t("rental.personRemove")}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {editable && options.length > 0 && (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            set(worker, { startsOn: from, endsOn: to });
+          }}
+        >
+          <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm">
+            <span className="text-text-secondary">{t("rental.personLabel")}</span>
+            <select
+              className={inputCls}
+              required
+              value={worker}
+              data-testid="listing-rental-person-select"
+              onChange={(e) => {
+                // Somebody already there: their own days are the ones to change.
+                const there = rental.people.find((p) => p.workerId === e.target.value);
+                setWorker(e.target.value);
+                setFrom(there?.startsOn ?? rental.startsOn);
+                setTo(there?.endsOn ?? rental.endsOn);
+              }}
+            >
+              <option value="" />
+              {options.map((o) => (
+                <option key={o.workerId} value={o.workerId}>
+                  {o.name ?? t("rental.personUnnamed")}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-text-secondary">{t("rental.fromLabel")}</span>
+            <input
+              type="date"
+              className={inputCls}
+              required
+              min={rental.startsOn}
+              max={rental.endsOn}
+              value={from}
+              data-testid="listing-rental-person-from"
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-text-secondary">{t("rental.toLabel")}</span>
+            <input
+              type="date"
+              className={inputCls}
+              required
+              min={from || rental.startsOn}
+              max={rental.endsOn}
+              value={to}
+              data-testid="listing-rental-person-to"
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </label>
+          <button type="submit" disabled={pending} data-testid="listing-rental-person-save" className={quietCls}>
+            {t("rental.personSave")}
+          </button>
+        </form>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-state-danger">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }

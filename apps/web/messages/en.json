@@ -511,7 +511,14 @@
       "cancelledByOwner": "Cancelled by the owner.",
       "endedByRenter": "The renter recorded that the rental ended on {date}.",
       "endedByOwner": "The owner recorded that the rental ended on {date}.",
-      "confirmCancel": "Cancel this rental? This cannot be undone."
+      "confirmCancel": "Cancel this rental? This cannot be undone.",
+      "peopleTitle": "Who stays here",
+      "personLabel": "Person",
+      "personSave": "Save",
+      "personRemove": "Remove",
+      "personUnnamed": "Name not available",
+      "invalidDays": "The days must be within the rental, with at least one night.",
+      "personNotInOrganization": "This person does not work for your organization."
     }
   },
   "quality": {
@@ -12088,7 +12095,8 @@
       "invitation": "Invitation",
       "absence": "Leave",
       "stage": "Stages",
-      "plan": "Planned work"
+      "plan": "Planned work",
+      "stay": "Accommodation"
     },
     "sourceNotes": {
       "bookingError": "Bookings could not be loaded right now. The plan may be incomplete.",
@@ -12099,7 +12107,8 @@
       "financeError": "Finance records could not be loaded right now. The rest of the plan renders as usual.",
       "invitationError": "Invitations could not be loaded right now. The rest of the plan renders as usual.",
       "absenceError": "Leave records couldn't be read — the plan is shown without them.",
-      "stageError": "Project stages couldn't be read — the plan is shown without them."
+      "stageError": "Project stages couldn't be read — the plan is shown without them.",
+      "stayError": "Accommodation could not be loaded right now. The plan may be incomplete."
     },
     "week": {
       "label": "Next 7 days"
@@ -12135,7 +12144,8 @@
       "invitation": "Invitation",
       "absence": "Leave / absence",
       "stage": "Project stage",
-      "plan": "Planned work"
+      "plan": "Planned work",
+      "stay": "Accommodation"
     },
     "projectStatus": {
       "draft": "Draft",

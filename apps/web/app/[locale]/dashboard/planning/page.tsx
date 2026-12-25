@@ -146,6 +146,7 @@ const SOURCE_TONE: Record<PlanningSourceType, string> = {
   trip: "border-brand-cyan/40 text-brand-cyan",
   // CAL-8: a planned work window — a FORECAST in the plan family's own tone.
   plan: "border-brand-blue/40 text-brand-blue",
+  stay: "border-brand-violet/40 text-brand-violet",
 };
 
 /** Preserve an explicitly selected view while navigating dates and sources. */
@@ -1315,6 +1316,12 @@ function SourceNotes({
     notes.push({
       key: "sourceNotes.planError",
       testid: "planning-source-note-plan-error",
+    });
+  }
+  if (sources.stay.status === "error") {
+    notes.push({
+      key: "sourceNotes.stayError",
+      testid: "planning-source-note-stay-error",
     });
   }
   if (notes.length === 0) return null;

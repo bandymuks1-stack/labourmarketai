@@ -511,7 +511,14 @@
       "cancelledByOwner": "Annulleret af ejeren.",
       "endedByRenter": "Lejeren har registreret, at lejen sluttede {date}.",
       "endedByOwner": "Ejeren har registreret, at lejen sluttede {date}.",
-      "confirmCancel": "Annullere lejen? Det kan ikke fortrydes."
+      "confirmCancel": "Annullere lejen? Det kan ikke fortrydes.",
+      "peopleTitle": "Hvem bor her",
+      "personLabel": "Navn på personen",
+      "personSave": "Gem",
+      "personRemove": "Fjern",
+      "personUnnamed": "Navnet er ikke tilgængeligt",
+      "invalidDays": "Dagene skal ligge inden for lejeperioden, mindst én nat.",
+      "personNotInOrganization": "Denne person arbejder ikke for din organisation."
     }
   },
   "quality": {
@@ -12088,7 +12095,8 @@
       "invitation": "Invitation",
       "absence": "Fravær",
       "stage": "Etaper",
-      "plan": "Planlagt arbejde"
+      "plan": "Planlagt arbejde",
+      "stay": "Indkvartering"
     },
     "sourceNotes": {
       "bookingError": "Bookinger kunne ikke indlæses lige nu. Planen kan være ufuldstændig.",
@@ -12099,7 +12107,8 @@
       "financeError": "Økonomiregistreringer kunne ikke indlæses lige nu. Resten af planen vises som normalt.",
       "invitationError": "Invitationer kunne ikke indlæses lige nu. Resten af planen vises som normalt.",
       "absenceError": "Fraværsregistreringer kunne ikke læses — planen vises uden dem.",
-      "stageError": "Projektetaper kunne ikke læses — planen vises uden dem."
+      "stageError": "Projektetaper kunne ikke læses — planen vises uden dem.",
+      "stayError": "Indkvarteringen kunne ikke indlæses lige nu. Planen kan være ufuldstændig."
     },
     "week": {
       "label": "Næste 7 dage"
@@ -12135,7 +12144,8 @@
       "invitation": "Invitation",
       "absence": "Orlov / fravær",
       "stage": "Projektetape",
-      "plan": "Planlagt arbejde"
+      "plan": "Planlagt arbejde",
+      "stay": "Indkvartering"
     },
     "projectStatus": {
       "draft": "Kladde",

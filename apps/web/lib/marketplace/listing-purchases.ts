@@ -10,6 +10,7 @@ import { utcTodayKey } from "@/lib/time/display";
 import { addCalendarDays } from "@/lib/time/local-day";
 import {
   PURCHASE_LIMITS,
+  RENTAL_PERSON_RESULTS,
   isPurchaseAction,
   isTransitionResult,
   requestRefusalFrom,
@@ -19,6 +20,7 @@ import {
   type ListingPurchaseMutateResult,
   type ListingRentalInput,
   type PurchaseAction,
+  type RentalPersonResult,
 } from "@/lib/marketplace/listing-purchase-model";
 
 /**
@@ -110,6 +112,29 @@ export async function requestListingRentalAction(input: ListingRentalInput): Pro
   }
   revalidatePath(LISTINGS_PATH, "page");
   return { kind: "ok" };
+}
+
+/** The renting organization names one of its people for the place, changes their
+ *  days, or takes them off (`days: null`). The function checks everything. */
+export async function setListingRentalPersonAction(
+  rentalId: string,
+  workerId: string,
+  days: { startsOn: string; endsOn: string } | null,
+): Promise<RentalPersonResult | "error"> {
+  const supabase = await createClient();
+  const { data, error } = await asAny(supabase).rpc("set_listing_rental_person_v1", {
+    p_rental_id: rentalId,
+    p_worker_id: workerId,
+    p_starts_on: days ? days.startsOn : null,
+    p_ends_on: days ? days.endsOn : null,
+  });
+  const answer = RENTAL_PERSON_RESULTS.find((r) => r === data);
+  if (error || !answer) {
+    console.error("[listing-purchases] naming a person failed:", error?.code ?? "unknown answer");
+    return "error";
+  }
+  revalidatePath(LISTINGS_PATH, "page");
+  return answer;
 }
 
 /** Accept or decline (seller), mark the handover, cancel, or end a rental early. */

@@ -11,6 +11,8 @@ import {
 import { MarketplaceListingsSection } from "@/components/app/marketplace-listings-section";
 import { ListingPurchasesSection } from "@/components/app/listing-purchases-section";
 import { listMyListingPurchases } from "@/lib/marketplace/listing-purchases-read";
+import { canNameRentalPeople } from "@/lib/marketplace/listing-purchase-model";
+import { listPlannableWorkers } from "@/lib/planning/work-plan";
 import { listManagedProjects } from "@/lib/projects/projects";
 import {
   getActiveOrganizationContext,
@@ -116,6 +118,12 @@ export default async function ListingsPage({
           .map((p) => ({ id: p.id, title: p.title as string }))
       : [];
 
+  // Its own people, for the places it rents; read only when there is such a place.
+  const people =
+    tab === "purchases" && publisher && purchases.kind === "ok" && purchases.buying.some(canNameRentalPeople)
+      ? await listPlannableWorkers(publisher.id)
+      : [];
+
   return (
     <div className="flex flex-col gap-4" data-testid="listings-page">
       <header className="flex flex-col gap-1">
@@ -141,7 +149,7 @@ export default async function ListingsPage({
       </nav>
 
       {tab === "purchases" ? (
-        <ListingPurchasesSection result={purchases} locale={locale} />
+        <ListingPurchasesSection result={purchases} people={people} locale={locale} />
       ) : (
         <MarketplaceListingsSection
           myRows={myRows}

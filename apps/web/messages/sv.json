@@ -511,7 +511,14 @@
       "cancelledByOwner": "Avbruten av ägaren.",
       "endedByRenter": "Hyrestagaren har noterat att hyran upphörde {date}.",
       "endedByOwner": "Ägaren har noterat att hyran upphörde {date}.",
-      "confirmCancel": "Avbryta hyran? Det går inte att ångra."
+      "confirmCancel": "Avbryta hyran? Det går inte att ångra.",
+      "peopleTitle": "Vem bor här",
+      "personLabel": "Namn på personen",
+      "personSave": "Spara",
+      "personRemove": "Ta bort",
+      "personUnnamed": "Namnet är inte tillgängligt",
+      "invalidDays": "Dagarna måste ligga inom hyresperioden, minst en natt.",
+      "personNotInOrganization": "Den här personen arbetar inte för din organisation."
     }
   },
   "quality": {
@@ -12088,7 +12095,8 @@
       "invitation": "Inbjudan",
       "absence": "Ledighet",
       "stage": "Etapper",
-      "plan": "Planerat arbete"
+      "plan": "Planerat arbete",
+      "stay": "Boende"
     },
     "sourceNotes": {
       "bookingError": "Bokningar kunde inte läsas in just nu. Planen kan vara ofullständig.",
@@ -12099,7 +12107,8 @@
       "financeError": "Ekonomiposter kunde inte läsas in just nu. Resten av planen visas som vanligt.",
       "invitationError": "Inbjudningar kunde inte läsas in just nu. Resten av planen visas som vanligt.",
       "absenceError": "Ledighetsposter kunde inte läsas – planen visas utan dem.",
-      "stageError": "Projektetapper kunde inte läsas – planen visas utan dem."
+      "stageError": "Projektetapper kunde inte läsas – planen visas utan dem.",
+      "stayError": "Boendet kunde inte läsas in just nu. Planen kan vara ofullständig."
     },
     "week": {
       "label": "Kommande 7 dagar"
@@ -12135,7 +12144,8 @@
       "invitation": "Inbjudan",
       "absence": "Ledighet / frånvaro",
       "stage": "Projektetapp",
-      "plan": "Planerat arbete"
+      "plan": "Planerat arbete",
+      "stay": "Boende"
     },
     "projectStatus": {
       "draft": "Utkast",

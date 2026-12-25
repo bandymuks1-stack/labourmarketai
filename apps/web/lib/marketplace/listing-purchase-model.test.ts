@@ -1,7 +1,12 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
   PURCHASE_STATUSES,
+  RENTAL_PERSON_RESULTS,
+  canNameRentalPeople,
+  rentalPersonMessageKey,
   availablePurchaseActions,
   orderPurchases,
   purchaseWaitsFor,
@@ -113,6 +118,7 @@ describe("rentals: housing, premises, equipment (mirrors request_listing_rental_
     endedBy: null,
     projectTitle: null,
     running: true,
+    people: [],
   };
 
   it("a rental listing of property, equipment or goods, and nothing else", () => {
@@ -260,5 +266,37 @@ describe("side resolution and the conversation gate", () => {
   });
   it("the thread opens for live or done purchases only", () => {
     expect(PURCHASE_STATUSES.filter(canOpenPurchaseConversation)).toEqual(["requested", "accepted", "fulfilled"]);
+  });
+});
+
+describe("who stays in a rented place (mirrors set_listing_rental_person_v1)", () => {
+  const en = JSON.parse(readFileSync(join(__dirname, "..", "..", "messages", "en.json"), "utf8")).listingPurchases;
+  it("every answer has its words", () => {
+    for (const r of [...RENTAL_PERSON_RESULTS.filter((x) => x !== "ok"), "error"] as const) {
+      const key = rentalPersonMessageKey(r as Parameters<typeof rentalPersonMessageKey>[0]);
+      const words = key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], en);
+      expect(typeof words, key).toBe("string");
+    }
+  });
+  it("only the renting organization, for a place, while the rental runs", () => {
+    const row = {
+      side: "buyer",
+      mayAct: true,
+      viaOrganization: true,
+      fulfilmentMethod: null,
+      status: "accepted",
+      rental: { running: true },
+    } as unknown as Parameters<typeof canNameRentalPeople>[0];
+    expect(canNameRentalPeople(row)).toBe(true);
+    const no: Partial<Record<keyof typeof row, unknown>>[] = [
+      { side: "seller" },
+      { mayAct: false },
+      { viaOrganization: false },
+      { fulfilmentMethod: "pickup" },
+      { status: "requested" },
+      { rental: null },
+      { rental: { running: false } },
+    ];
+    for (const over of no) expect(canNameRentalPeople({ ...row, ...over } as typeof row), JSON.stringify(over)).toBe(false);
   });
 });

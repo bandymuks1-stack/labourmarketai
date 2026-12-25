@@ -99,6 +99,9 @@ begin
 end;
 $$;
 
+delete from public.privacy_erasure_registry_v3 where schema_name = 'public' and table_name = 'listing_rental_people';
+drop function if exists public.set_listing_rental_person_v1(uuid, uuid, date, date);
+drop table if exists public.listing_rental_people;
 drop function if exists public.request_listing_rental_v1(uuid, numeric, date, date, text, text, text, text, uuid, uuid);
 drop function if exists public.listing_rental_peak_v1(uuid, date, date);
 

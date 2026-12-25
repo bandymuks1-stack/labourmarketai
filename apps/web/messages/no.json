@@ -9018,7 +9018,8 @@
     },
     "sourceNotes": {
       "bookingError": "Bookingene kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
-      "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
+      "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
+      "stayError": "Innkvarteringen kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
     }
   },
   "telemetry": {
@@ -9548,7 +9549,14 @@
       "cancelledByOwner": "Avbrutt av eieren.",
       "endedByRenter": "Leietakeren har registrert at leien ble avsluttet {date}.",
       "endedByOwner": "Eieren har registrert at leien ble avsluttet {date}.",
-      "confirmCancel": "Avbryte leien? Det kan ikke angres."
+      "confirmCancel": "Avbryte leien? Det kan ikke angres.",
+      "peopleTitle": "Hvem bor her",
+      "personLabel": "Navn på personen",
+      "personSave": "Lagre",
+      "personRemove": "Fjern",
+      "personUnnamed": "Navnet er ikke tilgjengelig",
+      "invalidDays": "Dagene må ligge innenfor leieperioden, minst én natt.",
+      "personNotInOrganization": "Denne personen arbeider ikke for organisasjonen din."
     }
   },
   "personAddOns": {

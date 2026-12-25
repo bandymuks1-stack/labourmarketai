@@ -511,7 +511,14 @@
       "cancelledByOwner": "Vom Eigentümer storniert.",
       "endedByRenter": "Der Mieter hat eingetragen, dass die Miete am {date} endete.",
       "endedByOwner": "Der Eigentümer hat eingetragen, dass die Miete am {date} endete.",
-      "confirmCancel": "Diese Miete stornieren? Das lässt sich nicht rückgängig machen."
+      "confirmCancel": "Diese Miete stornieren? Das lässt sich nicht rückgängig machen.",
+      "peopleTitle": "Wer hier wohnt",
+      "personLabel": "Name der Person",
+      "personSave": "Speichern",
+      "personRemove": "Entfernen",
+      "personUnnamed": "Name nicht verfügbar",
+      "invalidDays": "Die Tage müssen im Mietzeitraum liegen, mindestens eine Nacht.",
+      "personNotInOrganization": "Diese Person arbeitet nicht für Ihre Organisation."
     }
   },
   "quality": {
@@ -12088,7 +12095,8 @@
       "invitation": "Einladung",
       "absence": "Urlaub",
       "stage": "Phasen",
-      "plan": "Geplante Arbeit"
+      "plan": "Geplante Arbeit",
+      "stay": "Unterkunft"
     },
     "sourceNotes": {
       "bookingError": "Buchungen konnten gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig.",
@@ -12099,7 +12107,8 @@
       "financeError": "Finanzeinträge konnten gerade nicht geladen werden. Der Rest des Plans wird wie gewohnt angezeigt.",
       "invitationError": "Einladungen konnten gerade nicht geladen werden. Der Rest des Plans wird wie gewohnt angezeigt.",
       "absenceError": "Urlaubseinträge konnten nicht gelesen werden — der Plan wird ohne sie angezeigt.",
-      "stageError": "Projektphasen konnten nicht gelesen werden — der Plan wird ohne sie angezeigt."
+      "stageError": "Projektphasen konnten nicht gelesen werden — der Plan wird ohne sie angezeigt.",
+      "stayError": "Die Unterkunft konnte gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig."
     },
     "week": {
       "label": "Nächste 7 Tage"
@@ -12135,7 +12144,8 @@
       "invitation": "Einladung",
       "absence": "Urlaub / Abwesenheit",
       "stage": "Projektphase",
-      "plan": "Geplante Arbeit"
+      "plan": "Geplante Arbeit",
+      "stay": "Unterkunft"
     },
     "projectStatus": {
       "draft": "Entwurf",

@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type FunctionComponent } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
@@ -53,6 +53,7 @@ const period = {
   endedBy: null,
   projectTitle: "Site A",
   running: true,
+  people: [],
 } as const;
 const rental: ListingPurchaseRow = { ...purchase, id: "r1", listingTitle: "Room", fulfilmentMethod: null, rental: period };
 
@@ -61,13 +62,27 @@ const catalog = (l: string) =>
   JSON.parse(readFileSync(join(__dirname, "..", "..", "messages", `${l}.json`), "utf8")) as AbstractIntlMessages;
 const wordsOf = (l: string) => catalog(l).listingPurchases as unknown as Words;
 
-function render(locale: string, row: ListingPurchaseRow): string {
+function render(
+  locale: string,
+  row: ListingPurchaseRow,
+  people: readonly { workerId: string; name: string | null }[] = [],
+): string {
   const missing: string[] = [];
   const html = renderToStaticMarkup(
     createElement(
-      NextIntlClientProvider,
+      // `children` is a required prop of the provider's type; here it is the third argument.
+      NextIntlClientProvider as unknown as FunctionComponent<{
+        locale: string;
+        timeZone: string;
+        messages: AbstractIntlMessages;
+        onError: (e: Error) => void;
+      }>,
       { locale, timeZone: "UTC", messages: catalog(locale), onError: (e) => void missing.push(e.message) },
-      createElement(ListingPurchasesSection, { result: { kind: "ok", buying: [], selling: [row] }, locale }),
+      createElement(ListingPurchasesSection, {
+        result: { kind: "ok", buying: row.side === "buyer" ? [row] : [], selling: row.side === "seller" ? [row] : [] },
+        people,
+        locale,
+      }),
     ),
   );
   expect(missing, locale).toEqual([]);
@@ -95,6 +110,26 @@ describe("requests on listings, rendered", () => {
       const html = render(l, { ...running, rental: { ...period, running: false, endedOn: "2026-12-20", endedBy: "buyer" } });
       expect(html, l).toContain('data-testid="listing-rental-ended"');
       expect(html, l).not.toContain("end_rental");
+    }
+  });
+
+  it("the renting organization names who stays there; the owner of the place gets no such block", () => {
+    const people = [{ workerId: "w1", name: "Ona" }, { workerId: "w2", name: null }];
+    const stay = { ...period, people: [{ workerId: "w1", name: "Ona", startsOn: "2026-12-06", endsOn: "2026-12-20" }] };
+    const mine: ListingPurchaseRow = { ...rental, side: "buyer", viaOrganization: true, status: "accepted", rental: stay };
+    for (const l of locales) {
+      const words = wordsOf(l).rental;
+      const html = render(l, mine, people);
+      for (const w of [words.peopleTitle, words.personLabel, words.personSave, words.personRemove]) {
+        expect(html, l).toContain(w);
+      }
+      expect(html, l).toContain('data-worker="w1"');
+    }
+    const closed = render("en", { ...mine, status: "fulfilled", rental: { ...stay, running: false } }, people);
+    expect(closed).toContain('data-worker="w1"');
+    expect(closed).not.toContain("listing-rental-person-save");
+    for (const row of [{ ...mine, side: "seller" as const, rental: period }, { ...mine, viaOrganization: false, rental: period }]) {
+      expect(render("en", row, people)).not.toContain("listing-rental-people");
     }
   });
 
