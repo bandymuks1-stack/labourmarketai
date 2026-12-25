@@ -1,8 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { activeLocales } from "@/lib/i18n/config";
 import { buildPageMetadata, JOB_CANONICAL_LOCALE } from "@/lib/seo/metadata";
+import { GET as getJobSitemap } from "@/app/jobs-sitemap/[shard]/route";
+import { readCachedSitemapShard } from "@/lib/vacancy-store/public-vacancy-sitemap-cache";
+
+vi.mock("@/lib/vacancy-store/public-vacancy-sitemap-cache", () => ({
+  SITEMAP_CACHE_CONTROL: "public",
+  readCachedSitemapShard: vi.fn(),
+}));
 
 /**
  * PUBLIC JOB FUNNEL GUARD.
@@ -26,7 +33,6 @@ describe("the public job page unlocks for a member", () => {
   });
 
   /**
-   * This page is the indexable unit of a 39,241-page public surface.
    * `getUser()` validates the token against the auth server — a network round
    * trip — so calling it unconditionally would put one Supabase auth request
    * behind every crawler hit, for callers who provably have no session.
@@ -96,14 +102,25 @@ describe("the anonymous surface is unchanged by the unlock", () => {
       page.indexOf("export async function generateMetadata"),
       page.indexOf("type L = Record"),
     );
-    const sitemap = read("app/jobs-sitemap/[shard]/route.ts");
-    // ONE constant for both sources: the ad's text is the same in every locale.
-    expect(sitemap).toContain("localizedUrl(JOB_CANONICAL_LOCALE, `/jobs/${entry.id}`)");
-    expect(sitemap).not.toContain("hreflang=");
-    // Through the ONE public-page builder (share image, brand suffix).
     expect(meta).toContain("buildPageMetadata({");
     expect(meta).toContain("path: `/jobs/${id}`");
     expect(meta).toContain("canonicalLocale: JOB_CANONICAL_LOCALE");
+  });
+
+  it("a sitemap shard lists each vacancy at its English canonical once", async () => {
+    const ids = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"];
+    vi.mocked(readCachedSitemapShard).mockResolvedValueOnce({
+      status: "ok",
+      entries: ids.map((id) => ({ id, lastModified: null })),
+    });
+    const response = await getJobSitemap(new Request("https://labourmarket.ai/jobs-sitemap/0.xml"), {
+      params: Promise.resolve({ shard: "0.xml" }),
+    });
+    expect(response.status).toBe(200);
+    const xml = await response.text();
+    const urls = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]);
+    expect(urls).toEqual(ids.map((id) => `https://labourmarket.ai/en/jobs/${id}`));
+    expect(xml).not.toContain("hreflang");
   });
 
   it("every locale of a job page has the same canonical and no hreflang; other pages keep theirs", () => {

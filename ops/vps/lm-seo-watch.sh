@@ -58,12 +58,14 @@ check_page() {
   grep -qi 'name="robots"[^>]*noindex' "$T/head" && problem "noindex:$name"
   canon=$(grep -o '<link[^>]*rel="canonical"[^>]*>' "$T/head" | sed -n 's/.*href="\([^"]*\)".*/\1/p' | head -n 1)
   [ "$canon" = "$1" ] || problem "canonical:$name"
-  n=$(grep -oi 'hreflang="' "$T/head" | wc -l | tr -d ' ')
   if [ "${3:-}" = job ]; then
-    [ "$n" -eq 0 ] && ! grep -qi '^link:.*hreflang' "$T/h" || problem "hreflang:$name:extra"
+    if grep -qi 'hreflang="' "$T/head" || grep -qi '^link:.*hreflang' "$T/h"; then
+      problem "hreflang:$name:extra"
+    fi
     return 0
   fi
-  [ "$n" -ge 7 ] || problem "hreflang:$name:$n"
+  alternates=$(grep -oi 'hreflang="[^"]*"' "$T/head" | cut -d '"' -f 2 | tr '[:upper:]' '[:lower:]' | LC_ALL=C sort | paste -sd ' ' -)
+  [ "$alternates" = "da de en lt nl pl ru sv x-default" ] || problem "hreflang:$name"
   grep -qi 'hreflang="x-default"' "$T/head" || problem "xdefault:$name"
 }
 

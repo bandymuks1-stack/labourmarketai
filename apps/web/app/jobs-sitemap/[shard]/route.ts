@@ -13,21 +13,11 @@
  * employer, location, compensation, description or application URL. A sitemap
  * needs a URL and a date; anything more would be a leak with no purpose.
  *
- * ── ONE URL PER JOB, NOT ONE PER LOCALE ────────────────────────────────────
- * `app/sitemap.ts` emits every curated marketing path once per active locale,
- * because those pages ARE translated. A job page is not: the title, occupation
- * and category come from the publisher as `title_raw` and render identically in
- * every locale — only the surrounding chrome is localized. Offering every
- * locale variant is the duplicate-content pattern rather than
- * internationalization.
+ * Each imported vacancy has one sitemap URL. Translated interface text and
+ * profession labels are available on every localized job page; each page
+ * names the same English URL as its canonical (IDX-21).
  *
- * So each job appears ONCE, at JOB_CANONICAL_LOCALE, with no hreflang set, and
- * the job page names the same URL as canonical in every locale (IDX-21). Until
- * 2026-12-23 each ad declared seven alternates and Google held 223,000 job
- * URLs for about 54,000 ads.
- *
- * <lastmod> is the publisher's `published_at` and never an ingestion timestamp
- * — see the migration header for the production measurement behind that.
+ * <lastmod> is the publisher's publication date.
  */
 import {
   SITEMAP_CACHE_CONTROL,

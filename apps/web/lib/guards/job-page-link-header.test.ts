@@ -1,13 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
-/**
- * One indexable URL per imported ad (IDX-21), at the HTTP level: next-intl adds
- * a `Link` header naming every locale as hreflang, which would contradict the
- * single canonical the job page declares. The stub sends the header as the
- * library does (read from production on 2026-12-23): the library itself does
- * not load under vitest.
- */
+// Model next-intl's alternate Link header in middleware responses.
 vi.mock("next-intl/middleware", () => ({
   default: () => (request: NextRequest) => {
     const response = NextResponse.next();
@@ -25,14 +19,18 @@ vi.mock("@/lib/env", () => ({
 import { middleware } from "@/middleware";
 import { activeLocales } from "@/lib/i18n/config";
 
-const linkOf = async (path: string) =>
-  (await middleware(new NextRequest(`https://labourmarket.ai${path}`))).headers.get("link") ?? "";
+const requestPage = (path: string) => middleware(new NextRequest(`https://labourmarket.ai${path}`));
 
 describe("hreflang in the Link header", () => {
-  it.each(activeLocales)("%s: absent on a job page, kept on the board and other pages", async (locale) => {
-    expect(await linkOf(`/${locale}/jobs/8d5b0c32-0000-4000-8000-000000000000`)).not.toContain("hreflang");
+  it.each(activeLocales)("%s: public job links stay in the reader's locale", async (locale) => {
+    const job = await requestPage(`/${locale}/jobs/8d5b0c32-0000-4000-8000-000000000000?from=board`);
+    expect(job.status).toBe(200);
+    expect(job.headers.get("location")).toBeNull();
+    expect(job.headers.get("link")).toBeNull();
     for (const path of [`/${locale}/jobs`, `/${locale}/for-companies`]) {
-      expect(await linkOf(path)).toContain("hreflang");
+      const page = await requestPage(path);
+      expect(page.status).toBe(200);
+      expect(page.headers.get("link")).toContain("hreflang");
     }
   });
 });

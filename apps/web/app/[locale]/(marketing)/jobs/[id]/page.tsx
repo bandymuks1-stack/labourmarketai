@@ -416,7 +416,7 @@ const NEXT_PROFILE: L = {
 //    one matching engine and says, requirement by requirement, what is
 //    evidenced, what conflicts and what is not yet known — then offers the
 //    existing interest control and, beside a non-fit, other current ads of
-//    the same profession. Copy follows the page's own 5-locale pattern.
+//    the same profession. Copy covers all active locales.
 
 const RETURNED_NOTE: L = {
   en: "You are back on the job you opened before signing in.",
