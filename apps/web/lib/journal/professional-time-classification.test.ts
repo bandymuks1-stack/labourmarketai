@@ -454,6 +454,23 @@ describe("personal-context entries beside an organization's counted record (H2)"
     expect(e.hours).toMatchObject({ total: 8, mayOverlap: 3, range: { min: 5, max: 8 } });
   });
 
+  it("a personal entry that names another project is other work: precise; the same or no project stays a range", () => {
+    const against = (project: string | null) =>
+      exp([entry("j1", null, "2026-11-02", 6, { project })], [day("d1", "2026-11-02", 8, { project: "p-b" })]).hours;
+    expect(against("p-a")).toMatchObject({ total: 14, mayOverlap: 0, range: null });
+    expect(against("p-b")).toMatchObject({ total: 14, range: { min: 8, max: 14 } });
+    expect(against(null)).toMatchObject({ total: 14, range: { min: 8, max: 14 } });
+  });
+
+  it("the lower end never takes the person's own hours away: what the cap already removed is not removed again", () => {
+    const e = exp(
+      [entry("j1", null, "2026-11-02", 16), entry("j2", CTX, "2026-11-03", 16)],
+      [],
+      [period("per", "2026-11-02", "2026-11-03", 8, "org-b")],
+    );
+    expect(e.hours).toMatchObject({ total: 32, journal: 32, mayOverlap: 0, range: null });
+  });
+
   it("a personal journal day with no organization record that day stays precise", () => {
     const e = exp([entry("j1", null, "2026-11-02", 6)], [day("d1", "2026-11-04", 8)]);
     expect(e.hours).toMatchObject({ total: 14, mayOverlap: 0, range: null });

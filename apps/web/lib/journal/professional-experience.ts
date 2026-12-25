@@ -752,9 +752,10 @@ export function deriveProfessionalExperience(input: {
   // The ACTUAL work days behind each day-made line (journal, organization
   // day records), for the ledger's capacity check only — never on a line.
   const daysByKey = new Map<string, { day: string; hours: number }[]>();
-  // Of those days, the hours that MAY be the same work as another counted
-  // line (the range's width), per line key — for the range's lower end.
-  const overlapDaysByKey = new Map<string, ReadonlyMap<string, number>>();
+  // The hours of an ORGANIZATION line that may be the same work as the
+  // person's own journal, for the range's lower end. The journal is the
+  // person's actual record: it is never the side that is taken away.
+  const sharedByKey = new Map<string, { hours: number; days: ReadonlyMap<string, number> | null }>();
 
   if (wi) {
     const liveEntryIds = new Set(wi.entryIds);
@@ -803,13 +804,16 @@ export function deriveProfessionalExperience(input: {
       spans: { start: string; end: string }[] | null;
     };
     const journalByOrgDay = new Map<string, JournalDay>();
-    const personalByDay = new Map<string, number>();
+    const personalByDay = new Map<string, { byProject: Map<string, number>; unprojected: number }>();
     for (const l of wi.journalAllTime) {
       const org = orgOfJournal(l);
       for (const d of l.hoursByDay) {
         if (!(d.hours > 0) || insideCountedPeriod(org.organizationId, d.day)) continue;
         if (org.organizationId === null) {
-          personalByDay.set(d.day, (personalByDay.get(d.day) ?? 0) + d.hours);
+          const p = personalByDay.get(d.day) ?? { byProject: new Map<string, number>(), unprojected: 0 };
+          if (l.projectId) p.byProject.set(l.projectId, (p.byProject.get(l.projectId) ?? 0) + d.hours);
+          else p.unprojected += d.hours;
+          personalByDay.set(d.day, p);
           continue;
         }
         const k = `${org.organizationId}|${d.day}`;
@@ -945,41 +949,55 @@ export function deriveProfessionalExperience(input: {
     // Personal-context journal days (no organization) beside a counted
     // organization record may describe that organization's work: never
     // re-attributed, carried in the same range (H2).
-    const personalMayOverlap = new Map<string, number>();
+    // An entry that names a project can be the work only of a record that
+    // names the same project or none, exactly as inside one organization.
+    const personalPools = new Map(
+      [...personalByDay].map(([day, p]) => [day, new JournalPool(p.byProject, p.unprojected, null)] as const),
+    );
+    const personalShareOf = new Map<RecordPart, number>();
+    const personalShareOfPeriod = new Map<string, number>();
     {
-      const orgCountedByDay = new Map<string, number>();
-      for (const r of dayRecords) {
+      const takePersonal = (day: string, amount: number, project: string | null): number => {
+        const pool = personalPools.get(day);
+        if (!pool || amount <= EPS_H) return 0;
+        return pool.take(amount, project ? [project, UNPROJECTED] : pool.anyOrder(null));
+      };
+      // Records and periods that name a project first: they can match only
+      // their own project and entries that name none.
+      const namedFirst = (x: string | null, y: string | null) => Number(x === null) - Number(y === null);
+      const records = [...dayRecords].sort(
+        (x, y) =>
+          x.workDate.localeCompare(y.workDate) ||
+          namedFirst(projectOfRecord(x), projectOfRecord(y)) ||
+          x.id.localeCompare(y.id),
+      );
+      for (const r of records) {
         for (const part of partsOf.get(r.id) ?? []) {
           if (!COUNTED_CLASSES.has(part.cls)) continue;
-          const free = part.hours - part.mayOverlap;
-          if (free > 0) orgCountedByDay.set(r.workDate, (orgCountedByDay.get(r.workDate) ?? 0) + free);
+          const u = takePersonal(r.workDate, part.hours - part.mayOverlap, projectOfRecord(r));
+          if (u > 0) personalShareOf.set(part, u);
         }
       }
-      for (const [day, p] of personalByDay) {
-        const u = Math.min(p, orgCountedByDay.get(day) ?? 0);
-        if (u > 0) personalMayOverlap.set(day, u);
-      }
       // Counted periods take the personal days they span, each journal hour
-      // at most once. Earliest-ending period first, each taking its earliest
-      // free days: the largest possible overlap, whatever order the periods
-      // were read in (the lower end never depends on input order).
+      // at most once: earliest-ending period first, each taking its earliest
+      // free days, whatever order the periods were read in.
       const personalDays = [...personalByDay.keys()].sort();
+      const projectOfPeriod = (p: WorkIntelligenceOrganizationPeriodRecord) => p.context?.project?.id ?? null;
       const periodsInOrder = [...countedPeriods].sort(
         (x, y) =>
-          x.periodEnd.localeCompare(y.periodEnd) || y.periodStart.localeCompare(x.periodStart) || x.id.localeCompare(y.id),
+          namedFirst(projectOfPeriod(x), projectOfPeriod(y)) ||
+          x.periodEnd.localeCompare(y.periodEnd) ||
+          y.periodStart.localeCompare(x.periodStart) ||
+          x.id.localeCompare(y.id),
       );
       for (const per of periodsInOrder) {
         let room = per.hours;
         for (const day of personalDays) {
           if (room <= EPS_H) break;
           if (day < per.periodStart || day > per.periodEnd) continue;
-          const left = (personalByDay.get(day) ?? 0) - (personalMayOverlap.get(day) ?? 0);
-          const u = Math.min(left, room);
-          if (u > EPS_H) {
-            personalMayOverlap.set(day, (personalMayOverlap.get(day) ?? 0) + u);
-            room -= u;
-          }
+          room -= takePersonal(day, room, projectOfPeriod(per));
         }
+        if (per.hours - room > EPS_H) personalShareOfPeriod.set(per.id, per.hours - room);
       }
     }
 
@@ -1003,7 +1021,8 @@ export function deriveProfessionalExperience(input: {
       records: number;
       repeated: number;
       days: Map<string, number>;
-      overlapDays: Map<string, number>;
+      /** Per day: the hours that may be the journal's work (any context). */
+      sharedDays: Map<string, number>;
       from: string | null;
       to: string | null;
     };
@@ -1051,7 +1070,7 @@ export function deriveProfessionalExperience(input: {
             records: 0,
             repeated: 0,
             days: new Map<string, number>(),
-            overlapDays: new Map<string, number>(),
+            sharedDays: new Map<string, number>(),
             from: null,
             to: null,
           };
@@ -1059,7 +1078,8 @@ export function deriveProfessionalExperience(input: {
         }
         a.hours += part.hours;
         a.mayOverlap += part.mayOverlap;
-        if (part.mayOverlap > 0) a.overlapDays.set(r.workDate, (a.overlapDays.get(r.workDate) ?? 0) + part.mayOverlap);
+        const shared = part.mayOverlap + (personalShareOf.get(part) ?? 0);
+        if (shared > 0) a.sharedDays.set(r.workDate, (a.sharedDays.get(r.workDate) ?? 0) + shared);
         // A group holding only overlapping clock spans says so; any mix with
         // plain uncertainty is said as uncertain (order-independent).
         if (sameDay !== a.sameDay) a.sameDay = "uncertain";
@@ -1076,7 +1096,9 @@ export function deriveProfessionalExperience(input: {
     }
     for (const [key, a] of dayAcc) {
       daysByKey.set(`day:${key}`, [...a.days].map(([day, h]) => ({ day, hours: h })));
-      if (a.overlapDays.size > 0) overlapDaysByKey.set(`day:${key}`, a.overlapDays);
+      if (a.sharedDays.size > 0) {
+        sharedByKey.set(`day:${key}`, { hours: [...a.sharedDays.values()].reduce((x, h) => x + h, 0), days: a.sharedDays });
+      }
       lines.push({
         key: `day:${key}`,
         source: "organization_day",
@@ -1116,6 +1138,8 @@ export function deriveProfessionalExperience(input: {
 
     // ── period records: one figure over a span, never spread ─────────────
     for (const p of periodRecords) {
+      const personalShare = personalShareOfPeriod.get(p.id) ?? 0;
+      if (personalShare > 0) sharedByKey.set(`period:${p.id}`, { hours: personalShare, days: null });
       const spansDayRecords = periodSpansDayRecords(p);
       const placed = periodOf(p.organizationId, p.context?.source.label, p.periodStart, p.periodEnd);
       const att = attestationOf(p.context);
@@ -1163,19 +1187,20 @@ export function deriveProfessionalExperience(input: {
       const hours = round2(days.reduce((s, d) => s + d.hours, 0));
       const confirmed = round2(days.reduce((s, d) => s + d.confirmedHours, 0));
       const span = entryDays.filter((d) => d.hasStatedWorkDay);
-      // A personal line's share of the day's possible overlap (H2).
-      const overlapDays = new Map<string, number>();
+      // What of a personal line may be an organization's record (H2). A line
+      // holds one project, or none, so its day's pool says its own share.
+      let mayOverlap = 0;
       if (counted && org.organizationId === null) {
+        const projectKey = l.projectId ?? UNPROJECTED;
         for (const d of days) {
-          const u = personalMayOverlap.get(d.day) ?? 0;
-          const p = personalByDay.get(d.day) ?? 0;
-          if (u > 0 && p > 0 && d.hours > 0) overlapDays.set(d.day, (overlapDays.get(d.day) ?? 0) + (u * d.hours) / p);
+          const p = personalByDay.get(d.day);
+          const all = p ? (l.projectId ? (p.byProject.get(l.projectId) ?? 0) : p.unprojected) : 0;
+          const taken = all - (personalPools.get(d.day)?.left(projectKey) ?? all);
+          if (all > 0 && taken > 0) mayOverlap += (taken * d.hours) / all;
         }
       }
-      const mayOverlap = [...overlapDays.values()].reduce((s, h) => s + h, 0);
       const key = `journal:${l.engagementContextId ?? ""}|${l.projectId ?? ""}|${counted ? "c" : "p"}`;
       daysByKey.set(key, days.map((d) => ({ day: d.day, hours: d.hours })));
-      if (overlapDays.size > 0) overlapDaysByKey.set(key, overlapDays);
       return {
         key,
         source: "journal",
@@ -1265,7 +1290,6 @@ export function deriveProfessionalExperience(input: {
     let organizationDays = 0;
     let organizationPeriods = 0;
     let notCounted = 0;
-    let mayOverlap = 0;
     const byCategory: Record<ActivityCategory, number> = { learning: 0, work: 0, other: 0 };
     const cuts = new Map(ledger.capacity.reductions.map((r) => [r.key, r.hours]));
     for (const l of lines) {
@@ -1274,7 +1298,6 @@ export function deriveProfessionalExperience(input: {
         continue;
       }
       byCategory[l.activityCategory] += l.hours - (cuts.get(l.key) ?? 0);
-      mayOverlap += l.mayOverlapHours;
       if (l.source === "journal") {
         journal += l.hours;
         journalConfirmed += l.confirmedHours;
@@ -1282,22 +1305,23 @@ export function deriveProfessionalExperience(input: {
       else organizationPeriods += l.hours;
     }
     const total = round2(journal + organizationDays + organizationPeriods - ledger.capacity.excessHours);
-    // The range's lower end on the SAME basis as the total: the counted
-    // lines with every possibly-shared hour counted once, then the same
-    // capacity check. Never above the capped total (an overlap the cap has
-    // already removed is not removed twice).
+    // The range's lower end on the SAME basis as the total: every possibly
+    // shared hour counted once, by the person's own journal, then the same
+    // capacity check over what is left of the organization's figures. Never
+    // above the capped total (an overlap the cap has already removed is not
+    // removed twice).
     let lower = total;
-    if (mayOverlap > 0) {
+    if (sharedByKey.size > 0) {
       const deduplicated = lines
         .filter((l) => l.counted)
         .map((l) => {
           const days = daysByKey.get(l.key);
-          const shared = overlapDaysByKey.get(l.key);
-          if (!(l.mayOverlapHours > 0)) return days ? { ...l, days } : l;
+          const shared = sharedByKey.get(l.key);
+          if (!shared) return days ? { ...l, days } : l;
           return {
             ...l,
-            hours: Math.max(0, l.hours - l.mayOverlapHours),
-            days: days?.map((d) => ({ day: d.day, hours: Math.max(0, d.hours - (shared?.get(d.day) ?? 0)) })),
+            hours: Math.max(0, l.hours - shared.hours),
+            days: days?.map((d) => ({ day: d.day, hours: Math.max(0, d.hours - (shared.days?.get(d.day) ?? 0)) })),
           };
         });
       const before = deduplicated.reduce((s, l) => s + l.hours, 0);
