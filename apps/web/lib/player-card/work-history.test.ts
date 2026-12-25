@@ -20,6 +20,7 @@ let engagementRows: Row[] = [];
 let failEngagementRead = false;
 let leadershipRows: Row[] = [];
 let leadershipFails = false;
+let rosterRows: Row[] = [];
 
 function query(table: string) {
   const state: { inList?: string[]; limit?: number } = {};
@@ -36,6 +37,7 @@ function query(table: string) {
       return builder;
     },
     then: (resolve: (v: { data: Row[] | null; error: { code: string } | null }) => unknown) => {
+      if (table === "organization_people") return resolve({ data: rosterRows, error: null });
       if (table !== "engagement_contexts") return resolve({ data: [], error: null });
       if (failEngagementRead) return resolve({ data: null, error: { code: "XX000" } });
       let rows = engagementRows;
@@ -100,6 +102,7 @@ beforeEach(() => {
   engagementRows = [];
   leadershipRows = [];
   leadershipFails = false;
+  rosterRows = [];
 });
 
 describe("leadership stays in the history when the access ends (OI-155)", () => {
@@ -149,7 +152,10 @@ describe("leadership stays in the history when the access ends (OI-155)", () => 
   });
 
   it("access beside a recorded engagement is not a role, ended or not; a recorded manager is not said twice", async () => {
-    engagementRows = [engagement(1, "consultant"), engagement(2, "manager")];
+    engagementRows = [
+      { ...engagement(1, "consultant"), started_at: "2024-01-01", ended_at: null, status: "active" },
+      { ...engagement(2, "manager"), started_at: null, ended_at: null },
+    ];
     leadershipRows = [
       row(engagementRows[0]!.organization_id as string, "manager", "2025-01-01", "2025-06-01"),
       row(engagementRows[1]!.organization_id as string, "manager", "2025-01-01", "2025-06-01"),
@@ -158,6 +164,25 @@ describe("leadership stays in the history when the access ends (OI-155)", () => 
     const { relationships } = await load();
     const added = (relationships ?? []).filter((r) => r.source === "membership" && r.organizationId !== LED_ORG);
     expect(added.map((r) => r.relationship)).toEqual(["owner"]);
+  });
+
+  it("an engagement of another time does not take an earlier leadership out", async () => {
+    engagementRows = [
+      { ...engagement(1, "manager"), organization_id: OLD_ORG, started_at: "2025-01-01", ended_at: null, status: "active" },
+      { ...engagement(2, "consultant"), organization_id: OLD_ORG, started_at: "2025-01-01", ended_at: null, status: "active" },
+    ];
+    leadershipRows = [row(OLD_ORG, "manager", "2022-02-01", "2023-06-30"), row(OLD_ORG, "manager", "2024-12-01", "2025-03-01")];
+    const { relationships } = await load();
+    const added = (relationships ?? []).filter((r) => r.source === "membership" && r.organizationId === OLD_ORG);
+    expect(added.map((r) => [r.startedAt, r.endedAt])).toEqual([["2022-02-01", "2023-06-30"]]);
+  });
+
+  it("the working relationship the person confirmed stays beside the leadership that ended", async () => {
+    rosterRows = [{ organization_id: OLD_ORG, relationship_kind: "employee" }];
+    leadershipRows = [row(OLD_ORG, "manager", "2025-03-01", "2025-09-30")];
+    const { relationships } = await load();
+    const there = (relationships ?? []).filter((r) => r.organizationId === OLD_ORG);
+    expect(there.map((r) => r.relationship).sort()).toEqual(["employee", "manager"]);
   });
 
   it("without the function the present leadership reads as before", async () => {

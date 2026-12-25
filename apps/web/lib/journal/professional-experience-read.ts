@@ -290,28 +290,6 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
       businessPeriods: periodsByOrg.get(o.organizationId) ?? [],
     });
   }
-  // Leadership that ended — the membership was closed, or the role changed —
-  // stays in the history with its period. An engagement row of the same role
-  // already says it, and a manager's grant beside a recorded engagement is
-  // access, not a role, exactly as for a current one.
-  const engagements = out.filter((r) => r.source === "engagement");
-  for (const l of leadership) {
-    if (!l.ended_on) continue;
-    if (engagements.some((r) => r.organizationId === l.organization_id && r.relationship === l.relationship)) continue;
-    if (managerMembershipIsAccessOnly(l.relationship, l.organization_id, out)) continue;
-    out.push({
-      engagementContextId: null,
-      organizationId: l.organization_id,
-      organizationName: orgDisplayName(l.display_name, l.legal_name),
-      relationship: l.relationship,
-      title: null,
-      startedAt: l.started_on,
-      endedAt: l.ended_on,
-      current: false,
-      source: "membership",
-      businessPeriods: periodsByOrg.get(l.organization_id) ?? [],
-    });
-  }
   // A roster row the PERSON CONFIRMED (organization_people, linked +
   // worker_confirmed) is a working relationship of its own: the organization
   // recorded them, they accepted it. With no engagement row it was missing
@@ -341,8 +319,50 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
       });
     }
   }
+  // Leadership that ended — the membership was closed, or the role changed —
+  // stays in the history with its period, beside every other relationship. An
+  // engagement row of the same role and time already says it, and a manager's
+  // grant during a recorded engagement is access, not a role, exactly as for
+  // a current one. An engagement of another time says nothing about this one.
+  for (const l of leadership) {
+    if (!l.ended_on) continue;
+    const during = out.filter(
+      (r) =>
+        r.source === "engagement" &&
+        r.organizationId === l.organization_id &&
+        engagementCoversLeadership(r, { startedOn: l.started_on, endedOn: l.ended_on! }),
+    );
+    if (during.some((r) => r.relationship === l.relationship)) continue;
+    if (managerMembershipIsAccessOnly(l.relationship, l.organization_id, during)) continue;
+    out.push({
+      engagementContextId: null,
+      organizationId: l.organization_id,
+      organizationName: orgDisplayName(l.display_name, l.legal_name),
+      relationship: l.relationship,
+      title: null,
+      startedAt: l.started_on,
+      endedAt: l.ended_on,
+      current: false,
+      source: "membership",
+      businessPeriods: periodsByOrg.get(l.organization_id) ?? [],
+    });
+  }
   return out;
 });
+
+/** Whether an engagement and an ended leadership were at the same time. A
+ *  start the leadership does not state cannot place it before the engagement:
+ *  then the engagement must reach its end. An undated engagement is not
+ *  proof of another time. */
+export function engagementCoversLeadership(
+  engagement: Pick<ExperienceRelationship, "startedAt" | "endedAt">,
+  leadership: { readonly startedOn: string | null; readonly endedOn: string },
+): boolean {
+  const from = engagement.startedAt?.slice(0, 10) ?? null;
+  const to = engagement.endedAt?.slice(0, 10) ?? null;
+  if (from !== null && from > leadership.endedOn) return false;
+  return to === null || to >= (leadership.startedOn ?? leadership.endedOn);
+}
 
 /**
  * ACCESS IS NOT A PROFESSIONAL ROLE (owner order 2026-10-24). A `manager`
