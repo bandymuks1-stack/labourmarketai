@@ -1949,6 +1949,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261224120000_vacancy_retention_protected_id_reads_v1.sql",
       // 2026-12-25 rental requests for housing, premises and equipment (FN-6.25): a period on listing_purchases, two functions, one replaced. RED draft, needs-human-gate, NOT applied.
       "20261225080000_listing_rentals_v1.sql",
+      // 2026-12-25 leadership that ended stays in the person's history (OI-155): one read function, one arm in another, one partial index. RED draft, needs-human-gate, NOT applied.
+      "20261225100000_leadership_history_v1.sql",
     ]);
   });
 

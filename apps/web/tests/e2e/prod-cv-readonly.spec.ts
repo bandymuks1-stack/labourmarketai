@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+import relationshipTypes from "../../messages/lt/relationship-types.json";
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 
 /**
@@ -137,6 +138,26 @@ test("R-2 (2.26). the owner's own CV: leadership is a role without hours; no wor
   console.info(`[cv-readonly] owner: leadership shown=${shown} rows=${rows}`);
   expect(shown, "the owner of QA-SYNTHETIC Alfa sees their leadership on their CV").toBe(true);
   expect(rows).toBeGreaterThan(0);
+  // 2026-12-25: 52 archived and three live organizations with distinct
+  // synthetic names and recorded owner engagements. Do not equate history
+  // with administrative links. No organization name or identifier is logged.
+  const history = cv.getByTestId("cv-work-history").getByTestId("cv-history-node");
+  const historyMatches = await history.evaluateAll((nodes, ownerLabel) => {
+    const names = new Set<string>();
+    for (const n of nodes) {
+      if (!n.getClientRects().length || !n.id.startsWith("cv-history-")) continue;
+      const title = n.querySelector("a")?.textContent?.trim();
+      const role = n.querySelector("span.font-display + span")?.textContent?.split(" · ")[0]?.trim();
+      if (title?.startsWith("QA-SYNTHETIC") && role === ownerLabel) names.add(title);
+    }
+    return names.size >= 55;
+  }, relationshipTypes.owner);
+  console.info(`[cv-readonly] owner: recorded owner history complete=${historyMatches}`);
+  expect(historyMatches, "the owner history includes the archived fixture organizations").toBe(true);
+  // A membership-only role appears in a different section. It never grants
+  // an organization management link, even when the period is undated.
+  const roles = cv.getByTestId("cv-organizations-roles").getByTestId("cv-organization-role");
+  expect(await roles.getByRole("link").count(), "history is not a workspace grant").toBe(0);
   // A role carries no hours: no hour figure inside the leadership block.
   const hourText = /\b\d+(?:[.,]\d+)?\s*(h|val\.?)\b/i;
   expect(hourText.test(await leadership.innerText()), "leadership rows carry no hours").toBe(false);
