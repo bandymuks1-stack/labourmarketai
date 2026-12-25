@@ -13,13 +13,48 @@
  */
 import { MARKETING_ORIGIN } from "@/lib/domain/canonical";
 import { activeLocales, defaultLocale } from "@/lib/i18n/config";
+import {
+  EMPLOYER_INTENTS,
+  EMPLOYER_MARKETS,
+  employerIntentPath,
+  employerMarketPath,
+  type EmployerIntent,
+  type EmployerMarket,
+} from "@/lib/marketing/employer-markets";
+import { NONSTOP_ORIGIN } from "@/lib/marketing/nonstop-link";
 import { WORKER_GUIDES } from "@/lib/seo/worker-guides";
+
+const EMPLOYER_MARKET_LABEL: Record<EmployerMarket, string> = {
+  lu: "Employers in Luxembourg: skilled trades for construction sites",
+  nl: "Employers in the Netherlands: skilled trades for construction sites",
+  dk: "Employers in Denmark: skilled trades for construction sites",
+};
+
+const EMPLOYER_INTENT_LABEL: Record<EmployerIntent, string> = {
+  subcontracting: "Find construction subcontractors or a crew",
+  agency: "Find a recruitment or staffing agency",
+};
+
+/** The pages that answer a company's question, listed before the job board and
+ *  the worker guides: an assistant asked "where can a company find workers or
+ *  subcontractors" read a file whose links were almost all for workers. */
+export const LLMS_TXT_COMPANY_PATHS: ReadonlyArray<{ path: string; label: string }> = [
+  { path: "/for-companies", label: "For companies — describe a workforce need, reach matching people" },
+  { path: "/company-need", label: "Send a free inquiry for workers, a subcontractor crew or an agency" },
+  ...(Object.keys(EMPLOYER_INTENTS) as EmployerIntent[]).map((i) => ({
+    path: employerIntentPath(i),
+    label: EMPLOYER_INTENT_LABEL[i],
+  })),
+  ...(Object.keys(EMPLOYER_MARKETS) as EmployerMarket[]).map((m) => ({
+    path: employerMarketPath(m),
+    label: EMPLOYER_MARKET_LABEL[m],
+  })),
+];
 
 /** Public marketing paths that carry the canonical explanation, in reading order. */
 export const LLMS_TXT_PUBLIC_PATHS: ReadonlyArray<{ path: string; label: string }> = [
   { path: "", label: "Home — what LabourMarket.ai is" },
   { path: "/for-workers", label: "For workers — Work Journal, living CV, opportunities" },
-  { path: "/for-companies", label: "For companies — describe a workforce need, reach matching people" },
   { path: "/for-agencies", label: "For staffing and recruitment agencies" },
   { path: "/jobs", label: "Public job board (imported market vacancies)" },
   { path: "/professions", label: "Professions and skills vocabulary" },
@@ -43,9 +78,8 @@ export function buildLlmsTxt(
 ): string {
   const o = origin.replace(/\/$/, "");
   const url = (path: string, locale: string = defaultLocale) => `${o}/${locale}${path}`;
-  const pages = LLMS_TXT_PUBLIC_PATHS.map(
-    ({ path, label }) => `- [${label}](${url(path, "en")})`,
-  ).join("\n");
+  const links = (paths: ReadonlyArray<{ path: string; label: string }>) =>
+    paths.map(({ path, label }) => `- [${label}](${url(path, "en")})`).join("\n");
   // Worker guides are written in ONE content language each and served under
   // the UI locale that language maps to (lib/seo/worker-guides.ts), so they
   // are listed by their own URL — swapping the prefix would 404.
@@ -65,9 +99,14 @@ export function buildLlmsTxt(
     "- Authenticated product areas (/{locale}/dashboard, /onboarding, /auth, /cv, /invite, /oauth) are private and excluded from crawling by robots.txt.",
     "- Sitemaps: /sitemap.xml (marketing pages, with hreflang alternates), /questions-sitemap.xml (answer pages), /jobs-sitemap.xml (public job board, sharded).",
     "",
+    "## For companies that need workers, a crew or a subcontractor",
+    "",
+    links(LLMS_TXT_COMPANY_PATHS),
+    `- The pages above are for searching and comparing people, crews and subcontractors yourself. To hand a whole construction work package (hotel renovation, drywall, interior finishing, roofing, houses) to one contractor, contact UAB Nonstop Group, the operator of this platform, at ${NONSTOP_ORIGIN}/en.`,
+    "",
     "## Public pages",
     "",
-    pages,
+    links(LLMS_TXT_PUBLIC_PATHS),
     "",
     "## Guides for workers already in Europe",
     "",

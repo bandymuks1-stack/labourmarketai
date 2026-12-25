@@ -76,6 +76,7 @@ export interface CompanyNeedFormLabels {
   readonly aiNone: string;
   readonly statusInvalid: string;
   readonly statusError: string;
+  readonly moreDetails: string;
   readonly changeLanguageQuestion: string;
   readonly changeLanguageDiscard: string;
   readonly changeLanguageCancel: string;
@@ -93,6 +94,7 @@ export function CompanyNeedForm({
   phone,
   notice,
   honestNote,
+  partnerUrl,
 }: {
   readonly labels: CompanyNeedFormLabels;
   /** The phone field's label and its "optional" mark: the landing request
@@ -102,6 +104,8 @@ export function CompanyNeedForm({
   readonly notice: ReactNode;
   /** What sending does not do: nothing is published. Read where it is decided. */
   readonly honestNote: string;
+  /** The recommended partner's own inquiry page, in the reader's language. */
+  readonly partnerUrl: string;
   readonly categories: readonly WorkCategoryOptionGroup[];
   /** Constrained target-market list (code + localized name) — no free-text codes. */
   readonly countryOptions: ReadonlyArray<{ code: string; label: string }>;
@@ -124,6 +128,7 @@ export function CompanyNeedForm({
   const entryRef = useRef("");
   const entryInputRef = useRef<HTMLInputElement>(null);
   const prefilledValues = useRef(new Map<string, string>());
+  const moreRef = useRef<HTMLDetailsElement>(null);
 
   // Optional bounded prefill from query params (calculator bridge v1) — only
   // fields the server action already accepts, validated by the adapter and
@@ -156,6 +161,8 @@ export function CompanyNeedForm({
     setIf("country", prefill.country, [""]);
     setIf("profession", prefill.profession, [""]);
     setIf("expected_duration", prefill.expectedDuration, [""]);
+    // A value the person did not type is never left out of sight.
+    if (prefill.expectedDuration && moreRef.current) moreRef.current.open = true;
     setIf("description", prefill.description, [""]);
     entryRef.current = prefill.entry ?? "";
     if (entryInputRef.current) entryInputRef.current.value = entryRef.current;
@@ -353,17 +360,20 @@ export function CompanyNeedForm({
           </label>
         </div>
 
-        <label className={LABEL}>
-          <span className="text-text-secondary">{labels.cityRegion}</span>
-          <input type="text" name="city_region" maxLength={160} className={FIELD} />
-          <span className={HELP}>{labels.cityRegionHelp}</span>
-        </label>
-
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className={LABEL}>
+            <span className="text-text-secondary">{labels.cityRegion}</span>
+            <input type="text" name="city_region" maxLength={160} className={FIELD} />
+            <span className={HELP}>{labels.cityRegionHelp}</span>
+          </label>
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.startDate}</span>
             <input type="date" name="start_date" max={LAST_DATE} className={FIELD} />
           </label>
+        </div>
+
+        {/* These three always store an answer, so they stay in sight. */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.urgency}</span>
             <select name="urgency" defaultValue="flexible" className={FIELD}>
@@ -372,37 +382,23 @@ export function CompanyNeedForm({
               <option value="flexible">{labels.urgencyFlexible}</option>
             </select>
           </label>
+          <label className={LABEL}>
+            <span className="text-text-secondary">{labels.accommodation}</span>
+            <select name="accommodation" defaultValue="not_provided" className={FIELD}>
+              <option value="provided_free">{labels.accFree}</option>
+              <option value="provided_paid">{labels.accPaid}</option>
+              <option value="provided_deducted">{labels.accDeducted}</option>
+              <option value="not_provided">{labels.accNone}</option>
+            </select>
+          </label>
+          <label className={LABEL}>
+            <span className="text-text-secondary">{labels.transport}</span>
+            <select name="transport_provided" defaultValue="no" className={FIELD}>
+              <option value="yes">{labels.transportYes}</option>
+              <option value="no">{labels.transportNo}</option>
+            </select>
+          </label>
         </div>
-
-        <label className={LABEL}>
-          <span className="text-text-secondary">{labels.expectedDuration}</span>
-          <input type="text" name="expected_duration" maxLength={120} className={FIELD} />
-          <span className={HELP}>{labels.expectedDurationHelp}</span>
-        </label>
-
-        <label className={LABEL}>
-          <span className="text-text-secondary">{labels.accommodation}</span>
-          <select name="accommodation" defaultValue="not_provided" className={FIELD}>
-            <option value="provided_free">{labels.accFree}</option>
-            <option value="provided_paid">{labels.accPaid}</option>
-            <option value="provided_deducted">{labels.accDeducted}</option>
-            <option value="not_provided">{labels.accNone}</option>
-          </select>
-        </label>
-
-        <label className={LABEL}>
-          <span className="text-text-secondary">{labels.transport}</span>
-          <select name="transport_provided" defaultValue="no" className={FIELD}>
-            <option value="yes">{labels.transportYes}</option>
-            <option value="no">{labels.transportNo}</option>
-          </select>
-        </label>
-
-        <label className={LABEL}>
-          <span className="text-text-secondary">{labels.languages}</span>
-          <input type="text" name="languages" maxLength={120} placeholder="en, nl" className={FIELD} />
-          <span className={HELP}>{labels.languagesHelp}</span>
-        </label>
 
         <label className={LABEL}>
           <span className="text-text-secondary">{labels.engagement}</span>
@@ -418,6 +414,26 @@ export function CompanyNeedForm({
           <textarea name="description" required rows={4} maxLength={8000} className={FIELD} />
           <span className={HELP}>{labels.descriptionHelp}</span>
         </label>
+
+        {/* Optional and empty unless typed, so nothing unsaid is ever sent. */}
+        <details ref={moreRef} className="flex flex-col" data-testid="company-need-more">
+          <summary className="min-h-11 cursor-pointer content-center text-sm text-text-secondary hover:text-text-primary">
+            {labels.moreDetails}
+          </summary>
+          <div className="flex flex-col gap-4 pt-2">
+            <label className={LABEL}>
+              <span className="text-text-secondary">{labels.expectedDuration}</span>
+              <input type="text" name="expected_duration" maxLength={120} className={FIELD} />
+              <span className={HELP}>{labels.expectedDurationHelp}</span>
+            </label>
+
+            <label className={LABEL}>
+              <span className="text-text-secondary">{labels.languages}</span>
+              <input type="text" name="languages" maxLength={120} placeholder="en, nl" className={FIELD} />
+              <span className={HELP}>{labels.languagesHelp}</span>
+            </label>
+          </div>
+        </details>
 
         <div className="flex flex-col gap-1">
           <p className="text-xs leading-relaxed text-text-muted" data-testid="company-need-honest-note">{honestNote}</p>
@@ -532,6 +548,15 @@ export function CompanyNeedForm({
                   <p className="text-sm leading-relaxed text-text-secondary">
                     {labels.partnerRouteBody}
                   </p>
+                  <a
+                    href={partnerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-brand-blue underline underline-offset-4"
+                    data-testid="company-need-partner-link"
+                  >
+                    nonstopgroup.eu
+                  </a>
                 </div>
               ) : null}
             </div>
