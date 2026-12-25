@@ -240,7 +240,11 @@ export function workHistoryFromExperience(
   relationships: readonly ExperienceRelationship[],
 ): WorkHistoryEntry[] {
   const entries = relationships.map((r) => ({
-    id: r.engagementContextId ?? `${r.source}:${r.organizationId ?? "none"}:${r.relationship}`,
+    // The end is part of what an ended membership role is: the same role can
+    // be held twice, or held before and again now.
+    id:
+      r.engagementContextId ??
+      `${r.source}:${r.organizationId ?? "none"}:${r.relationship}${nonEmpty(r.endedAt) ? `:${r.endedAt}` : ""}`,
     title: nonEmpty(r.title),
     organizationName: nonEmpty(r.organizationName),
     relationshipSlug: r.relationship,

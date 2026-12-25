@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# ============================================================================
+# leadership-history-v1 - REAL PostgreSQL proof (throwaway local PG16, no Docker, no Supabase).
+# Replays the repository's WHOLE migration chain up to 20261225100000, so the
+# membership commands, their audit rows and the RLS policies are the real ones,
+# then proves the read and its rollback. Only pg_cron (not installed here) may
+# fail in the chain. SYNTHETIC ids only.
+#
+#   initdb -D $DIR/data -U postgres --auth=trust -E UTF8
+#   pg_ctl -D $DIR/data -o "-p 54378 -c listen_addresses=127.0.0.1" -l $DIR/pg.log start
+#   PGPROOF_HOST=127.0.0.1 PGPROOF_PORT=54378 bash scripts/db-proof/leadership-history-v1.sh
+#
+# Uses databases `lh_base` and `lh1` (dropped and rebuilt; PGPROOF_KEEP_BASE=1
+# keeps the replayed base). Refuses non-local hosts.
+# ============================================================================
+set -uo pipefail
+export PGCLIENTENCODING=UTF8 PGOPTIONS="--client-min-messages=warning"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
+NAME=20261225100000_leadership_history_v1
+UP="$REPO/supabase/migrations/$NAME.sql"; DOWN="$REPO/supabase/rollbacks/$NAME.down.sql"
+HOST=${PGPROOF_HOST:-127.0.0.1}; PORT=${PGPROOF_PORT:-54378}
+case "$HOST" in 127.0.0.1|localhost|/*) ;; *) echo "refusing non-local host $HOST"; exit 2;; esac
+db() { psql -X -h "$HOST" -p "$PORT" -U "$1" -d "$2" -tA -q "${@:3}"; }
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+db postgres postgres -c "select 1" >/dev/null 2>&1 || { echo "cannot reach postgres on $PORT"; exit 2; }
+
+pass=0; fail=0
+check() { if [ "$2" = "$3" ]; then printf '  PASS  %-92s %s\n' "$1" "$3"; pass=$((pass+1));
+          else printf '  FAIL  %-92s\n        expected=%s\n        actual  =%s\n' "$1" "$2" "$3"; fail=$((fail+1)); fi; }
+clean() { sed 's/^psql:<stdin>:[0-9]*: //; s/^ERROR: *//' | grep -vE '^(SET|CONTEXT|$)' | paste -sd' ' -; }
+su() { printf '%s\n' "$1" | db postgres lh1 -f - 2>&1 | clean; }
+as() { local pre="set role authenticated; set request.jwt.claim.sub = '$1';"
+       [ "$1" = anon ] && pre="set role anon;"
+       printf '%s\n%s\n' "$pre" "$2" | db authenticator lh1 -f - 2>&1 | clean; }
+refused() { grep -qiE "$1" <<< "$2" && echo REFUSED || echo "ALLOWED: $2"; }
+
+echo "== the real migration chain ===================================================="
+if [ "${PGPROOF_KEEP_BASE:-}" != 1 ] || ! db postgres lh_base -c "select 1" >/dev/null 2>&1; then
+  db postgres postgres -c "drop database if exists lh_base" -c "create database lh_base" || exit 1
+  db postgres postgres -c "alter database lh_base set search_path = public, extensions" || exit 1
+  db postgres lh_base -v ON_ERROR_STOP=1 -f "$HERE/team-roles-project-role-v1.prelude.sql" >/dev/null 2>"$TMP/e" || { cat "$TMP/e"; exit 1; }
+  ran=0; bad=""
+  for f in "$REPO"/supabase/migrations/*.sql; do
+    [[ "$(basename "$f")" < "$NAME" ]] || continue
+    ran=$((ran+1))
+    db postgres lh_base -1 -v ON_ERROR_STOP=1 -f "$f" >/dev/null 2>"$TMP/e" || {
+      grep -q 'extension "pg_cron" is not available' "$TMP/e" || { bad="$bad $(basename "$f")"; grep -m1 ERROR "$TMP/e"; }; }
+  done
+  check "every migration before this one applies ($ran files; pg_cron alone excused)" "" "$bad"
+fi
+db postgres postgres -c "drop database if exists lh1" -c "create database lh1 template lh_base" || exit 1
+db postgres postgres -c "alter database lh1 set search_path = public, extensions" || exit 1
+
+p() { echo "a0000000-0000-4000-8000-00000000000$1"; }
+OWN=$(p 1); MGR=$(p 2); OUT=$(p 3); ADM=$(p 4); NEW=$(p 5)
+seed() { printf '%s\n' "$1" | db postgres lh1 -v ON_ERROR_STOP=1 -f - >/dev/null 2>"$TMP/e" || { echo "SEED FAILED"; cat "$TMP/e"; exit 1; }; }
+seed "insert into auth.users (id, email, email_confirmed_at) select ('a0000000-0000-4000-8000-00000000000'||n)::uuid, 'person'||n||'@example.invalid', now() from generate_series(1,5) n;"
+seed "insert into public.profiles (id) select id from auth.users on conflict do nothing; update public.profiles set full_name = 'Person '||right(id::text,1), active_role = null where id::text like 'a0000000%';"
+seed "insert into public.companies (id, profile_id, legal_name) values ('d0000000-0000-4000-8000-000000000001','$OWN','Company One');"
+ORG=$(su "select id from public.organizations where legacy_company_id = 'd0000000-0000-4000-8000-000000000001'")
+seed "insert into public.organization_history_periods (organization_id, period_label, legal_entity_relation, basis, continuity, period_start, period_end, statement, created_by)
+      values ('$ORG', 'Earlier name', 'not_asserted', 'owner_statement', 'not_asserted', '2015-01-01', '2019-12-31', 'internal note', '$OWN');"
+
+shape() { db postgres lh1 -c "select p.oid::regprocedure, md5(pg_get_functiondef(p.oid)), coalesce((select string_agg(x::text, ',' order by x::text) from unnest(p.proacl) x),'') from pg_proc p where pronamespace='public'::regnamespace and prokind='f' order by 1" \
+                             -c "select indexdef from pg_indexes where schemaname='public' order by 1" \
+                             -c "select tablename, policyname, qual, with_check from pg_policies where schemaname='public' order by 1,2"; }
+shape > "$TMP/before"
+db postgres lh1 -v ON_ERROR_STOP=1 -f "$UP" >/dev/null 2>"$TMP/e"; check "the migration applies" "" "$(grep -m1 ERROR "$TMP/e")"
+
+# The real commands; then the clock of what they recorded is moved back.
+mem() { su "select id from public.company_memberships where profile_id = '$1' and organization_id = '$ORG' order by created_at desc limit 1"; }
+invite() { as "$OWN" "select public.membership_invite_v1('$ORG', '$1', '$2')" >/dev/null; as "$1" "select public.membership_accept_v1('$(mem "$1")')"; }
+back() { su "update public.company_memberships set accepted_at = accepted_at - interval '$2 days' where id = '$1'" >/dev/null; }
+hist() { as "$1" "select relationship||':'||coalesce((current_date - started_on)::text,'?')||'-'||coalesce((current_date - ended_on)::text,'now') from public.my_leadership_history_v1()"; }
+
+echo "== what the person reads ======================================================="
+check "an owner by registration: the role, its start not claimed" "owner:?-now" "$(hist "$OWN")"
+invite "$MGR" manager >/dev/null; M=$(mem "$MGR"); back "$M" 300
+check "a manager by invitation: since the day it was accepted" "manager:300-now" "$(hist "$MGR")"
+check "a role taken away the same day is no period" "- $(hist "$OUT")" "- "
+check "the change is made by the real command" "role_changed" "$(as "$OWN" "select public.membership_change_role_v1('$M', 'member')")"
+su "update public.audit_logs set occurred_at = occurred_at - interval '200 days' where entity_id = '$M' and action = 'membership_change_role'" >/dev/null
+check "no longer a manager: the period stays" "manager:300-200" "$(hist "$MGR")"
+as "$OWN" "select public.membership_change_role_v1('$M', 'manager')" >/dev/null
+su "update public.audit_logs set occurred_at = occurred_at - interval '100 days' where id = (select id from public.audit_logs where entity_id = '$M' and action = 'membership_change_role' order by occurred_at desc limit 1)" >/dev/null
+check "a manager again: two periods, the member time between is no leadership" "manager:100-now manager:300-200" "$(hist "$MGR")"
+check "the access ends by the real command" "revoked" "$(as "$OWN" "select public.membership_revoke_v1('$M')")"
+su "update public.company_memberships set revoked_at = revoked_at - interval '10 days' where id = '$M'" >/dev/null
+check "after the access ended the history is whole" "manager:100-10 manager:300-200" "$(hist "$MGR")"
+check "and it names the organization, which the person can no longer open" "Company One 0" \
+  "$(as "$MGR" "select distinct coalesce(display_name, legal_name) from public.my_leadership_history_v1()") $(as "$MGR" "select count(*) from public.organizations where id = '$ORG' and discoverable is not true")"
+check "its stated earlier period too, without the internal note" "Earlier name" "$(as "$MGR" "select period_label from public.my_worked_organization_periods_v1(array['$ORG']::uuid[])")"
+invite "$ADM" admin >/dev/null; back "$(mem "$ADM")" 50
+invite "$NEW" manager >/dev/null; as "$OWN" "select public.membership_revoke_v1('$(mem "$NEW")')" >/dev/null
+check "an administrator's access is not leadership" "" "$(hist "$ADM")"
+check "granted and taken back on one day: no period" "" "$(hist "$NEW")"
+as "$OWN" "select public.membership_invite_v1('$ORG', '$OUT', 'manager')" >/dev/null
+check "an invitation nobody accepted is no history" "" "$(hist "$OUT")"
+as "$OUT" "select public.membership_decline_v1('$(mem "$OUT")')" >/dev/null
+check "nor a declined one" "" "$(hist "$OUT")"
+
+echo "== who reads ==================================================================="
+check "a stranger reads nothing of the organization's leaders or periods" " 0" "$(hist "$OUT") $(as "$OUT" "select count(*) from public.my_worked_organization_periods_v1(array['$ORG']::uuid[])")"
+check "the owner reads only their own" "owner" "$(as "$OWN" "select string_agg(relationship, ',') from public.my_leadership_history_v1()")"
+check "not signed in" "REFUSED REFUSED" "$(refused 'permission denied' "$(as anon "select * from public.my_leadership_history_v1()")") $(refused 'permission denied' "$(as anon "select * from public.my_worked_organization_periods_v1(array['$ORG']::uuid[])")")"
+check "read-only: both are stable" "s s" "$(su "select string_agg(provolatile::text, ' ') from pg_proc where proname in ('my_leadership_history_v1','my_worked_organization_periods_v1')")"
+check "the person still has no access to the organization" "f" "$(as "$MGR" "select public.manages_organization('$ORG')")"
+
+echo "== rollback ===================================================================="
+db postgres lh1 -v ON_ERROR_STOP=1 -f "$DOWN" >/dev/null 2>"$TMP/e"; check "the rollback runs" "" "$(grep -m1 ERROR "$TMP/e")"
+shape > "$TMP/down"; check "the schema is exactly what it was" "" "$(diff "$TMP/before" "$TMP/down" | head -3)"
+db postgres lh1 -v ON_ERROR_STOP=1 -f "$UP" >/dev/null 2>"$TMP/e"; check "and the migration applies again" "" "$(grep -m1 ERROR "$TMP/e")"
+
+echo; echo "RESULT: $pass passed, $fail failed"
+[ "$fail" = 0 ]
