@@ -27,13 +27,18 @@ const periodBatches: number[] = [];
 let rosterRows: Row[] = [];
 
 function query(table: string) {
-  const state: { inList?: string[]; limit?: number } = {};
+  const state: { inList?: string[]; limit?: number; from?: number } = {};
   const builder = {
     select: () => builder,
     eq: () => builder,
     order: () => builder,
     in: (col: string, list: string[]) => {
       if (col === "relationship_slug") state.inList = list;
+      return builder;
+    },
+    range: (from: number, to: number) => {
+      state.from = from;
+      state.limit = to - from + 1;
       return builder;
     },
     limit: (n: number) => {
@@ -46,6 +51,7 @@ function query(table: string) {
       if (failEngagementRead) return resolve({ data: null, error: { code: "XX000" } });
       let rows = engagementRows;
       if (state.inList) rows = rows.filter((r) => state.inList!.includes(r.relationship_slug as string));
+      if (state.from) rows = rows.slice(state.from);
       if (state.limit !== undefined) rows = rows.slice(0, state.limit);
       return resolve({ data: rows, error: null });
     },
@@ -254,6 +260,59 @@ describe("leadership stays in the history when the access ends (OI-155)", () => 
     const { card, relationships } = await load();
     expect(relationships).toBeNull();
     expect(card.status).toBe("unavailable");
+  });
+
+  it("an older real relationship beyond the first page still distinguishes access from leadership", async () => {
+    engagementRows = Array.from({ length: 1000 }, (_, i) => ({ ...engagement(i % 12, "employee"), id: String(i) }));
+    engagementRows.push({ ...engagement(1, "consultant"), organization_id: OLD_ORG, ended_at: null });
+    leadershipRows = [row(OLD_ORG, "manager", null, null)];
+    const { relationships } = await load();
+    expect(relationships?.filter((r) => r.organizationId === OLD_ORG)).toMatchObject([
+      { relationship: "consultant", source: "engagement" },
+    ]);
+  });
+
+  it("an archived workspace can leave an accepted role with no closing date and no engagement", async () => {
+    leadershipRows = [
+      row(OLD_ORG, "owner", null, null),
+      row(LED_ORG, "owner", null, null, "Led Org"),
+    ];
+    const { relationships, card } = await load();
+    expect(relationships?.filter((r) => r.organizationId === LED_ORG)).toHaveLength(1);
+    expect(relationships?.filter((r) => r.organizationId === OLD_ORG)).toMatchObject([{
+      relationship: "owner", current: false, startedAt: null, endedAt: null,
+      organizationName: "Old Org", engagementContextId: null, source: "membership",
+    }]);
+    if (card.status !== "ok") throw new Error("card read failed");
+    const { deriveProfessionalExperience } = await import("@/lib/journal/professional-experience");
+    const { deriveWorkIntelligence } = await import("@/lib/journal/work-intelligence");
+    const { experienceStopsOf } = await import("@/lib/cv-export/experience-stops");
+    const wi = deriveWorkIntelligence({
+      entries: [], skills: [], todayIso: "2026-12-25", focus: "all",
+      organizationRecords: [], organizationPeriodRecords: [],
+    });
+    const stops = experienceStopsOf(deriveProfessionalExperience({ wi, relationships }));
+    expect(stops.filter((s) => s.name === "Old Org")).toMatchObject([{
+      current: false, from: null, to: null, hours: null,
+      roles: [{ source: "membership", relationship: "owner", current: false, engagementContextId: null }],
+    }]);
+    expect(card.entries.filter((e) => e.organizationName === "Old Org")).toMatchObject([{
+      current: false, startedAt: null, endedAt: null, relationshipSlug: "owner",
+    }]);
+  });
+
+  it("an archived organization keeps the recorded engagement without adding a role or manager access", async () => {
+    engagementRows = [
+      { ...engagement(1, "owner"), organization_id: OLD_ORG, started_at: null, ended_at: null, status: "active" },
+      { ...engagement(2, "consultant"), started_at: null, ended_at: null, status: "active" },
+    ];
+    leadershipRows = [
+      row(OLD_ORG, "owner", null, null),
+      row(engagementRows[1]!.organization_id as string, "manager", null, null),
+    ];
+    const { relationships } = await load();
+    expect(relationships?.filter((r) => r.organizationId !== LED_ORG).map((r) => r.source))
+      .toEqual(["engagement", "engagement"]);
   });
 
   it("a former engagement does not hide a later appointment to the same role", async () => {

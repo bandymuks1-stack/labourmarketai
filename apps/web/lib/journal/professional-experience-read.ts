@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { readHistoricalOrgNames, withHistoricalOrgNames } from "@/lib/company/historical-org-names";
 import { orgDisplayName } from "@/lib/company/org-display";
+import { readAllPages } from "@/lib/journal/journal-list-core";
 import type { ExperienceRelationship } from "@/lib/journal/professional-experience";
 import { readMyLedOrganizations } from "@/lib/organization-evidence/my-organizations-read";
 import {
@@ -258,20 +259,23 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
   userId: string,
 ): Promise<ExperienceRelationship[] | null> {
   const [contexts, led, roster, leadership] = await Promise.all([
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (supabase as any)
-      .from("engagement_contexts")
-      .select(ENGAGEMENT_SELECT)
-      .eq("profile_id", userId)
-      .in("relationship_slug", [...PROFESSIONAL_HISTORY_RELATIONSHIPS, ...LEADERSHIP_RELATIONSHIPS])
-      .order("started_at", { ascending: false, nullsFirst: false })
-      .limit(READ_LIMIT) as Promise<{ data: ContextRow[] | null; error: { code?: string } | null }>,
+    // An older engagement can explain a manager grant. Never classify it as
+    // leadership just because it fell outside the first page of relationships.
+    readAllPages<ContextRow>(() =>
+      supabase
+        .from("engagement_contexts")
+        .select(ENGAGEMENT_SELECT)
+        .eq("profile_id", userId)
+        .in("relationship_slug", [...PROFESSIONAL_HISTORY_RELATIONSHIPS, ...LEADERSHIP_RELATIONSHIPS])
+        .order("started_at", { ascending: false, nullsFirst: false })
+        .order("id"),
+    ),
     readMyLedOrganizations().catch(() => ({ kind: "unavailable" }) as const),
     readOwnConfirmedRosterRows(supabase, userId),
     readLeadershipHistory(supabase),
   ]);
-  if (contexts.error) {
-    console.error("[experience] engagement read failed:", contexts.error.code);
+  if (contexts.error || contexts.truncated) {
+    console.error("[experience] engagement read failed or incomplete");
     return null;
   }
   if (led.kind === "unavailable" || leadership === null) return null;
@@ -302,7 +306,7 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
   const workedOnly = [
     ...new Set(
       [
-        ...(contexts.data ?? []).map((r) => r.organization_id),
+        ...contexts.rows.map((r) => r.organization_id),
         ...roster.map((r) => r.organizationId),
         ...leadership.map((r) => r.organization_id),
       ].filter((id): id is string => !!id && !periodsByOrg.has(id)),
@@ -312,7 +316,7 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
     periodsByOrg.set(id, periods);
   }
 
-  const out = await engagementRelationships(supabase, contexts.data ?? [], periodsByOrg);
+  const out = await engagementRelationships(supabase, contexts.rows, periodsByOrg);
   // A governing membership with no engagement row of the same relationship
   // is a role of its own — the owner who never wrote themselves into their
   // company's roster, the manager appointed by membership only.
@@ -374,14 +378,17 @@ export const readOwnExperienceRelationships = cache(async function readOwnExperi
   // engagement row of the same role and time already says it, and a manager's
   // grant during a recorded engagement is access, not a role, exactly as for
   // a current one. An engagement of another time says nothing about this one.
+  const liveWorkspaces = new Set(led.organizations.map((o) => o.organizationId));
   for (const l of leadership) {
-    if (!l.ended_on) continue;
-    const during = out.filter(
-      (r) =>
-        r.source === "engagement" &&
-        r.organizationId === l.organization_id &&
-        engagementCoversLeadership(r, { startedOn: l.started_on, endedOn: l.ended_on! }),
-    );
+    // Archiving a workspace does not necessarily close the membership.
+    // Keep that record in personal history without claiming current authority
+    // or dating its end. Live workspaces were handled above.
+    if (!l.ended_on && liveWorkspaces.has(l.organization_id)) continue;
+    const during = out.filter((r) => {
+      if (r.source !== "engagement" || r.organizationId !== l.organization_id) return false;
+      if (!l.ended_on) return !l.started_on || !r.endedAt || r.endedAt.slice(0, 10) >= l.started_on;
+      return engagementCoversLeadership(r, { startedOn: l.started_on, endedOn: l.ended_on });
+    });
     if (during.some((r) => r.relationship === l.relationship)) continue;
     if (managerMembershipIsAccessOnly(l.relationship, l.organization_id, during)) continue;
     out.push({
