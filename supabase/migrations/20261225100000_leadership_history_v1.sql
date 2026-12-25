@@ -1,5 +1,6 @@
 -- @human-gate-approved — marks this SQL for the owner's review of the exact head;
 -- it is not an approval by itself.
+-- @plan-cache-proof: scripts/db-proof/plan-cache-probe.sql via scripts/db-proof/leadership-history-v1.sh (300 000 audit rows), auto + force_generic_plan, worst call 5.4 ms (50.3 ms without the index)
 -- ============================================================================
 -- leadership_history_v1 — leadership that ended stays in the person's history,
 -- with its period (audit 2026-12-05 I1, OI-155; decision 0025 rule 4).
