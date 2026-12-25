@@ -24,7 +24,7 @@
  */
 import type { WorkPeriodKey } from "@/lib/journal/work-intelligence";
 import { fold } from "./intent-router";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, type GatedLanguage } from "@/lib/structuring/sentence-language";
 
 export type JournalPeriodPhrase = WorkPeriodKey | "yesterday";
 
@@ -59,21 +59,36 @@ const SV_PERIOD_WORDS: ReadonlyArray<readonly [JournalPeriodPhrase, string]> = [
   ["all", "totalt|sammanlagt|hittills|hela tiden"],
 ];
 
+/** The DANISH period words (folded), on the same terms. "uge" is the week;
+ *  "ar" is read only as "i år", "året", "årets". */
+const DA_PERIOD_WORDS: ReadonlyArray<readonly [JournalPeriodPhrase, string]> = [
+  ["today", "idag|i dag"],
+  ["yesterday", "igar|i gar"],
+  ["week", "uge(?:n|ns|r|rne)?"],
+  ["month", "maned\\p{L}*"],
+  ["year", "i ar|aret|arets"],
+  ["all", "i alt|ialt|sammenlagt|samlet|hidtil|hele tiden"],
+];
+
 const PERIOD_RX: ReadonlyArray<readonly [JournalPeriodPhrase, RegExp]> = PERIOD_WORDS.map(
   ([key, source]) => [key, new RegExp(`(?<!\\p{L})(?:${source})(?!\\p{L})`, "u")] as const,
 );
 
-const SV_PERIOD_RX: ReadonlyMap<JournalPeriodPhrase, RegExp> = new Map(
-  SV_PERIOD_WORDS.map(([key, source]) => [key, new RegExp(`(?<!\\p{L})(?:${source})(?!\\p{L})`, "u")] as const),
-);
+const periodRx = (words: typeof SV_PERIOD_WORDS): ReadonlyMap<JournalPeriodPhrase, RegExp> =>
+  new Map(words.map(([key, source]) => [key, new RegExp(`(?<!\\p{L})(?:${source})(?!\\p{L})`, "u")] as const));
+
+const OWN_PERIOD_RX: Readonly<Record<GatedLanguage, ReadonlyMap<JournalPeriodPhrase, RegExp>>> = {
+  sv: periodRx(SV_PERIOD_WORDS),
+  da: periodRx(DA_PERIOD_WORDS),
+};
 
 /** The period a journal question names, or `null` when it names none. */
 export function parseJournalPeriodPhrase(text: string | null | undefined): JournalPeriodPhrase | null {
   if (!text) return null;
   const folded = fold(text);
-  const swedish = looksSwedish(text);
+  const language = gatedLanguage(text);
   for (const [key, rx] of PERIOD_RX) {
-    if (rx.test(folded) || (swedish && SV_PERIOD_RX.get(key)?.test(folded))) return key;
+    if (rx.test(folded) || (language !== null && OWN_PERIOD_RX[language].get(key)?.test(folded))) return key;
   }
   return null;
 }

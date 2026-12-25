@@ -573,10 +573,10 @@ describe("task-status / stage-status → readStatedProgress", () => {
   });
 });
 
-describe("language-statement: the router names only languages the reader can hold (review finding 12)", () => {
-  it("a language outside the closed set is not sent to the language reader", () => {
-    // `worker_languages.lang` is a closed set with no Finnish in it. The router
-    // used to send "Jag talar finska" to a reader that returned nothing.
+describe("language-statement: the router names only languages the reader knows (review finding 12)", () => {
+  it("a language the reader does not know is not sent to the language reader", () => {
+    // Finnish is recorded through the language picker; this reader does not
+    // know its name. The router used to send "Jag talar finska" to a reader that returned nothing.
     expect(intentOf("Jag talar finska")).not.toBe("language-statement");
     expect(intentOf("Jag talar ukrainska och svenska")).toBe("language-statement");
     expect(readStatedLanguages("Jag talar ukrainska och svenska").map((l) => l.lang)).toEqual(["uk", "sv"]);

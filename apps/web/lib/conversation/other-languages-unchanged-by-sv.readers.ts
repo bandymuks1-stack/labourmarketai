@@ -105,8 +105,8 @@ const ORGANIZATION_NAMES = ["Privat Bau GmbH", "Personal Service UAB", "Statyba 
 
 /**
  * A board vocabulary as `buildWorkspaceVocabulary` builds it today: the shared
- * names in `terms`, what only Swedish contributes in `svTerms`. origin/main
- * knows no `svTerms` and so reads the shared names only — which is exactly the
+ * names in `terms`, what only Swedish contributes in `ownTerms`. origin/main
+ * knows no `ownTerms` and so reads the shared names only — which is exactly the
  * vocabulary main had before Swedish was activated.
  */
 const VOCABULARY = [
@@ -114,21 +114,21 @@ const VOCABULARY = [
     dimension: "accommodation",
     value: "provided_free",
     terms: ["su būstu", "with accommodation", "housing", "mit unterkunft", "huisvesting", "zakwaterowanie"],
-    svTerms: ["med boende", "boende", "bostad", "logi"],
+    ownTerms: { sv: ["med boende", "boende", "bostad", "logi"] },
     available: true,
   },
   {
     dimension: "opportunityType",
     value: "internship",
     terms: ["praktika", "internship", "стажировка", "stage", "praktikum"],
-    svTerms: ["praktik", "praktikplats"],
+    ownTerms: { sv: ["praktik", "praktikplats"] },
     available: true,
   },
   {
     dimension: "country",
     value: "SE",
     terms: ["Švedija", "Sweden", "Швеция", "Zweden", "Schweden", "Szwecja"],
-    svTerms: ["Sverige"],
+    ownTerms: { sv: ["Sverige"] },
     available: true,
   },
 ];

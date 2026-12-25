@@ -31,23 +31,23 @@ interface Occupation {
 
 const OCCUPATIONS: Readonly<Record<string, Occupation>> = {
   nurse: {
-    typed: ["nurse", "registered nurse", "slaugytoja", "slaugytojas", "медсестра", "медбрат", "pielęgniarka", "pielęgniarz", "krankenschwester", "krankenpfleger", "verpleegkundige", "verpleegster"],
+    typed: ["nurse", "registered nurse", "slaugytoja", "slaugytojas", "медсестра", "медбрат", "pielęgniarka", "pielęgniarz", "krankenschwester", "krankenpfleger", "verpleegkundige", "verpleegster", "sygeplejerske"],
     publisher: { nb: ["sykepleier"], sv: ["sjuksköterska"] },
   },
   doctor: {
-    typed: ["doctor", "physician", "gydytojas", "gydytoja", "врач", "lekarz", "arzt", "ärztin", "dokter"],
+    typed: ["doctor", "physician", "gydytojas", "gydytoja", "врач", "lekarz", "arzt", "ärztin", "dokter", "læge"],
     publisher: { nb: ["lege"], sv: ["läkare"] },
   },
   accountant: {
-    typed: ["accountant", "bookkeeper", "buhalteris", "buhalterė", "бухгалтер", "księgowy", "księgowa", "buchhalter", "buchhalterin", "boekhouder"],
+    typed: ["accountant", "bookkeeper", "buhalteris", "buhalterė", "бухгалтер", "księgowy", "księgowa", "buchhalter", "buchhalterin", "boekhouder", "bogholder"],
     publisher: { nb: ["regnskapsfører", "regnskapsmedarbeider"], sv: ["redovisningsekonom", "ekonomiassistent"] },
   },
   salesperson: {
-    typed: ["salesperson", "sales representative", "pardavimų vadybininkas", "менеджер по продажам", "przedstawiciel handlowy", "handlowiec", "vertriebsmitarbeiter", "vertegenwoordiger"],
+    typed: ["salesperson", "sales representative", "pardavimų vadybininkas", "менеджер по продажам", "przedstawiciel handlowy", "handlowiec", "vertriebsmitarbeiter", "vertegenwoordiger", "sælger"],
     publisher: { nb: ["selger"], sv: ["säljare"] },
   },
   dentist: {
-    typed: ["dentist", "odontologas", "стоматолог", "dentysta", "stomatolog", "zahnarzt", "tandarts"],
+    typed: ["dentist", "odontologas", "стоматолог", "dentysta", "stomatolog", "zahnarzt", "tandarts", "tandlæge"],
     publisher: { nb: ["tannlege"], sv: ["tandläkare"] },
   },
   physiotherapist: {
@@ -59,19 +59,19 @@ const OCCUPATIONS: Readonly<Record<string, Occupation>> = {
     publisher: { nb: ["psykolog"], sv: ["psykolog"] },
   },
   pharmacist: {
-    typed: ["pharmacist", "vaistininkas", "фармацевт", "farmaceuta", "apotheker"],
+    typed: ["pharmacist", "vaistininkas", "фармацевт", "farmaceuta", "apotheker", "apoteker"],
     publisher: { nb: ["farmasøyt"], sv: ["farmaceut"] },
   },
   project_manager: {
-    typed: ["project manager", "projektų vadovas", "руководитель проекта", "kierownik projektu", "projektleiter", "projectleider"],
+    typed: ["project manager", "projektų vadovas", "руководитель проекта", "kierownik projektu", "projektleiter", "projectleider", "projektleder"],
     publisher: { nb: ["prosjektleder"], sv: ["projektledare"] },
   },
   social_worker: {
-    typed: ["social worker", "socialinis darbuotojas", "социальный работник", "pracownik socjalny", "sozialarbeiter", "maatschappelijk werker"],
+    typed: ["social worker", "socialinis darbuotojas", "социальный работник", "pracownik socjalny", "sozialarbeiter", "maatschappelijk werker", "socialrådgiver"],
     publisher: { nb: ["sosionom"], sv: ["socialsekreterare", "socionom"] },
   },
   preschool_teacher: {
-    typed: ["preschool teacher", "kindergarten teacher", "darželio auklėtoja", "воспитатель", "nauczyciel przedszkola", "erzieher", "erzieherin", "kleuterleider"],
+    typed: ["preschool teacher", "kindergarten teacher", "darželio auklėtoja", "воспитатель", "nauczyciel przedszkola", "erzieher", "erzieherin", "kleuterleider", "pædagog"],
     publisher: { nb: ["barnehagelærer"], sv: ["förskollärare"] },
   },
 };

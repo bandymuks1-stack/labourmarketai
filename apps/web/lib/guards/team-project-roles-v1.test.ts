@@ -7,10 +7,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * ROLES IN A TEAM AND ON A PROJECT (rows 3.37, 3.38, 3.40; RED migration
- * 20261223080000, applied by the owner's gate). What must hold:
+ * 20261223080000, applied 2026-12-23). What must hold:
  *  - a role is a label: no policy, helper or other function reads it;
  *  - a role never outlives its assignment (the trigger);
- *  - until the migration is applied no control is offered, and the teams,
+ *  - where the roles cannot be read no control is offered, and the teams,
  *    the project page and the person's own page read as before.
  * The behaviour of the SQL itself is proven on PostgreSQL by
  * scripts/db-proof/team-roles-project-role-v1.sh.

@@ -631,32 +631,40 @@ function OrganizationLivingCv({
 
       {tab === "experience" ? (
         <div className="flex min-w-0 flex-col gap-5" data-testid="org-living-tab-experience">
-          {exp && (exp.confirmedHours !== null || (!history && exp.recordedHours !== null)) ? (
+          {exp && ((exp.journalEntries ?? 0) > 0 || (!history && (exp.recordedHours ?? 0) > 0)) ? (
             <Card data-testid="org-living-summary">
               <FigurePair testId="org-living-experience-pair">
-                {exp.confirmedHours !== null ? (
+                {exp.journalEntries !== null && exp.journalEntries > 0 && exp.confirmedEntries !== null ? (
+                  <Figure
+                    label={t("companyWorkHistory.journal.title")}
+                    value={t("companyWorkHistory.entries", { count: exp.journalEntries })}
+                    sub={exp.pendingHours ? `${t("reports.org.hours.act.unconfirmed")}: ${hours(exp.pendingHours)}` : null}
+                    source={`${t(`${LIVING}.confirmedLabel`)}: ${t("companyWorkHistory.entries", { count: exp.confirmedEntries })}`}
+                    level="recorded"
+                    testId="org-living-journal-entries"
+                    href={journalReportHref({ organizationId, window: "all" })}
+                  />
+                ) : null}
+                {exp.confirmedEntries !== null && exp.confirmedEntries > 0 ? (
                   <Figure
                     label={t(`${LIVING}.confirmedLabel`)}
-                    value={hours(exp.confirmedHours)}
-                    sub={exp.pendingHours ? t(`${LIVING}.pending`, { hours: hours(exp.pendingHours) }) : null}
+                    value={exp.confirmedHours
+                      ? hours(exp.confirmedHours)
+                      : t("companyWorkHistory.entries", { count: exp.confirmedEntries })}
                     source={t(`${LIVING}.confirmedSource`)}
                     level="confirmed"
                     testId="org-living-confirmed"
-                    href={
-                      exp.confirmedHours > 0
-                        ? journalReportHref({ organizationId, window: "all", confirmed: true })
-                        : exp.pendingHours ? journalReportHref({ organizationId, window: "all" }) : null
-                    }
+                    href={journalReportHref({ organizationId, window: "all", confirmed: true })}
                   />
                 ) : null}
-                {!history && exp.recordedHours !== null ? (
+                {!history && exp.recordedHours !== null && exp.recordedHours > 0 ? (
                   <Figure
                     label={t(`${LIVING}.recordedLabel`)}
                     value={hours(exp.recordedHours)}
                     source={t(`${LIVING}.recordedSource`)}
                     level="recorded"
                     testId="org-living-recorded"
-                    href={exp.recordedHours > 0 ? historyHref : null}
+                    href={historyHref}
                   />
                 ) : null}
               </FigurePair>

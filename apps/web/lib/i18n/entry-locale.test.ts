@@ -15,15 +15,16 @@ import { entryLocaleForUnmatchedLanguage, languageFreeRootTarget } from "./entry
  */
 describe("entryLocaleForUnmatchedLanguage", () => {
   it("an unrouted preference → English", () => {
-    expect(entryLocaleForUnmatchedLanguage("da-DK,da;q=0.9", null)).toBe("en");
+    expect(entryLocaleForUnmatchedLanguage("nb-NO,nb;q=0.9", null)).toBe("en");
     expect(entryLocaleForUnmatchedLanguage("fi", null)).toBe("en");
     expect(entryLocaleForUnmatchedLanguage("fr-FR,fr;q=0.8,es;q=0.5", null)).toBe("en");
   });
   it("a routed preference anywhere in the list → let next-intl negotiate", () => {
-    expect(entryLocaleForUnmatchedLanguage("da-DK,da;q=0.9,en;q=0.5", null)).toBeNull();
+    expect(entryLocaleForUnmatchedLanguage("nb-NO,nb;q=0.9,en;q=0.5", null)).toBeNull();
     expect(entryLocaleForUnmatchedLanguage("lt", null)).toBeNull();
     expect(entryLocaleForUnmatchedLanguage("de-AT", null)).toBeNull();
     expect(entryLocaleForUnmatchedLanguage("ru-RU", null)).toBeNull();
+    expect(entryLocaleForUnmatchedLanguage("da-DK,da;q=0.9", null)).toBeNull();
   });
   it("no stated preference is not a preference — the default stands", () => {
     expect(entryLocaleForUnmatchedLanguage(null, null)).toBeNull();
@@ -31,10 +32,10 @@ describe("entryLocaleForUnmatchedLanguage", () => {
     expect(entryLocaleForUnmatchedLanguage("*", null)).toBeNull();
   });
   it("a chosen routed locale (cookie) always wins over the browser list", () => {
-    expect(entryLocaleForUnmatchedLanguage("da-DK", "lt")).toBeNull();
-    expect(entryLocaleForUnmatchedLanguage("da-DK", "pl")).toBeNull();
+    expect(entryLocaleForUnmatchedLanguage("nb-NO", "lt")).toBeNull();
+    expect(entryLocaleForUnmatchedLanguage("nb-NO", "pl")).toBeNull();
     // a stale cookie naming an unrouted locale does not count as a choice
-    expect(entryLocaleForUnmatchedLanguage("da-DK", "da")).toBe("en");
+    expect(entryLocaleForUnmatchedLanguage("nb-NO", "no")).toBe("en");
   });
 });
 

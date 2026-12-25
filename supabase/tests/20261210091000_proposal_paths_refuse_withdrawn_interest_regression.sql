@@ -171,11 +171,18 @@ end $$;
 do $$
 declare v_id uuid; v_result text;
 begin
-  insert into public.booking_requests (owner_id, request_id, worker_id, status, start_date)
-  values ('a1d4d000-0000-4000-8000-0000000000e1', 'a1d4d000-0000-4000-8000-000000000101',
-          (select w_interested from t_ids), 'proposed', current_date + 10)
-  on conflict (owner_id, request_id, worker_id) do update set status = 'proposed', start_date = excluded.start_date
+  -- No ON CONFLICT: the unique key has the origin in it from 20261210121000 on.
+  update public.booking_requests set status = 'proposed', start_date = current_date + 10
+   where owner_id = 'a1d4d000-0000-4000-8000-0000000000e1'
+     and request_id = 'a1d4d000-0000-4000-8000-000000000101'
+     and worker_id = (select w_interested from t_ids)
   returning id into v_id;
+  if v_id is null then
+    insert into public.booking_requests (owner_id, request_id, worker_id, status, start_date)
+    values ('a1d4d000-0000-4000-8000-0000000000e1', 'a1d4d000-0000-4000-8000-000000000101',
+            (select w_interested from t_ids), 'proposed', current_date + 10)
+    returning id into v_id;
+  end if;
   perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000e1');
   v_result := public.reschedule_booking_proposal_v1(v_id, current_date + 20, null, null);
   if v_result <> 'rescheduled' then

@@ -1,4 +1,4 @@
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, type GatedLanguage } from "@/lib/structuring/sentence-language";
 import { foldText } from "@/lib/structuring/normalize";
 import type { ProjectStatus } from "@/lib/projects/project-lifecycle-model";
 
@@ -308,13 +308,13 @@ const POLITE =
   "|(?:kannst|konnen|konntest|konnten)\\s+(?:du|sie)|(?:kun|kunt|kan|zou|zoudt)\\s+(?:je|jij|u)" +
   "|(?:czy\\s+)?(?:mozesz|mozecie|moglbys|moglabys|moze\\s+pan|moze\\s+pani|moga\\s+panstwo)|(?:kan|kunde|skulle)\\s+(?:du|ni))";
 const PLEASE =
-  "(?:please|pls|kindly|prasau|prasome|пожалуиста|будь\\s+ласка|bitte|alsjeblieft|alstublieft|graag|prosze|snalla)";
+  "(?:please|pls|kindly|prasau|prasome|пожалуиста|будь\\s+ласка|bitte|alsjeblieft|alstublieft|graag|prosze|snalla|venligst)";
 /** A wish said as the request itself: "I want to cancel my leave". */
 const WISH =
   "(?:i\\s+(?:want|would\\s+like|wish)\\s+to|i'd\\s+like\\s+to|we\\s+(?:want|would\\s+like)\\s+to|we'd\\s+like\\s+to|let'?s" +
   "|noriu|noreciau|norime|noretume|хочу|хотим|хотел\\s+бы|хотела\\s+бы|прошу|даваи|даваите|хочемо|хотів\\s+би|хотіла\\s+б" +
   "|ich\\s+(?:mochte|will|wurde\\s+gerne?)|wir\\s+(?:mochten|wollen)|lass\\s+uns|ik\\s+(?:wil|zou\\s+graag)|(?:wij|we)\\s+willen|laten\\s+we" +
-  "|chce|chcialbym|chcialabym|chcemy|jag\\s+(?:vill|skulle\\s+vilja)|vi\\s+vill|lat\\s+oss)";
+  "|chce|chcialbym|chcialabym|chcemy|jag\\s+(?:vill|skulle\\s+vilja)|vi\\s+vill|lat\\s+oss|(?:jeg|vi)\\s+(?:vil|onsker)(?:\\s+gerne)?(?:\\s+at)?|lad\\s+os)";
 const NOT_ASKED = `(?:(?=${POLITE}\\s)|(?![^.!;]*\\?))`;
 /** Where a command starts, with the openers a request may carry. */
 const CMD = `${START}${NOT_ASKED}(?:(?:${POLITE}|${PLEASE}|${WISH})\\s+){0,2}`;
@@ -324,7 +324,7 @@ const CMD_STRICT = `${START}${NOT_ASKED}(?:(?:${POLITE}|${PLEASE})\\s+){0,2}`;
 
 /** Words of an obligation or a plan — "reikia", "muss", "trzeba", "ska". */
 const MODAL =
-  "(?:reikia|reiks|reiketu|turiu|turime|turim|galima|need|needs|must|should|have|has|нужно|надо|необходимо|следует|можно|треба|потрібно|можна|muss|mussen|sollte|sollten|soll|moet|moeten|moest|trzeba|musze|musimy|nalezy|mozna|ska|maste|bor|behover)";
+  "(?:reikia|reiks|reiketu|turiu|turime|turim|galima|need|needs|must|should|have|has|нужно|надо|необходимо|следует|можно|треба|потрібно|можна|muss|mussen|sollte|sollten|soll|moet|moeten|moest|trzeba|musze|musimy|nalezy|mozna|ska|skal|maste|bor|behover)";
 /** A verb said LAST ends its clause: "Projekt Alfa zakończyć do piątku" is a deadline. */
 const LAST = `(?=\\s*(?:$|[,.;:!]|${PLEASE}${E}))`;
 /** Between an object said first and its verb at the end: never a modal. */
@@ -334,9 +334,9 @@ const DET = `(?:the|this|our|my|mano|musu|savo|das|den|die|dem|dies${L}*|unser${
 const DET_OPT = `(?:${DET}\\s+)?`;
 
 /** A word that is not a stage or a task — "užbaik projekto etapą" is a stage. */
-const STAGE = "(?:etap|stage|uzduot|task|задач|этап|aufgab|phase|taak|fase|zadani|uppgift|steg|moment)";
+const STAGE = "(?:etap|stage|uzduot|task|задач|этап|aufgab|phase|taak|fase|zadani|uppgift|opgave|steg|trin|moment)";
 /** "darbą", "work", "Arbeit" — "resume work on the project" is about the work. */
-const WORK = "(?:darb|work|arbeit|работ|робот|werk|prac|arbet|jobb)";
+const WORK = "(?:darb|work|arbeit|работ|робот|werk|prac|arbet|arbejd|jobb)";
 const NAME = `(?!${STAGE}${L}*)(?!${WORK}${L}{0,3}${E})(?!${MODAL}${E})${L}+`;
 const NAMES = `(?:${NAME}\\s+){0,3}`;
 /** …nor one said right after the project: "užbaik projekto Alpha etapą". */
@@ -378,6 +378,12 @@ const AFTER_LEAVE = `(?=\\s*(?:$|[,.;:!?)"'»“]|(?:(?:for|of|fur|voor|dla|дл
 const LEAVE_SAID = `${LEAVE}(?:\\s+${LEAVE_REQUEST})?${AFTER_LEAVE}`;
 /** Days between a leave word said first and its verb at the end. */
 const DAYS_BETWEEN = `(?:(?:${DAY_WORD}|\\d[\\d.\\-–/]*)\\s+){0,3}`;
+/** The same three for a Danish sentence, whose own words ("mine", "fra",
+ *  "til", "næste") mean other things elsewhere. */
+const DA_OWN_GAP = `(?:(?:${OWN}|mine|den|det|denne|ansogning${L}*|anmodning${L}*|om)\\s+){0,3}`;
+const DA_DAY_WORD = `(?:${DAY_WORD}|fra|til|pa|n(?:ae|a)ste|imorgen|(?:man|tirs|ons|tors|fre|lor|son)dag|tak)`;
+const DA_AFTER_LEAVE = `(?=\\s*(?:$|[,.;:!?)"'»“]|(?:for\\s+)?(?:\\d|${DA_DAY_WORD}${E})))`;
+const DA_DAYS_BETWEEN = `(?:(?:${DA_DAY_WORD}|\\d[\\d.\\-–/]*)\\s+){0,3}`;
 
 /* demand.close / demand.reopen */
 const NEED = `(?:poreik${L}*|потребност${L}*|bedarf${L}*|behoefte${L}*|zapotrzebowani${L}*|potrzeb[ea])`;
@@ -404,12 +410,13 @@ const COMPLETE =
 export interface DoorPattern {
   readonly door: DoorId;
   readonly source: string;
-  /** Counted only in a Swedish sentence — the router's `sv()` rule. */
-  readonly sv?: true;
+  /** Counted only in a sentence of this language — the router's `sv()` / `da()` rule. */
+  readonly only?: GatedLanguage;
 }
 
 const pat = (door: DoorId, source: string): DoorPattern => ({ door, source });
-const svPat = (door: DoorId, source: string): DoorPattern => ({ door, source, sv: true });
+const svPat = (door: DoorId, source: string): DoorPattern => ({ door, source, only: "sv" });
+const daPat = (door: DoorId, source: string): DoorPattern => ({ door, source, only: "da" });
 
 /** Router weight of one door pattern: a verb AND its object were both said. */
 export const CAPABILITY_DOOR_WEIGHT = 12;
@@ -424,6 +431,8 @@ export const CAPABILITY_DOOR_PATTERNS: readonly DoorPattern[] = [
   pat("offer.withdraw", `${CMD}(?:ons|onze)\\s+(?:${L}+\\s+)?(?:aanbod|aanbieding|offerte)${L}*\\s+(?:intrekken|annuleren)${LAST}`),
   svPat("offer.withdraw", `${CMD}(?:dra|ta)\\s+tillbaka\\s+(?:vart|vara|teamets|lagets)\\s+(?:${L}+\\s+)?erbjudande${L}*${E}`),
   svPat("offer.withdraw", `${CMD}(?:aterkalla|aterta)\\s+(?:vart|vara|teamets|lagets)\\s+(?:${L}+\\s+)?erbjudande${L}*${E}`),
+  daPat("offer.withdraw", `${CMD}tr(?:ae|a)kke?\\s+(?:vores|holdets|teamets|sjakkets)\\s+(?:${L}+\\s+)?tilbud${L}*\\s+tilbage${E}`),
+  daPat("offer.withdraw", `${CMD}(?:tilbagekalde?|annullere?|fortryde?)\\s+(?:vores|holdets|teamets|sjakkets)\\s+(?:${L}+\\s+)?tilbud${L}*${E}`),
 
   // ── absence.cancel — the speaker's own leave only ─────────────────────
   pat("absence.cancel", `${CMD}${CANCEL}\\s+${OWN_GAP}${LEAVE_SAID}`),
@@ -436,6 +445,8 @@ export const CAPABILITY_DOOR_PATTERNS: readonly DoorPattern[] = [
   pat("absence.cancel", `${CMD}(?:zieh|ziehe)\\s+${OWN_GAP}(?:urlaub|abwesenheit)${L}*\\s+${DAYS_BETWEEN}zuruck${E}`),
   pat("absence.cancel", `${CMD}trek\\s+${OWN_GAP}(?:verlof|vakantie)${L}*\\s+${DAYS_BETWEEN}in${E}`),
   svPat("absence.cancel", `${CMD}(?:avboka|avbryt|stall\\s+in|ta\\s+tillbaka|aterkalla)\\s+${OWN_GAP}(?:semester|ledighet|franvaro|ledig)${L}*${AFTER_LEAVE}`),
+  daPat("absence.cancel", `${CMD}(?:aflyse?|annullere?|afbestille?|afmelde?|tilbagekalde?|slette?)\\s+${DA_OWN_GAP}(?:ferie|orlov|frav(?:ae|a)r|fridag)${L}*${DA_AFTER_LEAVE}`),
+  daPat("absence.cancel", `${CMD}tr(?:ae|a)kke?\\s+${DA_OWN_GAP}(?:ferie|orlov|frav(?:ae|a)r|fridag)${L}*\\s+${DA_DAYS_BETWEEN}tilbage${E}`),
 
   // ── demand.reopen ─────────────────────────────────────────────────────
   pat("demand.reopen", `${CMD}re-?open\\s+(?:(?:the|my|our|this|that)\\s+)?(?:${L}+\\s+){0,2}${EN_NEED}${E}`),
@@ -453,6 +464,8 @@ export const CAPABILITY_DOOR_PATTERNS: readonly DoorPattern[] = [
   pat("demand.reopen", `${CMD}ponownie\\s+(?:otworz|otworzcie|otworzyc)\\s+${GAP}${NEED}${E}`),
   svPat("demand.reopen", `${CMD}oppna\\s+${GAP}behov${L}*\\s+${GAP}igen${E}`),
   svPat("demand.reopen", `${CMD}ateroppna\\s+${GAP}behov${L}*${E}`),
+  daPat("demand.reopen", `${CMD}(?:a|aa)bne?\\s+${GAP}behov${L}*\\s+${GAP}igen${E}`),
+  daPat("demand.reopen", `${CMD}gen(?:a|aa)bne?\\s+${GAP}behov${L}*${E}`),
 
   // ── demand.close ──────────────────────────────────────────────────────
   pat("demand.close", `${CMD}close\\s+(?:(?:the|my|our|this|that)\\s+)(?:${L}+\\s+){0,2}${EN_NEED}${E}`),
@@ -460,6 +473,7 @@ export const CAPABILITY_DOOR_PATTERNS: readonly DoorPattern[] = [
   pat("demand.close", `${CMD}${CLOSE}\\s+${GAP}${NEED}${E}`),
   pat("demand.close", `${CMD}${DET_OPT}${NEED}\\s+${GAP_NM}(?:uzdaryti|закрыть|schlie(?:ss|ß)en|sluiten|zamknac)${LAST}`),
   svPat("demand.close", `${CMD}(?:stang|stanga)\\s+${GAP}behov${L}*${E}`),
+  daPat("demand.close", `${CMD}luk(?:ke)?\\s+${GAP}behov${L}*${E}`),
 
   // ── project.status_set ────────────────────────────────────────────────
   pat("project.status_set", `${CMD}(?:${PAUSE}|${RESUME})\\s+${NAMES}${PROJECT}${E}${NOT_PART}`),
@@ -474,6 +488,9 @@ export const CAPABILITY_DOOR_PATTERNS: readonly DoorPattern[] = [
   pat("project.status_set", `${CMD}put\\s+(?:(?:the|our|this)\\s+)?${NAMES}project\\s+${NAMES}on\\s+hold${E}`),
   svPat("project.status_set", `${CMD}(?:pausa|aktivera|ateruppta)\\s+${NAMES}projekt${L}*${E}${NOT_PART}`),
   svPat("project.status_set", `${CMD_STRICT}(?:avsluta|stang)\\s+${NAMES}projekt${L}*${E}${NOT_PART}`),
+  daPat("project.status_set", `${CMD}(?:genoptage?|genaktivere?|aktivere?)\\s+${NAMES}projekt${L}*${E}${NOT_PART}`),
+  daPat("project.status_set", `${CMD}s(?:ae|a)tte?\\s+${NAMES}projekt${L}*\\s+${NAMES}(?:pa\\s+pause|i\\s+bero)${E}`),
+  daPat("project.status_set", `${CMD_STRICT}(?:afslutte?|lukke?)\\s+${NAMES}projekt${L}*${E}${NOT_PART}`),
 ];
 
 /**
@@ -485,21 +502,21 @@ export const CAPABILITY_DOOR_PATTERNS: readonly DoorPattern[] = [
  */
 const READ_ORDER: readonly DoorId[] = ["offer.withdraw", "absence.cancel", "demand.reopen", "demand.close", "project.status_set"];
 
-let compiled: ReadonlyArray<{ readonly door: DoorId; readonly re: RegExp; readonly sv: boolean }> | null = null;
+let compiled: ReadonlyArray<{ readonly door: DoorId; readonly re: RegExp; readonly only: GatedLanguage | undefined }> | null = null;
 function doorRegexes() {
-  compiled ??= CAPABILITY_DOOR_PATTERNS.map((p) => ({ door: p.door, re: new RegExp(p.source, "u"), sv: p.sv === true }));
+  compiled ??= CAPABILITY_DOOR_PATTERNS.map((p) => ({ door: p.door, re: new RegExp(p.source, "u"), only: p.only }));
   return compiled;
 }
 
-/** Which door the sentence opens, or null. Swedish words count only in a
- *  Swedish sentence (`looksSwedish`), exactly as in the router. */
+/** Which door the sentence opens, or null. Swedish and Danish words
+ *  count only in a sentence of that language, exactly as in the router. */
 export function readCapabilityDoor(text: string): DoorId | null {
   const q = foldText(text ?? "");
   if (!q.trim()) return null;
-  const swedish = looksSwedish(text);
+  const language = gatedLanguage(text);
   const hits = new Set<DoorId>();
-  for (const { door, re, sv } of doorRegexes()) {
-    if (sv && !swedish) continue;
+  for (const { door, re, only } of doorRegexes()) {
+    if (only && only !== language) continue;
     if (re.test(q)) hits.add(door);
   }
   return READ_ORDER.find((d) => hits.has(d)) ?? null;
@@ -507,29 +524,32 @@ export function readCapabilityDoor(text: string): DoorId | null {
 
 /* ── facts a door reads from the sentence ───────────────────────────────── */
 
-const STATUS_WORDS: ReadonlyArray<{ readonly to: ProjectStatus; readonly source: string; readonly sv?: true }> = [
+const STATUS_WORDS: ReadonlyArray<{ readonly to: ProjectStatus; readonly source: string; readonly only?: GatedLanguage }> = [
   { to: "paused", source: `${W}(?:${PAUSE}|put\\s+${NAMES}on\\s+hold)${E}` },
   { to: "live", source: `${W}(?:${RESUME}|setze|nimm|hervatten|aktivieren|reaktivieren|activeren|wznowic|aktywowac)${E}` },
   {
     to: "completed",
     source: `${W}(?:${COMPLETE}|complete|close|finish|schlie(?:ss|ß)e|rond|abschlie(?:ss|ß)en|afronden|zakonczyc|zamknac)${E}`,
   },
-  { to: "paused", source: `${W}pausa${E}`, sv: true },
-  { to: "live", source: `${W}(?:aktivera|ateruppta)${E}`, sv: true },
-  { to: "completed", source: `${W}(?:avsluta|stang)${E}`, sv: true },
+  { to: "paused", source: `${W}pausa${E}`, only: "sv" },
+  { to: "live", source: `${W}(?:aktivera|ateruppta)${E}`, only: "sv" },
+  { to: "completed", source: `${W}(?:avsluta|stang)${E}`, only: "sv" },
+  { to: "paused", source: `${W}s(?:ae|a)tte?\\s+(?:${L}+\\s+){0,5}(?:pa\\s+pause|i\\s+bero)${E}`, only: "da" },
+  { to: "live", source: `${W}(?:genoptage?|genaktivere?|aktivere?)${E}`, only: "da" },
+  { to: "completed", source: `${W}(?:afslutte?|lukke?)${E}`, only: "da" },
 ];
 
-let statusCompiled: ReadonlyArray<{ readonly to: ProjectStatus; readonly re: RegExp; readonly sv: boolean }> | null = null;
+let statusCompiled: ReadonlyArray<{ readonly to: ProjectStatus; readonly re: RegExp; readonly only: GatedLanguage | undefined }> | null = null;
 
 /** The project state a sentence asks for, or null when it names none or
  *  several — the door then asks, with the states the project can reach. */
 export function readProjectStatusAsked(text: string): ProjectStatus | null {
-  statusCompiled ??= STATUS_WORDS.map((s) => ({ to: s.to, re: new RegExp(s.source, "u"), sv: s.sv === true }));
+  statusCompiled ??= STATUS_WORDS.map((s) => ({ to: s.to, re: new RegExp(s.source, "u"), only: s.only }));
   const q = foldText(text ?? "");
-  const swedish = looksSwedish(text);
+  const language = gatedLanguage(text);
   const said = new Set<ProjectStatus>();
-  for (const { to, re, sv } of statusCompiled) {
-    if (sv && !swedish) continue;
+  for (const { to, re, only } of statusCompiled) {
+    if (only && only !== language) continue;
     if (re.test(q)) said.add(to);
   }
   return said.size === 1 ? [...said][0]! : null;

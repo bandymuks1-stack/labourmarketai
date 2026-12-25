@@ -104,6 +104,7 @@ import {
 } from "@/lib/player-card/player-card-result";
 import { WorkCardEditor } from "@/components/app/work-card-editor";
 import { RequirementLedgerRows } from "@/components/app/instruction-project-asks";
+import { spokenLanguageOptionsForLocale } from "@/lib/worker/spoken-language-names";
 import { OWN_ROLE_LEDGERS_LIMIT, loadOwnRoleLedgers } from "@/lib/player-card/requirement-ledger-server";
 import { buildRequirementLedgerLabels } from "@/lib/player-card/requirement-ledger-labels";
 import { countryDisplayName } from "@/lib/location/country-model";
@@ -495,6 +496,7 @@ export default async function ProfilePage({
   // The ONE continuous professional history's total (decision 0025): every
   // work hour once over the journal and the organization history.
   let professionalExperienceHours: number | null = null;
+  let professionalExperienceMinHours: number | null = null;
   // The projects of that SAME history (journal and organization-supplied
   // records alike): what the CV's "projects" section is judged by.
   let experienceProjects: ExperienceProjects | null = null;
@@ -761,7 +763,7 @@ export default async function ProfilePage({
       const all = workIntelligence?.periods.find((p) => p.key === "all");
       // Imported organization history counts as experience (#2169): the ONE
       // all-time rule, day + period records, no invoice consulted.
-      ({ organizationHistoryHours, professionalExperienceHours } = experienceFiguresOf(
+      ({ organizationHistoryHours, professionalExperienceHours, professionalExperienceMinHours } = experienceFiguresOf(
         workIntelligence,
         experienceRelationships,
       ));
@@ -1491,6 +1493,7 @@ export default async function ProfilePage({
         workAllTime={workAllTime}
         organizationHistoryHours={organizationHistoryHours}
         professionalExperienceHours={professionalExperienceHours}
+        professionalExperienceMinHours={professionalExperienceMinHours}
         unrecordedHours={unrecordedHours}
         // Identity-essential presence sourced from the ONE minimum card contract
         // (launch audit §7.3) — only data already fetched above, no new reads.
@@ -1821,6 +1824,7 @@ export default async function ProfilePage({
         <div id="cv-languages" className="scroll-mt-20">
         <WorkerLanguagesSection
           initial={workerLanguages.kind === "ok" ? workerLanguages.languages : []}
+          options={spokenLanguageOptionsForLocale(locale)}
           needsMigration={workerLanguages.kind === "needs-migration"}
           labels={
             {

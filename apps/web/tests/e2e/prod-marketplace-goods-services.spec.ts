@@ -15,8 +15,22 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  *       (`wanted`) — found in the ONE market index by ANOTHER organization
  *       and by a private person, each contact a thread where the other side
  *       ANSWERS and the answer arrives;
+ *   H   housing: a company publishes an accommodation listing as itself, and
+ *       a private person finds it in the market search opened on the category
+ *       `accommodation` — the address the chat's housing answer opens (6.22).
+ *       Nobody enquires, and the listing is DELETED at the end, with no thread.
  *   S   a service found by another organization, requested, accepted with a
- *       note, and the conversation continuing both ways after acceptance.
+ *       note, and the conversation continuing both ways after acceptance;
+ *       then the order's outcome (registry 6.23, needs migration
+ *       20261224110000): the provider marks the work as done, the requester
+ *       reports a problem and cancels, and both sides read all three;
+ *   P   a purchase of the listed chair (rows 6.13 / 6.14): asked for with a
+ *       delivery place, accepted with the carrier named, marked as handed over
+ *       by both sides, invisible to a third person. No money moves;
+ *   R   the room of H is rented for a week, on a phone: asked for,
+ *       accepted, handed over by both, ended early by the renter (row 6.25,
+ *       needs migration 20261225080000). Last on purpose: until its migration
+ *       is applied these steps are red and the ones above still run.
  *
  * Several locales on purpose: the seller works in lt, the company in pl, the
  * other organization in de and the private buyer in ru — the market is one,
@@ -32,8 +46,8 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  *
  * Every step is what a person does in the browser; no API write. Titles carry
  * the run id, so a rerun never meets an earlier run's rows, and `afterAll`
- * closes every listing and pauses the service this run published, even after
- * a red step.
+ * closes every listing (and deletes the housing one) and pauses the service
+ * this run published, even after a red step.
  */
 const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
 const ALFA = "QA-SYNTHETIC Alfa";
@@ -41,6 +55,7 @@ const GAMA = "QA-SYNTHETIC Gama";
 const SALE = `QA-SYNTHETIC ${RUN} medinė kėdė`;
 const RENTAL = `QA-SYNTHETIC ${RUN} pastoliai nuomai`;
 const WANTED = `QA-SYNTHETIC ${RUN} ieškau dviračio`;
+const HOUSING = `QA-SYNTHETIC ${RUN} kambarys brigadai`;
 const SERVICE = `QA-SYNTHETIC ${RUN} dažymo darbai`;
 const say = (who: string) => `QA-SYNTHETIC ${RUN} ${who}`;
 
@@ -179,6 +194,7 @@ let rentalId = "";
 let wantedId = "";
 let rentalThread = "";
 let saleThread = "";
+let housingId = "";
 let serviceId = "";
 let serviceThread = "";
 
@@ -272,6 +288,41 @@ test("G-9. the seller answers the person's 'looking for' listing", async ({ brow
   const asker = await as(browser, "worker2");
   await receive(asker.page, asker.l, thread, say("turiu dviratį, kurio ieškai"));
   await asker.ctx.close();
+});
+
+// ── H: housing ─────────────────────────────────────────────────────────────
+
+test("H-1. a company publishes a room for a crew as itself", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "owner");
+  await useWorkspace(page, l, ALFA);
+  housingId = await publishListing(page, l, {
+    domain: "work_resource",
+    kind: "rental",
+    category: "accommodation",
+    title: HOUSING,
+    asOrganization: true,
+  });
+  await ctx.close();
+});
+
+test("H-2. a private person finds it in the search opened on accommodation, and only accommodation is there", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker2");
+  const main = inMain(page);
+  await page.goto(`/${l}/dashboard/listings?category=accommodation`);
+  await expect(main.getByTestId("market-category-accommodation")).toBeVisible({ timeout: 30_000 });
+  const card = main.getByTestId("market-browse-row").filter({ hasText: HOUSING }).first();
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  if (!(await card.isVisible().catch(() => false))) {
+    await main.getByTestId("market-browse-more").locator("summary").click().catch(() => undefined);
+  }
+  await expect(card, "the housing search shows the room").toBeVisible({ timeout: 30_000 });
+  await expect(card.getByTestId(`listing-enquire-${housingId}`)).toBeVisible();
+  await expect(card.getByTestId("market-row-actor")).not.toHaveAttribute("data-actor-kind", "person");
+  // The scaffolding of G-2 is an active work resource too, and it is not housing.
+  await expect(main.getByTestId("market-browse-row").filter({ hasText: RENTAL })).toHaveCount(0);
+  await main.getByTestId("market-category-clear").click();
+  await expect(main.getByTestId("market-group-tabs")).toBeVisible({ timeout: 30_000 });
+  await ctx.close();
 });
 
 // ── S: a service, from another organization, request → answer → thread ─────
@@ -384,6 +435,188 @@ test("S-5. the provider receives it and answers; the requester receives the answ
   await requester.ctx.close();
 });
 
+/** The run's own request row on this slot's page, ready for a click. */
+async function requestRow(page: Page, l: string, side: "incoming" | "outgoing"): Promise<Locator> {
+  await page.goto(`/${l}/dashboard/service-requests`);
+  const row = inMain(page).getByTestId(`marketplace-${side}-row`).filter({ hasText: SERVICE }).first();
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  // The steps are onClick server actions: a click before hydration is a no-op.
+  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+  return row;
+}
+
+test("S-6. the provider marks the work as done and can no longer cancel", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker");
+  let row = await requestRow(page, l, "incoming");
+  await row.getByTestId("service-request-complete").click();
+  await row.getByTestId("service-request-complete-yes").click();
+  await expect(row.getByTestId("service-request-completed-provider")).toBeVisible({ timeout: 30_000 });
+  row = await requestRow(page, l, "incoming");
+  await expect(row.getByTestId("service-request-completed-provider")).toBeVisible({ timeout: 30_000 });
+  await expect(row.getByTestId("service-request-cancel")).toHaveCount(0);
+  await ctx.close();
+});
+
+test("S-7. the requester sees the mark, reports a problem and cancels", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "manager");
+  const row = await requestRow(page, l, "outgoing");
+  await expect(row.getByTestId("service-request-completed-provider")).toBeVisible({ timeout: 30_000 });
+  await row.getByTestId("service-request-report_problem").click();
+  await row.getByTestId("service-request-report_problem-reason").fill(say("Gama: siena šlapia"));
+  await row.getByTestId("service-request-report_problem-yes").click();
+  await expect(row.getByTestId("service-request-problem-buyer")).toContainText(say("Gama: siena šlapia"), { timeout: 30_000 });
+  await row.getByTestId("service-request-cancel").click();
+  await row.getByTestId("service-request-cancel-reason").fill(say("Gama: planai pasikeitė"));
+  await row.getByTestId("service-request-cancel-yes").click();
+  await expect(row.getByTestId("service-request-cancelled")).toContainText(say("Gama: planai pasikeitė"), { timeout: 30_000 });
+  await ctx.close();
+});
+
+test("S-8. the provider reads the problem and the cancellation beside the conversation", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker");
+  const row = await requestRow(page, l, "incoming");
+  await expect(row.getByTestId("service-request-problem-buyer")).toContainText(say("Gama: siena šlapia"), { timeout: 30_000 });
+  await expect(row.getByTestId("service-request-cancelled")).toContainText(say("Gama: planai pasikeitė"));
+  await expect(row.getByTestId("service-request-completed-provider")).toBeVisible();
+  await expect(row.getByTestId("marketplace-incoming-message-cta")).toBeVisible();
+  await expect(row.getByTestId("service-request-complete")).toHaveCount(0);
+  await ctx.close();
+});
+
+// ── P: the chair is bought: asked for, accepted, handed over by both ───────
+
+const PLACE = say("Kaunas, sandėlio vartai");
+
+/** The caller's own purchase of the chair, on the purchases tab. */
+async function openPurchase(page: Page, l: string, side: "buying" | "selling", title = SALE): Promise<Locator> {
+  await page.goto(`/${l}/dashboard/listings?tab=purchases`);
+  await expect(inMain(page).getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
+  const row = inMain(page).getByTestId(`listing-purchases-${side}`).getByTestId("listing-purchase-row").filter({ hasText: title });
+  await expect(row, "the purchases tab shows this purchase").toHaveCount(1, { timeout: 30_000 });
+  // The buttons are onClick server actions: they need the hydrated page.
+  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+  return row;
+}
+
+/** Press a purchase button (a second press confirms the ones that cannot be
+ *  undone) and wait for the state the page itself then shows. */
+async function press(row: Locator, action: "accept" | "handed_over" | "cancel" | "end_rental", status: string): Promise<void> {
+  await row.getByTestId(`listing-purchase-${action}`).click();
+  if (action !== "accept") await row.getByTestId(`listing-purchase-${action}-yes`).click();
+  await expect(row.getByTestId(`listing-purchase-${action}`)).toHaveCount(0, { timeout: 30_000 });
+  await expect(row).toHaveAttribute("data-status", status, { timeout: 30_000 });
+}
+
+const fitsPhone = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+
+test("P-1. the buyer asks to buy the chair with delivery, on a phone", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker2");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sale = await findInMarket(page, l, "goods", SALE);
+  await sale.getByTestId(`listing-purchase-open-${saleId}`).click();
+  await sale.getByTestId("listing-purchase-method").selectOption("delivery");
+  await sale.getByTestId("listing-purchase-place").fill(PLACE);
+  await sale.getByTestId("listing-purchase-country").selectOption("LT");
+  await sale.getByTestId("listing-purchase-note").fill(say("pirkėjas: tinka vakare"));
+  expect(await fitsPhone(page), "the open form does not widen the phone page").toBe(true);
+  await sale.getByTestId(`listing-purchase-submit-${saleId}`).click();
+  await expect(sale.getByTestId(`listing-purchase-sent-${saleId}`)).toBeVisible({ timeout: 30_000 });
+  const mine = await openPurchase(page, l, "buying");
+  await expect(mine).toHaveAttribute("data-status", "requested");
+  await ctx.close();
+});
+
+/** The bell names what waits on this person and opens the purchases tab. */
+async function throughTheBell(page: Page, l: string, signal: string): Promise<void> {
+  await page.goto(`/${l}/dashboard/listings`);
+  const row = page.locator(`a[data-testid="notification-signal-${signal}"]:visible`).first();
+  // The counts stream in after the page: the bell is pressed until it shows them.
+  await expect(async () => {
+    if (!(await row.isVisible())) await page.getByTestId("notification-bell").first().click();
+    await expect(row).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 45_000 });
+  await row.click();
+  await page.waitForURL(/\/dashboard\/listings\?tab=purchases/, { timeout: 30_000 });
+}
+
+test("P-2. the bell tells the seller; they see the place and the note, accept and mark the handover", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker");
+  await throughTheBell(page, l, "purchase-requests-to-answer");
+  const row = await openPurchase(page, l, "selling");
+  await expect(row).toContainText(PLACE);
+  await expect(row).toContainText(say("pirkėjas: tinka vakare"));
+  await row.getByTestId("listing-purchase-carrier").fill(say("vežėjas: savo furgonu"));
+  await press(row, "accept", "accepted");
+  await press(row, "handed_over", "accepted");
+  await ctx.close();
+});
+
+test("P-3. the bell tells the buyer; they read the carrier, mark the handover too, and the purchase is closed for both", async ({ browser }) => {
+  const buyer = await as(browser, "worker2");
+  await buyer.page.setViewportSize({ width: 390, height: 844 });
+  await throughTheBell(buyer.page, buyer.l, "purchase-handovers-to-mark");
+  const row = await openPurchase(buyer.page, buyer.l, "buying");
+  await expect(row).toContainText(say("vežėjas: savo furgonu"));
+  expect(await fitsPhone(buyer.page), "the purchases tab does not widen the phone page").toBe(true);
+  await press(row, "handed_over", "fulfilled");
+  await buyer.ctx.close();
+
+  const seller = await as(browser, "worker");
+  await expect(await openPurchase(seller.page, seller.l, "selling")).toHaveAttribute("data-status", "fulfilled");
+  await seller.ctx.close();
+});
+
+test("P-4. a third person sees nothing of the purchase", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "manager");
+  await page.goto(`/${l}/dashboard/listings?tab=purchases`);
+  await expect(
+    inMain(page).getByTestId("listing-purchases-section").or(inMain(page).getByTestId("listing-purchases-empty")),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(inMain(page)).not.toContainText(PLACE);
+  await expect(inMain(page).getByTestId("listing-purchase-row").filter({ hasText: SALE })).toHaveCount(0);
+  await ctx.close();
+});
+
+// ── R: the room is rented ─────────────────────────────────────────────────
+
+const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+test("R-1. a private person asks to rent the room for a week, on a phone", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "worker2");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const room = await findInMarket(page, l, "work_resource", HOUSING);
+  await room.getByTestId(`listing-purchase-open-${housingId}`).click();
+  await expect(room.getByTestId("listing-purchase-method"), "a room has no pickup or delivery").toHaveCount(0);
+  await room.getByTestId("listing-purchase-date").fill(inDays(1));
+  await room.getByTestId("listing-rental-until").fill(inDays(8));
+  expect(await fitsPhone(page), "the open form does not widen the phone page").toBe(true);
+  await room.getByTestId(`listing-purchase-submit-${housingId}`).click();
+  await expect(room.getByTestId(`listing-purchase-sent-${housingId}`)).toBeVisible({ timeout: 30_000 });
+  await expect(await openPurchase(page, l, "buying", HOUSING)).toHaveAttribute("data-status", "requested");
+  await ctx.close();
+});
+
+test("R-2. the company accepts, both mark the handover, the renter ends it early and the company sees that", async ({ browser }) => {
+  const owner = await as(browser, "owner");
+  await useWorkspace(owner.page, owner.l, ALFA);
+  const asked = await openPurchase(owner.page, owner.l, "selling", HOUSING);
+  await press(asked, "accept", "accepted");
+  await press(asked, "handed_over", "accepted");
+
+  const renter = await as(browser, "worker2");
+  const mine = await openPurchase(renter.page, renter.l, "buying", HOUSING);
+  await press(mine, "handed_over", "fulfilled");
+  await press(mine, "end_rental", "fulfilled");
+  await expect(mine.getByTestId("listing-rental-ended")).toBeVisible({ timeout: 30_000 });
+  await renter.ctx.close();
+
+  const seen = await openPurchase(owner.page, owner.l, "selling", HOUSING);
+  await expect(seen.getByTestId("listing-rental-ended")).toBeVisible({ timeout: 30_000 });
+  await expect(seen.getByTestId("listing-purchase-end_rental")).toHaveCount(0);
+  await owner.ctx.close();
+});
+
 // ── Z: leave nothing published ─────────────────────────────────────────────
 //
 // `afterAll`, not a last test: a serial walk stops at its first red step, and
@@ -401,6 +634,30 @@ async function closeListing(page: Page, l: string, id: string): Promise<void> {
     await close.click();
     await expect(close).toHaveCount(0, { timeout: 30_000 });
   }
+}
+
+/**
+ * Delete every housing listing of this walk through the page's own two-step
+ * control: this run's one, whether H-1 published it or stopped at the draft,
+ * and any an earlier run could not reach. Only titles this walk writes.
+ */
+async function deleteHousingListings(page: Page, l: string): Promise<void> {
+  await page.goto(`/${l}/dashboard/listings?tab=mine`);
+  const main = inMain(page);
+  await expect(main.getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
+  const mine = main.getByTestId("my-listing-row").filter({ hasText: /QA-SYNTHETIC \S+ kambarys brigadai/ });
+  for (let i = 0; i < 10 && (await mine.count()) > 0; i++) {
+    const before = await mine.count();
+    const row = mine.first();
+    const id = (await row.getAttribute("id"))!.replace("listing-", "");
+    await row.getByTestId(`listing-remove-${id}`).click();
+    await row.getByTestId(`listing-remove-${id}-yes`).click();
+    await expect(mine).toHaveCount(before - 1, { timeout: 30_000 });
+  }
+  // Gone from the server, not only from the screen.
+  await page.reload();
+  await expect(main.getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
+  await expect(mine).toHaveCount(0);
 }
 
 /**
@@ -438,13 +695,26 @@ async function pauseService(page: Page, l: string, id: string): Promise<void> {
   }
 }
 
+/** A red step may leave the purchase open: the buyer takes it back. Nothing to do when it is closed. */
+async function cancelPurchase(page: Page, l: string, id: string): Promise<void> {
+  await page.goto(`/${l}/dashboard/listings?tab=purchases`);
+  await expect(inMain(page).getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
+  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+  const row = inMain(page).locator(`[data-testid="listing-purchase-row"][data-listing="${id}"][data-side="buyer"]`);
+  const cancel = row.getByTestId("listing-purchase-cancel");
+  if ((await cancel.count()) > 0) await press(row, "cancel", "cancelled");
+}
+
 test.afterAll(async ({ browser }) => {
   // Own budget: the default hook timeout is 30 s, less than one listing close
   // (company-chain run 39960149411 lost its cleanup to it).
   test.setTimeout(300_000);
   const jobs: { what: string; slot: string; org: string | null; id: string; run: (p: Page, l: string, id: string) => Promise<void> }[] = [
+    { what: "purchase", slot: "worker2", org: null, id: saleId, run: cancelPurchase },
+    { what: "rental request", slot: "worker2", org: null, id: housingId, run: cancelPurchase },
     { what: "sale listing", slot: "worker", org: null, id: saleId, run: closeListing },
     { what: "rental listing", slot: "owner", org: ALFA, id: rentalId, run: closeListing },
+    { what: "housing listing", slot: "owner", org: ALFA, id: HOUSING, run: deleteHousingListings },
     { what: "wanted listing", slot: "worker2", org: null, id: wantedId, run: closeListing },
     { what: "service offering", slot: "worker", org: null, id: serviceId, run: pauseService },
   ];
@@ -454,7 +724,7 @@ test.afterAll(async ({ browser }) => {
     try {
       if (job.org) await useWorkspace(page, l, job.org);
       await job.run(page, l, job.id);
-      console.info(`[cleanup] ${job.what}: closed`);
+      console.info(`[cleanup] ${job.what}: ${job.run === deleteHousingListings ? "deleted" : "closed"}`);
       if (job.run === closeListing) {
         const earlier = await closeEarlierListings(page, l);
         if (earlier > 0) console.info(`[cleanup] ${job.what}: closed ${earlier} left open by earlier runs`);

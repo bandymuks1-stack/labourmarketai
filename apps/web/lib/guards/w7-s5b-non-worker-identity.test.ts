@@ -39,9 +39,8 @@ const code = (rel: string) =>
 const PROFILE = code("app/[locale]/dashboard/profile/page.tsx");
 const NOTICE = code("components/app/non-worker-identity-notice.tsx");
 
-// Active locales (lt/en/ru/nl/de) must carry real copy; da carries real
-// Danish because the DA debt ratchet forbids new `[EN]` strings.
-const REAL_LOCALES = ["lt", "en", "ru", "nl", "de", "da"] as const;
+// Every active locale must carry real copy.
+const REAL_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 const KEYS = [
   "title",
   "bodySectionsHidden",

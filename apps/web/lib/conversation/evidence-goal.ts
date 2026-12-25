@@ -1,5 +1,5 @@
 import type { JournalSuggestions } from "@/lib/structuring/extract-journal-suggestions";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, ownMatch } from "@/lib/structuring/sentence-language";
 
 /**
  * THE WORK-EVIDENCE GOAL PAYLOAD — what a multi-turn conversation about REAL
@@ -261,13 +261,13 @@ export function answerDimension(
  */
 export function readRole(text: string): EvidenceRole | null {
   const t = text.toLowerCase();
-  // Swedish words are read in a Swedish sentence only (`looksSwedish`).
-  const swedish = looksSwedish(text);
-  if (/pad[ėe]j|talkin|help|assist|hielp|geholfen|halfen|помог|assisted/.test(t) || (swedish && /hj[äa]lpte|medhj[äa]lp/.test(t))) {
+  // Swedish and Danish words are read in a sentence of that language only.
+  const language = gatedLanguage(text);
+  if (/pad[ėe]j|talkin|help|assist|hielp|geholfen|halfen|помог|assisted/.test(t) || ownMatch(language, { sv: /hj[äa]lpte|medhj[äa]lp/, da: /hjalp|medhj(?:æ|ae)lp|assisterede/ }, t)) {
     return "assisted";
   }
-  if (/vadovav|brigadinink|meistr|led\b|lead|leit|руковод|supervis/.test(t) || (swedish && /ledde|arbetsled|lagbas/.test(t))) return "led";
-  if (/pats|pati|montavau|dariau|atlik|myself|self|selbst|zelf|сам/.test(t) || (swedish && /sj[äa]lv|utf[öo]rde/.test(t))) {
+  if (/vadovav|brigadinink|meistr|led\b|lead|leit|руковод|supervis/.test(t) || ownMatch(language, { sv: /ledde|arbetsled|lagbas/, da: /ledede|arbejdsled|holdleder|sjakbajs|formand/ }, t)) return "led";
+  if (/pats|pati|montavau|dariau|atlik|myself|self|selbst|zelf|сам/.test(t) || ownMatch(language, { sv: /sj[äa]lv|utf[öo]rde/, da: /selv|udf(?:ø|o|oe)rte/ }, t)) {
     return "performed";
   }
   return null;

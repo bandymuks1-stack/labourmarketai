@@ -165,8 +165,11 @@ describe("external worker referral contract v1", () => {
       "sectors:1",
       "skills:0",
       "skills:1",
+      // Owner 2026-12-02: years and residence are review lines of their own.
+      "experience:0",
       "languages:0",
       "languages:1",
+      "residence:0",
       "destinations:0",
       "destinations:1",
     ]);

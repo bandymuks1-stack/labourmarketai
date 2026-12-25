@@ -416,7 +416,7 @@ test("P-5 (2.9). Ukrainian is added with a level, persists, and is removed again
 
   // Already there → prove remove first, then add it back as it was.
   if (present) await removeUkrainian(page);
-  await addLanguage(page, "Українська", level);
+  await addLanguage(page, "Ukrainiečių", level);
   const persisted = (await languagesSection(page)).getByTestId("worker-language-uk");
   await expect(persisted, "the added language survives a reload").toBeVisible({ timeout: 30_000 });
   await expect(persisted).toContainText(level === "Gimtoji" ? /Gimtoji/ : level);
@@ -965,14 +965,15 @@ test("P-18 (2.26). one continuous professional history: one total, every hour co
           hours: await num(total, "data-hours"),
           journal: await num(total, "data-journal-hours"),
           organization: await num(total, "data-organization-hours"),
+          excess: await num(total, "data-capacity-excess-hours"),
           text: (await total.innerText()).trim(),
         }
       : null;
   if (wi) {
-    const addsUp = Math.abs(wi.hours - (wi.journal + wi.organization)) < 0.01;
+    const addsUp = wi.excess >= 0 && Math.abs(wi.hours - (wi.journal + wi.organization - wi.excess)) < 0.01;
     console.info(`[history] work-in-numbers total shown; parts add up=${addsUp}`);
     expect(wi.text.length, "the total is shown as text, not only as data").toBeGreaterThan(0);
-    expect(addsUp, "the total is exactly journal + organization records").toBe(true);
+    expect(addsUp, "journal + organization records minus the capacity correction must equal the total").toBe(true);
   } else {
     // No organization-supplied history: the journal figure IS the history.
     await expect(inMain(page).getByTestId("wi-experience-journal")).toBeVisible();
@@ -984,6 +985,7 @@ test("P-18 (2.26). one continuous professional history: one total, every hour co
   const cvTotal = cv.getByTestId("cv-professional-experience-total");
   const cvShown = (await cvTotal.count()) > 0;
   console.info(`[history] living CV total shown=${cvShown} work-in-numbers total shown=${wi !== null}`);
+  expect(cvShown, "both history views show the total when available").toBe(wi !== null);
   if (cvShown) {
     expect(wi, "the Living CV shows a combined total that Work in numbers does not").not.toBeNull();
     const same =
@@ -1366,7 +1368,7 @@ test.afterAll(async ({ browser }) => {
         const section = await languagesSection(page);
         const has = (await section.getByTestId("worker-language-uk").count()) > 0;
         if (has && !ukrainianOriginal.present) await removeUkrainian(page);
-        if (!has && ukrainianOriginal.present) await addLanguage(page, "Українська", ukrainianOriginal.level);
+        if (!has && ukrainianOriginal.present) await addLanguage(page, "Ukrainiečių", ukrainianOriginal.level);
         return "restored";
       },
     },

@@ -196,7 +196,7 @@ describe("the printed CV", () => {
       if (search.tab === "divisions") expect(seen.screenLinks.join()).toMatch(/dashboard\/journal\?entry=/);
       for (const words of ["Worker One", "Roof Company", "Roofer"]) expect(seen.paper).toContain(words);
       if (search.template === "profile") return;
-      for (const words of ["Ten years of roofs.", "Trade School", "Lietuvių", "Work at height", "Best crew"])
+      for (const words of ["Ten years of roofs.", "Trade School", "Lithuanian", "Work at height", "Best crew"])
         expect(seen.paper, words).toContain(words);
       // Europass has no list of projects.
       if (search.template !== "eu") expect(seen.paper).toContain("Harbour roof");
@@ -346,6 +346,29 @@ describe("the confirmed hours open the records they are made of", () => {
     }
     expect(rests).toEqual(["25 more", "5 more", undefined]);
     expect(seen).toEqual(items.map((r) => r.project));
+  });
+
+  it("shows a journal-only total without attributing work to an organization", async () => {
+    const page = await html({ tab: "experience" });
+    const total = page.split('data-testid="cv-professional-experience-total"')[1]?.split("</p>")[0];
+    expect(total).toContain('data-total-hours="16"');
+    expect(total).toContain('data-journal-hours="16"');
+    expect(total).toContain('data-organization-hours="0"');
+    expect(total).not.toContain(" 0 h");
+  });
+
+  it("opens the whole journal for submitted work without a place, approval or duration", async () => {
+    const cv = {
+      ...FULL, professionalExperience: null, workHistory: [], recordedHoursTotal: 0,
+      recordedHoursConfirmed: 0, journalCoverage: { entriesRead: 1, truncated: false },
+      confirmedWorkTotals: null, proof: [], organizationHistory: [],
+    } as unknown as VerifiedCvData;
+    const page = await html({ tab: "experience" }, cv);
+    const door = page.match(/<a [^>]*data-testid="cv-journal-without-hours"[^>]*>[^<]*/)?.[0];
+    expect(door).toContain("review=recorded");
+    expect(door).toContain("Journal entries: 1");
+    expect(page).not.toContain('data-testid="cv-professional-experience-total"');
+    expect(page).not.toContain('data-testid="cv-confirmed-work"');
   });
 
   it("a job whose entries state no hours says its entries, never 0 h", async () => {

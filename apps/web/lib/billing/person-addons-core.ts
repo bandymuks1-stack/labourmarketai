@@ -62,6 +62,10 @@ export const NO_PERSON_ADDONS: PersonAddOns = Object.freeze({
   reason: "none_held",
 }) as PersonAddOns;
 
+/** Stamped on the refund of a consumer's withdrawal, so that a refund which
+ *  fails later finds its record (person-addon-withdrawal-record.ts). */
+export const WITHDRAWAL_REFUND_PURPOSE = "consumer_withdrawal";
+
 const GRANTING = new Set(["active", "trialing", "past_due"]);
 
 /** Whether a slug names a person add-on (so it is never read as a subject's plan). */
@@ -103,4 +107,10 @@ export function resolvePersonAddOns(input: {
 /** The ONLY question an add-on answers. Never a FeatureKey, never an organization feature. */
 export function personHasAddOn(addOns: Pick<PersonAddOns, "grants">, grant: PersonAddOnGrant): boolean {
   return addOns.grants.has(grant);
+}
+
+/** The product name of an add-on. "AI Plus" is a name and is the same in every
+ *  language; the others come from the `personAddOns.names` messages. */
+export function personAddOnName(labelKey: string, t: (key: string) => string): string {
+  return labelKey === "person_ai_plus" ? "AI Plus" : t(`names.${labelKey}`);
 }

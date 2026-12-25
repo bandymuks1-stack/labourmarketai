@@ -26,10 +26,10 @@ export type DemandHistoryEventType = "proposed" | "accepted" | "declined" | "wit
 export type DemandHistoryActor = "you" | "candidate" | "automatic" | "other";
 
 export interface DemandHistoryBookingEvent {
-  readonly workerId: string;
+  readonly workerId: string | null;
   readonly type: DemandHistoryEventType;
   /** The event's actor profile id (compared with the reader, never shown). */
-  readonly actorId: string;
+  readonly actorId: string | null;
   /** ISO time the event was recorded. */
   readonly at: string;
 }
@@ -39,7 +39,7 @@ export type DemandHistoryEntry =
   | {
       readonly kind: "booking";
       readonly type: DemandHistoryEventType;
-      readonly workerId: string;
+      readonly workerId: string | null;
       readonly actor: DemandHistoryActor;
       readonly at: string;
     }
@@ -82,7 +82,7 @@ export function buildDemandHistory({
   const ordered = [...events].sort((a, b) => a.at.localeCompare(b.at));
 
   const latest = new Map<string, DemandHistoryEventType>();
-  for (const e of ordered) latest.set(e.workerId, e.type);
+  for (const e of ordered) if (e.workerId !== null) latest.set(e.workerId, e.type);
   const hired = [...latest].filter(([, type]) => type === "accepted").map(([workerId]) => workerId);
 
   const closed = need.status === "closed";

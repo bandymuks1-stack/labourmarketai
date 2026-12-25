@@ -77,9 +77,10 @@ describe("the need's history", () => {
 
 describe("the history reads only what the owner can already read", () => {
   const facts = readFileSync(resolve(__dirname, "demand-history-facts.ts"), "utf8");
-  it("no admin client, no audit log, no new RPC; proposals are the caller's own", () => {
-    expect(facts).not.toMatch(/createAdminClient|audit_logs|\.rpc\(/);
-    expect(facts).toMatch(/\.from\("booking_requests"\)[\s\S]{0,120}\.eq\("owner_id", user\.id\)/);
+  it("owner-scoped proposals and masked event facts", () => {
+    expect(facts).not.toMatch(/createAdminClient|audit_logs/);
+    expect(facts).toContain('rpc("masked_booking_events_v1", { p_booking_ids: maskedIds })');
+    expect(facts).toMatch(/\.from\(source\)[\s\S]{0,120}\.eq\("owner_id", user\.id\)/);
     expect(facts).toMatch(/\.from\("booking_request_events"\)/);
   });
   it("the scouting page shows it to the need's owner only, never to an agency acting for a client", () => {

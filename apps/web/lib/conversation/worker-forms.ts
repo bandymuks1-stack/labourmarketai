@@ -1,8 +1,6 @@
 import { STATED_PAY_BASES, STATED_PAY_UNITS, type StatedPay, type StatedPayBasis } from "@/lib/worker/stated-pay";
 import {
-  WORKER_LANGUAGES,
   WORKER_LANGUAGE_LEVELS,
-  WORKER_LANGUAGE_NATIVE_NAMES,
 } from "@/lib/worker/worker-languages-model";
 import { EDUCATION_TYPE_SLUGS, parseEducationYear } from "@/lib/worker/worker-education-model";
 import { SELF_DECLARED_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
@@ -24,6 +22,8 @@ export type FieldSpec =
   | { name: string; kind: "date"; labelKey: string; required?: boolean }
   /** One country from the shared list (`countryOptionsForLocale`); the value is ISO. */
   | { name: string; kind: "country"; labelKey: string; required?: boolean }
+  /** One language a person speaks, from the one searchable list; ISO 639-1. */
+  | { name: string; kind: "language"; labelKey: string; required?: boolean }
   | { name: string; kind: "tristate"; labelKey: string }
   | { name: string; kind: "checkbox"; labelKey: string };
 
@@ -84,10 +84,6 @@ export function splitCountryText(raw: string): string[] | undefined {
   return parts.length > 0 ? parts : undefined;
 }
 
-const languageOptions = WORKER_LANGUAGES.map((code) => ({
-  value: code,
-  label: WORKER_LANGUAGE_NATIVE_NAMES[code] ?? code,
-}));
 const levelOptions = WORKER_LANGUAGE_LEVELS.map((lvl) => ({ value: lvl, label: lvl }));
 const educationTypeOptions = EDUCATION_TYPE_SLUGS.map((slug) => ({
   value: slug,
@@ -111,7 +107,7 @@ export const WORKER_FORMS: readonly WorkerFormSpec[] = [
     actionId: "worker.add-language",
     titleKey: "conversation.actions.worker.addLanguage.label",
     fields: [
-      { name: "lang", kind: "select", labelKey: "conversation.forms.fields.language", required: true, options: languageOptions },
+      { name: "lang", kind: "language", labelKey: "conversation.forms.fields.language", required: true },
       { name: "level", kind: "select", labelKey: "conversation.forms.fields.level", required: true, options: levelOptions },
     ],
     build: (st) => ({ lang: s(st.lang), level: s(st.level) }),

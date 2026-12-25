@@ -96,7 +96,10 @@ describe("1 · one reading, every surface", () => {
     const personPage = read("app/[locale]/dashboard/people/[workerId]/page.tsx");
     const pageCode = code("app/[locale]/dashboard/people/[workerId]/page.tsx");
     expect(pageCode).not.toMatch(/worker\.experience_years\s*>|t\("experienceYears"/);
-    expect(personPage).toMatch(/experienceFiguresOf\(orgWorkIntelligence, visibleRelationships\)\.professionalExperienceHours/);
+    expect(personPage).toMatch(/experienceFiguresOf\(orgWorkIntelligence, visibleRelationships\)/);
+    // the figure and, when same-day records may be the same work, its lower end (owner 2026-12-05)
+    expect(personPage).toContain("experienceFigures?.professionalExperienceHours ?? null");
+    expect(personPage).toContain("experienceFigures?.professionalExperienceMinHours ?? null");
     expect(personPage).toContain("readVisibleExperienceRelationships(supabase,");
     expect(personPage).toContain('data-testid="person-experience-total"');
     expect(personPage).toContain('t("recordedExperienceHours",');
@@ -160,9 +163,12 @@ describe("2 · the reading is pure, finance-free and person-scoped", () => {
     expect(reading).not.toMatch(/reviewResult|confirmedHours > 0 \? [^:]*: null|\.filter\([^)]*confirmed/);
     expect(reading).toContain("journalConfirmed: round2(journalConfirmed)");
   });
-  it("every not-counted line names its reason; the three reasons are the only ones", () => {
+  it("every not-counted line names its reason; the five reasons are the only ones", () => {
     expect(reading).toMatch(/"describes_journal_entry"\s*\|\s*"period_spans_day_records"\s*\|\s*"journal_within_organization_period"/);
-    expect(reading).toContain('notCountedReason: a.describesJournal ? "describes_journal_entry" : null');
+    // Owner 2026-12-05: a same-day record is classified, never assumed a
+    // duplicate — two more reasons, each from a positive signal.
+    expect(reading).toMatch(/\|\s*"probable_same_work"[\s\S]*?\|\s*"same_time_as_journal";/);
+    expect(reading).toMatch(/notCountedReason: a\.describesJournal\s*\?\s*"describes_journal_entry"\s*:\s*a\.sameDay === "probable_duplicate"\s*\?\s*"probable_same_work"\s*:\s*a\.sameDay === "same_time"\s*\?\s*"same_time_as_journal"\s*:\s*null/);
     expect(reading).toContain('notCountedReason: spansDayRecords ? "period_spans_day_records" : null');
     expect(reading).toContain('notCountedReason: counted ? null : "journal_within_organization_period"');
   });
@@ -215,7 +221,7 @@ describe("3 · copy in every published locale", () => {
     "source.organization_day",
     "source.organization_period",
   ];
-  for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+  for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
     it(`${loc}: journal.intelligence.experience, cvExport and playerCard.identity carry the keys with real text`, () => {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as { intelligence: { experience: Record<string, unknown> } };
       const exp = j.intelligence.experience;
@@ -271,7 +277,7 @@ describe("4 · one organization identity with a name history (owner correction 2
     expect(cvPage).toMatch(/const businessPeriods = \(cv\.professionalExperience\?\.roles \?\? \[\]\)\.flatMap\(\(r\) => r\.businessPeriods\);/);
   });
   it("the copy exists in every published locale", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as { intelligence: { experience: Record<string, string> } };
       for (const k of ["formerly", "periodBand", "byPeriodUnplaced"]) {
         expect(j.intelligence.experience[k], `${loc}.experience.${k}`).toMatch(/\S/);
@@ -319,7 +325,7 @@ describe("5 · separate legal entities, one person history (owner final statemen
     expect(doc).toMatch(/Superseded in part by Addendum B/);
   });
   it("the copy exists in every published locale", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
       const j = JSON.parse(read(`messages/${loc}/journal.json`)) as { intelligence: { experience: Record<string, string> } };
       for (const k of ["earlierEntity", "administeredBy", "continues", "roleDerived"]) {
         expect(j.intelligence.experience[k], `${loc}.experience.${k}`).toMatch(/\S/);

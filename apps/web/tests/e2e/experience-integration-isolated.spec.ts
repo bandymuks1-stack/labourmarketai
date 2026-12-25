@@ -595,10 +595,11 @@ test("EX-1. O's CV: A as owner, B as manager (no hours), only O's own 3 h — ne
     /Work journal: 3 h, 1 entry/,
   );
   await expect(cvHistoryNode(main, ORG_B), "no employment line for B").toHaveCount(0);
-  await expect(
-    main.getByTestId("cv-professional-experience-total"),
-    "no organization hours are attributed to O (the total line only shows when they are)",
-  ).toHaveCount(0);
+  const personal = main.getByTestId("cv-professional-experience-total");
+  await expect(personal).toBeVisible();
+  await expect(personal).toHaveAttribute("data-total-hours", "3");
+  await expect(personal).toHaveAttribute("data-journal-hours", "3");
+  await expect(personal).toHaveAttribute("data-organization-hours", "0");
   const text = (await main.textContent()) ?? "";
   for (const mark of [MARK.w1a, MARK.w2a, MARK.w2b, R1_NAME, R2_NAME, W1_NAME, W2_NAME]) {
     expect(text, "nothing of the workers' records on O's CV").not.toContain(mark);
@@ -642,7 +643,11 @@ test("EX-2. W2's CV lists A (6 h) and B (5 h), 11 h in total, the same on the CV
   await expect(cvHistoryNode(main, ORG_A).getByTestId("cv-history-recorded")).toContainText(/Work journal: 6 h, 1 entry/);
   await expect(cvHistoryNode(main, ORG_B).getByTestId("cv-history-recorded")).toContainText(/Work journal: 5 h, 1 entry/);
   await expect(main.getByTestId("cv-recorded-hours")).toContainText(/Recorded work: 11 h from the work journal/);
-  await expect(main.getByTestId("cv-professional-experience-total"), "W2 has no organization history").toHaveCount(0);
+  const personal = main.getByTestId("cv-professional-experience-total");
+  await expect(personal).toBeVisible();
+  await expect(personal).toHaveAttribute("data-total-hours", "11");
+  await expect(personal).toHaveAttribute("data-journal-hours", "11");
+  await expect(personal).toHaveAttribute("data-organization-hours", "0");
   await expect(main.getByTestId("organizations-leadership-row"), "W2 leads nothing").toHaveCount(0);
 
   const exp = await openWorkInNumbers(w2);

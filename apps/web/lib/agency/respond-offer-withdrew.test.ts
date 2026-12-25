@@ -32,6 +32,7 @@ vi.mock("@/lib/booking/booking-notify", () => ({
 }));
 vi.mock("@/lib/notifications/event-emitters", () => ({
   emitOfferAnsweredNotification: async () => undefined,
+  emitCandidateOfferAnsweredNotification: async () => undefined,
   emitOfferReceivedNotification: async () => undefined,
 }));
 vi.mock("@/lib/telemetry/server-funnel", () => ({ emitServerFunnelEvent: () => undefined }));

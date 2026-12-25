@@ -109,6 +109,8 @@ export type AthleteStat =
       readonly key: AthleteStatKey;
       readonly state: "value";
       readonly value: number;
+      /** The lower end when same-day records may be the same work ("total" only). */
+      readonly min?: number;
       readonly behind: AthleteConfirmedBehind | null;
       /** Organizations whose records hold the figure ("organization" only). */
       readonly organizations: readonly string[];
@@ -289,10 +291,10 @@ function statsOf(cv: AthleteCvInput, names: AthleteNames): AthleteStat[] {
         : { key: "confirmed", state: "none" },
   );
 
-  // THE TOTAL exists as its own figure only when an organization's records add
-  // to the journal; otherwise it is the journal's figure said twice.
-  if (hours && hours.total > 0 && hours.organizationDays + hours.organizationPeriods > 0) {
-    out.push({ key: "total", state: "value", value: hours.total, behind: null, organizations: [] });
+  // Same total as the CV and Work in numbers, including personal work.
+  // The journal stat below is a source, never an additional contribution.
+  if (hours && hours.total > 0) {
+    out.push({ key: "total", state: "value", value: hours.total, ...(hours.range ? { min: hours.range.min } : {}), behind: null, organizations: [] });
   }
 
   const journal = cv.recordedHoursTotal;

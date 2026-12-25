@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { readBookingRegister } from "@/lib/booking/read-booking-register";
 
 import { summarizeNeedProgress, type NeedProgress, type NeedProgressFact } from "./need-progress";
 
@@ -72,12 +73,10 @@ export async function loadNeedProgress(requestIds: readonly string[]): Promise<N
         .eq("owner_id", user.id)
         .in("request_id", ids)
         .limit(MAX_ROWS),
-      asAny(supabase)
-        .from("booking_requests")
-        .select("request_id, worker_id, status")
-        .eq("owner_id", user.id)
-        .in("request_id", ids)
-        .limit(MAX_ROWS),
+      readBookingRegister<{ id: string; request_id: string; worker_id: string | null; status: string }[]>((source) =>
+        asAny(supabase).from(source).select("id, request_id, worker_id, status")
+          .eq("owner_id", user.id).in("request_id", ids).limit(MAX_ROWS),
+      ),
     ]);
     if (readFailed(shortlist.error) || readFailed(bookings.error)) return { kind: "unreadable" };
     if ((shortlist.data?.length ?? 0) >= MAX_ROWS || (bookings.data?.length ?? 0) >= MAX_ROWS) {
@@ -91,9 +90,9 @@ export async function loadNeedProgress(requestIds: readonly string[]): Promise<N
         facts.push({ requestId: r.request_id, workerId: r.worker_id, shortlistStatus: r.status, bookingStatus: null });
       }
     }
-    for (const r of (bookings.data ?? []) as Row[]) {
-      if (r.request_id && r.worker_id) {
-        facts.push({ requestId: r.request_id, workerId: r.worker_id, shortlistStatus: null, bookingStatus: r.status });
+    for (const r of bookings.data ?? []) {
+      if (r.request_id) {
+        facts.push({ requestId: r.request_id, workerId: r.worker_id, bookingId: r.id, shortlistStatus: null, bookingStatus: r.status });
       }
     }
     return { kind: "ok", byNeed: summarizeNeedProgress(facts) };

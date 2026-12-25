@@ -144,8 +144,9 @@ export type ClaimIntakeResult =
         | "email_unverified"
         | "not_yours"
         | "not_claimable"
-        /** The account already has an open company draft: claiming would
-         *  overwrite it (one draft per profile + kind). Nothing changed. */
+        /** The account already has an open company draft: claiming could
+         *  overwrite it (one draft per profile, kind and organization).
+         *  Nothing changed. */
         | "draft_exists"
         | "needs_migration"
         | "error";
@@ -219,8 +220,9 @@ export async function claimPublicIntake(intakeId: string): Promise<ClaimIntakeRe
   };
 
   // NEVER OVER AN OPEN DRAFT (audit 2026-10-20): the draft save keeps ONE
-  // draft per profile + kind, so claiming a second intake — or one while the
-  // wizard draft was open — replaced that draft's content, and the earlier
+  // draft per profile and kind (per organization too since 20261222170000), so
+  // claiming a second intake — or one while the wizard draft was open —
+  // replaced that draft's content, and the earlier
   // intake was already marked converted, so it could never be claimed again.
   // The person finishes or discards their draft first; nothing is lost.
   const {

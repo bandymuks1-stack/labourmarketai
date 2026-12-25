@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { oneAtATime, refreshWhenSettled } from "@/lib/hooks/one-at-a-time";
 
@@ -34,11 +34,8 @@ import {
   confirmCvWorkHistoryAction,
   type CvImportConfirmResult,
 } from "@/lib/profile/cv-section-import-actions";
-import {
-  WORKER_LANGUAGE_LEVELS,
-  WORKER_LANGUAGE_NATIVE_NAMES,
-  type WorkerLanguageCode,
-} from "@/lib/worker/worker-languages-model";
+import { WORKER_LANGUAGE_LEVELS } from "@/lib/worker/worker-languages-model";
+import { spokenLanguageLabel, useSpokenLanguageOptions } from "@/components/app/spoken-language-picker";
 
 /**
  * Structured CV import review panel (Full CV System v1, M2 wiring).
@@ -179,6 +176,7 @@ export function CvImportSectionReview({
     () => mergeProposals(proposals, aiProposals),
     [proposals, aiProposals],
   );
+  const languageOptions = useSpokenLanguageOptions(useLocale(), merged.languages.length > 0);
 
   const [status, setStatus] = useState<Record<string, ItemStatus>>({});
   const [levelByKey, setLevelByKey] = useState<Record<string, string>>({});
@@ -368,10 +366,7 @@ export function CvImportSectionReview({
               key={key}
               ctx={rowCtx}
               itemKey={key}
-              label={
-                WORKER_LANGUAGE_NATIVE_NAMES[l.lang as WorkerLanguageCode] ??
-                l.lang
-              }
+              label={spokenLanguageLabel(languageOptions, l.lang)}
               sub={null}
               confidence={l.confidence}
               aiOrigin={i >= merged.aiStart.languages}

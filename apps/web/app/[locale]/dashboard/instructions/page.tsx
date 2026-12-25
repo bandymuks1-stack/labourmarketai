@@ -3,6 +3,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 
 import { getSessionProfile } from "@/lib/auth/session-profile";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { workToolsManagerSide } from "@/lib/company/organization-authority";
 import { createClient } from "@/lib/supabase/server";
 import type { ViewerText } from "@/lib/communication/translation";
 import { resolveViewerTexts } from "@/lib/communication/translation-read";
@@ -10,11 +12,16 @@ import { readCommunicationLocale, viewerLocaleFor } from "@/lib/i18n/communicati
 import {
   listWorkerInstructions,
   listAttentionInstructions,
-  listManagedWorkers,
+  listInstructionRoster,
   listProjectAssignedWorkers,
   mergeInstructionRecipients,
 } from "@/lib/instructions/instructions";
-import { INSTRUCTION_ATTENTION_ANCHOR, INSTRUCTION_ATTENTION_HREF, instructionRecordHref } from "@/lib/instructions/instruction-destinations";
+import {
+  INSTRUCTION_ATTENTION_ANCHOR,
+  INSTRUCTION_ATTENTION_HREF,
+  INSTRUCTION_RECEIVED_HREF,
+  instructionRecordHref,
+} from "@/lib/instructions/instruction-destinations";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { listManagedProjects } from "@/lib/projects/projects";
 import { loadOwnProjectAsks } from "@/lib/projects/worker-project-access";
@@ -33,18 +40,17 @@ import {
   ManagerInstructionComposer,
   type ComposerLabels,
 } from "@/components/app/manager-instruction-composer";
-import { type Role } from "@/lib/auth/actions";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { HomeRetry } from "@/components/app/home/home-retry";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/instructions");
 
 
 export const dynamic = "force-dynamic";
-
-const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
 
 /** How many instruction projects get a full requirement ledger on one page
  *  load (bounded — the shared person reads are request-cached, so each extra
@@ -54,7 +60,8 @@ const LEDGER_PROJECT_LIMIT = 5;
 /**
  * Work instructions (slice work-instructions-v1) — the multilingual instruction
  * channel. Role-aware:
- *   - manager/foreman (company/agency): "Nurodymas darbuotojui" composer.
+ *   - manager/foreman: "Nurodymas darbuotojui" composer; a manager who also
+ *     receives instructions has them one tab away (`?view=received`).
  *   - worker: "Mano nurodymai" — instructions addressed to them, original always
  *     preserved + honest translation state + clarification reply.
  *
@@ -69,12 +76,19 @@ export default async function InstructionsPage({
   searchParams?: Promise<{ view?: string | string[]; instruction?: string | string[] }>;
 }) {
   const { locale } = await params;
+  setRequestLocale(locale);
+  // A project's link to the composer names the organization whose people it
+  // lists; the person's own instructions name none and pass (their address is
+  // personal, lib/instructions/instruction-destinations.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/instructions", searchParams);
+  if (linkGate) return linkGate;
+  const currentOrg = await pageWorkspaceOf(searchParams);
   const { view, instruction } = (await searchParams) ?? {};
   const exact = instruction !== undefined;
   const instructionId = isUuid(instruction) ? instruction.toLowerCase() : null;
   const attention = !exact && view === "attention";
   const focused = exact || attention;
-  setRequestLocale(locale);
+  const received = !exact && view === "received";
   const t = await getTranslations("instructions");
 
   const supabase = await createClient();
@@ -89,21 +103,36 @@ export default async function InstructionsPage({
   // The layout already read this row through the ONE request-cached reader;
   // re-reading it here was one more serial round trip per page view.
   const { profile } = await getSessionProfile();
-  const role = (profile?.active_role as Role) ?? "worker";
-  const isManager = MANAGER_ROLES.has(role);
+  // The manager side follows the ACTIVE workspace, not the stored role
+  // (`workToolsManagerSide`, the one predicate of the three work-tool pages):
+  // a manager who joined by invitation holds no `company` role and used to get
+  // the worker view of their own company here.
+  const side = workToolsManagerSide(profile?.active_role, await getWorkspaceContext());
+  const isManager = side.isManager;
 
   const Header = focused ? (
     <PageTitle>{attention ? t("attention.title") : t("workerTitle")}</PageTitle>
+  ) : isManager && received ? (
+    <SentReceivedHeader active="received" currentOrg={currentOrg} />
   ) : (
     <header className="flex flex-col gap-1">
       <PageTitle>{isManager ? t("managerTitle") : t("workerTitle")}</PageTitle>
     </header>
   );
 
-  if (isManager && !focused) {
-    const [roster, projects] = await Promise.all([
-      listManagedWorkers(),
-      listManagedProjects(),
+  if (isManager && !focused && !received) {
+    // Both composer reads are bound to the organization the manager stands in:
+    // a manager of two organizations composes for this one, never the other.
+    // Managing never hides what the same person was asked to do: their own
+    // instructions get a tab when there are any, or when the read failed
+    // (unknown is not none; the tab then says so and offers a retry).
+    const [roster, projects, hasReceived] = await Promise.all([
+      listInstructionRoster(side),
+      listManagedProjects({ organizationId: side.organizationId }),
+      listWorkerInstructions({ strict: true }).then(
+        (r) => r.kind === "ok" && r.instructions.length > 0,
+        () => true,
+      ),
     ]);
     // A direct hire is on a project, not on the roster: reachable there only.
     const workers = mergeInstructionRecipients(
@@ -128,7 +157,7 @@ export default async function InstructionsPage({
     };
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-6">
-        {Header}
+        {hasReceived ? <SentReceivedHeader active="sent" currentOrg={currentOrg} /> : Header}
         <ManagerInstructionComposer
           workers={workers}
           projects={projects}
@@ -146,7 +175,7 @@ export default async function InstructionsPage({
       ? instructionId
         ? listWorkerInstructions({ instructionId, strict: true })
         : Promise.resolve({ kind: "ok" as const, instructions: [] })
-      : listWorkerInstructions()
+      : listWorkerInstructions({ strict: received })
   ).catch(() => ({ kind: "read-failed" as const }));
   if (listed.kind === "read-failed") {
     const retry = await getTranslations("homeRegions");
@@ -271,5 +300,39 @@ export default async function InstructionsPage({
         </ul>
       )}
     </div>
+  );
+}
+
+/** One block per screen (decision 0034): what the manager sends and what the
+ *  same person received each have their own address. */
+async function SentReceivedHeader({ active, currentOrg }: { active: "sent" | "received"; currentOrg: string | null }) {
+  const t = await getTranslations("instructions");
+  const title = (await getTranslations("conversation.chat"))("chipInstructions");
+  return (
+    <header className="flex flex-col gap-4">
+      <PageTitle>{title}</PageTitle>
+      <nav aria-label={title} data-testid="instructions-tabs" className="flex flex-wrap gap-2">
+        {(
+          [
+            ["sent", keepWorkspaceParam("/dashboard/instructions", currentOrg), t("managerTitle")],
+            ["received", INSTRUCTION_RECEIVED_HREF, t("workerTitle")],
+          ] as const
+        ).map(([id, href, label]) => (
+          <Link
+            key={id}
+            href={href as "/dashboard"}
+            aria-current={active === id ? "page" : undefined}
+            data-testid={`instructions-tab-${id}`}
+            className={
+              active === id
+                ? "inline-flex min-h-11 items-center rounded-full border border-brand-blue bg-ink-800 px-4 text-sm font-semibold text-text-primary"
+                : "inline-flex min-h-11 items-center rounded-full border border-ink-600 bg-ink-800/50 px-4 text-sm font-medium text-text-secondary hover:border-ink-500 hover:text-text-primary"
+            }
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </header>
   );
 }

@@ -28,6 +28,14 @@
  * ("input", which comes before "change" on a select too), and a choice written
  * over on the way is put back before React reads the field.
  *
+ * REACT CAN ALSO BUILD A PART FROM SCRATCH, when its first render differs from
+ * the server HTML (a time, a count that moved): the field is then another
+ * element and the first one leaves the page. The note moves to the element that
+ * took its place, only when there can be no doubt which one that is: the same
+ * kind of field with the same name, label, options and first value, one of its
+ * kind on the page before and after, at the same address, within ten seconds.
+ * Identical fields in the rows of a list stay as React made them.
+ *
  * WHAT IT NEVER DOES.
  *  - Overwrite anything newer. It speaks only while React still holds the
  *    page's first value; a draft the component restored, or a value the
@@ -48,10 +56,14 @@
  * passed in so a test can run the script against its own object.
  */
 export const EARLY_INPUT_SCRIPT = `(function (w) {
-  if (!w.addEventListener || !w.Map) return;
+  if (!w.addEventListener || !w.Map || !w.WeakSet) return;
   var LIMIT = 60000;
   var PRESS_LIMIT = 10000;
   var kept = new w.Map();
+  // Fields React has heard a change from: they are not made anew any more.
+  var heard = new w.WeakSet();
+  // Fields the person has been in, whatever they left there.
+  var touched = new w.WeakSet();
   var press = null;
   var delivering = false;
   var timer = 0;
@@ -84,6 +96,28 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
       if (first === null && !option.disabled) first = option.value;
     }
     return first === null ? "" : first;
+  }
+  // What the same field looks like in another element. No id: React counts its own anew.
+  function markOf(el, kind) {
+    var i, marks = [el.type, el.name, el.getAttribute("aria-label"), el.placeholder, firstOf(el, kind)];
+    if (kind === "check") marks.push(el.getAttribute("value"));
+    for (i = 0; el.labels && i < el.labels.length; i++) marks.push(el.labels[i].textContent);
+    for (i = 0; kind === "select" && i < el.options.length; i++) marks.push(el.options[i].value);
+    return JSON.stringify(marks);
+  }
+  // The one field on the page with this mark; null when there is none, or more than one.
+  function onlyOne(tag, kind, mark) {
+    var found = null;
+    var all = w.document.getElementsByTagName(tag);
+    for (var i = 0; i < all.length; i++) {
+      if (kindOf(all[i]) !== kind || markOf(all[i], kind) !== mark) continue;
+      if (found) return null;
+      found = all[i];
+    }
+    return found;
+  }
+  function address() {
+    return w.location.pathname + w.location.search;
   }
   // The value React holds: undefined for an uncontrolled field.
   function heldBy(el, kind, props, first) {
@@ -119,15 +153,17 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
     return false;
   }
   // The event got to the element, so React did not hold it back. React acts on
-  // it next, unless the event itself made React attach and see the value.
+  // it next, unless the event itself made React attach and see the value, or made
+  // React build the part again: then this element has left the page.
   function reached(event) {
     var el = event.currentTarget;
     el.removeEventListener(event.type, reached);
     var props = propsOf(el);
-    if (!props || isSeen(el, kindOf(el))) return;
+    if (!props || !el.isConnected || isSeen(el, kindOf(el))) return;
     var note = kept.get(el);
     if (note && note.kind === "select" && untold(el, note, props)) choose(el, note.value);
     kept.delete(el);
+    heard.add(el);
     if (press && press.el === el) press = null;
   }
 
@@ -158,10 +194,31 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
       delivering = false;
     }
   }
+  // The element left the page: the note goes to the one React made in its place.
+  function follow(el, note, now) {
+    if (!note.mark || address() !== note.at) return void kept.delete(el);
+    var next = onlyOne(el.tagName, note.kind, note.mark);
+    if (!next) {
+      if (!note.gone) note.until = Math.min(note.until, now + PRESS_LIMIT);
+      note.gone = true;
+      return;
+    }
+    kept.delete(el);
+    // The person has been in the new one already, or the component has.
+    if (touched.has(next) || shownIn(next, note.kind) !== note.first) return;
+    if (note.kind === "check") next.checked = note.value === "true";
+    else next.value = note.value;
+    note.next = 0;
+    note.wait = 50;
+    note.gone = false;
+    // The same pass comes to it next.
+    kept.set(next, note);
+  }
   function settleFields(event) {
     var now = Date.now();
     kept.forEach(function (note, el) {
-      if (now > note.until || !el.isConnected || kindOf(el) !== note.kind) return void kept.delete(el);
+      if (now > note.until || kindOf(el) !== note.kind) return void kept.delete(el);
+      if (!el.isConnected) return follow(el, note, now);
       var props = propsOf(el);
       if (!props || el.matches(":disabled")) return;
       if (!untold(el, note, props)) return void kept.delete(el);
@@ -202,6 +259,7 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
   function noteField(el, kind, type) {
     var value = shownIn(el, kind);
     var before = kept.get(el);
+    touched.add(el);
     // Nothing new to React: only a note still waiting can be out of date.
     if (!before && propsOf(el) && isSeen(el, kind)) return;
     // Leaving a text field reports what is in it, and React may just have emptied it.
@@ -215,7 +273,11 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
       });
     }
     kept.delete(el);
-    if (value !== first) kept.set(el, { kind: kind, first: first, value: value, atInput: type === "input", until: Date.now() + LIMIT, next: 0, wait: 50 });
+    if (value !== first) {
+      var mark = before ? before.mark : heard.has(el) ? "" : markOf(el, kind);
+      if (!before && mark && onlyOne(el.tagName, kind, mark) !== el) mark = "";
+      kept.set(el, { kind: kind, first: first, value: value, mark: mark, at: address(), atInput: type === "input", until: Date.now() + LIMIT, next: 0, wait: 50 });
+    }
     // React listens to a select's "change" only.
     el.addEventListener(kind === "select" ? "change" : type, reached);
     later();

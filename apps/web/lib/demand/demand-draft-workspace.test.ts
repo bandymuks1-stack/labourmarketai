@@ -53,7 +53,8 @@ function table() {
   };
   return q;
 }
-/** One draft per person and kind, as `save_demand_draft` keeps it. */
+/** One draft per person and kind, as before 20261222170000; with `db.perOrganization`, one per
+ *  organization too, as production keeps it since. */
 const rpc = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));

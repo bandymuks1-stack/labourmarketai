@@ -36,6 +36,20 @@ export function companyNeedLocaleDraftTests(): void {
     test.describe(`company-need language selection at ${width}px`, () => {
       test.use({ viewport: { width, height: 812 } });
 
+      test("changing language on login keeps the public choices through forgot password and back", async ({ page }) => {
+        const selected = "?number_of_workers=12&engagement=subcontracting";
+        const start = encodeURIComponent(`/en/company-need${selected}`);
+        const next = encodeURIComponent(`/lt/company-need${selected}`);
+        await page.goto(`/en/auth/login?next=${start}`);
+        await chooseLithuanian(page);
+        const login = `/lt/auth/login?next=${next}`;
+        await expect(page).toHaveURL((url) => url.pathname + url.search === login);
+        await page.getByTestId("login-recover-link").click();
+        await expect(page).toHaveURL((url) => url.pathname + url.search === `/lt/auth/forgot-password?next=${next}`);
+        await page.locator('form a[href*="/auth/login"]').click();
+        await expect(page).toHaveURL((url) => url.pathname + url.search === login);
+      });
+
       test("cancel retains edits and consent to discard follows the same locale link", async ({ page }) => {
         await page.goto(from);
         const form = page.getByTestId("company-need-form");

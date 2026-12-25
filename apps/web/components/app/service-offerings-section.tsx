@@ -63,6 +63,12 @@ export type ServiceOfferingsLabels = {
   /** Delete refused: the offering has requests — pause it instead. */
   errorHasRequests: string;
   remoteBadge: string;
+  /** The listing form's own words for who publishes. */
+  publisherLabel: string;
+  publisherSelf: string;
+  /** The active organization's chip, its name filled in. */
+  publishedAs: string;
+  publishedAsOrganization: string;
 };
 
 type Draft = {
@@ -73,6 +79,8 @@ type Draft = {
   remote: boolean;
   rateText: string;
   publicSearchEnabled: boolean;
+  /** Offer in the active organization's name (create only; see `publisher`). */
+  asOrganization: boolean;
 };
 
 const EMPTY_DRAFT: Draft = {
@@ -83,6 +91,7 @@ const EMPTY_DRAFT: Draft = {
   remote: false,
   rateText: "",
   publicSearchEnabled: false,
+  asOrganization: true,
 };
 
 /** Test ids the walk specs already use, one per contract action. Publish,
@@ -101,6 +110,7 @@ export function ServiceOfferingsSection({
   needsMigration,
   closedSupported = false,
   publicSearchSupported = false,
+  publisher = null,
   labels,
   locale,
 }: {
@@ -110,6 +120,9 @@ export function ServiceOfferingsSection({
   closedSupported?: boolean;
   /** Explicit public visibility is available only after its migration. */
   publicSearchSupported?: boolean;
+  /** The organization the person governs in the active workspace, offered as
+   *  the publisher of a NEW service, as on a listing. The database re-checks. */
+  publisher?: { id: string; name: string } | null;
   labels: ServiceOfferingsLabels;
   locale: string;
 }) {
@@ -148,6 +161,7 @@ export function ServiceOfferingsSection({
       remote: row.remote,
       rateText: row.rateText ?? "",
       publicSearchEnabled: row.publicSearchEnabled === true,
+      asOrganization: row.organizationId != null,
     });
     setMode({ kind: "edit", id: row.id });
   }
@@ -190,7 +204,10 @@ export function ServiceOfferingsSection({
       const result =
         mode.kind === "edit"
           ? await updateServiceOffering(mode.id, input)
-          : await createServiceOffering(input);
+          : await createServiceOffering({
+              ...input,
+              organizationId: publisher && draft.asOrganization ? publisher.id : null,
+            });
       applyResult(result);
     });
   }
@@ -269,6 +286,20 @@ export function ServiceOfferingsSection({
               className="flex flex-col gap-3 rounded-lg border border-ink-500 bg-ink-800/40 p-4"
               data-testid="service-offering-form"
             >
+              {mode.kind === "create" && publisher ? (
+                <label className="flex flex-col gap-1 text-xs text-text-secondary">
+                  {labels.publisherLabel}
+                  <select
+                    className={inputCls}
+                    value={draft.asOrganization ? "organization" : "self"}
+                    data-testid="service-offering-publisher"
+                    onChange={(e) => setDraft({ ...draft, asOrganization: e.target.value === "organization" })}
+                  >
+                    <option value="organization">{publisher.name}</option>
+                    <option value="self">{labels.publisherSelf}</option>
+                  </select>
+                </label>
+              ) : null}
               <label className="flex flex-col gap-1 text-xs text-text-secondary">
                 {labels.formTitleLabel}
                 <input
@@ -413,6 +444,11 @@ export function ServiceOfferingsSection({
                     <p className="text-xs leading-relaxed text-text-secondary">{row.description}</p>
                   )}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-text-muted">
+                    {row.organizationId && (
+                      <span data-testid={`service-offering-publisher-${row.id}`}>
+                        {row.organizationId === publisher?.id ? labels.publishedAs : labels.publishedAsOrganization}
+                      </span>
+                    )}
                     {row.categorySlug && <span>{row.categorySlug}</span>}
                     {row.locationCountry && <span>{row.locationCountry}</span>}
                     {row.remote && <span>{labels.remoteBadge}</span>}

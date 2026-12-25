@@ -285,8 +285,8 @@ describe("i18n — opportunities.saved / .recent / .compare parity in all 11 cat
     });
   }
 
-  it("active locales (en/lt/ru/nl/de/da) carry REAL translations — no [EN] markers", () => {
-    for (const locale of ["en", "lt", "ru", "nl", "de", "da"]) {
+  it("active locales (en/lt/ru/nl/de/pl/sv/da) carry REAL translations — no [EN] markers", () => {
+    for (const locale of ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"]) {
       const block = catalog(locale);
       const json = JSON.stringify(
         NAMESPACES.map((ns) => block[ns]),

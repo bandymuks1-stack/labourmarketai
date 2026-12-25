@@ -19,8 +19,8 @@ import { countryDisplayName, resolveCountryCode } from "@/lib/location/country-m
  * public source exists yet: an empty slot renders nothing, never a placeholder
  * number. No score of any kind belongs here (doctrine §19).
  *
- * `service_offerings` stays out on purpose: it has no organization column, so
- * `get_public_business_services_v1` returns the owner's PERSONAL offerings.
+ * The organization's services (`view.services`) are shown on the default page
+ * only; this form does not compose them.
  */
 
 const TEAM_VIEW_VALUE = "team";
@@ -289,6 +289,8 @@ export interface OrganizationLivingInput {
     readonly lastDate: string | null;
   } | null;
   readonly journal: {
+    readonly entries: number;
+    readonly confirmedEntries: number;
     readonly hours: number;
     readonly confirmedHours: number;
     readonly people: number;
@@ -335,9 +337,11 @@ export interface OrganizationLivingRecord {
   readonly rosterSize: number | null;
   /** Each figure is null when its source could not be read: UNKNOWN, never 0. */
   readonly experience: {
+    readonly journalEntries: number | null;
+    readonly confirmedEntries: number | null;
     /** Journal hours the organization approved: the only confirmed hours. */
     readonly confirmedHours: number | null;
-    /** Journal hours still waiting for approval. */
+    /** All unconfirmed hours, including records already reviewed and returned. */
     readonly pendingHours: number | null;
     /** The organization's own records, one total (recorded, not confirmed by anyone else). */
     readonly recordedHours: number | null;
@@ -401,10 +405,11 @@ export function buildOrganizationLivingRecord(input: OrganizationLivingInput): O
   const confirmedHours = journal ? round1(journal.confirmedHours) : null;
   const pendingHours = journal ? round1(Math.max(0, journal.hours - journal.confirmedHours)) : null;
   const recordedHours = history ? round1(history.hours) : null;
-  const experience =
-    (confirmedHours ?? 0) + (pendingHours ?? 0) + (recordedHours ?? 0) > 0
-      ? { confirmedHours, pendingHours, recordedHours }
-      : null;
+  const journalEntries = journal?.entries ?? null;
+  const confirmedEntries = journal?.confirmedEntries ?? null;
+  const experience = (journalEntries ?? 0) > 0 || (recordedHours ?? 0) > 0
+    ? { journalEntries, confirmedEntries, confirmedHours, pendingHours, recordedHours }
+    : null;
 
   const declared = new Set(input.capabilities);
   const capabilities = CAPABILITY_ORDER.filter((slug) => declared.has(slug));

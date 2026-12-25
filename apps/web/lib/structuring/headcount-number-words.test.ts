@@ -176,6 +176,14 @@ describe("1–12 as words", () => {
   for (const [word, n] of SV) {
     it(`sv: "Vi behöver ${word} arbetare" → ${n}`, () => expect(headcount(`Vi behöver ${word} arbetare`)).toBe(n));
   }
+  // da: "en" / "et" are the articles; every word 2–12 is read.
+  const DA: ReadonlyArray<readonly [string, number]> = [
+    ["to", 2], ["tre", 3], ["fire", 4], ["fem", 5], ["seks", 6], ["syv", 7], ["otte", 8],
+    ["ni", 9], ["ti", 10], ["elleve", 11], ["tolv", 12],
+  ];
+  for (const [word, n] of DA) {
+    it(`da: "Vi har brug for ${word} arbejdere" → ${n}`, () => expect(headcount(`Vi har brug for ${word} arbejdere`)).toBe(n));
+  }
   it("digits 1–12 with a person noun in every locale", () => {
     for (let n = 1; n <= 12; n++) {
       expect(headcount(`reikia ${n} darbuotojų`)).toBe(n);
@@ -185,6 +193,7 @@ describe("1–12 as words", () => {
       expect(headcount(`We zoeken ${n} medewerkers`)).toBe(n);
       expect(headcount(`Potrzebujemy ${n} pracowników`)).toBe(n);
       expect(headcount(`Vi behöver ${n} arbetare`)).toBe(n);
+      expect(headcount(`Vi har brug for ${n} arbejdere`)).toBe(n);
     }
   });
 });

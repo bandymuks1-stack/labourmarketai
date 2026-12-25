@@ -98,7 +98,7 @@ describe("Ukrainian: the mail is Ukrainian, the interface opens in English (not 
     expect(getTranslations).not.toHaveBeenCalled();
     expect(mail.subject).toBe("Запрошення приєднатися до LabourMarket.ai");
     expect(mail.text).toContain("Вас запрошено через LabourMarket.ai.");
-    expect(mail.text).toContain("Інтерфейс LabourMarket.ai доступний такими мовами: Lietuvių, English, Русский, Nederlands, Deutsch, Polski, Svenska.");
+    expect(mail.text).toContain("Інтерфейс LabourMarket.ai доступний такими мовами: Lietuvių, English, Русский, Nederlands, Deutsch, Polski, Svenska, Dansk.");
     expect(mail.text).toContain(r.inviteUrl);
     expect(mail.text).not.toContain("/ru/");
     expect(mail.text).toContain("Посилання дійсне 30 днів.");
@@ -106,7 +106,7 @@ describe("Ukrainian: the mail is Ukrainian, the interface opens in English (not 
 });
 
 describe("a language the product does not have: English mail that names the interface languages", () => {
-  for (const locale of ["fr", "it", "fi", "da", undefined]) {
+  for (const locale of ["fr", "it", "fi", "no", undefined]) {
     it(String(locale), async () => {
       const { r, stored, mail } = await run(locale);
       if (r.outcome !== "created") throw new Error("not created");
@@ -116,7 +116,7 @@ describe("a language the product does not have: English mail that names the inte
       expect(mail.subject).toBe("Invitation to join LabourMarket.ai");
       expect(mail.text).toContain("The link is valid for 30 days.");
       expect(mail.text).toContain(
-        `${LANGUAGE_LINE} Lietuvių, English, Русский, Nederlands, Deutsch, Polski, Svenska. The link opens it in English.`,
+        `${LANGUAGE_LINE} Lietuvių, English, Русский, Nederlands, Deutsch, Polski, Svenska, Dansk. The link opens it in English.`,
       );
     });
   }

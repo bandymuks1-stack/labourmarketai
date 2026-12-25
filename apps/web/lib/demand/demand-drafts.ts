@@ -319,13 +319,15 @@ async function visibleDrafts(
  * An empty draft of this kind for the save RPC to fill; its id, or null when
  * the person already has an open one. Asked when none is visible here.
  *
- * Until 20261222170000 is applied the database keeps ONE draft per person and
- * kind, and the save RPC writes into it whatever its organization; with it,
- * each organization has its own and nothing collides. The other draft may belong to an organization
- * the person has left: row security hides it from every read, but its managers
- * read it, rates and margin included. Only the unique index tells: a row
- * WITHOUT a kind never collides, and giving it the kind does, before anything
- * of the need is sent and without touching the other draft.
+ * Since 20261222170000 the database keeps one draft per person, kind AND
+ * organization, so a draft of another organization no longer collides. Before
+ * it there was one per person and kind, and the save RPC wrote into it whatever
+ * its organization; a database rolled back to that is still asked first, because
+ * the draft may belong to an organization the person has left: row security
+ * hides it from every read, but its managers read it, rates and margin
+ * included. Only the unique index tells: a row WITHOUT a kind never collides,
+ * and giving it the kind does, before anything of the need is sent and without
+ * touching the other draft.
  *
  * A row that got no kind stays an empty draft (EMPTY_DRAFT_PAYLOAD) and is the
  * one asked with next time: at most one per person, and no list shows it.
@@ -384,8 +386,8 @@ export async function emptyDraftAgain(supabase: SupabaseClient, userId: string, 
 }
 
 /** Upsert the user's structured-demand draft of the given type onto the
- *  canonical intake via the owner-scoped save_demand_draft RPC (one draft per
- *  profile+kind enforced by a partial unique index). */
+ *  canonical intake via the owner-scoped save_demand_draft_v2 RPC (one draft
+ *  per profile, kind and organization, enforced by a partial unique index). */
 export async function saveDemandDraft(
   type: DraftType,
   rawPayload: unknown,

@@ -75,7 +75,7 @@ const BASE: Record<string, Outcome> = {
   demand_shortlist: { data: [{ worker_id: "w1" }], error: null },
   conversation_participants: { data: [], error: null },
   project_worker_assignments: { data: [], error: null },
-  agency_candidate_offers: { data: [], error: null },
+  "rpc:agency_offers_of_workers_v1": { data: [], error: null },
 };
 
 describe("marketplace.funnel.get — real accounts only, facts only", () => {

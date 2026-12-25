@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CONSUMER_ORDER_TEXTS,
   CONSUMER_TERMS,
+  consumerOrderText,
   consumerPriceMatches,
   evaluateConsumerAcceptance,
   personAddOnPreContract,
@@ -25,6 +27,29 @@ describe("consumer terms", () => {
     for (const v of [undefined, false, "true", 1]) {
       expect(ask({ immediateStartRequested: v })).toMatchObject({ reason: "immediate_start_required" });
     }
+  });
+});
+
+describe("the approved order statements", () => {
+  const text = {
+    termsVersion: "v1", acceptTerms: "a", withdrawalRight: "b", immediateStart: "c", products: { person_ai_plus: "d" },
+  };
+  const find = (o: Partial<Parameters<typeof consumerOrderText>[0]> = {}) =>
+    consumerOrderText({ terms: TERMS, texts: { lt: text }, locale: "lt", slug: "person_ai_plus", ...o });
+
+  it("do not exist yet in any language", () => {
+    expect(CONSUMER_ORDER_TEXTS).toEqual({});
+  });
+  it("are used only when complete, in the reader's language and of the terms in force", () => {
+    expect(find()).toBe(text);
+    expect(find({ terms: null })).toBeNull();
+    for (const locale of ["en", "constructor", null]) expect(find({ locale })).toBeNull();
+    for (const slug of ["person_cv_languages", "toString"]) expect(find({ slug })).toBeNull();
+    expect(find({ texts: { lt: { ...text, termsVersion: "v0" } } })).toBeNull();
+    for (const key of ["acceptTerms", "withdrawalRight", "immediateStart"]) {
+      expect(find({ texts: { lt: { ...text, [key]: "  " } } }), key).toBeNull();
+    }
+    expect(find({ texts: { lt: { ...text, products: { person_ai_plus: "" } } } })).toBeNull();
   });
 });
 
