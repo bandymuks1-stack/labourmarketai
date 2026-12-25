@@ -28,6 +28,9 @@ import {
   contactActionFor,
   destinationPathFor,
   deriveDirection,
+  domainOfSubject,
+  SUBJECTS_BY_DOMAIN,
+  type ListingDomain,
   isKindAllowedForSubject,
   isRegisteredSubject,
   isExpired,
@@ -40,7 +43,6 @@ import { readFederatedMarketRows } from "@/lib/marketplace/federation";
 import { actionForStatus, listingAdapter } from "@/lib/market-lifecycle/adapters";
 import { transition, type EntryAction } from "@/lib/market-lifecycle/contract";
 import {
-  filterByDirection,
   indexRowActor,
   isFederatedOnlyDomain,
   mergeDiscoveryRows,
@@ -208,19 +210,13 @@ export async function discoverMarketplaceListings(filters?: {
     base = await discoverIndexRows(filters);
   }
   if (base.kind !== "ok") return base;
-  // A registered SUBJECT filter belongs to listings; federated rows carry none.
-  if (filters?.category) return base;
+  // A service, vacancy or project can be an offer without being for sale
+  // or for rent. Only listings carry a registered subject and listing kind.
+  if (filters?.category || isListingKind(filters?.listingKind)) return base;
   const outcome = await readFederatedMarketRows({ domain: filters?.domain ?? null });
-  const direction =
-    filters?.listingKind && isListingKind(filters.listingKind)
-      ? deriveDirection(filters.listingKind)
-      : null;
-  // Synthetic-fixture exclusion already happens inside the composed readers
-  // (supply + demand); the caller's own rows are never hidden from them.
-  const adapted = filterByDirection(outcome.rows, direction);
   return {
     ...base,
-    rows: mergeDiscoveryRows(base.rows, adapted),
+    rows: mergeDiscoveryRows(base.rows, outcome.rows),
     unavailable: outcome.unavailable,
   };
 }
@@ -288,31 +284,41 @@ async function discoverIndexRows(filters?: {
       ? filters.domain
       : null;
 
-  let q = asAny(supabase)
-    .from("market_index_v1")
-    .select(INDEX_COLS)
-    .order("updated_at", { ascending: false })
-    .limit(200);
-  if (domainFilter) q = q.eq("domain", domainFilter);
-  if (filters?.category && isRegisteredSubject(filters.category)) {
-    q = q.eq("subject", filters.category);
+  const subject = isRegisteredSubject(filters?.category) ? filters.category : null;
+  const kind = isListingKind(filters?.listingKind) ? filters.listingKind : null;
+  let q;
+  if (kind) {
+    // The index projects sale and rental to the same direction. Apply the
+    // exact kind on its listing source, under the same caller and visibility
+    // rules, BEFORE the page limit. Keep the shared actor and privacy steps.
+    if (domainFilter === "service") return { kind: "ok", rows: [], extended: true };
+    q = asAny(supabase)
+      .from("marketplace_listings")
+      .select(EXTENDED_COLS)
+      .eq("listing_kind", kind)
+      .eq("status", "active")
+      .or("expires_at.is.null,expires_at.gt." + new Date().toISOString());
+    if (domainFilter) q = q.in("category", SUBJECTS_BY_DOMAIN[domainFilter as ListingDomain]);
+    if (subject) q = q.eq("category", subject);
+  } else {
+    q = asAny(supabase).from("market_index_v1").select(INDEX_COLS);
+    if (domainFilter) q = q.eq("domain", domainFilter);
+    if (subject) q = q.eq("subject", subject);
   }
-  if (filters?.listingKind && isListingKind(filters.listingKind)) {
-    q = q.eq("direction", deriveDirection(filters.listingKind));
-  }
+  q = q.order("updated_at", { ascending: false }).limit(200);
 
   const { data, error } = await q;
   if (!error) {
     const rows: MarketplaceDiscoveryRow[] = (data ?? []).map(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (r: any) => ({
-        sourceTable: r.origin_table,
-        id: r.origin_id,
+        sourceTable: kind ? "marketplace_listings" : r.origin_table,
+        id: kind ? r.id : r.origin_id,
         ownerId: r.owner_id,
         organizationId: r.organization_id ?? null,
-        domain: r.domain,
-        subject: r.subject ?? null,
-        direction: r.direction,
+        domain: kind ? domainOfSubject(r.category) ?? "other" : r.domain,
+        subject: kind ? r.category : r.subject ?? null,
+        direction: kind ? deriveDirection(kind) : r.direction,
         title: r.title,
         description: r.description ?? null,
         locationCountry: r.location_country ?? null,
@@ -326,10 +332,12 @@ async function discoverIndexRows(filters?: {
         createdAt: r.created_at,
         updatedAt: r.updated_at,
         destinationPath:
-          r.origin_table === "service_offerings"
-            ? destinationPathFor("service_offerings", r.origin_id)
-            : r.destination_path,
-        contactAction: r.contact_action,
+          kind
+            ? destinationPathFor("marketplace_listings", r.id)
+            : r.origin_table === "service_offerings"
+              ? destinationPathFor("service_offerings", r.origin_id)
+              : r.destination_path,
+        contactAction: kind ? contactActionFor("marketplace_listings") : r.contact_action,
         isMine: r.owner_id === user.id,
         // Both view branches ride their own table's RLS for signed-in members.
         visibility: "signed_in" as const,
@@ -356,16 +364,12 @@ async function discoverIndexRows(filters?: {
   let lq = asAny(supabase)
     .from("marketplace_listings")
     .select(LEGACY_COLS)
-    .eq("status", "active")
-    .order("updated_at", { ascending: false })
-    .limit(200);
-  if (filters?.category && isListingCategory(filters.category)) {
-    lq = lq.eq("category", filters.category);
-  }
-  if (filters?.listingKind && isListingKind(filters.listingKind)) {
-    lq = lq.eq("listing_kind", filters.listingKind);
-  }
-  const legacy = await lq;
+    .eq("status", "active");
+  // A registered subject outside the old vocabulary must still constrain
+  // the query. A legacy table has no such rows, so the result is empty.
+  if (subject) lq = lq.eq("category", subject);
+  if (kind) lq = lq.eq("listing_kind", kind);
+  const legacy = await lq.order("updated_at", { ascending: false }).limit(200);
   if (legacy.error) {
     if (isAbsent(legacy.error)) return { kind: "needs-migration" };
     return { kind: "unavailable" };
