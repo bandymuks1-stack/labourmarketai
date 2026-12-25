@@ -102,16 +102,39 @@ describe("prod billing walk — test mode before any card", () => {
 });
 
 describe("prod billing walk — hosts", () => {
-  it("never the Stripe Dashboard, only the two hosted Stripe hosts", () => {
+  it("only Checkout and the portal at top level; Stripe JS only for the card frame", () => {
     // This scans the spec's SOURCE TEXT. Every dotted name in it that ends in
-    // ".stripe.com" must be exactly one of the two hosted hosts, so the Dashboard
+    // ".stripe.com" must be one of the two hosted hosts or the pinned frame origin, so the Dashboard
     // and the API host (dashboard./api.stripe.com) can never appear. Exact-set
     // equality, not substring or unanchored-regex checks (CodeQL alerts 139/141).
     const src = SPEC.toLowerCase();
     const hosts = new Set(
       (src.match(/[a-z0-9.-]+/g) ?? []).filter((w) => w === "stripe.com" || w.endsWith(".stripe.com")),
     );
-    expect([...hosts].sort()).toEqual(["billing.stripe.com", "checkout.stripe.com"]);
+    expect([...hosts].sort()).toEqual(["billing.stripe.com", "checkout.stripe.com", "js.stripe.com"]);
+    expect(SPEC.match(/js\.stripe\.com/g)).toHaveLength(1);
+    expect(SPEC).toContain('const STRIPE_PAYMENT_FRAME_ORIGIN = "https://js.stripe.com"');
+    const pay = functionBody("payWithTestCard");
+    expect(pay).toContain("frame.parentFrame() !== page.mainFrame()");
+    expect(pay).toContain("origin !== STRIPE_PAYMENT_FRAME_ORIGIN");
+    // All uses are comparisons in the form selection / interaction path.
+    expect((SPEC.match(/STRIPE_PAYMENT_FRAME_ORIGIN/g) ?? []).length).toBe(1 + (pay.match(/(?:origin [!=]== |paymentFrame \? )STRIPE_PAYMENT_FRAME_ORIGIN/g) ?? []).length);
+    expect(functionBody("proveStripeTestMode")).toContain("onStripeHost(url, STRIPE_CHECKOUT_HOST)");
+    expect(functionBody("proveStripeTestMode")).toContain("onStripeHost(url, STRIPE_PORTAL_HOST)");
+  });
+
+  it("binds the TEST portal response to the first request of the same-origin redirect chain", () => {
+    const cancel = functionBody("cancelInPortal");
+    expect(cancel).toContain("body.testMode !== true || !isTestPortalEntry(body.url)");
+    expect(cancel).toContain("request.redirectedFrom()");
+    expect(cancel).toContain("!request.redirectedFrom()");
+    expect(cancel).toContain("request.url() === entry");
+    expect(cancel).toContain("e.ownerDocument === doc, portalDocument");
+    expect(cancel).toContain("const open = await portalControl(openControl)");
+    expect(cancel).toContain("await (await portalControl(confirm)).click()");
+    const proof = cancel.indexOf('await proveStripeTestMode(page, "portal", entry)');
+    expect(proof).toBeGreaterThan(0);
+    expect(proof).toBeLessThan(cancel.indexOf("await open.click()"));
   });
 
   it("every page.goto in the walk is relative to the production base URL", () => {
@@ -170,6 +193,8 @@ describe("prod billing walk — VAT total before paying (owner 2026-10-21)", () 
     const submit = pay.indexOf(`await page.locator('button[type="submit"]').first().click();`);
     expect(check).toBeGreaterThan(0);
     expect(check).toBeLessThan(submit);
+    const frameSubmit = pay.indexOf('await (await pinned(form.getByRole("button", { name: "Pay and subscribe", exact: true }))).click();');
+    expect(check).toBeLessThan(frameSubmit);
     expect(SPEC).toContain("vat_total_unexpected");
     const total = functionBody("proveTestTotal");
     expect(total).toContain("due today");
