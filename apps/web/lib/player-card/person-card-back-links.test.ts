@@ -48,7 +48,7 @@ const labels: PersonCardBackLabels = {
 };
 
 const record: PersonCardRecord = {
-  totals: { recordedHours: 808, confirmedHours: 800 },
+  totals: { recordedHours: 808, recordedMinHours: null, confirmedHours: 800 },
   journal: { entries: 101, entriesWithoutDuration: 0, dayUnits: 0 },
   years: [{ key: "2025", fromYear: 2025, toYear: 2025, hours: 808, confirmedHours: 800 }],
   professions: [],

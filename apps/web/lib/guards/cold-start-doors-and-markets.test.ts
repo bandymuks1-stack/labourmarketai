@@ -129,7 +129,9 @@ describe("2. the employer's first form knows every market the landing names", ()
     // public.countries (migration 20260922130000, applied), so the form must not be
     // narrower than the door behind it. `countryOptionsForLocale` orders the active
     // markets first and then the world.
-    expect(needPage).toContain("countryOptionsForLocale(locale)");
+    expect(needPage).toContain("countryOptionsForLocale(locale, {");
+    // Every market an employer page is written for stands in the first group.
+    expect(needPage).toMatch(/priority: \[\.\.\.new Set<string>\(\[\.\.\.ACTIVE_MARKETS, \.\.\.Object\.values\(EMPLOYER_MARKETS\)/);
     expect(needPage).not.toMatch(/READINESS_COUNTRIES\.map/);
     expect(needPage).not.toMatch(/MARKET_COUNTRIES\.map\(/);
   });
