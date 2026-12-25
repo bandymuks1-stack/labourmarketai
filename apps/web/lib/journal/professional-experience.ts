@@ -16,7 +16,6 @@ import type {
 import { isPlannedDay, periodExtendsBeyondHistory } from "@/lib/journal/organization-all-time";
 import { isValidIsoDate } from "@/lib/journal/work-date";
 import { innerPeriodBound } from "@/lib/organization-evidence/business-history";
-import type { HistoryContext } from "@/lib/organization-evidence/professional-history-context";
 
 /**
  * ONE PERSON = ONE CONTINUOUS PROFESSIONAL HISTORY (owner decision 0025,
@@ -560,11 +559,15 @@ function maxDay(a: string | null, b: string | null): string | null {
   return a > b ? a : b;
 }
 
-/** Confirmation facts of one organization record, from its own proof. */
-function attestationOf(context: HistoryContext | undefined): { independent: boolean; self: boolean; contested: boolean } {
-  const proof = context?.proof;
-  if (!proof) return { independent: false, self: false, contested: false };
+/** Allocation approvals live on the timesheet row; imported records carry proof. */
+function attestationOf(
+  record: WorkIntelligenceOrganizationRecord | WorkIntelligenceOrganizationPeriodRecord,
+): { independent: boolean; self: boolean; contested: boolean } {
+  const approved = "status" in record && record.status === "approved";
+  const proof = record.context?.proof;
+  if (!proof) return { independent: approved, self: false, contested: false };
   const independent =
+    approved ||
     proof.attestedByRole !== null ||
     proof.concepts.includes("INDEPENDENTLY_VERIFIED") ||
     proof.concepts.includes("EMPLOYER_CONFIRMED") ||
@@ -685,6 +688,234 @@ class JournalPool {
   }
 }
 
+type OverlapRequest = {
+  from: string;
+  to: string;
+  project: string | null;
+  organizationDay: string | null;
+  hours: number;
+  organizationHours: number;
+};
+
+type JournalBucket = {
+  hours: number;
+  left: number;
+  personal: boolean;
+  assigned: Map<OverlapRequest, number>;
+};
+
+// Half-open ranges in the sorted list of actual personal journal days.
+type DayRange = [number, number];
+type SearchedDays = Map<string | null, DayRange[]>;
+
+/** Unvisited portions of [from, to); optionally remember this search in
+ *  sorted, disjoint ranges. One full-span search costs one stored range. */
+function unsearched(ranges: DayRange[], from: number, to: number, remember: boolean): DayRange[] {
+  if (from >= to) return [];
+  let first = 0;
+  while (first < ranges.length && ranges[first][1] < from) first++;
+  let end = first;
+  let cursor = from;
+  const gaps: DayRange[] = [];
+  while (end < ranges.length && ranges[end][0] <= to) {
+    const [lo, hi] = ranges[end++];
+    if (cursor < lo) gaps.push([cursor, lo]);
+    cursor = Math.max(cursor, hi);
+  }
+  if (cursor < to) gaps.push([cursor, to]);
+  if (remember && gaps.length) {
+    const lo = end > first ? Math.min(from, ranges[first][0]) : from;
+    ranges.splice(first, end - first, [lo, Math.max(to, cursor)]);
+  }
+  return gaps;
+}
+
+function dayIndex(days: readonly string[], target: string, after = false): number {
+  let lo = 0;
+  let hi = days.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (days[mid] < target || (after && days[mid] === target)) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** Match possible overlaps after explicit links, clock spans and probable
+ *  duplicates have taken their journal hours. A day record can match both
+ *  personal hours and its own organization's hours; a period can match only
+ *  personal hours in its span. Only actual assignments are stored. */
+class JournalOverlap {
+  private readonly personal = new Map<string, Map<string, JournalBucket>>();
+  private readonly organizations = new Map<string, Map<string, JournalBucket>>();
+  private personalDays: string[] | null = null;
+  private readonly directJumps = new Map<string | null, Map<number, number>>();
+  private freeHours = 0;
+  private readonly closedBuckets = new Set<JournalBucket>();
+  private readonly closedDays: SearchedDays = new Map();
+
+  addPersonal(day: string, project: string, hours: number): void {
+    this.personalDays = null;
+    this.directJumps.clear();
+    this.add(this.personal, day, project, hours);
+  }
+
+  addOrganization(organizationDay: string, project: string, hours: number): void {
+    this.add(this.organizations, organizationDay, project, hours);
+  }
+
+  private add(groups: Map<string, Map<string, JournalBucket>>, day: string, project: string, hours: number): void {
+    if (hours <= EPS_H) return;
+    const projects = groups.get(day) ?? new Map<string, JournalBucket>();
+    const bucket = projects.get(project) ?? { hours: 0, left: 0, personal: groups === this.personal, assigned: new Map() };
+    bucket.hours += hours;
+    bucket.left += hours;
+    projects.set(project, bucket);
+    groups.set(day, projects);
+    this.freeHours += hours;
+  }
+
+  matchedFraction(day: string, project: string): number {
+    const bucket = this.personal.get(day)?.get(project);
+    return bucket ? (bucket.hours - bucket.left) / bucket.hours : 0;
+  }
+
+  private *projects(buckets: Map<string, JournalBucket> | undefined, project: string | null): Generator<JournalBucket> {
+    if (!buckets) return;
+    if (project === null && buckets.size === 1) {
+      yield* buckets.values();
+      return;
+    }
+    const keys = project === null ? [...buckets.keys()].sort() : [project, UNPROJECTED];
+    for (const key of keys) {
+      const bucket = buckets.get(key);
+      if (bucket) yield bucket;
+    }
+  }
+
+  /** Reassignments exchange equal hours in occupied buckets. Once a run
+   *  of days has no free hours for this project constraint it stays full. */
+  private firstDirectDay(days: readonly string[], project: string | null, first: number, end: number): number {
+    const jumps = this.directJumps.get(project) ?? new Map<number, number>();
+    let i = first;
+    while (i < end) {
+      const after = jumps.get(i);
+      if (after !== undefined) {
+        i = after;
+        continue;
+      }
+      const buckets = this.personal.get(days[i])!;
+      const free = project === null
+        ? [...buckets.values()].some((bucket) => bucket.left > EPS_H)
+        : (buckets.get(project)?.left ?? 0) > EPS_H || (buckets.get(UNPROJECTED)?.left ?? 0) > EPS_H;
+      if (free) break;
+      i++;
+    }
+    if (i > first) {
+      jumps.set(first, i);
+      this.directJumps.set(project, jumps);
+    }
+    return i;
+  }
+
+  private *eligible(r: OverlapRequest, directOnly = false, searched?: SearchedDays): Generator<JournalBucket> {
+    if (r.organizationDay !== null) yield* this.projects(this.organizations.get(r.organizationDay), r.project);
+    if (r.from === r.to) {
+      yield* this.projects(this.personal.get(r.from), r.project);
+    } else {
+      this.personalDays ??= [...this.personal.keys()].sort();
+      const first = dayIndex(this.personalDays, r.from);
+      const end = dayIndex(this.personalDays, r.to, true);
+      const closed = this.closedDays.get(r.project) ?? [];
+      const visited = searched ? (searched.get(r.project) ?? [...closed]) : closed;
+      if (searched) searched.set(r.project, visited);
+      // A search without a project constraint also covered every named
+      // project's candidates on those days.
+      const allProjects = r.project === null ? [] : (searched?.get(null) ?? this.closedDays.get(null) ?? []);
+      for (const [lo, hi] of unsearched(allProjects, first, end, false)) {
+        for (const [a, b] of unsearched(visited, lo, hi, searched !== undefined)) {
+          for (let i = a; i < b; i++) {
+            if (directOnly) i = this.firstDirectDay(this.personalDays, r.project, i, b);
+            if (i >= b) break;
+            yield* this.projects(this.personal.get(this.personalDays[i]), r.project);
+          }
+        }
+      }
+    }
+  }
+
+  private assign(bucket: JournalBucket, request: OverlapRequest, hours: number): void {
+    const share = (bucket.assigned.get(request) ?? 0) + hours;
+    if (share <= EPS_H) bucket.assigned.delete(request);
+    else bucket.assigned.set(request, share);
+    bucket.left -= hours;
+    if (!bucket.personal) request.organizationHours += hours;
+  }
+
+  /** Find a free bucket through a chain of reassignments. Each earlier
+   *  request gains exactly the hours it releases at the next step. */
+  private augment(start: OverlapRequest, limit: number): number {
+    type Step = { request: OverlapRequest; limit: number; previous: { step: Step; bucket: JournalBucket } | null };
+    const queue: Step[] = [{ request: start, limit, previous: null }];
+    const seenRequests = new Set([start]);
+    const seenBuckets = new Set<JournalBucket>();
+    const searched: SearchedDays = new Map();
+    for (let i = 0; i < queue.length; i++) {
+      const step = queue[i];
+      for (const bucket of this.eligible(step.request, false, searched)) {
+        if (this.closedBuckets.has(bucket) || seenBuckets.has(bucket)) continue;
+        seenBuckets.add(bucket);
+        if (bucket.left > EPS_H) {
+          const hours = Math.min(bucket.left, step.limit);
+          let current = step;
+          this.assign(bucket, current.request, hours);
+          while (current.previous) {
+            const previous = current.previous;
+            this.assign(previous.bucket, current.request, -hours);
+            this.assign(previous.bucket, previous.step.request, hours);
+            current = previous.step;
+          }
+          return hours;
+        }
+        for (const [request, share] of bucket.assigned) {
+          if (seenRequests.has(request)) continue;
+          seenRequests.add(request);
+          queue.push({ request, limit: Math.min(step.limit, share), previous: { step, bucket } });
+        }
+      }
+    }
+    // Every reachable bucket is full and every request occupying one has
+    // exhausted its alternatives. Supplies and compatibilities are fixed
+    // before matching starts: no later successful path can enter this set.
+    for (const bucket of seenBuckets) this.closedBuckets.add(bucket);
+    for (const [project, ranges] of searched) this.closedDays.set(project, ranges);
+    return 0;
+  }
+
+  match(from: string, to: string, project: string | null, organizationDay: string | null, hours: number): OverlapRequest {
+    const request = { from, to, project, organizationDay, hours: 0, organizationHours: 0 };
+    let left = Math.min(hours, this.freeHours);
+    if (left <= EPS_H) return request;
+    for (const bucket of this.eligible(request, true)) {
+      const taken = Math.min(left, bucket.left);
+      if (taken <= EPS_H) continue;
+      this.assign(bucket, request, taken);
+      request.hours += taken;
+      left -= taken;
+      if (left <= EPS_H) break;
+    }
+    while (left > EPS_H) {
+      const extra = this.augment(request, left);
+      if (extra <= EPS_H) break;
+      request.hours += extra;
+      left -= extra;
+    }
+    this.freeHours -= request.hours;
+    return request;
+  }
+}
+
+
 export function deriveProfessionalExperience(input: {
   readonly wi: WorkIntelligence | null;
   readonly relationships?: readonly ExperienceRelationship[] | null;
@@ -804,16 +1035,13 @@ export function deriveProfessionalExperience(input: {
       spans: { start: string; end: string }[] | null;
     };
     const journalByOrgDay = new Map<string, JournalDay>();
-    const personalByDay = new Map<string, { byProject: Map<string, number>; unprojected: number }>();
+    const overlap = new JournalOverlap();
     for (const l of wi.journalAllTime) {
       const org = orgOfJournal(l);
       for (const d of l.hoursByDay) {
         if (!(d.hours > 0) || insideCountedPeriod(org.organizationId, d.day)) continue;
         if (org.organizationId === null) {
-          const p = personalByDay.get(d.day) ?? { byProject: new Map<string, number>(), unprojected: 0 };
-          if (l.projectId) p.byProject.set(l.projectId, (p.byProject.get(l.projectId) ?? 0) + d.hours);
-          else p.unprojected += d.hours;
-          personalByDay.set(d.day, p);
+          overlap.addPersonal(d.day, l.projectId ?? UNPROJECTED, d.hours);
           continue;
         }
         const k = `${org.organizationId}|${d.day}`;
@@ -909,7 +1137,7 @@ export function deriveProfessionalExperience(input: {
           const onProject = pool.left(p);
           // A confirmation by another party is never set aside on a likelihood:
           // such a record stays counted, and the total says the range.
-          const attested = group.some((r) => attestationOf(r.context).independent);
+          const attested = group.some((r) => attestationOf(r).independent);
           if (!attested && onProject > EPS_H && similarDuration(onProject, groupHours)) {
             let dup = pool.take(Math.min(onProject, groupHours), [p]);
             for (const r of group) {
@@ -924,25 +1152,12 @@ export function deriveProfessionalExperience(input: {
             ambiguous.push(...group);
           }
         }
-        // 4. Not enough to tell: counted, and at most the journal hours not
-        //    yet matched — of the record's own project when it names one —
-        //    may be the same work. Named projects first (they can match only
-        //    their own project and unprojected hours), then the rest.
-        ambiguous.sort((x, y) => {
-          const px = projectOfRecord(x);
-          const py = projectOfRecord(y);
-          if ((px === null) !== (py === null)) return px === null ? 1 : -1;
-          return (px ?? "").localeCompare(py ?? "") || x.id.localeCompare(y.id);
-        });
-        for (const r of ambiguous) {
-          const p = projectOfRecord(r);
-          const ov = pool.take(r.hours, p ? [p, UNPROJECTED] : pool.anyOrder(null));
-          setParts(
-            r,
-            ov > EPS_H
-              ? [{ cls: "uncertain", hours: r.hours, mayOverlap: ov }]
-              : [{ cls: "complementary", hours: r.hours, mayOverlap: 0 }],
-          );
+        // Match the remaining organization journal hours together with the
+        // personal journal. An early assignment to one context can otherwise
+        // prevent another day record from using its only compatible hours.
+        if (ambiguous.length > 0) {
+          for (const project of pool.anyOrder(null)) overlap.addOrganization(k, project, pool.left(project));
+          for (const r of ambiguous) setParts(r, [{ cls: "uncertain", hours: r.hours, mayOverlap: 0 }]);
         }
       }
     }
@@ -951,17 +1166,9 @@ export function deriveProfessionalExperience(input: {
     // re-attributed, carried in the same range (H2).
     // An entry that names a project can be the work only of a record that
     // names the same project or none, exactly as inside one organization.
-    const personalPools = new Map(
-      [...personalByDay].map(([day, p]) => [day, new JournalPool(p.byProject, p.unprojected, null)] as const),
-    );
-    const personalShareOf = new Map<RecordPart, number>();
+    const dayMatches = new Map<RecordPart, OverlapRequest>();
     const personalShareOfPeriod = new Map<string, number>();
     {
-      const takePersonal = (day: string, amount: number, project: string | null): number => {
-        const pool = personalPools.get(day);
-        if (!pool || amount <= EPS_H) return 0;
-        return pool.take(amount, project ? [project, UNPROJECTED] : pool.anyOrder(null));
-      };
       // Records and periods that name a project first: they can match only
       // their own project and entries that name none.
       const namedFirst = (x: string | null, y: string | null) => Number(x === null) - Number(y === null);
@@ -969,19 +1176,19 @@ export function deriveProfessionalExperience(input: {
         (x, y) =>
           x.workDate.localeCompare(y.workDate) ||
           namedFirst(projectOfRecord(x), projectOfRecord(y)) ||
+          (projectOfRecord(x) ?? "").localeCompare(projectOfRecord(y) ?? "") ||
           x.id.localeCompare(y.id),
       );
       for (const r of records) {
         for (const part of partsOf.get(r.id) ?? []) {
           if (!COUNTED_CLASSES.has(part.cls)) continue;
-          const u = takePersonal(r.workDate, part.hours - part.mayOverlap, projectOfRecord(r));
-          if (u > 0) personalShareOf.set(part, u);
+          const orgDay = part.cls === "uncertain" ? `${r.organizationId}|${r.workDate}` : null;
+          const match = overlap.match(r.workDate, r.workDate, projectOfRecord(r), orgDay, part.hours - part.mayOverlap);
+          if (match.hours > EPS_H) dayMatches.set(part, match);
         }
       }
-      // Counted periods take the personal days they span, each journal hour
-      // at most once: earliest-ending period first, each taking its earliest
-      // free days, whatever order the periods were read in.
-      const personalDays = [...personalByDay.keys()].sort();
+      // Stable tie-breaking for equally large matches. Periods may also
+      // displace earlier matches to other compatible days or projects.
       const projectOfPeriod = (p: WorkIntelligenceOrganizationPeriodRecord) => p.context?.project?.id ?? null;
       const periodsInOrder = [...countedPeriods].sort(
         (x, y) =>
@@ -991,13 +1198,8 @@ export function deriveProfessionalExperience(input: {
           x.id.localeCompare(y.id),
       );
       for (const per of periodsInOrder) {
-        let room = per.hours;
-        for (const day of personalDays) {
-          if (room <= EPS_H) break;
-          if (day < per.periodStart || day > per.periodEnd) continue;
-          room -= takePersonal(day, room, projectOfPeriod(per));
-        }
-        if (per.hours - room > EPS_H) personalShareOfPeriod.set(per.id, per.hours - room);
+        const match = overlap.match(per.periodStart, per.periodEnd, projectOfPeriod(per), null, per.hours);
+        if (match.hours > EPS_H) personalShareOfPeriod.set(per.id, match.hours);
       }
     }
 
@@ -1029,7 +1231,9 @@ export function deriveProfessionalExperience(input: {
     const dayAcc = new Map<string, DayAcc>();
     for (const r of dayRecords) {
       for (const part of partsOf.get(r.id) ?? []) {
-        const sameDay = part.cls;
+        const match = dayMatches.get(part);
+        const organizationShare = part.mayOverlap + (match?.organizationHours ?? 0);
+        const sameDay = part.cls === "uncertain" && organizationShare <= EPS_H ? "complementary" : part.cls;
         const describesJournal = sameDay === "linked_duplicate";
         const projectId = r.context?.project?.id ?? null;
         const place = r.context?.place?.name ?? null;
@@ -1077,13 +1281,13 @@ export function deriveProfessionalExperience(input: {
           dayAcc.set(key, a);
         }
         a.hours += part.hours;
-        a.mayOverlap += part.mayOverlap;
-        const shared = part.mayOverlap + (personalShareOf.get(part) ?? 0);
+        a.mayOverlap += organizationShare;
+        const shared = part.mayOverlap + (match?.hours ?? 0);
         if (shared > 0) a.sharedDays.set(r.workDate, (a.sharedDays.get(r.workDate) ?? 0) + shared);
         // A group holding only overlapping clock spans says so; any mix with
         // plain uncertainty is said as uncertain (order-independent).
         if (sameDay !== a.sameDay) a.sameDay = "uncertain";
-        const att = attestationOf(r.context);
+        const att = attestationOf(r);
         if (att.independent) a.attested += part.hours;
         else if (att.self) a.selfAttested += part.hours;
         if (att.contested) a.contested = true;
@@ -1142,7 +1346,7 @@ export function deriveProfessionalExperience(input: {
       if (personalShare > 0) sharedByKey.set(`period:${p.id}`, { hours: personalShare, days: null });
       const spansDayRecords = periodSpansDayRecords(p);
       const placed = periodOf(p.organizationId, p.context?.source.label, p.periodStart, p.periodEnd);
-      const att = attestationOf(p.context);
+      const att = attestationOf(p);
       lines.push({
         key: `period:${p.id}`,
         source: "organization_period",
@@ -1193,10 +1397,7 @@ export function deriveProfessionalExperience(input: {
       if (counted && org.organizationId === null) {
         const projectKey = l.projectId ?? UNPROJECTED;
         for (const d of days) {
-          const p = personalByDay.get(d.day);
-          const all = p ? (l.projectId ? (p.byProject.get(l.projectId) ?? 0) : p.unprojected) : 0;
-          const taken = all - (personalPools.get(d.day)?.left(projectKey) ?? all);
-          if (all > 0 && taken > 0) mayOverlap += (taken * d.hours) / all;
+          mayOverlap += d.hours * overlap.matchedFraction(d.day, projectKey);
         }
       }
       const key = `journal:${l.engagementContextId ?? ""}|${l.projectId ?? ""}|${counted ? "c" : "p"}`;

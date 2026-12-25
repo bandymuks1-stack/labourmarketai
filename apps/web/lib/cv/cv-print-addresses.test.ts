@@ -348,6 +348,29 @@ describe("the confirmed hours open the records they are made of", () => {
     expect(seen).toEqual(items.map((r) => r.project));
   });
 
+  it("shows a journal-only total without attributing work to an organization", async () => {
+    const page = await html({ tab: "experience" });
+    const total = page.split('data-testid="cv-professional-experience-total"')[1]?.split("</p>")[0];
+    expect(total).toContain('data-total-hours="16"');
+    expect(total).toContain('data-journal-hours="16"');
+    expect(total).toContain('data-organization-hours="0"');
+    expect(total).not.toContain(" 0 h");
+  });
+
+  it("opens the whole journal for submitted work without a place, approval or duration", async () => {
+    const cv = {
+      ...FULL, professionalExperience: null, workHistory: [], recordedHoursTotal: 0,
+      recordedHoursConfirmed: 0, journalCoverage: { entriesRead: 1, truncated: false },
+      confirmedWorkTotals: null, proof: [], organizationHistory: [],
+    } as unknown as VerifiedCvData;
+    const page = await html({ tab: "experience" }, cv);
+    const door = page.match(/<a [^>]*data-testid="cv-journal-without-hours"[^>]*>[^<]*/)?.[0];
+    expect(door).toContain("review=recorded");
+    expect(door).toContain("Journal entries: 1");
+    expect(page).not.toContain('data-testid="cv-professional-experience-total"');
+    expect(page).not.toContain('data-testid="cv-confirmed-work"');
+  });
+
   it("a job whose entries state no hours says its entries, never 0 h", async () => {
     const job = { ...FULL.workHistory[0], recorded: { hours: 0, confirmedHours: 0, entries: 3, from: null, to: null } };
     const cv = {

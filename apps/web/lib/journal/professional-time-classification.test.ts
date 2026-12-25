@@ -184,6 +184,14 @@ describe("classification matrix — journal entry vs organization day record, sa
     expect(e.organizations.find((o) => o.organizationId === ORG)?.records).toBe(1);
   });
 
+  it("counts a timesheet approval without import proof and keeps the possible journal overlap", () => {
+    const approved = { ...day("d1", "2026-11-02", 8, { project: "p-a" }), status: "approved" };
+    const e = exp([entry("j1", CTX, "2026-11-02", 8, { project: "p-a" })], [approved]);
+    expect(orgLine(e)[0]).toMatchObject({ counted: true, sameDay: "uncertain", attestedHours: 8 });
+    expect(e.hours).toMatchObject({ journalConfirmed: 0, range: { min: 8, max: 16 } });
+    expect(e.ledger.byState.confirmed).toBe(8);
+  });
+
   it("two ends that read the same are printed as one figure", () => {
     const whole = (h: number) => h.toFixed(0);
     expect(hoursRangeText(7.6, 8.4, whole)).toBe("8");
@@ -405,6 +413,57 @@ describe("the lower end does not depend on input order (PR #4021 review)", () =>
     expect(reversed.hours).toEqual(e.hours);
   });
 
+  const projectPeriod = (id: string, start: string, end: string, hours: number, project: string) => ({
+    ...period(id, start, end, hours, "org-b"),
+    context: { project: { id: project, name: project }, source: { label: null, supplierName: null } } as HistoryContext,
+  });
+
+  it("reassigns an earlier period to its project day so a second project can use the unprojected day", () => {
+    const personal = [entry("j1", null, "2026-11-01", 8), entry("j2", null, "2026-11-02", 8, { project: "a" })];
+    const periods = [
+      projectPeriod("pa", "2026-11-01", "2026-11-02", 8, "a"),
+      projectPeriod("pb", "2026-11-01", "2026-11-03", 8, "b"),
+    ];
+    const e = exp(personal, [], periods);
+    expect(e.hours).toMatchObject({ mayOverlap: 16, range: { min: 16, max: 32 } });
+    expect(exp([...personal].reverse(), [], [...periods].reverse()).hours).toEqual(e.hours);
+  });
+
+  it("can reassign part of a day record when a period needs the same unprojected hours", () => {
+    const e = exp(
+      [entry("free", null, "2026-11-01", 4), entry("named", null, "2026-11-01", 2.5, { project: "a" })],
+      [day("d1", "2026-11-01", 4)],
+      [projectPeriod("pb", "2026-11-01", "2026-11-02", 4, "b")],
+    );
+    expect(e.hours).toMatchObject({ mayOverlap: 6.5, range: { min: 8, max: 14.5 } });
+    expect(e.lines.find((l) => l.source === "journal" && l.projectId === "a")?.mayOverlapHours).toBe(2.5);
+  });
+
+  it("can exchange organization and personal journal hours between two allocations on one day", () => {
+    const date = "2026-11-02";
+    const entries = [entry("org", CTX, date, 8), entry("personal", null, date, 8, { project: "a" })];
+    const records = [day("a", date, 8, { project: "a" }), day("b", date, 8, { project: "b" })];
+    const e = exp(entries, records);
+    expect(e.hours).toMatchObject({ journal: 16, organizationDays: 16, mayOverlap: 16, range: { min: 16, max: 32 } });
+    expect(e.lines.find((l) => l.source === "journal" && l.projectId === "a")?.mayOverlapHours).toBe(8);
+    expect(orgLine(e).find((l) => l.sameDay === "uncertain")?.mayOverlapHours).toBe(8);
+    expect(exp([...entries].reverse(), [...records].reverse()).hours).toEqual(e.hours);
+  });
+
+  it("exhausts overlapping historical periods while preserving a later journal day for its own period", () => {
+    const date = (i: number) => new Date(Date.UTC(2023, 0, 1 + 2 * i)).toISOString().slice(0, 10);
+    const entries = Array.from({ length: 450 }, (_, i) => entry(`j${i}`, null, date(i), 8));
+    const periods = Array.from({ length: 550 }, (_, i) => {
+      const inset = i % 5;
+      return period(`p${i}`, date(inset), date(449 - inset), 8);
+    });
+    const e = exp([...entries, entry("later", null, date(460), 8)], [], [
+      ...periods,
+      period("later-period", date(460), date(461), 8),
+    ]);
+    expect(e.hours).toMatchObject({ journal: 3608, mayOverlap: 3608, range: { min: 4408, max: 8016 } });
+  });
+
   it("property: any order of entries, records and periods gives the same hours", () => {
     let seed = 7;
     const rand = () => {
@@ -432,6 +491,14 @@ describe("the lower end does not depend on input order (PR #4021 review)", () =>
 });
 
 describe("personal-context entries beside an organization's counted record (H2)", () => {
+  it("retains submitted work without a project, organization or workplace, separately from confirmation", () => {
+    const e = exp([entry("personal", null, "2026-11-02", 3)], []);
+    expect(e.hours).toMatchObject({ total: 3, journal: 3, journalConfirmed: 0, range: null });
+    expect(e.lines.find((l) => l.source === "journal")).toMatchObject({
+      organizationId: null, counted: true, hours: 3, confirmedHours: 0,
+    });
+  });
+
   it("a personal journal day with a counted organization record: not re-attributed, carried in the range", () => {
     const e = exp([entry("j1", null, "2026-11-02", 6)], [day("d1", "2026-11-02", 8)]);
     const personal = e.lines.find((l) => l.source === "journal")!;

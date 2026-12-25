@@ -208,6 +208,7 @@ export async function ExperienceScale({
             "data-journal-hours": total.journal,
             "data-organization-hours": total.organizationDays + total.organizationPeriods,
             "data-not-counted-hours": total.notCounted,
+            "data-capacity-excess-hours": total.capacityExcess,
             "data-may-overlap-hours": total.mayOverlap,
             "data-range-min": total.range?.min ?? "",
             "data-from": experience.from ?? "",

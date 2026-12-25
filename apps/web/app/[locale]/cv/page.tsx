@@ -770,7 +770,7 @@ export default async function VerifiedCvPage({
     .filter((v): v is string => !!v);
   const premiumFacts: PremiumCvFact[] = [];
   // ONE continuous professional history (decision 0025): the total first,
-  // whenever the organization history adds to the person's own journal —
+  // even when the person's journal is the only source —
   // every work hour once; the journal and organization figures stay beside
   // it as the two provenances it is made of.
   const experienceTotal = cv.professionalExperience?.hours ?? null;
@@ -1863,7 +1863,13 @@ export default async function VerifiedCvPage({
                         })
                       : t("recordedHoursScope")
                   }`}</ScreenLink>
-                : t("recordedHoursNone")}
+                : cv.journalCoverage && cv.journalCoverage.entriesRead > 0
+                  ? <ScreenLink href={allTimeRecordsHref("recorded")} className={`inline-flex min-h-11 items-center ${ownLink}`} data-testid="cv-journal-without-hours">
+                      {`${t("summary.journalEntries")}: ${cv.journalCoverage.entriesRead}`}
+                      <span className="print:hidden">{` · ${tJournal("skillFilterClear")}`}</span>
+                      {coverageNote ? ` · ${coverageNote}` : ""}
+                    </ScreenLink>
+                  : t("recordedHoursNone")}
             </p>
           )}
           {/* Real work a manager confirmed, as a FACT (entries over distinct
@@ -1899,10 +1905,8 @@ export default async function VerifiedCvPage({
           {/* ONE continuous professional history (decision 0025): the
               all-time total — every work hour once over the journal and the
               organization history — with what was listed but not added.
-              Shown when the organization history adds to the journal. */}
-          {experienceTotal !== null &&
-            experienceTotal.total > 0 &&
-            experienceTotal.organizationDays + experienceTotal.organizationPeriods > 0 && (
+              A personal journal needs neither a workplace nor approval. */}
+          {experienceTotal !== null && experienceTotal.total > 0 && (
               <p
                 className="text-meta text-text-muted"
                 data-testid="cv-professional-experience-total"
@@ -1915,19 +1919,22 @@ export default async function VerifiedCvPage({
                 {/* Same-day records that may be the same work: the total is
                     said as a range, never one falsely precise figure and never
                     "counted once" (owner 2026-12-05). */}
-                {experienceTotal.range
+                {experienceTotal.organizationDays + experienceTotal.organizationPeriods === 0
+                  ? `${premiumHours(experienceTotal.total)} ${tPremium(experienceTotal.organizationUnknown ? "facts.recorded" : "facts.experienceTotal")}`
+                  : experienceTotal.range
                   ? t("professionalExperienceTotalRange", {
                       min: fmtHours(experienceTotal.range.min),
                       max: fmtHours(experienceTotal.range.max),
                       hours: fmtHours(experienceTotal.mayOverlap),
                       journal: fmtHours(experienceTotal.journal),
-                      organization: fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
+                      organization: experienceTotal.organizationUnknown ? "—" : fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
                     })
                   : t("professionalExperienceTotal", {
                       total: fmtHours(experienceTotal.total),
                       journal: fmtHours(experienceTotal.journal),
-                      organization: fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
+                      organization: experienceTotal.organizationUnknown ? "—" : fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
                     })}
+                {experienceTotal.organizationUnknown ? ` ${tIntel("experience.totalSubJournalOnly")}` : ""}
                 {experienceTotal.notCounted > 0
                   ? ` ${t("professionalExperienceNotCounted", { hours: fmtHours(experienceTotal.notCounted) })}`
                   : ""}

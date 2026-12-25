@@ -76,7 +76,7 @@ const FULL: OrganizationLivingInput = {
     firstDate: "2019-03-04",
     lastDate: "2025-10-30",
   },
-  journal: { hours: 120, confirmedHours: 96, people: 4, firstMonth: "2025-06", lastMonth: "2026-11" },
+  journal: { entries: 17, confirmedEntries: 13, hours: 120, confirmedHours: 96, people: 4, firstMonth: "2025-06", lastMonth: "2026-11" },
   projects: {
     running: 1,
     completed: 2,
@@ -210,8 +210,37 @@ describe("organization Living CV — a figure opens the records it is made of", 
 
   it("each hours ledger opens its own entries", () => {
     const html = render("en", "experience");
+    expect(html).toContain("Hours not confirmed");
+    expect(html).not.toContain("waiting for approval");
+    expect(door(html, "org-living-journal-entries")).toContain('href="/dashboard/reports?view=journal&journalWindow=all&org=org-1#journal"');
     expect(door(html, "org-living-confirmed")).toContain('href="/dashboard/reports?view=journal&journalWindow=all&entries=confirmed&org=org-1#journal"');
     expect(door(html, "org-living-recorded")).toContain('href="/dashboard/company/history?org=org-1#company-work-history-places"');
+  });
+
+  it("shows untimed journal work without a place, including entries without independent approval", () => {
+    const journal = { entries: 1, confirmedEntries: 0, hours: 0, confirmedHours: 0, people: 1, firstMonth: "2026-12", lastMonth: "2026-12" };
+    const unconfirmed = render("en", "experience", { ...FULL, history: null, projects: null, clients: [], journal });
+    expect(door(unconfirmed, "org-living-journal-entries")).toContain('href="/dashboard/reports?view=journal&journalWindow=all&org=org-1#journal"');
+    expect(unconfirmed).toContain(">1 entry<");
+    expect(unconfirmed).not.toContain('data-testid="org-living-confirmed"');
+    expect(unconfirmed).not.toContain(">0 h<");
+
+    const mixed = render("en", "experience", {
+      ...FULL, history: null, projects: null, clients: [], journal: { ...journal, entries: 2, confirmedEntries: 1 },
+    });
+    expect(door(mixed, "org-living-journal-entries")).toContain('href="/dashboard/reports?view=journal&journalWindow=all&org=org-1#journal"');
+    expect(door(mixed, "org-living-confirmed")).toContain('href="/dashboard/reports?view=journal&journalWindow=all&entries=confirmed&org=org-1#journal"');
+    expect(mixed).toContain(">2 entries<");
+    expect(mixed).toContain(">1 entry<");
+    expect(mixed).not.toContain(">0 h<");
+    const notApproved = render("lt", "experience", {
+      ...FULL, history: null, projects: null, clients: [],
+      journal: { ...journal, hours: 2, confirmedHours: 0 },
+    });
+    expect(notApproved).toContain("Nepatvirtintos valandos");
+    expect(notApproved).not.toContain("laukia patvirtinimo");
+    expect(notApproved).not.toContain("peržiūrėta");
+    expect(notApproved).not.toContain('data-testid="org-living-confirmed"');
   });
 
   it("the strip's hours, projects and people open theirs", () => {
@@ -334,6 +363,8 @@ describe("organization Living CV — model", () => {
     const r = buildOrganizationLivingRecord(FULL);
     expect(r.figures.find((f) => f.key === "hours")?.value).toBe(18251);
     expect(r.experience).toEqual({
+      journalEntries: 17,
+      confirmedEntries: 13,
       confirmedHours: 96,
       pendingHours: 24,
       recordedHours: 18250.5,
@@ -346,7 +377,7 @@ describe("organization Living CV — model", () => {
 
   it("an unread source stays unknown: no 0 h figure, no row, no ring for it", () => {
     const noJournal = buildOrganizationLivingRecord({ ...FULL, journal: null });
-    expect(noJournal.experience).toEqual({ confirmedHours: null, pendingHours: null, recordedHours: 18250.5 });
+    expect(noJournal.experience).toEqual({ journalEntries: null, confirmedEntries: null, confirmedHours: null, pendingHours: null, recordedHours: 18250.5 });
     const noHistory = buildOrganizationLivingRecord({ ...FULL, history: null });
     expect(noHistory.experience?.recordedHours).toBeNull();
     const exp = renderToStaticMarkup(
@@ -511,7 +542,8 @@ describe("organization Living CV — rendered", () => {
     expect(html).toMatch(/org-living-recorded[\s\S]*data-level="recorded"/);
     expect(html).toContain("96 h");
     expect(html).toContain("18,250.5 h");
-    expect(html).toContain("24 h waiting for approval");
+    expect(html).toContain("Hours not confirmed: 24 h");
+    expect(html).not.toContain("24 h waiting for approval");
     expect(render("en", "overview")).not.toContain("org-living-ring");
   });
 
