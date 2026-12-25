@@ -112,7 +112,8 @@ describe("prod billing walk — hosts", () => {
       (src.match(/[a-z0-9.-]+/g) ?? []).filter((w) => w === "stripe.com" || w.endsWith(".stripe.com")),
     );
     expect([...hosts].sort()).toEqual(["billing.stripe.com", "checkout.stripe.com", "js.stripe.com"]);
-    expect(SPEC.match(/js\.stripe\.com/g)).toHaveLength(1);
+    // Count source occurrences only. The exact host set and exact declaration pin the origin.
+    expect(src.split("js.stripe.com")).toHaveLength(2);
     expect(SPEC).toContain('const STRIPE_PAYMENT_FRAME_ORIGIN = "https://js.stripe.com"');
     const pay = functionBody("payWithTestCard");
     expect(pay).toContain("frame.parentFrame() !== page.mainFrame()");
