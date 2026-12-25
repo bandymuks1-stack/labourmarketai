@@ -21,17 +21,20 @@ vi.mock("@/lib/supabase/server", () => ({
     from: () => {
       let statuses: string[] = [];
       let max = 0;
+      const and: ((r: Row) => boolean)[] = [];
       const query = {
         select: () => query,
         or: () => query,
         in: (_: string, values: string[]) => ((statuses = values), query),
         order: () => query,
+        gt: (c: string, v: string) => (and.push((r) => r[c] != null && String(r[c]) > v), query),
+        is: (c: string, v: unknown) => (and.push((r) => (r[c] ?? null) === v), query),
         limit: (n: number) => ((max = n), query),
         then: (done: (r: unknown) => unknown) =>
           done(
             failure
               ? { data: null, error: failure }
-              : { data: rows.filter((r) => statuses.includes(String(r.status))).slice(0, max), error: null },
+              : { data: rows.filter((r) => statuses.includes(String(r.status)) && and.every((f) => f(r))).slice(0, max), error: null },
           ),
       };
       return query;
@@ -63,6 +66,21 @@ beforeEach(() => {
 });
 
 describe("goods purchases, read", () => {
+  it("a rental that still runs is listed once, behind any number of newer closed ones", async () => {
+    const stay = { starts_on: "2020-01-01", ends_on: "9999-01-01", fulfilment_method: null, status: "fulfilled" };
+    rows = [
+      row("fresh", stay),
+      ...Array.from({ length: 300 }, (_, i) => row(`closed-${i}`, { status: "cancelled", cancelled_by: "buyer" })),
+      row("running", stay),
+      row("over", { ...stay, ends_on: "2020-02-01" }),
+    ];
+    const list = await listMyListingPurchases();
+    if (list.kind !== "ok") throw new Error(list.kind);
+    const ids = list.selling.map((r) => r.id);
+    expect(ids.filter((id) => id === "running" || id === "fresh").sort()).toEqual(["fresh", "running"]);
+    expect(ids).not.toContain("over");
+  });
+
   it("the tab lists first what the bell counts, behind any number of closed ones", async () => {
     rows = [
       ...Array.from({ length: 300 }, (_, i) => row(`closed-${i}`, { status: "cancelled", cancelled_by: "buyer" })),

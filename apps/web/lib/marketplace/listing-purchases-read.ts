@@ -146,27 +146,28 @@ function handoverMarks(r: Record<string, unknown>, side: PurchaseSide) {
 }
 
 /** The caller's purchases, and those of the organization they work for now:
- *  what waits on them first. Open and closed ones are read apart, so closed
- *  ones never crowd out a waiting request. */
+ *  what waits on them first. Open ones, rentals that still run and closed ones
+ *  are read apart, so closed ones never crowd out what can still be acted on. */
 export async function listMyListingPurchases(): Promise<ListingPurchaseListResult> {
   const viewer = await purchaseViewer();
   if (!viewer) return { kind: "not-authed" };
   // Unknown memberships must not read as "you left this organization".
   if (!viewer.complete) return { kind: "unavailable" };
 
-  const read = (statuses: readonly PurchaseStatus[], limit: number) =>
+  const read = (statuses: readonly PurchaseStatus[]) =>
     asAny(viewer.supabase)
       .from("listing_purchases")
       .select(COLS)
       .or(mine(viewer))
       .in("status", statuses)
-      .order("updated_at", { ascending: false })
-      .limit(limit);
-  const [open, closed] = await Promise.all([
-    read(OPEN_PURCHASE_STATUSES, 500),
-    read(PURCHASE_STATUSES.filter((s) => !OPEN_PURCHASE_STATUSES.includes(s)), 200),
+      .order("updated_at", { ascending: false });
+  const [open, running, closed] = await Promise.all([
+    read(OPEN_PURCHASE_STATUSES).limit(500),
+    // Handed over and not over yet: still ended early, and its people still named.
+    read(["fulfilled"]).gt("ends_on", utcTodayKey()).is("ended_on", null).limit(500),
+    read(PURCHASE_STATUSES.filter((s) => !OPEN_PURCHASE_STATUSES.includes(s))).limit(200),
   ]);
-  const error = open.error ?? closed.error;
+  const error = open.error ?? running.error ?? closed.error;
   if (error) {
     console.error("[listing-purchases] read failed:", error.code ?? "unknown");
     return { kind: "unavailable" };
@@ -174,7 +175,9 @@ export async function listMyListingPurchases(): Promise<ListingPurchaseListResul
 
   const buying: ListingPurchaseRow[] = [];
   const selling: ListingPurchaseRow[] = [];
-  for (const r of [...(open.data ?? []), ...(closed.data ?? [])] as Array<Record<string, unknown>>) {
+  const all = [...(open.data ?? []), ...(running.data ?? []), ...(closed.data ?? [])] as Array<Record<string, unknown>>;
+  // A running rental is also among the closed ones when it was touched lately.
+  for (const r of new Map(all.map((x) => [x.id, x])).values()) {
     const who = sideOf(parties(r), viewer);
     if (!who || !isPurchaseStatus(r.status)) continue;
     const rental = rentalOf(r);

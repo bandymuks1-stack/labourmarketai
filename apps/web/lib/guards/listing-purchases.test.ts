@@ -378,8 +378,9 @@ describe("3. writes, doors and the conversation", () => {
     expect(conv.indexOf(".rpc(")).toBeLessThan(openAt);
   });
 
-  it("closed purchases cannot crowd out an open one: the two are read apart", () => {
-    expect(reads).toMatch(/read\(OPEN_PURCHASE_STATUSES, \d+\)/);
+  it("closed purchases cannot crowd out an open one or a running rental: they are read apart", () => {
+    expect(reads).toMatch(/read\(OPEN_PURCHASE_STATUSES\)\.limit\(\d+\)/);
+    expect(reads).toMatch(/read\(\["fulfilled"\]\)\.gt\("ends_on", utcTodayKey\(\)\)\.is\("ended_on", null\)\.limit\(\d+\)/);
     expect(reads).toMatch(/buying: orderPurchases\(buying\), selling: orderPurchases\(selling\)/);
   });
 
