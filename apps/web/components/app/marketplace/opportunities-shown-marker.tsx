@@ -32,9 +32,11 @@ export function OpportunitiesShownMarker({
   const key = [...requestIds].sort().join(",");
   useEffect(() => {
     if (key === "") return;
-    // Fire-and-forget: an anti-spam marker must never break a surface. The
-    // action itself never throws and returns an honest outcome.
-    void markOpportunitiesShownAction(surface, key.split(","));
+    // The server returns a typed outcome, but a lost connection can reject
+    // the request before that outcome arrives. Leave the marker unconfirmed.
+    void markOpportunitiesShownAction(surface, key.split(",")).catch(() => {
+      // A later render with new IDs or a fresh visit can report its own slice.
+    });
   }, [surface, key]);
   return null;
 }

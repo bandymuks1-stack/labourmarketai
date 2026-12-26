@@ -1224,6 +1224,7 @@ active session and window works from THIS file. No second coordination register,
 
 | Session | Owns (single executor) | Open PRs | Depends on | State |
 |---|---|---|---|---|
+| Codex FN-4.3 | Keep the journal, conversation and jobs board usable if an impression request fails | `fix/codex/shown-marker-connection-loss` | #868 | Reproduced on the journal with a blocked request. Verify the shared marker and the next visible set. |
 | Codex FN-7.1 | Carry a pricing choice to the existing authorized account form | `fix/codex/pricing-plan-continuity` | #4195, G-8.6 | Public prices and pre-consent controls verified on 33e45d29. Navigation change pending production verification. |
 | Codex OI-155 | #4231 former manager in the existing read-only CV walk, follow-up to #4021 and #4230 | `codex/cv-former-leader-walk` | #4021 → #4230 → #4231 deployed | #4230 rental and #4231 CV runs in FUNCTION_REGISTER; additional R-2 assertion pending both walks |
 | `local_8d793dee` coordinator | PR integration, CI, Codex, deploy, production verification, both registers; dispatches every production-qa walk; owner-decision journeys J-12, J-14, J-17 | #2914, #2915, #2935 | — | IN_PROGRESS |
