@@ -84,7 +84,7 @@ vi.mock("@/lib/billing/own-subscription-cancel", () => ({
   listCancelOnlySubscriptions: vi.fn(async () => ({ status: "ok", subscriptions: [] })),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({
     subject: { type: "organization", id: "org-1" },

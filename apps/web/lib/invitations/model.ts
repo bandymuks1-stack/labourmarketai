@@ -5,6 +5,7 @@
 
 import { findExternalReferralSource } from "@/lib/invitations/external-sources";
 import { focusedIncomingInvitationId } from "@/lib/planning/planning-model";
+import { ORDER_PLANS } from "@/lib/staffing/request-doors";
 
 export const INVITATION_TYPES = [
   "join_platform",
@@ -651,12 +652,17 @@ export function nextFocusesInvitation(next: string | null | undefined): boolean 
  * A focused invitation link (`/dashboard/network?view=pending-invitations&
  * invitation=<id>`) opened before onboarding is finished keeps that address as
  * onboarding's `next`, so the focused-invitation resolver (review round 26)
- * settles only THAT row. Any other address keeps the bare `/onboarding` it
- * always had. `requested` must already be sanitised (`getSafeReturnPath`).
+ * settles only THAT row. A canonical pricing link also survives, without any
+ * invitation, buyer or checkout state. Other addresses keep bare onboarding.
+ * `requested` must already be sanitised (`getSafeReturnPath`).
  */
 export function onboardingPathFromDashboard(locale: string, requested: string | null | undefined): string {
   const bare = `/${locale}/onboarding`;
-  if (!requested || !nextFocusesInvitation(requested)) return bare;
+  if (!requested) return bare;
+  const pricingLink = Object.values(ORDER_PLANS).some(
+    (plan) => requested === `/${locale}/dashboard/account?plan=${plan}`,
+  );
+  if (!pricingLink && !nextFocusesInvitation(requested)) return bare;
   return `${bare}?next=${encodeURIComponent(requested)}`;
 }
 

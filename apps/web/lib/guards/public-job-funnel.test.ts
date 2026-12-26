@@ -1,6 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
+import { buildPageMetadata, JOB_CANONICAL_LOCALE } from "@/lib/seo/metadata";
+import { GET as getJobSitemap } from "@/app/jobs-sitemap/[shard]/route";
+import { readCachedSitemapShard, readSitemapBucket } from "@/lib/vacancy-store/public-vacancy-sitemap-cache";
+
+vi.mock("@/lib/vacancy-store/public-vacancy-sitemap-cache", () => ({
+  SITEMAP_CACHE_CONTROL: "public",
+  SITEMAP_BUCKET_COUNT: 64,
+  readCachedSitemapShard: vi.fn(),
+  readSitemapBucket: vi.fn(),
+}));
 
 /**
  * PUBLIC JOB FUNNEL GUARD.
@@ -24,7 +35,6 @@ describe("the public job page unlocks for a member", () => {
   });
 
   /**
-   * This page is the indexable unit of a 39,241-page public surface.
    * `getUser()` validates the token against the auth server — a network round
    * trip — so calling it unconditionally would put one Supabase auth request
    * behind every crawler hit, for callers who provably have no session.
@@ -89,19 +99,47 @@ describe("the anonymous surface is unchanged by the unlock", () => {
     expect(meta).not.toContain("auth.getUser");
   });
 
-  it("the head declares the same localized variants the jobs sitemap declares", () => {
+  it("the head names the one URL per ad that the jobs sitemap lists (IDX-21)", () => {
     const meta = page.slice(
       page.indexOf("export async function generateMetadata"),
       page.indexOf("type L = Record"),
     );
-    const sitemap = read("app/jobs-sitemap/[shard]/route.ts");
-    // ONE helper for both sources — a job is one entity in every locale.
-    expect(sitemap).toContain("hreflangAlternates(path)");
-    // Through the ONE public-page builder (2026-10-10: it also brings the
-    // share image and brand suffix), which declares `hreflangAlternates(path)`.
     expect(meta).toContain("buildPageMetadata({");
     expect(meta).toContain("path: `/jobs/${id}`");
-    expect(read("lib/seo/metadata.ts")).toContain("languages: hreflangAlternates(path)");
+    expect(meta).toContain("canonicalLocale: JOB_CANONICAL_LOCALE");
+  });
+
+  it.each(["0.xml", "u64-0.xml"])("%s lists each job once, with its canonical URL and publication date", async (shard) => {
+    const ids = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"];
+    const published = "2026-03-14T08:30:00.000Z";
+    const entries = ids.map((id, i) => ({ id, lastModified: i === 0 ? published : null }));
+    if (shard === "0.xml") {
+      vi.mocked(readCachedSitemapShard).mockResolvedValueOnce({ status: "ok", entries });
+    } else {
+      vi.mocked(readSitemapBucket).mockResolvedValueOnce(entries);
+    }
+    const response = await getJobSitemap(new Request("https://labourmarket.ai/jobs-sitemap/" + shard), {
+      params: Promise.resolve({ shard }),
+    });
+    expect(response.status).toBe(200);
+    const xml = await response.text();
+    const urls = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]);
+    expect(urls).toEqual(ids.map((id) => "https://labourmarket.ai/en/jobs/" + id));
+    expect(xml.match(/<lastmod>[^<]+<\/lastmod>/g)).toEqual(["<lastmod>" + published + "</lastmod>"]);
+    expect(xml).not.toContain("hreflang");
+    expect(xml).not.toContain("xmlns:xhtml");
+  });
+
+  it("every locale of a job page has the same canonical and no hreflang; other pages keep theirs", () => {
+    for (const locale of activeLocales) {
+      const job = buildPageMetadata({ locale, path: "/jobs/x", canonicalLocale: JOB_CANONICAL_LOCALE });
+      expect(job.alternates?.canonical).toBe("https://labourmarket.ai/en/jobs/x");
+      expect(job.alternates?.languages).toBeUndefined();
+      expect(job.robots).toEqual({ index: true, follow: true });
+      const board = buildPageMetadata({ locale, path: "/jobs" });
+      expect(board.alternates?.canonical).toBe(`https://labourmarket.ai/${locale}/jobs`);
+      expect(Object.keys(board.alternates?.languages ?? {})).toHaveLength(activeLocales.length + 1);
+    }
   });
 
   it("the member reader is never called at module or metadata scope", () => {
@@ -144,12 +182,13 @@ describe("no raw English leaks into a declared locale", () => {
       const values = Object.fromEntries(
         [...body.matchAll(/(\w+):\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => [m[1], m[2]]),
       );
-      for (const locale of ["lt", "ru", "nl", "de"]) {
-        expect(values[locale], `${name}.${locale} missing`).toBeTruthy();
-        expect(
-          values[locale],
-          `${name}.${locale} is byte-identical to English`,
-        ).not.toBe(values.en);
+      const english = values.en?.trim();
+      expect(english, `${name}.en missing`).toBeTruthy();
+      for (const locale of activeLocales) {
+        if (locale === "en") continue;
+        const translated = values[locale]?.trim();
+        expect(translated, `${name}.${locale} missing`).toBeTruthy();
+        expect(translated, `${name}.${locale} matches the English copy`).not.toBe(english);
       }
     });
   }

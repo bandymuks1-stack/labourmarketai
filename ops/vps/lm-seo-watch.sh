@@ -53,6 +53,7 @@ fetch() {
 }
 
 # A public page: 200, in the index, its own canonical in <head>, the full hreflang set.
+# A job page ("job"): one canonical, the address its sitemap lists, and no hreflang (IDX-21).
 check_page() {
   name="$2"
   fetch "$1"
@@ -69,8 +70,14 @@ check_page() {
   grep -qi 'name="robots"[^>]*noindex' "$T/head" && problem "noindex:$name"
   canon=$(grep -o '<link[^>]*rel="canonical"[^>]*>' "$T/head" | sed -n 's/.*href="\([^"]*\)".*/\1/p' | head -n 1)
   [ "$canon" = "$1" ] || problem "canonical:$name"
-  n=$(grep -oi 'hreflang="' "$T/head" | wc -l | tr -d ' ')
-  [ "$n" -ge 7 ] || problem "hreflang:$name:$n"
+  if [ "${3:-}" = job ]; then
+    if grep -qi 'hreflang="' "$T/head" || grep -qi '^link:.*hreflang' "$T/h"; then
+      problem "hreflang:$name:extra"
+    fi
+    return 0
+  fi
+  alternates=$(grep -oi 'hreflang="[^"]*"' "$T/head" | cut -d '"' -f 2 | tr '[:upper:]' '[:lower:]' | LC_ALL=C sort | paste -sd ' ' -)
+  [ "$alternates" = "da de en lt nl pl ru sv x-default" ] || problem "hreflang:$name"
   grep -qi 'hreflang="x-default"' "$T/head" || problem "xdefault:$name"
 }
 
@@ -117,8 +124,8 @@ fi
 # /en/labour-market, not a country page: country pages are noindex until they carry
 # text of their own (IDX-20, country-evidence.ts INDEXABLE_COUNTRY_PAGES).
 for p in /lt /en /en/jobs /en/about /en/labour-market; do check_page "$BASE$p" "$p"; done
-[ -z "$JOB1" ] || check_page "$JOB1" job_first
-[ -z "$JOB2" ] || [ "$JOB2" = "$JOB1" ] || check_page "$JOB2" job_last
+[ -z "$JOB1" ] || check_page "$JOB1" job_first job
+[ -z "$JOB2" ] || [ "$JOB2" = "$JOB1" ] || check_page "$JOB2" job_last job
 
 # Bare root with no language: permanent, or Google folds /lt into / again (IDX-19).
 fetch "$BASE/"
