@@ -4,11 +4,13 @@ import { join } from "node:path";
 import { activeLocales } from "@/lib/i18n/config";
 import { buildPageMetadata, JOB_CANONICAL_LOCALE } from "@/lib/seo/metadata";
 import { GET as getJobSitemap } from "@/app/jobs-sitemap/[shard]/route";
-import { readCachedSitemapShard } from "@/lib/vacancy-store/public-vacancy-sitemap-cache";
+import { readCachedSitemapShard, readSitemapBucket } from "@/lib/vacancy-store/public-vacancy-sitemap-cache";
 
 vi.mock("@/lib/vacancy-store/public-vacancy-sitemap-cache", () => ({
   SITEMAP_CACHE_CONTROL: "public",
+  SITEMAP_BUCKET_COUNT: 64,
   readCachedSitemapShard: vi.fn(),
+  readSitemapBucket: vi.fn(),
 }));
 
 /**
@@ -107,20 +109,25 @@ describe("the anonymous surface is unchanged by the unlock", () => {
     expect(meta).toContain("canonicalLocale: JOB_CANONICAL_LOCALE");
   });
 
-  it("a sitemap shard lists each vacancy at its English canonical once", async () => {
+  it.each(["0.xml", "u64-0.xml"])("%s lists each job once, with its canonical URL and publication date", async (shard) => {
     const ids = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"];
-    vi.mocked(readCachedSitemapShard).mockResolvedValueOnce({
-      status: "ok",
-      entries: ids.map((id) => ({ id, lastModified: null })),
-    });
-    const response = await getJobSitemap(new Request("https://labourmarket.ai/jobs-sitemap/0.xml"), {
-      params: Promise.resolve({ shard: "0.xml" }),
+    const published = "2026-03-14T08:30:00.000Z";
+    const entries = ids.map((id, i) => ({ id, lastModified: i === 0 ? published : null }));
+    if (shard === "0.xml") {
+      vi.mocked(readCachedSitemapShard).mockResolvedValueOnce({ status: "ok", entries });
+    } else {
+      vi.mocked(readSitemapBucket).mockResolvedValueOnce(entries);
+    }
+    const response = await getJobSitemap(new Request("https://labourmarket.ai/jobs-sitemap/" + shard), {
+      params: Promise.resolve({ shard }),
     });
     expect(response.status).toBe(200);
     const xml = await response.text();
     const urls = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]);
-    expect(urls).toEqual(ids.map((id) => `https://labourmarket.ai/en/jobs/${id}`));
+    expect(urls).toEqual(ids.map((id) => "https://labourmarket.ai/en/jobs/" + id));
+    expect(xml.match(/<lastmod>[^<]+<\/lastmod>/g)).toEqual(["<lastmod>" + published + "</lastmod>"]);
     expect(xml).not.toContain("hreflang");
+    expect(xml).not.toContain("xmlns:xhtml");
   });
 
   it("every locale of a job page has the same canonical and no hreflang; other pages keep theirs", () => {

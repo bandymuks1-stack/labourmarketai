@@ -30,7 +30,11 @@ page() {
   [ "${BREAK:-}" = hreflang ] && hl=""
   c="$U"; [ "${BREAK:-}" = canonical ] && c="$B/"
   r="index, follow"; [ "${BREAK:-}" = noindex ] && r="noindex"
-  printf '<html><head><meta name="robots" content="%s"/><link rel="canonical" href="%s"/>%s</head><body>x</body></html>' "$r" "$c" "$hl"
+  ads="29,001"
+  [ "${BREAK:-}" = sparse ] && ads=30
+  [ "${BREAK:-}" = below ] && ads="29,000"
+  [ "${BREAK:-}" = unknown ] && ads="?"
+  printf '<html><head><meta name="robots" content="%s"/><link rel="canonical" href="%s"/>%s</head><body><span data-testid="landing-market-line">%s active job adverts from external sources, listing 64,000 different employer names.</span></body></html>' "$r" "$c" "$hl" "$ads"
 }
 case "$U" in
   "$B/robots.txt") body='Sitemap: a
@@ -40,7 +44,8 @@ Sitemap: c';;
   # ONELINE=1 serves the index as production does (2026-11-10): every <sitemap> on one line, no newline at all.
   "$B/jobs-sitemap.xml") nl="
 "; [ "${ONELINE:-}" = 1 ] && nl=""
-    body='<?xml version="1.0" encoding="UTF-8"?><sitemapindex>'; for i in $(seq 0 40); do body="$body<sitemap><loc>$B/jobs-sitemap/$i.xml</loc></sitemap>$nl"; done
+    body='<?xml version="1.0" encoding="UTF-8"?><sitemapindex>'; end=40; [ "${BREAK:-}" = sparse ] && end=29
+    for i in $(seq 0 "$end"); do body="$body<sitemap><loc>$B/jobs-sitemap/${PREFIX:-}$i.xml</loc></sitemap>$nl"; done
     body="$body</sitemapindex>"; [ "${BREAK:-}" = shards ] && body="<sitemapindex><sitemap><loc>$B/jobs-sitemap/0.xml</loc></sitemap></sitemapindex>";;
   "$B"/jobs-sitemap/*) body="<url><loc>$B/en/jobs/a1</loc></url>
 <url><loc>$B/en/jobs/a2</loc></url>"; [ "${BREAK:-}" = shard500 ] && { code=503; body=""; };;
@@ -73,6 +78,20 @@ expect "the paused app host is told, not alerted" "$(grep -c 'app_host=402' "$T/
 reset
 expect "one-line job index (production layout): healthy" "$(ONELINE=1 run)" 0
 expect "one-line job index: no mail" "$(mails)" 0
+reset
+expect "UUID shard index: healthy" "$(PREFIX=u64- ONELINE=1 run)" 0
+expect "UUID shard index: no mail" "$(mails)" 0
+reset
+for b in sparse below unknown; do
+  expect "UUID index: $b volume" "$(PREFIX=u64- ONELINE=1 run "$b")" 1
+  expect "UUID index: $b alerted on the ad count" "$(grep -c 'jobs_volume:' "$T/out")" 1
+  expect "UUID index: $b raised an alert" "$(mails)" 1
+  reset
+done
+expect "UUID shard failure is reported" "$(PREFIX=u64- ONELINE=1 run shard500)" 1
+expect "the UUID shard was fetched" "$(grep -c jobs_shard:503 "$T/out")" 1
+reset
+expect "unknown shard version is not accepted" "$(PREFIX=u65- ONELINE=1 run)" 1
 reset
 expect "one-line job index with one shard: a problem" "$(ONELINE=1 run shards)" 1
 expect "one-line job index with one shard: says jobs_shards:1" "$(grep -c 'jobs_shards:1' "$T/out")" 1

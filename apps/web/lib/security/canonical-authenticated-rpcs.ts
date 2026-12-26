@@ -276,6 +276,7 @@ export const CANONICAL_APP_RPCS = [
   "list_open_demand_for_workers",
   "list_open_education_cohorts_v1",
   "list_open_supply_for_employers",
+  "list_public_vacancy_sitemap_after_v1",
   "list_public_vacancy_sitemap_v1",
   "list_roster_history_claims_v1",
   "list_shared_requests_for_agency_v1",

@@ -110,21 +110,20 @@ describe("autovacuum v2 — absolute thresholds that do not drift as the table g
   });
 });
 
-describe("P0-1b — /jobs-sitemap.xml never answers 500 on a transient count failure", () => {
+describe("P0-1b — an unavailable sitemap index remains retryable", () => {
   const route = read("app/jobs-sitemap.xml/route.ts");
 
-  it("wraps the count in try/catch and answers 503 + Retry-After, uncached", () => {
-    // Since the 2026-11-03 sitemap P0 the count is the cached, cookie-less read
-    // (lib/vacancy-store/public-vacancy-sitemap-cache.ts); still try/catch → 503.
-    expect(route).toMatch(/try \{\s*activeVacancies = await readCachedActiveVacancyCount\(\);\s*\} catch/);
+  it("protects the shard discovery read and returns an uncached 503 on failure", () => {
+    expect(route).toMatch(/try \{\s*shards = await readCachedSitemapShards\(\);\s*\} catch/);
     expect(route).toMatch(/status: 503/);
     expect(route).toMatch(/"Retry-After": "600"/);
     expect(route).toMatch(/"Cache-Control": "no-store"/);
   });
 
-  it("still emits a VALID EMPTY index when the feature is off or there are zero live ads (unchanged)", () => {
-    expect(route).toMatch(/activeVacancies !== null && activeVacancies > 0/);
-    expect(route).toMatch(/<sitemapindex xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  it("renders a valid empty index when discovery returns no shards", () => {
+    expect(route).toContain("shards.map(");
+    expect(route).toContain('.join("")');
+    expect(route).toContain('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemaps}</sitemapindex>');
   });
 });
 

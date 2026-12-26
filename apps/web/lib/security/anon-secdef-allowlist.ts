@@ -150,6 +150,22 @@ export const ANON_SECDEF_ALLOWLIST: ReadonlyArray<AnonSecdefContract> = [
       "Discloses the exact count and publication-date distribution of the live corpus by allowing full enumeration of public job URLs. Those URLs are intended to be public and indexed, so this is the requirement rather than a side effect. `last_modified` is `published_at` and never an ingestion timestamp, so the sitemap cannot make a false freshness claim.",
   },
   {
+    name: "list_public_vacancy_sitemap_after_v1",
+    identityArgs: "p_shard integer, p_after_id uuid, p_limit integer",
+    mutates: false,
+    publicCaller: "The public job sitemap index and its fixed UUID-range shards.",
+    authorization:
+      "Returns only the public vacancy ID and publisher's publication date for active, unexpired ads. The manifest uses the same filter and projection.",
+    inputValidation:
+      "Accepts shards 0..63 with an optional UUID cursor in that shard. The manifest (-1) disallows a cursor. Page limits are clamped to 1..1000.",
+    abuseControls:
+      "Each page seeks within one UUID interval. The manifest requests at most one row in each of 64 intervals. Anonymous callers have no direct table access.",
+    definerJustification:
+      "The public sitemap needs two fields of live vacancies. The definer exposes those fields with the live-row filter and an empty search path.",
+    residualRisk:
+      "Anyone can enumerate public job URLs and their publication dates, as intended for crawlers.",
+  },
+  {
     name: "get_public_business_profile_v1",
     identityArgs: "p_slug text",
     mutates: false,

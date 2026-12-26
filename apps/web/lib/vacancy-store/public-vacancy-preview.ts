@@ -554,6 +554,12 @@ async function readPreviewRowWith(
   return row ? { preview: toPreview(row), expiresAt: row.expires_at ?? null } : null;
 }
 
+const supplyCountRpc = "count_public_vacancies_v1";
+
+function readSupplyCountRows(client: SupabaseClient) {
+  return asAny(client).rpc(supplyCountRpc);
+}
+
 /**
  * Live governed supply counts. Replaces the pinned landing constant: a number
  * a visitor reads should be the number the database currently holds.
@@ -562,9 +568,7 @@ export async function readPublicVacancySupplyCounts(
   suppliedClient?: SupabaseClient,
 ): Promise<PublicVacancySupplyCounts> {
   const supabase = suppliedClient ?? (await createClient());
-  const { data, error } = await asAny(supabase).rpc(
-    "count_public_vacancies_v1",
-  );
+  const { data, error } = await readSupplyCountRows(supabase);
 
   if (error) {
     if (isNotProvisioned(error.code)) {
@@ -615,15 +619,36 @@ export interface PublicVacancySitemapPage {
   readonly entries: readonly PublicVacancySitemapEntry[];
 }
 
-/**
- * Rows per sitemap shard — PostgREST's own `max_rows` (supabase/config.toml:
- * 1000). The server answers at most that many rows per RPC call and says
- * nothing about the rest, so a larger shard is silently cut: at 5000 every
- * shard returned 1000 rows and the index (ceil(count / 5000) shards) left
- * four in five live job pages out of the sitemap (production, 2026-11-03:
- * 11,000 of 53,095). One shard = one call = one full page.
- */
+/** PostgREST page size. Each legacy OFFSET shard consists of one such page. */
 export const PUBLIC_VACANCY_SITEMAP_SHARD_SIZE = 1000;
+
+// PostgREST resolves the requested endpoint before running SQL. In contrast,
+// SQLSTATE 42883 can also mean the endpoint called a missing SQL dependency.
+function isMissingSitemapRpc(error: { code?: string; message?: string }, name: string): boolean {
+  if (error.code === POSTGREST_UNKNOWN_RPC) {
+    // When the provider includes an endpoint name, it must be this request.
+    if (error.message === undefined) return true;
+    const reported = /^could not find the function (?:public\.)?([a-z0-9_]+)(?:\(|\s|$)/i.exec(error.message);
+    return reported?.[1] === name;
+  }
+  if (error.code !== UNDEFINED_FUNCTION) return false;
+  const absent = /^function (?:public\.)?([a-z0-9_]+)\([^()]*\) does not exist$/i.exec(error.message ?? "");
+  return absent?.[1] === name;
+}
+
+/** The sitemap can publish an empty index only for a proven zero or an absent feature. */
+export async function readSitemapActiveVacancyCount(client: SupabaseClient): Promise<number | null> {
+  const { data, error } = await readSupplyCountRows(client);
+  if (error) {
+    if (isMissingSitemapRpc(error, supplyCountRpc)) return null;
+    throw error;
+  }
+  if (!Array.isArray(data) || data.length !== 1) throw new Error("Invalid sitemap supply count");
+  const raw = data[0]?.active_vacancies;
+  const count = typeof raw === "string" && /^(?:0|[1-9]\d*)$/.test(raw) ? Number(raw) : raw;
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) throw new Error("Invalid sitemap supply count");
+  return count;
+}
 
 export async function listPublicVacancySitemapEntries(
   input: { shard: number },
@@ -640,16 +665,60 @@ export async function listPublicVacancySitemapEntries(
   );
 
   if (error) {
-    // A missing function means the feature is not switched on. The route then
-    // emits a valid EMPTY sitemap rather than a 500 — a crawler must never be
-    // served an error page at a sitemap URL.
-    if (isNotProvisioned(error.code)) return { status: "not_provisioned", entries: [] };
+    if (isMissingSitemapRpc(error, "list_public_vacancy_sitemap_v1")) return { status: "not_provisioned", entries: [] };
     throw error;
   }
+  const entries = sitemapEntries(data, limit, true);
+  if (new Set(entries.map(({ id }) => id)).size !== entries.length) throw new Error("Duplicate legacy sitemap ID");
+  return { status: "ok", entries };
+}
 
-  const rows = (data ?? []) as { id: string; last_modified: string | null }[];
-  return {
-    status: "ok",
-    entries: rows.map((r) => ({ id: r.id, lastModified: r.last_modified })),
-  };
+export const SITEMAP_BUCKET_COUNT = 64;
+const sitemapUuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const publicationTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function sitemapEntries(data: unknown, limit: number, allowNullDate: boolean): PublicVacancySitemapEntry[] {
+  if (!Array.isArray(data) || data.length > limit) throw new Error("Invalid sitemap page");
+  return data.map((row) => {
+    if (typeof row?.id !== "string" || !sitemapUuid.test(row.id)) throw new Error("Invalid sitemap UUID");
+    const timestamp = row.last_modified;
+    if (timestamp === null && allowNullDate) return { id: row.id, lastModified: null };
+    if (typeof timestamp !== "string" || !publicationTimestamp.test(timestamp) || !Number.isFinite(Date.parse(timestamp))) {
+      throw new Error("Invalid sitemap publication time");
+    }
+    return { id: row.id, lastModified: timestamp };
+  });
+}
+
+/** The first six bits of a PostgreSQL UUID are independent of publication time. */
+export function sitemapBucket(id: string): number {
+  return Number.parseInt(id.slice(0, 2), 16) >>> 2;
+}
+
+/** Shard -1 returns the first visible ID in each nonempty bucket. */
+export async function listPublicVacancySitemapAfter(
+  shard: number,
+  afterId: string | null,
+  suppliedClient?: SupabaseClient,
+): Promise<PublicVacancySitemapPage> {
+  const supabase = suppliedClient ?? (await createClient());
+  const limit = shard === -1 ? SITEMAP_BUCKET_COUNT : PUBLIC_VACANCY_SITEMAP_SHARD_SIZE;
+  const { data, error } = await asAny(supabase).rpc("list_public_vacancy_sitemap_after_v1", {
+    p_shard: shard, p_after_id: afterId, p_limit: limit,
+  });
+  if (error) {
+    if (isMissingSitemapRpc(error, "list_public_vacancy_sitemap_after_v1")) return { status: "not_provisioned", entries: [] };
+    throw error;
+  }
+  const entries = sitemapEntries(data, limit, false);
+  let previous = afterId;
+  let previousBucket = -1;
+  for (const { id } of entries) {
+    if (previous !== null && id <= previous) throw new Error("Invalid sitemap UUID sequence");
+    const bucket = sitemapBucket(id);
+    if (shard === -1 ? bucket <= previousBucket : bucket !== shard) throw new Error("Invalid sitemap bucket");
+    previous = id;
+    previousBucket = bucket;
+  }
+  return { status: "ok", entries };
 }

@@ -406,6 +406,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261225080000_listing_rentals_v1.sql",
       // 2026-12-25 leadership that ended stays in the person's history (OI-155): one read function, one arm in another, one partial index. RED draft, needs-human-gate, NOT applied.
       "20261225100000_leadership_history_v1.sql",
+      // #2996: stable jobs sitemap reads (RED draft, not applied).
+      "20261226020000_public_vacancy_sitemap_keyset_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||
