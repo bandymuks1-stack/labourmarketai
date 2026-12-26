@@ -11,6 +11,31 @@ async function chooseLithuanian(page: Page) {
 
 /** Registered by translated-page-survives.spec.ts, which the e2e-smoke check runs. */
 export function companyNeedLocaleDraftTests(): void {
+  test.describe("a native recovery click before scripts load", () => {
+    test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+
+    test("the first login HTML keeps only this request's public choices, including on the way back", async ({ page }) => {
+      const login = "/lt/auth/login";
+      const forgot = "/lt/auth/forgot-password";
+      const safe = "/lt/company-need?number_of_workers=5&engagement=subcontracting";
+      const second = "/lt/company-need?number_of_workers=26";
+      const suffix = (value: string) => "?next=" + encodeURIComponent(value);
+      const link = page.getByTestId("login-recover-link");
+      await page.goto(login + suffix(safe + "&description=private-note"));
+      await expect(link).toHaveAttribute("href", forgot + suffix(safe));
+      await link.click();
+      await expect(page).toHaveURL(url => url.pathname + url.search === forgot + suffix(safe));
+      await expect(page.locator('form a[href*="/auth/login"]')).toHaveAttribute("href", login + suffix(safe));
+
+      await page.goto(login + suffix(second));
+      await expect(link).toHaveAttribute("href", forgot + suffix(second));
+      for (const query of ["", suffix(safe) + "&next=duplicate", suffix(safe) + "&error=other", suffix("/en/company-need"), suffix("https://example.org")]) {
+        await page.goto(login + query);
+        await expect(link).toHaveAttribute("href", forgot);
+      }
+    });
+  });
+
   test("both login recovery links retain only the public selections on an unsubmitted return", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`/lt/company-need${query}`);
