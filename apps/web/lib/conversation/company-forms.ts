@@ -1,4 +1,4 @@
-import type { FormState, WorkerFormSpec } from "@/lib/conversation/worker-forms";
+import { wholeNumberField, type FormState, type WorkerFormSpec } from "@/lib/conversation/worker-forms";
 import { OPPORTUNITY_TYPES } from "@/lib/demand/structured-demand-v2";
 import { resolveCountryCode } from "@/lib/location/country-model";
 import { PROJECT_CITY_MAX, PROJECT_TITLE_MAX } from "@/lib/projects/project-title-limits";
@@ -22,10 +22,7 @@ import { PROJECT_CITY_MAX, PROJECT_TITLE_MAX } from "@/lib/projects/project-titl
  */
 
 const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-const numOrNull = (v: unknown) => {
-  const n = Number.parseInt(String(v ?? ""), 10);
-  return Number.isFinite(n) ? n : null;
-};
+const numOrNull = wholeNumberField;
 
 export const COMPANY_FORMS: readonly WorkerFormSpec[] = [
   {

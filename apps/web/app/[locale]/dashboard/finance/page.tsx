@@ -2,6 +2,7 @@ import { chipLinkClassName } from "@/components/ui/Chip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -150,7 +151,11 @@ const TRIP_NOTICES = new Set([
   "error",
 ]);
 
-type StatusFilter = FinanceRecordStatus | "overdue";
+/** "counted" = every status a total adds up, so all but cancelled. */
+type StatusFilter = FinanceRecordStatus | "overdue" | "counted";
+/** "cost" = what a project's actual cost adds up (lib/economics/economics.ts). */
+type TypeFilter = FinanceRecordType | "cost";
+const COST_TYPES: ReadonlySet<FinanceRecordType> = new Set(["expense", "invoice_received"]);
 const STATUS_FILTERS: readonly StatusFilter[] = [
   "draft",
   "issued",
@@ -185,13 +190,17 @@ const TRANSITIONS: Record<
 };
 
 
+const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function financeHref(opts: {
-  type?: FinanceRecordType | null;
+  type?: TypeFilter | null;
   status?: StatusFilter | null;
+  project?: string | null;
 }): string {
   const params = new URLSearchParams();
   if (opts.type) params.set("type", opts.type);
   if (opts.status) params.set("status", opts.status);
+  if (opts.project) params.set("project", opts.project);
   const qs = params.toString();
   return qs ? `/dashboard/finance?${qs}` : "/dashboard/finance";
 }
@@ -204,6 +213,7 @@ export default async function FinancePage({
   searchParams: Promise<{
     type?: string;
     status?: string;
+    project?: string;
     notice?: string;
     proc?: string;
     trip?: string;
@@ -213,14 +223,21 @@ export default async function FinancePage({
   setRequestLocale(locale);
 
   const sp = await searchParams;
-  const typeFilter: FinanceRecordType | null =
-    sp.type && (FINANCE_RECORD_TYPES as readonly string[]).includes(sp.type)
-      ? (sp.type as FinanceRecordType)
+  const typeFilter: TypeFilter | null =
+    sp.type && (sp.type === "cost" || (FINANCE_RECORD_TYPES as readonly string[]).includes(sp.type))
+      ? (sp.type as TypeFilter)
       : null;
+  const typeOn = (type: FinanceRecordType) =>
+    typeFilter === type || (typeFilter === "cost" && COST_TYPES.has(type));
   const statusFilter: StatusFilter | null =
-    sp.status && (STATUS_FILTERS as readonly string[]).includes(sp.status)
+    sp.status && (sp.status === "counted" || (STATUS_FILTERS as readonly string[]).includes(sp.status))
       ? (sp.status as StatusFilter)
       : null;
+  const statusOn = (status: StatusFilter) =>
+    statusFilter === status || (statusFilter === "counted" && status !== "cancelled" && status !== "overdue");
+  // Narrows the caller's own records only: an id that is not theirs matches nothing.
+  const projectFilter =
+    typeof sp.project === "string" && UUID_RX.test(sp.project) ? sp.project.toLowerCase() : null;
   const notice = sp.notice && NOTICES.has(sp.notice) ? sp.notice : null;
   const procNotice: ProcurementNotice | null =
     sp.proc && PROC_NOTICES.has(sp.proc)
@@ -313,9 +330,10 @@ export default async function FinancePage({
   const summary = deriveFinanceSummary(records, now);
 
   const filtered = records.filter((r) => {
-    if (typeFilter && r.recordType !== typeFilter) return false;
+    if (typeFilter && !typeOn(r.recordType)) return false;
+    if (projectFilter && r.projectId !== projectFilter) return false;
     if (statusFilter === "overdue") return isOverdueRecord(r, now);
-    if (statusFilter && r.status !== statusFilter) return false;
+    if (statusFilter && !statusOn(r.status)) return false;
     return true;
   });
 
@@ -331,6 +349,9 @@ export default async function FinancePage({
         {statusFilter ? (
           <input type="hidden" name="statusFilter" value={statusFilter} />
         ) : null}
+        {projectFilter ? (
+          <input type="hidden" name="projectFilter" value={projectFilter} />
+        ) : null}
       </>
     );
   }
@@ -340,19 +361,32 @@ export default async function FinancePage({
     cents,
     testid,
     tone,
+    href,
   }: {
     label: string;
     cents: number;
     testid: string;
     tone?: "danger";
+    /** The records this total adds up; a zero total has none and stays plain. */
+    href: string;
   }) {
+    const open = cents > 0;
     return (
       <div
-        className="flex flex-col gap-0.5 rounded-md border border-ink-500 bg-ink-800/30 p-3"
+        className={`relative flex flex-col gap-0.5 rounded-md border border-ink-500 bg-ink-800/30 p-3${open ? " transition-colors hover:border-brand-blue" : ""}`}
         data-testid={testid}
       >
         <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-          {label}
+          {open ? (
+            <Link
+              href={`${href}#finance-records` as "/dashboard"}
+              className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+            >
+              {label}
+            </Link>
+          ) : (
+            label
+          )}
         </span>
         <span
           className={`text-lg font-semibold tabular-nums ${
@@ -371,7 +405,8 @@ export default async function FinancePage({
     const overdue = isOverdueRecord(record, now);
     return (
       <li
-        className="flex flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/30 p-3"
+        id={`finance-record-${record.id}`}
+        className="scroll-mt-20 flex flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/30 p-3"
         data-testid={`finance-record-${record.id}`}
         data-status={record.status}
         data-company-linked={record.companyId ? "true" : "false"}
@@ -413,7 +448,18 @@ export default async function FinancePage({
               {t("paidLabel")}: {dateFmt(record.paidAt)}
             </span>
           ) : null}
-          {record.projectId ? <span>{t("projectLinked")}</span> : null}
+          {record.projectId ? (
+            managedProjects.some((p) => p.id === record.projectId) ? (
+              <Link
+                href={keepWorkspaceParam(`/dashboard/projects/${record.projectId}` as "/dashboard", record.companyId === workspaceCompanyId ? activeOrganizationId : null)}
+                className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              >
+                {t("projectLinked")}
+              </Link>
+            ) : (
+              <span>{t("projectLinked")}</span>
+            )
+          ) : null}
           {record.companyId ? <span>{t("companyLinked")}</span> : null}
           {record.invoiceNumber ? (
             <span data-testid="finance-invoice-number">
@@ -443,7 +489,13 @@ export default async function FinancePage({
             <span data-testid="finance-doc-linked">{t("documentLinked")}</span>
           ) : null}
           {record.tripId ? (
-            <span data-testid="finance-trip-linked">{t("tripLinked")}</span>
+            <a
+              href={`#trip-${record.tripId}`}
+              className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              data-testid="finance-trip-linked"
+            >
+              {t("tripLinked")}
+            </a>
           ) : null}
         </div>
 
@@ -641,26 +693,31 @@ export default async function FinancePage({
           label={t("summary.issued")}
           cents={summary.issuedInvoiceCents}
           testid="finance-sum-issued"
+          href={financeHref({ type: "invoice_issued", status: "counted" })}
         />
         <SummaryStat
           label={t("summary.received")}
           cents={summary.receivedInvoiceCents}
           testid="finance-sum-received"
+          href={financeHref({ type: "invoice_received", status: "counted" })}
         />
         <SummaryStat
           label={t("summary.expenses")}
           cents={summary.expenseCents}
           testid="finance-sum-expenses"
+          href={financeHref({ type: "expense", status: "counted" })}
         />
         <SummaryStat
           label={t("summary.paid")}
           cents={summary.paidCents}
           testid="finance-sum-paid"
+          href={financeHref({ status: "paid" })}
         />
         <SummaryStat
           label={`${t("summary.overdue")} (${summary.overdueCount})`}
           cents={summary.overdueCents}
           testid="finance-sum-overdue"
+          href={financeHref({ status: "overdue" })}
           tone="danger"
         />
       </section>
@@ -675,7 +732,7 @@ export default async function FinancePage({
           {t("filters.label")}
         </span>
         <Link
-          href={financeHref({ status: statusFilter }) as "/dashboard"}
+          href={financeHref({ status: statusFilter, project: projectFilter }) as "/dashboard"}
           aria-current={typeFilter === null ? "true" : undefined}
           data-testid="finance-filter-type-all"
           className={chipLinkClassName(typeFilter === null)}
@@ -685,10 +742,10 @@ export default async function FinancePage({
         {FINANCE_RECORD_TYPES.map((type) => (
           <Link
             key={type}
-            href={financeHref({ type, status: statusFilter }) as "/dashboard"}
-            aria-current={typeFilter === type ? "true" : undefined}
+            href={financeHref({ type, status: statusFilter, project: projectFilter }) as "/dashboard"}
+            aria-current={typeOn(type) ? "true" : undefined}
             data-testid={`finance-filter-type-${type}`}
-            className={chipLinkClassName(typeFilter === type)}
+            className={chipLinkClassName(typeOn(type))}
           >
             {t(`type.${type}`)}
           </Link>
@@ -703,7 +760,7 @@ export default async function FinancePage({
           {t("filters.statusLabel")}
         </span>
         <Link
-          href={financeHref({ type: typeFilter }) as "/dashboard"}
+          href={financeHref({ type: typeFilter, project: projectFilter }) as "/dashboard"}
           aria-current={statusFilter === null ? "true" : undefined}
           data-testid="finance-filter-status-all"
           className={chipLinkClassName(statusFilter === null)}
@@ -713,10 +770,10 @@ export default async function FinancePage({
         {STATUS_FILTERS.map((status) => (
           <Link
             key={status}
-            href={financeHref({ type: typeFilter, status }) as "/dashboard"}
-            aria-current={statusFilter === status ? "true" : undefined}
+            href={financeHref({ type: typeFilter, status, project: projectFilter }) as "/dashboard"}
+            aria-current={statusOn(status) ? "true" : undefined}
             data-testid={`finance-filter-status-${status}`}
-            className={chipLinkClassName(statusFilter === status)}
+            className={chipLinkClassName(statusOn(status))}
           >
             {status === "overdue"
               ? t("filters.overdue")
@@ -724,6 +781,20 @@ export default async function FinancePage({
           </Link>
         ))}
       </nav>
+
+      {projectFilter ? (
+        <p className="flex flex-wrap items-center gap-x-3 text-sm" data-testid="finance-project-filter">
+          <span className="min-w-0 break-words font-medium text-text-primary">
+            {managedProjects.find((p) => p.id === projectFilter)?.title ?? t("projectLinked")}
+          </span>
+          <Link
+            href={financeHref({ type: typeFilter, status: statusFilter }) as "/dashboard"}
+            className="inline-flex min-h-11 items-center text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          >
+            {(await getTranslations("marketplace"))("filterClear")}
+          </Link>
+        </p>
+      ) : null}
 
       {/* CSV export — a plain anchor to the RLS-scoped route handler (a file
           download, not a page; the journal-export pattern). */}
@@ -864,7 +935,7 @@ export default async function FinancePage({
       </section>
 
       {/* Records — the filtered, bounded, RLS-scoped list. */}
-      <section className="flex flex-col gap-2" data-testid="finance-records">
+      <section id="finance-records" className="flex scroll-mt-20 flex-col gap-2" data-testid="finance-records">
         {filtered.length === 0 ? (
           <p
             className="rounded-md border border-dashed border-ink-500 p-5 text-sm text-text-secondary"

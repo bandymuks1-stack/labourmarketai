@@ -134,6 +134,7 @@ const renderRow = () =>
   renderToStaticMarkup(
     createElement(ExternalOpportunityRow, {
       card: CARD,
+      locale: "en",
       band: "not_assessed",
       whyCodes: [],
       labels: {

@@ -40,9 +40,12 @@ import { join } from "node:path";
 
 /**
  * Minimum patched Next.js version. Audit H-01: advisories fixed in 15.5.21.
- * Raised to 15.5.29 (2026-11-29), the later 15.5.x security release.
+ * Raised to 15.5.29 (2026-11-29), then to 15.5.31 (2026-12-23): both are later
+ * 15.5.x security releases. 15.5.31 fixes credential disclosure through Server
+ * Action redirects (GHSA-4f2j-f7g9-g3gf) and denial of service in self-hosted
+ * image optimization (GHSA-7v27-pfr2-q832).
  */
-const MIN_NEXT_VERSION = "15.5.29";
+const MIN_NEXT_VERSION = "15.5.31";
 
 const WEB_ROOT = join(__dirname, "..", "..");
 const REPO_ROOT = join(WEB_ROOT, "..", "..");

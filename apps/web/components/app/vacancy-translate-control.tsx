@@ -76,7 +76,7 @@ export function VacancyTranslateControl({
 
   useEffect(() => {
     let live = true;
-    vacancyTranslationAvailabilityAction()
+    vacancyTranslationAvailabilityAction(vacancyId)
       .then((answer) => {
         if (live) setAvailability(answer);
       })
@@ -86,7 +86,7 @@ export function VacancyTranslateControl({
     return () => {
       live = false;
     };
-  }, []);
+  }, [vacancyId]);
 
   const rendering = result?.kind === "ready" ? result : null;
 
@@ -98,6 +98,7 @@ export function VacancyTranslateControl({
 
   if (availability === null) return null;
   if (!availability.on) {
+    if (availability.note === null) return null;
     return (
       <p className="mt-2 text-meta text-text-muted" data-testid="vacancy-translate-off">
         {availability.note}

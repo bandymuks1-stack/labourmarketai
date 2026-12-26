@@ -18,6 +18,7 @@ import { isConstructionWorkType } from "../taxonomy/work-categories";
 import { aiLocaleFor, type AiLocale } from "../ai/runtime/types";
 import { NO_JS_REVIEW_MARK, recordPublicFormRefusal, screenPublicFormTiming } from "../security/public-form-guard";
 import { COMPANY_NEED_ENTRY } from "./company-need-prefill";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 export interface CompanyNeedFormState {
   readonly ok: boolean;
@@ -91,7 +92,10 @@ export async function submitCompanyNeedAction(
     return notStored(str(formData.get("profession")) ?? "");
   }
 
-  const workers = Number(formData.get("number_of_workers"));
+  // "7,5" workers used to be stored as 1. An unreadable count is refused.
+  const workersRaw = String(formData.get("number_of_workers") ?? "").trim();
+  const workers = parseTypedInteger(workersRaw);
+  if (workersRaw !== "" && workers === null) return { ok: false, code: "invalid" };
   const urgencyRaw = str(formData.get("urgency"));
   const urgency =
     urgencyRaw === "asap" || urgencyRaw === "weeks" || urgencyRaw === "flexible"
@@ -103,7 +107,7 @@ export async function submitCompanyNeedAction(
     country: str(formData.get("country")) ?? "",
     cityRegion: str(formData.get("city_region")),
     profession: str(formData.get("profession")) ?? "",
-    numberOfWorkers: Number.isFinite(workers) && workers > 0 ? Math.trunc(workers) : 1,
+    numberOfWorkers: workers !== null && workers > 0 ? workers : 1,
     startDate: str(formData.get("start_date")),
     expectedDuration: str(formData.get("expected_duration")),
     urgency,

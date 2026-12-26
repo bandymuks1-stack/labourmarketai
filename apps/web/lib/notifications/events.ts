@@ -958,10 +958,14 @@ function toEventRow(row: RawFeedRow): NotificationEventRow {
  *  or more unread rows exist than the page shows — so an ordinary feed costs
  *  no extra request; when it finds a removal, the feed and the count are
  *  read again with those threads excluded IN the query (a full page, an
- *  exact count). */
+ *  exact count).
+ *
+ *  `unreadTotal: false` leaves the unread total out (the bell shows no
+ *  number): one query less on every dashboard render, the same rows. */
 export async function readMyNotificationEvents(
   client: DbClient,
   limit: number = FEED_LIMIT,
+  { unreadTotal = true }: { readonly unreadTotal?: boolean } = {},
 ): Promise<NotificationFeedResult> {
   const rowLimit = Math.max(1, Math.min(Math.floor(limit), FEED_LIMIT_MAX));
   const read = (filter: string | null) => {
@@ -971,12 +975,15 @@ export async function readMyNotificationEvents(
     // The unread TOTAL is its own count query: counting unread rows inside
     // the loaded window capped it at the window (20 by default) and let the
     // "unread" number disagree with the real backlog.
-    const count = client
-      .from("notification_events")
-      .select("id", { count: "exact", head: true });
+    const readCount = () => {
+      const count = client
+        .from("notification_events")
+        .select("id", { count: "exact", head: true });
+      return (filter ? count.or(filter) : count).is("read_at", null);
+    };
     return Promise.all([
       (filter ? feed.or(filter) : feed).order("created_at", { ascending: false }).limit(rowLimit),
-      (filter ? count.or(filter) : count).is("read_at", null),
+      unreadTotal ? readCount() : { error: null, count: null },
     ]);
   };
   try {

@@ -245,7 +245,12 @@ export async function loadProjectDetailForResult(
           const ratio = deriveProjectReadinessRatio(stadium.ops.workers);
           pulse = {
             entriesToday: stadium.entriesToday,
+            entriesListed: stadium.entriesListed,
             evidenceEntries: gallery.entryCount,
+            evidenceListedIn:
+              stadium.ops.project.organizationId === ctx.organizationId && gallery.entriesOrganizationId === ctx.organizationId
+                ? ctx.organizationId
+                : null,
             evidencePhotos: gallery.photoCount,
             tasksOpen: open.length,
             tasksOverdue: open.filter((t) => isOverdue(t.dueAt, now)).length,

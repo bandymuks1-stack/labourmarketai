@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { readCounterpartIdentities } from "@/lib/communication/contact-permission";
 import { CONVERSATION_ID_BATCH, readActiveConversationParticipants } from "@/lib/communication/unread";
 import { readActiveAssignmentRowsForProjects } from "@/lib/projects/operations";
+import { resolveCompanyIdForOrganization } from "@/lib/company/resolve-organization-id";
 
 /**
  * Work-instructions read service (slice work-instructions-v1).
@@ -289,6 +290,29 @@ export async function listProjectAssignedWorkers(projectIds: readonly string[]):
     }
   }
   return [...out.values()];
+}
+
+/**
+ * The composer's team-level roster, bound to the workspace the manager stands
+ * in (decision 0024).
+ *
+ *   - personal workspace (no organization): every roster the caller's RLS
+ *     shows, as before;
+ *   - an organization the caller governs (owner / admin): THAT organization's
+ *     company roster only — never another organization's people;
+ *   - an organization the caller does not govern: nobody. A team-level
+ *     instruction is owner/admin only in SQL (`owns_company`), so a manager
+ *     instructs people on the projects they manage; offering the roster would
+ *     offer a send the database always refuses.
+ */
+export async function listInstructionRoster(scope: {
+  readonly organizationId: string | null;
+  readonly governsActiveOrganization: boolean;
+}): Promise<ManagedWorker[]> {
+  if (scope.organizationId === null) return listManagedWorkers();
+  if (!scope.governsActiveOrganization) return [];
+  const companyId = await resolveCompanyIdForOrganization(await createClient(), scope.organizationId);
+  return companyId ? listCompanyRosterWorkers(companyId) : [];
 }
 
 /** The picker: the roster (team-level and project-level), then anyone reachable

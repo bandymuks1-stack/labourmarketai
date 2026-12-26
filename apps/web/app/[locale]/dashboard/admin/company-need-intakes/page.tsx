@@ -209,8 +209,8 @@ export default async function AdminCompanyNeedIntakesPage({
 
                 <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
                   <Field label={t("fields.contactName")} value={r.contactName} />
-                  <Field label={t("fields.email")} value={r.contactEmail} />
-                  <Field label={t("fields.phone")} value={r.contactPhone} />
+                  <Field label={t("fields.email")} value={r.contactEmail} href={r.contactEmail ? `mailto:${r.contactEmail}` : null} />
+                  <Field label={t("fields.phone")} value={r.contactPhone} href={r.contactPhone ? `tel:${r.contactPhone.replace(/[^\d+]/g, "")}` : null} />
                   <Field label={t("fields.country")} value={r.country} />
                   <Field label={t("fields.cityRegion")} value={r.cityOrRegion} />
                   <Field label={t("fields.sector")} value={r.sector} />
@@ -272,12 +272,22 @@ export default async function AdminCompanyNeedIntakesPage({
   );
 }
 
-function Field({ label, value }: { label: string; value: string | null }) {
+function Field({ label, value, href = null }: { label: string; value: string | null; href?: string | null }) {
   return (
     <div>
       <dt className="text-text-muted">{label}</dt>
       <dd className="text-text-primary">
-        {value && value.length > 0 ? value : "—"}
+        {value && value.length > 0 ? (
+          href ? (
+            <a href={href} className="inline-flex min-h-11 items-center break-all text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue">
+              {value}
+            </a>
+          ) : (
+            value
+          )
+        ) : (
+          "—"
+        )}
       </dd>
     </div>
   );

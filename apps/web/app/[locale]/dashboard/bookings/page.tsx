@@ -7,6 +7,7 @@ import {
   listMyPendingIncomingBookings,
   type BookingRow,
 } from "@/lib/booking/booking-actions";
+import { bookingNeedHrefs } from "@/lib/booking/booking-need-links";
 import { openBookingConversationAction } from "@/lib/booking/booking-conversation";
 import { BookingRespondButtons } from "@/components/app/booking-respond-buttons";
 import { BookingWithdrawButton } from "@/components/app/booking-withdraw-button";
@@ -113,6 +114,9 @@ export default async function BookingsPage({
     </Notice>;
   }
 
+  // A title that cannot be resolved stays plain words; it never costs the list.
+  const needHrefs = result.kind === "ok" ? await bookingNeedHrefs(result).catch(() => new Map<string, string>()) : new Map<string, string>();
+
   return (
     <div className="flex flex-col gap-6" data-testid="bookings-page">
       {/* The existing receipt advances to the current time across all
@@ -175,6 +179,7 @@ export default async function BookingsPage({
             t={t}
             direction="incoming"
             nowIso={nowIso}
+            needHrefs={needHrefs}
             renderActions={(row) =>
               row.status === "proposed" ? (
                 <BookingRespondButtons
@@ -203,7 +208,7 @@ export default async function BookingsPage({
                     label={t("actions.message")}
                     testid="booking-incoming-message-cta"
                   />
-                  <PlanningLink label={t("actions.planning")} />
+                  <PlanningLink label={t("actions.planning")} startDate={row.startDate} />
                 </div>
               ) : null
             }
@@ -222,12 +227,13 @@ export default async function BookingsPage({
             title={responsesOnly && tNotice ? tNotice("booking_responses") : t("outgoing.title")}
             help={t("outgoing.help")}
             empty={responsesOnly ? "0" : t("outgoing.empty")}
-            rows={responsesOnly && watermark?.kind === "seen" ? ownerResponsesSince(result.outgoing, watermark.seenAt) : result.outgoing}
+            rows={responsesOnly && watermark?.kind === "seen" ? ownerResponsesSince(result.outgoing.filter((r) => r.isOwner), watermark.seenAt) : result.outgoing}
             t={t}
             direction="outgoing"
             nowIso={nowIso}
+            needHrefs={needHrefs}
             renderManage={(row) =>
-              canRescheduleProposal(row.status) ? (
+              row.isOwner && canRescheduleProposal(row.status) ? (
                 // Owner lifecycle controls (P2-PR6): change dates / set a
                 // respond-by date. On an ACCEPTED booking a date change
                 // reopens the worker's decision — it never stays accepted.
@@ -242,7 +248,7 @@ export default async function BookingsPage({
               ) : null
             }
             renderActions={(row) =>
-              row.status === "proposed" ? (
+              !row.isOwner ? null : row.status === "proposed" ? (
                 // The withdraw RPC existed with no UI — a proposer had no way
                 // out of a wrong proposal (lifecycle v1).
                 <BookingWithdrawButton
@@ -263,7 +269,7 @@ export default async function BookingsPage({
                     label={t("actions.message")}
                     testid="booking-outgoing-message-cta"
                   />
-                  <PlanningLink label={t("actions.planning")} />
+                  <PlanningLink label={t("actions.planning")} startDate={row.startDate} />
                 </div>
               ) : canProposeAgain(row.status) || row.status === "declined" ? (
                 // Withdrawn by the company itself (repeat actions, PR 6b): it
@@ -273,11 +279,12 @@ export default async function BookingsPage({
                 // worker's answer stands (20261021095200); the next step is
                 // another worker.
                 <div className="flex flex-wrap items-center gap-2">
-                  {canProposeAgain(row.status) && row.requestId && row.workerId ? (
+                  {canProposeAgain(row.status) && row.requestId ? (
                     <ProposeBookingButton
                       locale={locale}
                       requestId={row.requestId}
                       workerId={row.workerId}
+                      agencyBookingId={row.workerId ? null : row.id}
                       countryCode={row.locationCountry}
                       variant="rebook"
                       labels={{
@@ -345,12 +352,19 @@ function BookingMessageCta({
   );
 }
 
+/** The calendar on the booking's first day. */
+function bookingDayHref(startDate: string | null): string {
+  return startDate
+    ? `/dashboard/planning?view=day&date=${startDate.slice(0, 10)}`
+    : "/dashboard/planning";
+}
+
 /** Accepted booking → the planning agenda where its dates actually render
  *  (control room PR E). Navigation only — no fake calendar entry is created. */
-function PlanningLink({ label }: { label: string }) {
+function PlanningLink({ label, startDate }: { label: string; startDate: string | null }) {
   return (
     <Link
-      href="/dashboard/planning"
+      href={bookingDayHref(startDate) as "/dashboard"}
       data-testid="booking-accepted-planning-link"
       className="inline-flex min-h-11 items-center rounded-md border border-ink-500 px-3 text-xs font-medium text-text-secondary hover:bg-ink-700"
     >
@@ -433,6 +447,7 @@ function Section({
   t,
   direction,
   nowIso,
+  needHrefs,
   renderActions,
   renderManage,
 }: {
@@ -444,6 +459,8 @@ function Section({
   /** incoming = the worker decides; outgoing = the company proposed. */
   direction: "incoming" | "outgoing";
   nowIso: string;
+  /** Booking id → the need it was proposed for, when this viewer may open it. */
+  needHrefs: ReadonlyMap<string, string>;
   renderActions: (row: BookingRow) => React.ReactNode;
   /** Optional secondary lifecycle controls rendered full-width under the
    *  row (owner-side reschedule/deadline, P2-PR6 — outgoing list only). */
@@ -475,6 +492,8 @@ function Section({
               nowIso,
             );
             const manage = renderManage?.(row);
+            const needHref = needHrefs.get(row.id);
+            const role = row.roleText?.trim() ? row.roleText : t("noRole");
             return (
               <li
                 key={row.id}
@@ -490,11 +509,29 @@ function Section({
                       organization's public name (owner decision 2026-09-28) —
                       never an id or contact detail. */}
                   <span className="text-sm font-medium text-text-primary">
-                    {row.roleText?.trim() ? row.roleText : t("noRole")}
+                    {needHref ? (
+                      <Link
+                        href={needHref as "/dashboard"}
+                        className="inline-flex min-h-11 items-center rounded-control underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                        data-testid="booking-role-need"
+                        prefetch={false}
+                      >
+                        {role}
+                      </Link>
+                    ) : (
+                      role
+                    )}
                   </span>
                   {!row.isOwner && row.proposerName ? (
                     <span className="text-xs text-text-secondary" data-testid="booking-proposer">
                       {t("proposedBy", { name: row.proposerName })}
+                    </span>
+                  ) : null}
+                  {!row.isOwner && row.ledByOther ? (
+                    <span className="text-xs text-state-warning" data-testid="booking-led-by-other">
+                      {row.ledByOther === "unknown"
+                        ? t("ledByOtherUnknown")
+                        : t("ledByOther", { agency: row.ledByOther.agencyName })}
                     </span>
                   ) : null}
                   {!row.isOwner && row.changedFrom ? (
@@ -506,13 +543,27 @@ function Section({
                       })}
                     </span>
                   ) : null}
-                  <span className="text-xs text-text-secondary">
-                    {row.startDate ? t("startsOn", { date: row.startDate }) : t("noDate")}
-                    {row.expectedEndDate
-                      ? ` · ${t("endsOn", { date: row.expectedEndDate })}`
-                      : ""}
-                    {row.locationCountry ? ` · ${row.locationCountry}` : ""}
-                  </span>
+                  {/* Open and accepted bookings stand in the calendar. */}
+                  {((when) =>
+                    row.startDate && (row.status === "proposed" || row.status === "accepted") ? (
+                      <Link
+                        href={bookingDayHref(row.startDate) as "/dashboard"}
+                        className="inline-flex min-h-11 w-fit items-center rounded-control text-xs text-text-secondary underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                        data-testid="booking-dates-calendar"
+                      >
+                        {when}
+                      </Link>
+                    ) : (
+                      <span className="text-xs text-text-secondary">{when}</span>
+                    ))(
+                    [
+                      row.startDate ? t("startsOn", { date: row.startDate }) : t("noDate"),
+                      row.expectedEndDate ? t("endsOn", { date: row.expectedEndDate }) : null,
+                      row.locationCountry,
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
+                  )}
                   {row.note ? (
                     <span className="truncate text-xs text-text-muted">{row.note}</span>
                   ) : null}

@@ -1,3 +1,4 @@
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 
@@ -124,7 +125,7 @@ export async function PersonalOpportunities({
             return (
               <li
                 key={o.key}
-                className="group grid grid-cols-[1fr_auto] items-start gap-x-6 gap-y-2 border-t border-text-primary/10 py-5 first:border-t-0"
+                className="group relative grid grid-cols-[1fr_auto] items-start gap-x-6 gap-y-2 border-t border-text-primary/10 py-5 first:border-t-0"
                 data-testid="personal-opportunity"
                 data-kind={o.kind}
                 data-status={o.status}
@@ -140,7 +141,7 @@ export async function PersonalOpportunities({
                   <h2 className="font-display text-[1.2rem] font-semibold leading-snug tracking-[-0.02em] text-text-primary">
                     <Link
                       href={detailHref(o)}
-                      className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                      className={`group-hover:text-brand-blue ${CARD_LINK_CLASS}`}
                       data-testid="personal-opportunity-title"
                       aria-describedby={`why-${i}`}
                     >
@@ -168,7 +169,7 @@ export async function PersonalOpportunities({
                   ) : null}
                   <Link
                     href={detailHref(o)}
-                    className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-text-primary/20 px-4 text-sm font-semibold text-text-primary transition-colors hover:border-brand-blue"
+                    className="relative z-20 inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-text-primary/20 px-4 text-sm font-semibold text-text-primary transition-colors hover:border-brand-blue"
                     data-testid="personal-opportunity-open"
                   >
                     {t("open")}

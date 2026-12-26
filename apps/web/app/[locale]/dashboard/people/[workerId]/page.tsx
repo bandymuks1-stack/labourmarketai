@@ -47,6 +47,7 @@ import { MessageButton } from "@/components/app/message-button";
 import { JournalWorkIntelligence } from "@/components/app/journal-work-intelligence";
 import { activityNameResolver } from "@/components/app/journal-work-intelligence";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
+import { hoursRangeText } from "@/lib/journal/hours-range";
 import { experienceFiguresOf } from "@/lib/journal/experience-figures";
 import { readVisibleExperienceRelationships } from "@/lib/journal/professional-experience-read";
 import {
@@ -324,10 +325,14 @@ export default async function PersonPage({
   const visibleRelationships = orgWorkIntelligence
     ? await readVisibleExperienceRelationships(supabase, (worker.profile_id as string | null) ?? "")
     : null;
-  const experienceHours =
+  const experienceFigures =
     orgWorkIntelligence && !orgWorkIntelligence.coverage.truncated
-      ? experienceFiguresOf(orgWorkIntelligence, visibleRelationships).professionalExperienceHours
+      ? experienceFiguresOf(orgWorkIntelligence, visibleRelationships)
       : null;
+  const experienceHours = experienceFigures?.professionalExperienceHours ?? null;
+  // Same-day records that may be the same work make the figure a range
+  // (owner 2026-12-05) — never one falsely precise number.
+  const experienceMinHours = experienceFigures?.professionalExperienceMinHours ?? null;
   const tProfessions = await getTranslations("professions");
   const tUnits = await getTranslations("productivityUnits");
 
@@ -562,16 +567,29 @@ export default async function PersonPage({
                     })}
                   </span>
                 ) : null}
-                {experienceHours !== null && experienceHours > 0 ? (
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
-                    data-testid="person-experience-total"
-                  >
-                    {t("recordedExperienceHours", {
-                      hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(experienceHours),
-                    })}
-                  </span>
-                ) : null}
+                {experienceHours !== null && experienceHours > 0
+                  ? (() => {
+                      const total = t("recordedExperienceHours", {
+                        hours: hoursRangeText(experienceMinHours, experienceHours, (h) => hoursFormat.format(h)),
+                      });
+                      const chip =
+                        "inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary";
+                      const records = orgWorkIntelligence ? "#work-intelligence" : recordReadable ? "#person-work" : null;
+                      return records ? (
+                        <a
+                          href={records}
+                          className={`${chip} min-h-11 transition-colors hover:border-brand-blue hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan`}
+                          data-testid="person-experience-total"
+                        >
+                          {total}
+                        </a>
+                      ) : (
+                        <span className={chip} data-testid="person-experience-total">
+                          {total}
+                        </span>
+                      );
+                    })()
+                  : null}
                 {mobility.length > 0 ? (
                   <span
                     className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
@@ -609,6 +627,7 @@ export default async function PersonPage({
                 noDuration: (count) => tIntel("org.emptyNoHours", { count }),
                 untimed: (n) => tTeamView("untimed", { n }),
                 dayUnits: (days) => tIntel("plusDayUnits", { days }),
+                daysOnly: (n) => tTeamView("daysNoTimes", { n }),
                 byYear: tCard("byYear"),
                 byKind: tCard("byKind"),
                 undated: tCard("undated"),
@@ -754,13 +773,20 @@ export default async function PersonPage({
                 <li key={ph.photoId} data-testid="person-photo">
                   <Card compact className="overflow-hidden p-0">
                     {ph.signedUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={ph.signedUrl}
-                        alt={t("photoAlt")}
-                        className="aspect-[4/3] w-full bg-ink-800 object-cover"
-                        loading="lazy"
-                      />
+                      <a
+                        href={ph.signedUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-cyan"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={ph.signedUrl}
+                          alt={t("photoAlt")}
+                          className="aspect-[4/3] w-full bg-ink-800 object-cover"
+                          loading="lazy"
+                        />
+                      </a>
                     ) : (
                       // A missing preview is said, never drawn as a broken image.
                       <div className="flex aspect-[4/3] w-full items-center justify-center bg-ink-800 px-3 text-center text-meta leading-relaxed text-text-muted">
@@ -801,6 +827,12 @@ export default async function PersonPage({
             contextLabel: (id) =>
               (id ? engagementLabels.get(id) : null) ?? t("workTitle"),
             primaryProfessionSlug: null,
+            // The imported records are listed further down this page; a
+            // timesheet line has no list here, so a ledger of those alone stays plain.
+            orgRecordsHref:
+              orgWorkIntelligence.organizationPeriodRecords?.length || orgWorkIntelligence.organizationContextRecords?.length
+                ? `/dashboard/people/${workerId}#person-history`
+                : null,
             periodHref: (key) =>
               `/dashboard/people/${workerId}?period=${key}#work-intelligence`,
           }}

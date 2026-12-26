@@ -1,3 +1,4 @@
+import { statedPayOf, type StatedPay, type StatedPayRow } from "@/lib/worker/stated-pay";
 import { statedCountryCodes } from "@/lib/people/person-page-labels";
 import { deriveWorkCardChecks } from "@/lib/worker/work-card-plausibility";
 
@@ -20,15 +21,13 @@ export type StatedWorkFact =
   | { readonly id: "availability"; readonly kind: "from"; readonly date: string }
   | { readonly id: "availability"; readonly kind: "status"; readonly status: "available" | "busy" | "unavailable" }
   | { readonly id: "location"; readonly kind: "countries"; readonly codes: readonly string[]; readonly more: number }
-  | { readonly id: "pay"; readonly kind: "range"; readonly min: number | null; readonly max: number | null };
+  | { readonly id: "pay"; readonly kind: "pay"; readonly pay: StatedPay };
 
-export interface StatedWorkFactsRow {
+export interface StatedWorkFactsRow extends StatedPayRow {
   readonly availability_status: string | null;
   readonly available_from: string | null;
   readonly current_location_country: string | null;
   readonly preferred_countries: readonly string[] | null;
-  readonly salary_min_eur?: number | null;
-  readonly salary_max_eur?: number | null;
 }
 
 /** Countries named in the line; the rest are counted. */
@@ -48,7 +47,7 @@ function dayKey(raw: unknown): string | null {
  *  `available_from_past` in `work-card-plausibility.ts`. */
 function startDateIsStale(date: string, today: string): boolean {
   return deriveWorkCardChecks(
-    { salaryMin: null, salaryMax: null, availabilityStatus: null, availableFrom: date },
+    { pay: null, availabilityStatus: null, availableFrom: date },
     today,
   ).some((check) => check.code === "available_from_past");
 }
@@ -81,16 +80,9 @@ function location(row: StatedWorkFactsRow): StatedWorkFact {
   };
 }
 
-function amount(raw: unknown): number | null {
-  return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
-}
-
 function pay(row: StatedWorkFactsRow): StatedWorkFact {
-  const min = amount(row.salary_min_eur);
-  const max = amount(row.salary_max_eur);
-  return min === null && max === null
-    ? { id: "pay", kind: "missing" }
-    : { id: "pay", kind: "range", min, max };
+  const stated = statedPayOf(row);
+  return stated ? { id: "pay", kind: "pay", pay: stated } : { id: "pay", kind: "missing" };
 }
 
 /** `today` is a UTC day key (`YYYY-MM-DD`). */

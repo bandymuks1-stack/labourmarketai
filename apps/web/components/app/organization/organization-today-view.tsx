@@ -1,6 +1,8 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowRight, FolderOpen, Users } from "lucide-react";
 
+import { PersonName } from "@/components/app/identity/person-name";
+import { ORGANIZATION_TODAY_HREF } from "@/lib/planning/organization-today-links";
 import { ManagerScopeNotice } from "@/components/app/organization/manager-scope-notice";
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { ExplainMore } from "@/components/app/premium/disclosure";
@@ -15,6 +17,7 @@ import type { TodayViewAmount, TodayViewWorkLoad } from "@/lib/company/organizat
 import { loadOrganizationTodayView } from "@/lib/company/organization-today-view";
 import type { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { Link } from "@/lib/i18n/navigation";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { quickConfirmEntryView } from "@/lib/journal/quick-confirm-model";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { dateLocale } from "@/lib/time/display";
@@ -155,7 +158,7 @@ export async function OrganizationTodayView({
                   {approvals.people.map((p) => (
                     <li key={p.key} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0" data-testid="organization-today-person">
                       <div className="flex items-baseline justify-between gap-3">
-                        <span className="min-w-0 break-words font-medium text-text-primary">{p.name}</span>
+                        <PersonName name={p.name} workerId={p.workerId} className="min-w-0 break-words font-medium text-text-primary" />
                         <span className="shrink-0 text-right font-semibold text-text-primary tabular-nums">
                           {p.amounts.map(amount).join(" · ") || t("noFigure")}
                         </span>
@@ -251,8 +254,16 @@ export async function OrganizationTodayView({
               </h2>
               <dl className="grid grid-cols-2 gap-3">
                 {today.facts.map((fact) => (
-                  <div key={fact.key} className="flex flex-col gap-0.5" data-testid={`organization-today-fact-${fact.key}`}>
-                    <dt className="text-xs leading-snug text-text-secondary">{tToday(fact.key)}</dt>
+                  <div key={fact.key} className="relative flex min-h-11 flex-col gap-0.5" data-testid={`organization-today-fact-${fact.key}`}>
+                    <dt className="text-xs leading-snug text-text-secondary">
+                      {fact.value ? (
+                        <Link href={keepWorkspaceParam(ORGANIZATION_TODAY_HREF[fact.key], organizationId) as "/dashboard"} prefetch={false} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan hover:text-brand-blue">
+                          {tToday(fact.key)}
+                        </Link>
+                      ) : (
+                        tToday(fact.key)
+                      )}
+                    </dt>
                     <dd className="text-2xl font-semibold text-text-primary tabular-nums">
                       {fact.value === null ? <span className="text-sm font-normal text-text-muted">{tToday("notReadable")}</span> : fact.value}
                     </dd>
@@ -269,7 +280,7 @@ export async function OrganizationTodayView({
                   <ul className="flex flex-col gap-0.5">
                     {today.absentToday.map((r) => (
                       <li key={r.workerId} className="text-support text-text-primary">
-                        {r.name}
+                        <PersonName name={r.name} workerId={r.workerId} />
                       </li>
                     ))}
                   </ul>
@@ -285,7 +296,7 @@ export async function OrganizationTodayView({
                   <ul className="flex flex-col gap-0.5">
                     {today.absentNext.map((r, i) => (
                       <li key={`${r.workerId}-${r.startDate}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-3 text-support">
-                        <span className="text-text-primary">{r.name}</span>
+                        <PersonName name={r.name} workerId={r.workerId} className="text-text-primary" />
                         <span className="text-meta text-text-muted tabular-nums">
                           {r.startDate}
                           {r.endDate && r.endDate !== r.startDate ? ` – ${r.endDate}` : ""}

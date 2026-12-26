@@ -44,7 +44,7 @@ type EntryRow = {
   journal_entry_confirmations: JournalConfirmationRow[] | null;
 };
 
-class ReadFailed extends Error {}
+export class ReadFailed extends Error {}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(c: SupabaseClient): any {
@@ -159,16 +159,16 @@ async function readJournalEntries(
     .filter((e) => e.work.day >= range.start && e.work.day <= range.end);
 }
 
-/** The entries an organization's counted hour record points at, whatever day that
- *  record is on: a record of 1 December for an entry of 30 November is the same
- *  work, and must not be counted in both months' files. A record keeps pointing at
- *  the version it was made from, so every earlier version of an entry counts too:
+/** The counted hour records of an organization that point at each entry,
+ *  whatever day the record is on: a record of 1 December for an entry of 30
+ *  November is the same work, and must not be counted in both months' files. A
+ *  record keeps pointing at the version it was made from, so every earlier version of an entry counts too:
  *  an edit before confirmation links by `superseded_by`, after it by `correction_of`. */
-async function readRecordedEntryIds(
+export async function readRecordsOfEntries(
   supabase: SupabaseClient,
   organizationId: string,
-  entries: readonly CrewJournalEntry[],
-): Promise<Set<string>> {
+  entries: readonly { readonly entryId: string; readonly correctionOf: string | null }[],
+): Promise<Map<string, string[]>> {
   // Version id → the entries in the file that came from it.
   const versions = new Map<string, Set<string>>();
   let step = new Map<string, Set<string>>();
@@ -180,8 +180,8 @@ async function readRecordedEntryIds(
     step.set(id, new Set([...(step.get(id) ?? []), ...fresh]));
   };
   for (const e of entries) {
-    add(e.work.entryId, [e.work.entryId]);
-    if (e.correctionOf) add(e.correctionOf, [e.work.entryId]);
+    add(e.entryId, [e.entryId]);
+    if (e.correctionOf) add(e.correctionOf, [e.entryId]);
   }
   while (step.size > 0) {
     const from = step;
@@ -207,7 +207,7 @@ async function readRecordedEntryIds(
     for (const v of replaced) add(v.id, from.get(v.superseded_by!) ?? []);
   }
 
-  const records = await readByIds<{ journal_entry_id: string; status: string | null }>(
+  const records = await readByIds<{ id: string; journal_entry_id: string; status: string | null }>(
     "records of the entries",
     versions.keys(),
     (ids) =>
@@ -219,9 +219,13 @@ async function readRecordedEntryIds(
         .in("journal_entry_id", ids)
         .order("id", { ascending: true }),
   );
-  return new Set(
-    records.filter(isCountedAllocation).flatMap((r) => [...(versions.get(r.journal_entry_id) ?? [])]),
-  );
+  const recordsOf = new Map<string, string[]>();
+  for (const r of records.filter(isCountedAllocation)) {
+    for (const id of versions.get(r.journal_entry_id) ?? []) {
+      recordsOf.set(id, [...(recordsOf.get(id) ?? []), r.id]);
+    }
+  }
+  return recordsOf;
 }
 
 /** Names of the people in the file. The organization's own name for a linked
@@ -300,8 +304,12 @@ export async function readCrewHours(
           .in("id", ids)
           .order("id", { ascending: true }),
     );
-    const [recordedEntryIds, workerNames, projects] = await Promise.all([
-      readRecordedEntryIds(supabase, organizationId, entries),
+    const [recordsOfEntries, workerNames, projects] = await Promise.all([
+      readRecordsOfEntries(
+        supabase,
+        organizationId,
+        entries.map((e) => ({ entryId: e.work.entryId, correctionOf: e.correctionOf })),
+      ),
       readWorkerNames(supabase, organizationId, [
         ...new Set([...allocations.rows, ...entries].map((r) => r.workerId)),
       ]),
@@ -320,7 +328,7 @@ export async function readCrewHours(
       rows: crewHoursRows({
         allocations: allocations.rows,
         entries,
-        recordedEntryIds,
+        recordsOfEntries,
         timesheets: timesheets.sheets.map((s) => ({ status: s.status, lines: s.snapshot.lines })),
         workerNames,
         sites: new Map(sites.map((s) => [s.id, { name: s.name, projectId: s.project_id }])),

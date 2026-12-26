@@ -2,9 +2,10 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { DEMAND_READ_LIMIT, EMPLOYER_DEMAND_KINDS } from "@/lib/buyer/customer-requests";
 import type { EmployerContextReason } from "@/lib/company/employer-company-context";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
-import { isLabourDemandRow } from "@/lib/demand/market-direction";
+import { isLabourDemandRow, isOperatorRequestPayload, type MarketDirection } from "@/lib/demand/market-direction";
 import { parseStructuredNeed } from "@/lib/market/fit";
 import {
   COUNTERPARTY_INTEREST_STATUSES,
@@ -35,8 +36,6 @@ import { createClient } from "@/lib/supabase/server";
  *
  * INTERNAL ONLY: read-only, no admin client, no outbound call.
  */
-
-const DEMAND_READ_LIMIT = 500;
 
 /**
  * Bounded status vocabulary for the rollup: the open-lifecycle set (the same
@@ -99,6 +98,33 @@ function asAny(c: SupabaseClient): any {
 /** The org-column-missing Postgres code — the honest needs-migration signal. */
 const UNDEFINED_COLUMN = "42703";
 
+/** The rollup figures whose needs the needs page can list. */
+export const DEMAND_FIGURES = ["open", "total", "structured"] as const;
+export type DemandFigure = (typeof DEMAND_FIGURES)[number];
+
+/** The needs one rollup figure counts, by the rollup's own rules, out of a
+ *  list already read: this organization's rows, needs only (SEP-4). */
+export function needsBehindFigure<
+  T extends {
+    readonly organizationId?: string | null;
+    readonly direction: MarketDirection;
+    readonly status: string;
+    readonly payload: unknown;
+  },
+>(rows: readonly T[], figure: DemandFigure, organizationId: string | null): T[] {
+  return rows.filter(
+    (r) =>
+      organizationId !== null &&
+      r.organizationId === organizationId &&
+      r.direction === "demand" &&
+      !isOperatorRequestPayload(r.payload) &&
+      (figure === "total" ||
+        (figure === "open"
+          ? (ROLLUP_OPEN_DEMAND_STATUSES as readonly string[]).includes(r.status)
+          : parseStructuredNeed(r.payload) !== null)),
+  );
+}
+
 export async function getOrgDemandRollup(): Promise<OrgDemandRollup> {
   const employer = await requireEmployerCompany();
   if (!employer.ok) {
@@ -117,18 +143,24 @@ export async function getOrgDemandRollup(): Promise<OrgDemandRollup> {
     .from("customer_requests")
     .select("id, status, payload, kind")
     .eq("organization_id", orgId)
+    .order("created_at", { ascending: false })
     .limit(DEMAND_READ_LIMIT);
   if (demandRes.error) {
     return demandRes.error.code === UNDEFINED_COLUMN
       ? { kind: "needs-migration" }
       : { kind: "unavailable" };
   }
-  const rows = ((demandRes.data ?? []) as {
+  const demandRows = ((demandRes.data ?? []) as {
     id: string;
     status: string;
     payload: unknown;
     kind: string | null;
-  }[]).filter((r) => isLabourDemandRow(r)); // not a help-desk or privacy request
+  }[])
+    .filter((r) => isLabourDemandRow(r)); // not a help-desk or privacy request
+  const rows = demandRows
+    // Nor a member's buyer request the 20260806200000 backfill stamped with the
+    // organization: those stay in the buyer room, and the needs list omits them.
+    .filter((r) => (EMPLOYER_DEMAND_KINDS as readonly (string | null)[]).includes(r.kind));
 
   const byStatus = Object.fromEntries(
     ROLLUP_DEMAND_STATUSES.map((s) => [s, 0]),
@@ -147,7 +179,9 @@ export async function getOrgDemandRollup(): Promise<OrgDemandRollup> {
 
   // Shortlist + interest + bookings are enrichments: their failure degrades
   // the section, never the whole rollup.
-  const requestIds = rows.map((r) => r.id);
+  // Interest is people: scouting shows a hand raised on any demand row of the
+  // organization, so its count is not narrowed to the needs list.
+  const requestIds = demandRows.map((r) => r.id);
   const [shortlistRes, interestRes, bookingRes] = await Promise.all([
     asAny(supabase)
       .from("demand_shortlist")

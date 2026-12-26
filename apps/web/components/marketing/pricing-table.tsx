@@ -8,6 +8,7 @@ import { EMPLOYER_SIGNUP_NEXT } from "@/lib/marketing/employer-markets";
 import { getPlans, PLAN_SLUGS } from "@/lib/marketing/plans";
 import { pricingCardOpen } from "@/lib/marketing/pricing-cards-core";
 import { paidOrdersOpen } from "@/lib/legal/paid-terms";
+import { readLiveOrdersOpen } from "@/lib/commercial/live-payments-flag";
 import { readOrderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
 import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
 import { paidOrganizationPlanDbSlug } from "@/lib/billing/plan-change-core";
@@ -36,15 +37,17 @@ const CTA_LINK =
  * `owner_confirmed`; nothing here hard-codes a figure. Buying happens in the
  * organization's own account (server-bound to the organization, never from a
  * public page). While a paid card cannot be ordered online its button opens an order
- * request (plan, company, contact) that reaches the operator's queue; the free card's
+ * request (plan, company, contact) that reaches the operator's queue; once it can, the
+ * same request stays as the second action, for paying by invoice. The free card's
  * button goes to sign-up. That online payment is closed is said once, in the hero.
  */
 export async function PricingTable() {
   const t = await getTranslations("pricing");
   const locale = await getLocale();
-  const rows = await getPlans(); // null if Supabase unreachable in preview
-  const confirmed = PRICING_READINESS_STATE === "owner_confirmed";
   const billing = getBillingConfigFor(null);
+  // rows: null if Supabase unreachable in preview
+  const [rows, liveOrdersOpen] = await Promise.all([getPlans(), readLiveOrdersOpen(billing.state)]);
+  const confirmed = PRICING_READINESS_STATE === "owner_confirmed";
   const billingOn = isStripeActive(billing);
   const trialOn = billingTrialEnabled();
   const cardClass = "flex flex-col card-border p-6";
@@ -67,6 +70,7 @@ export async function PricingTable() {
     limited: tr("limited"),
     unavailable: tr("unavailable"),
     close: (await getTranslations("waitlist"))("close"),
+    signUp: t("ctaCreateAccount"),
   };
   const requestNotice = tr.rich("notice", {
     privacy: (chunks) => (
@@ -77,7 +81,7 @@ export async function PricingTable() {
   });
   const countries = countryOptionsForLocale(locale).map((o) => ({ code: o.value, label: o.label }));
   const orderable = new Set(
-    (paidOrdersOpen(billing) ? await readOrderablePaidPlanKeys() : [])
+    (liveOrdersOpen && paidOrdersOpen(billing) ? await readOrderablePaidPlanKeys() : [])
       .filter((k) => (PAID_ORGANIZATION_PLAN_KEYS as readonly string[]).includes(k))
       .map((k) => paidOrganizationPlanDbSlug(k)),
   );
@@ -181,6 +185,7 @@ export async function PricingTable() {
                   labels={requestLabels}
                   countries={countries}
                   notice={requestNotice}
+                  signUpHref={FREE_SIGNUP_HREF}
                 />
               ) : (
                 <TrackedCta
@@ -193,6 +198,19 @@ export async function PricingTable() {
                   {t("ctaCreateAccount")}
                 </TrackedCta>
               )}
+              {open && isOrderPlan(slug) ? (
+                <div className="mt-2">
+                  <PlanRequest
+                    plan={slug}
+                    trigger={t("ctaInvoice")}
+                    secondary
+                    labels={requestLabels}
+                    countries={countries}
+                    notice={requestNotice}
+                    signUpHref={FREE_SIGNUP_HREF}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         );

@@ -126,6 +126,28 @@ export function classifyMicError(
   }
 }
 
+/**
+ * What a browser-dictation error code means: a microphone problem the person
+ * can act on, or a failure of the session. "no-speech" is an empty recording.
+ */
+export function classifyDictationError(
+  error: string | null,
+  policyAllowsMicrophone: boolean | null,
+): { mic: MicFailure } | { failure: VoiceFailureCode } {
+  switch (error) {
+    case "not-allowed":
+      return { mic: classifyMicError("NotAllowedError", policyAllowsMicrophone) };
+    case "audio-capture":
+      return { mic: "no_device" };
+    case null:
+    case "no-speech":
+    case "aborted":
+      return { failure: "empty" };
+    default:
+      return { failure: "dictation_failed" };
+  }
+}
+
 // -- upload / transcription failures ------------------------------------------
 
 export type VoiceFailureCode =
@@ -142,6 +164,8 @@ export type VoiceFailureCode =
   | "service_unreachable"
   | "not_authenticated"
   | "no_worker_profile"
+  /** The browser's own dictation could not run (no speech service, offline). */
+  | "dictation_failed"
   | "internal";
 
 /** Where a failure belongs in the truthful state list. */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { generateKeyPairSync } from "node:crypto";
+import { createHash, generateKeyPairSync } from "node:crypto";
 import test from "node:test";
 import { countAgentQueue, encodeCoordinatorRegister, readClaims, readWorkRegistry } from "./work-in-progress.mjs";
 import {
@@ -18,6 +18,9 @@ import {
   planWrite,
   signingKeyMatches,
   verifyWriteReceipt,
+  recoveryView,
+  checkRecoveryResult,
+  attemptReceipt,
   requireCurrentPolicy,
   writeMoment,
   writerView,
@@ -629,4 +632,114 @@ test("the writer reads the same PR facts as the gates, the draft state of parked
   assert.match(source, /state: pr\.state, draft: pr\.draft, body: pr\.body/);
   // Every GitHub read goes through gh(), which withholds the write token and the signing key.
   assert.match(source, /loadDependabotEvidence\(pulls, pages, \(path\) => gh\(/);
+});
+
+function recoveryFixture() {
+  const prior = { ...managed, item: "FN-4.8", branch: "codex/public-need-worker-count", state: "WAITING" };
+  const sibling = { ...managed, item: "OI-13", branch: "fix/two", state: "WAITING", session: "s2" };
+  const backup = [ownerLane, registerComment([prior, sibling], t0)];
+  const late = { ...registerComment([sibling, managed], t0 + 5000), updated_at: second(t0 + 9000) };
+  const revision = readWorkRegistry(backup, owner, config).revision;
+  const request = { action: "finish", item: prior.item, branch: prior.branch, expectedRevision: revision };
+  const pin = { commentId: config.commentId, updated: late.updated_at, revision,
+    digest: createHash("sha256").update(late.body).digest("hex"),
+    output: createHash("sha256").update(JSON.stringify({ ownerClaims: readClaims(backup, owner), claims: [sibling] })).digest("hex") };
+  return { late, sibling, pin, input: { comments: [ownerLane, late], owner, config, session: "s1", request, backup } };
+}
+
+test("only the unmodified signed backup supplies authority; the incident is never read as a valid ledger", () => {
+  const { late, pin, sibling, input } = recoveryFixture();
+  const original = JSON.stringify(input);
+  assert.throws(() => readWorkRegistry(input.comments, owner, config), /SNAPSHOT_INVALID/);
+  assert.throws(() => writerView(input), /SNAPSHOT_INVALID/);
+  assert.throws(() => recoveryView(input), /RECOVERY_REFUSED/);
+  const view = recoveryView(input, pin);
+  assert.equal(view.comments, input.backup);
+  const facts = { ...extras, functions: "| 4.8 | Work |", pullStates: { 4235: "merged" } };
+  const plan = planWrite({ ...input, comments: view.comments, snapshotExtras: facts, dispatch, privateKey, now: t0 + 15000 });
+  assert.deepEqual(plan.problems, []);
+  assert.deepEqual(plan.claims, [sibling]);
+  checkRecoveryResult(view, facts, input.comments, owner, plan.claims);
+  for (const state of [undefined, "open", "closed"]) {
+    assert.throws(() => checkRecoveryResult(view, { ...facts, pullStates: { 4235: state } },
+      input.comments, owner, plan.claims), /RECOVERY_CONFLICT/);
+  }
+  for (const ref of [input.request.branch, "codex/stripe-hosted-test-forms", "codex/market-listing-kind",
+    "feat/cc/inquiry-path-priority-markets"]) {
+    assert.throws(() => checkRecoveryResult(view, { ...facts, pulls: [{ head: { repo, ref } }] },
+      input.comments, owner, plan.claims), /RECOVERY_CONFLICT/);
+  }
+  assert.throws(() => checkRecoveryResult(view, facts, input.comments, owner, []), /RECOVERY_CONFLICT/);
+  assert.throws(() => checkRecoveryResult(view, facts, input.comments, owner, [sibling, managed]), /RECOVERY_CONFLICT/);
+  assert.equal(JSON.stringify(input), original);
+  const actual = { ...late, body: plan.body, updated_at: second(t0 + 15000) };
+  const comments = [ownerLane, actual];
+  assert.deepEqual(readWorkRegistry(comments, owner, config).claims, [sibling]);
+  assert.throws(() => recoveryView({ ...input, comments }, pin), /RECOVERY_REFUSED/);
+  assert.throws(() => recoveryView({ ...input, comments: [ownerLane, { ...late, updated_at: actual.updated_at }] }, pin));
+});
+
+test("recovery refuses another operation, session, pin, owner baseline, publisher or signature", () => {
+  const { input, pin, late } = recoveryFixture();
+  for (const change of [{ action: "reserve" }, { action: "pause" }, { branch: "fix/two" },
+    { item: "OI-13" }, { expectedRevision: "f".repeat(64) }]) {
+    assert.throws(() => recoveryView({ ...input, request: { ...input.request, ...change } }, pin));
+  }
+  assert.throws(() => recoveryView({ ...input, session: "s2" }, pin));
+  for (const change of [{ digest: "a" }, { commentId: 99 }, { revision: "x" }]) {
+    assert.throws(() => recoveryView(input, { ...pin, ...change }));
+  }
+  for (const comments of [[ownerLane], [ownerLane, late, late], [ownerLane, { ...late, body: late.body + " " }],
+    [{ ...ownerLane, body: "" }, late], [ownerLane, { ...late, performed_via_github_app: null }],
+    [ownerLane, { ...late, user: { ...late.user, id: 9 } }]]) {
+    assert.throws(() => recoveryView({ ...input, comments }, pin));
+  }
+  for (const backup of [input.comments, [ownerLane, registerComment([], t0)],
+    [ownerLane, { ...input.backup[1], updated_at: second(t0 + 1000) }]]) {
+    assert.throws(() => recoveryView({ ...input, backup }, pin));
+  }
+  assert.throws(() => recoveryView({ ...input, config: { ...config,
+    publicKey: other.publicKey.export({ type: "spki", format: "pem" }) } }, pin));
+});
+
+test("a slow authenticated PATCH can only trigger a retry inside that attempt, never pass a gate", () => {
+  const { late } = recoveryFixture();
+  const timing = { attempt: 1, elapsed: 3910, receivedAt: t0 + 8910, ownerBaseline: JSON.stringify(readClaims([ownerLane], owner)) };
+  const receipt = { comments: [ownerLane, late], owner, config, body: late.body, written: late, signedAt: t0 + 5000 };
+  assert.throws(() => verifyWriteReceipt(receipt), /CLOCK_DRIFT/);
+  assert.throws(() => attemptReceipt(receipt), /CLOCK_DRIFT/);
+  assert.equal(attemptReceipt(receipt, timing), null);
+  assert.equal(attemptReceipt(receipt, { ...timing, attempt: 2 }), null);
+  assert.throws(() => attemptReceipt(receipt, { ...timing, attempt: 3 }), /WIP_RECOVERY_REQUIRED/);
+  assert.throws(() => attemptReceipt(receipt, { ...timing, attempt: undefined }), /CLOCK_DRIFT/);
+  assert.throws(() => readWorkRegistry(receipt.comments, owner, config), /SNAPSHOT_INVALID/);
+  for (const change of [{ elapsed: 3000 }, { elapsed: NaN }, { receivedAt: t0 + 8000 }, { receivedAt: Infinity }]) {
+    assert.throws(() => attemptReceipt(receipt, { ...timing, ...change }), /CLOCK_DRIFT/);
+  }
+  for (const written of [undefined, { ...late, user: undefined }, { ...late, issue_url: "another" },
+    { ...late, performed_via_github_app: { id: 999 } }, { ...late, body: late.body + " " }]) {
+    assert.throws(() => attemptReceipt({ ...receipt, written }, timing));
+  }
+  for (const comments of [[ownerLane, late, late], [{ ...ownerLane, body: "" }, late],
+    [ownerLane, { ...late, updated_at: second(t0 + 5000) }], [ownerLane, { ...late, body: "other" }]]) {
+    assert.throws(() => attemptReceipt({ ...receipt, comments }, timing));
+  }
+});
+
+test("third slow response stops with no fourth PATCH and no accepted state", () => {
+  const ownerBaseline = JSON.stringify(readClaims([ownerLane], owner));
+  let attempts = 0;
+  let previous = t0;
+  for (const lag of [1000, 1000, 4000]) {
+    const signedAt = previous + 1000;
+    previous = signedAt + lag;
+    const written = { ...registerComment([managed], signedAt), updated_at: second(previous) };
+    const comments = [ownerLane, written];
+    const verify = () => attemptReceipt({ written, body: written.body, signedAt, comments, config, owner },
+      { receivedAt: previous, elapsed: lag, ownerBaseline, attempt: ++attempts });
+    if (lag === 4000) assert.throws(verify, /WIP_RECOVERY_REQUIRED/);
+    else assert.equal(verify(), null);
+    assert.throws(() => readWorkRegistry(comments, owner, config), /SNAPSHOT_INVALID/);
+  }
+  assert.equal(attempts, 3);
 });

@@ -444,7 +444,6 @@ export async function runAiAgentCore<T = unknown>(
     sourceLanguage: opts.language,
     mock: opts.mock,
   });
-  const request = requestForDecision(decision);
 
   // Latency enforcement: the adapters honor a clamped timeout (their own
   // AbortController / SDK timeout) AND the dispatch is raced against the
@@ -457,28 +456,46 @@ export async function runAiAgentCore<T = unknown>(
 
   // Chain context — supplied only when the caller observed provider states.
   // Without it run-core keeps its legacy single-provider behaviour.
-  const chainFor = (d: TaskRouteDecision): ChainDispatchContext | undefined =>
-    opts.providerStates
+  const dispatchOnce = async (
+    d: TaskRouteDecision,
+    over: Pick<ChainDispatchContext, "secondaries"> = {},
+  ): Promise<AiCompletionResult> => {
+    let asked: { readonly provider: string; readonly model?: string } | null = null;
+    const chain: ChainDispatchContext | undefined = opts.providerStates
       ? {
           decision: d,
           states: opts.providerStates,
           cooldown: opts.providerCooldown,
           counters: opts.providerCounters,
+          onAsk: (a) => {
+            asked = a;
+          },
+          ...over,
         }
       : undefined;
+    const result = await withLatencyTimeout(
+      dispatcher(requestForDecision(d), guardedCfg, chain),
+      policy.maxLatencyMs,
+    );
+    // Cut off by the latency ceiling: the provider being asked at that moment
+    // is the one that did not answer, not the first one in the list.
+    return result.status === "error" && result.provider === undefined && asked !== null
+      ? { ...result, ...(asked as { readonly provider: string; readonly model?: string }) }
+      : result;
+  };
 
   let effectiveDecision = decision;
   let fallbackReason: string | null = null;
   const startedAt = Date.now();
-  let result = await withLatencyTimeout(
-    dispatcher(request, guardedCfg, chainFor(decision)),
-    policy.maxLatencyMs,
-  );
+  let result = await dispatchOnce(decision);
 
-  // Timeout → ONE fallback-tier retry with an honest, visible reason.
+  // Timeout → ONE fallback-tier retry with an honest, visible reason. Not when
+  // only a dedicated engine could answer: the fallback tier is a model choice,
+  // so the retry would ask the same engine and hold the reader twice as long.
   if (
     result.status === "error" &&
     result.code === "timeout" &&
+    !result.final &&
     !decision.fallbackApplied
   ) {
     const fbDecision = resolveTaskRoute(taskType, {
@@ -489,17 +506,16 @@ export async function runAiAgentCore<T = unknown>(
     if (!fbDecision.blocked && fbDecision.tier !== "deterministic") {
       effectiveDecision = fbDecision;
       fallbackReason = "latency_timeout";
-      result = await withLatencyTimeout(
-        dispatcher(
-          requestForDecision(fbDecision),
-          guardedCfg,
-          chainFor(fbDecision),
-        ),
-        policy.maxLatencyMs,
-      );
+      // The dedicated engines had their turn in the first attempt.
+      result = await dispatchOnce(fbDecision, { secondaries: [] });
     }
   }
   const latencyMs = Date.now() - startedAt;
+
+  // The model that was asked: `null` = none was, `undefined` = not reported
+  // (the single-provider path, where it is the request's own model).
+  const failedModel: string | null | undefined =
+    result.status === "error" ? result.model : result.status === "disabled" ? null : undefined;
 
   // A data-egress refusal is a ROUTER-level outcome, not a vendor failure:
   // no provider was engaged. It is recorded under its own block reason so the
@@ -530,7 +546,8 @@ export async function runAiAgentCore<T = unknown>(
       // mock results keep the router figure (never persisted, tests stay
       // deterministic); `local` mirrors the router's free-by-construction 0;
       // an unpriced serving model yields an honest null, never another
-      // vendor's number.
+      // vendor's number. A FAILED run follows the same rule: it is priced from
+      // the model that was asked, and nothing asked = no estimate at all.
       estimatedCostUsd:
         result.status === "ok" &&
         result.provider !== "mock" &&
@@ -542,7 +559,13 @@ export async function runAiAgentCore<T = unknown>(
                 expectedInputTokens,
                 estimateOutputBound,
               )
-          : auditBase.estimatedCostUsd,
+          : failedModel === null
+            ? null
+            : failedModel !== undefined && routeCtx.estimatedCostUsd === undefined
+              ? result.provider === "local"
+                ? 0
+                : estimateCostUsd(failedModel, expectedInputTokens, estimateOutputBound)
+              : auditBase.estimatedCostUsd,
       // Which adapter ACTUALLY handled it. On the chain path a failure can come
       // from a candidate several places down the list, and `result.provider`
       // carries that — falling back to `cfg.provider` would have recorded the
@@ -550,7 +573,8 @@ export async function runAiAgentCore<T = unknown>(
       providerAdapter:
         result.status === "ok"
           ? result.provider
-          : (result.provider ?? providerKindFor(cfg)),
+          : (result.provider ??
+            (result.status === "error" && failedModel === null ? "none" : providerKindFor(cfg))),
       schemaValidation,
       confidence,
       latencyMs,
@@ -571,7 +595,12 @@ export async function runAiAgentCore<T = unknown>(
               result.usage.outputTokens ?? null,
             )
           : null,
-      modelId: result.status === "ok" ? result.model : (request.model ?? null),
+      modelId:
+        result.status === "ok"
+          ? result.model
+          : failedModel === undefined
+            ? (requestForDecision(effectiveDecision).model ?? null)
+            : failedModel,
       outputExcerpt,
       fallbackReason,
       // ADAPTER-level failures only. `result.message` on an `error` is built by

@@ -62,6 +62,11 @@ export type TodayPeriodFigures = {
   /** Of `hours`, the part on entries a manager/client APPROVED (the journal
    *  model's own `confirmedHours`) — a second party stands behind it. */
   readonly confirmedHours?: number;
+  /** The journal records these figures were counted from. */
+  readonly recordsHref?: string;
+  /** Of them, the ones behind `confirmedHours`. */
+  readonly confirmedHref?: string;
+  readonly untimedHref?: string;
 };
 
 export type TodayWork =
@@ -181,7 +186,15 @@ function period(wi: WorkIntelligence, key: "today" | "week"): WorkPeriodTotals |
 }
 
 function figures(p: WorkPeriodTotals): TodayPeriodFigures {
-  return { hours: p.hours, entries: p.entries, untimed: p.entriesWithoutDuration, confirmedHours: p.confirmedHours };
+  return {
+    hours: p.hours,
+    entries: p.entries,
+    untimed: p.entriesWithoutDuration,
+    confirmedHours: p.confirmedHours,
+    ...(p.entries > 0 ? { recordsHref: journalRecordReviewHref("recorded", p) } : {}),
+    ...(p.confirmedHours > 0 ? { confirmedHref: journalRecordReviewHref("confirmed", p) } : {}),
+    ...(p.entriesWithoutDuration > 0 ? { untimedHref: journalRecordReviewHref("untimed", p) } : {}),
+  };
 }
 
 export function deriveTodayState(wi: WorkIntelligence | null): TodayState {

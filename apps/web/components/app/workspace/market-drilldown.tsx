@@ -379,13 +379,11 @@ function ProjectEvaluationView({
   const world = useWorldStateOptional();
   const [data, setData] = useState<ProjectEvaluation | null>(null);
   const [threw, setThrew] = useState(false);
-  const [peopleOpen, setPeopleOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setData(null);
     setThrew(false);
-    setPeopleOpen(false);
     loadProjectEvaluationAction(geoToken, projectId)
       .then((d) => {
         if (!cancelled) setData(d);
@@ -597,70 +595,20 @@ function ProjectEvaluationView({
             <SourceNote label={t("fieldSource")} />
           </Section>
 
-          {/* ── W4.5 — the continuation to people ────────────────────── */}
-          <div className="mt-1 flex flex-col gap-2">
+          {/* ── The step to people: the viewer's OWN need opens its matching
+              people in one press. The engine behind it reads own demand only
+              (`profile_id = auth.uid()`), so another tenant's row has no such
+              step and shows no control for it. ─────────────────────────── */}
+          {row.unitKind === "need" && row.ownedByViewer && onSelectDemand ? (
             <button
               type="button"
-              onClick={() => setPeopleOpen(true)}
-              data-testid="continue-to-people"
-              className="min-h-11 self-start rounded-full border border-brand-blue px-3.5 text-support font-medium text-brand-blue hover:bg-brand-blue/10"
+              data-testid="open-candidates"
+              onClick={() => onSelectDemand(row.projectId)}
+              className="mt-1 min-h-11 self-start rounded-full border border-brand-blue px-3.5 text-support font-medium text-brand-blue hover:bg-brand-blue/10"
             >
               {t("findPeople")}
             </button>
-            {peopleOpen ? (
-              <div
-                className="rounded-card border border-ink-500 bg-ink-800/50 p-3"
-                data-testid="people-continuation"
-              >
-                {/* NOT a fake people list. What IS real is the context — so
-                    the context is what is shown.
-
-                    AND, FOR THE VIEWER'S OWN NEED, A REAL NEXT STEP. Matching
-                    is not missing: the deterministic engine behind
-                    `runScouting` is live, and the `candidates` result renders
-                    it. It is simply scoped to OWN demand
-                    (`profile_id = auth.uid()`), so offering it over another
-                    tenant's row would dead-end in `not-found`. The control is
-                    therefore offered only where it actually leads somewhere,
-                    and the honest not-yet line stands everywhere else. */}
-                {row.unitKind === "need" && row.ownedByViewer && onSelectDemand ? (
-                  <button
-                    type="button"
-                    data-testid="open-candidates"
-                    onClick={() => onSelectDemand(row.projectId)}
-                    className="min-h-11 self-start rounded-full border border-brand-blue px-3.5 text-support font-medium text-brand-blue hover:bg-brand-blue/10"
-                  >
-                    {t("openCandidates")}
-                  </button>
-                ) : (
-                  <p className="text-basis text-state-amber" data-testid="people-not-yet">
-                    {t("peopleNotYet")}
-                  </p>
-                )}
-                <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
-                  <Field label={t("fieldProject")} value={row.title ?? t("notStated")} />
-                  <Field label={t("fieldRoles")} value={row.roles.join(", ")} />
-                  <Field
-                    label={t("fieldSkills")}
-                    value={data.skillSlugs.map((s) => skillLabel(tSkill, s)).join(", ")}
-                  />
-                  <Field label={t("fieldPlace")} value={geographyLabel(geography)} />
-                  <Field
-                    label={t("fieldHeadcount")}
-                    value={
-                      row.missing.includes("headcount") ? "" : String(row.openHeadcount)
-                    }
-                  />
-                  <Field label={t("fieldStart")} value={row.startDate ?? ""} />
-                  <Field label={t("fieldEnd")} value={row.endDate ?? ""} />
-                  <Field
-                label={t("fieldWorkspace")}
-                value={workspace ?? t("workspacePersonal")}
-              />
-                </dl>
-              </div>
-            ) : null}
-          </div>
+          ) : null}
         </>
       )}
     </div>

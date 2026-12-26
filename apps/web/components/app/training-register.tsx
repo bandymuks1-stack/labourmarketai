@@ -30,6 +30,7 @@ import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-wo
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { listOrganizationMembers } from "@/lib/company/memberships";
 import { getOrgDocumentRegister } from "@/lib/documents/document-files";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Training & Certification section (v1) — one section, two audiences,
@@ -456,6 +457,7 @@ export async function TrainingRegister({
                       type="date"
                       name="requiredBy"
                       aria-label={t("org.requiredByLabel")}
+                      max={LAST_DATE}
                       className="rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-sm text-text-primary"
                     />
                     <button
@@ -522,12 +524,14 @@ export async function TrainingRegister({
                         name="issuedOn"
                         required
                         aria-label={t("org.issuedOnLabel")}
+                        max={LAST_DATE}
                         className="rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-sm text-text-primary"
                       />
                       <input
                         type="date"
                         name="expiresOn"
                         aria-label={t("org.expiresOnLabel")}
+                        max={LAST_DATE}
                         className="rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-sm text-text-primary"
                       />
                       <button

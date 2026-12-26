@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -92,7 +93,7 @@ export function WorkContextMap({
   testId = "work-context-map",
 }: {
   readonly title: string;
-  readonly person: { readonly name: string; readonly initials: string; readonly avatarUrl: string | null };
+  readonly person: { readonly name: string; readonly initials: string; readonly avatarUrl: string | null; readonly href?: { readonly to: string; readonly label: string } };
   readonly nodes: readonly WorkContextMapNode[];
   readonly statusWords: Record<WorkContextStatus, string>;
   readonly testId?: string;
@@ -140,7 +141,9 @@ export function WorkContextMap({
           className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2 text-center"
           data-testid={`${testId}-person`}
         >
-          <PersonPortrait name={person.name} avatarUrl={person.avatarUrl} initials={person.initials} width="84px" />
+          <PersonDoor href={person.href}>
+            <PersonPortrait name={person.name} avatarUrl={person.avatarUrl} initials={person.initials} width="84px" />
+          </PersonDoor>
           <p className="font-display text-lg font-bold tracking-tightest text-text-primary">{person.name}</p>
         </div>
 
@@ -158,7 +161,9 @@ export function WorkContextMap({
       {/* Phone: the same content as an ordered list. */}
       <div className="md:hidden">
         <div className="mb-3 flex items-center gap-3">
-          <PersonPortrait name={person.name} avatarUrl={person.avatarUrl} initials={person.initials} width="48px" />
+          <PersonDoor href={person.href}>
+            <PersonPortrait name={person.name} avatarUrl={person.avatarUrl} initials={person.initials} width="48px" />
+          </PersonDoor>
           <p className="font-display text-lg font-bold tracking-tightest text-text-primary">{person.name}</p>
         </div>
         <ol className="flex flex-col gap-1" data-testid={`${testId}-list`}>
@@ -170,6 +175,27 @@ export function WorkContextMap({
         </ol>
       </div>
     </section>
+  );
+}
+
+function PersonDoor({
+  href,
+  children,
+}: {
+  readonly href?: { readonly to: string; readonly label: string };
+  readonly children: ReactNode;
+}) {
+  return href ? (
+    <Link
+      href={href.to as "/dashboard"}
+      aria-label={href.label}
+      className="inline-flex min-h-11 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+      data-testid="work-context-portrait"
+    >
+      {children}
+    </Link>
+  ) : (
+    children
   );
 }
 

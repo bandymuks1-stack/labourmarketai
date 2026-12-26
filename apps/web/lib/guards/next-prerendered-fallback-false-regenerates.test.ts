@@ -14,7 +14,7 @@
  * NoFallbackError: the request falls through to app/[locale]/[...rest]
  * (notFound) and that 404 is cached under the real page's key.
  *
- * `patches/next@15.5.29.patch` adds one branch: when the requested path is in
+ * `patches/next@15.5.31.patch` adds one branch: when the requested path is in
  * the prerender manifest (`isPrerendered`), a NOT_FOUND fallback becomes a
  * blocking render. An unknown path is not in the manifest, so it still gets the
  * no-fallback 404 — the P2-1 guarantee (an unknown dotted apex path is 404,

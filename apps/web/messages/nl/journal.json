@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (via ploeg {team})",
   "projectClient": "{project} (klantproject)",
   "unconfirmedTimeBlocked": "{count, plural, one {# geregistreerde duur wacht nog op uw beoordeling en zou niet worden opgeslagen.} other {# geregistreerde duren wachten nog op uw beoordeling en zouden niet worden opgeslagen.}} Behoud of verwijder ze eerst.",
+  "timeMismatch": "De tijd ({time}) klopt niet met de werkzaamheden ({items}). Pas de tijd of de werkzaamheden aan.",
   "entry": {
     "reviewedBy": "Beoordeeld door",
     "confirmerRole": {
@@ -536,7 +537,7 @@
     "pageTitle": "Spraakinvoer",
     "pageIntro": "Vertel over uw werkdag — u controleert en corrigeert de tekst voordat er iets wordt opgeslagen.",
     "backToJournal": "Terug naar dagboek",
-    "unavailable": "Spraaktranscriptie is nog niet beschikbaar — opnemen is voorlopig uitgeschakeld. U kunt uw invoer altijd als tekst schrijven.",
+    "unavailable": "Deze browser ondersteunt geen dicteren. Open deze pagina in een andere browser, bijvoorbeeld Chrome of Safari, of schrijf uw invoer als tekst.",
     "disclosureTitle": "Voordat u opneemt",
     "disclosureProcessing": "Uw opname wordt naar een door LabourMarket.ai beheerde verwerkingsserver gestuurd om in tekst te worden omgezet. Er wordt geen spraakdienst van derden gebruikt.",
     "disclosureWhy": "De opname wordt alleen gebruikt om de onderstaande tekst te maken — nergens anders voor.",
@@ -555,7 +556,8 @@
     "cancel": "Annuleren",
     "processing": "Uw opname wordt getranscribeerd — dit kan een minuut duren…",
     "reviewTitle": "Controleer uw tekst",
-    "reviewHint": "Dit hebben we gehoord. Corrigeer wat niet klopt — de tekst wordt pas een dagboekinvoer nadat u die daar zelf opslaat.",
+    "reviewHint": "Dit is de herkende tekst. Corrigeer wat niet klopt.",
+    "reviewHintJournal": "De tekst wordt pas een dagboekinvoer nadat u die daar zelf opslaat.",
     "useInJournal": "Gebruiken in dagboekinvoer",
     "discard": "Weggooien en opnieuw opnemen",
     "errors": {
@@ -868,6 +870,7 @@
     "sessionExpired": "Uw sessie is verlopen. Log opnieuw in.",
     "noWorkerProfile": "Uw persoonlijke gegevens konden niet worden geopend, dus er kan nu geen werk worden vastgelegd. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "engagementRequired": "Kies de werkcontext (organisatie of project) waar deze registratie bij hoort.",
+    "engagementEnded": "Deze werkrelatie is beëindigd. Werk van na de laatste dag kan hier niet worden vastgelegd.",
     "projectNotAssignable": "Het gekozen project is niet aan u toegewezen of hoort bij een andere organisatie. Kies een project uit de lijst.",
     "notesRequired": "Beschrijf wat u heeft gedaan — de vrije tekst vormt de kern van deze registratie.",
     "workDateRequired": "Kies de dag waarop dit werk is gedaan.",
@@ -923,11 +926,18 @@
       "rulePeriods": "De periodetegels tellen alleen dagboekregistraties. Een door een organisatie aangeleverde periode wordt nooit over dagen of weken verdeeld.",
       "ruleRoles": "Leiding of eigendom hoort bij uw beroepshistorie maar voegt geen uren toe: de projecturen van een organisatie zijn het werk van haar mensen, niet uw persoonlijke uren. Een bevestigingsstatus verbergt nooit ervaring — het bevestigde deel wordt apart getoond.",
       "periodsLabel": "Dagboekperiodes",
-      "totalLabel": "Beroepservaring in totaal",
+      "totalLabel": "Beroepsactiviteit in totaal",
+      "categoryLearning": "Leren {hours} u",
+      "categoryWork": "Werk {hours} u",
+      "categoryOther": "Overige beroepsactiviteit {hours} u",
+      "mayOverlap": "Tot {hours} u kan dezelfde activiteit zijn die twee keer is vastgelegd; het totaal wordt daarom als bereik getoond.",
+      "rangeValue": "{min}–{max} u",
       "totalSub": "Werkjournaal {journal} u · organisatiehistorie {org} u",
       "totalSubJournalOnly": "Alleen werkjournaal — de organisatiehistorie kon niet worden gelezen",
       "totalSource": "Elk stuk werk één keer geteld · bronnen apart getoond",
       "totalSourceConfirmed": "Elk stuk werk één keer geteld · {confirmed} u bevestigd door een leidinggevende",
+      "totalSourceRange": "Bronnen apart getoond",
+      "totalSourceRangeConfirmed": "{confirmed} u bevestigd door een leidinggevende · bronnen apart getoond",
       "breakdownTitle": "Waaruit het bestaat",
       "personalRecords": "Persoonlijke registraties (zonder organisatie)",
       "orgUnnamed": "Organisatie zonder naam",
@@ -946,7 +956,9 @@
       "notCounted": {
         "describes_journal_entry": "de registratie van de organisatie beschrijft uw journaalinvoer — hetzelfde werk is al geteld",
         "period_spans_day_records": "het periodetotaal omvat dagregistraties van dezelfde organisatie — het kan hun samenvatting zijn",
-        "journal_within_organization_period": "de journaaldagen vallen binnen een periode die dezelfde organisatie opgaf — het cijfer van de organisatie geldt al"
+        "journal_within_organization_period": "de journaaldagen vallen binnen een periode die dezelfde organisatie opgaf — het cijfer van de organisatie geldt al",
+        "probable_same_work": "zelfde dag, project en vergelijkbare duur als uw journaalinvoer — kan hetzelfde werk beschrijven; getoond, niet opgeteld",
+        "same_time_as_journal": "het tijdstip valt binnen de tijd van uw journaal die dag — dezelfde tijd is al geteld"
       },
       "rolesUnknown": "Uw relaties met organisaties konden nu niet worden gelezen — rollen worden niet getoond; de uren zijn ongewijzigd.",
       "source": {

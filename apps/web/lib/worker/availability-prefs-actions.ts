@@ -105,11 +105,17 @@ export async function saveWorkerAvailabilityPrefsAction(
   const v2Attempted = String(formData.get("prefs_v2_enabled") ?? "") === "true";
 
   if (v2Attempted) {
+    // Gross or net is stated with the pay (the work card). This whole-form save
+    // hands back what is stored.
+    const { data: own, error: ownError } = await asAny(supabase)
+      .from("workers")
+      .select("pay_basis_preference")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+    if (ownError) return { ok: false, code: classifyPrefsError(ownError.code) };
     const v2Args = {
       ...v1Args,
-      p_pay_basis_preference: parsePayBasis(
-        String(formData.get("pay_basis_preference") ?? ""),
-      ),
+      p_pay_basis_preference: parsePayBasis(own?.pay_basis_preference),
       p_night_shifts_ok: tri("night_shifts_ok"),
       p_weekend_shifts_ok: tri("weekend_shifts_ok"),
       p_overtime_ok: tri("overtime_ok"),

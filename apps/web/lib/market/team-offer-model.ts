@@ -27,6 +27,7 @@ import {
   type OpportunityType,
   type TargetSupply,
 } from "@/lib/demand/structured-demand-v2";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 export type TeamOfferStatus = "offered" | "accepted" | "declined" | "withdrawn" | "assigned";
 
@@ -297,6 +298,8 @@ export type TeamOfferRefusal =
   /** Only the need's own poster can choose a candidate. */
   | "not_need_owner"
   | "connection_conflict"
+  /** The agency states a placement fee and it was not accepted (or changed). */
+  | "placement_term_not_accepted"
   | "client_company_unknown"
   | "needs_migration"
   | "error";
@@ -341,6 +344,7 @@ const STABLE_WORDS: readonly TeamOfferRefusal[] = [
   "agency_not_yours",
   "not_need_owner",
   "connection_conflict",
+  "placement_term_not_accepted",
   "client_company_unknown",
 ];
 
@@ -479,6 +483,18 @@ export function answerableTerms(versions: readonly OfferTermsVersion[]): OfferTe
   return open && !open.mine ? open : null;
 }
 
+/** What the offer card's form was answered with. */
+export type TeamOfferAnswerState = {
+  /** The offer the form answered: a list keeps the answer of one that left it. */
+  readonly offerId?: string;
+} & (
+  | { readonly status: "idle" }
+  | { readonly status: "ok"; readonly outcome: "accepted" | "declined" | "already_accepted" | "already_declined" }
+  /** The other side's open version is not the one on the screen. */
+  | { readonly status: "terms_unread"; readonly version: number }
+  | { readonly status: TeamOfferRefusal }
+);
+
 /** What the main "agree" button does, given the freshly read versions and the
  *  version the person has ON SCREEN (undefined = the terms were never opened).
  *  Nobody agrees to terms they have not seen: an unseen version of the other
@@ -535,7 +551,7 @@ export function normalizeTermsInput(raw: Partial<Record<keyof OfferTermsInput, u
   const text = (v: unknown, max: number) =>
     typeof v === "string" && v.trim() !== "" ? v.trim().slice(0, max) : null;
   const date = (v: unknown) => (typeof v === "string" && ISO_DATE.test(v) ? v : null);
-  const capRaw = typeof raw.capacity === "number" ? raw.capacity : typeof raw.capacity === "string" ? Number(raw.capacity) : NaN;
+  const capRaw = typeof raw.capacity === "number" ? raw.capacity : (parseTypedInteger(raw.capacity) ?? NaN);
   const capacity = Number.isInteger(capRaw) && capRaw >= 1 && capRaw <= 500 ? capRaw : null;
   const out: OfferTermsInput = {
     capacity,

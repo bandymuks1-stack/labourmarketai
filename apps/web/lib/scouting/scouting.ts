@@ -84,6 +84,8 @@ export interface CompanyDemand {
   readonly id: string;
   readonly title: string;
   readonly status: string;
+  /** The need's work country as stored (ISO-2); null when none is recorded. */
+  readonly country: string | null;
   readonly structured: boolean;
   /** How the requirement set was derived for matching (PR4): human
    *  structuring, ESCO bridge, offline text recognition, or profession
@@ -149,7 +151,7 @@ async function readCompanyDemands(): Promise<CompanyDemandRead | null> {
     // stopped asking for less than it was allowed).
     const { data, error } = await asAny(supabase)
       .from("customer_requests")
-      .select("id, title, status, payload, created_at, kind, profile_id")
+      .select("id, title, status, country, payload, created_at, kind, profile_id")
       .or(demandsOfWorkspaceFilter(user.id, ctx.organizationId))
       .order("created_at", { ascending: false })
       .order("id")
@@ -159,6 +161,7 @@ async function readCompanyDemands(): Promise<CompanyDemandRead | null> {
       id: string;
       title: string | null;
       status: string | null;
+      country: string | null;
       payload: unknown;
       created_at: string;
       kind: string | null;
@@ -174,6 +177,7 @@ async function readCompanyDemands(): Promise<CompanyDemandRead | null> {
       // localize. The single consumer resolves both.
       title: r.title ?? "",
       status: r.status ?? "draft",
+      country: r.country ?? null,
       structured: parseStructuredNeed(r.payload) !== null,
       // List view derives from title only (full derivation runs in
       // runScouting with the whole row); null here just means "open it".
@@ -428,6 +432,7 @@ export async function runScoutingCore(
     id: req.id,
     title: req.title ?? "—",
     status: req.status ?? "draft",
+    country: req.country ?? null,
     structured: parseStructuredNeed(req.payload) !== null,
     needSource: source,
     createdAt: req.created_at,

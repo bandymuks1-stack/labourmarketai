@@ -97,4 +97,13 @@ describe("own report scheduling action", () => {
       "ts=no_template",
     );
   });
+  it.each([
+    // The database refused with a code: nothing was saved.
+    [{ code: "42501", message: "permission denied" }, "ts=error"],
+    // No answer came back: the change may be saved.
+    [{ code: "", message: "TypeError: fetch failed" }, "ts=unconfirmed"],
+  ])("tells a refusal from a lost answer: %j", async (error, notice) => {
+    mocks.rpc.mockResolvedValue({ data: null, error });
+    await expect(saveTimesheetScheduleAction(form())).rejects.toThrow(notice);
+  });
 });

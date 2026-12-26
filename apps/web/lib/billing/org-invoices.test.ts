@@ -20,7 +20,7 @@ import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { getBillingConfigFor } from "@/lib/billing/config";
 import { readOrganizationBillingLinks } from "@/lib/billing/subscription-store";
 import { getBillingProvider } from "@/lib/billing/provider";
-import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
+import { readOrganizationInvoices, readPersonInvoices } from "@/lib/billing/org-invoices";
 
 const subject = vi.mocked(resolveBillingSubject);
 const configFor = vi.mocked(getBillingConfigFor);
@@ -204,5 +204,36 @@ describe("honest states", () => {
   it.each(["cus_other", null])("rejects an unexpected customer %s even when the organization matches", async (customer) => {
     listInvoices.mockResolvedValue({ ok: true, invoices: [paidPass({ customer })], hasMore: false });
     expect(await readOrganizationInvoices()).toEqual({ state: "unknown" });
+  });
+});
+
+describe("readPersonInvoices (FN-7.31)", () => {
+  const own = (over: Record<string, unknown> = {}) => paidPass({ id: "in_own", customer: "cus_person", metadata: {}, ...over });
+  const read = () => readPersonInvoices({ customerId: "cus_person", testMode: false });
+  beforeEach(() => {
+    providerOf.mockResolvedValue({ id: "stripe_live", active: true, listCustomerInvoices: listInvoices } as never);
+  });
+
+  it("lists the invoices of the person's customer and leaves out any that names an organization", async () => {
+    listInvoices.mockResolvedValue({
+      ok: true, hasMore: false,
+      invoices: [
+        own(), own({ id: "in_org" , metadata: { organization_id: "org-a" } }),
+        own({ id: "in_org_sub", parent: { subscription_details: { metadata: { organization_id: "org-a" } } } }),
+      ],
+    });
+    const r = await read();
+    expect(r.state).toBe("list");
+    expect(r.state === "list" && r.invoices.map((i) => i.id)).toEqual(["in_own"]);
+    expect(listInvoices).toHaveBeenLastCalledWith("cus_person");
+  });
+
+  it("another payer's invoice, a failed read or another mode's adapter is unknown, never empty", async () => {
+    listInvoices.mockResolvedValue({ ok: true, hasMore: false, invoices: [own({ customer: "cus_other" })] });
+    expect(await read()).toEqual({ state: "unknown" });
+    listInvoices.mockRejectedValue(new Error("down"));
+    expect(await read()).toEqual({ state: "unknown" });
+    providerOf.mockResolvedValue({ id: "stripe_test", active: true, listCustomerInvoices: listInvoices } as never);
+    expect(await read()).toEqual({ state: "unknown" });
   });
 });

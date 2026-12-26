@@ -42,7 +42,8 @@ describe("the launch-path clusters are visible, not buried", () => {
     expect(advanced).toMatch(/const LAUNCH_PATH_SECTIONS[\s\S]*?time: true/);
     expect(advanced).toMatch(/const LAUNCH_PATH_SECTIONS[\s\S]*?compensation: true/);
     expect(advanced).toMatch(/const LAUNCH_PATH_SECTIONS[\s\S]*?requirements: true/);
-    expect(advanced).toMatch(/useState<Record<string, boolean>>\(\{\}\)/);
+    // The form holds the open state, so it can open a cluster with a number to correct.
+    expect(read("components/app/demand-request-button.tsx")).toMatch(/\[openSections, setOpenSections\] = useState<Record<string, boolean>>\(\{\}\)/);
     expect(advanced).toMatch(/const launchPath = LAUNCH_PATH_SECTIONS\[id\] === true;/);
     expect(advanced).toMatch(/data-launch-path=\{launchPath \|\| undefined\}/);
     expect(advanced).toMatch(/sdv2-section-\$\{id\}-filled/);

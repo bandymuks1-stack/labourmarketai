@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useContext, useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
+import { KeptOfferAnswersContext } from "@/components/app/offer-answers-kept";
 import {
   confirmShownOfferTermsAction,
   loadOfferProgressAction,
@@ -24,8 +26,11 @@ import {
   type TeamOfferRefusal,
   type TeamOfferStatus,
 } from "@/lib/market/team-offer-model";
+import { isSupportedCountry } from "@/lib/labour-market/country-evidence";
+import { countryDisplayName } from "@/lib/location/country-model";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
+import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
 
 /**
  * The NEGOTIATION of one offer (20261011200000): every version of the terms
@@ -39,6 +44,7 @@ export function TeamOfferTerms({
   offerId,
   offerStatus,
   canAgree,
+  workCountry,
   openSignal = 0,
   onShown,
 }: {
@@ -49,6 +55,10 @@ export function TeamOfferTerms({
   offerStatus: TeamOfferStatus;
   /** This reader may agree to the OTHER side's open version. */
   canAgree: boolean;
+  /** The need's work country (ISO-2): what that country requires opens beside
+   *  the terms, where its page exists (/labour-market/[country]). Required:
+   *  a caller that does not know the country says null. */
+  workCountry: string | null;
   /** Raised by the caller to unfold the box and read the versions again. */
   openSignal?: number;
   /** The OTHER side's open version now on screen (null = none). */
@@ -59,7 +69,10 @@ export function TeamOfferTerms({
   const t = useTranslations("teamDemandOffer.terms");
   const tRefusal = useTranslations("teamDemandOffer.refusal");
   const tProgress = useTranslations("teamDemandOffer.progress");
+  const locale = useLocale();
+  const country = workCountry?.trim().toUpperCase() ?? "";
   const router = useRouter();
+  const kept = useContext(KeptOfferAnswersContext);
   const uid = useId();
   const [pending, startTransition] = useTransition();
   const [data, setData] = useState<OfferTermsData | null>(null);
@@ -117,7 +130,9 @@ export function TeamOfferTerms({
     startTransition(reload);
   }
 
+  const rootRef = useRef<HTMLDetailsElement>(null);
   function propose() {
+    if (reportUnreadableNumbers(rootRef.current)) return;
     setMsg(null);
     startTransition(async () => {
       const r = await proposeOfferTermsAction({ offerId, terms: form });
@@ -134,6 +149,8 @@ export function TeamOfferTerms({
 
   function agree() {
     setMsg(null);
+    // Where the answered offer leaves the list, this box leaves with it.
+    kept?.answering(offerId);
     startTransition(async () => {
       // Agree to the version ON THE SCREEN — a newer one refuses, and the
       // list reloads so the person sees what changed.
@@ -144,10 +161,12 @@ export function TeamOfferTerms({
       });
       if (r.status === "ok") {
         setMsg({ ok: true, text: t("agreed") });
+        kept?.say(offerId, true, t("agreed"));
         await reload();
         router.refresh();
       } else {
         setMsg({ ok: false, text: refusal(r.status) });
+        kept?.say(offerId, false, refusal(r.status));
         if (r.status === "terms_changed") await reload();
       }
     });
@@ -189,6 +208,7 @@ export function TeamOfferTerms({
 
   return (
     <details
+      ref={rootRef}
       className="rounded-md border border-ink-600 bg-ink-800/30 p-3"
       data-testid={`team-offer-terms-${offerId}`}
       open={open}
@@ -204,6 +224,14 @@ export function TeamOfferTerms({
       }}
     >
       <summary className="cursor-pointer text-xs font-medium text-text-secondary">{t("heading")}</summary>
+      {isSupportedCountry(country) ? (
+        // A new tab: a half-written proposal stays on this page.
+        <Link href={`/${locale}/labour-market/${country.toLowerCase()}`} target="_blank" rel="noopener noreferrer" prefetch={false}
+          className="inline-flex min-h-11 items-center text-xs font-medium text-brand-blue underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          data-testid={`team-offer-terms-country-${offerId}`}>
+          {t("countryRequirements", { country: countryDisplayName(country, locale) })}
+        </Link>
+      ) : null}
       <div className="flex flex-col gap-3 pt-3">
         {data === null ? (
           <p className="text-xs text-text-muted">{t("loading")}</p>
@@ -304,8 +332,8 @@ export function TeamOfferTerms({
                 <div className="grid gap-2 sm:grid-cols-2">
                   <label className="flex flex-col gap-1 text-meta text-text-muted" htmlFor={`${uid}-cap`}>
                     {t("capacity")}
-                    <Input id={`${uid}-cap`} type="number" min={1} max={500} inputMode="numeric" value={form.capacity}
-                      onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value }))} className={input} />
+                    <NumberInput id={`${uid}-cap`} decimals={0} min={1} max={500} value={form.capacity}
+                      onValueChange={(capacity) => setForm((f) => ({ ...f, capacity }))} className={input} />
                   </label>
                   <label className="flex flex-col gap-1 text-meta text-text-muted" htmlFor={`${uid}-rate`}>
                     {t("rate")}

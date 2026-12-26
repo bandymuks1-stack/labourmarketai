@@ -277,9 +277,16 @@ function PeriodFigures({
 
       <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {figures.map((f) => (
-          <div key={f.key} className="flex min-w-0 flex-col gap-0.5 rounded-card border border-ink-600 bg-ink-800/50 p-3"
+          <div key={f.key} className="relative flex min-w-0 flex-col gap-0.5 rounded-card border border-ink-600 bg-ink-800/50 p-3 transition-colors hover:border-brand-blue"
             data-testid={`team-period-figure-${f.key}`}>
-            <dt className="text-meta text-text-muted">{f.label}</dt>
+            <dt className="text-meta text-text-muted">
+              <a
+                href="#team-period-people"
+                className="after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+              >
+                {f.label}
+              </a>
+            </dt>
             <dd className="break-words font-display text-title font-semibold tabular-nums text-text-primary">{f.value}</dd>
             {(f.notes ?? []).map((note) => (
               <dd key={note} className="text-meta tabular-nums text-text-secondary">{note}</dd>
@@ -342,7 +349,7 @@ function PeriodFigures({
       ) : null}
 
       <Card compact className="flex flex-col gap-1" data-testid="team-period-people">
-        <h2 className="text-sm font-semibold text-text-primary">{t("peopleTitle")}</h2>
+        <h2 id="team-period-people" className="scroll-mt-20 text-sm font-semibold text-text-primary">{t("peopleTitle")}</h2>
         <ul className="flex flex-col divide-y divide-ink-700">
           {work.members.map((m) => (
             <li key={m.profileId} className={ROW} data-testid={`team-period-person-${m.profileId}`}

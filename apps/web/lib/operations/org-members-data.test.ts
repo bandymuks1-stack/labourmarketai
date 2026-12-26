@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
-vi.mock("@/lib/operations/member-display-names", () => ({ workerDisplayNamesByProfile: async () => new Map() }));
+vi.mock("@/lib/operations/member-display-names", () => ({
+  workerDisplayNamesByProfile: async () => new Map(),
+  workerRowsByProfile: async () => new Map(),
+}));
 
 import { getOrgMembersData } from "./org-members";
 

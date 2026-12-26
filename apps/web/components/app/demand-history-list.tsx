@@ -14,7 +14,7 @@ export async function DemandHistoryList({
 }: {
   readonly history: DemandHistory;
   /** The candidate's label as their card shows it, by worker id. */
-  readonly nameFor: (workerId: string) => string;
+  readonly nameFor: (workerId: string | null) => string;
 }) {
   const t = await getTranslations("scouting.history");
   const locale = await getLocale();
@@ -66,7 +66,7 @@ export async function DemandHistoryList({
             <li
               key={`booking-${i}`}
               className="flex flex-wrap gap-x-3 text-sm"
-              data-testid={`demand-history-${entry.type}-${entry.workerId}`}
+              data-testid={`demand-history-${entry.type}-${entry.workerId ?? "anonymous"}`}
               data-actor={entry.actor}
             >
               <time dateTime={entry.at} className="font-mono text-meta text-text-muted">

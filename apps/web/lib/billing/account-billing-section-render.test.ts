@@ -68,6 +68,11 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async (ns: string) => scoped(state.locale, ns)),
   getLocale: vi.fn(async () => state.locale),
 }));
+// The owner's live switch (its own states: lib/commercial/live-payments-flag.test.ts).
+const liveSwitch = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/commercial/live-payments-flag", () => ({
+  readLiveOrdersOpen: async (s: string) => s !== "stripe_live" || liveSwitch.on,
+}));
 // The terms are published in these scenarios; the draft case sets it to false.
 const termsPublished = vi.hoisted(() => ({ on: true }));
 vi.mock("@/lib/legal/paid-terms", () => ({
@@ -120,7 +125,11 @@ vi.mock("@/lib/billing/billing-subject", () => ({
 const invoiceRead = vi.hoisted(() => ({ result: { state: "not_authorized" } as Record<string, unknown> }));
 vi.mock("@/lib/billing/org-invoices", () => ({
   readOrganizationInvoices: vi.fn(async () => invoiceRead.result),
+  readPersonInvoices: personal.invoices,
 }));
+// FN-7.31: the person's add-ons (states and gates: person-addon-account.test.ts).
+const personal = vi.hoisted(() => ({ invoices: vi.fn(), account: vi.fn() }));
+vi.mock("@/lib/billing/person-addon-account", () => ({ readPersonAddOnAccount: personal.account }));
 
 const offer = vi.hoisted(() => ({
   orderable: ["company_pilot"] as string[],
@@ -135,6 +144,9 @@ vi.mock("@/lib/i18n/navigation", async () => {
 
 import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
 import { AccountBillingSection } from "@/components/app/account-billing-section";
+import { PLATFORM_OPERATOR } from "@/lib/legal/entity-identity";
+import { checkoutRefusalSentence } from "@/components/marketing/test-checkout-button";
+import { paidTermsConsentLabels } from "@/lib/billing/paid-terms-labels";
 
 async function render(billingReturn: string | null): Promise<string> {
   const el = await AccountBillingSection({ billingReturn });
@@ -146,6 +158,8 @@ beforeEach(() => {
   profile.config = { state: "disabled", testMode: false };
   profile.lookup.mockReset().mockResolvedValue({ status: "found", customerId: "cus_profile" });
   profile.access.mockReset().mockResolvedValue("allowed");
+  personal.invoices.mockReset().mockResolvedValue({ state: "list", invoices: [], incomplete: false });
+  personal.account.mockReset().mockResolvedValue({ offers: [], withdrawable: [], email: "" });
   state.trialEnabled = true;
   // Figures no plan has: the page must read them, never carry them.
   offer.orderable = ["company_pilot"];
@@ -236,6 +250,136 @@ describe("personal purchase portal", () => {
     expect(profile.access).not.toHaveBeenCalled();
   });
 
+  describe("own add-ons (FN-7.31)", () => {
+    const contract = (interval: "month" | "year", grossCents: number) => ({
+      seller: PLATFORM_OPERATOR, slug: "person_ai_plus", currency: "EUR" as const, grossCents, vat: "included" as const,
+      interval, renewsAutomatically: true as const, withdrawalDays: 14 as const,
+    });
+    const forSale = {
+      offers: [{
+        addOn: { slug: "person_ai_plus", labelKey: "person_ai_plus" },
+        terms: { slug: "consumer-terms", version: "v1", documentSha256: "a".repeat(64), path: "/legal/consumer" },
+        text: {
+          termsVersion: "v1", acceptTerms: "FIXTURE-ACCEPT", withdrawalRight: "FIXTURE-RIGHT", immediateStart: "FIXTURE-START",
+          products: { person_ai_plus: "FIXTURE-PRODUCT" },
+        },
+        options: [contract("month", 299), contract("year", 2499)],
+      }],
+      withdrawable: [],
+      email: "",
+    };
+    const bought = {
+      offers: [],
+      withdrawable: [{
+        id: "row-1", planKey: "person_cv_languages", providerSubscriptionId: "sub_secret", providerCustomerId: "cus_secret",
+        until: new Date("2027-01-04T23:59:59Z"), waiting: null as "money" | "receipt" | null,
+      }],
+      email: "p@example.com",
+    };
+
+    it("today: nothing for sale and nothing bought adds NOTHING to the page", async () => {
+      profile.config = { state: "disabled", testMode: false };
+      const html = await render(null);
+      expect(html).not.toContain("person-addon");
+      expect(html).not.toContain("account-billing-invoices");
+      // The same page when the read itself fails: no trace either.
+      personal.account.mockRejectedValueOnce(new Error("down"));
+      expect(await render(null)).toBe(html);
+    });
+
+    it.each(activeLocales)("%s: the box says product, price with VAT, period, renewal, seller, withdrawal; the button only the order", async (locale) => {
+      state.locale = locale;
+      personal.account.mockResolvedValue(forSale);
+      const html = await render(null);
+      const t = scoped(locale, "personAddOns");
+      expect(html).not.toContain("MISSING:");
+      expect(html).not.toMatch(/\{(price|code|date|addOn|email)\}/);
+      const box = html.slice(html.indexOf('data-testid="person-addon-order-person_ai_plus"'));
+      for (const words of ["FIXTURE-PRODUCT", "FIXTURE-RIGHT", "FIXTURE-ACCEPT", "FIXTURE-START", t("renews"), PLATFORM_OPERATOR.companyCode, PLATFORM_OPERATOR.vatCode, PLATFORM_OPERATOR.address.street, PLATFORM_OPERATOR.businessEmail]) {
+        expect(box).toContain(words);
+      }
+      expect(box).toMatch(/2[.,]99/);
+      expect(box).toMatch(/24[.,]99/);
+      expect(box).toContain(`href="/${locale}/legal/consumer"`);
+      const button = /<button[^>]*type="submit"[^>]*>([\s\S]*?)<\/button>/.exec(box)!;
+      expect(button[1]).toBe(t("order").replace(/'/g, "&#x27;"));
+      // Nothing is ticked for the buyer, and nothing can be ordered yet.
+      expect(button[0]).toMatch(/\sdisabled=""/);
+      expect(box).not.toMatch(/type="checkbox"[^>]*checked/);
+      expect(html).not.toContain(scoped(locale, "accountBilling")("disabled"));
+    });
+
+    it.each(activeLocales)("%s: what was bought can be withdrawn from until its date, without an id leaving the server", async (locale) => {
+      state.locale = locale;
+      personal.account.mockResolvedValue(bought);
+      const html = await render(null);
+      const t = scoped(locale, "personAddOns");
+      expect(html).not.toContain("MISSING:");
+      expect(html).toContain('data-testid="person-addon-withdraw"');
+      expect(html).toContain(t("withdraw.open").replace(/'/g, "&#x27;"));
+      expect(html).toContain("2027");
+      expect(html).not.toMatch(/sub_secret|cus_secret/);
+    });
+
+    it.each(activeLocales)("%s: a withdrawal already stated says what it waits for and can only be finished", async (locale) => {
+      state.locale = locale;
+      const t = scoped(locale, "personAddOns");
+      const own = (key: string) => t(key).replace(/'/g, "&#x27;");
+      for (const [waiting, said, other] of [
+        ["money", "withdraw.pending", "withdraw.receiptMissing"], ["receipt", "withdraw.receiptMissing", "withdraw.pending"],
+      ] as const) {
+        personal.account.mockResolvedValue({ ...bought, withdrawable: [{ ...bought.withdrawable[0], until: null, waiting }] });
+        const html = await render(null);
+        expect(html).not.toContain("MISSING:");
+        expect(html).toContain(own(said));
+        expect(html).not.toContain(own(other));
+        expect(html).toContain('data-testid="person-addon-withdraw-retry"');
+        expect(html).toContain(own("withdraw.retry"));
+        expect(html).not.toContain('data-testid="person-addon-withdraw-open"');
+        expect(html).not.toContain("2027");
+      }
+    });
+
+    it("withdrawal does not follow the sales switch; read-only and organization views read nothing", async () => {
+      profile.config = { state: "disabled", testMode: false };
+      personal.account.mockResolvedValue(bought);
+      expect(await render(null)).toContain('data-testid="person-addon-withdraw"');
+      personal.account.mockClear();
+      renderToStaticMarkup(await AccountBillingSection({ readOnly: true }));
+      state.subject = { ...state.subject, subject: { type: "organization", id: "org-1" } };
+      await render(null);
+      state.subject = { ...state.subject, subject: { type: "profile", id: "other" } };
+      await render(null);
+      expect(personal.account).not.toHaveBeenCalled();
+    });
+
+    it("a paid return tells the read that an order was just made", async () => {
+      await render("success");
+      expect(personal.account).toHaveBeenLastCalledWith(expect.objectContaining({ userId: "member-2", justOrdered: true, testMode: false }));
+    });
+
+    it("the person's invoices come from the customer their portal opens; none = no block", async () => {
+      expect(await render(null)).not.toContain('data-testid="account-billing-invoices"');
+      expect(personal.invoices).toHaveBeenCalledWith({ customerId: "cus_profile", testMode: false });
+      personal.invoices.mockResolvedValue({
+        state: "list", incomplete: false,
+        invoices: [{
+          id: "in_1", number: "LM-9", status: "paid", created: 1_766_000_000, currency: "eur", total: 299, tax: 52, amountExcludingTax: 247,
+          periodStart: null, periodEnd: null, oneTime: false, hostedInvoiceUrl: "https://invoice.stripe.com/i/x", invoicePdfUrl: null,
+        }],
+      });
+      const html = await render(null);
+      expect(html).toContain("LM-9");
+      expect(html).not.toContain(scoped("en", "accountBilling")("invoices.coverage"));
+      personal.invoices.mockRejectedValueOnce(new Error("down"));
+      expect(await render(null)).toContain('data-invoices-state="unknown"');
+      profile.config = { state: "disabled", testMode: false };
+      personal.invoices.mockClear();
+      await render(null);
+      expect(personal.invoices).not.toHaveBeenCalled();
+    });
+  });
+
   it("missing or unreadable personal evidence leaves the payer's own control intact", async () => {
     portal.payer = true;
     profile.lookup.mockResolvedValueOnce({ status: "absent" }).mockResolvedValueOnce({ status: "needs-migration" })
@@ -311,6 +455,115 @@ describe("M2: armed billing without published terms says why nothing can be orde
     }
     state.subject = { ...state.subject, billingAuthority: true };
     expect(await render(null)).not.toContain("account-billing-orders-closed");
+  });
+});
+
+describe("the order buttons follow the owner's live switch", () => {
+  it.each(activeLocales)("%s: switch off, no order button and a plain sentence; on again, the offer", async (locale) => {
+    state.locale = locale;
+    liveSwitch.on = false;
+    try {
+      const html = await render(null);
+      expect(html).not.toContain('data-testid="account-billing-order"');
+      expect(html).toContain('data-testid="account-billing-payment-closed"');
+      expect(html, "the order by request is named").toContain(scoped(locale, "accountPlan")("prepared"));
+      // Not the sentence about unpublished terms: they are published here.
+      expect(html).not.toContain("account-billing-orders-closed");
+      expect(html).not.toContain("MISSING:");
+      state.ent = { ...state.ent, source: "subscription", subscriptionStatus: "active", effectivePlanKey: "company_pilot", active: true };
+      offer.orderable = ["company_pilot", "company_business"];
+      state.ent = { ...state.ent, source: "unknown", subscriptionStatus: null, active: false };
+      expect(await render(null), "an unread subscription may be a payer's").not.toContain("account-billing-payment-closed");
+      // A payer is never told that no payment method is needed, least of all with a card to fix.
+      for (const [subscriptionStatus, active] of [["unpaid", false], ["past_due", true], ["active", true]] as const) {
+        state.ent = { ...state.ent, source: active ? "subscription" : "free", subscriptionStatus, grace: subscriptionStatus === "past_due", active };
+        const paying = await render(null);
+        expect(paying, subscriptionStatus).not.toContain("account-billing-change-plan");
+        expect(paying, subscriptionStatus).not.toContain("account-billing-payment-closed");
+      }
+    } finally {
+      liveSwitch.on = true;
+    }
+    expect(await render(null)).toContain("account-billing-change-plan");
+  });
+});
+
+describe("a member who may not order is told who does", () => {
+  const line = 'data-testid="account-billing-owner-orders"';
+  it.each(activeLocales)("%s: with billing on and off, and only while there is no plan", async (locale) => {
+    state.locale = locale;
+    state.subject = { ...state.subject, billingAuthority: false };
+    const html = await render(null);
+    expect(html).toContain(line);
+    expect(html).not.toContain("MISSING:");
+    state.config = { ...state.config, state: "disabled" };
+    state.ent = { ...state.ent, source: "billing_disabled" };
+    expect(await render(null)).toContain(line);
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_business", active: true };
+    expect(await render(null)).not.toContain(line);
+  });
+  it("never to a person who can order, or in the personal workspace", async () => {
+    expect(await render(null)).not.toContain(line);
+    const before = state.subject;
+    state.subject = { ...before, subject: { type: "profile", id: "member-2" }, billingAuthority: true };
+    try {
+      expect(await render(null)).not.toContain(line);
+    } finally {
+      state.subject = before;
+    }
+  });
+});
+
+describe("a plan paid by invoice while billing is off", () => {
+  it("is named in both views, without the closed-payment sentence", async () => {
+    state.config = { ...state.config, state: "disabled" };
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_business", active: true, currentPeriodEnd: "2027-12-31T23:59:59.000Z" };
+    for (const readOnly of [false, true]) {
+      const html = renderToStaticMarkup(await AccountBillingSection({ billingReturn: null, readOnly }));
+      expect(html).toContain('data-testid="account-billing-invoice-plan"');
+      expect(html).toContain("BUSINESS");
+      expect(html).toContain("2027");
+      expect(html).not.toContain(scoped("en", "accountBilling")("disabled"));
+    }
+  });
+
+  it("no invoice block says that payments are off or that no payment account exists; card invoices stay", async () => {
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_pilot", active: true, currentPeriodEnd: "2027-12-31T23:59:59.000Z" };
+    try {
+      for (const result of [{ state: "billing_off" }, { state: "no_customer" }]) {
+        invoiceRead.result = result;
+        expect(await render(null), result.state).not.toContain('data-testid="account-billing-invoices"');
+      }
+      for (const result of [{ state: "list", invoices: [], incomplete: false }, { state: "unknown" }]) {
+        invoiceRead.result = result;
+        expect(await render(null), result.state).toContain('data-testid="account-billing-invoices"');
+      }
+    } finally {
+      invoiceRead.result = { state: "not_authorized" };
+    }
+  });
+});
+
+describe("a refused order says why (checkoutRefusalSentence)", () => {
+  it.each(activeLocales)("%s: four refusals and the unconfirmed VAT number each have their own sentence", async (locale) => {
+    state.locale = locale;
+    const labels = await paidTermsConsentLabels();
+    const own = ["live_not_enabled", "subscription_exists", "terms_version_stale", "billing_tax_payment_open"]
+      .map((reason) => checkoutRefusalSentence(reason, labels));
+    const all = [...own, labels.vatUnconfirmed, labels.vatContinue, labels.checkoutError];
+    expect(new Set(all).size).toBe(all.length);
+    for (const s of all) {
+      expect(s).toBeTruthy();
+      expect(s).not.toMatch(/MISSING:|\{|^\[EN\]/);
+    }
+    expect(own[3]).toContain("45");
+    // The same promise as the other open payment: it expires, and only THEN can one order.
+    const open = scoped(locale, "billingTest")("openForOtherPlan", { minutes: "45" });
+    const middle = open.slice(open.indexOf(".") + 1, open.indexOf(";") + 1).trim();
+    expect(middle).toContain("45");
+    expect(own[3]).toContain(middle);
+    expect(checkoutRefusalSentence("billing_tax_changed", labels), "no payment is open then: a retry may work").toBeNull();
+    expect(checkoutRefusalSentence("price_mismatch", labels)).toBeNull();
   });
 });
 

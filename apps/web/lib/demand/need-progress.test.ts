@@ -6,6 +6,14 @@ const A = "need-a";
 const B = "need-b";
 
 describe("summarizeNeedProgress", () => {
+  it("keeps a known shortlist independent of the worker behind an anonymous proposal", () => {
+    const booking = { requestId: A, bookingId: "offer-booking", workerId: null, shortlistStatus: null, bookingStatus: "proposed" };
+    for (const workerId of ["worker-a", "worker-b"]) {
+      const known = { requestId: A, workerId, shortlistStatus: "saved", bookingStatus: null };
+      expect(summarizeNeedProgress([known, booking]).get(A)).toEqual({ reviewing: 1, awaiting: 1, agreed: 0, declined: 0 });
+    }
+  });
+
   it("counts each person once per need, by the canonical pipeline stage", () => {
     const map = summarizeNeedProgress([
       { requestId: A, workerId: "w1", shortlistStatus: "saved", bookingStatus: null },

@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (per komandą {team})",
   "projectClient": "{project} (kliento projektas)",
   "unconfirmedTimeBlocked": "{count, plural, one {# užfiksuota trukmė dar laukia jūsų peržiūros ir nebūtų išsaugota.} few {# užfiksuotos trukmės dar laukia jūsų peržiūros ir nebūtų išsaugotos.} other {# užfiksuotų trukmių dar laukia jūsų peržiūros ir nebūtų išsaugotos.}} Pirma palikite arba pašalinkite.",
+  "timeMismatch": "Laikas ({time}) nesutampa su darbais ({items}). Pataisykite laiką arba darbus.",
   "entry": {
     "reviewedBy": "Peržiūrėjo",
     "confirmerRole": {
@@ -536,7 +537,7 @@
     "pageTitle": "Įrašas balsu",
     "pageIntro": "Papasakokite apie savo darbo dieną — tekstą peržiūrėsite ir pataisysite prieš ką nors išsaugant.",
     "backToJournal": "Grįžti į dienoraštį",
-    "unavailable": "Balso transkribavimas dar neprieinamas — įrašymas kol kas išjungtas. Įrašą visada galite parašyti tekstu.",
+    "unavailable": "Ši naršyklė nepalaiko diktavimo. Atverkite šį puslapį kitoje naršyklėje, pvz., Chrome ar Safari, arba parašykite įrašą tekstu.",
     "disclosureTitle": "Prieš įrašant",
     "disclosureProcessing": "Jūsų garso įrašas siunčiamas į LabourMarket.ai valdomą apdorojimo serverį, kad būtų paverstas tekstu. Jokia trečiųjų šalių balso paslauga nenaudojama.",
     "disclosureWhy": "Įrašas naudojamas tik žemiau esančiam tekstui sukurti — niekam kitam.",
@@ -555,7 +556,8 @@
     "cancel": "Atšaukti",
     "processing": "Įrašas verčiamas tekstu — tai gali užtrukti minutę…",
     "reviewTitle": "Peržiūrėkite tekstą",
-    "reviewHint": "Štai ką išgirdome. Pataisykite, kas netikslu — tekstas taps dienoraščio įrašu tik tada, kai jį ten išsaugosite.",
+    "reviewHint": "Tai atpažintas tekstas. Pataisykite, kas netikslu.",
+    "reviewHintJournal": "Tekstas taps dienoraščio įrašu tik tada, kai jį ten išsaugosite.",
     "useInJournal": "Naudoti dienoraščio įraše",
     "discard": "Atmesti ir įrašyti iš naujo",
     "errors": {
@@ -868,6 +870,7 @@
     "sessionExpired": "Sesija nutrūko. Prisijunkite iš naujo.",
     "noWorkerProfile": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl darbo dabar įrašyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
     "engagementRequired": "Pasirinkite darbo kontekstą (organizaciją ar projektą), prie kurio priklauso šis įrašas.",
+    "engagementEnded": "Šis darbo santykis baigtas. Po paskutinės jo dienos atlikto darbo čia įrašyti negalima.",
     "projectNotAssignable": "Pasirinktas projektas jums nepriskirtas arba priklauso kitai organizacijai. Pasirinkite projektą iš sąrašo.",
     "notesRequired": "Aprašykite ką dirbote — laisvas tekstas yra įrašo pagrindas.",
     "workDateRequired": "Pasirinkite dieną, kurią šis darbas buvo atliktas.",
@@ -923,11 +926,18 @@
       "rulePeriods": "Laikotarpių kortelės skaičiuoja tik žurnalo įrašus. Organizacijos pateiktas laikotarpis nedalijamas į dienas ar savaites.",
       "ruleRoles": "Vadovavimas ar nuosavybė yra jūsų profesinės istorijos dalis, tačiau valandų neprideda: organizacijos projektų valandos yra jos žmonių darbas, ne jūsų asmeninės valandos. Patvirtinimo būsena patirties neslepia — patvirtinta dalis rodoma atskirai.",
       "periodsLabel": "Žurnalo laikotarpiai",
-      "totalLabel": "Profesinė patirtis iš viso",
+      "totalLabel": "Profesinės veiklos laikas iš viso",
+      "categoryLearning": "Mokymasis {hours} val.",
+      "categoryWork": "Darbas {hours} val.",
+      "categoryOther": "Kita profesinė veikla {hours} val.",
+      "mayOverlap": "Iki {hours} val. gali būti ta pati veikla, užrašyta du kartus, todėl suma rodoma intervalu.",
+      "rangeValue": "{min}–{max} val.",
       "totalSub": "Darbo žurnalas {journal} val. · organizacijų istorija {org} val.",
       "totalSubJournalOnly": "Tik darbo žurnalas — organizacijų istorijos nepavyko perskaityti",
       "totalSource": "Kiekvienas darbas skaičiuojamas vieną kartą · šaltiniai rodomi atskirai",
       "totalSourceConfirmed": "Kiekvienas darbas skaičiuojamas vieną kartą · {confirmed} val. patvirtino vadovas",
+      "totalSourceRange": "Šaltiniai rodomi atskirai",
+      "totalSourceRangeConfirmed": "{confirmed} val. patvirtino vadovas · šaltiniai rodomi atskirai",
       "breakdownTitle": "Iš ko susideda",
       "personalRecords": "Asmeniniai įrašai (be organizacijos)",
       "orgUnnamed": "Organizacija be pavadinimo",
@@ -946,7 +956,9 @@
       "notCounted": {
         "describes_journal_entry": "organizacijos įrašas aprašo jūsų žurnalo įrašą — tas pats darbas jau suskaičiuotas",
         "period_spans_day_records": "laikotarpio suma apima tos pačios organizacijos dienų įrašus — gali būti jų santrauka",
-        "journal_within_organization_period": "žurnalo dienos patenka į tos pačios organizacijos nurodytą laikotarpį — organizacijos suma jau galioja"
+        "journal_within_organization_period": "žurnalo dienos patenka į tos pačios organizacijos nurodytą laikotarpį — organizacijos suma jau galioja",
+        "probable_same_work": "ta pati diena, projektas ir panaši trukmė kaip jūsų žurnalo įraše — gali būti tas pats darbas; parodyta, nepridėta",
+        "same_time_as_journal": "jo laikas patenka į jūsų žurnalo tos dienos laiką — tas pats laikas jau suskaičiuotas"
       },
       "rolesUnknown": "Jūsų ryšių su organizacijomis dabar nepavyko perskaityti — vaidmenys nerodomi, valandos nepasikeitė.",
       "source": {

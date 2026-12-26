@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { readMyTeamWorkContexts } from "@/lib/projects/team-work-context";
@@ -51,6 +52,9 @@ export interface WorkerProjectView {
    *  actively assigned team (20261003150700) — "via team ...". Null/absent for
    *  a person on the project roster. */
   readonly viaTeam?: string | null;
+  /** What the project's manager stated this person does here. Absent = none
+   *  stated, the assignment ended, or roles are not in the database. */
+  readonly projectRole?: string;
   /** Null when the project row is not RLS-readable (e.g. no longer live). */
   readonly project: {
     readonly id: string;
@@ -156,11 +160,14 @@ export async function getWorkerProjectView(
       ) ?? null;
   if (!assignment && !teamProject) return null;
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select("id, title, status, city, country, start_date, end_date")
-    .eq("id", projectId)
-    .maybeSingle();
+  const [{ data: project }, projectRole] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("id, title, status, city, country, start_date, end_date")
+      .eq("id", projectId)
+      .maybeSingle(),
+    assignment?.status === "active" ? readOwnProjectRole(supabase, assignment.id as string) : null,
+  ]);
 
   return {
     assignment: assignment
@@ -177,6 +184,7 @@ export async function getWorkerProjectView(
           endedAt: null,
         },
     viaTeam: teamProject ? viaTeamLabel(teamProject.teamNames) : null,
+    ...(projectRole ? { projectRole } : {}),
     project: project
       ? {
           id: project.id as string,
@@ -189,6 +197,18 @@ export async function getWorkerProjectView(
         }
       : null,
   };
+}
+
+/** The role on the caller's OWN assignment row (pwa_select: owns_worker). Read
+ *  apart from the assignment, so that a database without the column
+ *  (20261223080000) or a failed answer hides only the role. */
+async function readOwnProjectRole(supabase: SupabaseClient, assignmentId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("project_worker_assignments")
+    .select("project_role")
+    .eq("id", assignmentId)
+    .maybeSingle();
+  return error ? null : ((data as { project_role: string | null } | null)?.project_role ?? null);
 }
 
 /**

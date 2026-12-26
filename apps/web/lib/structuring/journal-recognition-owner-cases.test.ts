@@ -699,7 +699,7 @@ describe("production walk 2026-09-12 (#1689) — a fully linked entry never read
   });
 
   it("the sentence exists in every catalogue that carries the namespace", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const messages = JSON.parse(
         readFileSync(join(ROOT, `messages/${loc}.json`), "utf8"),
       ) as { journalSkillLinks: Record<string, string> };

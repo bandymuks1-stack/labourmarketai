@@ -110,6 +110,14 @@ export async function WorkerProjectPanel({
               {t("viaTeam", { team: view.viaTeam })}
             </span>
           ) : null}
+          {view.projectRole ? (
+            <span
+              className="inline-flex items-center rounded-full border border-ink-500 bg-ink-800 px-3 py-1 text-meta text-text-primary"
+              data-testid="worker-project-role"
+            >
+              {t("role", { role: view.projectRole })}
+            </span>
+          ) : null}
           {place ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary">
               <MapPin className="h-3 w-3" aria-hidden />
@@ -135,7 +143,7 @@ export async function WorkerProjectPanel({
       </header>
 
       <ProjectCourseTrack course={course} locale={locale} />
-      <ProjectWeekGoal goal={weekGoal} locale={locale} />
+      <ProjectWeekGoal goal={weekGoal} locale={locale} projectId={projectId} />
 
       {/* Direct actions — journal first: the worker's real lever on a project. */}
       <section className="flex flex-wrap gap-3">

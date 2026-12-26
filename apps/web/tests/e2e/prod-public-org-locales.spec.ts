@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { test, expect, type Browser, type BrowserContext, type Page } from "./prod-walk";
+import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 
 import { bearerOf, qaApi } from "./prod-qa-api";
 
@@ -17,14 +17,17 @@ import { bearerOf, qaApi } from "./prod-qa-api";
  * count, the calculator computes, and the crawler files are served.
  *
  * SIGNED IN (S-*): the synthetic owner (qa.owner — owns "QA-SYNTHETIC Alfa").
- * Read-only except two things: the chat transcript of one read-only question
- * (S-9) and the owner's own language preference (S-11), which is switched and
- * switched back — and restored in afterAll if the test stopped half-way.
+ * Read-only except three things: the chat transcript of one read-only question
+ * (S-9), the owner's own language preference (S-11), which is switched and
+ * switched back, and Alfa's public organization profile (S-10), which the walk
+ * publishes through the settings panel, opens signed out and unpublishes. The
+ * last two are restored in afterAll if the test stopped half-way; a profile
+ * the walk could not unpublish FAILS the run.
  *
  * Runs only inside `.github/workflows/prod-qa-walk.yml` with the minted
  * synthetic cast. Nothing of a real person or a real company is opened: the
- * one public organization profile walked is the one Alfa's own settings link
- * to, and only when Alfa has opted in. Logs carry paths, states and counts.
+ * one public organization profile walked is Alfa's own (the synthetic
+ * organization's). Logs carry paths, states and counts.
  */
 const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
 const SUPA = process.env.PROD_QA_SUPABASE_URL ?? "";
@@ -530,33 +533,6 @@ test.describe("signed in as the synthetic owner of Alfa", () => {
     await ctx.close();
   });
 
-  test("S-10 (8.9, 6.21). Alfa's public organization profile opens signed out, if Alfa opted in", async ({ browser }) => {
-    const { ctx, page } = await owner(browser);
-    await openInAlfa(page, "/lt/dashboard/company/settings");
-    await expect(page.getByTestId("company-settings")).toBeVisible({ timeout: 30_000 });
-    const link = page.getByTestId("view-public-profile-link");
-    const href = (await link.count()) > 0 ? await link.first().getAttribute("href") : null;
-    await ctx.close();
-    console.info(`[org] public profile: ${href ? "published" : "not published"}`);
-    test.skip(!href, "Alfa has not opted in to a public business profile; no synthetic organization profile to open");
-    const path = href!.replace(/^https?:\/\/[^/]+/, "").replace(/^\/(lt|en|ru)(?=\/)/, "");
-    const failures: string[] = [];
-    for (const width of WIDTHS) {
-      const v = await visitor(browser, "lt", width);
-      const problems = await openPublic(v, "lt", width, path);
-      if (problems.length === 0) {
-        const h1 = (await v.page.locator("h1").first().innerText()).trim();
-        if (!h1.includes(SYNTHETIC)) problems.push("the profile does not carry the synthetic organization's name");
-        // 6.21: what the organization offers is listed, or the page says there is nothing yet.
-        if ((await v.page.locator("main h2").count()) === 0) problems.push("no offer sections on the profile");
-      }
-      console.info(`[org] public profile ${width.name} ${problems.length ? "FAIL " + problems.join(" | ") : "ok"}`);
-      if (problems.length) failures.push(`${width.name}: ${problems.join(" | ")}`);
-      await v.ctx.close();
-    }
-    expect(failures, failures.join("\n")).toEqual([]);
-  });
-
   test("S-12 (8.16). a signed-in person reports a language problem from the account menu", async ({ browser }) => {
     const { ctx, page } = await owner(browser);
     await openInAlfa(page, "/lt/dashboard/journal");
@@ -636,6 +612,117 @@ test.describe("signed in as the synthetic owner of Alfa", () => {
     }
     await ctx.close();
     localeTouched = originalLocale !== null && originalLocale !== "lt";
+  });
+
+  // ── 8.9 / 6.21: the public organization profile ─────────────────────────
+  /** The address the walk publishes under; a profile published under any other one was opted in by hand and stays. */
+  const WALK_SLUG = "qa-synthetic-alfa";
+  /** Set BEFORE the publishing save, so afterAll knows a profile may be public. */
+  let publishedByWalk = false;
+  /** The address the panel held before the walk wrote its own (put back when it unpublishes). */
+  let slugBefore = "";
+
+  /** Alfa's own publication panel, from a fresh load (the hash opens its fold). */
+  async function publicProfilePanel(page: Page): Promise<Locator> {
+    await openInAlfa(page, "/lt/dashboard/company/settings#public-business-profile");
+    await page.reload();
+    await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+    const panel = page.getByRole("main").getByTestId("business-public-profile-panel");
+    await expect(panel, "the settings page carries the public profile panel").toBeVisible({ timeout: 60_000 });
+    return panel;
+  }
+
+  /** The published profile's address as the panel links it, or null when nothing is public. */
+  async function publishedHref(panel: Locator): Promise<string | null> {
+    const link = panel.getByTestId("view-public-profile-link");
+    return (await link.count()) > 0 ? await link.getAttribute("href") : null;
+  }
+
+  /** Publish or unpublish through the panel's own checkbox, address field and save button. */
+  async function setPublished(page: Page, on: boolean): Promise<string | null> {
+    const panel = await publicProfilePanel(page);
+    const enable = panel.getByRole("checkbox");
+    // A press before the panel hydrated is lost, so press until it holds.
+    await expect(async () => {
+      if ((await enable.isChecked()) !== on) await enable.click({ timeout: 5_000 });
+      await expect(enable).toBeChecked({ checked: on, timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    const slug = panel.locator('input[maxlength="50"]');
+    if (on) {
+      const held = await slug.inputValue();
+      slugBefore = held === WALK_SLUG ? "" : held;
+      await slug.fill(WALK_SLUG);
+    } else if (slugBefore) {
+      await slug.fill(slugBefore);
+    }
+    await panel.locator("button").last().click();
+    await expect(panel.getByRole("status"), "the panel answers that it saved").toHaveText("Išsaugota.", { timeout: 30_000 });
+    // From the server, not the panel's memory.
+    return publishedHref(await publicProfilePanel(page));
+  }
+
+  /** The status a signed-out visitor gets at the walk's own public address. */
+  async function signedOutStatus(browser: Browser): Promise<number> {
+    const v = await visitor(browser, "lt", WIDTHS[1]);
+    try {
+      return (await v.page.goto(`/lt/business/${WALK_SLUG}`, { waitUntil: "domcontentloaded", timeout: 45_000 }))?.status() ?? 0;
+    } finally {
+      await v.ctx.close();
+    }
+  }
+
+  test("S-10 (8.9, 6.21). Alfa publishes its public organization profile, it opens signed out, and it is taken back", async ({ browser }) => {
+    const { ctx, page } = await owner(browser);
+    let href = await publishedHref(await publicProfilePanel(page));
+    if (href === null) {
+      publishedByWalk = true;
+      href = await setPublished(page, true);
+      expect(href, "the panel links the page it published").toMatch(new RegExp(`/business/${WALK_SLUG}$`));
+    } else if (href.endsWith(`/business/${WALK_SLUG}`)) {
+      // An interrupted earlier run left its own profile public: walk it, then take it back.
+      publishedByWalk = true;
+    }
+    console.info(`[org] public profile: ${publishedByWalk ? "published by the walk" : "already opted in, left as it is"}`);
+    const path = href!.replace(/^https?:\/\/[^/]+/, "").replace(/^\/(lt|en|ru)(?=\/)/, "");
+    const failures: string[] = [];
+    for (const width of WIDTHS) {
+      const v = await visitor(browser, "lt", width);
+      const problems = await openPublic(v, "lt", width, path);
+      if (problems.length === 0) {
+        const h1 = (await v.page.locator("h1").first().innerText()).trim();
+        if (!h1.includes(SYNTHETIC)) problems.push("the profile does not carry the synthetic organization's name");
+        // 6.21: what the organization offers is listed, or the page says there is nothing yet.
+        if ((await v.page.locator("main h2").count()) === 0) problems.push("no offer sections on the profile");
+      }
+      console.info(`[org] public profile ${width.name} ${problems.length ? "FAIL " + problems.join(" | ") : "ok"}`);
+      if (problems.length) failures.push(`${width.name}: ${problems.join(" | ")}`);
+      await v.ctx.close();
+    }
+    if (publishedByWalk) {
+      expect(await setPublished(page, false), "the panel no longer links a public page").toBeNull();
+      expect(await signedOutStatus(browser), "a signed-out visitor no longer finds the unpublished profile").toBe(404);
+      publishedByWalk = false;
+      console.info("[org] public profile: unpublished");
+    }
+    await ctx.close();
+    expect(failures, failures.join("\n")).toEqual([]);
+  });
+
+  test.afterAll(async ({ browser }) => {
+    test.setTimeout(180_000);
+    // S-10 stopped while its profile may be public: take it back, or fail the run.
+    if (!publishedByWalk) return;
+    const { ctx, page } = await owner(browser);
+    try {
+      if ((await publishedHref(await publicProfilePanel(page))) !== null) {
+        expect(await setPublished(page, false), "cleanup: the walk's public profile is unpublished").toBeNull();
+      }
+      expect(await signedOutStatus(browser), "cleanup: the walk's public profile is not reachable signed out").toBe(404);
+      publishedByWalk = false;
+      console.info("[org] cleanup: the walk's public profile is unpublished");
+    } finally {
+      await ctx.close();
+    }
   });
 
   test.afterAll(async ({ browser }) => {

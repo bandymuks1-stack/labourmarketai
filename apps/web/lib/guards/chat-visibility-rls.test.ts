@@ -622,6 +622,10 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/communication/communication-core.ts",
       "lib/company/claim-public-intake.ts",
       "lib/email/send-ledger-store.ts",
+      // 2026-12-23: the weekly Eurostat refresh (cron eurostat-import). Inserts
+      // public EU aggregates into market_intelligence_observations and closes
+      // the superseded ones; no person, no chat table, no caller input.
+      "lib/eurostat-import/eurostat-refresh.ts",
       // 2026-11-01: the project forecast on read. Calls ONLY the service-role-
       // granted forecast_project_facts_v1 (opaque keys, statuses, dates, numbers;
       // no text, no names), and only AFTER the viewer's own session passed the

@@ -5,6 +5,7 @@ import { FolderPlus, Handshake, History, UserPlus, UserSearch } from "lucide-rea
 
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
+import { CompanyTypeChip } from "@/components/app/company-type-chip";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
@@ -159,6 +160,9 @@ export default async function CompanyDashboardPage({
   const companyRow = companyProfile.kind === "ok" ? companyProfile.row : null;
   const isStaffingAgencyType = companyRow?.companyType === "staffing_agency";
   const isCompanyOwner = !!companyRow;
+  const canEditIdentity =
+    employerCtx.kind === "ok" &&
+    projectOrganizationAuthority({ role: employerCtx.role, isCreator: employerCtx.isCreator }).canGovern;
   if (todayView) {
     return <OrganizationTodayView organizationId={capabilityOrgId} company={companyRow} context={employerCtx} />;
   }
@@ -224,12 +228,7 @@ export default async function CompanyDashboardPage({
             this same profile with type 'staffing_agency'. */}
         {companyRow && companyRow.companyType !== "other" ? (
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span
-              className="rounded-sm border border-brand-cyan/40 bg-brand-cyan/5 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-muted"
-              data-testid="company-dashboard-type-chip"
-            >
-              {t(`setup.companyTypeOptions.${companyRow.companyType}`)}
-            </span>
+            <CompanyTypeChip label={t(`setup.companyTypeOptions.${companyRow.companyType}`)} canEditIdentity={canEditIdentity} />
           </div>
         ) : null}
       </header>

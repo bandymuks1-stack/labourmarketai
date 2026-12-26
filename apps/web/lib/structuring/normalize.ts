@@ -59,6 +59,20 @@ export function foldText(input: string): string {
   return out;
 }
 
+/** Where an index of `foldText(original)` lies in `original`. A fold can change
+ *  the length (æ → ae, ß → ss), so a folded match never cuts the original text
+ *  by its own index. An index inside one folded letter counts as its end. */
+export function originalIndex(original: string, foldedIndex: number): number {
+  let folded = 0;
+  let at = 0;
+  for (const ch of original) {
+    if (folded >= foldedIndex) break;
+    folded += foldText(ch).length;
+    at += ch.length;
+  }
+  return at;
+}
+
 /** Levenshtein edit distance, capped: returns a value > `max` as soon as the
  *  bound is exceeded (cheap early-out). Used only by the gated light-fuzzy tier
  *  on tokens that already failed exact + synonym matching. */

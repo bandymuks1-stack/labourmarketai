@@ -149,7 +149,10 @@ describe("2. app layer: RPC-only writes, RLS-scoped bounded reads, honest degrad
 
   it("a row's edit form renders only once its panel is opened (page weight, 2026-10-19)", () => {
     // 200 closed panels × ~120 picker options were ~2.9 MB of the projects page HTML.
-    expect(SECTION).toContain("<LazyEditDetails summary={labels.editButton}>");
+    // The site's own name opens it; the word "edit" stays its accessible name.
+    expect(SECTION).toMatch(
+      /<LazyEditDetails\s+summary=\{\s*<span[^>]*>\s*<MapPin[^>]*\/>\s*<span[^>]*>\{row\.name\}<\/span>[\s\S]{0,200}<span className="sr-only">\{labels\.editButton\}<\/span>\s*<\/span>\s*\}\s*>\s*<form/,
+    );
     expect(SECTION).toContain("{open ? children : null}");
     // Latched: collapsing an opened panel never unmounts the form (unsaved edits survive).
     expect(SECTION).toContain("if ((e.currentTarget as HTMLDetailsElement).open) setOpen(true);");

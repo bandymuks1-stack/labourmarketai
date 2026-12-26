@@ -92,7 +92,10 @@ beforeEach(() => {
     return chain({ data: null });
   };
   asMock(createClient).mockResolvedValue({
-    rpc,
+    // The caps' own reads (candidates of partner agencies, this worker's
+    // earlier offers): none here.
+    rpc: (name: string, args?: unknown) =>
+      name === "list_agency_offer_progress_v1" || name === "agency_offers_of_workers_v1" ? Promise.resolve({ data: [], error: null }) : rpc(name, args),
     from,
     auth: { getUser: async () => ({ data: { user: { id: "agency-user" } } }) },
   });

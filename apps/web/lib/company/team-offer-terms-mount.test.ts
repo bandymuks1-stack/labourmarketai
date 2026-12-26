@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * confirmation needs must then be read without a page reload. The suite has
  * no DOM, so the component runs on a minimal set of hooks.
  */
+const said = vi.hoisted(() => vi.fn());
+const answering = vi.hoisted(() => vi.fn());
+const answer = vi.hoisted(() => vi.fn());
 const hooks = vi.hoisted(() => ({ cells: [] as unknown[], at: 0, effects: [] as (() => void)[] }));
 vi.mock("react", async (orig) => {
   const cell = <T,>(init: () => T) => {
@@ -16,6 +19,7 @@ vi.mock("react", async (orig) => {
   return {
     ...(await orig<typeof import("react")>()),
     useId: () => "id",
+    useContext: () => ({ answering, say: said }),
     useRef: (v: unknown) => hooks.cells[cell(() => ({ current: v }))],
     useState: (v: unknown) => {
       const i = cell(() => v);
@@ -31,7 +35,7 @@ vi.mock("react", async (orig) => {
   };
 });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
 const terms = vi.hoisted(() => vi.fn());
 const progress = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/company/team-offer-actions", () => ({
@@ -39,15 +43,16 @@ vi.mock("@/lib/company/team-offer-actions", () => ({
   loadOfferProgressAction: progress,
   confirmShownOfferTermsAction: vi.fn(),
   proposeOfferTermsAction: vi.fn(),
-  respondToTeamOfferAction: vi.fn(),
+  respondToTeamOfferAction: answer,
 }));
 
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
+import { OfferAnswerStatus } from "@/components/app/offer-answers-kept";
 
 type El = { props?: Record<string, unknown> & { children?: unknown } };
 const render = (offerStatus: "offered" | "accepted") => {
   hooks.at = 0;
-  const el = TeamOfferTerms({ offerId: "o1", offerStatus, canAgree: true }) as unknown as El;
+  const el = TeamOfferTerms({ offerId: "o1", offerStatus, canAgree: true, workCountry: null }) as unknown as El;
   for (const f of hooks.effects.splice(0)) f();
   return el;
 };
@@ -90,6 +95,12 @@ describe("the terms box, mounted before the offer was accepted", () => {
     if (!stayOpen) toggle(el, true);
     await settle();
     expect(find(render("accepted"), CONFIRM)).not.toBeNull();
+  });
+
+  it.each([[" de ", "/en/labour-market/de"], ["GE", null], [null, null]])("the need's work country %s opens its requirements page only where one exists (6.12)", (workCountry, href) => {
+    hooks.at = 0;
+    const el = TeamOfferTerms({ offerId: "o1", offerStatus: "offered", canAgree: true, workCountry }) as unknown as El;
+    expect(find(el, "team-offer-terms-country-o1")?.props?.href ?? null).toBe(href);
   });
 
   it("a read still running when it is accepted does not win over the new one", async () => {
@@ -194,4 +205,47 @@ describe("the terms box, mounted before the offer was accepted", () => {
     await settle();
     expect(find(render("accepted"), CONFIRM)).toBeNull();
   });
+});
+
+it("the list the offer leaves is told before it is answered, and then the answer", async () => {
+  terms.mockResolvedValue({ status: "ok", versions: [{ version: 1, status: "proposed", mine: false, proposedSide: "supplier", rateText: "x" }] });
+  toggle(render("offered"), true);
+  await settle();
+  const agree = () => (find(render("offered"), "team-offer-terms-agree-o1")!.props!.onClick as () => void)();
+  answer.mockResolvedValueOnce({ status: "terms_changed" });
+  agree();
+  await settle();
+  expect(said).toHaveBeenLastCalledWith("o1", false, "terms_changed");
+  answer.mockResolvedValueOnce({ status: "ok", outcome: "accepted" });
+  answering.mockClear();
+  agree();
+  // The card goes in the very response: its place is kept before that.
+  expect(answering).toHaveBeenCalledWith("o1");
+  await settle();
+  expect(said).toHaveBeenLastCalledWith("o1", true, "agreed");
+});
+
+it("the answer's status line takes the focus once per answer, and none while nothing is said", () => {
+  const focus = vi.fn();
+  const page = { activeElement: null as unknown };
+  vi.stubGlobal("document", page);
+  const line = (saidText: string | null, answerState: unknown) => {
+    hooks.at = 0;
+    const el = OfferAnswerStatus({ said: saidText, ok: true, answer: answerState }) as unknown as { props: { ref: { current: unknown } } };
+    el.props.ref.current = { focus, closest: () => ({ contains: (at: unknown) => at === "own button" }) };
+    for (const f of hooks.effects.splice(0)) f();
+  };
+  const [first, second] = [{}, {}];
+  line(null, null);
+  expect(focus).not.toHaveBeenCalled();
+  line("Offer declined.", first);
+  line("Offer declined.", first);
+  expect(focus).toHaveBeenCalledTimes(1);
+  line("Offer declined.", second);
+  expect(focus).toHaveBeenCalledTimes(2);
+  // The person is already on the next offer's button: it keeps the focus.
+  page.activeElement = { matches: () => true };
+  line("Offer declined.", {});
+  expect(focus).toHaveBeenCalledTimes(2);
+  vi.unstubAllGlobals();
 });

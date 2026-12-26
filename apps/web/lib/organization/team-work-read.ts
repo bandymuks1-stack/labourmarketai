@@ -228,6 +228,7 @@ export async function listStatedNeeds(organizationId: string): Promise<StatedNee
 
   const needs: NeedForComparison[] = [];
   for (const r of read.needs) {
+    // These needs carry no status: the read above already leaves drafts out.
     if (!isLabourDemandRow({ kind: r.kind, payload: r.payload })) continue;
     const time = r.built.need.structuredV2?.time;
     const need = statedNeed({

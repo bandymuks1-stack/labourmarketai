@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { listMyBookings } from "@/lib/booking/booking-actions";
+import { readBookingRegister } from "@/lib/booking/read-booking-register";
 import { callerCompanyId } from "@/lib/projects/projects";
 import { readMyTeamWorkContexts } from "@/lib/projects/team-work-context";
 import { listMyTasks } from "@/lib/tasks/tasks";
@@ -44,6 +45,7 @@ import {
   projectSentInvitationItem,
   projectIdsWithoutOrganization,
   projectStageItem,
+  projectStayItem,
   scopePlanningToOrganization,
   statusKeyForSource,
   toIsoDay,
@@ -112,6 +114,8 @@ export interface PlanningSources {
   /** CAL-8: planned work windows (work_plan_entries) — a FORECAST. "unavailable"
    *  while the store is not provisioned; that is not a failed read. */
   readonly plan: PlanningSourceState;
+  /** Registry 6.25: the rented places the caller stays in. */
+  readonly stay: PlanningSourceState;
   /** Time Engine W2: dated stages of visible projects (W6 model). */
   readonly stage: PlanningSourceState;
 }
@@ -593,6 +597,52 @@ async function readTripItems(
     });
     if (item) items.push(item);
   }
+  return { state: { status: "ok", count: items.length }, items };
+}
+
+/**
+ * The places the caller stays in (registry 6.25). `listing_rental_people` lets a
+ * person read their own rows and a manager their organization's; the filter
+ * keeps this to the caller's own.
+ */
+async function readStayItems(rangeStart: string, rangeEnd: string): Promise<{
+  state: PlanningSourceState;
+  items: PlanningItem[];
+}> {
+  const supabase = await createClient();
+  const own = await getOwnWorkerId();
+  if (!own) return { state: { status: "ok", count: 0 }, items: [] };
+  const { data, error } = await asAny(supabase)
+    .from("listing_rental_people")
+    .select("rental_id, place, location_label, organization_id, starts_on, ends_on, organizations(display_name)")
+    .eq("worker_id", own)
+    .lte("starts_on", rangeEnd)
+    .gte("ends_on", rangeStart)
+    .order("starts_on", { ascending: true })
+    .limit(PLANNING_TRIP_READ_LIMIT);
+  if (error) return { state: { status: "error", count: 0 }, items: [] };
+  type Row = {
+    rental_id: string;
+    place: string;
+    location_label: string | null;
+    organization_id: string;
+    starts_on: string;
+    ends_on: string;
+    organizations: { display_name: string | null } | null;
+  };
+  const items = ((data ?? []) as Row[])
+    .map((r) =>
+      projectStayItem({
+        rentalId: r.rental_id,
+        place: r.place,
+        town: r.location_label,
+        organizationId: r.organization_id,
+        organizationName: r.organizations?.display_name?.trim() || null,
+        startDate: r.starts_on,
+        endDate: r.ends_on,
+      }),
+    )
+    .filter((i): i is PlanningItem => i !== null);
   return { state: { status: "ok", count: items.length }, items };
 }
 
@@ -1115,8 +1165,9 @@ export interface PlanningRange {
  * commitment that participates in conflict detection). Stages read over the
  * union of visible project ids (chained — never a wider scope).
  */
-/** Each booking's own organization (`booking_requests.organization_id`), read
- *  under the caller's RLS; null when the read failed. */
+/** Each booking's own organization, read under the caller's RLS; null when the
+ *  read failed. From the booking register: an agency proposal the worker has not
+ *  answered has no raw row for the employer, yet occupies their calendar. */
 async function readBookingOrganizations(ids: readonly string[]): Promise<Map<string, string | null> | null> {
   const out = new Map<string, string | null>();
   if (ids.length === 0) return out;
@@ -1124,9 +1175,11 @@ async function readBookingOrganizations(ids: readonly string[]): Promise<Map<str
   // Bounded chunks: the ids travel in the URL.
   for (let at = 0; at < ids.length; at += 200) {
     const chunk = ids.slice(at, at + 200);
-    const res = await asAny(supabase).from("booking_requests").select("id, organization_id").in("id", chunk);
+    const res = await readBookingRegister<{ id: string; organization_id: string | null }[]>((source) =>
+      asAny(supabase).from(source).select("id, organization_id").in("id", chunk),
+    );
     if (res.error) return null;
-    for (const r of (res.data ?? []) as { id: string; organization_id: string | null }[]) out.set(r.id, r.organization_id ?? null);
+    for (const r of res.data ?? []) out.set(r.id, r.organization_id ?? null);
   }
   return out;
 }
@@ -1186,6 +1239,7 @@ export async function getPlanning(
     absence,
     trip,
     plan,
+    stay,
   ] = await Promise.all([
       readBookingItems(),
       managedPromise,
@@ -1200,6 +1254,7 @@ export async function getPlanning(
       // Scoped: the plans are read for that organization in the query, so
       // the read cap counts its plans only (round 12).
       readWorkPlanItems(rangeStart, rangeEnd, range?.organizationId ?? null),
+      readStayItems(rangeStart, rangeEnd),
     ]);
 
   // Merge project directions — assigned (personal commitment) wins on id
@@ -1233,6 +1288,7 @@ export async function getPlanning(
     ...absence.items,
     ...trip.items,
     ...plan.items,
+    ...stay.items,
   ];
   // ONE ORGANIZATION'S CALENDAR (rounds 10–11): the bookings' own
   // organization, and the organization of every project a stage or task
@@ -1281,6 +1337,7 @@ export async function getPlanning(
       stage: projectOrganizationsFailed ? { status: "error", count: 0 } : stage.state,
       trip: trip.state,
       plan: plan.state,
+      stay: stay.state,
     },
     journalConfirmedIds: journal.confirmedIds ?? null,
   };

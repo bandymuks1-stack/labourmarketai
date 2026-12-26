@@ -172,7 +172,7 @@ test.describe("the chat offers one chip per real interaction", () => {
     // Only the contract's two options — no third choice, no scale.
     await expect(page.getByTestId("experience-sentiment-positive")).toBeVisible();
     await expect(page.getByTestId("experience-sentiment-negative")).toBeVisible();
-    await expect(page.locator("input[type=number], input[type=range]")).toHaveCount(0);
+    await expect(page.locator("input[type=number], input[type=range], input[data-number-input]")).toHaveCount(0);
     await expect(page.locator("text=/★|⭐|☆/")).toHaveCount(0);
   });
 

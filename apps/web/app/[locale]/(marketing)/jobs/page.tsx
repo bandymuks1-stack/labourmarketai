@@ -124,6 +124,7 @@ const H1: L = {
   de: "Offene Stellen",
   pl: "Otwarte oferty pracy",
   sv: "Lediga jobb",
+  da: "Ledige job",
 };
 
 /** The anonymous search matches the OCCUPATION label (the field the card
@@ -137,6 +138,7 @@ const SEARCH_LABEL: L = {
   de: "Nach Beruf suchen",
   pl: "Szukaj według zawodu",
   sv: "Sök efter yrke",
+  da: "Søg efter fag",
 };
 
 const SEARCH_BUTTON: L = {
@@ -147,6 +149,7 @@ const SEARCH_BUTTON: L = {
   de: "Suchen",
   pl: "Szukaj",
   sv: "Sök",
+  da: "Søg",
 };
 
 const PROFESSION_LABEL: L = {
@@ -157,6 +160,7 @@ const PROFESSION_LABEL: L = {
   de: "Beruf",
   pl: "Zawód",
   sv: "Yrke",
+  da: "Fag",
 };
 
 const PROFESSION_ANY: L = {
@@ -167,6 +171,7 @@ const PROFESSION_ANY: L = {
   de: "Alle Berufe",
   pl: "Wszystkie zawody",
   sv: "Alla yrken",
+  da: "Alle fag",
 };
 
 const CLEAR_FILTER: L = {
@@ -177,6 +182,7 @@ const CLEAR_FILTER: L = {
   de: "Filter zurücksetzen",
   pl: "Wyczyść filtr",
   sv: "Rensa filtret",
+  da: "Ryd filteret",
 };
 
 /* `ORIGINAL_LANGUAGE_NOTE` WAS REMOVED HERE (owner rule §1, 2026-09-27).
@@ -205,6 +211,7 @@ const RESULTS: L = {
   de: "Stellen gefunden",
   pl: "znalezionych ofert pracy",
   sv: "lediga jobb hittades",
+  da: "ledige job fundet",
 };
 
 /** Named, so a zero result is an answer about THIS filter rather than a
@@ -217,6 +224,7 @@ const EMPTY_FOR_PROFESSION: Record<ActiveLocale, (p: string) => string> = {
   de: (p) => `Derzeit keine offenen Stellen für ${p}.`,
   pl: (p) => `Obecnie brak otwartych ofert pracy: ${p}.`,
   sv: (p) => `Det finns inga lediga jobb för ${p} just nu.`,
+  da: (p) => `Der er ingen ledige job for ${p} lige nu.`,
 };
 
 /**
@@ -240,6 +248,7 @@ const EMPTY_FOR_PROFESSION_AND_QUERY: Record<
   de: (p, q) => `Derzeit keine offenen Stellen für ${p} mit „${q}“.`,
   pl: (p, q) => `Obecnie brak otwartych ofert pracy: ${p} dla „${q}”.`,
   sv: (p, q) => `Det finns inga lediga jobb för ${p} som matchar ”${q}” just nu.`,
+  da: (p, q) => `Der er ingen ledige job for ${p}, der matcher »${q}«, lige nu.`,
 };
 
 const EMPTY: L = {
@@ -250,6 +259,7 @@ const EMPTY: L = {
   de: "Keine Stellen für diese Suche. Versuchen Sie eine breitere Bezeichnung.",
   pl: "Żadna oferta pracy nie pasuje teraz do tego wyszukiwania. Spróbuj ogólniejszej nazwy stanowiska.",
   sv: "Inga lediga jobb matchar sökningen just nu. Prova en bredare yrkestitel.",
+  da: "Ingen ledige job matcher søgningen lige nu. Prøv en bredere fagbetegnelse.",
 };
 
 /**
@@ -266,6 +276,7 @@ const SAME_JOB_SEARCH: L = {
   de: "Dieselbe Tätigkeit suchen",
   pl: "Szukaj tej samej pracy",
   sv: "Sök samma yrke",
+  da: "Søg på samme fag",
 };
 
 /** Honest state: the feature is not switched on — NOT "there are no jobs". */
@@ -277,6 +288,7 @@ const NOT_PROVISIONED: L = {
   de: "Das öffentliche Stellenboard ist noch nicht aktiviert.",
   pl: "Publiczna tablica ofert pracy nie jest jeszcze włączona.",
   sv: "Den publika jobbtavlan är inte aktiverad än.",
+  da: "Den offentlige jobtavle er endnu ikke aktiveret.",
 };
 
 /** Honest state: the read did not answer in time — NOT "0 vacancies found",
@@ -292,6 +304,7 @@ const UNAVAILABLE: L = {
   de: "Das Stellenboard hat nicht rechtzeitig geantwortet. Bitte gleich noch einmal versuchen.",
   pl: "Tablica ofert pracy nie odpowiedziała na czas. Spróbuj ponownie za chwilę.",
   sv: "Jobbtavlan svarade inte i tid. Försök igen om en stund.",
+  da: "Jobtavlen svarede ikke i tide. Prøv igen om lidt.",
 };
 
 const SAVED_TAB: L = {
@@ -302,6 +315,7 @@ const SAVED_TAB: L = {
   de: "Gemerkt",
   pl: "Zapisane",
   sv: "Sparade",
+  da: "Gemte",
 };
 
 const ALL_TAB: L = {
@@ -312,6 +326,7 @@ const ALL_TAB: L = {
   de: "Alle Stellen",
   pl: "Wszystkie oferty pracy",
   sv: "Alla jobb",
+  da: "Alle job",
 };
 
 const SAVED_EMPTY: L = {
@@ -322,6 +337,7 @@ const SAVED_EMPTY: L = {
   de: "Sie haben noch nichts gemerkt. Öffnen Sie eine Stelle und nutzen Sie Merken.",
   pl: "Nie masz jeszcze zapisanej żadnej oferty pracy. Otwórz ofertę i użyj „Zapisz”.",
   sv: "Du har inte sparat något jobb än. Öppna ett jobb och tryck på ”Spara jobbet” så hamnar det här.",
+  da: "Du har endnu ikke gemt et job. Åbn et job, og tryk på »Gem jobbet«, så havner det her.",
 };
 
 /** Saved ads can expire or be withdrawn without removing their bookmarks. */
@@ -333,6 +349,7 @@ const SAVED_ALL_CLOSED: L = {
   de: "Die gemerkten Stellen sind nicht mehr verfügbar.",
   pl: "Zapisane oferty nie są już dostępne.",
   sv: "De sparade jobben är inte längre tillgängliga.",
+  da: "De gemte job er ikke længere tilgængelige.",
 };
 
 const SAVED_BADGE: L = {
@@ -343,6 +360,7 @@ const SAVED_BADGE: L = {
   de: "Gemerkt",
   pl: "Zapisano",
   sv: "Sparad",
+  da: "Gemt",
 };
 
 const PREV: L = {
@@ -353,6 +371,7 @@ const PREV: L = {
   de: "Zurück",
   pl: "Poprzednia",
   sv: "Föregående",
+  da: "Forrige",
 };
 
 const NEXT: L = {
@@ -363,6 +382,7 @@ const NEXT: L = {
   de: "Weiter",
   pl: "Następna",
   sv: "Nästa",
+  da: "Næste",
 };
 
 export default async function JobsPage({

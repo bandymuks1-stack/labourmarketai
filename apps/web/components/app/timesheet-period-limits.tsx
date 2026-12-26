@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { LAST_DATE } from "@/lib/time/last-date";
 import {
   timesheetLatestPeriodEnd,
   timesheetPeriodDays,
@@ -40,8 +41,10 @@ export function TimesheetPeriodLimits({
     if (!org || !start || !end) return;
 
     const apply = () => {
-      end.min = start.value;
-      end.max = timesheetLatestPeriodEnd(start.value) ?? "";
+      // Only when it changes: writing a bound again empties an end half typed.
+      const latest = timesheetLatestPeriodEnd(start.value) ?? LAST_DATE;
+      if (end.min !== start.value) end.min = start.value;
+      if (end.max !== latest) end.max = latest;
       let message = "";
       if (start.value && end.value) {
         if (timesheetPeriodDays(start.value, end.value) === null) message = messages.invalidPeriod;
@@ -55,10 +58,17 @@ export function TimesheetPeriodLimits({
     // Moving the start carries the end with it when the old end no longer
     // fits (before the new start, or past its 31st day). The start itself is
     // never capped by the current end: a cap would lock the picker inside the
-    // default month, so a later period could only be reached by typing.
+    // default month, so a later period could only be reached by typing. It is
+    // measured against the end the person chose: a start being typed passes
+    // through other days ("1" on the way to December, year 2 to 2027).
+    let chosenEnd = end.value;
+    const chooseEnd = () => {
+      chosenEnd = end.value;
+    };
     const followStart = () => {
       const latest = timesheetLatestPeriodEnd(start.value);
       if (!latest) return;
+      if (chosenEnd) end.value = chosenEnd;
       if (!end.value || end.value < start.value || end.value > latest) end.value = latest;
       apply();
     };
@@ -68,10 +78,12 @@ export function TimesheetPeriodLimits({
     for (const c of controls) c.addEventListener("input", apply);
     for (const c of controls) c.addEventListener("change", apply);
     start.addEventListener("change", followStart);
+    end.addEventListener("input", chooseEnd);
     return () => {
       for (const c of controls) c.removeEventListener("input", apply);
       for (const c of controls) c.removeEventListener("change", apply);
       start.removeEventListener("change", followStart);
+      end.removeEventListener("input", chooseEnd);
     };
   }, [orgFieldId, startFieldId, endFieldId, existing, messages]);
 

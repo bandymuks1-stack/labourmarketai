@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useLocale } from "next-intl";
 
 import { Link } from "@/lib/i18n/navigation";
@@ -38,16 +38,35 @@ export interface InstructionCardLabels {
 
 export function WorkerInstructionCard({
   instruction,
+  translation,
   labels,
 }: {
   instruction: WorkerInstruction;
+  /** The rendering in the reader's language, still on its way when the card
+   *  appears; null when there is none. The original is readable meanwhile. */
+  translation?: Promise<string | null>;
   labels: InstructionCardLabels;
 }) {
   const locale = useLocale();
-  const hasTranslation =
-    instruction.translationStatus === "available" &&
-    !!instruction.translatedText;
-  const [showOriginal, setShowOriginal] = useState(!hasTranslation);
+  const [arrived, setArrived] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    translation?.then(
+      (text) => {
+        if (live) setArrived(text);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [translation]);
+  const translatedText =
+    arrived ?? (instruction.translationStatus === "available" ? instruction.translatedText : null);
+  const hasTranslation = !!translatedText;
+  // Until the reader chooses, the original is open exactly while it is the only text.
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const showOriginal = chosen ?? !hasTranslation;
   const [pending, start] = useTransition();
   const [clarified, setClarified] = useState(false);
   const [clarifyFailed, setClarifyFailed] = useState(false);
@@ -56,7 +75,7 @@ export function WorkerInstructionCard({
     <section
       className="card-border flex flex-col gap-3 p-5"
       data-testid="worker-instruction-card"
-      data-translation={instruction.translationStatus}
+      data-translation={hasTranslation ? "available" : instruction.translationStatus}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-text-primary">
@@ -74,7 +93,7 @@ export function WorkerInstructionCard({
             {labels.autoTranslation}
           </span>
           <p className="text-sm leading-relaxed text-text-primary">
-            {instruction.translatedText}
+            {translatedText}
           </p>
         </div>
       ) : (
@@ -89,7 +108,7 @@ export function WorkerInstructionCard({
       {/* The original is always available. */}
       <button
         type="button"
-        onClick={() => setShowOriginal((v) => !v)}
+        onClick={() => setChosen(!showOriginal)}
         aria-expanded={showOriginal}
         className="inline-flex w-fit items-center gap-1.5 rounded-md border border-ink-500 px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors hover:border-brand-blue"
         data-testid="instruction-show-original"

@@ -12,7 +12,7 @@ import { REVIEW_DECISIONS } from "@/lib/journal/review-status";
 
 const REPO = resolve(__dirname, "../../../..");
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf8");
-const LOCALES = ["en", "lt", "ru", "nl", "de", "pl", "sv"] as const;
+const LOCALES = ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"] as const;
 
 describe("mobile work review", () => {
   const screen = read("apps/mobile/src/screens/journal-review.tsx");

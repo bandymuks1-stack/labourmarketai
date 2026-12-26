@@ -8,6 +8,8 @@ const entry = (over: Partial<DayObjectEntryInput> & { id: string }): DayObjectEn
   places: [],
   activity: null,
   minutes: 0,
+  dayUnits: 0,
+  hasDuration: (over.minutes ?? 0) > 0 || (over.dayUnits ?? 0) > 0,
   verification: "self_reported",
   decisions: [],
   photoCount: 0,
@@ -25,6 +27,11 @@ describe("buildDayObject — one day of real work", () => {
     expect(d.confirmedMinutes).toBe(0);
   });
 
+  it("work recorded in days states its time: days, never an entry without one", () => {
+    const d = buildDayObject([entry({ id: "a", minutes: 60 }), entry({ id: "b", dayUnits: 2 }), entry({ id: "c" })]);
+    expect(d).toMatchObject({ totalMinutes: 60, totalDayUnits: 2, untimedEntryIds: ["c"] });
+  });
+
   it("sums the canonical minutes and says which entries have none", () => {
     const d = buildDayObject([
       entry({ id: "a", minutes: 240 }),
@@ -32,7 +39,7 @@ describe("buildDayObject — one day of real work", () => {
       entry({ id: "c", minutes: 0 }),
     ]);
     expect(d.totalMinutes).toBe(330);
-    expect(d.untimedCount).toBe(1);
+    expect(d.untimedEntryIds).toEqual(["c"]);
   });
 
   it("places and activities are distinct, in first-seen order", () => {

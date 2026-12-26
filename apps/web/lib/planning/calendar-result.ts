@@ -55,6 +55,8 @@ export interface CalendarResultItem {
   readonly id: string;
   /** "Source: name (status)" — localized server-side. */
   readonly text: string;
+  /** Where the calendar itself opens this item. */
+  readonly href: string;
   /** This item participates in a REAL overlap conflict. */
   readonly conflict: boolean;
 }
@@ -184,6 +186,7 @@ export async function loadCalendarResult(): Promise<CalendarResultView> {
         const status = tAll(item.statusKey);
         return {
           id: item.id,
+          href: item.href,
           text: `${source}: ${name} (${status})`,
           conflict: agenda.conflictIds.has(item.id),
         };

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { PersonName } from "@/components/app/identity/person-name";
 import { TimesheetImportReview } from "@/components/app/timesheet-import-review";
 import {
   recordAllocationAction,
@@ -21,6 +22,7 @@ import { UnconnectedPeopleNotice } from "@/components/app/unconnected-people";
 import { Link as LocaleLink } from "@/lib/i18n/navigation";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * QUICK ENTRY — built for a site manager entering a whole crew on a phone.
@@ -210,6 +212,7 @@ export function WorkHoursQuickEntry({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
+            max={LAST_DATE}
             className="min-h-12 rounded-md border border-border-subtle bg-surface-1 px-3 text-base"
           />
         </label>
@@ -388,7 +391,7 @@ export function WorkHoursQuickEntry({
                   {/* The entry WRAPS rather than truncates: the note is the
                       operator's own words and is read here, not opened. */}
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="break-words text-sm font-medium">{e.workerName}</span>
+                    <PersonName name={e.workerName} workerId={e.workerId} className="break-words text-sm font-medium" />
                     <span className="break-words text-xs text-text-secondary">
                       {e.objectName}
                       {e.note ? ` · ${e.note}` : ""}

@@ -74,7 +74,7 @@ const rowsOf = (p: Partial<CrewHoursInput>) =>
   crewHoursRows({
     allocations: [],
     entries: [],
-    recordedEntryIds: new Set(),
+    recordsOfEntries: new Map(),
     timesheets: [],
     workerNames: new Map([
       ["w1", "Šarūnas Žukas"],
@@ -119,7 +119,7 @@ describe("every work hour once", () => {
   it("an entry the company's record points at is not added on another day, nor is its correction", () => {
     const t = table({
       allocations: [allocation({ journalEntryId: "e1" })],
-      recordedEntryIds: new Set(["e1", "e2"]),
+      recordsOfEntries: new Map([["e1", ["a1"]], ["e2", ["a1"]]]),
       entries: [
         entry("e1", "2026-12-03", { value: 8, unit: "hours" }),
         entry("e2", "2026-12-04", { value: 6, unit: "hours" }, { correctionOf: "e1" }),

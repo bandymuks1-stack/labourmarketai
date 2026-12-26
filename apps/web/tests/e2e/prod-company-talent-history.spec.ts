@@ -388,7 +388,7 @@ test("H-1 (1.15). Alfa's roster holds the person card before anyone claims it", 
   const linkState = (await person.locator("[data-link-state]").first().getAttribute("data-link-state")) ?? "";
   console.info(`[history] roster person link_state=${linkState}`);
   // The organization's own card for the person — history BEFORE any claim.
-  await person.getByTestId(`organization-roster-history-${personId}`).click();
+  await person.getByTestId(`roster-identity-${personId}`).getByTestId("identity-card-name-link").click();
   await page.waitForURL(new RegExp(`/dashboard/company/people/${personId}`), { timeout: 30_000 });
   await rendered(page, "person card");
   await expect(inMain(page).getByTestId("company-person")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });

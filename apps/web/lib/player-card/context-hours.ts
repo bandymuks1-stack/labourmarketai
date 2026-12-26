@@ -25,7 +25,7 @@ export interface ContextHours {
  * The journal's figures for every history row that HAS journal entries. A
  * row with no entries is simply absent — the card then shows no hours line
  * for it (not "0 h": nothing was recorded there, and that is not the same
- * sentence). A `null` ledger (not loaded on this surface, or unreadable)
+ * sentence), and so is a row whose entries state no hours. A `null` ledger (not loaded on this surface, or unreadable)
  * yields an empty map for the same reason.
  */
 export function contextHoursById(
@@ -40,7 +40,7 @@ export function contextHoursById(
   }
   for (const h of history) {
     const c = byId.get(h.id);
-    if (!c || c.entries === 0) continue;
+    if (!c || c.entries === 0 || c.hours <= 0) continue;
     out.set(h.id, { hours: c.hours, confirmedHours: c.confirmedHours, entries: c.entries });
   }
   return out;

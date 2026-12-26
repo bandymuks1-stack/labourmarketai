@@ -46,7 +46,8 @@ function OpenPlace({ href, title, detail }: { readonly href: string; readonly ti
  * source (`view.moveHref`).
  *
  * Rendered only in the manager branch of the project page; every fact arrives
- * from `buildProjectTeamView` (lib/projects/team-view-model.ts). No write.
+ * from `buildProjectTeamView` (lib/projects/team-view-model.ts). The only
+ * write is a person's role on this project, in the opened panel.
  */
 export function ProjectTeamView({
   view,
@@ -86,8 +87,9 @@ export function ProjectTeamView({
   const focus = focusIds ? new Set(focusIds) : null;
   const shown = (ids: readonly string[]) => (focus ? ids.filter((id) => focus.has(id)) : ids);
 
-  // The availability line and the work held here, in the card's own fact row.
+  // The role on this project, the availability line and the work held here, in the card's own fact row.
   const metaOf = (person: TeamViewPerson): IdentityMeta[] => [
+    ...(person.projectRole?.role ? [{ key: "role", kind: "role" as const, label: person.projectRole.role }] : []),
     ...(person.absence.kind === "now"
       ? [{ key: "absence", kind: "availability" as const, label: t("awayUntil", { date: day(person.absence.to) }) }]
       : []),

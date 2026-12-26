@@ -297,6 +297,7 @@ describe("spine: the membership-invitation signal is wired end to end", () => {
       unreadConversations: 0,
       pendingIncomingServiceRequests: 0,
       serviceRequestResponsesNew: 0,
+      serviceRequestUpdatesNew: 0,
       pendingIncomingBookings: 0,
       bookingResponsesNew: 0,
       pendingInvitations: 0,
@@ -310,6 +311,8 @@ describe("spine: the membership-invitation signal is wired end to end", () => {
       sharedRequestsAwaitingOffer: 0,
       openCandidateOffers: 0,
       openTeamOffers: 0,
+      purchaseRequestsToAnswer: 0,
+      purchaseHandoversToMark: 0,
     })).toBe(4);
   });
 });

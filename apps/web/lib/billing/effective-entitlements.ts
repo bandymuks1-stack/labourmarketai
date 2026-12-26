@@ -1,5 +1,5 @@
 import "server-only";
-import { effectivePilotPassStatus } from "@/lib/billing/pilot-pass-core";
+import { effectivePilotPassStatus, invoicePlanEnded } from "@/lib/billing/pilot-pass-core";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -275,8 +275,7 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
       (r) =>
         String(r.provider_subscription_id ?? "").startsWith("manual_") &&
         r.status === "active" &&
-        // A plan paid by invoice has an end date and nothing renews it.
-        !(typeof r.current_period_end === "string" && Date.parse(r.current_period_end) <= Date.now()),
+        !invoicePlanEnded(r, new Date()),
     );
     if (override) {
       manualOverridePlanKey = override.plan_key ?? null;

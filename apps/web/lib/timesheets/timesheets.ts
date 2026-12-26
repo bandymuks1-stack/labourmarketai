@@ -127,6 +127,9 @@ export type TimesheetsOverviewResult =
       readonly templates: ReadonlyMap<string, TimesheetTemplateState>;
       /** Organizations the caller could open a timesheet for. */
       readonly orgOptions: readonly TimesheetOrgOption[];
+      /** `false` when a membership read failed: an organization missing from
+       *  `orgOptions` is then unread, not left. */
+      readonly orgOptionsComplete: boolean;
       readonly error: string | null;
     };
 
@@ -243,7 +246,7 @@ async function readWorkflowStates(
 async function readOrgOptions(
   supabase: SupabaseClient,
   userId: string,
-): Promise<TimesheetOrgOption[]> {
+): Promise<{ options: TimesheetOrgOption[]; complete: boolean }> {
   const [ecRes, cmRes] = await Promise.all([
     asAny(supabase)
       .from("engagement_contexts")
@@ -301,7 +304,9 @@ async function readOrgOptions(
       canGovern: governs,
     });
   }
-  return [...options.values()];
+  const read = (res: { error: unknown; data?: unknown[] | null }) =>
+    !res.error && (res.data?.length ?? 0) < TIMESHEET_READ_LIMIT;
+  return { options: [...options.values()], complete: read(ecRes) && read(cmRes) };
 }
 
 /** Timesheet approval templates for the caller's OWN organizations
@@ -391,6 +396,7 @@ export async function getTimesheetsOverview(
       workflows: new Map(),
       templates: new Map(),
       orgOptions: [],
+      orgOptionsComplete: false,
       error: String(listRes.error.message ?? "read failed"),
     };
   }
@@ -468,7 +474,7 @@ export async function getTimesheetsOverview(
     }
   }
 
-  const orgOptions = await readOrgOptions(supabase, user.id);
+  const { options: orgOptions, complete: orgOptionsComplete } = await readOrgOptions(supabase, user.id);
   // Template states are asked ONLY for the orgs on this page (the caller's
   // options plus every visible document's org) — never a global window.
   const templateOrgIds = [
@@ -496,6 +502,7 @@ export async function getTimesheetsOverview(
     workflows,
     templates,
     orgOptions,
+    orgOptionsComplete,
     error: null,
   };
 }

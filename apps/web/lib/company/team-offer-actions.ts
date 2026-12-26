@@ -1,5 +1,6 @@
 "use server";
 
+import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +37,10 @@ import {
   respondToTeamOffer,
   withdrawTeamOffer,
 } from "@/lib/company/team-offer";
+import { placementTermView, type OfferTermView } from "@/lib/agency/placement-term-view";
+import { readOpenNeedOfferTerm } from "@/lib/agency/placement-terms";
 import {
+  acceptStep,
   normalizeTermsInput,
   offerCrewReference,
   projectTermsVersion,
@@ -49,6 +53,7 @@ import {
   type OfferTermsVersion,
   type OfferableDemand,
   type SentTeamOffer,
+  type TeamOfferAnswerState,
   type TeamOfferRefusal,
 } from "@/lib/market/team-offer-model";
 
@@ -154,12 +159,47 @@ export async function withdrawTeamOfferAction(input: { offerId: string }) {
   return result;
 }
 
-export async function respondToTeamOfferAction(input: {
+type TeamOfferAnswer = {
   offerId: string;
   decision: "accept" | "decline";
   /** The terms version on the screen the person agreed to (null = none). */
   expectedVersion?: number | null;
-}) {
+};
+
+/** The one answer to an offer: called with its values, or posted by the offer
+ *  card's form (which works before React attaches). */
+export async function respondToTeamOfferAction(input: TeamOfferAnswer): ReturnType<typeof answerTeamOffer>;
+export async function respondToTeamOfferAction(prev: TeamOfferAnswerState, form: FormData): Promise<TeamOfferAnswerState>;
+export async function respondToTeamOfferAction(input: TeamOfferAnswer | TeamOfferAnswerState, form?: FormData): Promise<TeamOfferAnswerState> {
+  if (!(form instanceof FormData)) return answerTeamOffer(input as TeamOfferAnswer);
+  const offerId = String(form.get("offerId") ?? "");
+  return { ...(await answerPostedOffer(offerId, form)), offerId };
+}
+
+async function answerPostedOffer(offerId: string, form: FormData): Promise<TeamOfferAnswerState> {
+  const shown = String(form.get("expectedVersion") ?? "");
+  const answer = {
+    offerId,
+    decision: String(form.get("decision") ?? "") as TeamOfferAnswer["decision"],
+    expectedVersion: shown ? Number(shown) : null,
+  };
+  const result = await answerTeamOffer(answer);
+  if (result.status !== "terms_changed") return result;
+  // Refused by the database: other terms are open than the ones on the screen.
+  // Read them only to say which, never to agree to them for the person.
+  const terms = await listOfferTerms(answer.offerId);
+  if (terms.status !== "ok") return result;
+  const step = acceptStep(terms.rows, answer.expectedVersion);
+  if (step.kind === "show") return { status: "terms_unread", version: step.version };
+  if (step.kind === "await") return { status: "terms_await_other_side" };
+  // No terms are open any more: a second press after the first was recorded.
+  // Safe with no version: open terms close only by a newer version (then that
+  // one is open, and the database refuses again) or by the offer being
+  // answered (then this reads "already"); they never just lapse.
+  return step.expectedVersion === null ? answerTeamOffer({ ...answer, expectedVersion: null }) : result;
+}
+
+async function answerTeamOffer(input: TeamOfferAnswer) {
   if (!UUID.test(input.offerId) || (input.decision !== "accept" && input.decision !== "decline")) return BAD;
   const v = input.expectedVersion;
   if (v !== undefined && v !== null && (!Number.isInteger(v) || v < 1)) return BAD;
@@ -375,6 +415,9 @@ export type OfferCandidatesData =
       /** The supplier's own active roster when the acting organization is a
        *  staffing agency; null for anyone else (no picker is shown). */
       roster: readonly { workerId: string; label: string }[] | null;
+      /** The agency's placement term the client must accept to choose one of
+       *  its candidates; null when it states none, and for the supplier. */
+      term: OfferTermView | null;
     }
   | { status: "needs_migration" | "unavailable" | "error" };
 
@@ -411,7 +454,12 @@ export async function loadOfferCandidatesAction(input: {
       }
     }
   }
-  return { status: "ok", candidates: r.rows, roster };
+  let term: OfferTermView | null = null;
+  if (input.side === "receiver" && r.rows.some((c) => c.canSelect)) {
+    const stated = await readOpenNeedOfferTerm(input.offerId);
+    if (stated) term = await placementTermView(stated.term, stated.agencyName, await getLocale());
+  }
+  return { status: "ok", candidates: r.rows, roster, term };
 }
 
 export async function addOfferCandidateAction(input: { offerId: string; workerId: string }) {
@@ -455,9 +503,18 @@ export async function setMyAgencyProposalChoiceAction(input: { agencyCompanyId: 
   return result;
 }
 
-export async function selectOfferCandidateAction(input: { candidateId: string; note?: string | null }) {
+export async function selectOfferCandidateAction(input: {
+  candidateId: string;
+  note?: string | null;
+  /** The agency's placement term the client was shown and accepted. */
+  acceptedTermId?: string | null;
+}) {
   if (!UUID.test(input.candidateId)) return BAD;
-  const result = await selectOfferCandidate(input.candidateId, input.note?.trim().slice(0, 500) || null);
+  const result = await selectOfferCandidate(
+    input.candidateId,
+    input.note?.trim().slice(0, 500) || null,
+    input.acceptedTermId && UUID.test(input.acceptedTermId) ? input.acceptedTermId : null,
+  );
   if (result.status === "ok") revalidatePath("/", "layout");
   return result;
 }

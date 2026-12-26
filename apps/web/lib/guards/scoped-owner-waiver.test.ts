@@ -315,9 +315,11 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // The two audience pages declared their honest "no" answers and the PR
     // stayed red, with no waiver, until that approval arrived. Its boundary
     // is asserted below, executable rather than trusted.
-    expect(SCOPED_OWNER_WAIVERS).toHaveLength(13);
+    expect(SCOPED_OWNER_WAIVERS).toHaveLength(16);
     expect(SCOPED_OWNER_WAIVERS.map((r) => r.id)).toEqual([
       "public-acquisition-route-create-cv",
+      "public-jobs-one-url-per-ad",
+      "public-jobs-danish",
       "public-jobs-behaviour-not-notes",
       "public-jobs-no-explanatory-text",
       "public-acquisition-route-jobs",
@@ -326,6 +328,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
       "oauth-consent-auth-infrastructure",
       "work-hours-allocation-surface",
       "journal-photo-viewer-modal",
+      "public-services-phone-row",
       "public-acquisition-route-services",
       "public-navigation-directory",
       "public-acquisition-route-worker-guides",
@@ -345,6 +348,25 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     expect(behaviour.pullRequests).toEqual([4152]);
     expect(behaviour.files).toEqual(noText.files);
     expect(behaviour.expectedFindings).toEqual(noText.expectedFindings);
+
+    // The 2026-12-23 boundary: the same three jobs surfaces, six codes each, A-01 only, one PR (#4213).
+    const oneUrl = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-jobs-one-url-per-ad")!;
+    expect(oneUrl.axioms).toEqual(["A-01"]);
+    expect(oneUrl.pullRequests).toEqual([4213]);
+    expect(oneUrl.files).toEqual(noText.files);
+    expect(oneUrl.expectedFindings).toEqual(noText.expectedFindings);
+
+    // The 2026-12-24 boundaries: the surfaces, codes and files of the older record, A-01 only, one PR each.
+    for (const [id, older, pr] of [
+      ["public-jobs-danish", "public-jobs-behaviour-not-notes", 4224],
+      ["public-services-phone-row", "public-acquisition-route-services", 4223],
+    ] as const) {
+      const [added, before] = [id, older].map((x) => SCOPED_OWNER_WAIVERS.find((r) => r.id === x)!);
+      expect(added.axioms).toEqual(["A-01"]);
+      expect(added.pullRequests).toEqual([pr]);
+      expect(added.files).toEqual(before.files);
+      expect(added.expectedFindings).toEqual(before.expectedFindings);
+    }
 
     // The 2026-11-13 boundary: two routes, six codes each, A-01 only, one PR.
     const audience = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-audience-pages-education-service-providers")!;

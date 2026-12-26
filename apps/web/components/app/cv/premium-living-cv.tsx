@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { PersonPortrait } from "@/components/app/identity/person-portrait";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,6 +32,9 @@ export type PremiumCvFact = {
   readonly icon?: LucideIcon;
 };
 
+const FACT_LINK =
+  "inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+
 /** ISO-3166 alpha-2 to the stated country's flag, or null. */
 function flagOf(countryCode: string | null): string | null {
   const c = (countryCode ?? "").trim().toUpperCase();
@@ -49,6 +53,7 @@ export function PremiumLivingCv({
   countryName = null,
   languages = [],
   actions,
+  editors,
 }: {
   readonly name: string;
   readonly eyebrow: string;
@@ -60,8 +65,22 @@ export function PremiumLivingCv({
   readonly countryName?: string | null;
   readonly languages?: readonly string[];
   readonly actions?: ReactNode;
+  /** The person's own editors: pressing a fact opens where it is changed. */
+  readonly editors?: {
+    readonly photo: string;
+    readonly profession: string;
+    readonly summary: string;
+    readonly languages: string;
+    readonly country?: string;
+  };
 }) {
   const flag = flagOf(countryCode);
+  const country = (
+    <>
+      <span className="leading-none text-text-primary" role="img" aria-label={countryName ?? countryCode ?? undefined} data-testid="premium-cv-card-flag">{flag}</span>
+      {countryName ? <span aria-hidden="true">{countryName}</span> : null}
+    </>
+  );
   return (
     <article className="flex min-w-0 flex-col gap-3 print:hidden sm:gap-4" data-testid="premium-living-cv">
       <section
@@ -69,7 +88,8 @@ export function PremiumLivingCv({
         data-testid="premium-cv-identity"
       >
         <LivingCvIdentityFrame testId="premium-cv-card">
-          <div className="flex min-w-0 flex-col items-center">
+          <div className="relative flex min-w-0 flex-col items-center">
+            {editors ? <a href={editors.photo} aria-label={name} className={CARD_LINK_CLASS} data-testid="premium-cv-photo-open" /> : null}
             <PersonPortrait
               name={name}
               avatarUrl={portraitUrl}
@@ -86,21 +106,29 @@ export function PremiumLivingCv({
         <div className="flex min-w-0 flex-col gap-2.5">
           <div className="min-w-0">
             <h1 className="break-words font-display text-[clamp(1.5rem,3.5vw,2.5rem)] font-semibold leading-tight tracking-tight text-text-primary" data-testid="premium-cv-name">{name}</h1>
-            <p className="mt-1 text-sm leading-relaxed text-text-secondary sm:text-base" data-testid="premium-cv-professions">{eyebrow}</p>
+            <p className="mt-1 text-sm leading-relaxed text-text-secondary sm:text-base" data-testid="premium-cv-professions">
+              {editors ? <a href={editors.profession} className={FACT_LINK}>{eyebrow}</a> : eyebrow}
+            </p>
           </div>
           {flag || languages.length > 0 ? (
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               {flag ? (
-                <span className="mr-1 inline-flex min-h-7 items-center gap-1.5 text-sm text-text-secondary">
-                  <span className="leading-none text-text-primary" role="img" aria-label={countryName ?? countryCode ?? undefined} data-testid="premium-cv-card-flag">{flag}</span>
-                  {countryName ? <span aria-hidden="true">{countryName}</span> : null}
-                </span>
+                editors?.country ? (
+                  <a href={editors.country} className={cn("mr-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-text-secondary", FACT_LINK)}>{country}</a>
+                ) : (
+                  <span className="mr-1 inline-flex min-h-7 items-center gap-1.5 text-sm text-text-secondary">{country}</span>
+                )
               ) : null}
               {languages.length > 0 ? (
                 <span className="flex flex-wrap gap-1.5" data-testid="premium-cv-languages">
-                  {languages.map((l) => (
-                    <span key={l} className="inline-flex min-h-7 items-center rounded-md border border-ink-600 bg-ink-700/40 px-2 text-meta font-medium text-text-secondary">{l}</span>
-                  ))}
+                  {languages.map((l) => {
+                    const chip = "inline-flex items-center rounded-md border border-ink-600 bg-ink-700/40 px-2 text-meta font-medium text-text-secondary";
+                    return editors ? (
+                      <a key={l} href={editors.languages} className={cn(chip, "min-h-11 min-w-11 justify-center hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue")}>{l}</a>
+                    ) : (
+                      <span key={l} className={cn(chip, "min-h-7")}>{l}</span>
+                    );
+                  })}
                 </span>
               ) : null}
             </div>
@@ -110,7 +138,9 @@ export function PremiumLivingCv({
         {actions ? (
           <div className="col-span-2 flex flex-wrap gap-2 max-sm:[&>*]:flex-1 lg:col-span-1 lg:flex-col" data-testid="premium-cv-actions">{actions}</div>
         ) : null}
-        {summary ? <p className="col-span-2 max-w-[72ch] text-sm leading-relaxed text-text-secondary lg:col-span-3">{summary}</p> : null}
+        {summary ? <p className="col-span-2 max-w-[72ch] text-sm leading-relaxed text-text-secondary lg:col-span-3">
+          {editors ? <a href={editors.summary} className={FACT_LINK}>{summary}</a> : summary}
+        </p> : null}
       </section>
 
       {facts.length > 0 ? (

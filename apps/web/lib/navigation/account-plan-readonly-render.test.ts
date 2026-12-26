@@ -65,6 +65,7 @@ vi.mock("@/lib/billing/config", () => ({
   billingTrialEnabled: () => true,
   billingStripeTaxEnabled: () => false,
 }));
+vi.mock("@/lib/commercial/live-payments-flag", () => ({ readLiveOrdersOpen: async () => true }));
 vi.mock("@/lib/legal/paid-terms", async (original) => ({
   ...(await original<typeof import("@/lib/legal/paid-terms")>()),
   paidOrdersOpen: () => state.ordersOpen,

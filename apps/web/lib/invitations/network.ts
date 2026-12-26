@@ -559,6 +559,25 @@ export async function listMyEngagementsResult(): Promise<MyEngagementsResult> {
   };
 }
 
+/** The caller's own memberships in which they are stated as the team's lead (a
+ *  label, no rights). A separate read, so that a database without the column
+ *  (20261223080000) only hides the label and never the relationships. */
+export async function listMyTeamLeadEngagements(): Promise<ReadonlySet<string>> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return new Set();
+  const { data, error } = await asAny(supabase)
+    .from("engagement_contexts")
+    .select("id")
+    .eq("profile_id", user.id)
+    .eq("status", "active")
+    .eq("team_role", "lead")
+    .limit(50);
+  return new Set(error ? [] : ((data ?? []) as { id: string }[]).map((r) => r.id));
+}
+
 /**
  * The rows alone — for consumers that DELIBERATELY treat the read as an
  * optional signal (the opening brief, the learning compass, the education

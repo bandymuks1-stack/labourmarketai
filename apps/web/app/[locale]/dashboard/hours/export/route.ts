@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { isIsoDay } from "@/lib/journal/hours-export";
+import { askedPeriod } from "@/lib/journal/hours-export";
 import { exportDisposition } from "@/lib/projects/operations-report";
 import { buildXlsxTable, XLSX_CONTENT_TYPE } from "@/lib/reports/xlsx-table";
 import { normalizeWorkspaceParam, WORKSPACE_PARAM } from "@/lib/navigation/workspace-href";
@@ -34,11 +34,7 @@ export async function GET(
   }
 
   const query = request.nextUrl.searchParams;
-  const month = currentMonthPeriod((await viewerWorkToday()).todayIso);
-  const from = query.get("from");
-  const to = query.get("to");
-  const days = [isIsoDay(from) ? from : month.start, isIsoDay(to) ? to : month.end].sort();
-  const range = { start: days[0]!, end: days[1]! };
+  const range = askedPeriod(query, currentMonthPeriod((await viewerWorkToday()).todayIso));
 
   const org = normalizeWorkspaceParam(query.get(WORKSPACE_PARAM));
   const read = await readCrewHours(range, org);

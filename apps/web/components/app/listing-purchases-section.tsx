@@ -1,0 +1,454 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { MessageSquare } from "lucide-react";
+
+import { countryReadback } from "@/components/app/country-select";
+import { FoldedRows } from "@/components/app/folded-rows";
+import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
+import { setListingRentalPersonAction, transitionListingPurchaseAction } from "@/lib/marketplace/listing-purchases";
+import { openListingPurchaseConversationAction } from "@/lib/marketplace/listing-purchase-conversation";
+import {
+  PURCHASE_LIMITS,
+  availablePurchaseActions,
+  canNameRentalPeople,
+  canOpenPurchaseConversation,
+  purchaseMessageKey,
+  rentalPersonMessageKey,
+  type ListingPurchaseListResult,
+  type ListingPurchaseRow,
+  type ListingRental,
+  type PurchaseAction,
+  type PurchaseSide,
+} from "@/lib/marketplace/listing-purchase-model";
+import { formatUtcDate } from "@/lib/time/display";
+
+/** Requests on marketplace listings (registry 6.13 purchases with the delivery
+ *  fields 6.14, 6.25 rentals): what I asked for, and what others asked of me.
+ *  Its own tab. */
+
+type PersonOption = { readonly workerId: string; readonly name: string | null };
+
+const inputCls =
+  "w-full min-w-0 rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue";
+const primaryCls =
+  "inline-flex min-h-11 items-center rounded-md border border-brand-blue bg-brand-blue px-3 py-2 text-sm font-semibold text-text-on-brand transition-colors hover:bg-brand-champagne disabled:opacity-60";
+const quietCls =
+  "inline-flex min-h-11 items-center rounded-md border border-ink-500 px-3 py-2 text-sm text-text-secondary transition-colors hover:border-text-secondary disabled:opacity-60";
+
+function formatAmount(amount: number, currency: string | null, locale: string): string {
+  try {
+    return currency
+      ? new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount)
+      : new Intl.NumberFormat(locale).format(amount);
+  } catch {
+    return `${amount} ${currency ?? ""}`.trim();
+  }
+}
+
+/** "Attention" only while this side has something to do. */
+function chipVariant(row: ListingPurchaseRow): StatusChipVariant {
+  if (!row.mayAct && row.status !== "fulfilled") return "neutral";
+  if (row.status === "fulfilled") return "success";
+  if (row.status === "requested") return row.side === "seller" ? "attention" : "waiting";
+  if (row.status === "accepted") return row.handedOverByMe ? "waiting" : "attention";
+  return "neutral";
+}
+
+export function ListingPurchasesSection({
+  result,
+  people = [],
+  locale,
+}: {
+  result: ListingPurchaseListResult;
+  /** The active organization's own people, for the places it rents. */
+  people?: readonly PersonOption[];
+  locale: string;
+}) {
+  const t = useTranslations("listingPurchases");
+  if (result.kind !== "ok") {
+    return (
+      <p
+        role="status"
+        data-testid="listing-purchases-unavailable"
+        className="rounded-md border border-state-warning/40 bg-state-warning/5 p-3 text-sm text-state-warning"
+      >
+        {t("unavailable")}
+      </p>
+    );
+  }
+  if (result.buying.length === 0 && result.selling.length === 0) {
+    return (
+      <p className="rounded-md border border-ink-500 bg-ink-800/40 p-3 text-sm text-text-muted" data-testid="listing-purchases-empty">
+        {t("empty")}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-5" data-testid="listing-purchases-section">
+      <PurchaseList title={t("sellingTitle")} rows={result.selling} testId="listing-purchases-selling" people={people} locale={locale} />
+      <PurchaseList title={t("buyingTitle")} rows={result.buying} testId="listing-purchases-buying" people={people} locale={locale} />
+    </div>
+  );
+}
+
+function PurchaseList({
+  title,
+  rows,
+  testId,
+  people,
+  locale,
+}: {
+  title: string;
+  rows: readonly ListingPurchaseRow[];
+  testId: string;
+  people: readonly PersonOption[];
+  locale: string;
+}) {
+  const tDisclosure = useTranslations("common.disclosure");
+  if (rows.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2" data-testid={testId}>
+      <h2 className="font-display text-lg font-semibold text-text-primary">{title}</h2>
+      <FoldedRows
+        rows={rows}
+        testId={`${testId}-more`}
+        showAll={(count) => tDisclosure("showAll", { count })}
+        render={(row) => <PurchaseCard key={row.id} row={row} people={people} locale={locale} />}
+      />
+    </section>
+  );
+}
+
+function PurchaseCard({
+  row,
+  people,
+  locale,
+}: {
+  row: ListingPurchaseRow;
+  people: readonly PersonOption[];
+  locale: string;
+}) {
+  const t = useTranslations("listingPurchases");
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [note, setNote] = useState("");
+  const [carrier, setCarrier] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const actions = availablePurchaseActions(row);
+  const { rental } = row;
+  const answering = actions.includes("accept");
+  const delivering =
+    row.side === "seller" && row.fulfilmentMethod === "delivery" && row.carrierNote === null && actions.length > 0;
+
+  function act(action: PurchaseAction) {
+    setError(null);
+    startTransition(async () => {
+      const res = await transitionListingPurchaseAction(row.id, action, { note, carrierNote: carrier });
+      if (res.kind !== "ok") setError(t(purchaseMessageKey(res)));
+      else {
+        setNote("");
+        setCarrier("");
+      }
+      // A refusal means the purchase moved on elsewhere: show where it is now.
+      if (res.kind === "ok" || res.kind === "refused") router.refresh();
+    });
+  }
+
+  // Whose mark is shown as a statement: on an open purchase the other side's
+  // (my own reads "waiting for the other side"), on a cancelled one whoever made it.
+  const other: PurchaseSide = row.side === "seller" ? "buyer" : "seller";
+  const markedBy: PurchaseSide[] = [];
+  if (row.handedOverByMe && (row.status === "cancelled" || (row.status === "accepted" && !row.mayAct))) markedBy.push(row.side);
+  if (row.handedOverByOther && (row.status === "cancelled" || row.status === "accepted")) markedBy.push(other);
+
+  const price =
+    row.priceAmount != null ? formatAmount(row.priceAmount, row.currency, locale) : row.priceText;
+  const facts: [string, string][] = [
+    [t("quantityLabel"), `${new Intl.NumberFormat(locale).format(row.quantity)}${row.unit ? ` ${row.unit}` : ""}`],
+  ];
+  const day = (d: string) => formatUtcDate(d, locale) ?? d;
+  if (rental) facts.push([t("rental.factPeriod"), `${day(rental.startsOn)} – ${day(rental.endsOn)}`]);
+  if (rental?.projectTitle) facts.push([t("rental.projectLabel"), rental.projectTitle]);
+  if (row.fulfilmentMethod) facts.push([t("methodLabel"), t(`methods.${row.fulfilmentMethod}`)]);
+  const place = [row.deliveryLocationLabel, row.deliveryCountry ? countryReadback(row.deliveryCountry, locale) : null]
+    .filter(Boolean)
+    .join(", ");
+  if (place) facts.push([t("deliveryPlaceLabel"), place]);
+  if (row.requestedDate) facts.push([t("requestedDateLabel"), formatUtcDate(row.requestedDate, locale) ?? row.requestedDate]);
+  if (price) facts.push([t("factPriceAsShown"), price]);
+  facts.push([t("factRequestedOn"), formatUtcDate(row.createdAt, locale) ?? ""]);
+
+  return (
+    <li
+      className="flex min-w-0 flex-col gap-2 rounded-lg border border-ink-500 bg-surface-1 p-3 [overflow-wrap:anywhere]"
+      data-testid="listing-purchase-row"
+      data-purchase={row.id}
+      data-listing={row.listingId ?? undefined}
+      data-status={row.status}
+      data-side={row.side}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 font-medium text-text-primary">{row.listingTitle}</span>
+        <StatusChip variant={chipVariant(row)}>{t(`statuses.${row.status}`)}</StatusChip>
+        {row.viaOrganization && row.mayAct && (
+          <StatusChip variant="neutral">{row.organizationName ?? t("viaOrganization")}</StatusChip>
+        )}
+      </div>
+      <dl className="grid grid-cols-1 gap-1 text-xs text-text-secondary sm:grid-cols-2">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt className="inline text-text-muted">{label}: </dt>
+            <dd className="inline">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {row.buyerNote && <p className="text-sm text-text-secondary">{t(rental ? "rental.factRenterNote" : "factBuyerNote", { note: row.buyerNote })}</p>}
+      {row.sellerNote && <p className="text-sm text-text-secondary">{t(rental ? "rental.factOwnerNote" : "factSellerNote", { note: row.sellerNote })}</p>}
+      {row.carrierNote && <p className="text-sm text-text-secondary">{t("factCarrierNote", { note: row.carrierNote })}</p>}
+      {row.status === "accepted" && row.handedOverByMe && row.mayAct && (
+        <p className="text-sm text-text-secondary">{t("handedOverByMe")}</p>
+      )}
+      {/* One side marked it and the other cancelled: both statements stay readable. */}
+      {markedBy.map((side) => (
+        <p key={side} className="text-sm text-text-secondary" data-testid={`listing-purchase-marked-${side}`}>
+          {rental
+            ? t(side === "buyer" ? "rental.handedOverByRenter" : "rental.handedOverByOwner")
+            : t(side === "buyer" ? "handedOverByBuyer" : "handedOverBySeller")}
+        </p>
+      ))}
+      {row.cancelledBy && (
+        <p className="text-xs text-text-muted">
+          {rental
+            ? t(row.cancelledBy === "buyer" ? "rental.cancelledByRenter" : "rental.cancelledByOwner")
+            : t(row.cancelledBy === "buyer" ? "cancelledByBuyer" : "cancelledBySeller")}
+        </p>
+      )}
+      {rental?.endedOn && (
+        <p className="text-sm text-text-secondary" data-testid="listing-rental-ended">
+          {t(rental.endedBy === "buyer" ? "rental.endedByRenter" : "rental.endedByOwner", { date: day(rental.endedOn) })}
+        </p>
+      )}
+      {rental && (rental.people.length > 0 || (canNameRentalPeople(row) && people.length > 0)) && (
+        <RentalPeople row={row} rental={rental} options={people} locale={locale} />
+      )}
+      {row.listingId === null && <p className="text-xs text-text-muted">{t("listingRemoved")}</p>}
+      {!row.mayAct && <p className="text-xs text-text-muted">{t("formerOrganization")}</p>}
+
+      {answering && (
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
+          <span className="text-text-secondary">{t(rental ? "rental.ownerNoteLabel" : "sellerNoteLabel")}</span>
+          <input
+            className={inputCls}
+            maxLength={PURCHASE_LIMITS.note}
+            value={note}
+            data-testid="listing-purchase-seller-note"
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
+      )}
+      {delivering && (
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
+          <span className="text-text-secondary">{t("carrierNoteLabel")}</span>
+          <input
+            className={inputCls}
+            maxLength={PURCHASE_LIMITS.carrierNote}
+            value={carrier}
+            data-testid="listing-purchase-carrier"
+            onChange={(e) => setCarrier(e.target.value)}
+          />
+        </label>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-state-danger">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {actions.map((a) =>
+          a === "accept" ? (
+            <button
+              key={a}
+              type="button"
+              disabled={pending}
+              onClick={() => act(a)}
+              data-testid={`listing-purchase-${a}`}
+              className={primaryCls}
+            >
+              {t(`actions.${a}`)}
+            </button>
+          ) : (
+            <InlineConfirm
+              key={a}
+              touch
+              label={t(`actions.${a}`)}
+              question={t(rental && a === "cancel" ? "rental.confirmCancel" : `confirm.${a}`)}
+              confirmLabel={t(`actions.${a}`)}
+              cancelLabel={t("cancelForm")}
+              disabled={pending}
+              onConfirm={() => act(a)}
+              className={a === "handed_over" ? primaryCls : quietCls}
+              testId={`listing-purchase-${a}`}
+            />
+          ),
+        )}
+        {row.mayAct && !row.counterpartLeft && canOpenPurchaseConversation(row.status) && (
+          <form action={openListingPurchaseConversationAction}>
+            <input type="hidden" name="purchaseId" value={row.id} />
+            <input type="hidden" name="locale" value={locale} />
+            <button type="submit" data-testid="listing-purchase-conversation" className={`${quietCls} gap-1.5`}>
+              <MessageSquare aria-hidden className="h-4 w-4" />
+              {t("openConversation")}
+            </button>
+          </form>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** Who of the renting organization stays in the place, and on which days. */
+function RentalPeople({
+  row,
+  rental,
+  options,
+  locale,
+}: {
+  row: ListingPurchaseRow;
+  rental: ListingRental;
+  options: readonly PersonOption[];
+  locale: string;
+}) {
+  const t = useTranslations("listingPurchases");
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [worker, setWorker] = useState("");
+  const [from, setFrom] = useState(rental.startsOn);
+  const [to, setTo] = useState(rental.endsOn);
+  const [error, setError] = useState<string | null>(null);
+  const editable = canNameRentalPeople(row);
+  const day = (d: string) => formatUtcDate(d, locale) ?? d;
+
+  function set(workerId: string, days: { startsOn: string; endsOn: string } | null) {
+    setError(null);
+    startTransition(async () => {
+      const answer = await setListingRentalPersonAction(row.id, workerId, days);
+      if (answer === "ok") setWorker("");
+      else setError(t(rentalPersonMessageKey(answer)));
+      if (answer !== "error") router.refresh();
+    });
+  }
+
+  return (
+    <section className="flex flex-col gap-2 border-t border-ink-600 pt-2" data-testid="listing-rental-people">
+      <h3 className="text-sm font-medium text-text-primary">{t("rental.peopleTitle")}</h3>
+      {rental.people.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {rental.people.map((p) => (
+            <li
+              key={p.workerId}
+              className="flex items-center justify-between gap-3 text-sm text-text-secondary sm:justify-start"
+              data-testid="listing-rental-person"
+              data-worker={p.workerId}
+            >
+              <span className="flex min-w-0 flex-col sm:flex-row sm:gap-3">
+                <span className="text-text-primary">
+                  {p.name ?? options.find((o) => o.workerId === p.workerId)?.name ?? t("rental.personUnnamed")}
+                </span>
+                <span>
+                  {day(p.startsOn)} – {day(p.endsOn)}
+                </span>
+              </span>
+              {editable && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => set(p.workerId, null)}
+                  data-testid="listing-rental-person-remove"
+                  className={`${quietCls} shrink-0`}
+                >
+                  {t("rental.personRemove")}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {editable && options.length > 0 && (
+        <form
+          className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,20rem)_auto_auto_auto] sm:justify-start"
+          onSubmit={(e) => {
+            e.preventDefault();
+            set(worker, { startsOn: from, endsOn: to });
+          }}
+        >
+          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-sm sm:col-span-1">
+            <span className="text-text-secondary">{t("rental.personLabel")}</span>
+            <select
+              className={`${inputCls} min-h-11`}
+              required
+              value={worker}
+              data-testid="listing-rental-person-select"
+              onChange={(e) => {
+                // Somebody already there: their own days are the ones to change.
+                const there = rental.people.find((p) => p.workerId === e.target.value);
+                setWorker(e.target.value);
+                setFrom(there?.startsOn ?? rental.startsOn);
+                setTo(there?.endsOn ?? rental.endsOn);
+              }}
+            >
+              <option value="" />
+              {options.map((o) => (
+                <option key={o.workerId} value={o.workerId}>
+                  {o.name ?? t("rental.personUnnamed")}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-1 text-sm">
+            <span className="text-text-secondary">{t("rental.fromLabel")}</span>
+            <input
+              type="date"
+              className={`${inputCls} min-h-11`}
+              required
+              min={rental.startsOn}
+              max={rental.endsOn}
+              value={from}
+              data-testid="listing-rental-person-from"
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1 text-sm">
+            <span className="text-text-secondary">{t("rental.toLabel")}</span>
+            <input
+              type="date"
+              className={`${inputCls} min-h-11`}
+              required
+              min={from || rental.startsOn}
+              max={rental.endsOn}
+              value={to}
+              data-testid="listing-rental-person-to"
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={pending}
+            data-testid="listing-rental-person-save"
+            className={`${quietCls} col-span-2 justify-center sm:col-span-1`}
+          >
+            {t("rental.personSave")}
+          </button>
+        </form>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-state-danger">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}

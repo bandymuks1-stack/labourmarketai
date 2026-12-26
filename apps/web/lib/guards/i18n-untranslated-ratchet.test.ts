@@ -72,6 +72,7 @@ const FIRST_SCREEN_BASELINE: Readonly<Record<string, number>> = {
   de: 0,
   pl: 0, // 2026-09-20: PL active; measured 0 English values on the first screen
   sv: 0, // 2026-11-11: SV active; measured 0 English values on the first screen
+  da: 0, // FN-8.5: DA active; measured 0 English values on the first screen
 };
 
 type Catalogue = Record<string, string>;

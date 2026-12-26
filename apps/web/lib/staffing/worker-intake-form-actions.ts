@@ -13,6 +13,7 @@ import { getLocale } from "next-intl/server";
 import { draftWorkerProfileFromIntake } from "./worker-intake-actions";
 import { aiActionRateLimited } from "../security/ai-action-throttle";
 import { aiLocaleFor, type AiLocale } from "../ai/runtime/types";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 export interface WorkerIntakeFormState {
   readonly ok: boolean;
@@ -43,7 +44,9 @@ export async function submitWorkerIntakeAction(
   _prev: WorkerIntakeFormState | null,
   formData: FormData,
 ): Promise<WorkerIntakeFormState> {
-  const teamSizeRaw = Number(formData.get("team_size"));
+  const teamSizeRaw = String(formData.get("team_size") ?? "").trim();
+  const teamSize = parseTypedInteger(teamSizeRaw);
+  if (teamSizeRaw !== "" && teamSize === null) return { ok: false, code: "invalid" };
   const raw = {
     fullName: str(formData.get("full_name")) ?? "",
     profession: str(formData.get("profession")) ?? "",
@@ -56,7 +59,7 @@ export async function submitWorkerIntakeAction(
     // ZZP / brigade details (optional)
     businessName: str(formData.get("business_name")),
     vatNumber: str(formData.get("vat_number")),
-    teamSize: Number.isFinite(teamSizeRaw) && teamSizeRaw > 0 ? Math.trunc(teamSizeRaw) : undefined,
+    teamSize: teamSize !== null && teamSize > 0 ? teamSize : undefined,
     teamProfessions: csv(formData.get("team_professions")),
     tools: csv(formData.get("tools")),
     insurance: str(formData.get("insurance")),

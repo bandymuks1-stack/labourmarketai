@@ -85,6 +85,8 @@ export type GrowthBasisSkill = {
   readonly sharedHours: number;
   readonly confirmedHours: number;
   readonly entries: number;
+  /** Of `entries`, those stating neither hours nor days. */
+  readonly entriesWithoutDuration: number;
   readonly lastWorkedDay: string | null;
   readonly trend: WorkTrend;
 };
@@ -298,7 +300,7 @@ function deepenReasons(s: SkillWorkTime, dormantBefore: string): DeepenReason[] 
   if (s.attributedHours <= 0 && s.sharedHours > 0) reasons.push("involvement_only");
   // an entry with no duration is COUNTED, never timed (SEP-7): the skill it
   // backs has no hour at all — said as such, never as "0 h"
-  if (s.attributedHours <= 0 && s.sharedHours <= 0 && s.entries > 0) reasons.push("untimed");
+  if (s.entries > 0 && s.entriesWithoutDuration === s.entries) reasons.push("untimed");
   if (s.attributedHours > 0 && s.confirmedHours <= 0) reasons.push("unconfirmed");
   if (s.trend === "up" || s.trend === "new") reasons.push("rising");
   if (s.lastWorkedDay !== null && s.lastWorkedDay < dormantBefore) reasons.push("dormant");
@@ -330,6 +332,7 @@ export function deriveGrowthReading(
       sharedHours: s.sharedHours,
       confirmedHours: s.confirmedHours,
       entries: s.entries,
+      entriesWithoutDuration: s.entriesWithoutDuration,
       lastWorkedDay: s.lastWorkedDay,
       trend: s.trend,
     })),

@@ -141,8 +141,16 @@ describe("today and this week are the model's own period figures", () => {
     const work = deriveTodayWork(wi);
     expect(work).toEqual({
       kind: "known",
-      today: { hours: today.hours, entries: today.entries, untimed: today.entriesWithoutDuration, confirmedHours: today.confirmedHours },
-      week: { hours: week.hours, entries: week.entries, untimed: week.entriesWithoutDuration, confirmedHours: week.confirmedHours },
+      today: {
+        hours: today.hours, entries: today.entries, untimed: today.entriesWithoutDuration, confirmedHours: today.confirmedHours,
+        recordsHref: `/dashboard/journal?review=recorded&to=${TODAY}&from=${TODAY}#journal-focused-records`,
+        untimedHref: `/dashboard/journal?review=untimed&to=${TODAY}&from=${TODAY}#journal-focused-records`,
+      },
+      week: {
+        hours: week.hours, entries: week.entries, untimed: week.entriesWithoutDuration, confirmedHours: week.confirmedHours,
+        recordsHref: `/dashboard/journal?review=recorded&to=${week.endIso}&from=${week.startIso}#journal-focused-records`,
+        untimedHref: `/dashboard/journal?review=untimed&to=${week.endIso}&from=${week.startIso}#journal-focused-records`,
+      },
       truncated: false,
     });
     expect(week.entries).toBe(3);

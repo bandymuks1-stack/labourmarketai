@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readVerifiedSessionEmail } from "@/lib/auth/verified-email-gate";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
+import { emptyDraftAgain, openEmptyDraft } from "@/lib/demand/demand-drafts";
 import { demandWrittenLanguage } from "@/lib/demand/demand-written-language";
 import { resolveCountryCode } from "@/lib/location/country-model";
 import { orderPlanFromSourcePath, PLAN_ORDER_PATH_LIKE } from "@/lib/staffing/request-doors";
@@ -143,8 +144,9 @@ export type ClaimIntakeResult =
         | "email_unverified"
         | "not_yours"
         | "not_claimable"
-        /** The account already has an open company draft: claiming would
-         *  overwrite it (one draft per profile + kind). Nothing changed. */
+        /** The account already has an open company draft: claiming could
+         *  overwrite it (one draft per profile, kind and organization).
+         *  Nothing changed. */
         | "draft_exists"
         | "needs_migration"
         | "error";
@@ -218,8 +220,9 @@ export async function claimPublicIntake(intakeId: string): Promise<ClaimIntakeRe
   };
 
   // NEVER OVER AN OPEN DRAFT (audit 2026-10-20): the draft save keeps ONE
-  // draft per profile + kind, so claiming a second intake — or one while the
-  // wizard draft was open — replaced that draft's content, and the earlier
+  // draft per profile and kind (per organization too since 20261222170000), so
+  // claiming a second intake — or one while the wizard draft was open —
+  // replaced that draft's content, and the earlier
   // intake was already marked converted, so it could never be claimed again.
   // The person finishes or discards their draft first; nothing is lost.
   const {
@@ -235,6 +238,15 @@ export async function claimPublicIntake(intakeId: string): Promise<ClaimIntakeRe
     .limit(1);
   if (openDraftErr) return { ok: false, reason: "error" };
   if (Array.isArray(openDraft) && openDraft.length > 0) return { ok: false, reason: "draft_exists" };
+
+  // Nor over one they cannot see: a draft of an organization they have left.
+  let opened: string | null;
+  try {
+    opened = await openEmptyDraft(supabase, sessionUser.id, "company_request");
+  } catch {
+    return { ok: false, reason: "error" };
+  }
+  if (opened === null) return { ok: false, reason: "draft_exists" };
 
   // Owner-scoped draft upsert — the SAME canonical path the dashboard draft
   // form uses (customer_requests, status='draft', kind='company_request'),
@@ -254,11 +266,15 @@ export async function claimPublicIntake(intakeId: string): Promise<ClaimIntakeRe
     ({ data: draftId, error: draftErr } = await asAny(supabase).rpc("save_demand_draft", draftArgs));
   }
   if (draftErr) {
+    await emptyDraftAgain(supabase, sessionUser.id, opened);
     if ((draftErr as { code?: string }).code === "42883") {
       return { ok: false, reason: "needs_migration" };
     }
     return { ok: false, reason: "error" };
   }
+
+  // Saved into another draft, opened meanwhile: this one stayed empty.
+  if (draftId !== opened) await emptyDraftAgain(supabase, sessionUser.id, opened);
 
   // The country and the headcount live on the COLUMNS the wizard prefills
   // (`toDemandPrefill` reads `country` and `team_size`, not the payload): the

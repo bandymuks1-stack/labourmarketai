@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { CareerJourney, JourneyLevel } from "@/lib/cv-export/career-journey";
 import { cn } from "@/lib/utils";
@@ -91,16 +91,49 @@ const DASH: Record<JourneyLevel, string | undefined> = {
   declared: "2 6",
 };
 
+/** One stop of the route; with an address it opens that stop's own row. */
+function Stop({
+  href,
+  label,
+  testId,
+  children,
+}: {
+  readonly href?: string;
+  readonly label: string;
+  readonly testId?: string;
+  readonly children: ReactNode;
+}) {
+  return href ? (
+    <a
+      href={href}
+      aria-label={label}
+      data-testid={testId}
+      className="hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue"
+    >
+      {children}
+    </a>
+  ) : (
+    <g data-testid={testId}>{children}</g>
+  );
+}
+
 export function CareerJourneyMap({
   journey,
   labels,
+  stopHref = {},
 }: {
+  /** Per stop, its own row in the lists of the same page. */
+  readonly stopHref?: Readonly<Record<string, string>>;
   readonly journey: CareerJourney;
   readonly labels: CareerJourneyLabels;
 }) {
   const [focus, setFocus] = useState<string | null>(null);
   const toneOf = (slug: string) => LINE_TONES[journey.lines.findIndex((l) => l.slug === slug) % LINE_TONES.length];
   const dim = (slug: string) => focus !== null && focus !== slug;
+
+  const mapRole = journey.stations.some((s) => stopHref[s.key]) ? "group" : "img";
+  const stopLabel = (s: (typeof journey.stations)[number]) =>
+    `${s.title}${labels.stationMeta[s.key] ? ` · ${labels.stationMeta[s.key]}` : ""}`;
 
   if (journey.stations.length === 0 && journey.lines.length === 0) return null;
 
@@ -267,7 +300,7 @@ export function CareerJourneyMap({
       <div className="hidden overflow-x-auto sm:block">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          role="img"
+          role={mapRole}
           aria-label={labels.summary}
           className="h-auto w-full min-w-[640px]"
           data-testid="cv-journey-map"
@@ -334,7 +367,7 @@ export function CareerJourneyMap({
             const { y0, y1 } = capsuleY(s);
             const label = placedLabels[si];
             return (
-              <g key={s.key} data-testid={`cv-journey-stop-${s.key}`}>
+              <Stop key={s.key} href={stopHref[s.key]} label={stopLabel(s)} testId={`cv-journey-stop-${s.key}`}>
                 {/* leader: label → stop */}
                 <line
                   x1={mid}
@@ -345,7 +378,7 @@ export function CareerJourneyMap({
                   strokeWidth={1}
                   strokeDasharray="2 3"
                 />
-                <title>{`${s.title}${labels.stationMeta[s.key] ? ` · ${labels.stationMeta[s.key]}` : ""}`}</title>
+                <title>{stopLabel(s)}</title>
                 <rect
                   x={mid - barW / 2}
                   y={y0}
@@ -364,7 +397,7 @@ export function CareerJourneyMap({
                 <text x={label.x} y={label.y + 14} textAnchor={label.anchor} className="fill-text-muted font-mono text-meta">
                   {labels.stationMeta[s.key] ?? ""}
                 </text>
-              </g>
+              </Stop>
             );
           })}
 
@@ -385,7 +418,7 @@ export function CareerJourneyMap({
 
       {/* PHONE — vertical route, newest at the top. */}
       <div className="sm:hidden">
-        <svg viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label={labels.summary} className="h-auto w-full" data-testid="cv-journey-map-phone">
+        <svg viewBox={`0 0 ${PW} ${PH}`} role={mapRole} aria-label={labels.summary} className="h-auto w-full" data-testid="cv-journey-map-phone">
           {hasHorizon ? (
             <text x={8} y={18} className="fill-text-muted font-mono text-meta">
               {labels.horizon} · {labels.derived}
@@ -436,7 +469,7 @@ export function CareerJourneyMap({
             const x0 = cols.length > 0 ? colX(Math.min(...cols)) - 11 - grow : colX(0) - 11 - grow;
             const x1 = cols.length > 0 ? colX(Math.max(...cols)) + 11 + grow : colX(0) + 11 + grow;
             return (
-              <g key={s.key}>
+              <Stop key={s.key} href={stopHref[s.key]} label={stopLabel(s)}>
                 {labelY > y ? (
                   <line x1={x1} x2={labelX - 4} y1={y} y2={labelY - 5} className="stroke-ink-500" strokeWidth={1} strokeDasharray="2 3" />
                 ) : null}
@@ -451,7 +484,7 @@ export function CareerJourneyMap({
                 <text x={labelX} y={labelY + phoneMetaOffset + (title.length - 1) * PHONE_LINE} className="fill-text-muted font-mono text-meta">
                   {labels.stationMeta[s.key] ?? ""}
                 </text>
-              </g>
+              </Stop>
             );
           })}
         </svg>

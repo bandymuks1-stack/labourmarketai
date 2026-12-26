@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
+import { TrackedCta } from "@/components/app/tracked-cta";
 import { Button } from "@/components/ui/Button";
 import { submitRequestDoorAction, type RequestDoorResult } from "@/lib/staffing/request-door-actions";
 import type { OrderPlanSlug } from "@/lib/staffing/request-doors";
@@ -21,6 +22,7 @@ export type PlanRequestLabels = {
   readonly limited: string;
   readonly unavailable: string;
   readonly close: string;
+  readonly signUp: string;
 };
 
 const FIELD =
@@ -28,7 +30,8 @@ const FIELD =
 const LABEL = "flex flex-col gap-1 text-xs font-medium text-text-secondary";
 
 /**
- * The paid card's button while online payment is closed. It opens the order request in
+ * The paid card's button while online payment is closed, and its second action (pay by
+ * invoice) once the card can be ordered online. It opens the order request in
  * the card itself: the company and a contact, sent with the plan through the existing
  * request intake
  * (lib/staffing/request-doors.ts, `planOrderIntake`). `onSubmit`, not a form `action`:
@@ -40,12 +43,17 @@ export function PlanRequest({
   labels,
   countries,
   notice,
+  signUpHref,
+  secondary = false,
 }: {
   plan: OrderPlanSlug;
   trigger: string;
   labels: PlanRequestLabels;
   countries: readonly { readonly code: string; readonly label: string }[];
   notice: ReactNode;
+  /** The card's own sign-up door: the plan is given to an organization account. */
+  signUpHref: string;
+  secondary?: boolean;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -90,6 +98,7 @@ export function PlanRequest({
       <Button
         ref={openRef}
         type="button"
+        variant={secondary ? "ghost" : "primary"}
         className="min-h-11 w-full rounded-xl"
         aria-expanded={false}
         data-testid={`plan-request-open-${plan}`}
@@ -109,6 +118,15 @@ export function PlanRequest({
       <div ref={receivedRef} tabIndex={-1} role="status" className="outline-none" data-testid="plan-request-received">
         <p className="font-display text-base font-semibold text-text-primary">{labels.receivedTitle}</p>
         <p className="mt-1 text-sm leading-relaxed text-text-secondary">{labels.receivedBody}</p>
+        <TrackedCta
+          href={signUpHref}
+          ctaId="pricing_plan_request_signup"
+          audience="companies"
+          className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:underline"
+          data-testid="plan-request-signup"
+        >
+          {labels.signUp}
+        </TrackedCta>
       </div>
     );
   }

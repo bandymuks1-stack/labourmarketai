@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { Link } from "@/lib/i18n/navigation";
+
 export interface CvSkillOverviewRow {
   readonly key: string;
   readonly name: string;
@@ -24,6 +27,8 @@ export interface CvSkillOverviewRow {
     readonly label: string;
     readonly detail?: string;
     readonly meta?: string;
+    /** The record itself. */
+    readonly href?: string;
   }[];
 }
 
@@ -111,11 +116,15 @@ export function CvSkillOverview({
                     {row.connections.map((work) => (
                       <li
                         key={work.key}
-                        className="min-w-0 border-l-2 border-border-subtle pl-3 text-sm leading-relaxed text-text-primary [overflow-wrap:anywhere]"
+                        className="relative min-h-11 min-w-0 border-l-2 border-border-subtle pl-3 text-sm leading-relaxed text-text-primary [overflow-wrap:anywhere]"
                         data-testid="cv-overview-skill-work"
                         data-node-id={`connection:${encodeURIComponent(work.key)}`}
                       >
-                        {work.detail && work.key.startsWith("entry:") ? work.detail : work.label}
+                        {work.href ? (
+                          <a href={work.href} className={CARD_LINK_CLASS}>
+                            {work.detail ?? work.label}
+                          </a>
+                        ) : work.detail && work.key.startsWith("entry:") ? work.detail : work.label}
                         {work.meta ? <span className="block text-meta text-text-muted">{work.meta}</span> : null}
                       </li>
                     ))}
@@ -145,6 +154,8 @@ export interface CvProjectCard {
   readonly detail: string;
   readonly confirmation: string | null;
   readonly hours: string | null;
+  /** The project's page, when it serves this person. */
+  readonly href?: string | null;
 }
 
 /** The projects of the one experience reading, as cards; all of them stay in their own block. */
@@ -163,8 +174,10 @@ export function CvProjectCards({
       <CardHeader id="cv-overview-projects-title" title={title} action={action} />
       <ul className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {projects.slice(0, 6).map((p) => (
-          <li key={p.key} className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-subtle bg-surface-2/50 p-3.5" data-testid="cv-overview-project">
-            <h3 className="text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">{p.title}</h3>
+          <li key={p.key} className="relative flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-subtle bg-surface-2/50 p-3.5 transition-colors has-[a]:hover:border-brand-blue" data-testid="cv-overview-project">
+            <h3 className="text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">
+              {p.href ? <a href={p.href} className={CARD_LINK_CLASS}>{p.title}</a> : p.title}
+            </h3>
             {p.detail ? <p className="text-meta text-text-secondary [overflow-wrap:anywhere]">{p.detail}</p> : null}
             {p.hours ? <p className="text-sm font-semibold tabular-nums text-text-primary">{p.hours}</p> : null}
             {p.confirmation ? <p className="mt-auto text-meta text-state-success [overflow-wrap:anywhere]">{p.confirmation}</p> : null}
@@ -184,6 +197,8 @@ export interface CvTimelineStop {
   readonly level: CvSkillOverviewRow["level"];
   /** The evidence state in words: the dot's colour never says it alone. */
   readonly levelLabel: string;
+  /** Where this stop's own record stands in the history. */
+  readonly href?: string;
 }
 
 /** The newest stops of the career journey, latest first; the whole route is one tap away. */
@@ -202,10 +217,12 @@ export function CvTimeline({
       <CardHeader id="cv-overview-timeline-title" title={title} action={action} />
       <ol className="flex min-w-0 flex-col">
         {stops.map((stop) => (
-          <li key={stop.key} className="relative flex min-w-0 gap-3 pb-4 before:absolute before:bottom-0 before:left-[0.3125rem] before:top-4 before:w-px before:bg-ink-500 last:pb-0 last:before:hidden" data-testid="cv-overview-stop">
+          <li key={stop.key} className="relative flex min-h-11 min-w-0 gap-3 pb-4 before:absolute before:bottom-0 before:left-[0.3125rem] before:top-4 before:w-px before:bg-ink-500 last:pb-0 last:before:hidden" data-testid="cv-overview-stop">
             <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${LEVEL_DOT[stop.level]}`} aria-hidden="true" />
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">{stop.title}</h3>
+              <h3 className="text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">
+                {stop.href ? <a href={stop.href} className={`${CARD_LINK_CLASS} hover:text-brand-blue`}>{stop.title}</a> : stop.title}
+              </h3>
               {stop.subtitle ? <p className="text-meta text-text-secondary [overflow-wrap:anywhere]">{stop.subtitle}</p> : null}
               <p className="text-meta tabular-nums text-text-muted">{[stop.meta, stop.levelLabel].filter(Boolean).join(" · ")}</p>
             </div>
@@ -221,6 +238,15 @@ export interface CvEvidenceSlice {
   readonly label: string;
   readonly hours: number;
   readonly value: string;
+  /** The records these hours are made of; together they are exactly them. */
+  readonly records?: readonly {
+    readonly key: string;
+    readonly title: string;
+    readonly detail: string;
+    readonly provenance: string;
+    readonly shown: string;
+    readonly href: string | null;
+  }[];
 }
 
 const SLICE_STROKE: Record<CvEvidenceSlice["key"], string> = {
@@ -283,7 +309,7 @@ export function CvEvidenceMix({
           <span className="text-text-muted">{totalLabel}</span>
           <span className="font-semibold tabular-nums text-text-secondary">{totalValue}</span>
         </div>
-        <div className="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:grid-cols-[5rem_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center has-[details[open]]:items-start gap-x-3 gap-y-2 sm:grid-cols-[5rem_minmax(0,1fr)]">
           <div className="relative mx-auto size-[4.5rem] sm:size-[5rem]" data-testid="cv-evidence-chart">
             <svg viewBox="0 0 80 80" className="size-full -rotate-90" aria-hidden="true">
               {shown.map((slice) => {
@@ -295,23 +321,48 @@ export function CvEvidenceMix({
             </svg>
           </div>
 
-          <dl className="flex min-w-0 flex-col gap-1.5" data-testid="cv-evidence-legend">
+          <ul className="flex min-w-0 flex-col gap-1.5" data-testid="cv-evidence-legend">
             {shown.map((slice) => {
               const share = slice.hours / sum;
-              return (
-                <div key={slice.key} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1" data-evidence-state={slice.key}>
-                    <dt className="flex min-w-0 items-center gap-1.5 text-meta leading-snug text-text-secondary [overflow-wrap:anywhere]">
-                      <span className={`inline-block size-2 shrink-0 rounded-full ${SLICE_DOT[slice.key]}`} aria-hidden="true" />
-                      {slice.label}
-                    </dt>
-                    <dd className="shrink-0 tabular-nums text-meta font-semibold text-text-primary">{slice.value}<span className="ml-1 font-normal text-text-muted">{percent.format(share)}</span></dd>
-                  <dd className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2" aria-hidden="true" data-testid="cv-evidence-share-track">
-                    <div className={`h-full rounded-full ${SLICE_FILL[slice.key]}`} style={{ width: `${share * 100}%` }} data-testid="cv-evidence-share" data-share={share} />
-                  </dd>
-                </div>
+              const records = slice.records ?? [];
+              const figure = (
+                <>
+                  <span className="flex min-w-0 items-center gap-1.5 text-meta leading-snug text-text-secondary [overflow-wrap:anywhere]">
+                    <span className={`inline-block size-2 shrink-0 rounded-full ${SLICE_DOT[slice.key]}`} aria-hidden="true" />
+                    {slice.label}
+                    {records.length > 0 ? <span className="text-text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">›</span> : null}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-meta font-semibold text-text-primary">{slice.value}<span className="ml-1 font-normal text-text-muted">{percent.format(share)}</span></span>
+                  <span className="block h-1.5 w-full overflow-hidden rounded-full bg-surface-2" aria-hidden="true" data-testid="cv-evidence-share-track">
+                    <span className={`block h-full rounded-full ${SLICE_FILL[slice.key]}`} style={{ width: `${share * 100}%` }} data-testid="cv-evidence-share" data-share={share} />
+                  </span>
+                </>
+              );
+              const row = "flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1";
+              return records.length === 0 ? (
+                <li key={slice.key} className={row} data-evidence-state={slice.key}>{figure}</li>
+              ) : (
+                <li key={slice.key} className="min-w-0" data-evidence-state={slice.key}>
+                  <details className="group min-w-0">
+                    <summary className={`${row} min-h-11 cursor-pointer list-none content-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue [&::-webkit-details-marker]:hidden`}>{figure}</summary>
+                    <ul className="flex min-w-0 flex-col pb-2">
+                      {records.map((r) => (
+                        <li key={r.key} className="relative flex min-h-11 min-w-0 items-baseline justify-between gap-3 border-b border-border-subtle py-2 last:border-b-0" data-testid="cv-evidence-record">
+                          <span className="flex min-w-0 flex-col text-meta text-text-muted [overflow-wrap:anywhere]">
+                            <span className="text-sm font-medium text-text-primary">
+                              {r.href ? <Link href={r.href as "/cv"} prefetch={false} className={`${CARD_LINK_CLASS} hover:text-brand-blue`}>{r.title}</Link> : r.title}
+                            </span>
+                            {[r.detail, r.provenance].filter(Boolean).join(" · ")}
+                          </span>
+                          <span className="shrink-0 text-sm font-medium tabular-nums text-text-primary">{r.shown}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </li>
               );
             })}
-          </dl>
+          </ul>
         </div>
         {scope.length > 0 ? <div className="flex flex-col gap-1.5 border-t border-border-subtle pt-3 text-meta leading-relaxed text-text-muted">{scope.map((line) => <p key={line}>{line}</p>)}</div> : null}
       </div>

@@ -25,7 +25,7 @@ const projects = vi.fn(async (): Promise<unknown> => ({
   rows: five("p").map((r) => ({ id: r.id, title: r.title, city: null })),
   finishedRead: true,
 }));
-vi.mock("@/lib/projects/projects", () => ({ listManagedProjectsResult: () => projects() }));
+vi.mock("@/lib/projects/projects", () => ({ listManagedProjectsResult: () => projects(), callerCompanyId: async () => "c1" }));
 const tasks = vi.fn(async () => ({ status: "ok", tasks: five("t") }));
 vi.mock("@/lib/tasks/tasks", () => ({ listMyTasks: () => tasks() }));
 const finance = vi.fn(async () => ({ status: "ok", records: five("f").map((r) => ({ ...r, counterpartyName: null })) }));

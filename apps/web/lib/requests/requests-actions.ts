@@ -20,6 +20,7 @@ import {
 import { ABSENCE_TYPES } from "@/lib/leave/absences-model";
 import { findConventionalTemplateVersion } from "@/lib/requests/requests";
 import { emitWorkflowStepPendingNotifications } from "@/lib/notifications/event-emitters";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 /**
  * Typed employee requests — write actions (v1).
@@ -288,7 +289,7 @@ export async function setLeaveBalancePolicyAction(
     formData.get("entitlementDays") ?? "",
   ).trim();
   if (!DAYS_RX.test(entitlementRaw)) finish(ctx, "invalid");
-  const entitlementDays = Number(entitlementRaw.replace(",", "."));
+  const entitlementDays = parseTypedNumber(entitlementRaw, 1) ?? NaN;
   if (!Number.isFinite(entitlementDays) || entitlementDays > 366) {
     finish(ctx, "invalid");
   }
@@ -296,7 +297,7 @@ export async function setLeaveBalancePolicyAction(
   const carryoverRaw = String(formData.get("carryoverDays") ?? "0").trim();
   const carryoverNormalized = carryoverRaw.length === 0 ? "0" : carryoverRaw;
   if (!DAYS_RX.test(carryoverNormalized)) finish(ctx, "invalid");
-  const carryoverDays = Number(carryoverNormalized.replace(",", "."));
+  const carryoverDays = parseTypedNumber(carryoverNormalized, 1) ?? NaN;
   if (!Number.isFinite(carryoverDays) || carryoverDays > 366) {
     finish(ctx, "invalid");
   }

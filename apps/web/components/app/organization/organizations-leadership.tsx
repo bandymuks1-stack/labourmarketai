@@ -102,7 +102,7 @@ export async function OrganizationsLeadership({
             )) : null}
             <Link
               href={`/dashboard/company/history?org=${o.organizationId}` as "/dashboard"}
-              className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue underline-offset-4 transition-colors hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue"
+              className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue underline-offset-4 transition-colors hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue print:hidden"
               data-testid="organizations-leadership-history-link"
             >
               {t("openHistory")} →

@@ -11,6 +11,10 @@ import {
 } from "@/components/app/service-offerings-section";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
+import {
+  getActiveOrganizationContext,
+  governedActiveOrganizationId,
+} from "@/lib/company/active-organization";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -61,16 +65,25 @@ export default async function ServicesPage({
 
   // The offerings and the employer context are independent reads: one round
   // trip instead of two in sequence (screen-to-screen speed, 2026-12-02).
-  const [t, result, employerCtx] = await Promise.all([
+  const [t, tListings, result, employerCtx, orgCtx] = await Promise.all([
     getTranslations("serviceOfferings"),
+    getTranslations("marketplaceListings"),
     listOwnServiceOfferings(),
     resolveEmployerCompanyContext(),
+    getActiveOrganizationContext(),
   ]);
   // A failed read degrades to the same calm "not available" state as an
   // unapplied migration — never to "you have no offerings" (audit 2026-10-16).
   const needsMigration = result.kind === "needs-migration" || result.kind === "unavailable";
   const rows = result.kind === "ok" ? result.rows : [];
   const closedSupported = result.kind === "ok" && result.closedSupported === true;
+  // The same publisher choice as the listing form (`/dashboard/listings`): the
+  // active workspace's organization, when the person governs it.
+  const governedId = governedActiveOrganizationId(orgCtx);
+  const publisher =
+    result.kind === "ok" && result.organizationSupported === true && governedId && orgCtx.activeOrganization
+      ? { id: governedId, name: orgCtx.activeOrganization.name }
+      : null;
   // "What we offer" is where a provider (an agency, a subcontractor) looks
   // for work to offer on: the open needs it may offer ITSELF against are the
   // same form the People door carries, for the same authority (owner/admin;
@@ -114,6 +127,10 @@ export default async function ServicesPage({
     errorGeneric: t("errorGeneric"),
     errorHasRequests: t("errorHasRequests"),
     remoteBadge: t("remoteBadge"),
+    publisherLabel: tListings("formPublisherLabel"),
+    publisherSelf: tListings("publisherSelf"),
+    publishedAs: tListings("publishedAs", { name: publisher?.name ?? "" }),
+    publishedAsOrganization: tListings("publishedAsOrganization"),
   };
 
   return (
@@ -127,6 +144,7 @@ export default async function ServicesPage({
         needsMigration={needsMigration}
         closedSupported={closedSupported}
         publicSearchSupported={result.kind === "ok" && result.publicSearchSupported === true}
+        publisher={publisher}
         labels={labels}
         locale={locale}
       />

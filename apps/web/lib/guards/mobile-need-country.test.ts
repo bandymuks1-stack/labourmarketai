@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 
 const REPO = resolve(__dirname, "../../../..");
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf8");
-const LOCALES = ["en", "lt", "ru", "nl", "de", "pl", "sv"] as const;
+const LOCALES = ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"] as const;
 
 describe("mobile need: the country is asked for and sent", () => {
   const screen = read("apps/mobile/src/screens/need-intake.tsx");

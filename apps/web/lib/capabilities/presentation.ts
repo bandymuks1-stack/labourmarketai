@@ -175,6 +175,8 @@ function summarizeInterestConfirm(
 const WORK_CARD_FIELD_KEYS: Record<string, string> = {
   availabilityStatus: "workCardFieldAvailability",
   availableFrom: "workCardFieldAvailableFrom",
+  payUnit: "workCardFieldSalary",
+  payBasis: "workCardFieldSalary",
   salaryMin: "workCardFieldSalary",
   salaryMax: "workCardFieldSalary",
   locationCountry: "workCardFieldLocation",

@@ -16,6 +16,7 @@ import type {
   HoursPageWorker,
 } from "@/lib/work-hours/hours-page-data";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { LAST_DATE, LAST_MONTH } from "@/lib/time/last-date";
 
 /**
  * TIMESHEET IMPORT REVIEW — upload, interpretation preview, human correction,
@@ -40,7 +41,8 @@ type EditableRow = {
   include: boolean;
   workerId: string;
   workObjectId: string;
-  date: string;
+  /** The day as typed; null = not touched, the file's day within the month. */
+  date: string | null;
   hours: string;
   note: string;
   readonly workerLabel: string;
@@ -67,7 +69,7 @@ function rowsFromPreview(preview: TimesheetImportPreview): EditableRow[] {
     workerId: row.worker.kind === "resolved" ? row.worker.id : "",
     workObjectId:
       row.object !== null && row.object.kind === "resolved" ? row.object.id : "",
-    date: row.workDate ?? "",
+    date: row.workDate ?? null,
     hours: String(row.hours),
     note: row.note ?? "",
     workerLabel: row.workerLabel,
@@ -133,7 +135,7 @@ export function TimesheetImportReview({
   const monthNeeded = preview !== null && preview.month === null;
 
   const effectiveDate = (row: EditableRow): string => {
-    if (row.date !== "") return row.date;
+    if (row.date !== null) return row.date;
     if (month !== "" && row.dayOfMonth !== null) {
       return `${month}-${pad2(row.dayOfMonth)}`;
     }
@@ -311,6 +313,7 @@ export function TimesheetImportReview({
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
                 required
+                max={LAST_MONTH}
                 className="min-h-12 max-w-56 rounded-md border border-border-subtle bg-surface-1 px-3 text-base"
                 data-testid="timesheet-import-month"
               />
@@ -434,6 +437,12 @@ export function TimesheetImportReview({
                           type="date"
                           value={effectiveDate(row)}
                           onChange={(e) => patch(row.key, { date: e.target.value })}
+                          onBlur={(e) => {
+                            // Left empty, the file's day comes back. A day half
+                            // typed also reads as empty and stays as typed.
+                            if (!e.target.value && !e.target.validity.badInput) patch(row.key, { date: null });
+                          }}
+                          max={LAST_DATE}
                           className="min-h-10 rounded-md border border-border-subtle bg-surface-1 px-2"
                           data-testid="timesheet-import-date"
                         />

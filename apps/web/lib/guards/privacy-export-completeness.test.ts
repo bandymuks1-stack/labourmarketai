@@ -170,6 +170,12 @@ function tableShapes(): Map<string, { columns: Set<string>; parents: Map<string,
       }
       out.set(table, shape);
     }
+    // Columns a later `alter table` added (one statement may add several).
+    for (const [, table, body] of sql.matchAll(/^alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?public\.([a-z0-9_]+)([^;]*);/gim)) {
+      for (const [, name] of body.matchAll(/\badd\s+column\s+(?:if\s+not\s+exists\s+)?([a-z0-9_]+)/gi)) {
+        out.get(table)?.columns.add(name);
+      }
+    }
   }
   return out;
 }

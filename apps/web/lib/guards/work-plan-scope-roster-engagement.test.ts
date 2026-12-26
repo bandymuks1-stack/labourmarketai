@@ -55,6 +55,8 @@ describe("Guard: work-plan scope roster + engagement", () => {
     const lib = readFileSync(resolve(__dirname, "..", "planning", "work-plan.ts"), "utf8");
     expect(lib).toMatch(/PLANNABLE_ENGAGEMENT_SLUGS = \["employee", "collaborator", "freelancer"\]/);
     expect(lib).toMatch(/from\("engagement_contexts"\)[\s\S]*\.eq\("organization_id", organizationId\)[\s\S]*\.eq\("status", "active"\)/);
+    // …and the plain members the RPC accepts; a manager is not worker scope here either.
+    expect(lib).toMatch(/from\("company_memberships"\)[\s\S]*\.eq\("organization_id", organizationId\)[\s\S]*\.eq\("role", "member"\)/);
     const section = readFileSync(resolve(__dirname, "..", "..", "components", "app", "work-plan-section.tsx"), "utf8");
     expect(section).toContain("listPlannableWorkers(organizationId)");
   });

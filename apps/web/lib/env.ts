@@ -92,6 +92,10 @@ const schema = z.object({
   STRIPE_MODE: z.enum(["test", "live"]).default("test"),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  // Read on the SERVER only: checkout and portal are Stripe-hosted redirects, so
+  // no browser code uses it. The unprefixed name is read at run time, so arming
+  // needs no rebuild; NEXT_PUBLIC_* is inlined by the build and is the fallback.
+  STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   // Live activation (FINAL COMPLETION D3, 2026-09-02): live mode is reachable
   // ONLY when this carries the exact owner token AND the price table is owner-
@@ -260,6 +264,7 @@ const parsed = schema.safeParse({
   STRIPE_MODE: process.env.STRIPE_MODE,
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+  STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY,
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:
     process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
   STRIPE_LIVE_ACTIVATION: process.env.STRIPE_LIVE_ACTIVATION,

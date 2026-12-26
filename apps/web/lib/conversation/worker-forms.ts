@@ -1,10 +1,10 @@
+import { STATED_PAY_BASES, STATED_PAY_UNITS, type StatedPay, type StatedPayBasis } from "@/lib/worker/stated-pay";
 import {
-  WORKER_LANGUAGES,
   WORKER_LANGUAGE_LEVELS,
-  WORKER_LANGUAGE_NATIVE_NAMES,
 } from "@/lib/worker/worker-languages-model";
 import { EDUCATION_TYPE_SLUGS, parseEducationYear } from "@/lib/worker/worker-education-model";
 import { SELF_DECLARED_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
+import { parseTypedInteger, parseTypedNumber } from "@/lib/numbers/number-text";
 
 /**
  * Declarative inline-form specs for the reversible worker conversation actions
@@ -16,12 +16,14 @@ import { SELF_DECLARED_RELATIONSHIPS } from "@/lib/player-card/work-history-mode
 
 export type FieldSpec =
   | { name: string; kind: "text" | "textarea"; labelKey: string; placeholderKey?: string; required?: boolean; maxLength?: number; inputMode?: "numeric" }
-  | { name: string; kind: "number"; labelKey: string; placeholderKey?: string; min?: number; max?: number; required?: boolean }
-  | { name: string; kind: "select"; labelKey: string; required?: boolean; options: ReadonlyArray<{ value: string; label?: string; labelKey?: string }> }
+  | { name: string; kind: "number"; labelKey: string; placeholderKey?: string; min?: number; max?: number; required?: boolean; decimals?: 2 }
+  | { name: string; kind: "select"; labelKey: string; required?: boolean; requiredWith?: readonly string[]; options: ReadonlyArray<{ value: string; label?: string; labelKey?: string }> }
   /** A calendar day — the browser's date picker; the value is `YYYY-MM-DD`. */
   | { name: string; kind: "date"; labelKey: string; required?: boolean }
   /** One country from the shared list (`countryOptionsForLocale`); the value is ISO. */
   | { name: string; kind: "country"; labelKey: string; required?: boolean }
+  /** One language a person speaks, from the one searchable list; ISO 639-1. */
+  | { name: string; kind: "language"; labelKey: string; required?: boolean }
   | { name: string; kind: "tristate"; labelKey: string }
   | { name: string; kind: "checkbox"; labelKey: string };
 
@@ -41,10 +43,22 @@ export interface WorkerFormSpec {
 }
 
 const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-const numOrNull = (v: unknown) => {
-  const n = Number.parseInt(String(v ?? ""), 10);
-  return Number.isFinite(n) ? n : null;
-};
+/**
+ * A whole-number field: the number, `null` when blank, and the typed text as
+ * it is when it is not a whole number, so the action's schema refuses it.
+ * `parseInt` used to store "7,5" as 7 and "1 250" as 1.
+ */
+export function wholeNumberField(v: unknown): number | string | null {
+  const raw = String(v ?? "").trim();
+  return raw === "" ? null : (parseTypedInteger(raw) ?? raw);
+}
+const numOrNull = wholeNumberField;
+/** The same reading for a field that takes a decimal part ("20,40"). */
+export function numberField(v: unknown, decimals?: 2): number | string | null {
+  if (!decimals) return wholeNumberField(v);
+  const raw = String(v ?? "").trim();
+  return raw === "" ? null : (parseTypedNumber(raw, decimals) ?? raw);
+}
 
 function educationYearField(value: FormState[string] | undefined) {
   const raw = String(value ?? "").trim();
@@ -70,10 +84,6 @@ export function splitCountryText(raw: string): string[] | undefined {
   return parts.length > 0 ? parts : undefined;
 }
 
-const languageOptions = WORKER_LANGUAGES.map((code) => ({
-  value: code,
-  label: WORKER_LANGUAGE_NATIVE_NAMES[code] ?? code,
-}));
 const levelOptions = WORKER_LANGUAGE_LEVELS.map((lvl) => ({ value: lvl, label: lvl }));
 const educationTypeOptions = EDUCATION_TYPE_SLUGS.map((slug) => ({
   value: slug,
@@ -97,7 +107,7 @@ export const WORKER_FORMS: readonly WorkerFormSpec[] = [
     actionId: "worker.add-language",
     titleKey: "conversation.actions.worker.addLanguage.label",
     fields: [
-      { name: "lang", kind: "select", labelKey: "conversation.forms.fields.language", required: true, options: languageOptions },
+      { name: "lang", kind: "language", labelKey: "conversation.forms.fields.language", required: true },
       { name: "level", kind: "select", labelKey: "conversation.forms.fields.level", required: true, options: levelOptions },
     ],
     build: (st) => ({ lang: s(st.lang), level: s(st.level) }),
@@ -180,8 +190,11 @@ export const WORKER_FORMS: readonly WorkerFormSpec[] = [
       // name to its first two letters ("VI" for Vietnam — the Virgin Islands).
       { name: "locationCountry", kind: "country", labelKey: "conversation.forms.fields.locationCountry" },
       { name: "preferredCountries", kind: "text", labelKey: "conversation.forms.fields.preferredCountries", placeholderKey: "conversation.forms.fields.preferredCountriesPlaceholder" },
-      { name: "salaryMin", kind: "number", labelKey: "conversation.forms.fields.salaryMin", min: 0, max: 100000 },
-      { name: "salaryMax", kind: "number", labelKey: "conversation.forms.fields.salaryMax", min: 0, max: 100000 },
+      { name: "salaryMin", kind: "number", labelKey: "conversation.forms.fields.salaryMin", min: 0, max: 100000, decimals: 2 },
+      { name: "salaryMax", kind: "number", labelKey: "conversation.forms.fields.salaryMax", min: 0, max: 100000, decimals: 2 },
+      // What the figures are paid for: the person says it, it is never assumed.
+      { name: "payUnit", kind: "select", labelKey: "structuredDemand.payUnitLabel", requiredWith: ["salaryMin", "salaryMax"], options: [{ value: "", labelKey: "conversation.forms.fields.notStated" }, ...STATED_PAY_UNITS.map((unit) => ({ value: unit, labelKey: `structuredDemand.payUnit.${unit}` }))] },
+      { name: "payBasis", kind: "select", labelKey: "structuredDemand.payBasisLabel", options: ["unspecified", ...STATED_PAY_BASES].map((basis) => ({ value: basis, labelKey: `structuredDemand.payBasis.${basis}` })) },
     ],
     // Partial save (W6): every field the person leaves blank is OMITTED —
     // `null` for the scalars, `undefined` for the country list — and the
@@ -205,8 +218,11 @@ export const WORKER_FORMS: readonly WorkerFormSpec[] = [
       preferredCountries: s(st.preferredCountries)
         ? splitCountryText(s(st.preferredCountries))
         : undefined,
-      salaryMin: numOrNull(st.salaryMin),
-      salaryMax: numOrNull(st.salaryMax),
+      salaryMin: numberField(st.salaryMin, 2),
+      salaryMax: numberField(st.salaryMax, 2),
+      payUnit: s(st.salaryMin) || s(st.salaryMax) ? s(st.payUnit) || null : null,
+      // The list shows "not specified" until a side is picked: with a pay that is what is saved.
+      payBasis: s(st.payBasis) || (s(st.payUnit) && (s(st.salaryMin) || s(st.salaryMax)) ? "unspecified" : null),
     }),
   },
   {
@@ -263,8 +279,9 @@ export type WorkCardPrefillSource = {
   availableFrom: string | null;
   locationCountry?: string | null;
   preferredCountries: string[];
-  salaryMinEur: number | null;
-  salaryMaxEur: number | null;
+  pay: StatedPay | null;
+  /** Net or gross stated without figures yet. */
+  payBasis?: StatedPayBasis | null;
 };
 
 /**
@@ -281,7 +298,12 @@ export function workCardPrefillFromCard(card: WorkCardPrefillSource): FormState 
   if (card.availableFrom) out.availableFrom = card.availableFrom.slice(0, 10);
   if (card.locationCountry) out.locationCountry = card.locationCountry;
   if (card.preferredCountries.length > 0) out.preferredCountries = card.preferredCountries.join(", ");
-  if (card.salaryMinEur != null) out.salaryMin = String(card.salaryMinEur);
-  if (card.salaryMaxEur != null) out.salaryMax = String(card.salaryMaxEur);
+  if (card.payBasis) out.payBasis = card.payBasis;
+  if (card.pay) {
+    out.payUnit = card.pay.unit;
+    if (card.pay.min !== null) out.salaryMin = String(card.pay.min);
+    if (card.pay.max !== null) out.salaryMax = String(card.pay.max);
+    if (card.pay.basis) out.payBasis = card.pay.basis;
+  }
   return out;
 }

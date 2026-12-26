@@ -74,7 +74,7 @@ describe("the same word in another active language", () => {
 });
 
 describe("the real catalogue: a word people type for a profession stays the filter", () => {
-  const ACTIVE = ["en", "lt", "ru", "nl", "de", "pl", "sv"] as const;
+  const ACTIVE = ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"] as const;
   const catalogue = (l: string) =>
     Object.entries(
       JSON.parse(readFileSync(join(__dirname, "..", "..", "messages", l, "professions.json"), "utf8")) as Record<string, string>,

@@ -66,7 +66,7 @@ describe("the hours file is reachable", () => {
     // An invited manager whose account role is still `worker` is not dropped
     // on the worker's own report list: the active organization decides.
     expect(reports).toContain('const withHours = company.kind === "ok" || sp.view === hoursReport.key;');
-    expect(reports).toContain("withHours ? [...workerReports, hoursReport] : workerReports");
+    expect(reports).toContain("...(withHours ? [hoursReport] : [])");
     expect(reports).not.toContain('view.kind === "org" && section.key === "hours"');
     expect(reports).toContain("<CrewHoursForm");
     expect(src("components/app/reports/crew-hours-form.tsx")).toContain("/dashboard/hours/export");

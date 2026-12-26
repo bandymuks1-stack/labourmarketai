@@ -12,6 +12,10 @@ import { describe, expect, it, vi } from "vitest";
  * The worker-only Darbo žurnalas box is gone from this universal screen.
  * Rendered over the REAL catalogues, so a missing or stale key fails here.
  */
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement: h } = await import("react");
+  return { Link: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => h("a", props as never) };
+});
 vi.mock("@/lib/auth/actions", () => ({ completeOnboarding: async () => {} }));
 vi.mock("@/lib/telemetry/task", () => ({ trackFunnel: () => {} }));
 vi.mock("@/lib/telemetry/attribution", () => ({ getFirstTouchAttribution: () => ({}) }));

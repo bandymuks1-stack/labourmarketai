@@ -44,6 +44,7 @@ export async function buildPlayerCardLabels(
      *  profile hub passes; absent → the strip shows the journal only. */
     readonly organizationHistoryHours?: number | null;
     readonly professionalExperienceHours?: number | null;
+    readonly professionalExperienceMinHours?: number | null;
   } = {},
 ): Promise<PlayerCardLabels> {
   const locale = await getLocale();
@@ -144,12 +145,15 @@ export async function buildPlayerCardLabels(
   const tQuickNav = await getTranslations("quickNav");
   const tMap = await getTranslations("marketMap");
   const identityFacts = buildIdentityFacts({
+    // This card is only ever the person's own (the sample drops the links).
+    own: true,
     allTime: opts.allTime,
     truncated: opts.allTimeTruncated ?? false,
     locale,
     t: (key, values) => tIdentity(key, values),
     organizationHistoryHours: opts.organizationHistoryHours ?? null,
     professionalExperienceHours: opts.professionalExperienceHours ?? null,
+    professionalExperienceMinHours: opts.professionalExperienceMinHours ?? null,
   });
 
   return {

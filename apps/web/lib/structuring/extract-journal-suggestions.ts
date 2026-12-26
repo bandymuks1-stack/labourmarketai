@@ -12,7 +12,14 @@ import {
   extractProfileSkillClaims,
   type SkillClaimSuggestion,
 } from "@/lib/profile/skill-claim-extractor";
-import { digitizeWordNumbers, parseWordNumber } from "./word-numbers";
+import { gatedLanguage, type GatedLanguage } from "./sentence-language";
+import {
+  DA_WORD_NUMBER_SOURCE,
+  SV_WORD_NUMBER_SOURCE,
+  WORD_NUMBER_SOURCE,
+  digitizeWordNumbers,
+  parseWordNumber,
+} from "./word-numbers";
 
 /**
  * RULE-BASED suggestion extractor for a free-text work journal entry. This is
@@ -135,9 +142,15 @@ export const HOUR_UNIT_SOURCES: readonly string[] = [
   "godz\\.?(?![\\p{L}])",
   // SV "6 timmar" / "en timme" / "2 tim." (2026-11-12): "Idag svetsade jag rör
   // i 6 timmar" carried no duration here while the chat's own extractor read
-  // it. The bare abbreviation needs its dot — "tim" alone is also a name.
+  // it. The abbreviation needs its dot, or the end of the
+  // phrase (its dot is cut there): "tim" alone is also a name.
   "timm(?:e|es|ar|ars|arna)(?![\\p{L}])",
-  "tim\\.(?![\\p{L}])",
+  "tim(?:\\.(?![\\p{L}])|(?=\\s*(?:$|[,;:!?)])))",
+  // DA "6 timer" / "1 time" / "8 timers arbejde" (FN-8.5). "timer" and "time"
+  // are English words too, a German "2 Timer" are two devices: they are hours
+  // only in a Danish sentence (`isHoursMatch`).
+  "timer(?:ne|s)?(?![\\p{L}])",
+  "times?(?![\\p{L}])",
 ];
 export const MINUTE_UNIT_SOURCES: readonly string[] = [
   "minu[čct][\\p{L}]*",
@@ -152,6 +165,7 @@ export const DAY_UNIT_SOURCES: readonly string[] = [
   "days?(?![\\p{L}])",
   "dag(?:en)?(?![\\p{L}])",
   "dagars?(?![\\p{L}])", // sv "2 dagar"
+  "dage(?![\\p{L}])", // da "2 dage"
   "tage?(?![\\p{L}])",
   "dni(?![\\p{L}])",
   "dzie[nń](?![\\p{L}])",
@@ -181,6 +195,13 @@ const DIGIT_DAYS_RX = new RegExp(
 const WORD_HOURS_RX = new RegExp(`(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${HOUR_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
 const WORD_MINUTES_RX = new RegExp(`(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${MINUTE_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
 const WORD_DAYS_RX = new RegExp(`(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${DAY_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
+const DA_HOURS_MATCH_RX = /(?:times?|timer(?:ne|s)?)$/iu;
+/** An hour figure, unless its unit is a word only a Danish sentence means as hours. */
+export const isHoursMatch = (match: RegExpMatchArray | null, danish: boolean): match is RegExpMatchArray =>
+  match !== null && (danish || !DA_HOURS_MATCH_RX.test(match[0]));
+/** The first hour figure: "2 timer switches in 3 hours" is three. */
+const firstHours = (text: string, rx: RegExp, danish: boolean): RegExpMatchArray | undefined =>
+  [...text.matchAll(new RegExp(rx, "giu"))].find((m) => isHoursMatch(m, danish));
 /** One whole lower-cased word that IS a duration unit ("valandas", "hours",
  *  "uur", "std", "h"). The word test of `isTimeToken`, and of the
  *  recognition-side fragmenter's meaningfulness rule, for the same lists. */
@@ -317,12 +338,14 @@ function toNumber(raw: string): number | null {
  *  (consume the inflection) or an explicit lookahead instead. */
 function findAllTimes(
   lower: string,
+  danish: boolean,
 ): { value: number; unitSlug: "hours" | "days" | "minutes" }[] {
   const out: { value: number; unitSlug: "hours" | "days" | "minutes" }[] = [];
   const hoursRe = new RegExp(DIGIT_HOURS_RX, "giu");
   const daysRe = new RegExp(DIGIT_DAYS_RX, "giu");
   const minutesRe = new RegExp(DIGIT_MINUTES_RX, "giu");
   for (const m of lower.matchAll(hoursRe)) {
+    if (!isHoursMatch(m, danish)) continue;
     const v = toNumber(m[1]);
     if (v !== null) out.push({ value: v, unitSlug: "hours" });
   }
@@ -335,6 +358,18 @@ function findAllTimes(
     if (v !== null) out.push({ value: v, unitSlug: "minutes" });
   }
   return out;
+}
+
+/** Written numbers as digits. The Swedish / Danish article is a number only
+ *  beside a unit: "en time" = 1, "en halv timme" = 0.5, "to og en halv time" =
+ *  2.5, "halvanden time" = 1.5. */
+function durationDigits(text: string, language: GatedLanguage | null): string {
+  if (!language) return digitizeWordNumbers(text, null);
+  return digitizeWordNumbers(text.replace(/(?<![\p{L}\p{N}])(?:en|én)\s+(?=(?:og|och)\s+en\s+halv\s+tim)/giu, "1 "), language)
+    .replace(/(?<![\p{L}\p{N}.,])(\d+)\s+(?:og|och)\s+en\s+halv\s+(?=tim)/giu, "$1.5 ")
+    .replace(/(?<![\p{L}\p{N}])(?:halvanden|halvannan)\s+(?=tim)/giu, "1.5 ")
+    .replace(/(?<![\p{L}\p{N}])(?:en\s+)?halv\s+(?=tim(?:e|me)(?!\p{L}))/giu, "0.5 ")
+    .replace(/(?<![\p{L}\p{N}])(?:en|én|et|ett)\s+(?=(?:tim(?:e|me)|minut)(?!\p{L}))/giu, "1 ");
 }
 
 /** Recognise a hours-as-words mention. Returns hours (may be fractional from
@@ -379,16 +414,18 @@ function detectHoursWord(f: string): number | null {
  *  — every boundary here uses explicit non-letter lookaround instead. */
 function detectFragmentTime(
   fragment: string,
+  language: GatedLanguage | null,
 ): { value: number; unitSlug: "hours" | "minutes" | "days" } | null {
   const f = fragment.toLowerCase();
   // Written numbers as digits, in every active locale ("dvi valandas",
   // "two hours", "dwie godziny", "zwei Stunden"), read by the same digit
   // readers. One lexicon, the chat preview's (DUPLICATION_AUDIT AI-9).
-  const d = digitizeWordNumbers(fragment).toLowerCase();
+  const d = durationDigits(fragment, language).toLowerCase();
+  const danish = language === "da";
 
   // Hours contribution (digit OR written number OR special idiom).
   let hours: number | null = null;
-  const digitHourMatch = f.match(DIGIT_HOURS_RX) ?? d.match(WORD_HOURS_RX);
+  const digitHourMatch = firstHours(f, DIGIT_HOURS_RX, danish) ?? firstHours(d, WORD_HOURS_RX, danish);
   if (digitHourMatch) hours = toNumber(digitHourMatch[1]);
   if (hours === null) hours = detectHoursWord(f);
 
@@ -501,22 +538,50 @@ function restoreProtected(fragment: string): string {
     .replace(/##TEMA##/g, ",");
 }
 
+/** The folded written numbers as people write them, with their own letters. */
+const TYPED: Readonly<Record<string, string>> = {
+  a: "aąåä", c: "cčć", e: "eęėéë", i: "iįí", l: "lł", n: "nń", o: "oóöø", s: "sšś", u: "uųūü", z: "zžźż",
+};
+const TYPED_WORD_NUMBER = [WORD_NUMBER_SOURCE, SV_WORD_NUMBER_SOURCE, DA_WORD_NUMBER_SOURCE]
+  .join("|")
+  .replace(/[aceilnosuz]/gu, (ch) => `[${TYPED[ch]}]`);
 /**
  * The colon that introduces an itemisation — "dirbau 9 val.: 5 val. X, 2
  * val. Y" — closes the header phrase. Only a colon followed by whitespace and
- * a digit splits (so "tema: sienos" stays whole); the header is returned
+ * a digit, or a duration in words ("nine hours: five hours X"), splits (so
+ * "tema: sienos" stays whole); the header is returned
  * separately so the multi-fragment pass can read it as the STATED TOTAL of
  * the items that follow, never as one more item.
  */
-export const ITEMISING_COLON_RX = /:\s+(?=\d)/u;
+export const ITEMISING_COLON_RX = new RegExp(
+  `:\\s+(?=\\d|(?:${TYPED_WORD_NUMBER})\\s+(?:${HOUR_UNIT_RX_SRC}|${MINUTE_UNIT_RX_SRC})(?![\\p{L}]))`,
+  "iu",
+);
+
+/** sv "och", da "og" join two items that EACH state their time ("svejsede 3
+ *  timer og malede 2 timer"), in a sentence of that language only. "rør og stål
+ *  i 6 timer" is one item, "8 timer og 30 minutter" one duration. */
+const OWN_ITEM_JOIN_RX = { sv: /,?\s+och\s+/giu, da: /,?\s+og\s+/giu } as const;
+const OWN_DURATION_RX = /\d\s*(?:tim|t(?!\p{L})|h(?!\p{L})|min)/iu;
+function splitOwnItems(text: string, language: GatedLanguage): string {
+  return text.replace(OWN_ITEM_JOIN_RX[language], (join: string, at: number) => {
+    // The clause on each side, its written numbers as digits.
+    const before = durationDigits(text.slice(0, at).split(/[;!?\n|]|\.(?=\s+\p{Lu})/u).pop()!, language);
+    const after = durationDigits(text.slice(at + join.length).split(/[;!?\n|]|\.(?!\d)/u)[0]!, language);
+    const apart = OWN_DURATION_RX.test(before) && OWN_DURATION_RX.test(after) && !/^\d+\s*min/iu.test(after);
+    return apart ? " | " : join;
+  });
+}
 
 /** Split a free-text entry into discrete work fragments. */
 function splitFragments(text: string): { parts: string[]; headerCount: number } {
+  const language = gatedLanguage(text);
   // RU «и», EN "and", NL "en", DE "und" join work items the same way LT
   // "ir"/"bei" do ("5 hours tiling and 4 hours painting" is two items).
-  const normalized = protectNonBoundaryDots(text.replace(/\r/g, ""))
-    .replace(/,\s*(ir|bei|и|and|en|und)\s+/gi, " | ")
-    .replace(/\s+(ir|bei|и|and|en|und)\s+/gi, " | ");
+  // In Swedish and Danish "en" is the article ("en time"), never a joiner.
+  const normalized = protectNonBoundaryDots(language ? splitOwnItems(text.replace(/\r/g, ""), language) : text.replace(/\r/g, ""))
+    .replace(language ? /,\s*(ir|bei|и|and|und)\s+/gi : /,\s*(ir|bei|и|and|en|und)\s+/gi, " | ")
+    .replace(language ? /\s+(ir|bei|и|and|und)\s+/gi : /\s+(ir|bei|и|and|en|und)\s+/gi, " | ");
   // Do not split on plain commas if the next chunk introduces a `tema:`
   // (theme) qualifier — the theme is metadata for the previous fragment,
   // not a new fragment. We protect it with a placeholder first.
@@ -539,9 +604,9 @@ function splitFragments(text: string): { parts: string[]; headerCount: number } 
     if (
       parts.length === 2 &&
       /^[^.;!?\n|,]+,[^.;!?\n|,]+$/.test(content) &&
-      detectFragmentTime(parts[0]!.toLowerCase()) === null &&
-      isTimeOnlyFragment(parts[1]!) &&
-      detectFragmentTime(parts[1]!.toLowerCase()) !== null &&
+      detectFragmentTime(parts[0]!.toLowerCase(), language) === null &&
+      isTimeOnlyFragment(parts[1]!, language) &&
+      detectFragmentTime(parts[1]!.toLowerCase(), language) !== null &&
       !describesWhereOnly(parts[0]!) &&
       recognizeSkills(workPartOf(parts[0]!), RECOGNITION_LIMIT).filter(
         (skill) => skill.via === "exact" || skill.via === "synonym",
@@ -555,7 +620,7 @@ function splitFragments(text: string): { parts: string[]; headerCount: number } 
 
 /** True when every word in the fragment is part of a time/numeric idiom
  *  (cardinal numeral, duration noun, "su"/"puse"/"ir"/"bei", or a digit). */
-function isTimeOnlyFragment(fragment: string): boolean {
+function isTimeOnlyFragment(fragment: string, language: GatedLanguage | null): boolean {
   const TIME_TOKENS = new Set([
     "su",
     "puse",
@@ -570,6 +635,13 @@ function isTimeOnlyFragment(fragment: string): boolean {
     "полчаса",
     "полтора",
     "и",
+    // DA / SV "en time og tredive minutter", "en halv timme"
+    "en",
+    "et",
+    "ett",
+    "halv",
+    "og",
+    "och",
   ]);
   const words = fragment
     .toLowerCase()
@@ -578,7 +650,7 @@ function isTimeOnlyFragment(fragment: string): boolean {
     .filter(Boolean);
   if (words.length === 0) return false;
   for (const w of words) {
-    if (isTimeToken(w, TIME_TOKENS)) continue;
+    if (isTimeToken(w, TIME_TOKENS, language)) continue;
     return false;
   }
   return true;
@@ -587,12 +659,12 @@ function isTimeOnlyFragment(fragment: string): boolean {
 /** One lower-cased word that belongs to a time expression: a digit, a
  *  duration noun (the LT / RU vocabulary `findAllTimes` reads) or an idiom
  *  token. Exactly the per-word test `isTimeOnlyFragment` always applied. */
-function isTimeToken(w: string, idiom: ReadonlySet<string>): boolean {
+function isTimeToken(w: string, idiom: ReadonlySet<string>, language: GatedLanguage | null = null): boolean {
   if (/^\d+(?:[.,]\d+)?$/.test(w)) return true;
   if (isDurationUnitWord(w)) return true;
   // A written number ("dvi", "two", "пять", "zwei") is part of a duration the
   // same way a digit is: the shared lexicon (DUPLICATION_AUDIT AI-9).
-  if (parseWordNumber(w) !== null) return true;
+  if (parseWordNumber(w, language) !== null) return true;
   return idiom.has(w);
 }
 
@@ -755,6 +827,7 @@ function addTimes(
  *  by hand (the v3 unknown-phrase flow). */
 function mergeContinuationFragments(
   fragments: JournalFragmentSuggestion[],
+  language: GatedLanguage | null,
   apart: ReadonlySet<JournalFragmentSuggestion> = new Set(),
 ): JournalFragmentSuggestion[] {
   const out: JournalFragmentSuggestion[] = [];
@@ -769,17 +842,17 @@ function mergeContinuationFragments(
     const curIsTimeOnly =
       cur.time !== null &&
       curHasNoActivity &&
-      (isTimeOnlyFragment(cur.rawPhrase) ||
+      (isTimeOnlyFragment(cur.rawPhrase, language) ||
         (next?.time?.unitSlug === "minutes" &&
           OPENS_WITH_INCLUDED_PART_RX.test(cur.rawPhrase) &&
-          isTimeOnlyFragment(cur.rawPhrase.replace(OPENS_WITH_INCLUDED_PART_RX, ""))));
+          isTimeOnlyFragment(cur.rawPhrase.replace(OPENS_WITH_INCLUDED_PART_RX, ""), language)));
     // A phrase that opens with "iš jų" / "including" is a part OF the figure
     // before it, never its continuation: "15 val., iš jų 2 val. …" stays 13 + 2.
     if (
       curIsTimeOnly &&
       next &&
       next.time !== null &&
-      !opensAsIncludedPart(next.rawPhrase) &&
+      !opensAsIncludedPart(next.rawPhrase, language) &&
       !apart.has(cur)
     ) {
       const mergedTime = addTimes(cur.time!, next.time);
@@ -831,19 +904,19 @@ const OPENS_WITH_INCLUDED_PART_RX = new RegExp(`^\\s*(?:${INCLUDED_PART_RX.sourc
  *  number ("In total eight hours" → at "eight"). Every lead and head below is
  *  read in front of the figure, and a figure in words has no digit
  *  (DUPLICATION_AUDIT AI-9; review on #3720). -1 when there is none. */
-function figureStart(rawPhrase: string): number {
+function figureStart(rawPhrase: string, language: GatedLanguage | null): number {
   const digit = rawPhrase.search(/\d/);
   for (const m of rawPhrase.matchAll(/\p{L}+/gu)) {
     const at = m.index ?? -1;
     if (digit >= 0 && at > digit) break;
-    if (parseWordNumber(m[0]) !== null) return at;
+    if (parseWordNumber(m[0], language) !== null) return at;
   }
   return digit;
 }
 
 /** True when a phrase introduces itself as part of the figure before it. */
-function opensAsIncludedPart(rawPhrase: string): boolean {
-  const digit = figureStart(rawPhrase);
+function opensAsIncludedPart(rawPhrase: string, language: GatedLanguage | null): boolean {
+  const digit = figureStart(rawPhrase, language);
   return OPENS_WITH_INCLUDED_PART_RX.test(rawPhrase) || (digit > 0 && INCLUDED_PART_RX.test(rawPhrase.slice(0, digit)));
 }
 /** A part whose DURATION is written in brackets: "… koordinavimas (2 val. per
@@ -947,8 +1020,8 @@ function sentenceStarts(text: string): number[] {
   return starts;
 }
 
-function numbersIn(text: string): number[] {
-  return [...digitizeWordNumbers(text).matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(",", ".")));
+function numbersIn(text: string, language: GatedLanguage | null): number[] {
+  return [...digitizeWordNumbers(text, language).matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(",", ".")));
 }
 
 /**
@@ -983,6 +1056,7 @@ function numbersIn(text: string): number[] {
 function containedTotal(
   fragments: JournalFragmentSuggestion[],
   where: FragmentSentences,
+  language: GatedLanguage | null,
 ): {
   fragments: JournalFragmentSuggestion[];
   statedTotal: JournalSuggestions["statedTotal"];
@@ -1024,11 +1098,11 @@ function containedTotal(
     const equalsTotal = same(m, totalMin);
     const equalsAnother = later.some((g) => g !== f && same(minutesOf(g), m));
     const sentence = sentenceText(f);
-    const sentenceNamesTheTotal = numbersIn(sentence).some((n) => n === total.time!.value);
+    const sentenceNamesTheTotal = numbersIn(sentence, language).some((n) => n === total.time!.value);
     // Said again AS the total: the cue or the total word stands right in front
     // of the figure ("tai įeina į 15 valandų", "kartu 15 valandų", "iš viso
     // 15 val."), not anywhere in the phrase ("4 val. kartu su kolega").
-    const digit = figureStart(f.rawPhrase);
+    const digit = figureStart(f.rawPhrase, language);
     const lead = digit > 0 ? f.rawPhrase.slice(0, digit) : "";
     // A block of the day is never the day said again: the part of the day is
     // read in front of THIS figure or in its own phrase ("vakare iš viso 4
@@ -1051,7 +1125,7 @@ function containedTotal(
   const totalSentence = sentenceText(total);
   const totalLabelled =
     /^[^:\n]{1,60}:\s*(?:\p{L}+\s+){0,2}\d/u.test(totalSentence.trim()) || RESTATED_TOTAL_LEAD_RX.test(
-      total.rawPhrase.slice(0, Math.max(0, figureStart(total.rawPhrase))),
+      total.rawPhrase.slice(0, Math.max(0, figureStart(total.rawPhrase, language))),
     );
   // An inclusion word speaks about the FIGURE before it only when nothing but
   // punctuation (or one referring word) stands between them: "Dirbau 15 val.,
@@ -1059,7 +1133,7 @@ function containedTotal(
   // of the 15; in "Dirbau 8 val. Vakare mokymai, iš jų 2 val. praktikos" the 2
   // hours are part of the training, on top of the 8.
   const speaksOfFigureBefore = (f: JournalFragmentSuggestion): boolean => {
-    const digit = figureStart(f.rawPhrase);
+    const digit = figureStart(f.rawPhrase, language);
     const head = digit > 0 ? f.rawPhrase.slice(0, digit) : f.rawPhrase;
     const hit = INCLUDED_PART_RX.exec(head);
     if (!hit) return false;
@@ -1067,7 +1141,7 @@ function containedTotal(
     return words.length === 0 || (words.length === 1 && REFERRING_WORD_RX.test(words[0]!));
   };
   const marked = (f: JournalFragmentSuggestion): boolean =>
-    (opensAsIncludedPart(f.rawPhrase) && speaksOfFigureBefore(f)) ||
+    (opensAsIncludedPart(f.rawPhrase, language) && speaksOfFigureBefore(f)) ||
     (totalLabelled && BRACKETED_DURATION_RX.test(f.rawPhrase));
   let parts: JournalFragmentSuggestion[];
   if (restatements.size > 0) {
@@ -1162,6 +1236,7 @@ function separateStatedTotal(
   fragments: JournalFragmentSuggestion[],
   headerPhrases: ReadonlySet<string>,
   where: FragmentSentences,
+  language: GatedLanguage | null,
 ): {
   fragments: JournalFragmentSuggestion[];
   statedTotal: JournalSuggestions["statedTotal"];
@@ -1170,7 +1245,7 @@ function separateStatedTotal(
   apart?: ReadonlySet<JournalFragmentSuggestion>;
 } {
   const timed = fragments.filter((f) => f.time !== null);
-  const contained = containedTotal(fragments, where);
+  const contained = containedTotal(fragments, where, language);
   if (contained) return contained;
   if (timed.length < 3) return { fragments, statedTotal: null };
   const noActivity = (f: JournalFragmentSuggestion) =>
@@ -1268,12 +1343,13 @@ export function extractJournalSuggestions(text: string): JournalSuggestions {
   if (!text || text.trim().length === 0) return EMPTY;
   const lower = text.toLowerCase();
 
-  const allTimes = findAllTimes(lower);
+  const language = gatedLanguage(text);
+  const allTimes = findAllTimes(lower, language === "da");
 
   // 1) Legacy single-time field — first hit, else word-form.
   let time: JournalSuggestions["time"] = allTimes[0] ?? null;
   if (!time) {
-    const v = detectFragmentTime(lower);
+    const v = detectFragmentTime(lower, language);
     if (v) time = v;
   }
 
@@ -1379,7 +1455,7 @@ export function extractJournalSuggestions(text: string): JournalSuggestions {
       lastSentence = idx;
     }
     const sentenceOfRaw = lastSentence;
-    const localTime = detectFragmentTime(raw);
+    const localTime = detectFragmentTime(raw, language);
     // the kind of work is read off the WORK part — the time off the whole
     const work = workPartOf(raw);
     const activity = detectActivity(work);
@@ -1433,8 +1509,9 @@ export function extractJournalSuggestions(text: string): JournalSuggestions {
     initialFragments,
     headerPhrases,
     { sentenceOf, sentences },
+    language,
   );
-  const fragments = mergeContinuationFragments(items, apart);
+  const fragments = mergeContinuationFragments(items, language, apart);
 
   // 7) Explicit named capabilities / specializations. Same dictionary as the
   //    profile composer so e.g. "lietuviškos virtuvės gamyba" surfaces BOTH
