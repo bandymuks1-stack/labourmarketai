@@ -208,7 +208,29 @@ create index other_sitemap_cover on public.public_vacancies (id) include (expire
 select pg_temp.expect_refusal('an exact prebuild does not hide a second equivalent cover', :SHELL_EXIT_CODE, :'result',
   'equivalent sitemap UUID cover already exists under another name');
 drop index public.other_sitemap_cover;
-\ir ../../supabase/migrations/20261226020000_public_vacancy_sitemap_keyset_v1.sql
+
+-- A second session tries to adopt the already valid cover. Hold the same
+-- table lock as concurrent index DDL until that session has actually exited.
+begin;
+lock table public.public_vacancies in share update exclusive mode;
+select clock_timestamp() as lock_test_started \gset
+\set result `:run_migration`
+select pg_temp.check_sitemap('concurrent index DDL blocks adoption at the 500 ms lock timeout',
+  :SHELL_EXIT_CODE = 3 and strpos(:'result', '55P03') > 0 and strpos(:'result', '500ms') > 0
+  and to_regprocedure('public.list_public_vacancy_sitemap_after_v1(integer,uuid,integer)') is null);
+select round(extract(epoch from (clock_timestamp() - :'lock_test_started'::timestamptz)) * 1000)
+  as lock_test_ms_including_second_psql;
+rollback;
+
+-- An ordinary writer is compatible: the migration must finish and expose
+-- the RPC while the first connection is still holding its uncommitted row.
+begin;
+update public.public_vacancies set published_at = published_at + interval '1 minute'
+  where id = '00000000-0000-0000-0000-000000000000' returning id as writer_row \gset
+\set result `:run_migration -c "select 'adoption_committed' from pg_proc where oid = to_regprocedure('public.list_public_vacancy_sitemap_after_v1(integer,uuid,integer)')"`
+select pg_temp.check_sitemap('a concurrent row update allows prebuilt index adoption',
+  :SHELL_EXIT_CODE = 0 and strpos(:'result', 'adoption_committed') > 0);
+rollback;
 select pg_temp.check_sitemap('the existing concurrent build is used without a rebuild', exists (
   select from pg_index where indexrelid = 'public.public_vacancies_sitemap_uuid_cover_idx'::regclass
     and indexrelid = :built_oid::oid and pg_relation_filenode(indexrelid) = :built_file::oid

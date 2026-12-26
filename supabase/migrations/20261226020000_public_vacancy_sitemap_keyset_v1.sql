@@ -18,6 +18,10 @@ select set_config(name, least(nullif(setting::integer, 0), budget_ms)::text || '
   from pg_settings
   join (values ('lock_timeout', 500), ('statement_timeout', 3000)) as budget(name, budget_ms) using (name);
 
+-- Serialize catalog checks with concurrent index builds and removals through
+-- commit. Normal reads and writes can continue while we adopt the live index.
+lock table public.public_vacancies in share update exclusive mode;
+
 do $guard$
 begin
   if exists (select from pg_proc where pronamespace = 'public'::regnamespace
