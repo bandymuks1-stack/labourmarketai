@@ -3,7 +3,7 @@ import { TrackedCta } from "@/components/app/tracked-cta";
 import { PlanRequest, type PlanRequestLabels } from "@/components/marketing/plan-request";
 import { Link } from "@/lib/i18n/navigation";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
-import { isOrderPlan } from "@/lib/staffing/request-doors";
+import { isOrderPlan, ORDER_PLANS } from "@/lib/staffing/request-doors";
 import { EMPLOYER_SIGNUP_NEXT } from "@/lib/marketing/employer-markets";
 import { getPlans, PLAN_SLUGS } from "@/lib/marketing/plans";
 import { pricingCardOpen } from "@/lib/marketing/pricing-cards-core";
@@ -171,7 +171,7 @@ export async function PricingTable() {
             <div className="mt-6">
               {open ? (
                 <TrackedCta
-                  href="/dashboard/account"
+                  href={isOrderPlan(slug) ? `/dashboard/account?plan=${ORDER_PLANS[slug]}` : "/dashboard/account"}
                   ctaId={`pricing_plan_${slug}`}
                   className={CTA_LINK}
                   data-testid={`pricing-cta-${slug}`}

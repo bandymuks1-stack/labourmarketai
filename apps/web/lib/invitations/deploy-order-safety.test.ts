@@ -213,6 +213,34 @@ describe("unfinished onboarding keeps a focused invitation (review round 28)", (
     expect(onboardingPathFromDashboard("en", focused)).toBe(`/en/onboarding?next=${encodeURIComponent(focused)}`);
   });
 
+  it.each(["START", "BUSINESS", "PREMIUM"])("carries only the exact pricing destination for %s", async (plan) => {
+    const { getSafeReturnPath } = await import("@/lib/auth/redirect");
+    const path = getSafeReturnPath(`/dashboard/account?plan=${plan}`, "lt");
+    expect(path).toBe(`/lt/dashboard/account?plan=${plan}`);
+    expect(onboardingPathFromDashboard("lt", path)).toBe(`/lt/onboarding?next=${encodeURIComponent(path)}`);
+  });
+
+  it("preserves the intended plan after the return filter strips a nested redirect", async () => {
+    const { getSafeReturnPath } = await import("@/lib/auth/redirect");
+    const path = getSafeReturnPath("/en/dashboard/account?plan=START&next=https://example.com", "en");
+    expect(path).toBe("/en/dashboard/account?plan=START");
+    expect(onboardingPathFromDashboard("en", path)).toBe("/en/onboarding?next=%2Fen%2Fdashboard%2Faccount%3Fplan%3DSTART");
+  });
+
+  it.each([
+    "/en/dashboard/account?plan=START&org=other",
+    "/en/dashboard/account?plan=START&billing=success",
+    "/en/dashboard/account?plan=START&plan=PREMIUM",
+    "/en/dashboard/account?plan=START#account-plan",
+    "/en/dashboard/account?plan=business",
+    "/en/dashboard/account?plan=FREE",
+    "/en/dashboard/account?plan=START&next=https://example.com",
+    "/lt/dashboard/account?plan=START",
+    "//example.com/en/dashboard/account?plan=START",
+  ])("rejects a mixed, foreign or unknown pricing link passed directly to the helper: %s", (path) => {
+    expect(onboardingPathFromDashboard("en", path)).toBe("/en/onboarding");
+  });
+
   it("any other address, or none, keeps the bare onboarding", () => {
     expect(onboardingPathFromDashboard("en", "/en/dashboard")).toBe("/en/onboarding");
     expect(onboardingPathFromDashboard("en", "/en/dashboard/journal?x=1")).toBe("/en/onboarding");
