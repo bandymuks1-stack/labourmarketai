@@ -13,10 +13,7 @@
  * host (see lib/domain/canonical.ts); every public canonical URL, hreflang
  * alternate and OpenGraph URL points there.
  *
- * Copy lives here as a pure per-locale map (lt / en / ru / nl / de / pl / sv — the
- * active locales) rather than in messages/*.json so the SEO layer has no
- * i18n-debt / 11-file-parity coupling. RU is included because the
- * worker audience operates in Russian.
+ * The per-locale map supplies SEO copy for every active locale.
  *
  * PURE. No fs / net / env. Safe to import from server components,
  * route handlers (robots/sitemap) and tests.
@@ -133,13 +130,7 @@ export function localizedUrl(locale: ActiveLocale, path: string = ""): string {
   return `${MARKETING_ORIGIN}/${locale}${normalizePath(path)}`;
 }
 
-/** hreflang alternates map for a path across all active locales + x-default.
- *
- *  `x-default` is ENGLISH (audit 2026-10-16, U-2): it is the page a search
- *  engine serves to a searcher whose language matches none of the routed
- *  locales. It was the Lithuanian default, on every public page and on all
- *  ~39k job URLs — so a Swedish, Finnish or French searcher was sent to a
- *  Lithuanian page. The product's own default locale is unchanged. */
+/** Each active locale gets an alternate. English is the x-default fallback. */
 export function hreflangAlternates(path: string = ""): Record<string, string> {
   const languages: Record<string, string> = {};
   for (const locale of activeLocales) {
@@ -722,7 +713,24 @@ export type PageMetaInput = {
   title?: string;
   /** Optional page-specific description. */
   description?: string;
+  /**
+   * The ONE locale a search engine should index when only the chrome and, for
+   * a catalogue profession, its name differ between locales (an imported job ad).
+   * The canonical names that locale and no hreflang set is declared, because
+   * hreflang is for variants that are each indexable.
+   */
+  canonicalLocale?: ActiveLocale;
 };
+
+/** The job page and sitemap share one English canonical across all active locales. */
+export const JOB_CANONICAL_LOCALE: ActiveLocale = "en";
+
+/** `/{locale}/jobs/{id}`: the pages above. next-intl adds a `Link` header with
+ *  every locale as hreflang to each localized response; the middleware removes
+ *  it here, or the header would contradict the one canonical. */
+export function isImportedJobPath(pathname: string): boolean {
+  return /^\/[a-z]{2}\/jobs\/[^/]+\/?$/.test(pathname);
+}
 
 /**
  * Build a complete, SEO-correct Metadata object for a public page:
@@ -734,6 +742,7 @@ export function buildPageMetadata({
   path = "",
   title,
   description,
+  canonicalLocale,
 }: PageMetaInput): Metadata {
   const active = resolveActiveLocale(locale);
   const brand = BRAND_SEO[active];
@@ -756,8 +765,8 @@ export function buildPageMetadata({
     title: resolvedTitle,
     description: resolvedDescription,
     alternates: {
-      canonical: url,
-      languages: hreflangAlternates(path),
+      canonical: canonicalLocale ? localizedUrl(canonicalLocale, path) : url,
+      ...(canonicalLocale ? {} : { languages: hreflangAlternates(path) }),
     },
     robots: { index: true, follow: true },
     openGraph: {
