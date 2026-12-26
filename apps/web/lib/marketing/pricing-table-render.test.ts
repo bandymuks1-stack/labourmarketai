@@ -62,6 +62,14 @@ beforeEach(() => {
 });
 
 describe("the doors of a paid card", () => {
+  it("uses the public plan names for the account link and preserves the FREE link", async () => {
+    const html = await render();
+    for (const [slug, code] of [["business", "START"], ["org_business", "BUSINESS"], ["org_premium", "PREMIUM"], ["free", null]]) {
+      const link = html.match(new RegExp(`<a[^>]*data-testid="pricing-cta-${slug}"[^>]*>`))?.[0];
+      expect(link).toContain(`href="/dashboard/account${code ? "?plan=" + code : ""}"`);
+    }
+  });
+
   it.each(activeLocales)("%s: open for card orders, it keeps the order request for paying by invoice", async (locale) => {
     state.locale = locale;
     const html = await render();

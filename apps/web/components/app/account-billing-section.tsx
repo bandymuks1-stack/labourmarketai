@@ -1,4 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { PricingPlanOption } from "@/components/app/pricing-plan-option";
+import { isOrderPlan, ORDER_PLANS } from "@/lib/staffing/request-doors";
 
 import {
   billingStripeTaxEnabled,
@@ -393,6 +395,14 @@ export async function AccountBillingSection({
   const consentLabels = await paidTermsConsentLabels();
   const tNames = orderPlans.length > 0 || changeTargets.length > 0 ? await getTranslations("planBoundary") : null;
   const nameOf = (k: string) => (tNames ? tNames(`plans.${k}` as never) : k);
+  const option = (k: string, action: React.ReactNode) => {
+    const slug = paidOrganizationPlanDbSlug(k);
+    return (
+      <PricingPlanOption key={k} code={isOrderPlan(slug) ? ORDER_PLANS[slug] : null} title={withPrice(nameOf(k), k)}>
+        {action}
+      </PricingPlanOption>
+    );
+  };
   // A count that could not be read is shown as nothing, never as "0 of 1".
   const usageReading = openNeedsUsage ? openNeedsUsageReading(openNeedsUsage) : null;
   const usage = usageReading?.kind === "ok" && usageReading.view.visible ? usageReading.view : null;
@@ -481,9 +491,8 @@ export async function AccountBillingSection({
                 <div className="flex flex-col gap-2" data-testid="account-billing-change-plan">
                   <p className="text-sm font-semibold text-text-primary">{t("change.title")}</p>
                   <div className="flex flex-wrap gap-3">
-                    {changeTargets.map((k) => (
+                    {changeTargets.map((k) => option(k,
                       <ChangePlanButton
-                        key={k}
                         planKey={k}
                         labels={{
                           start:
@@ -499,7 +508,7 @@ export async function AccountBillingSection({
                           donePeriodEnd: t("change.donePeriodEnd"),
                         }}
                         consent={consentLabels}
-                      />
+                      />,
                     ))}
                     {/* The current plan chosen again releases a scheduled
                         downgrade (terms v4 M15); only a plan above the lowest
@@ -552,21 +561,23 @@ export async function AccountBillingSection({
               )}
               {canOrder && !readOnly ? (orderPlans.length > 0 && (
                 <div className="flex flex-col gap-1" data-testid="account-billing-order">
-                  {orderPlans.includes(ORGANIZATION_PLAN_KEY) ? (
-                    <TestCheckoutButton
-                      planKey={ORGANIZATION_PLAN_KEY}
-                      labels={{ start: withPrice(t("subscribe.cta"), ORGANIZATION_PLAN_KEY), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
-                      consent={consentLabels}
-                    />
-                  ) : null}
-                  {orderPlans.filter((k) => k !== ORGANIZATION_PLAN_KEY).map((k) => (
-                    <TestCheckoutButton
-                      key={k}
-                      planKey={k}
-                      labels={{ start: withPrice(t("subscribe.ctaPlan", { plan: nameOf(k) }), k), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
-                      consent={consentLabels}
-                    />
-                  ))}
+                  <div className="grid min-w-0 gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
+                    {orderPlans.map((k) => option(k,
+                      k === ORGANIZATION_PLAN_KEY ? (
+                        <TestCheckoutButton
+                          planKey={ORGANIZATION_PLAN_KEY}
+                          labels={{ start: withPrice(t("subscribe.cta"), ORGANIZATION_PLAN_KEY), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
+                          consent={consentLabels}
+                        />
+                      ) : (
+                        <TestCheckoutButton
+                          planKey={k}
+                          labels={{ start: withPrice(t("subscribe.ctaPlan", { plan: nameOf(k) }), k), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
+                          consent={consentLabels}
+                        />
+                      ),
+                    ))}
+                  </div>
                   <p className="text-meta text-text-muted">{t("subscribe.note")}</p>
                   {/* Paid from the first day (owner 2026-10-21): said before the
                       person leaves for Stripe, which then shows the amount due today. */}

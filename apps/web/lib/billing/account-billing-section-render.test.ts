@@ -116,7 +116,11 @@ vi.mock("@/lib/billing/own-subscription-cancel", () => ({
   listCancelOnlySubscriptions: vi.fn(async () => ({ status: "ok", subscriptions: cancelOnly.list })),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+const query = vi.hoisted(() => ({ search: "" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: () => {} }),
+  useSearchParams: () => new URLSearchParams(query.search),
+}));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => state.subject),
 }));
@@ -154,6 +158,7 @@ async function render(billingReturn: string | null): Promise<string> {
 }
 
 beforeEach(() => {
+  query.search = "";
   state.locale = "en";
   profile.config = { state: "disabled", testMode: false };
   profile.lookup.mockReset().mockResolvedValue({ status: "found", customerId: "cus_profile" });
@@ -888,5 +893,50 @@ describe("the order buttons say the monthly price and only orderable plans are o
     const html = await render(null);
     expect(html).not.toContain('data-testid="account-billing-order"');
     expect(html).toContain('data-testid="account-billing-plans-unread"');
+  });
+});
+
+describe("a public pricing link points only to an available organization action", () => {
+  beforeEach(() => {
+    offer.orderable = ["company_pilot", "company_business", "company_premium"];
+    offer.rows?.push({ slug: "org_premium", name_lt: null, name_en: null, price_eur_monthly: 997 });
+  });
+
+  it.each([["START", "company_pilot"], ["BUSINESS", "company_business"], ["PREMIUM", "company_premium"]])(
+    "%s highlights the intended offer without hiding alternatives or accepting terms",
+    async (code, key) => {
+      query.search = "plan=" + code;
+      const html = await render(null);
+      expect(html.match(/data-pricing-target=/g)).toHaveLength(1);
+      const group = html.split(`data-pricing-target="${code}"`)[1]?.split("</form>")[0];
+      expect(group).toContain(`data-testid="test-checkout-${key}"`);
+      expect(group).toContain(`data-testid="paid-terms-accept-${key}"`);
+      expect(group).toContain(`data-testid="paid-terms-business-${key}"`);
+      expect(group).not.toContain("checked=");
+      expect(group).toMatch(/<button[^>]*disabled/);
+      for (const other of offer.orderable) expect(html.split(`data-testid="test-checkout-${other}"`)).toHaveLength(2);
+    },
+  );
+
+  it.each(["", "plan=unknown", "plan=business", "plan=PREMIUM&plan=START", "plan=START&billing=portal_return", "plan=START&org=org-1"])(
+    "ignores an absent or ambiguous selection (%s)",
+    async (search) => {
+      query.search = search;
+      expect(await render(null)).not.toContain("data-pricing-target");
+    },
+  );
+
+  it("cannot expose a hidden or read-only order or label the keep-current-plan action", async () => {
+    query.search = "plan=PREMIUM";
+    expect(renderToStaticMarkup(await AccountBillingSection({ readOnly: true }))).not.toContain("data-pricing-target");
+    offer.orderable = ["company_pilot"];
+    expect(await render(null)).not.toContain("data-pricing-target");
+    offer.orderable.push("company_premium");
+    state.ent = { ...state.ent, source: "subscription", subscriptionStatus: "active", active: true, effectivePlanKey: "company_premium" };
+    expect(await render(null)).not.toContain("data-pricing-target");
+    query.search = "plan=START";
+    expect(await render(null)).toContain('data-pricing-target="START"');
+    state.subject = { ...state.subject, billingAuthority: false };
+    expect(await render(null)).not.toContain("data-pricing-target");
   });
 });

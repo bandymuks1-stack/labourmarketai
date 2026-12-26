@@ -179,7 +179,8 @@ describe("one canonical path, honest surfaces (source pins)", () => {
     expect(A).toMatch(/subject\.subject\?\.type === "organization" && subject\.billingAuthority/);
     expect(A).toMatch(/planKey=\{ORGANIZATION_PLAN_KEY\}/);
     const T = read("components/marketing/pricing-table.tsx");
-    expect(T).toMatch(/href="\/dashboard\/account"/);
+    const accountLink = 'href={isOrderPlan(slug) ? `/dashboard/account?plan=${ORDER_PLANS[slug]}` : "/dashboard/account"}';
+    expect(T).toContain(accountLink);
     expect(T).not.toMatch(/TestCheckoutButton|BillingTestCheckout/);
     expect(T).toMatch(/href="\/company-need"/);
     // OI-189 / 2026-12-10: every priced plan is SHOWN; the order link needs the plan to be
@@ -187,8 +188,9 @@ describe("one canonical path, honest surfaces (source pins)", () => {
     expect(read("lib/marketing/plans.ts")).toMatch(/PLAN_SLUGS = \["free", "business", "org_business", "org_premium"\] as const/);
     expect(T).toMatch(/\{PLAN_SLUGS\.map\(/);
     expect(T).toMatch(/const open = pricingCardOpen\(\{ slug, billingOn, confirmed, orderableSlugs: orderable \}\);/);
-    expect(T).toMatch(/\{open \? \(\s*<TrackedCta\s+href="\/dashboard\/account"/);
-    expect(T.match(/href="\/dashboard\/account"/g), "one order link, behind `open`").toHaveLength(1);
+    expect(T.replace(/\s+/g, " ")).toContain(`{open ? ( <TrackedCta ${accountLink}`);
+    expect(T.split(accountLink), "one order link, behind `open`").toHaveLength(2);
+    expect(T.match(/\/dashboard\/account/g)).toHaveLength(2);
   });
 });
 
