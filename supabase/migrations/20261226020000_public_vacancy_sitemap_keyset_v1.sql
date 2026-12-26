@@ -7,8 +7,13 @@
 
 begin;
 set local search_path = '';
--- Keep a stricter caller timeout. The ordinary index build holds a SHARE lock
--- on the vacancy table, so bound both acquisition and the build itself.
+-- On a populated database, verify absence of the name and equivalent indexes,
+-- then run this approved statement alone, outside the migration transaction:
+-- create index concurrently public_vacancies_sitemap_uuid_cover_idx on public.public_vacancies (id) include (expires_at, published_at) where is_active;
+-- If the build failed, inspect the index before retrying. Never adopt an invalid
+-- or unrelated object. The exact prebuilt index belongs to this migration and
+-- is removed along with the RPC by the matching down file.
+-- Preserve stricter caller timeouts for every statement, including bootstrap.
 select set_config(name, least(nullif(setting::integer, 0), budget_ms)::text || 'ms', true)
   from pg_settings
   join (values ('lock_timeout', 500), ('statement_timeout', 3000)) as budget(name, budget_ms) using (name);
@@ -19,11 +24,36 @@ begin
                 and proname = 'list_public_vacancy_sitemap_after_v1') then
     raise exception 'sitemap keyset RPC already exists; inspect before applying';
   end if;
-  if to_regclass('public.public_vacancies_sitemap_uuid_cover_idx') is not null or exists (
+  if exists (
     select from pg_index i where i.indrelid = 'public.public_vacancies'::regclass
+       and i.indexrelid is distinct from to_regclass('public.public_vacancies_sitemap_uuid_cover_idx')
        and pg_get_indexdef(i.indexrelid) ~ ' USING btree \(id\) INCLUDE \((expires_at, published_at|published_at, expires_at)\) WHERE is_active$'
   ) then
-    raise exception 'sitemap UUID cover name or equivalent index already exists; inspect before applying';
+    raise exception 'equivalent sitemap UUID cover already exists under another name; inspect before applying';
+  end if;
+
+  if to_regclass('public.public_vacancies_sitemap_uuid_cover_idx') is null then
+    -- Fresh, empty installations only. Do not retry a blocking build on a live
+    -- dataset. The second check closes the race with a first insert.
+    if exists (select from public.public_vacancies) then
+      raise exception 'populated public_vacancies requires the concurrent sitemap UUID cover before applying';
+    end if;
+    lock table public.public_vacancies in share mode;
+    if exists (select from public.public_vacancies) then
+      raise exception 'public_vacancies populated during bootstrap; prebuild the sitemap UUID cover';
+    end if;
+    create index public_vacancies_sitemap_uuid_cover_idx on public.public_vacancies (id)
+      include (expires_at, published_at) where is_active;
+  end if;
+
+  if not exists (
+    select from pg_index i
+     where i.indexrelid = to_regclass('public.public_vacancies_sitemap_uuid_cover_idx')
+       and i.indrelid = 'public.public_vacancies'::regclass
+       and i.indisvalid and i.indisready and i.indislive
+       and pg_get_indexdef(i.indexrelid) = 'CREATE INDEX public_vacancies_sitemap_uuid_cover_idx ON public.public_vacancies USING btree (id) INCLUDE (expires_at, published_at) WHERE is_active'
+  ) then
+    raise exception 'sitemap UUID cover missing, invalid or unexpected; inspect before applying';
   end if;
 end;
 $guard$;
@@ -71,10 +101,5 @@ $function$;
 
 revoke all on function public.list_public_vacancy_sitemap_after_v1(integer, uuid, integer) from public;
 grant execute on function public.list_public_vacancy_sitemap_after_v1(integer, uuid, integer) to anon, authenticated;
-
--- The primary key needs random heap reads for visibility and publication time.
--- Existing board and expiry indexes cannot seek a UUID interval in order.
-create index public_vacancies_sitemap_uuid_cover_idx on public.public_vacancies (id)
-  include (expires_at, published_at) where is_active;
 
 commit;

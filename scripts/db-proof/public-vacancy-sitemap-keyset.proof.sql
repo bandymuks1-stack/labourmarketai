@@ -38,6 +38,64 @@ $$;
 create temp table legacy as
   select pg_get_functiondef(p.oid) as def, p.proacl from pg_proc p
    where p.oid = 'public.list_public_vacancy_sitemap_v1(integer,integer)'::regprocedure;
+-- Child psql calls run the real transaction and expose its first SQLSTATE.
+-- Run this file from the repository root with psql on PATH. The second
+-- connection uses the verified local database and the caller's libpq auth.
+select host(inet_server_addr()) as proof_host, inet_server_port() as proof_port, session_user as proof_user \gset
+\setenv PGSERVICE
+\setenv PGHOST :proof_host
+\setenv PGHOSTADDR :proof_host
+\setenv PGPORT :proof_port
+\setenv PGDATABASE sitemap_keyset_proof
+\setenv PGUSER :proof_user
+\set run_migration 'psql -X -w -qAt -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -f supabase/migrations/20261226020000_public_vacancy_sitemap_keyset_v1.sql 2>&1'
+create function pg_temp.expect_refusal(label text, status int, output text, reason text)
+returns void language plpgsql as $$
+begin
+  if status <> 3 or strpos(output, 'P0001') = 0 or strpos(output, reason) = 0 then
+    raise exception 'FAIL %, expected guard %, exit %, output %', label, reason, status, output;
+  end if;
+  perform pg_temp.check_sitemap(label,
+    to_regprocedure('public.list_public_vacancy_sitemap_after_v1(integer,uuid,integer)') is null);
+end $$;
+
+insert into fixture(id,active) values ('00000000-0000-0000-0000-000000000001',false);
+select pg_temp.insert_fixture();
+\set result `:run_migration`
+select pg_temp.expect_refusal('one inactive row still requires a prebuild', :SHELL_EXIT_CODE, :'result',
+  'populated public_vacancies requires the concurrent sitemap UUID cover before applying');
+select pg_temp.check_sitemap('refusal preserves the row without creating an index',
+  (select count(*) = 1 from public.public_vacancies) and to_regclass('public.public_vacancies_sitemap_uuid_cover_idx') is null);
+delete from public.public_vacancies where id = '00000000-0000-0000-0000-000000000001';
+
+create index public_vacancies_sitemap_uuid_cover_idx on public.public_vacancies (id) where is_active;
+\set result `:run_migration`
+select pg_temp.expect_refusal('same-name wrong index is refused', :SHELL_EXIT_CODE, :'result', 'sitemap UUID cover missing, invalid or unexpected');
+drop index public.public_vacancies_sitemap_uuid_cover_idx;
+
+create table public.public_vacancies_sitemap_uuid_cover_idx (id integer);
+\set result `:run_migration`
+select pg_temp.expect_refusal('same-name table is refused', :SHELL_EXIT_CODE, :'result', 'sitemap UUID cover missing, invalid or unexpected');
+drop table public.public_vacancies_sitemap_uuid_cover_idx;
+
+create index other_sitemap_cover on public.public_vacancies (id) include (published_at, expires_at) where is_active;
+\set result `:run_migration`
+select pg_temp.expect_refusal('equivalent cover with a different name is refused', :SHELL_EXIT_CODE, :'result', 'equivalent sitemap UUID cover already exists under another name');
+select pg_temp.check_sitemap('no second cover was created', to_regclass('public.public_vacancies_sitemap_uuid_cover_idx') is null);
+drop index public.other_sitemap_cover;
+
+-- The second connection registers the exact cover before it waits for our
+-- writer. Its short lock timeout leaves the real failed concurrent-build state.
+begin;
+lock table public.public_vacancies in row exclusive mode;
+\set build_result `psql -X -w -qAt -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "set lock_timeout = '500ms'" -c "create index concurrently public_vacancies_sitemap_uuid_cover_idx on public.public_vacancies (id) include (expires_at, published_at) where is_active" 2>&1`
+select pg_temp.check_sitemap('concurrent build stopped on the writer', :SHELL_EXIT_CODE = 1 and strpos(:'build_result', '55P03') > 0);
+commit;
+select pg_temp.check_sitemap('the failed prebuild exists and is invalid', exists (
+  select from pg_index where indexrelid = 'public.public_vacancies_sitemap_uuid_cover_idx'::regclass and not indisvalid));
+\set result `:run_migration`
+select pg_temp.expect_refusal('invalid prebuilt cover is refused', :SHELL_EXIT_CODE, :'result', 'sitemap UUID cover missing, invalid or unexpected');
+drop index public.public_vacancies_sitemap_uuid_cover_idx;
 \ir ../../supabase/migrations/20261226020000_public_vacancy_sitemap_keyset_v1.sql
 select pg_temp.check_sitemap('empty manifest', not exists (select from public.list_public_vacancy_sitemap_after_v1(-1)));
 insert into fixture(id) values ('00000000-0000-0000-0000-000000000000'),('03ffffff-ffff-ffff-ffff-ffffffffffff'),
@@ -133,12 +191,28 @@ select pg_temp.check_sitemap('rollback removes the RPC and cover and preserves t
      and l.def = pg_get_functiondef(p.oid) and l.proacl = p.proacl
     from legacy l, pg_proc p where p.oid = 'public.list_public_vacancy_sitemap_v1(integer,integer)'::regprocedure
 ));
-\ir ../../supabase/migrations/20261226020000_public_vacancy_sitemap_keyset_v1.sql
 
 -- Wide, heap-scattered synthetic ads, including inactive and expired rows.
 insert into fixture select md5('vacancy-' || g)::uuid, g % 3 <> 0,
   case when g % 4 = 1 then now() - interval '1 day' end from generate_series(1,120000) g;
 select pg_temp.insert_fixture();
+-- Build outside the migration transaction on populated data, as on a live
+-- installation. Keeping the same physical file and OID proves adoption.
+create index concurrently public_vacancies_sitemap_uuid_cover_idx on public.public_vacancies (id)
+  include (expires_at, published_at) where is_active;
+select indexrelid as built_oid, pg_relation_filenode(indexrelid) as built_file
+  from pg_index where indexrelid = 'public.public_vacancies_sitemap_uuid_cover_idx'::regclass
+    and indisvalid and indisready and indislive \gset
+create index other_sitemap_cover on public.public_vacancies (id) include (expires_at, published_at) where is_active;
+\set result `:run_migration`
+select pg_temp.expect_refusal('an exact prebuild does not hide a second equivalent cover', :SHELL_EXIT_CODE, :'result',
+  'equivalent sitemap UUID cover already exists under another name');
+drop index public.other_sitemap_cover;
+\ir ../../supabase/migrations/20261226020000_public_vacancy_sitemap_keyset_v1.sql
+select pg_temp.check_sitemap('the existing concurrent build is used without a rebuild', exists (
+  select from pg_index where indexrelid = 'public.public_vacancies_sitemap_uuid_cover_idx'::regclass
+    and indexrelid = :built_oid::oid and pg_relation_filenode(indexrelid) = :built_file::oid
+    and indisvalid and indisready and indislive));
 vacuum (analyze) public.public_vacancies;
 set role anon;
 set statement_timeout = '3s';
@@ -146,3 +220,14 @@ set statement_timeout = '3s';
 \set terms '{-1,0,31,63}'
 \ir plan-cache-probe.sql
 reset role;
+reset statement_timeout;
+select count(*) as rows_before_down from public.public_vacancies \gset
+\ir ../../supabase/rollbacks/20261226020000_public_vacancy_sitemap_keyset_v1.down.sql
+select pg_temp.check_sitemap('rollback removes the adopted cover and RPC, retaining the board index, rows and legacy RPC', (
+  select to_regprocedure('public.list_public_vacancy_sitemap_after_v1(integer,uuid,integer)') is null
+     and to_regclass('public.public_vacancies_sitemap_uuid_cover_idx') is null
+     and to_regclass('public.public_vacancies_active_published_idx') is not null
+     and (select count(*) from public.public_vacancies) = :rows_before_down
+     and l.def = pg_get_functiondef(p.oid) and l.proacl = p.proacl
+    from legacy l, pg_proc p where p.oid = 'public.list_public_vacancy_sitemap_v1(integer,integer)'::regprocedure
+));
