@@ -79,9 +79,11 @@ function isValidEmail(v: string): boolean {
  *  unless the auth server confirmed it can complete the flow (§18 honesty —
  *  and never as a disabled/greyed decoration either). */
 export function LoginForm({
+  initialForgotHref = "/auth/forgot-password",
   linkedinEnabled = false,
   facebookEnabled = false,
 }: {
+  initialForgotHref?: string;
   linkedinEnabled?: boolean;
   facebookEnabled?: boolean;
 } = {}) {
@@ -97,7 +99,9 @@ export function LoginForm({
   const { searchParams, ready: queryReady } = useUrlQuery();
   const nextParam = searchParams.get("next");
   const nextPath = getSafeReturnPath(nextParam, locale);
-  const forgotHref = companyNeedPasswordLink("/auth/forgot-password", locale, searchParams.size === 1 ? nextParam : null);
+  const forgotHref = queryReady
+    ? companyNeedPasswordLink("/auth/forgot-password", locale, searchParams.size === 1 ? nextParam : null)
+    : initialForgotHref;
   const oauthErrorCode = searchParams.get("error");
   const oauthTrace = searchParams.get("trace");
   // `reset-password` routes here with `?reset=1` after `updateUser` succeeded.
@@ -433,7 +437,7 @@ export function LoginForm({
       <label className="flex flex-col gap-1.5 text-xs text-text-secondary">
         <span className="flex items-center justify-between">
           {t("password_label")}
-          {/* Works before the page is interactive too; the way back joins it once the address is read. */}
+          {/* The server supplies the safe return link until the browser has read the current URL. */}
           <Link href={forgotHref} className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne" data-testid="login-recover-link">
             {t("forgot_password")}
           </Link>
