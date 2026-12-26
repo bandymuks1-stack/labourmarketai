@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { formatUtcDate } from "../../lib/time/display";
 import relationshipTypes from "../../messages/lt/relationship-types.json";
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 
@@ -158,6 +159,39 @@ test("R-2 (2.26). the owner's own CV: leadership is a role without hours; no wor
   // an organization management link, even when the period is undated.
   const roles = cv.getByTestId("cv-organizations-roles").getByTestId("cv-organization-role");
   expect(await roles.getByRole("link").count(), "history is not a workspace grant").toBe(0);
+  // #4231: checking that an empty list contains no links would also pass
+  // if the read dropped every former role. This fixture was a manager for
+  // part of one UTC day and has no current membership in that organization.
+  const formerOrg = "QA-SYNTHETIC Gama (testinis subjektas)";
+  let formerShown = false;
+  let inactive = false;
+  try {
+    const former = roles.filter({ hasText: formerOrg, visible: true });
+    expect(await former.count(), "one visible ended membership in the role list").toBe(1);
+    await former.scrollIntoViewIfNeeded();
+    const month = formatUtcDate("2026-12-24", "lt", { month: "short", year: "numeric" });
+    expect(month !== null, "the synthetic role has a documented month").toBe(true);
+    formerShown = await former.evaluate((row, expected) => {
+      const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+      const parts = Array.from(row.querySelectorAll<HTMLElement>(":scope > span"));
+      return row.getAttribute("data-kind") === "organization" && row.getAttribute("data-level") === "recorded" &&
+        clean((row as HTMLElement).innerText) === clean(expected) && parts.length === 4 &&
+        parts.every((part) => {
+          const rect = part.getBoundingClientRect();
+          const style = getComputedStyle(part);
+          return style.visibility === "visible" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 &&
+            rect.left >= -1 && rect.right <= document.documentElement.clientWidth + 1 &&
+            rect.top >= -1 && rect.bottom <= window.innerHeight + 1;
+        });
+    }, `${formerOrg} · Vadovas · ${month} – ${month} · Organizacijos įrašai`);
+    inactive = (await leadership.getByText(formerOrg, { exact: false }).count()) === 0;
+  } catch {
+    // Playwright locator errors may contain the matched text or a DOM excerpt.
+    throw new Error("could not read exactly one visible former leadership record");
+  }
+  console.info(`[cv-readonly] owner: former role shown=${formerShown} outside current leadership=${inactive}`);
+  expect(formerShown, "recorded manager, both dates and source fit the viewport, with no hours").toBe(true);
+  expect(inactive, "a past appointment is absent from current leadership").toBe(true);
   // A role carries no hours: no hour figure inside the leadership block.
   const hourText = /\b\d+(?:[.,]\d+)?\s*(h|val\.?)\b/i;
   expect(hourText.test(await leadership.innerText()), "leadership rows carry no hours").toBe(false);
