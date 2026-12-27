@@ -1015,7 +1015,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 2.23 | Hours metrics/allocations/timesheets | LIVE_VERIFIED | 2026-11-03 | prod walk project-execution 41722638759 2026-11-03 on 7f0f06583 (passed); earlier: project-execution E-11 run 39968362991 10-23 | yes |  |
 | 2.24 | Experience records + disputes | LIVE_VERIFIED | 2026-11-29 | 2026-11-29 (Claude Code inventory): #3301 merged, its migration applied (ledger 20261128152916), and production walk 46172892805 passed: both participants read the independent administrator's decision and the published reply. Earlier, 2026-11-13: EVID-6 closed in production (ledger 20261003090939; policy read back 2026-11-13). Still FAIL: no product path decides a dispute or publishes a reply (draft PR #3301); earlier: 2026-11-01 reconciled with product-truth: open RED moderation item (EVID-6); details in the private record; the earlier production proof below stays valid for what it covered; earlier: prod walk profile-cv-history 41282258795 2026-11-01 on 38bfb9d93 (21/21) P-15; earlier: profile-cv-history run 40182648408 10-25 (21/21 green): P-15 experience records open with right of reply | yes |  |
 | 2.25 | Work in numbers | LIVE_VERIFIED | 2026-11-01 | prod walk profile-cv-history 41282258795 2026-11-01 on 38bfb9d93 (21/21) P-17; earlier: profile-cv-history run 40182648408 10-25 (21/21 green): P-17 work in numbers from own recorded work | yes |  |
-| 2.26 | One continuous professional history | LIVE_VERIFIED | 2026-12-25 | #4021 #4231 cv-readonly 51857886178 (phone), 51857842961 (desktop) on d292d9b2, R-1/R-2 passed: overlap interval, totals agree, archived owner history retained separately from active leadership. Former manager checked at the database only in these runs' timeframe. Earlier: prod walk profile-cv-history 41282258795 2026-11-01 on 38bfb9d93 (21/21) P-18; #2894 duration-pending records shown without hours, totals unchanged (CI); earlier: profile-cv-history run 40182648408 10-25 (21/21 green): P-18 one continuous history: one total, every hour once | yes |  |
+| 2.26 | One continuous professional history | LIVE_VERIFIED | 2026-12-26 | Production 12ee0a3c, cv-readonly desktop 51870514824 and phone 51870477326, R-1 through R-3 passed on both (3/3 each). Earlier #4021 #4231 cv-readonly 51857886178 (phone), 51857842961 (desktop) on d292d9b2, R-1/R-2 passed: overlap interval, totals agree, archived owner history retained separately from active leadership. Former manager checked at the database only in these runs' timeframe. Earlier: prod walk profile-cv-history 41282258795 2026-11-01 on 38bfb9d93 (21/21) P-18; #2894 duration-pending records shown without hours, totals unchanged (CI); earlier: profile-cv-history run 40182648408 10-25 (21/21 green): P-18 one continuous history: one total, every hour once | yes |  |
 | 2.27 | Org historical evidence import | LIVE_VERIFIED | 2026-12-27 | owner decision 2026-11-30 (#18, B now): organization history is kept and becomes visible in the Living CV once linked, under the confirmation rules (decision 0030); a contested record is marked. Production 0bcee4f8, 2026-12-27 03:53-03:55 UTC. The company imported one historical activity through the file picker. It matched an existing synthetic roster person. The saved row stayed organization-reported after reload. The company withdrew the import and the audit history remained. No personal link was created. | yes | Worker contest and link remain separate in 2.37 and 1.15. |
 | 2.28 | Historical consolidation | BLOCKED | 2026-11-30 | owner decision 2026-11-30 (#7, option C): no historical date is corrected; the correction SQL and its rollback are archived (#3872 merged `e2cb41a7`, private record) | — | None now |
 | 2.29 | Living CV potential capabilities | LIVE_VERIFIED | 2026-11-01 | prod walk living-cv-growth 41281984217 2026-11-01 on 38bfb9d93 (3/3, lt/en/ru); earlier: living-cv-growth run 39791708600 (green) 10-22 | yes |  |
@@ -1233,7 +1233,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 9.6 | GDPR erasure executor | LIVE_VERIFIED | 2026-10-19 | prod DB: privacy_erasure_receipts_v3 executed receipt 2026-10-19 15:23 UTC | yes |  |
 | 9.7 | Worker row access identity split | LIVE_VERIFIED | 2026-10-21 | worker-identity-split 39602569732 10-21 | yes |  |
 | 9.8 | RLS on every table | LIVE_VERIFIED | 2026-10-23 | prod catalog 10-23: 243/243 public tables RLS on; 15 no-policy tables sealed; anon probes 401/404 | yes | cleanup candidate backfill snapshot (RED) |
-| 9.9 | Audit trail | LIVE_VERIFIED | 2026-12-27 | Production 0bcee4f8, 04:33-04:38 UTC. Evidence in the private record. Earlier isolated walk 40833394554 (#2883). Important changes were recorded in production. | yes | Keep the supporting access evidence private. |
+| 9.9 | Audit trail | LIVE_VERIFIED | 2026-12-27 | Production 0bcee4f8, 04:33-04:38 UTC. Closed and reopened a synthetic need in the UI and verified the audit entries. Evidence in the private record. Earlier isolated walk 40833394554 (#2883). Important changes were recorded in production. | yes | Keep the supporting access evidence private. |
 | 9.10 | Rate limiting | LIVE_VERIFIED | 2026-10-23 | live 10-23: 6 anon POST /api/waitlist (non-JSON) -> 5x400 then 429 retry-after 600 (5/10 min) | yes | in-memory per instance; real-IP depends on VPS cloudflare.inc |
 | 9.11 | Same-origin checks | LIVE_VERIFIED | — | prod build 711745d0 (waitlist 403, logout 303) + lmc-csrf run 40210854856 O-1..O-3: cross-origin transcript POST refused, same-origin validated (LT/EN/390), foreign Server Action POST aborted before lookup | yes |  |
 | 9.12 | Legal pages | LIVE_VERIFIED | 2026-11-01 | prod walk search-support-privacy 41283989921 2026-11-01 on 38bfb9d93 (20 green, 2 planned skips) P-1; earlier: public-org-locales run 40205429467 10-25 (19 green, 2 skipped): U-6 legal pages render | yes |  |
@@ -1431,7 +1431,7 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 2.14 | Įrodymų lygiai | Matai, kiek tavo įgūdis pagrįstas tikru darbu. | darbuotojas, ieškantis darbo, įmonė | /cv | tobulejimas,isidarbinimas | eisena | nenustatyta |  | kodas |
 | 2.15 | Savo įgūdžių pareiškimas | Įrašai įgūdį savais žodžiais, net jei jo nėra sąraše. | darbuotojas, ieškantis darbo, savarankiškas specialistas | /dashboard/profile | tobulejimas,karjeros-keitimas | eisena | nenustatyta |  | kodas |
 | 2.16 | Bendrieji gebėjimai | Matai gebėjimus, kurie tinka daugelyje darbų. | darbuotojas, ieškantis darbo | /cv | karjeros-keitimas,tobulejimas | eisena | nenustatyta |  | kodas |
-| 2.17 | Europos profesijų klasifikatorius | Profesijos ir įgūdžiai susiejami su Europos sąrašu. | sistema |  | isidarbinimas,karjeros-keitimas | ne | nenustatyta | Savininkas | registras |
+| 2.17 | Europos profesijų klasifikatorius | Profesijos ir įgūdžiai susiejami su Europos sąrašu. | sistema |  | isidarbinimas,karjeros-keitimas | eisena | nenustatyta | Savininkas | registras |
 | 2.18 | Dokumentai ir jų galiojimas | Laikai dokumentus ir matai, kada baigsis jų galiojimas. | darbuotojas, ieškantis darbo, įmonė | /dashboard/documents | isidarbinimas,verslo-valdymas | eisena | nenustatyta |  | kodas |
 | 2.19 | Darbo žurnalas | Kasdien užsirašai, ką padarei darbe. | darbuotojas, savarankiškas specialistas | /dashboard/journal | tobulejimas,projektai,isidarbinimas | eisena | nenustatyta |  | kodas |
 | 2.20 | Vadovo patvirtinimas | Vadovas peržiūri ir patvirtina tavo darbo įrašus. | vadovas, darbuotojas | /dashboard/inbox | isidarbinimas,verslo-valdymas | eisena | nenustatyta |  | kodas |
@@ -1441,7 +1441,7 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 2.24 | Patirties įrašai ir ginčai | Gali užginčyti įrašą, kuris tau atrodo neteisingas. | darbuotojas, vadovas |  | isidarbinimas | eisena | nenustatyta | Koordinatorius | registras |
 | 2.25 | Darbas skaičiais | Matai savo darbo apimtis skaičiais. | darbuotojas, savarankiškas specialistas | /dashboard/work-in-numbers | tobulejimas | eisena | nenustatyta |  | kodas |
 | 2.26 | Viena nuosekli profesinė istorija | Visa tavo darbo istorija sudėta į vieną vietą. | darbuotojas, ieškantis darbo | /dashboard/profile | isidarbinimas,karjeros-keitimas,tobulejimas | eisena | nenustatyta |  | kodas |
-| 2.27 | Įmonės istorinių įrašų įkėlimas | Įmonė įkelia ankstesnius savo darbuotojų darbo įrašus. | įmonė, vadovas |  | verslo-valdymas | ne | nenustatyta | Savininkas, paskui koordinatorius | registras |
+| 2.27 | Įmonės istorinių įrašų įkėlimas | Įmonė įkelia ankstesnius savo darbuotojų darbo įrašus. | įmonė, vadovas |  | verslo-valdymas | eisena | nenustatyta | Savininkas, paskui koordinatorius | registras |
 | 2.28 | Senų įrašų sujungimas | Seni dubliuoti darbo įrašai sujungiami į vieną. | sistema |  |  | ne | nenustatyta | Savininkas, paskui koordinatorius | registras |
 | 2.29 | Galimi, dar neįrodyti gebėjimai | Parodomi gebėjimai, kuriuos tikėtina turi. | darbuotojas, ieškantis darbo | /cv | karjeros-keitimas,tobulejimas | eisena | nenustatyta |  | kodas |
 | 2.30 | Žurnalas balsu | Darbo žurnalą pasakai balsu, o ne rašai. | darbuotojas, savarankiškas specialistas | /dashboard/journal/voice | tobulejimas | ne | nenustatyta | Savininkas, paskui koordinatorius | kodas |
@@ -1450,7 +1450,7 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 2.33 | Darbų galerija | Rodai savo atliktų darbų nuotraukas. | savarankiškas specialistas, darbuotojas | /dashboard/gallery | savarankiskos-paslaugos | eisena | nenustatyta |  | kodas |
 | 2.34 | Žurnalo ir valandų atsisiuntimas | Parsisiunti žurnalą ir valandas faile. | darbuotojas, vadovas | /dashboard/hours | verslo-valdymas | eisena | nenustatyta |  | kodas |
 | 2.35 | Sutikimas būti randamam | Pats nusprendi, ar darbdaviai gali tave rasti. | darbuotojas, ieškantis darbo | /dashboard/privacy | isidarbinimas,samdymas | eisena | nenustatyta |  | kodas |
-| 2.36 | Žurnalo šablonai pagal profesiją | Gauni žurnalo formą, pritaikytą tavo profesijai. | darbuotojas, savarankiškas specialistas |  | tobulejimas | ne | nenustatyta | Koordinatorius | registras |
+| 2.36 | Žurnalo šablonai pagal profesiją | Gauni žurnalo formą, pritaikytą tavo profesijai. | darbuotojas, savarankiškas specialistas |  | tobulejimas | eisena | nenustatyta | Koordinatorius | registras |
 | 2.37 | Įrašo atsisakymas | Žmogus gali atsisakyti apie jį įkelto įrašo. | darbuotojas |  |  | ne | nenustatyta | Savininkas, paskui koordinatorius | registras |
 | 3.1 | Įmonės pradžia | Matai savo įmonės dienos vaizdą vienoje vietoje. | įmonė, vadovas | /dashboard/company | verslo-valdymas | eisena | nenustatyta |  | kodas |
 | 3.2 | Projektai | Sukuri projektą ir seki jo eigą. | įmonė, vadovas | /dashboard/projects | projektai,verslo-valdymas | eisena | nenustatyta |  | kodas |
@@ -1486,8 +1486,12 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 3.32 | Įrankiai ir turtas | Seki, kas turi kokį įmonės įrankį. | įmonė, vadovas | /dashboard/assets | verslo-valdymas | eisena | nenustatyta |  | kodas |
 | 3.33 | Valandų puslapis | Žiūri ir tvirtini žmonių valandas. | įmonė, vadovas, darbuotojas | /dashboard/hours | verslo-valdymas,projektai | eisena | nenustatyta |  | kodas |
 | 3.34 | Projekto eigos prognozė | Prognozuojama, kada projektas baigsis. | įmonė, vadovas |  | projektai,verslo-valdymas | eisena | nenustatyta | Koordinatorius | registras |
-| 3.35 | Persidengiančių įsipareigojimų įspėjimas | Gauni įspėjimą, kai žmogus paskirtas į du darbus vienu metu. | įmonė, vadovas |  | verslo-valdymas,projektai | ne | nenustatyta | Savininkas ir koordinatorius | registras |
+| 3.35 | Persidengiančių įsipareigojimų įspėjimas | Gauni įspėjimą, kai žmogus paskirtas į du darbus vienu metu. | įmonė, vadovas |  | verslo-valdymas,projektai | eisena | nenustatyta | Savininkas ir koordinatorius | registras |
 | 3.36 | Įmonės gyvasis CV | Įmonė turi savo nuolat atsinaujinantį profilį. | įmonė, vadovas |  | verslo-valdymas | ne | nenustatyta | Savininkas | registras |
+| 3.37 | Brigadininko paskyrimas | Pasirenki brigadininką, o komandos nariai mato, kas vadovauja. | vadovas, darbuotojas | /dashboard/network | projektai,verslo-valdymas | eisena | nenustatyta |  | kodas |
+| 3.38 | Vaidmenys komandoje | Komandos sąraše atskiri brigadininką nuo kitų narių. | vadovas, darbuotojas | /dashboard/network | projektai,verslo-valdymas | eisena | nenustatyta |  | kodas |
+| 3.40 | Žmogaus vaidmuo projekte | Vadovas nurodo žmogaus vaidmenį projekte, o darbuotojas jį mato savo projekto puslapyje. | vadovas, darbuotojas | /dashboard/projects | projektai | eisena | nenustatyta |  | kodas |
+| 3.43 | Projekto komanda | Priskiri komandą projektui ir matai, kas jame dirba. | įmonė, vadovas | /dashboard/projects | projektai,verslo-valdymas | eisena | nenustatyta |  | kodas |
 | 4.1 | Poreikio įvedimas | Įmonė vienodu būdu užrašo, kokių žmonių jai reikia. | įmonė, vadovas, agentūra | /dashboard/company/needs | samdymas,projektai | eisena | nenustatyta |  | kodas |
 | 4.2 | Poreikis ir pasiūla atskirai | Skiriama, ko įmonė ieško ir ką žmogus siūlo. | sistema |  |  | eisena | nenustatyta |  | registras |
 | 4.3 | Galimybių lenta darbuotojui | Matai tau tinkamas galimybes ir pasakai, kad domina. | darbuotojas, ieškantis darbo | /dashboard/opportunities | isidarbinimas,karjeros-keitimas | eisena | nenustatyta |  | kodas |
@@ -1546,8 +1550,8 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 6.9 | Finansų įrašai | Matai įmonės finansų įrašus. | įmonė, vadovas | /dashboard/finance | verslo-valdymas | eisena | nenustatyta |  | kodas |
 | 6.10 | Projekto kainos skaičiuoklė | Be registracijos apskaičiuoji projekto kainą. | klientas, įmonė, savarankiškas specialistas | /calculators/project-cost | projektai,savarankiskos-paslaugos | eisena | nenustatyta |  | kodas |
 | 6.11 | Pasirengimas darbui užsienyje | Matai, ko reikia dirbti kitoje šalyje. | įmonė, darbuotojas |  |  | ne | nenustatyta | Koordinatorius | registras |
-| 6.12 | Tarptautiniai sandoriai | Įmonės sudaro sandorius tarp šalių. | įmonė |  | verslo-valdymas | ne | nenustatyta | Niekas dabar; savininkas, jei norės | registras |
-| 6.13 | Prekių užsakymai | Perki prekes per platformą. | klientas, įmonė |  | savarankiskos-paslaugos | ne | nenustatyta | Koordinatorius | registras |
+| 6.12 | Tarptautiniai sandoriai | Įmonės sudaro sandorius tarp šalių. | įmonė |  | verslo-valdymas | eisena | nenustatyta | Niekas dabar; savininkas, jei norės | registras |
+| 6.13 | Prekių užsakymai | Perki prekes per platformą. | klientas, įmonė |  | savarankiskos-paslaugos | eisena | nenustatyta | Koordinatorius | registras |
 | 6.14 | Logistika | Susitvarkai prekių pristatymą. | įmonė |  | verslo-valdymas | ne | nenustatyta | Koordinatorius | registras |
 | 6.16 | Perdavimas partnerio organizacijai | Užklausa perduodama partnerio organizacijai. | įmonė |  |  | ne | nenustatyta | Koordinatorius | registras |
 | 6.17 | Pardavimų eiga | Seki potencialių klientų eigą. | administratorius |  |  | savininkas | nenustatyta |  | registras |
@@ -1555,8 +1559,8 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 6.19 | Komandos užklausos | Gauni komandos užklausas. | įmonė, agentūra | /dashboard/service-requests | samdymas | eisena | nenustatyta |  | kodas |
 | 6.20 | Vertės kanalai | Parodomi keliai, kuriais žmogus gauna naudą iš platformos. | sistema |  |  | eisena | nenustatyta |  | registras |
 | 6.21 | Viešas verslo puslapis | Verslas turi viešą savo puslapį. | įmonė, savarankiškas specialistas, klientas | /business/[slug] | savarankiskos-paslaugos | ne | nenustatyta | Savininkas, paskui koordinatorius | kodas |
-| 6.22 | Būsto skelbimai | Skelbi būstą arba susirandi nakvynę darbui. | darbuotojas, įmonė | /dashboard/listings |  | ne | nenustatyta | Koordinatorius | kodas |
-| 6.23 | Paslaugos įvertinimas ir ginčai | Įvertini paslaugą, atšauki užsakymą ar paduodi skundą. | klientas, savarankiškas specialistas |  | savarankiskos-paslaugos | ne | nenustatyta | Koordinatorius | registras |
+| 6.22 | Būsto skelbimai | Skelbi būstą arba susirandi nakvynę darbui. | darbuotojas, įmonė | /dashboard/listings |  | eisena | nenustatyta | Koordinatorius | kodas |
+| 6.23 | Paslaugos įvertinimas ir ginčai | Įvertini paslaugą, atšauki užsakymą ar paduodi skundą. | klientas, savarankiškas specialistas |  | savarankiskos-paslaugos | eisena | nenustatyta | Koordinatorius | registras |
 | 6.24 | Paslaugų srautas telefone | Naršai paslaugas braukdamas pirštu. | klientas |  | savarankiskos-paslaugos | ne | nenustatyta | Niekas dabar; savininkas, jei norės | registras |
 | 6.25 | Būsto rezervavimas ir priskyrimas | Išsinuomoji vietas pasirinktoms dienoms ir paskirsti į jas žmones. | darbuotojas, įmonė | /dashboard/listings |  | ne | nenustatyta | Koordinatorius | kodas |
 | 7.1 | Planai ir kainų puslapis | Matai, kokie yra planai. | įmonė, darbuotojas, agentūra | /pricing |  | eisena | nenustatyta |  | kodas |
@@ -1564,13 +1568,13 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 7.3 | Planų teisių nustatymas | Žinoma, ką leidžia tavo planas. | sistema |  |  | savininkas | nenustatyta | Koordinatorius | registras |
 | 7.4 | Bandomasis mokėjimas | Išbandomas mokėjimas be tikrų pinigų. | administratorius |  |  |  | nenustatyta | Koordinatorius | registras |
 | 7.5 | Mokėjimas už planą | Įmonė už planą sumoka kortele. | įmonė |  |  | ne | mokama | Savininkas | registras |
-| 7.6 | Mokėjimų įrašų atkūrimas | Pataisomi nepavykę mokėjimų įrašai. | sistema |  |  | ne | nenustatyta | Savininkas, paskui koordinatorius | registras |
+| 7.6 | Mokėjimų įrašų atkūrimas | Pataisomi nepavykę mokėjimų įrašai. | sistema |  |  | api | nenustatyta | Savininkas, paskui koordinatorius | registras |
 | 7.7 | Rankinis bandomojo plano suteikimas | Administratorius suteikia bandomąjį planą. | administratorius |  |  | ne | nenustatyta | Koordinatorius | registras |
 | 7.8 | Kreditų sąskaita | Seki kreditų likutį. | įmonė |  |  | ne | nenustatyta | Savininkas, paskui koordinatorius | registras |
 | 7.9 | Kreditų papildymas ir planų pakopos | Papildai kreditus ir renkiesi planą. | įmonė, agentūra |  |  | ne | nenustatyta | Savininkas, paskui koordinatorius | registras |
 | 7.10 | Trys peržiūros ir VIP | Ta pati funkcija kaip 4.22, paliekama istorijai. | įmonė |  |  |  | nenustatyta |  | registras |
 | 7.11 | Atidėti planai | Ateityje bus papildomi planai darbuotojams ir agentūroms. | darbuotojas, agentūra |  |  | ne | nenustatyta | Savininkas, paskui koordinatorius | registras |
-| 7.12 | Dirbtinio intelekto kaštų skaičiavimas | Skaičiuojama, kiek kainuoja dirbtinio intelekto pagalba. | administratorius |  |  | ne | nenustatyta | Savininkas, paskui koordinatorius | registras |
+| 7.12 | Dirbtinio intelekto kaštų skaičiavimas | Skaičiuojama, kiek kainuoja dirbtinio intelekto pagalba. | administratorius |  |  | api | nenustatyta | Savininkas, paskui koordinatorius | registras |
 | 7.13 | Užsakymų riba pagal planą | Plane nustatyta, kiek užsakymų gali turėti. | įmonė |  |  | eisena | nenustatyta | Koordinatorius | registras |
 | 7.14 | Skelbimų vertimo teisė | Skelbimo vertimas priklauso nuo plano. | įmonė |  |  | eisena | nenustatyta | Savininkas, paskui koordinatorius | registras |
 | 7.15 | Metinė prenumerata | Įmonė užsisako mokamą planą. | įmonė |  |  | ne | mokama | Savininkas, paskui koordinatorius | registras |
@@ -1616,7 +1620,7 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 9.6 | Duomenų ištrynimas | Tavo duomenys ištrinami, kai to paprašai. | darbuotojas, ieškantis darbo, įmonė | /dashboard/privacy |  | ne | nenustatyta | Koordinatorius | kodas |
 | 9.7 | Darbuotojo duomenų skyrimas | Atskiriami žmogaus ir jo įmonės duomenys. | sistema |  |  | api | nenustatyta |  | registras |
 | 9.8 | Duomenų prieigos taisyklės | Kiekvienas mato tik savo duomenis. | sistema |  |  | ne | nenustatyta | Koordinatorius | registras |
-| 9.9 | Veiksmų žurnalas | Svarbūs veiksmai užrašomi. | sistema, administratorius |  |  | ne | nenustatyta | Koordinatorius | registras |
+| 9.9 | Veiksmų žurnalas | Svarbūs veiksmai užrašomi. | sistema, administratorius |  |  | eisena | nenustatyta | Koordinatorius | registras |
 | 9.10 | Užklausų ribojimas | Apsaugo nuo piktnaudžiavimo. | sistema |  |  | ne | nenustatyta | Koordinatorius | registras |
 | 9.11 | Užklausų kilmės patikra | Apsaugo nuo suklastotų užklausų. | sistema |  |  | eisena | nenustatyta |  | registras |
 | 9.12 | Teisiniai puslapiai | Perskaitai sąlygas ir privatumo politiką. | darbuotojas, ieškantis darbo, įmonė | /legal/privacy |  | eisena | nenustatyta |  | kodas |
