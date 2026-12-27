@@ -512,6 +512,13 @@
       "endedByRenter": "The renter recorded that the rental ended on {date}.",
       "endedByOwner": "The owner recorded that the rental ended on {date}.",
       "confirmCancel": "Cancel this rental? This cannot be undone.",
+      "projectPlaces": "Places rented for this project",
+      "managePeople": "Manage occupants",
+      "placeUnavailable": "This project reservation is unavailable.",
+      "rosterIncomplete": "The full list of people in this organization is unavailable.",
+      "openPurchase": "Open rental in purchases",
+      "noPeopleOptions": "No people are available to select right now.",
+      "backToProject": "Back to project",
       "peopleTitle": "Who stays here",
       "personLabel": "Person",
       "personSave": "Save",
@@ -12080,6 +12087,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Check-out",
+    "stayNights": "Nights · {count}",
     "eyebrow": "CALENDAR",
     "title": "Calendar",
     "notAuthed": "Sign in to see your plan.",

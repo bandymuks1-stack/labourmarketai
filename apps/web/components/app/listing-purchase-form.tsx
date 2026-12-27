@@ -44,7 +44,7 @@ export function ListingPurchaseForm({
   /** The organization the person acts for now and may buy for. */
   buyerOrganization: { id: string; name: string } | null;
   /** Set on a rental listing; property has no pickup or delivery. */
-  rental?: { property: boolean } | null;
+  rental?: { property: boolean; unit?: string | null } | null;
   /** That organization's projects, for a rental made for one of them. */
   projects?: readonly { id: string; title: string }[];
 }) {
@@ -142,7 +142,9 @@ export function ListingPurchaseForm({
       data-testid={`listing-purchase-form-${listingId}`}
     >
       <label className={labelCls}>
-        <span className="text-text-secondary">{t("quantityLabel")}</span>
+        <span className="break-words text-text-secondary">
+          {t("quantityLabel")}{rental?.unit?.trim() && <> (<bdi>{rental.unit}</bdi>)</>}
+        </span>
         <NumberInput
           bare
           decimals={3}

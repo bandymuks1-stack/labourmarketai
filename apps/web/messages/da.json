@@ -512,6 +512,13 @@
       "endedByRenter": "Lejeren har registreret, at lejen sluttede {date}.",
       "endedByOwner": "Ejeren har registreret, at lejen sluttede {date}.",
       "confirmCancel": "Annullere lejen? Det kan ikke fortrydes.",
+      "projectPlaces": "Steder lejet til projektet",
+      "managePeople": "Administrer beboere",
+      "placeUnavailable": "Projektets reservation er ikke tilgængelig.",
+      "rosterIncomplete": "Hele listen over personer i organisationen er ikke tilgængelig.",
+      "openPurchase": "Åbn lejemålet under køb",
+      "noPeopleOptions": "Ingen personer kan vælges lige nu.",
+      "backToProject": "Tilbage til projektet",
       "peopleTitle": "Hvem bor her",
       "personLabel": "Navn på personen",
       "personSave": "Gem",
@@ -12080,6 +12087,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Afrejse",
+    "stayNights": "Overnatninger · {count}",
     "eyebrow": "KALENDER",
     "title": "Kalender",
     "notAuthed": "Log ind for at se din plan.",

@@ -135,6 +135,15 @@ describe("normalization — the figures Stripe reported, nothing invented", () =
     )!;
     expect(v).toMatchObject({ total: 11495, amountExcludingTax: 9500, tax: 1995 });
   });
+  it("keeps an exact VAT sum, including offsetting credits, or marks it unknown", () => {
+    const taxFor = (amounts: number[]) => normalizeInvoice(
+      invoice({ total_taxes: amounts.map(amount => ({ amount })) }), { livemode: true },
+    )?.tax;
+    const max = Number.MAX_SAFE_INTEGER;
+    expect(taxFor([max, 2, -max])).toBe(2);
+    expect(taxFor([max, 2])).toBeNull();
+    expect(taxFor([-max, -2])).toBeNull();
+  });
   it("VAT not reported at all → UNKNOWN (null), never 0", () => {
     const v = normalizeInvoice(invoice({ total_taxes: undefined, total_excluding_tax: null }), { livemode: true })!;
     expect(v.tax).toBeNull();
@@ -219,6 +228,17 @@ describe("the list — honest states", () => {
 });
 
 describe("money", () => {
+  it("uses the invoice currency's units and retains the last digit of large totals and credits", () => {
+    const compact = (minor: number, currency: string) => formatInvoiceAmount(minor, currency, "en")?.replace(/\s/g, "");
+    expect(compact(12_500, "KWD")).toBe("KWD12.500");
+    expect(compact(-12_500, "bhd")).toBe("-BHD12.500");
+    expect(compact(Number.MAX_SAFE_INTEGER, "eur")).toBe("€90,071,992,547,409.91");
+    expect(compact(12_345, "cop")).toBe("COP123.45");
+    expect(compact(500, "mga")).toBe("MGA500");
+    expect(compact(500, "isk")).toBe("ISK5");
+    expect(compact(500, "ugx")).toBe("UGX5");
+    expect(formatInvoiceAmount(-120, "kwd", "invalid_locale")).toBe("-0.120 KWD");
+  });
   it("minor units in the page's language; zero-decimal currencies stay whole; unknown stays unknown", () => {
     expect(formatInvoiceAmount(100, "eur", "en")).toBe("€1.00");
     expect(formatInvoiceAmount(100, "eur", "lt")).toMatch(/^1,00\s€$/);

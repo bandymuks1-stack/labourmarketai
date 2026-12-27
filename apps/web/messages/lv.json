@@ -9013,6 +9013,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Izrakstīšanās",
+    "stayNights": "Nakšu skaits · {count}",
     "day": {
       "focusMissing": "Atvērtā rezervācija vairs neaizņem šo dienu.",
       "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."
@@ -9555,6 +9557,13 @@
       "endedByRenter": "Īrnieks atzīmēja, ka īre beidzās {date}.",
       "endedByOwner": "Īpašnieks atzīmēja, ka īre beidzās {date}.",
       "confirmCancel": "Atcelt šo īri? To nevarēs atsaukt.",
+      "projectPlaces": "Projektam izīrētās vietas",
+      "managePeople": "Piešķirt vietas cilvēkiem",
+      "placeUnavailable": "Šī projekta rezervācija nav pieejama.",
+      "rosterIncomplete": "Pilns šīs organizācijas cilvēku saraksts nav pieejams.",
+      "openPurchase": "Atvērt nomu pirkumu sadaļā",
+      "noPeopleOptions": "Pašlaik nav neviena, ko varētu izvēlēties.",
+      "backToProject": "Atpakaļ uz projektu",
       "peopleTitle": "Kas šeit dzīvo",
       "personLabel": "Persona",
       "personSave": "Saglabāt",

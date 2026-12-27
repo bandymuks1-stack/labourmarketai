@@ -100,7 +100,10 @@ export interface ListingRental {
 
 /** Mirrors set_listing_rental_person_v1: the renting ORGANIZATION names its
  *  people for a place it has, until the last day. */
-export function canNameRentalPeople(row: ListingPurchaseRow): boolean {
+export type RentalAssignmentRow = Pick<ListingPurchaseRow,
+  "id" | "listingTitle" | "side" | "viaOrganization" | "mayAct" | "fulfilmentMethod" | "rental" | "status">;
+
+export function canNameRentalPeople(row: RentalAssignmentRow): boolean {
   return (
     row.side === "buyer" &&
     row.mayAct &&
