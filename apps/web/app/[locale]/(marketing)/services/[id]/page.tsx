@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicServiceFilters, publicServiceQuery, type PublicServiceSearchParams } from "@/lib/services/public-service-offerings-shared";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
@@ -32,7 +33,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function PublicServicePage({ params }: { params: Params }) {
+export default async function PublicServicePage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams?: Promise<PublicServiceSearchParams>;
+}) {
+  const back = "/services" + publicServiceQuery(publicServiceFilters((await searchParams) ?? {}));
   const { locale, id } = await params;
   setRequestLocale(locale);
   const [t, result] = await Promise.all([getTranslations("publicServices"), getPublicServiceOffering(id)]);
@@ -40,7 +48,7 @@ export default async function PublicServicePage({ params }: { params: Params }) 
   if (result.kind !== "ok") return (
     <section className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
       <PageTitle>{t("title")}</PageTitle>
-      <EmptyState title={t("unavailable")} why={t("unavailableHint")} cta={{ label: t("back"), href: "/services", variant: "secondary" }} testId="public-service-unavailable" />
+      <EmptyState title={t("unavailable")} why={t("unavailableHint")} cta={{ label: t("back"), href: back, variant: "secondary" }} testId="public-service-unavailable" />
     </section>
   );
   const offering = result.offering;
@@ -58,7 +66,7 @@ export default async function PublicServicePage({ params }: { params: Params }) 
 
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12" data-testid="public-service-detail">
-      <Link href="/services" className={buttonLinkClassName("ghost", "sm")}>{t("back")}</Link>
+      <Link href={back} className={buttonLinkClassName("ghost", "sm")}>{t("back")}</Link>
       <header className="space-y-2">
         <p className="text-xs text-text-muted">{t("personalService")}</p>
         <PageTitle className="break-words">{offering.title}</PageTitle>

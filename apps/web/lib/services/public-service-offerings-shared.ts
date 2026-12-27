@@ -42,3 +42,33 @@ export function normalizePublicServiceSearch(input: PublicServiceSearchInput = {
     page,
   };
 }
+
+export type PublicServiceSearchParams = Partial<
+  Record<"q" | "country" | "category" | "page", string | string[]>
+>;
+
+/** Only the list's own public filters may travel between a card and its list.
+ * Never take a URL from the request or forward tracking or auth parameters. */
+export function publicServiceFilters(params: PublicServiceSearchParams) {
+  const single = (value: string | string[] | undefined) =>
+    typeof value === "string" ? value.trim() : "";
+  return normalizePublicServiceSearch({
+    query: single(params.q),
+    country: single(params.country),
+    category: single(params.category),
+    page: single(params.page),
+  });
+}
+
+export function publicServiceQuery(
+  filter: ReturnType<typeof normalizePublicServiceSearch>,
+  page?: number,
+): string {
+  const next = new URLSearchParams();
+  if (filter.query) next.set("q", filter.query);
+  if (filter.country) next.set("country", filter.country);
+  if (filter.category) next.set("category", filter.category);
+  if (!page && filter.page === 1 && !next.size) return "";
+  next.set("page", String(page ?? filter.page));
+  return "?" + next.toString();
+}
