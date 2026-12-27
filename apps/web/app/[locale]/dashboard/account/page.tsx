@@ -77,7 +77,7 @@ export default async function AccountPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ billing?: string; apps?: string; org?: string }>;
+  searchParams: Promise<{ billing?: string; apps?: string; org?: string; lmcHistory?: string | string[] }>;
 }) {
   const { locale } = await params;
   // Native-nav `?billing=` return feedback (same idiom as planning's plain
@@ -90,7 +90,7 @@ export default async function AccountPage({
   // organization's plan status and limits, or the existing switch /
   // "unavailable" notice — never a purchase, refresh or LMC control (those
   // stay on the plain account page, unchanged).
-  const { billing, apps, org } = await searchParams;
+  const { billing, apps, org, lmcHistory } = await searchParams;
   setRequestLocale(locale);
   // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
   // "unavailable" instead of the page, before any read — never the active
@@ -353,7 +353,7 @@ export default async function AccountPage({
         {/* LMC is the signed-in PERSON's own ledger (lmc_account_balances by
             profile_id), not the organization's: the read-only org-scoped view
             (`?org=`) shows only the named organization's plan, so it is left out. */}
-        {org ? null : <LmcBalanceSection locale={locale} />}
+        {org ? null : <LmcBalanceSection locale={locale} history={lmcHistory} />}
         </>)}
 
       </Fold>
