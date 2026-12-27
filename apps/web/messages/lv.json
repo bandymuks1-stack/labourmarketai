@@ -6733,6 +6733,7 @@
       "checkApproval": "Pārbaudīt apstiprinājumu"
     },
     "notice": {
+      "act_changed": "Apstiprināto stundu vai dienu skaits ir mainījies. Melnraksts netika saglabāts. Pārskatiet atjaunināto kopsavilkumu un ievadiet datus vēlreiz.",
       "created_possible_duplicate": "Saglabāts — bet ieraksts ar šo partneri un rēķina numuru jau pastāv. Pārbaudiet, vai tas nav dublikāts.",
       "approval_submitted": "Apstiprinājums pieprasīts. Apstiprinātāji ir informēti.",
       "approval_approved": "Šis ieraksts tika apstiprināts.",

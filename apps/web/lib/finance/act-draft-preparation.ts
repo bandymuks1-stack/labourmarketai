@@ -4,6 +4,7 @@ import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-co
 import { canLinkFinanceToCompany } from "@/lib/finance/finance-model";
 import { isIsoDay } from "@/lib/journal/hours-export";
 import { callerManagesProject } from "@/lib/projects/project-manage-authority";
+import type { AcceptanceAct } from "@/lib/work-hours/acceptance-act";
 import { readAcceptanceAct } from "@/lib/work-hours/acceptance-act-read";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13,6 +14,7 @@ export type ActDraftContext = {
   organizationId: string;
   from: string;
   to: string;
+  readonly reviewedTotal: AcceptanceAct["total"];
 };
 
 /** The link supplies identifiers and dates only. Read authority and evidence again
@@ -44,9 +46,14 @@ export async function readActDraftPreparation(input: {
 
   return {
     status: "ok",
-    context: { projectId: canonicalProjectId, organizationId: employer.organizationId, from: range.start, to: range.end },
+    context: {
+      projectId: canonicalProjectId,
+      organizationId: employer.organizationId,
+      from: range.start,
+      to: range.end,
+      reviewedTotal: act.act.total,
+    },
     companyId: employer.companyId,
     contractor: act.contractor,
-    total: act.act.total,
   } as const;
 }

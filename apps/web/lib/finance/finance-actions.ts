@@ -85,6 +85,7 @@ const STATUS_FILTERS = new Set([
 type Notice =
   | "created"
   | "created_possible_duplicate"
+  | "act_changed"
   | "updated"
   | "invalid"
   | "needs_migration"
@@ -250,6 +251,12 @@ export async function createPreparedFinanceDraftAction(
   const ctx = { ...readContext(formData), preparation: source, project: source.projectId };
   const prepared = await readActDraftPreparation(source);
   if (prepared.status !== "ok" || prepared.companyId !== expectedCompanyId) finish(ctx, "not_authorized");
+  // Compare only what the person reviewed. The amount is still entered manually.
+  const current = prepared.context.reviewedTotal;
+  if (!source.reviewedTotal || current.hours !== source.reviewedTotal.hours ||
+      current.dayUnits !== source.reviewedTotal.dayUnits) {
+    finish(ctx, "act_changed");
+  }
   formData.set("recordType", "invoice_issued");
   formData.set("initialStatus", "draft");
   formData.set("projectId", prepared.context.projectId);

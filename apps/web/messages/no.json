@@ -6733,6 +6733,7 @@
       "checkApproval": "Sjekk godkjenning"
     },
     "notice": {
+      "act_changed": "Antall godkjente timer eller dager er endret. Utkastet ble ikke lagret. Kontroller de oppdaterte tallene og fyll inn opplysningene på nytt.",
       "created_possible_duplicate": "Lagret — men en post med denne motparten og dette fakturanummeret finnes allerede. Sjekk om det er en dublett.",
       "approval_submitted": "Godkjenning forespurt. Godkjennerne er varslet.",
       "approval_approved": "Denne posten ble godkjent.",

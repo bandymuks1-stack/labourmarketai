@@ -6733,6 +6733,7 @@
       "checkApproval": "Kontrolli kinnitust"
     },
     "notice": {
+      "act_changed": "Kinnitatud tundide või päevade arv on muutunud. Mustandit ei salvestatud. Vaata uuendatud kokkuvõte üle ja sisesta andmed uuesti.",
       "created_possible_duplicate": "Salvestatud — kuid selle partneri ja arve numbriga kirje on juba olemas. Kontrollige, kas tegu pole duplikaadiga.",
       "approval_submitted": "Kinnitust küsitud. Kinnitajaid on teavitatud.",
       "approval_approved": "See kirje kinnitati.",

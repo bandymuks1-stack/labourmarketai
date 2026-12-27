@@ -848,13 +848,18 @@ export default async function FinancePage({
         <h2 className="font-display text-lg font-semibold tracking-tight text-text-primary">
           {preparation && tHours ? tHours("act.prepareInvoice") : t("form.title")}
         </h2>
+        {preparation && sp.notice === "act_changed" ? (
+          <p role="alert" className="rounded-md border border-state-warning/50 bg-state-warning/10 p-3 text-sm text-text-primary">
+            {t("notice.act_changed")}
+          </p>
+        ) : null}
         {preparation && tHours ? (
           <dl className="grid gap-2 text-sm sm:grid-cols-2" data-testid="finance-preparation">
             {[
               [tHours("file.columns.project"), managedProjects.find((p) => p.id === preparation.context.projectId)?.title || preparation.context.projectId],
               [tHours("act.contractor"), preparation.contractor],
               [tHours("act.period"), `${dateFmt(preparation.context.from)} – ${dateFmt(preparation.context.to)}`],
-              [tHours("act.title"), `${tHours("file.columns.hours")}: ${unitsFmt.format(preparation.total.hours)} · ${tHours("file.columns.days")}: ${unitsFmt.format(preparation.total.dayUnits)}`],
+              [tHours("act.title"), `${tHours("file.columns.hours")}: ${unitsFmt.format(preparation.context.reviewedTotal.hours)} · ${tHours("file.columns.days")}: ${unitsFmt.format(preparation.context.reviewedTotal.dayUnits)}`],
             ].map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt className="text-text-muted">{label}</dt>

@@ -12805,6 +12805,7 @@
       "not_found": "Registreringen blev ikke fundet.",
       "limit_reached": "Grænsen for registreringer er nået — denne manuelle liste er begrænset.",
       "error": "Kunne ikke gemme. Prøv igen.",
+      "act_changed": "De godkendte timer eller dage er ændret. Kladden blev ikke gemt. Gennemgå de opdaterede tal, og indtast oplysningerne igen.",
       "created_possible_duplicate": "Gemt — men en post med denne modpart og dette fakturanummer findes allerede. Tjek for en dublet.",
       "approval_submitted": "Godkendelse anmodet. Godkenderne er blevet underrettet.",
       "approval_approved": "Denne post blev godkendt.",

@@ -12805,6 +12805,7 @@
       "not_found": "Įrašas nerastas.",
       "limit_reached": "Pasiektas įrašų limitas — šis rankinis sąrašas yra ribojamas.",
       "error": "Išsaugoti nepavyko. Pabandykite dar kartą.",
+      "act_changed": "Pasikeitė patvirtintų valandų arba dienų skaičius. Juodraštis neišsaugotas. Peržiūrėkite atnaujintą suvestinę ir įveskite duomenis iš naujo.",
       "created_possible_duplicate": "Išsaugota, bet įrašas su šiuo tiekėju ir sąskaitos numeriu jau yra. Patikrinkite, ar tai ne dublikatas.",
       "approval_submitted": "Patvirtinimo paprašyta. Tvirtintojai informuoti.",
       "approval_approved": "Šis įrašas patvirtintas.",

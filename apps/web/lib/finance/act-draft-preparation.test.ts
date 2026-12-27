@@ -33,6 +33,7 @@ const org = "22222222-2222-4222-8222-222222222222";
 const company = "33333333-3333-4333-8333-333333333333";
 const other = "44444444-4444-4444-8444-444444444444";
 const source = { projectId, organizationId: org, from: "2026-12-01", to: "2026-12-22" };
+const reviewed = { ...source, reviewedTotal: { hours: 2.5, dayUnits: 1 } };
 const search = { actProject: projectId, org, from: source.from, to: source.to };
 const employer = { kind: "ok", companyId: company, organizationId: org, role: "admin" };
 
@@ -50,7 +51,7 @@ beforeEach(() => {
 describe("manual draft preparation", () => {
   it("uses the chosen period, accepts reversed dates like the act and verifies its project and organization", async () => {
     const read = await readActDraftPreparation({ ...source, projectId: projectId.toUpperCase(), from: source.to, to: source.from });
-    expect(read).toEqual({ status: "ok", context: source, companyId: company, contractor: "Test company", total: { hours: 2.5, dayUnits: 1 } });
+    expect(read).toEqual({ status: "ok", context: reviewed, companyId: company, contractor: "Test company" });
     expect(mock.manages).toHaveBeenCalledWith(projectId);
     expect(mock.act).toHaveBeenCalledWith(projectId, { start: source.from, end: source.to }, org);
     expect(mock.rpc).not.toHaveBeenCalled();
@@ -111,7 +112,7 @@ describe("manual draft preparation", () => {
   }
 
   it("writes only on explicit submit, rechecks the act and binds the real company, project and draft status", async () => {
-    await expect(createPreparedFinanceDraftAction(source, company, form())).rejects.toThrow("notice=created");
+    await expect(createPreparedFinanceDraftAction(reviewed, company, form())).rejects.toThrow("notice=created");
     expect(mock.act).toHaveBeenCalledOnce();
     expect(mock.rpc).toHaveBeenCalledExactlyOnceWith("create_finance_record_v2", expect.objectContaining({
       p_project_id: projectId, p_company_id: company, p_status: "draft", p_record_type: "invoice_issued",
@@ -119,15 +120,60 @@ describe("manual draft preparation", () => {
     }));
   });
 
+  it.each([{ hours: 8, dayUnits: 1 }, { hours: 2.5, dayUnits: 2 }])(
+    "requires a new review if the confirmed totals change to %o while the form is open",
+    async (total) => {
+      const shown = await readActDraftPreparation(source);
+      if (shown.status !== "ok") throw new Error("Missing prepared act");
+      mock.act.mockResolvedValue({
+        status: "ok", contractor: "Test company", act: { total },
+      });
+      const failure = await createPreparedFinanceDraftAction(shown.context, shown.companyId, form())
+        .catch((error: Error) => error);
+      if (!(failure instanceof Error)) throw new Error("Expected redirect to review");
+      const url = new URL(failure.message, "https://example.test");
+      expect(mock.rpc).not.toHaveBeenCalled();
+      expect(url.searchParams.get("notice")).toBe("act_changed");
+      expect(url.searchParams.get("actProject")).toBe(projectId);
+      expect(url.searchParams.get("org")).toBe(org);
+      expect(url.searchParams.get("from")).toBe(source.from);
+      expect(url.searchParams.get("to")).toBe(source.to);
+      expect(url.hash).toBe("#finance-create");
+      expect(url.href).not.toContain("12.34");
+      expect(url.href).not.toContain("Entered");
+      const page = await FinancePage({ params: Promise.resolve({ locale: "lt" }),
+        searchParams: Promise.resolve(Object.fromEntries(url.searchParams)) });
+      const html = renderToStaticMarkup(page);
+      expect(html).toContain("notice.act_changed");
+      expect(html.indexOf('id="finance-create"')).toBeLessThan(html.indexOf("notice.act_changed"));
+      expect(html).toContain("finance-preparation");
+      expect(mock.rpc).not.toHaveBeenCalled();
+      const updated = await readActDraftPreparation(source);
+      if (updated.status !== "ok") throw new Error("Expected the updated act");
+      await expect(createPreparedFinanceDraftAction(updated.context, updated.companyId, form()))
+        .rejects.toThrow("notice=created");
+      expect(mock.rpc).toHaveBeenCalledExactlyOnceWith("create_finance_record_v2",
+        expect.objectContaining({ p_amount_cents: "1234", p_project_id: projectId, p_company_id: company }));
+    },
+  );
+
+  it("stops an old form without reviewed totals and handles lost access first", async () => {
+    const stale = source as Parameters<typeof createPreparedFinanceDraftAction>[0];
+    await expect(createPreparedFinanceDraftAction(stale, company, form())).rejects.toThrow("notice=act_changed");
+    mock.employer.mockResolvedValueOnce({ ...employer, organizationId: other });
+    await expect(createPreparedFinanceDraftAction(stale, company, form())).rejects.toThrow("notice=not_authorized");
+    expect(mock.rpc).not.toHaveBeenCalled();
+  });
+
   it("cannot save a blank amount, a re-bound company, a switched workspace, or an act that has lost confirmation", async () => {
     const data = form();
     data.delete("amount");
-    await expect(createPreparedFinanceDraftAction(source, company, data)).rejects.toThrow("notice=invalid");
-    await expect(createPreparedFinanceDraftAction(source, other, form())).rejects.toThrow("notice=not_authorized");
+    await expect(createPreparedFinanceDraftAction(reviewed, company, data)).rejects.toThrow("notice=invalid");
+    await expect(createPreparedFinanceDraftAction(reviewed, other, form())).rejects.toThrow("notice=not_authorized");
     mock.employer.mockResolvedValueOnce({ ...employer, organizationId: other });
-    await expect(createPreparedFinanceDraftAction(source, company, form())).rejects.toThrow("notice=not_authorized");
+    await expect(createPreparedFinanceDraftAction(reviewed, company, form())).rejects.toThrow("notice=not_authorized");
     mock.act.mockResolvedValueOnce({ status: "empty" });
-    await expect(createPreparedFinanceDraftAction(source, company, form())).rejects.toThrow("notice=not_authorized");
+    await expect(createPreparedFinanceDraftAction(reviewed, company, form())).rejects.toThrow("notice=not_authorized");
     expect(mock.rpc).not.toHaveBeenCalled();
   });
 

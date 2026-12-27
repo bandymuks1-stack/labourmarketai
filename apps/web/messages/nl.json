@@ -12805,6 +12805,7 @@
       "not_found": "Registratie niet gevonden.",
       "limit_reached": "Registratielimiet bereikt — deze handmatige lijst is begrensd.",
       "error": "Opslaan mislukt. Probeer het opnieuw.",
+      "act_changed": "Het aantal goedgekeurde uren of dagen is gewijzigd. Het concept is niet opgeslagen. Controleer de nieuwe totalen en vul de gegevens opnieuw in.",
       "created_possible_duplicate": "Opgeslagen — maar er bestaat al een regel met deze partij en dit factuurnummer. Controleer op een duplicaat.",
       "approval_submitted": "Goedkeuring aangevraagd. De goedkeurders zijn op de hoogte gebracht.",
       "approval_approved": "Deze regel is goedgekeurd.",
