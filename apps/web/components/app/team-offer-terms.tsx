@@ -47,6 +47,7 @@ export function TeamOfferTerms({
   readOnly = false,
   workCountry,
   openSignal = 0,
+  onProgressChange,
   onShown,
 }: {
   offerId: string;
@@ -63,6 +64,8 @@ export function TeamOfferTerms({
   workCountry: string | null;
   /** Raised by the caller to unfold the box and read the versions again. */
   openSignal?: number;
+  /** Refresh the project choices for this offer after a terms change. */
+  onProgressChange?: () => void;
   /** The OTHER side's open version now on screen (null = none). */
   onShown?: (version: number | null) => void;
 }) {
@@ -141,6 +144,7 @@ export function TeamOfferTerms({
       if (r.status === "ok") {
         setMsg({ ok: true, text: t("proposed", { version: r.version }) });
         setForm(EMPTY);
+        onProgressChange?.();
         await reload();
         router.refresh();
       } else {
@@ -187,12 +191,14 @@ export function TeamOfferTerms({
         crewToken,
       });
       if (r.status === "ok") {
+        onProgressChange?.();
         setMsg({ ok: true, text: r.outcome === "agreed" ? t("agreedBoth", { version: r.version }) : t("confirmedMine") });
         await reload();
         router.refresh();
       } else if (r.status === "crew_changed") {
         setMsg({ ok: false, text: tRefusal("crew_changed") });
         await reload();
+        onProgressChange?.();
       } else {
         setMsg({ ok: false, text: refusal(r.status) });
         if (r.status === "terms_changed") await reload();

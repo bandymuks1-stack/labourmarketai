@@ -65,6 +65,7 @@ export function TeamOffersReceived({
   const router = useRouter();
   const uid = useId();
   const [pending, startTransition] = useTransition();
+  const [revisions, setRevisions] = useState<Record<string, number>>({});
   const [projectByOffer, setProjectByOffer] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<Record<string, { ok: boolean; text: string }>>({});
 
@@ -282,6 +283,7 @@ export function TeamOffersReceived({
                   canAgree={receiver}
                   readOnly={!receiver}
                   openSignal={openTerms[offer.offerId] ?? 0}
+                  onProgressChange={() => setRevisions((s) => ({ ...s, [offer.offerId]: (s[offer.offerId] ?? 0) + 1 }))}
                   onShown={(version) => setShownVersion((s) => ({ ...s, [offer.offerId]: version }))}
                 />
               ) : null}
@@ -311,7 +313,9 @@ export function TeamOffersReceived({
                       {t("received.orgNext")}
                     </p>
                   ) : null}
-                  <OfferProgressPanel offerId={offer.offerId} side="receiver" requestId={requestId} needTitle={needTitle} />
+                  <OfferProgressPanel offerId={offer.offerId} side="receiver" requestId={requestId} needTitle={needTitle}
+                    key={`${workspaceId}:${requestId}:${offer.offerId}`} revision={revisions[offer.offerId] ?? 0}
+                    expectedWorkspaceId={workspaceId ?? undefined} />
                 </div>
               ) : offer.status === "accepted" ? (
                 projects.length === 0 ? (
