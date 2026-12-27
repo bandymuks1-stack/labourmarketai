@@ -127,6 +127,9 @@ describe("requests on listings, rendered", () => {
       }
       expect(html, l).toContain('data-worker="w1"');
     }
+    const overnight = render("en", { ...mine, rental: { ...period, startsOn: "2028-02-29", endsOn: "2028-03-01" } }, people);
+    expect(overnight).toMatch(/<input [^>]*min="2028-02-29" max="2028-02-29"[^>]*data-testid="listing-rental-person-from"/);
+    expect(overnight).toMatch(/<input [^>]*min="2028-03-01" max="2028-03-01"[^>]*data-testid="listing-rental-person-to"/);
     const missingOrg = render("en", { ...mine, actingOrganizationId: null }, people);
     expect(missingOrg).toContain('data-worker="w1"');
     expect(missingOrg).not.toContain("listing-rental-person-save");

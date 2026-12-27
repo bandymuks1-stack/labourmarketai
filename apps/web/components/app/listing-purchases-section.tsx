@@ -25,6 +25,7 @@ import {
   type PurchaseAction,
   type PurchaseSide,
 } from "@/lib/marketplace/listing-purchase-model";
+import { addIsoDays } from "@/lib/timesheets/timesheets-model";
 import { formatUtcDate } from "@/lib/time/display";
 
 /** Requests on marketplace listings (registry 6.13 purchases with the delivery
@@ -332,6 +333,9 @@ function RentalPeople({
   const [worker, setWorker] = useState("");
   const [from, setFrom] = useState(rental.startsOn);
   const [to, setTo] = useState(rental.endsOn);
+  // Housing reservations exclude the day of departure, including one-night stays.
+  const latestArrival = addIsoDays(rental.endsOn, -1) ?? rental.startsOn;
+  const earliestExit = addIsoDays(from >= rental.startsOn && from < rental.endsOn ? from : rental.startsOn, 1) ?? rental.endsOn;
   const [error, setError] = useState<string | null>(null);
   const editable = canNameRentalPeople(row) && Boolean(row.actingOrganizationId);
   const day = (d: string) => formatUtcDate(d, locale) ?? d;
@@ -421,7 +425,7 @@ function RentalPeople({
               className={`${inputCls} min-h-11`}
               required
               min={rental.startsOn}
-              max={rental.endsOn}
+              max={latestArrival}
               value={from}
               data-testid="listing-rental-person-from"
               onChange={(e) => setFrom(e.target.value)}
@@ -433,7 +437,7 @@ function RentalPeople({
               type="date"
               className={`${inputCls} min-h-11`}
               required
-              min={from || rental.startsOn}
+              min={earliestExit}
               max={rental.endsOn}
               value={to}
               data-testid="listing-rental-person-to"
