@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { lmcCommerceEnabled } from "@/lib/billing/lmc-flags";
 import { formatUtcDate } from "@/lib/time/display";
+import { Link } from "@/lib/i18n/navigation";
 import {
   LMC_UNIT_LABEL,
   readOwnLmcAccount,
@@ -127,11 +128,11 @@ function MovementRow({
   );
 }
 
-export async function LmcBalanceSection({ locale }: { locale: string }) {
+export async function LmcBalanceSection({ locale, history }: { locale: string; history?: string | string[] }) {
   const t = await getTranslations("lmc");
   const kindLabel = (kind: string) =>
     NAMED_KINDS.has(kind) ? t(`kind.${kind}`) : t("kind.other");
-  const account: LmcAccountView = await readOwnLmcAccount();
+  const account: LmcAccountView = await readOwnLmcAccount(history);
 
   const shell = (children: React.ReactNode, state: string) => (
     <section
@@ -174,7 +175,13 @@ export async function LmcBalanceSection({ locale }: { locale: string }) {
     );
   }
 
-  const latest = account.movements[0];
+  const latest = account.latestMovement;
+  const tPages = await getTranslations("projects.archiveToggle");
+  const historyHref = (cursor: string) => ({
+    pathname: "/dashboard/account",
+    query: { lmcHistory: cursor },
+    hash: "lmc-history",
+  });
 
   return shell(
     <>
@@ -243,7 +250,7 @@ export async function LmcBalanceSection({ locale }: { locale: string }) {
       {/* DETAIL — collapsed, because the balance is the answer and the history
           is the follow-up question. */}
       {account.movements.length > 0 && (
-        <details className="group mt-4" data-testid="lmc-history">
+        <details className="group mt-4" id="lmc-history" open={!!history} data-testid="lmc-history">
           <summary className="cursor-pointer list-none py-2 font-mono text-meta uppercase tracking-label text-text-secondary hover:text-text-primary">
             <span className="inline-flex items-center gap-2">
               <span aria-hidden className="transition-transform group-open:rotate-90">
@@ -262,6 +269,22 @@ export async function LmcBalanceSection({ locale }: { locale: string }) {
               />
             ))}
           </ul>
+          {(account.newerCursor || account.olderCursor) && (
+            <nav aria-label={t("historyTitle")} className="mt-2 flex flex-wrap gap-4">
+              {account.newerCursor && (
+                <Link href={historyHref(account.newerCursor)} prefetch={false}
+                  className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline">
+                  ← {tPages("prev")}
+                </Link>
+              )}
+              {account.olderCursor && (
+                <Link href={historyHref(account.olderCursor)} prefetch={false}
+                  className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline">
+                  {tPages("next")} →
+                </Link>
+              )}
+            </nav>
+          )}
         </details>
       )}
     </>,
