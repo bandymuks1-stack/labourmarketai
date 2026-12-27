@@ -232,7 +232,9 @@ describe("3. the worker's projects: each card names ITS project's organization",
     const access = read("lib/projects/worker-project-access.ts");
     // The same read also carries the project's own dates (the map's time layer).
     expect(access).toContain('.select("id, title, status, city, country, start_date, end_date, organization_id")');
-    expect(access.match(/organizationId: \(p\?\.organization_id as string \| null\) \?\? null,/g)).toHaveLength(2);
+    // A team assignment already carries the project organization when the project row is not visible.
+    expect(access.match(/organizationId: \(p\?\.organization_id as string \| null\) \?\? null,/g)).toHaveLength(1);
+    expect(access.match(/organizationId: \(p\?\.organization_id as string \| null\) \?\? t\.projectOrgId,/g)).toHaveLength(1);
   });
 });
 
