@@ -16,7 +16,7 @@ import { fd } from "@/lib/conversation/executor-contract";
 import { readProfileRow } from "@/lib/auth/session-profile";
 import { readHeldProfileRoles } from "@/lib/auth/profile-roles";
 import { readWorkerCoreRow, readWorkerSkillRows } from "@/lib/data/worker-core";
-import { listJournalEntries } from "@/lib/journal/journal-list-core";
+import { decodeJournalCursor, listJournalEntries } from "@/lib/journal/journal-list-core";
 import { WORK_PERIOD_KEYS } from "@/lib/journal/work-intelligence";
 import { CONFIRMED_HOURS_STEPS, confirmedHoursStanding } from "@/lib/journal/confirmed-hours-steps";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
@@ -311,6 +311,7 @@ const livingCvSkillsGet: CapabilityDescriptor = {
 
 const journalListInput = z
   .object({
+    cursor: z.string().max(128).refine((value) => decodeJournalCursor(value) !== null).optional(),
     limit: z.number().int().min(1).max(50).optional(),
   })
   .strict();
@@ -324,7 +325,7 @@ const journalList: CapabilityDescriptor = {
     "the web journal page shows: entry text, creation time, recorded metrics " +
     "(including the work_date metric), and confirmation count. Newest first. " +
     "`limit` bounds the read (default 20, max 50); a page may carry fewer " +
-    "live rows than the limit when older revisions were superseded.",
+    "live rows when entries were corrected. Pass nextCursor as cursor to read older entries.",
   exposed: true,
   annotations: {
     readOnlyHint: true,
@@ -337,7 +338,7 @@ const journalList: CapabilityDescriptor = {
     const parsed = journalListInput.parse(input);
     // G4 bridge: THE canonical journal-list core — the exact read the web
     // journal page performs (v3 lifecycle select + legacy fallback).
-    const read = await listJournalEntries(caller, { limit: parsed.limit ?? 20 });
+    const read = await listJournalEntries(caller, { limit: parsed.limit ?? 20, cursor: parsed.cursor ?? null });
     if (!read.ok) {
       return read.code === "no_worker"
         ? {
@@ -351,6 +352,7 @@ const journalList: CapabilityDescriptor = {
       ok: true,
       data: {
         workerId: read.workerId,
+        nextCursor: read.nextCursor,
         entries: read.entries.map((e) => ({
           entryId: e.id,
           text: e.original_text,

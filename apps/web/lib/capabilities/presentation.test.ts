@@ -112,6 +112,19 @@ describe("summarizeCapabilityResult", () => {
     expect(empty?.key).toBe("journalListEmpty");
   });
 
+  it("only calls the journal empty when the first page proves it", async () => {
+    const first = await summarizeCapabilityResult("journal.list", { entries: [], nextCursor: null }, "lt", { limit: 1 });
+    expect(parse(first)?.key).toBe("journalListEmpty");
+
+    for (const [input, nextCursor] of [
+      [{}, "older"],
+      [{ cursor: "previous" }, "older"],
+      [{ cursor: "previous" }, null],
+    ] as const) {
+      expect(await summarizeCapabilityResult("journal.list", { entries: [], nextCursor }, "lt", input)).toBeNull();
+    }
+  });
+
   it("journal.create_draft: summarizes the exact preview; site switches the key; long notes are trimmed", async () => {
     const withSite = parse(
       await summarizeCapabilityResult(

@@ -111,10 +111,16 @@ function summarizeConfirm(t: Translator, data: Record<string, unknown>): string 
 function summarizeJournalList(
   t: Translator,
   data: Record<string, unknown>,
+  input: Record<string, unknown>,
 ): string | null {
   const entries = data.entries;
   if (!Array.isArray(entries)) return null;
-  if (entries.length === 0) return t("journalListEmpty");
+  if (entries.length === 0) {
+    // A window of corrected originals can be empty in the middle or at the
+    // end of a real journal. Only a complete first page proves it is empty.
+    if (input.cursor !== undefined || data.nextCursor != null) return null;
+    return t("journalListEmpty");
+  }
   // The newest entry's work_date metric (the product's own date for the
   // work) — created_at as the honest fallback when the metric is absent.
   const first = asRecord(entries[0]);
@@ -264,7 +270,7 @@ function summarizeHoursRecorded(t: Translator, data: Record<string, unknown>): s
 
 const SUMMARIZERS: Record<
   string,
-  (t: Translator, data: Record<string, unknown>) => string | null
+  (t: Translator, data: Record<string, unknown>, input: Record<string, unknown>) => string | null
 > = {
   "profile.get": summarizeProfile,
   "living_cv.skills.get": summarizeSkills,
@@ -292,6 +298,7 @@ export async function summarizeCapabilityResult(
   capabilityId: string,
   data: Record<string, unknown>,
   locale: string,
+  input: Record<string, unknown> = {},
 ): Promise<string | null> {
   const summarize = SUMMARIZERS[capabilityId];
   if (!summarize) return null;
@@ -299,5 +306,5 @@ export async function summarizeCapabilityResult(
     locale,
     namespace: "capabilities",
   })) as unknown as Translator;
-  return summarize(t, data);
+  return summarize(t, data, input);
 }

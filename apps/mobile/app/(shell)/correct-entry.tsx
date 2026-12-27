@@ -18,8 +18,8 @@ import { theme } from "../../src/ui/theme";
 import { useCapability } from "../../src/use-capability";
 import { useReloadOnReturn } from "../../src/use-reload-on-return";
 
-/** The journal read's own maximum: the entry being corrected is looked up in
- *  the caller's latest live entries, the same rows the journal tab shows. */
+/** Preserve the original lookup for existing links without a cursor.
+ *  Older pages re-read from the same boundary that displayed the entry. */
 const PAGE = { limit: 50 } as const;
 
 /**
@@ -34,8 +34,11 @@ const PAGE = { limit: 50 } as const;
 export default function Screen() {
   const { t } = useLocale();
   const router = useRouter();
-  const { entryId } = useLocalSearchParams<{ entryId?: string }>();
-  const journal = useCapability<JournalListData>("journal.list", PAGE);
+  const { entryId, cursor } = useLocalSearchParams<{ entryId?: string; cursor?: string }>();
+  const journal = useCapability<JournalListData>(
+    "journal.list",
+    cursor ? { limit: 20, cursor } : PAGE,
+  );
   useReloadOnReturn(journal.reload);
 
   // The screen stays mounted between visits (Tabs): every visit starts a

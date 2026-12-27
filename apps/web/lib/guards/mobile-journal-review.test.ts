@@ -67,3 +67,24 @@ describe("mobile work review", () => {
     }
   });
 });
+
+describe("mobile journal history navigation", () => {
+  const journal = read("apps/mobile/app/(shell)/journal.tsx");
+  const correction = read("apps/mobile/app/(shell)/correct-entry.tsx");
+
+  it("uses the displayed page for corrections beyond the 50 newest entries", () => {
+    expect(journal).toContain('params: { entryId: entry.entryId, cursor: cursor ?? "" }');
+    expect(correction).toContain('cursor ? { limit: 20, cursor } : PAGE');
+    expect(correction).toContain('data.entries.find((e) => e.entryId === entryId)');
+    expect(correction).toContain('testID="journal-correct-missing"');
+  });
+
+  it("keeps the focus callback stable while loading an older page", () => {
+    // useFocusEffect treats a different callback as a new focus.
+    expect(journal).toContain("const onReturn = React.useCallback(");
+    expect(journal).toContain("[cursor, changePage, reload]");
+    expect(journal).toContain("useReloadOnReturn(onReturn)");
+    expect(journal).toContain('testID="journal-newer"');
+    expect(journal).toContain('testID="journal-older"');
+  });
+});

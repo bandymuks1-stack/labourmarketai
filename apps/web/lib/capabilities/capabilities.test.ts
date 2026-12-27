@@ -134,6 +134,8 @@ function stubSupabase(script: TableScript) {
         select: () => chain,
         eq: () => chain,
         in: () => chain,
+        is: () => chain,
+        range: () => chain,
         not: () => chain,
         order: () => chain,
         limit: () => chain,
@@ -1155,6 +1157,7 @@ describe("journal.list", () => {
     );
     expect(r.ok).toBe(true);
     if (r.ok) {
+      expect(r.data?.nextCursor).toBeNull();
       // The soft-deleted row is filtered — live projection only.
       expect(r.data?.entries).toEqual([
         {
@@ -1190,6 +1193,12 @@ describe("journal.list", () => {
       {},
     );
     expect(r).toMatchObject({ ok: false, code: "unavailable" });
+  });
+
+  it("refuses a malformed continuation and a caller-selected worker", async () => {
+    for (const input of [{ cursor: "bad" }, { workerId: "another-worker" }]) {
+      expect(await runCapability("journal.list", caller({}), input)).toMatchObject({ ok: false, code: "invalid" });
+    }
   });
 
   it("rejects an out-of-bounds limit at the schema", async () => {
