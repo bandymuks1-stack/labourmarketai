@@ -21,6 +21,7 @@ import {
 } from "@/lib/company/active-organization";
 import { isRegisteredSubject } from "@/lib/marketplace/market-model";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { workspaceParamOf } from "@/lib/navigation/workspace-href";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
@@ -49,7 +50,7 @@ export default async function ListingsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ tab?: string | string[]; focus?: string | string[]; category?: string | string[]; purchase?: string | string[]; project?: string | string[]; assignment?: string | string[]; org?: string | string[] }>;
+  searchParams?: Promise<{ tab?: string | string[]; focus?: string | string[]; category?: string | string[]; purchase?: string | string[]; project?: string | string[]; assignment?: string | string[] }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
@@ -67,7 +68,7 @@ export default async function ListingsPage({
   if (query?.purchase !== undefined || query?.assignment !== undefined) {
     const original = query.assignment !== undefined;
     const target = original && query.purchase !== undefined ? undefined : (query.assignment ?? query.purchase);
-    return <ProjectRentalAssignment locale={locale} tab={query.tab} purchase={target} project={query.project} org={query.org}
+    return <ProjectRentalAssignment locale={locale} tab={query.tab} purchase={target} project={query.project} org={workspaceParamOf(query) ?? undefined}
       surface={original ? "purchases" : "project"} />;
   }
 
