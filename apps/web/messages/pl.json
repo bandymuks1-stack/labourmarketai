@@ -12087,6 +12087,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Wymeldowanie",
+    "stayNights": "Liczba nocy · {count}",
     "eyebrow": "KALENDARZ",
     "title": "Kalendarz",
     "notAuthed": "Proszę się zalogować, aby zobaczyć swój plan.",

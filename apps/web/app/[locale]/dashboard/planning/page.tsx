@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import {
   buildAgenda,
+  planningEventOnDay,
   buildMonthGrid,
   buildWeekView,
   buildYearOverview,
@@ -340,6 +341,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
       const [value, unit] = raw.split("|", 2);
       const n = Number(value);
       if (!Number.isFinite(n)) return null;
+      if (unit === "nights") return t("stayNights", { count: n });
       const key = `meta.unit.${unit}`;
       return t.has(key) ? `${n} ${t(key)}` : null;
     }
@@ -349,6 +351,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   }
 
   function ItemRow({ item, focused = false }: { item: PlanningItem; focused?: boolean }) {
+    const event = planningEventOnDay(item, anchor);
     const conflict = conflictIds.has(item.id);
     // Non-empty only when the filter is hiding every partner of this conflict.
     const hiddenSources = hiddenConflicts.get(item.id) ?? [];
@@ -363,7 +366,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         {/* The whole row links the REAL source object — planning duplicates
             no record and owns no detail page. */}
         <Link
-          href={item.href as "/dashboard"}
+          href={event.href as "/dashboard"}
           id={focused ? PLANNING_FOCUS_ANCHOR : undefined}
           aria-current={focused ? "true" : undefined}
           data-testid={`planning-item-${item.id}`}
@@ -374,7 +377,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
             <span
               className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${SOURCE_TONE[item.sourceType]}`}
             >
-              {t(`source.${item.sourceType}`)}
+              {t(event.sourceKey)}
             </span>
             <span className="min-w-0 break-words text-sm font-semibold text-text-primary">
               {item.label ?? t(`fallback.${item.sourceType}`)}
@@ -430,7 +433,9 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
               <span>
                 {fmtShort(item.startDate)}
                 {item.endDate && item.endDate !== item.startDate
-                  ? ` – ${fmtShort(item.endDate)}`
+                  ? item.sourceType === "stay"
+                    ? ` · ${t("stayDeparture")} ${fmtShort(item.endDate)}`
+                    : ` – ${fmtShort(item.endDate)}`
                   : ""}
               </span>
             ) : (

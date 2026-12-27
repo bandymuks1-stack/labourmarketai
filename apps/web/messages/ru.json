@@ -12087,6 +12087,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Выезд",
+    "stayNights": "Ночей · {count}",
     "eyebrow": "КАЛЕНДАРЬ",
     "title": "Календарь",
     "notAuthed": "Войдите, чтобы увидеть свой план.",

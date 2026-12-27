@@ -12087,6 +12087,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Check-out",
+    "stayNights": "Nights · {count}",
     "eyebrow": "CALENDAR",
     "title": "Calendar",
     "notAuthed": "Sign in to see your plan.",

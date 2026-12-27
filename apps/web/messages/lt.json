@@ -12087,6 +12087,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Išvykimas",
+    "stayNights": "Nakvynių skaičius · {count}",
     "eyebrow": "KALENDORIUS",
     "title": "Kalendorius",
     "notAuthed": "Prisijunkite, kad matytumėte savo planą.",

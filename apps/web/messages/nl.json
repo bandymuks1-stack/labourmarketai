@@ -12087,6 +12087,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Uitchecken",
+    "stayNights": "Overnachtingen · {count}",
     "eyebrow": "KALENDER",
     "title": "Kalender",
     "notAuthed": "Log in om uw planning te zien.",

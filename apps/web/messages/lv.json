@@ -9013,6 +9013,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Izrakstīšanās",
+    "stayNights": "Nakšu skaits · {count}",
     "day": {
       "focusMissing": "Atvērtā rezervācija vairs neaizņem šo dienu.",
       "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."

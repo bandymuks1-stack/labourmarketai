@@ -12087,6 +12087,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Afrejse",
+    "stayNights": "Overnatninger · {count}",
     "eyebrow": "KALENDER",
     "title": "Kalender",
     "notAuthed": "Log ind for at se din plan.",
