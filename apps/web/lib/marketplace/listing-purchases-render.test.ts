@@ -1,10 +1,11 @@
-import { createElement, type FunctionComponent } from "react";
+import { createElement, type FunctionComponent, type ReactElement } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 vi.mock("@/lib/marketplace/listing-purchases", () => ({ transitionListingPurchaseAction: async () => ({ kind: "ok" }) }));
 vi.mock("@/lib/marketplace/listing-purchase-conversation", () => ({
@@ -12,6 +13,7 @@ vi.mock("@/lib/marketplace/listing-purchase-conversation", () => ({
 }));
 
 import { ListingPurchasesSection } from "@/components/app/listing-purchases-section";
+import { ListingPurchaseForm } from "@/components/app/listing-purchase-form";
 import { locales } from "@/lib/i18n/config";
 import type { ListingPurchaseRow } from "@/lib/marketplace/listing-purchase-model";
 
@@ -62,12 +64,7 @@ const catalog = (l: string) =>
   JSON.parse(readFileSync(join(__dirname, "..", "..", "messages", `${l}.json`), "utf8")) as AbstractIntlMessages;
 const wordsOf = (l: string) => catalog(l).listingPurchases as unknown as Words;
 
-function render(
-  locale: string,
-  row: ListingPurchaseRow,
-  people: readonly { workerId: string; name: string | null }[] = [],
-  rosterIncomplete = false,
-): string {
+function renderWithCatalog(locale: string, child: ReactElement): string {
   const missing: string[] = [];
   const html = renderToStaticMarkup(
     createElement(
@@ -79,19 +76,42 @@ function render(
         onError: (e: Error) => void;
       }>,
       { locale, timeZone: "UTC", messages: catalog(locale), onError: (e) => void missing.push(e.message) },
-      createElement(ListingPurchasesSection, {
-        result: { kind: "ok", buying: row.side === "buyer" ? [row] : [], selling: row.side === "seller" ? [row] : [] },
-        people,
-        rosterIncomplete,
-        locale,
-      }),
+      child,
     ),
   );
   expect(missing, locale).toEqual([]);
   return html;
 }
 
+function render(
+  locale: string,
+  row: ListingPurchaseRow,
+  people: readonly { workerId: string; name: string | null }[] = [],
+  rosterIncomplete = false,
+): string {
+  return renderWithCatalog(locale, createElement(ListingPurchasesSection, {
+    result: { kind: "ok", buying: row.side === "buyer" ? [row] : [], selling: row.side === "seller" ? [row] : [] },
+    people, rosterIncomplete, locale,
+  }));
+}
+
+// Open through the form's own button during the static render.
+function OpenRentalForm({ unit }: { unit: string | null }) {
+  const view = ListingPurchaseForm({
+    listingId: "r1", stock: 5, buyerOrganization: null, rental: { property: true, unit },
+  });
+  if (view.props["data-testid"] === "listing-purchase-open-r1") view.props.onClick();
+  return view;
+}
+
 describe("requests on listings, rendered", () => {
+  it.each(["lovos", "kambariai", "m² / pamaina", null, " "])("puts the stated unit %j in the rental quantity field's label", (unit) => {
+    const html = renderWithCatalog("lt", createElement(OpenRentalForm, { unit }));
+    const field = html.match(/<label\b[^>]*>[\s\S]*?<\/label>/g)?.find((label) => label.includes('data-testid="listing-purchase-quantity"'));
+    expect(field).toContain('value="1"');
+    expect(field?.replace(/<[^>]+>/g, "")).toBe(wordsOf("lt").quantityLabel + (unit?.trim() ? " (" + unit + ")" : ""));
+  });
+
   it("a waiting rental shows its days and project, and speaks of an owner and a renter", () => {
     for (const l of locales) {
       const words = wordsOf(l);
