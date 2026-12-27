@@ -63,7 +63,7 @@ import {
   type StatedWorkFacts,
   type WorkEvidenceDraft,
 } from "./evidence-goal";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage } from "@/lib/structuring/sentence-language";
 
 /**
  * ONE pattern builder, the same two corrections the router's `p()` makes —
@@ -312,6 +312,12 @@ const SV_CONFIRMATION: readonly RegExp[] = [
   rx("^\\s*(okej|japp|visst|absolut|garna|ja\\s+tack|det\\s+stammer)\\b\\s*[.!]?\\s*$"),
   rx("^\\s*(fortsatt|kor\\s+pa)\\b"),
 ];
+/** …and in DANISH, on the same terms. */
+const DA_CONFIRMATION: readonly RegExp[] = [
+  rx("^\\s*(okay|jep|jo|selvfolgelig|absolut|gerne|ja\\s+tak|det\\s+stemmer|det\\s+er\\s+rigtigt)\\b\\s*[.!]?\\s*$"),
+  rx("^\\s*(forts(?:æ|ae)t|kor\\s+bare)\\b"),
+];
+const OWN_CONFIRMATION = { sv: SV_CONFIRMATION, da: DA_CONFIRMATION } as const;
 
 /**
  * A short sentence that adds or narrows a fact rather than starting something
@@ -363,6 +369,10 @@ const CONTINUATION_OPENER: readonly RegExp[] = [
 // sentences only (`looksSwedish`): "till", "bara" and "vi" open other
 // languages' sentences too.
 const SV_CONTINUATION_OPENER = rx("^\\s*(fran|till|och|eller|ocksa|bara|endast|helst|kanske|vi)\\b");
+const OWN_CONTINUATION_OPENER = {
+  sv: SV_CONTINUATION_OPENER,
+  da: rx("^\\s*(fra|til|og|eller|ogsa|kun|bare|helst|maske|vi)\\b"),
+} as const;
 
 const anyMatch = (patterns: readonly RegExp[], folded: string): boolean =>
   patterns.some((re) => re.test(folded));
@@ -375,7 +385,8 @@ const anyMatch = (patterns: readonly RegExp[], folded: string): boolean =>
  */
 export function isPlainAffirmation(text: string): boolean {
   const folded = fold((text ?? "").trim());
-  return CONFIRMATION[0].test(folded) || (looksSwedish(text) && SV_CONFIRMATION[0].test(folded));
+  const language = gatedLanguage(text);
+  return CONFIRMATION[0].test(folded) || (language !== null && OWN_CONFIRMATION[language][0].test(folded));
 }
 
 /** Words in the sentence — Unicode-aware, so LT and Cyrillic count correctly. */
@@ -447,8 +458,8 @@ export function classifyTurn(input: ClassifyTurnInput): TurnKind {
   }
 
   if (anyMatch(REJECTION, folded)) return "rejection";
-  const swedish = looksSwedish(input.text);
-  if (anyMatch(CONFIRMATION, folded) || (swedish && anyMatch(SV_CONFIRMATION, folded))) return "confirmation";
+  const language = gatedLanguage(input.text);
+  if (anyMatch(CONFIRMATION, folded) || (language !== null && anyMatch(OWN_CONFIRMATION[language], folded))) return "confirmation";
 
   // A goal-bearing reading this weak is a side effect of one matched word,
   // not a stated destination (see NEW_GOAL_MIN_SCORE).
@@ -492,7 +503,7 @@ export function classifyTurn(input: ClassifyTurnInput): TurnKind {
     weak &&
     wordCount(folded) <= FOLLOW_UP_MAX_WORDS &&
     (anyMatch(CONTINUATION_OPENER, folded) ||
-      (swedish && SV_CONTINUATION_OPENER.test(folded)) ||
+      (language !== null && OWN_CONTINUATION_OPENER[language].test(folded)) ||
       CARRIES_VALUE.test(folded) ||
       input.routedScore > 0)
   ) {

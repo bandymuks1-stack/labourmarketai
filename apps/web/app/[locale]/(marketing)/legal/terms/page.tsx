@@ -28,6 +28,7 @@ const PAID_TERMS_LANGUAGE_NOTE: Record<string, string> = {
   de: "Die Bedingungen für kostenpflichtige Leistungen sind auf Litauisch und Englisch veröffentlicht. Es folgt der englische Text.",
   pl: "Warunki usług płatnych są opublikowane w języku litewskim i angielskim. Poniżej znajduje się tekst w języku angielskim.",
   sv: "Villkoren för betaltjänster publiceras på litauiska och engelska. Den engelska texten följer nedan.",
+  da: "Vilkårene for betalte tjenester offentliggøres på litauisk og engelsk. Den engelske tekst følger nedenfor.",
 };
 
 export async function generateMetadata({

@@ -18,7 +18,7 @@ const read = (rel: string) => readFileSync(resolve(webRoot, rel), "utf-8");
 
 // 2026-09-20: pl added — PL is an active UI locale and the answer-engine
 // content layer now carries a reviewed pl body for every published question.
-const ACTIVE = ["de", "en", "lt", "nl", "pl", "ru", "sv"];
+const ACTIVE = ["da", "de", "en", "lt", "nl", "pl", "ru", "sv"];
 const registryById = new Map(ANSWER_QUESTIONS.map((q) => [q.canonicalQuestionId, q]));
 
 describe("publishing engine — static invariants", () => {

@@ -137,6 +137,10 @@ export function MarketMapCapture({
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-text-primary">{countryName(p.countryCode)}{p.city ? `, ${p.city}` : ""}</span>
+                </div>
+                {/* The direction and the intents open their own controls right here. */}
+                <details data-testid="capture-preferred-edit">
+                <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue">
                   {/* Direction: primary / secondary / optional (localized, not raw enum). */}
                   <span
                     className="rounded-full border border-brand-blue/40 bg-brand-blue/5 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-brand-blue"
@@ -144,22 +148,57 @@ export function MarketMapCapture({
                   >
                     {t(`priority.${p.priority}`)}
                   </span>
-                </div>
                 {p.intents.length > 0 && (
-                  <div className="flex flex-wrap gap-1" data-testid="capture-preferred-intents">
+                  <span className="flex flex-wrap gap-1" data-testid="capture-preferred-intents">
                     {p.intents.map((i) => (
                       <span key={i} className="rounded-full border border-border-subtle bg-surface-1 px-2 py-0.5 text-meta text-text-secondary">
                         {t(`intent.${i}`)}
                       </span>
                     ))}
-                  </div>
+                  </span>
                 )}
+                </summary>
+                <div className="flex flex-col gap-2 py-2">
+                  <select
+                    aria-label={t("preferred.priorityLabel")}
+                    className="min-h-11 w-fit max-w-full rounded border border-ink-500 bg-ink-800 px-2 text-text-secondary"
+                    value={p.priority}
+                    disabled={pending}
+                    data-testid="capture-preferred-row-priority"
+                    onChange={(e) => run(() => updatePreferredLocationAction(p.id, { priority: e.target.value }))}
+                  >
+                    {PRIORITIES.map((v) => (
+                      <option key={v} value={v}>{t(`priority.${v}`)}</option>
+                    ))}
+                  </select>
+                  <div role="group" aria-label={t("preferred.intents")} className="flex flex-wrap gap-1.5">
+                    {INTENTS.map((i) => {
+                      const on = p.intents.includes(i);
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          aria-pressed={on}
+                          disabled={pending}
+                          onClick={() => run(() => updatePreferredLocationAction(p.id, {
+                            intents: on ? p.intents.filter((x) => x !== i) : [...p.intents, i],
+                          }))}
+                          className={`min-h-11 rounded-full border px-3 ${on ? "border-brand-blue bg-brand-blue/10 text-brand-blue" : "border-border-subtle bg-surface-1 text-text-secondary"}`}
+                          data-testid={`capture-preferred-row-intent-${i}`}
+                        >
+                          {t(`intent.${i}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                </details>
                 {p.shortNote && <p className="text-meta italic leading-relaxed text-text-muted">{p.shortNote}</p>}
                 <div className="flex flex-wrap items-center gap-2">
                   {/* Inline edit: change this location's visibility. */}
                   <select
                     aria-label={t("preferred.visibility")}
-                    className="rounded border border-ink-500 bg-ink-800 px-1 py-0.5 font-mono text-meta uppercase tracking-label text-text-secondary"
+                    className="min-h-11 max-w-full rounded border border-ink-500 bg-ink-800 px-2 font-mono text-meta uppercase tracking-label text-text-secondary"
                     value={p.visibilityLevel}
                     disabled={pending}
                     data-testid="capture-preferred-visibility"
@@ -173,7 +212,7 @@ export function MarketMapCapture({
                     type="button"
                     disabled={pending}
                     onClick={() => run(() => setPreferredLocationActiveAction(p.id, !p.active))}
-                    className="ml-auto text-meta font-semibold text-brand-blue hover:text-brand-champagne"
+                    className="ml-auto inline-flex min-h-11 items-center text-meta font-semibold text-brand-blue hover:text-brand-champagne"
                     data-testid="capture-preferred-toggle"
                   >
                     {p.active ? t("disable") : t("enable")}
@@ -209,7 +248,8 @@ export function MarketMapCapture({
                 key={i}
                 type="button"
                 onClick={() => setPIntents((prev) => (on ? prev.filter((x) => x !== i) : [...prev, i]))}
-                className={`rounded-full border px-2.5 py-1 text-xs ${on ? "border-brand-blue bg-brand-blue/10 text-brand-blue" : "border-border-subtle bg-surface-1 text-text-secondary"}`}
+                aria-pressed={on}
+                className={`min-h-11 rounded-full border px-3 py-1 text-xs ${on ? "border-brand-blue bg-brand-blue/10 text-brand-blue" : "border-border-subtle bg-surface-1 text-text-secondary"}`}
                 data-testid={`capture-intent-${i}`}
               >
                 {t(`intent.${i}`)}
@@ -330,7 +370,8 @@ export function MarketMapCapture({
                 type="button"
                 disabled={pending || needsCountry}
                 onClick={() => run(() => setLoginLocationConsentAction({ consentStatus: c, countryCode: lCountry || login?.countryCode || undefined, granularity: "country" }))}
-                className={`rounded-full border px-2.5 py-1 text-xs ${active ? "border-brand-blue bg-brand-blue/10 text-brand-blue" : "border-border-subtle bg-surface-1 text-text-secondary"}`}
+                aria-pressed={active}
+                className={`min-h-11 rounded-full border px-3 py-1 text-xs ${active ? "border-brand-blue bg-brand-blue/10 text-brand-blue" : "border-border-subtle bg-surface-1 text-text-secondary"}`}
                 data-testid={`capture-login-${c}`}
               >
                 {t(`login.${c}`)}
@@ -359,7 +400,14 @@ export function MarketMapCapture({
                 data-active={d.active}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-text-primary">{d.locationLabel || countryName(d.countryCode)}</span>
+                  <Link
+                    href={d.needHref as "/dashboard"}
+                    prefetch={false}
+                    className="inline-flex min-h-11 min-w-0 items-center font-medium text-text-primary [overflow-wrap:anywhere] hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                    data-testid="capture-demand-open"
+                  >
+                    {d.locationLabel || countryName(d.countryCode)}
+                  </Link>
                   {d.urgency && (
                     <span
                       className="rounded-full border border-state-warning/40 bg-state-warning/5 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-state-warning"
@@ -384,7 +432,7 @@ export function MarketMapCapture({
                 <div className="flex flex-wrap items-center gap-2">
                   {/* Inline edit: need type (localized, not a raw enum). */}
                   <select
-                    className="rounded border border-ink-500 bg-ink-800 px-1 py-0.5 font-mono text-meta uppercase tracking-label text-text-secondary"
+                    className="min-h-11 max-w-full rounded border border-ink-500 bg-ink-800 px-2 font-mono text-meta uppercase tracking-label text-text-secondary"
                     value={d.needType ?? ""}
                     disabled={pending}
                     data-testid="capture-demand-needtype"
@@ -397,7 +445,7 @@ export function MarketMapCapture({
                   </select>
                   {/* Inline edit: change this company-need location's visibility. */}
                   <select
-                    className="rounded border border-ink-500 bg-ink-800 px-1 py-0.5 font-mono text-meta uppercase tracking-label text-text-secondary"
+                    className="min-h-11 max-w-full rounded border border-ink-500 bg-ink-800 px-2 font-mono text-meta uppercase tracking-label text-text-secondary"
                     value={d.visibilityLevel}
                     disabled={pending}
                     data-testid="capture-demand-visibility"
@@ -411,7 +459,7 @@ export function MarketMapCapture({
                     type="button"
                     disabled={pending}
                     onClick={() => run(() => setDemandLocationActiveAction(d.id, !d.active))}
-                    className="ml-auto text-meta font-semibold text-brand-blue hover:text-brand-champagne"
+                    className="ml-auto inline-flex min-h-11 items-center text-meta font-semibold text-brand-blue hover:text-brand-champagne"
                     data-testid="capture-demand-toggle"
                   >
                     {d.active ? t("disable") : t("enable")}
@@ -424,7 +472,7 @@ export function MarketMapCapture({
         ) : (
           <p className="text-xs leading-relaxed text-text-secondary">{t("demand.empty")}</p>
         )}
-        <Link href={"/dashboard/company" as "/dashboard"} className="inline-flex w-fit text-meta font-semibold text-brand-blue hover:text-brand-champagne" data-testid="capture-demand-add">
+        <Link href={"/dashboard/company" as "/dashboard"} className="inline-flex min-h-11 w-fit items-center text-meta font-semibold text-brand-blue hover:text-brand-champagne" data-testid="capture-demand-add">
           {t("demand.addCta")} →
         </Link>
       </div>

@@ -62,6 +62,7 @@ test("CR-0. every scheduled route refuses a caller without the machine secret", 
     ["GET", "timesheet-reports"],
     ["GET", "forecast-recompute"],
     ["GET", "commercial-handoffs"],
+    ["GET", "eurostat-import"],
     ["POST", "invitation-delivery-retry"],
     ["POST", "referral-reprocess"],
   ];

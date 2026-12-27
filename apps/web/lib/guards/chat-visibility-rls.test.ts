@@ -200,7 +200,8 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
     //    correct path for the billing tables, which by design carry NO
     //    authenticated write policy (owner/admin SELECT only).
     //  - lib/admin/billing-actions.ts — admin manual pilot-access override
-    //    (admin-gated via isSuperadmin); same billing tables, no chat table.
+    //    (admin-gated via isSuperadmin); same billing tables, plus the names of
+    //    organizations for the invoice plan; no chat table.
     //  - lib/admin/company-need-intakes.ts — Public Intake Owner Queue v1.
     //    Reads/updates ONLY company_need_public_intakes, which by design
     //    carries NO anon/authenticated RLS policy (PR #678: write-only via
@@ -260,6 +261,9 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
     //    check. It calls exactly one RPC, reads and writes no table directly,
     //    touches no chat table, and sends nothing outbound — the projection it
     //    returns carries no name, email, phone or address by construction.
+    //  - lib/commercial/live-payments-flag.ts (#2441): reads only the
+    //    live_payments_enabled flag through lmc_flag_enabled. Only true
+    //    opens a new live checkout. No user or chat data and no writes.
     //  - lib/commercial/handoff-dispatch.ts — the outgoing commercial-handoff
     //    dispatcher (worker → real vacancy → interest → Nonstop, 2026-09-17).
     //    A cron sweep with no user session. It calls exactly ONE RPC,
@@ -606,6 +610,7 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // nothing outbound.
       "lib/billing/tax-evidence-store.ts",
       "lib/commercial/handoff-dispatch.ts",
+      "lib/commercial/live-payments-flag.ts",
       // 2026-12-01: CDN purge after a participant removal (OI-137). Runs only
       // after the caller's own revoke_conversation_participant succeeded;
       // reads ONLY storage_path of that one thread with the CALLER's session
@@ -617,6 +622,10 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/communication/communication-core.ts",
       "lib/company/claim-public-intake.ts",
       "lib/email/send-ledger-store.ts",
+      // 2026-12-23: the weekly Eurostat refresh (cron eurostat-import). Inserts
+      // public EU aggregates into market_intelligence_observations and closes
+      // the superseded ones; no person, no chat table, no caller input.
+      "lib/eurostat-import/eurostat-refresh.ts",
       // 2026-11-01: the project forecast on read. Calls ONLY the service-role-
       // granted forecast_project_facts_v1 (opaque keys, statuses, dates, numbers;
       // no text, no names), and only AFTER the viewer's own session passed the

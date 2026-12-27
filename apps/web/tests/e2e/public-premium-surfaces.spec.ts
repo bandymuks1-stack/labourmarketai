@@ -34,7 +34,7 @@ const VIEWPORTS = [
 const SURFACES = [
   { path: "/en/for-workers", testid: "work-lifecycle-workers" },
   { path: "/en/for-companies", testid: "work-lifecycle-companies" },
-  { path: "/en", testid: "two-sides-lifecycle" },
+  { path: "/en", testid: "landing-intent-choice" },
 ] as const;
 
 for (const s of SURFACES) {
@@ -79,16 +79,16 @@ test.describe("lifecycle graph accessibility", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
   });
 
-  test("reduced motion: no auto-play — the record is present immediately and holds one stage", async ({ page }) => {
+  test("reduced motion: no auto-play — the rail and the action are present immediately, with no record row", async ({ page }) => {
     await page.goto("/en/for-workers", { waitUntil: "load" });
-    const record = page.getByTestId("work-lifecycle-workers-record");
-    await expect(record).toBeVisible({ timeout: 30_000 });
-    // Nothing is recorded on a public page, so the record is the chosen stage
-    // only (owner order 2026-11-24, decisions 0032 / 0034); the rail names
-    // all seven. Nothing is left to a timer.
-    await expect(record.locator("li")).toHaveCount(1);
-    await expect(record.locator('li[data-state="pending"]')).toHaveCount(0);
+    const action = page.getByTestId("work-lifecycle-workers-action");
+    await expect(action).toBeVisible({ timeout: 30_000 });
+    // Nothing is recorded on a public page: the rail names all seven stages
+    // and marks the chosen one, so no record row repeats that name (owner
+    // rule 2026-12-20, decisions 0032 / 0034). Nothing is left to a timer.
+    await expect(page.getByTestId("work-lifecycle-workers-record")).toHaveCount(0);
     await expect(page.getByTestId("work-lifecycle-workers-stages").locator("li")).toHaveCount(7);
+    await expect(action.locator("a")).toHaveCount(1);
   });
 
   test("keyboard: stages are buttons, Enter selects, selection is exposed (aria-pressed) and focus is visible", async ({ page }) => {
@@ -99,10 +99,11 @@ test.describe("lifecycle graph accessibility", () => {
     await work.focus();
     await page.keyboard.press("Enter");
     await expect(work).toHaveAttribute("aria-pressed", "true");
-    // Selecting WORK puts that stage, and only it, in the record.
-    const record = page.getByTestId("work-lifecycle-workers-record");
-    await expect(record.locator("li")).toHaveCount(1);
-    await expect(record.locator("li")).toContainText(/work/i);
+    // Selecting WORK points the one action at that stage's workspace.
+    await expect(page.getByTestId("work-lifecycle-workers-action").locator("a")).toHaveAttribute(
+      "href",
+      /journal/,
+    );
     // Focus is visibly indicated (ring/outline), not left to the UA default alone.
     const ring = await work.evaluate((el) => {
       const s = getComputedStyle(el);
@@ -111,16 +112,17 @@ test.describe("lifecycle graph accessibility", () => {
     expect(ring, "visible focus indicator").toBe(true);
   });
 
-  test("state is never colour alone: the chosen stage is exposed as pressed and named in the record", async ({ page }) => {
+  test("state is never colour alone: the chosen stage is exposed as pressed", async ({ page }) => {
     await page.goto("/en/for-workers", { waitUntil: "load" });
     const project = page.getByTestId("work-lifecycle-workers-stage-project");
     await project.click();
     await expect(project).toHaveAttribute("aria-pressed", "true");
-    const row = page.getByTestId("work-lifecycle-workers-record").locator("li");
-    await expect(row).toHaveCount(1);
-    await expect(row).toContainText(/project/i);
+    await expect(page.getByTestId("work-lifecycle-workers-action").locator("a")).toHaveAttribute(
+      "href",
+      /projects/,
+    );
     // No "not yet" rows on a public page.
-    await expect(page.getByTestId("work-lifecycle-workers-record")).not.toContainText(/not yet/i);
+    await expect(page.getByTestId("work-lifecycle-workers")).not.toContainText(/not yet/i);
   });
 
   test("the stages are an ordered list with a name, in lifecycle order", async ({ page }) => {

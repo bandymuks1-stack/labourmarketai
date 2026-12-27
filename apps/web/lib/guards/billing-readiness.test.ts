@@ -446,10 +446,12 @@ describe("readiness state model + claim ledger", () => {
     expect(page).toMatch(/summarizeEntitlementCoverage/);
   });
 
-  it("the public plan boundary shows the prepared-not-purchasable state", () => {
-    const cmp = read("components/marketing/pre-payment-plan-boundary.tsx");
-    expect(cmp).toMatch(/PRICING_READINESS_STATE/);
-    expect(cmp).toMatch(/plan-boundary-readiness/);
+  it("the public pricing page says once, in the hero, that online payment is not open", () => {
+    // design-public-01: the plan comparison no longer repeats it.
+    const page = read("app/[locale]/(marketing)/pricing/page.tsx");
+    expect(page).toMatch(/PRICING_READINESS_STATE === "owner_confirmed"/);
+    expect(page).toMatch(/t\("subcopyConfirmed"\)/);
+    expect(read("components/marketing/pre-payment-plan-boundary.tsx")).not.toMatch(/`readiness\./);
   });
 
   it("readiness i18n exists in en/lt/ru and makes no live-payment claim", () => {
@@ -524,24 +526,21 @@ describe("WAGON 4 — plan boundary rendering derives from the registry", () => 
     expect(src).toMatch(/data-features-from="plans-registry"/);
   });
 
-  it("paid plans render the honest not-purchasable access state", () => {
+  it("the comparison never claims what is not built, and offers nothing to buy", () => {
     const src = boundarySrc();
-    // The access chip is keyed by the registry accessState, whose paid value
-    // is pinned to payment_not_enabled by section 6 — so a paid card can only
-    // ever render the honest state.
-    expect(src).toMatch(/access\.\$\{plan\.accessState\}/);
-    expect(src).toMatch(/payment_not_enabled/);
+    // A feature with no surface yet reads "not available", never a tick.
+    expect(src).toMatch(
+      /enforcement\.kind === "declared_boundary_only"\s*\?\s*t\("enforcement\.declared_boundary_only"\)/,
+    );
     // The boundary is a pure information surface: no button, no form, no
     // link — so no checkout/pay affordance can exist on it at all.
     expect(src).not.toMatch(/<button|<form|href=/i);
   });
 
-  it("free-today explainer exists (free vs prepared-paid vs meaning)", () => {
+  it("it is one comparison: one table, no second set of plan cards", () => {
     const src = boundarySrc();
-    expect(src).toMatch(/data-testid="plan-boundary-free-today"/);
-    expect(src).toMatch(/freeToday\.free/);
-    expect(src).toMatch(/freeToday\.paid/);
-    expect(src).toMatch(/freeToday\.prepared/);
+    expect(src.match(/<table/g)).toHaveLength(1);
+    expect(src).not.toMatch(/card-border/);
   });
 
   it("en/lt/ru feature labels are SET-EQUAL to the enforcement registry", () => {

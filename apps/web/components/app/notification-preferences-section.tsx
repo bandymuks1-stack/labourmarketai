@@ -35,7 +35,6 @@ export interface NotificationPreferenceRowView {
 
 export interface NotificationPreferencesLabels {
   readonly title: string;
-  readonly intro: string;
   readonly inAppHeader: string;
   readonly emailHeader: string;
   readonly emailConsentNote: string;
@@ -124,10 +123,7 @@ export function NotificationPreferencesSection({
         </span>
         {labels.title}
       </summary>
-      <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-        {labels.intro}
-      </p>
-      <p className="mt-1 text-xs leading-relaxed text-text-muted">
+      <p className="mt-2 text-xs leading-relaxed text-text-muted">
         {labels.emailConsentNote}
       </p>
       {!emailDeliveryActive ? (

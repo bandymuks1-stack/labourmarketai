@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { completeBillingHistory } from "@/lib/billing/billing-history";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import {
@@ -23,8 +24,8 @@ import {
  */
 
 const LEDGER_EVENT_TYPES = ["charge.dispute.created", "charge.dispute.closed", "invoice.paid"] as const;
-/** Upper bound per read: a dispute ledger of one organization is tiny. */
-const MAX_ROWS = 200;
+/** Limit the payload of each ledger request. */
+const EVENT_PAGE_SIZE = 200;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(c: unknown): any {
@@ -68,64 +69,85 @@ function namesSubscription(e: DisputeLedgerEvent): boolean {
   return typeof v === "string" && v.length > 0;
 }
 
-export async function readDisputeHold(
+type DisputeEvidence = DisputeHold | { kind: "incomplete" } | { kind: "unavailable" };
+
+async function readDisputeEvidence(
   reader: SupabaseClient,
   scope: DisputeHoldScope,
   testMode: boolean,
-): Promise<DisputeHold> {
+): Promise<DisputeEvidence> {
   const subIds = uniq(scope.subscriptionIds);
   const customerIds = uniq(scope.customerIds);
   if (subIds.length === 0 && customerIds.length === 0) return { kind: "none" };
+  let partialLedger = false;
+  const failed = (): DisputeEvidence => ({ kind: partialLedger ? "incomplete" : "unavailable" });
   const read = async (path: string, ids: string[]): Promise<DisputeLedgerEvent[] | null> => {
-    if (ids.length === 0) return [];
-    const { data, error } = await asAny(reader)
-      .from("payment_webhook_events")
-      .select("event_type, payload")
-      .in("event_type", [...LEDGER_EVENT_TYPES])
-      .eq("test_mode", testMode)
-      .in(path, ids)
-      .order("created_at", { ascending: false })
-      .limit(MAX_ROWS);
-    if (error || !Array.isArray(data)) return null;
-    return data.map(toLedgerEvent).filter((e: DisputeLedgerEvent | null): e is DisputeLedgerEvent => e !== null);
+    const events: DisputeLedgerEvent[] = [];
+    // Keep each encoded GET below the gateway's request-line limit. Combine
+    // events across batches before resolving the hold and any later payment.
+    for (let offset = 0; offset < ids.length;) {
+      const start = offset++;
+      let length = encodeURIComponent(ids[start]!).length;
+      while (offset < ids.length && length + 3 + encodeURIComponent(ids[offset]!).length <= 4_000) {
+        length += 3 + encodeURIComponent(ids[offset++]!).length;
+      }
+      // A failed batch cannot establish the remaining scope, even when the
+      // earlier batch was empty.
+      if (start > 0 || offset < ids.length) partialLedger = true;
+      const ordered = () => asAny(reader)
+        .from("payment_webhook_events")
+        .select("id, event_type, payload", { count: "exact" })
+        .in("event_type", [...LEDGER_EVENT_TYPES])
+        .eq("test_mode", testMode)
+        .in(path, ids.slice(start, offset))
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false });
+      const first = await ordered().limit(EVENT_PAGE_SIZE);
+      if (!first.error && (first.count > 0 || first.data?.length > 0)) partialLedger = true;
+      const complete = await completeBillingHistory(first, (from, to) => ordered().range(from, to));
+      if (!complete?.data) return null;
+      for (const row of complete.data) {
+        const event = toLedgerEvent(row);
+        if (event) events.push(event);
+      }
+    }
+    return events;
   };
   try {
     const bySubscription = await read("payload->summary->>providerSubscriptionId", subIds);
     const byCustomer = await read("payload->summary->>providerCustomerId", customerIds);
-    if (bySubscription === null || byCustomer === null) return { kind: "none" };
+    if (bySubscription === null || byCustomer === null) return failed();
     // A record that names a subscription belongs ONLY to that subscription's
     // organization: the customer read keeps the unscoped records alone.
     const events = [...bySubscription, ...byCustomer.filter((e) => !namesSubscription(e))];
     return resolveDisputeHold(events);
   } catch {
-    return { kind: "none" };
+    return failed();
   }
 }
 
+/** Display callers keep their existing first-read outage policy. Once records
+ * have been observed, incomplete evidence cannot clear a possible hold. */
+export async function readDisputeHold(
+  reader: SupabaseClient,
+  scope: DisputeHoldScope,
+  testMode: boolean,
+): Promise<DisputeHold | { kind: "incomplete" }> {
+  const result = await readDisputeEvidence(reader, scope, testMode);
+  return result.kind === "unavailable" ? { kind: "none" } : result;
+}
+
 /**
- * N3 (review of #4056): the dispute hold of ONE organization, read with the
- * service role from its own subscription rows (same scope as the entitlement
- * read). A failed read is "none", as everywhere else.
+ * The plan-change route already holds the authorized organization's complete
+ * Stripe rows. Use that same scope for disputes, including retired rows.
  */
-export async function readOrganizationDisputeHold(organizationId: string, testMode: boolean): Promise<DisputeHold> {
-  try {
-    const db = createAdminClient() as unknown as SupabaseClient;
-    const { data, error } = await asAny(db)
-      .from("billing_subscriptions")
-      .select("provider_subscription_id, provider_customer_id")
-      .eq("organization_id", organizationId)
-      .eq("test_mode", testMode);
-    if (error || !Array.isArray(data)) return { kind: "none" };
-    const rows = (data as Array<{ provider_subscription_id?: unknown; provider_customer_id?: unknown }>).filter(
-      (r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"),
-    );
-    const str = (v: unknown) => (typeof v === "string" ? v : "");
-    return await readDisputeHold(
-      db,
-      { subscriptionIds: rows.map((r) => str(r.provider_subscription_id)), customerIds: rows.map((r) => str(r.provider_customer_id)) },
-      testMode,
-    );
-  } catch {
-    return { kind: "none" };
-  }
+export async function readOrganizationDisputeHold(
+  rows: readonly { provider_subscription_id: string | null; provider_customer_id: string | null }[],
+  testMode: boolean,
+): Promise<DisputeEvidence> {
+  const paid = rows.filter((row) => !row.provider_subscription_id?.startsWith("manual_"));
+  return readDisputeEvidence(createAdminClient() as unknown as SupabaseClient, {
+    subscriptionIds: paid.map((row) => row.provider_subscription_id ?? ""),
+    customerIds: paid.map((row) => row.provider_customer_id ?? ""),
+  }, testMode);
 }

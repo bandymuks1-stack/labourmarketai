@@ -8,6 +8,7 @@ import {
   JOURNAL_ENTRY_CONFIRMATIONS_EMBED,
   JOURNAL_ENTRY_METRICS_EMBED,
   liveJournalEntriesOnly,
+  readAllPages,
 } from "@/lib/journal/journal-list-core";
 import { teamHourRowsToWindowRows, type TeamHourRow } from "@/lib/projects/project-team-hours-model";
 import {
@@ -35,6 +36,9 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
  *   none      — the ledger is not installed in this database (no store)
  *   unknown   — a read failed; the surface says "could not be read"
  */
+
+/** The ceiling inside `project_team_journal_hour_rows_v1`: at it, rows may be missing. */
+const TEAM_HOUR_ROWS_LIMIT = 1000;
 
 /** Bounded like every project read — the report's own entry ceiling. */
 const JOURNAL_READ_LIMIT = 1000;
@@ -65,11 +69,28 @@ export type ProjectJournaledHours =
       readonly hours: number;
       /** Of `hours`: entries whose current review result is APPROVED. */
       readonly confirmedHours: number;
+      /** Work recorded in `days` units — never converted into hours. */
+      readonly dayUnits: number;
       readonly entries: number;
+      /** Of `entries`: those that state no duration at all (not zero work). */
+      readonly entriesWithoutDuration: number;
       /** The read stopped at its ceiling — figures rest on the first N. */
       readonly truncated: boolean;
+      /** The same entries per person (`workers.id`), each through the same
+       *  work-time rule. Team-context entries arrive with opaque keys and
+       *  name nobody, so they are in `hours` and in no person's line. */
+      readonly people: readonly ProjectPersonHours[];
     }
   | { readonly state: "unknown" };
+
+export interface ProjectPersonHours {
+  readonly workerId: string;
+  readonly hours: number;
+  readonly confirmedHours: number;
+  readonly dayUnits: number;
+  readonly entries: number;
+  readonly entriesWithoutDuration: number;
+}
 
 export interface ProjectHoursSideBySide {
   readonly allocated: ProjectAllocatedHours;
@@ -97,6 +118,32 @@ async function readAllocated(projectId: string): Promise<ProjectAllocatedHours> 
   };
 }
 
+/** PURE: one project's counted entries, grouped by the person they name. */
+export function projectHoursByPerson(
+  counted: readonly JournalWindowEntryRow[],
+  todayIso: string,
+  horizonIso: string,
+): ProjectPersonHours[] {
+  const byWorker = new Map<string, JournalWindowEntryRow[]>();
+  for (const r of counted) {
+    if (!r.worker_id) continue;
+    const list = byWorker.get(r.worker_id) ?? [];
+    list.push(r);
+    byWorker.set(r.worker_id, list);
+  }
+  return [...byWorker.entries()].map(([workerId, rows]) => {
+    const work = deriveWindowWorkTime(rows, todayIso, horizonIso);
+    return {
+      workerId,
+      hours: work.hours,
+      confirmedHours: work.confirmedHours,
+      dayUnits: work.dayUnits,
+      entries: rows.length,
+      entriesWithoutDuration: work.entriesWithoutDuration,
+    };
+  });
+}
+
 /**
  * Entries recorded on this project in a TEAM's context while the team held an
  * assignment on it (`project_team_journal_hour_rows_v1`, 20261019210000), in
@@ -119,38 +166,67 @@ async function readTeamHourRows(
   return teamHourRowsToWindowRows((data ?? []) as TeamHourRow[]);
 }
 
-async function readJournaled(
+/** One live entry on the project. `engagement` names the workspace it was
+ *  recorded in; the team door's opaque rows carry none. */
+export type ProjectEntryRow = JournalWindowEntryRow & {
+  readonly engagement?: {
+    readonly organization_id: string | null;
+    readonly profile_id: string | null;
+  } | null;
+};
+
+/**
+ * Every live entry on the project the caller may count, whichever workspace it
+ * was recorded in — the ONE read behind the page's figures and the
+ * work-acceptance act. Not yet `countedOnce`. `null` = a read failed.
+ */
+export async function readProjectEntryRows(
   supabase: SupabaseClient,
   projectId: string,
-  todayIso: string,
-  horizonIso: string,
-): Promise<ProjectJournaledHours> {
+  maxPages = 1,
+): Promise<{ readonly rows: ProjectEntryRow[]; readonly truncated: boolean } | null> {
   // The report's own minimised projection — ids, timestamps, the review
   // rows and the metric rows. Never the entry text.
   const select = [
     "id, worker_id, created_at, correction_of, engagement_context_id, subject:workers(profile_id)",
+    "engagement:engagement_contexts(organization_id, profile_id)",
     JOURNAL_ENTRY_CONFIRMATIONS_EMBED,
     JOURNAL_ENTRY_METRICS_EMBED,
   ].join(", ");
-  const res = (await liveJournalEntriesOnly(
-    asAny(supabase).from("journal_entries").select(select).eq("project_id", projectId),
-  )
-    .order("created_at", { ascending: true })
-    .limit(JOURNAL_READ_LIMIT)) as {
-    data: JournalWindowEntryRow[] | null;
-    error: { code?: string } | null;
-  };
-  if (res.error) {
-    console.error("[project-hours] journal read failed:", res.error.code);
-    return { state: "unknown" };
+  const direct = await readAllPages<ProjectEntryRow>(
+    () =>
+      liveJournalEntriesOnly(
+        asAny(supabase).from("journal_entries").select(select).eq("project_id", projectId),
+      )
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true }),
+    { pageSize: JOURNAL_READ_LIMIT, maxPages },
+  );
+  if (direct.error) {
+    console.error("[project-hours] journal read failed:", (direct.error as { code?: string }).code);
+    return null;
   }
   // Work a BRIGADE did on this project through a team assignment lives in the
   // brigade's own context, which this caller's RLS does not read (B2B-9). The
   // hours-only door returns those entries — disjoint from the read above,
   // opaque keys, time metrics only, never the brigade's journal text.
   const team = await readTeamHourRows(supabase, projectId);
-  if (team === null) return { state: "unknown" };
-  const rows = [...(res.data ?? []), ...team];
+  if (team === null) return null;
+  return {
+    rows: [...direct.rows, ...team],
+    truncated: direct.truncated || team.length >= TEAM_HOUR_ROWS_LIMIT,
+  };
+}
+
+async function readJournaled(
+  supabase: SupabaseClient,
+  projectId: string,
+  todayIso: string,
+  horizonIso: string,
+): Promise<ProjectJournaledHours> {
+  const read = await readProjectEntryRows(supabase, projectId);
+  if (read === null) return { state: "unknown" };
+  const { rows } = read;
   // A confirmed entry the member corrected is one day of work, not two.
   const counted = countedOnce(rows);
   const work = deriveWindowWorkTime(counted, todayIso, horizonIso);
@@ -158,8 +234,11 @@ async function readJournaled(
     state: "measured",
     hours: work.hours,
     confirmedHours: work.confirmedHours,
+    dayUnits: work.dayUnits,
     entries: counted.length,
+    entriesWithoutDuration: work.entriesWithoutDuration,
     truncated: rows.length >= JOURNAL_READ_LIMIT,
+    people: projectHoursByPerson(counted, todayIso, horizonIso),
   };
 }
 

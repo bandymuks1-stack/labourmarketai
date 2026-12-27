@@ -168,8 +168,10 @@ export type FinanceSummaryResult =
  * from the caller's own bounded RLS rows. Zero-summary on any missing-data
  * state — nothing is fabricated, nothing throws into a layout.
  */
-export async function getFinanceSummary(): Promise<FinanceSummaryResult> {
-  const result = await listMyFinanceRecords();
+export async function getFinanceSummary(
+  workspace?: { readonly companyId: string | null },
+): Promise<FinanceSummaryResult> {
+  const result = await listMyFinanceRecords(workspace);
   if (result.status !== "ok") return result;
   if (result.error) return { status: "ok", summary: ZERO_FINANCE_SUMMARY };
   return {

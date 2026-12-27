@@ -257,14 +257,17 @@ describe("P5 — DB uniqueness + status-guarded writes protect against concurren
 // ─── P6 amount authority ────────────────────────────────────────────────────
 
 describe("P6 — amount authority: the server resolves the price; the browser never supplies one", () => {
-  it("the checkout body is strict and carries only planKey + the OI-188 declarations (no price)", () => {
+  it("the checkout body is strict and carries only the plan, declarations, TEST-only constraint and fiscal facts (no price)", () => {
     const route = read("app/api/billing/test-checkout/route.ts");
     // OI-188 (2026-12-09): the body also carries the accepted terms version, the
     // business-buyer confirmation and the page locale — declarations, never money.
     // OI-197 (2026-12-10): a person add-on order adds the billing interval (one
     // of two words, mapped to a server-side price) and the consumer's request to
     // start within the withdrawal period.
-    expect(route).toMatch(/z\s*\.object\(\{\s*planKey: z\.string\(\)\.min\(1\)\.max\(40\),\s*acceptedTermsVersion: z\.string\(\)\.max\(60\)\.optional\(\),\s*businessBuyerConfirmed: z\.boolean\(\)\.optional\(\),\s*locale: z\.string\(\)\.max\(5\)\.optional\(\),\s*(?:\/\/[^\r\n]*\r?\n[ \t]*)*interval: z\.enum\(\["month", "year"\]\)\.optional\(\),\s*immediateStartRequested: z\.boolean\(\)\.optional\(\),\s*\}\)\s*\.strict\(\)/);
+    expect(route).toMatch(/z\s*\.object\(\{\s*planKey: z\.string\(\)\.min\(1\)\.max\(40\),\s*(?:\/\/[^\r\n]*\r?\n[ \t]*)*requireTestMode: z\.literal\(true\)\.optional\(\),\s*acceptedTermsVersion: z\.string\(\)\.max\(60\)\.optional\(\),\s*businessBuyerConfirmed: z\.boolean\(\)\.optional\(\),\s*billingTax: organizationBillingTaxSchema\.optional\(\),\s*locale: z\.string\(\)\.max\(5\)\.optional\(\),\s*(?:\/\/[^\r\n]*\r?\n[ \t]*)*interval: z\.enum\(\["month", "year"\]\)\.optional\(\),\s*immediateStartRequested: z\.boolean\(\)\.optional\(\),\s*\}\)\s*\.strict\(\)/);
+    // The TEST requirement only narrows eligibility. Fiscal data cannot supply a
+    // price, a tax result or an exemption, even via a nested address or confirmation.
+    expect(route).toContain('from "@/lib/billing/organization-checkout-tax"');
     expect(route).not.toMatch(/priceId\s*:\s*z\./);
     expect(route).not.toMatch(/amount/i);
     expect(route).toMatch(/const priceId = testPriceIdFor\(planKey\)/);
@@ -455,6 +458,9 @@ describe("P10 — nothing here can touch real money by accident", () => {
       // themself. Its body is pinned on its own below.
       const cancelStart = cut.indexOf("async cancelSubscriptionAtPeriodEnd(");
       const cancelEnd = cut.indexOf("async retrieveCustomerContact(", cancelStart);
+      // The cut runs to `retrieveCustomerContact`, so it holds the third too
+      // (FN-7.31): a consumer's withdrawal refunds and ends their own add-on.
+      // Its body is pinned on its own below.
       return cancelStart >= 0 && cancelEnd > cancelStart ? cut.slice(0, cancelStart) + cut.slice(cancelEnd) : cut;
     };
     const offenders: string[] = [];
@@ -474,13 +480,38 @@ describe("P10 — nothing here can touch real money by accident", () => {
     expect(changeCallers).toEqual(["app/api/billing/change-plan/route.ts"]);
     // The cancel: only "end at the end of the paid period" (never now, no
     // amount, no refund), called only by the person's own cancel route.
-    const cancelBody = adapter.slice(adapter.indexOf("async cancelSubscriptionAtPeriodEnd("), adapter.indexOf("async retrieveCustomerContact("));
+    const withdrawAt = adapter.indexOf("async withdrawConsumerSubscription(");
+    const cancelBody = adapter.slice(adapter.indexOf("async cancelSubscriptionAtPeriodEnd("), withdrawAt);
     expect(cancelBody.match(/subscriptions\.update\([^)]*\)/g)).toEqual([
       'subscriptions.update(sub.id, { cancel_at_period_end: true, metadata: { starter_cancelled: "1" } })',
     ]);
     expect(cancelBody).not.toMatch(/subscriptions\.(create|cancel|del|resume)\(|invoices\.|paymentIntents\.|charges\.|refunds\./);
     const cancelCallers = prodSources().filter((f) => /\.cancelSubscriptionAtPeriodEnd\(/.test(readFileSync(f, "utf8"))).map(rel);
     expect(cancelCallers).toEqual(["app/api/billing/cancel/route.ts"]);
+    // The withdrawal (FN-7.31): the ONLY refund and the only immediate end in
+    // the product. A full refund (never an amount of ours) of a person's own
+    // add-on, then the end; no charge, no new subscription, no invoice payment.
+    const withdrawBody = adapter.slice(withdrawAt, adapter.indexOf("async retrieveCustomerContact("));
+    expect(withdrawAt).toBeGreaterThan(adapter.indexOf("async cancelSubscriptionAtPeriodEnd("));
+    expect(withdrawBody.match(/refunds\.create\(/g)).toHaveLength(1);
+    expect(withdrawBody).not.toMatch(/\bamount:/);
+    expect(withdrawBody.match(/subscriptions\.cancel\([^)]*\)/g)).toEqual([
+      "subscriptions.cancel(sub.id, { invoice_now: false, prorate: false })",
+    ]);
+    expect(withdrawBody.indexOf("isPersonAddOnKey(")).toBeLessThan(withdrawBody.indexOf("refunds.create("));
+    expect(withdrawBody).toMatch(/sub\.metadata\?\.organization_id/);
+    expect(withdrawBody).not.toMatch(/subscriptions\.(create|update|del|resume)\(|invoices\.(pay|create|update|finalizeInvoice|sendInvoice)\(|paymentIntents\.(create|capture|confirm|cancel)\(|charges\./);
+    // It reads EVERY invoice (no status filter), and may void one that is not
+    // paid: one call, after its payments were checked and before the end.
+    expect(withdrawBody).toContain("stripe.invoices.list({ subscription: sub.id, limit: 100 })");
+    expect(withdrawBody.match(/voidInvoice\([^)]*\)/g)).toEqual(["voidInvoice(invoice.id)"]);
+    expect(withdrawBody.indexOf('left ??= "payment_not_settled"')).toBeLessThan(withdrawBody.indexOf("voidInvoice("));
+    expect(withdrawBody.indexOf("if (left) return not(left)")).toBeLessThan(withdrawBody.indexOf("subscriptions.cancel("));
+    expect(withdrawBody.indexOf("voidInvoice(")).toBeLessThan(withdrawBody.indexOf("if (left) return not(left)"));
+    const withdrawCallers = prodSources().filter((f) => /\.withdrawConsumerSubscription\(/.test(readFileSync(f, "utf8"))).map(rel);
+    expect(withdrawCallers).toEqual(["lib/billing/person-addon-withdrawal.ts"]);
+    const flowCallers = prodSources().filter((f) => /\bawait withdrawPersonAddOn\(/.test(readFileSync(f, "utf8"))).map(rel);
+    expect(flowCallers).toEqual(["app/api/billing/withdraw/route.ts"]);
     const sdkUsers = prodSources().filter((f) => /subscriptions\s*\.\s*(retrieve|list)\s*\(/.test(readFileSync(f, "utf8"))).map(rel);
     expect(sdkUsers).toEqual(["lib/billing/providers/stripe-test.ts"]);
   });

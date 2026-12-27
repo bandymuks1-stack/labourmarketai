@@ -115,6 +115,7 @@ const PLAN_SOURCES: ReadonlySet<PlanningSourceType> = new Set([
   "absence",
   "trip",
   "plan",
+  "stay",
   "task",
   "invitation",
   "finance",

@@ -137,7 +137,10 @@ describe("Guard: each role dashboard calls the gate FIRST", () => {
           route === "app/[locale]/dashboard/company/page.tsx"
             ? read("app/[locale]/dashboard/company/settings/page.tsx")
             : src;
-        expect(shell).toMatch(/pilotDisclaimer/);
+        // Owner 2026-12-20: the company Settings door carries no disclaimer
+        // paragraph; the buyer room keeps its own.
+        if (route === "app/[locale]/dashboard/company/page.tsx") expect(shell).not.toMatch(/pilotDisclaimer/);
+        else expect(shell).toMatch(/pilotDisclaimer/);
         expect(shell).toMatch(/href=["']\/dashboard\/profile["']/);
       });
     });
@@ -164,7 +167,7 @@ describe("Guard: roleDashboards i18n is honest (LT + EN)", () => {
           "eyebrow",
           "title",
           "subtitle",
-          "pilotDisclaimer",
+          ...(role === "company" ? [] : ["pilotDisclaimer"]),
           "profileLink",
         ]) {
           expect(r[key], `${locale}.roleDashboards.${role}.${key}`).toBeTruthy();

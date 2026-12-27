@@ -7,7 +7,10 @@ import {
   buildSpineNotifications,
   type SpineCounts,
 } from "@/lib/notifications/spine-signals";
+import { buildAttentionItems } from "@/lib/assist/assist-model";
+import { buildActivityRows } from "@/lib/dashboard/activity-centre";
 import { activeLocales } from "@/lib/i18n/config";
+import { workspaceLinkGateApplies } from "@/lib/navigation/workspace-href";
 
 /**
  * Notification spine guard (quality-train PR B).
@@ -27,6 +30,7 @@ const ZERO: SpineCounts = {
   unreadConversations: 0,
   pendingIncomingServiceRequests: 0,
   serviceRequestResponsesNew: 0,
+  serviceRequestUpdatesNew: 0,
   pendingIncomingBookings: 0,
   bookingResponsesNew: 0,
   pendingInvitations: 0,
@@ -38,6 +42,8 @@ const ZERO: SpineCounts = {
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
   openTeamOffers: 0,
+  purchaseRequestsToAnswer: 0,
+  purchaseHandoversToMark: 0,
 };
 
 describe("spine assembly is count-gated (never fabricates attention)", () => {
@@ -50,6 +56,7 @@ describe("spine assembly is count-gated (never fabricates attention)", () => {
       unreadConversations: 1,
       pendingIncomingServiceRequests: 2,
       serviceRequestResponsesNew: 3,
+      serviceRequestUpdatesNew: 3,
       pendingIncomingBookings: 4,
       bookingResponsesNew: 5,
       pendingInvitations: 6,
@@ -61,6 +68,8 @@ describe("spine assembly is count-gated (never fabricates attention)", () => {
       sharedRequestsAwaitingOffer: 11,
       openCandidateOffers: 12,
       openTeamOffers: 12,
+      purchaseRequestsToAnswer: 13,
+      purchaseHandoversToMark: 14,
     };
     const rows = buildSpineNotifications(all, "worker");
     expect(rows.map((r) => r.id).sort()).toEqual(
@@ -150,6 +159,8 @@ describe("focused derived destinations", () => {
       "unread-messages": "/dashboard/communication?view=unread",
       "incoming-service-requests": "/dashboard/service-requests?view=incoming-pending",
       "service-request-responses": "/dashboard/service-requests?view=responses",
+      "purchase-requests-to-answer": "/dashboard/listings?tab=purchases",
+      "purchase-handovers-to-mark": "/dashboard/listings?tab=purchases",
       "pending-bookings": "/dashboard/bookings?view=incoming-pending",
       "booking-responses": "/dashboard/bookings?view=responses",
       "open-task-attention": "/dashboard/tasks?view=attention",
@@ -193,6 +204,42 @@ describe("visiting the destination IS the read event", () => {
     expect(lib).toMatch(/booking_requests_seen/);
     const spine = read("lib/notifications/spine.ts");
     expect(spine).toMatch(/getBookingResponsesNewCount\(\)/);
+  });
+
+  it("goods purchases are counted by the rule the purchases tab lists them by", () => {
+    // Counted off current state: answering or marking clears it, no seen marker.
+    expect(read("lib/notifications/spine.ts")).toMatch(/getListingPurchaseAttention\(\),/);
+    const reads = read("lib/marketplace/listing-purchases-read.ts");
+    expect(reads.match(/sideOf\(parties\(r\), viewer\)/g)).toHaveLength(2);
+    // A table that cannot be read (the migration is not applied) shows nothing.
+    expect(reads).toMatch(/if \(error\) return counts;/);
+  });
+
+  it("an organization's purchases link names it on every surface; the person's own stay bare", () => {
+    const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const own = { ...ZERO, purchaseRequestsToAnswer: 1, purchaseHandoversToMark: 1 };
+    const mixed = { ...own, purchaseRequestsOrganizationId: ORG };
+    const bare = "/dashboard/listings?tab=purchases";
+    const hrefs = (counts: SpineCounts, active: string | null) =>
+      buildSpineNotifications(counts, "worker", active).map((r) => r.href);
+    // Reading as the organization does not make the person's own rows its.
+    expect(hrefs(own, ORG)).toEqual([bare, bare]);
+    expect(hrefs(mixed, ORG)).toEqual([`${bare}&org=${ORG}`, bare]);
+    const activity = buildActivityRows(mixed).filter((r) => r.count > 0).map((r) => r.href);
+    const assist = buildAttentionItems({ counts: mixed, documents: null, finance: null }).map((r) => r.href);
+    expect(activity).toEqual([`${bare}&org=${ORG}`, bare]);
+    expect(assist).toEqual([`${bare}&org=${ORG}`, bare]);
+
+    // The destination compares it before any read; the other tabs never do.
+    const applies = (query: string) => workspaceLinkGateApplies("/lt/dashboard/listings", new URLSearchParams(query));
+    expect(applies(`tab=purchases&org=${ORG}`)).toBe(true);
+    expect(applies("tab=purchases")).toBe(false);
+    expect(applies(`tab=mine&org=${ORG}`)).toBe(false);
+    const page = read("app/[locale]/dashboard/listings/page.tsx");
+    const gate = page.indexOf('await workspaceLinkGate("/dashboard/listings", searchParams)');
+    expect(gate).toBeGreaterThan(-1);
+    expect(gate).toBeLessThan(page.indexOf("await createClient()"));
+    expect(page).toContain("if (linkGate) return linkGate;");
   });
 
   it("unread messages come from the ONE shared unread helper", () => {
@@ -329,7 +376,8 @@ describe("bell, badges and layout consume the one spine source", () => {
   it("panel empty state renders localized copy, never a hardcoded string", () => {
     const panel = read("components/app/notification-panel.tsx");
     expect(panel).toMatch(/t\("emptyTitle"\)/);
-    expect(panel).toMatch(/t\("emptyBody"\)/);
+    // One calm line, no explanation under it (owner rule 2026-12-20).
+    expect(panel).not.toMatch(/emptyBody/);
     // Unknown signal types fall back to the localized generic label — the
     // raw enum must never reach the user.
     expect(panel).toMatch(/tTypes\("generic"\)/);
@@ -355,7 +403,6 @@ describe("every spine signal type has copy in every served locale", () => {
         auth: {
           notifications: {
             emptyTitle?: string;
-            emptyBody?: string;
             types: Record<string, string>;
           };
         };
@@ -372,7 +419,8 @@ describe("every spine signal type has copy in every served locale", () => {
         types.generic?.trim().length,
         `${loc}: missing auth.notifications.types.generic`,
       ).toBeGreaterThan(0);
-      for (const key of ["emptyTitle", "emptyBody"] as const) {
+      expect((msgs.auth.notifications as Record<string, unknown>).emptyBody, `${loc}: emptyBody removed`).toBeUndefined();
+      for (const key of ["emptyTitle"] as const) {
         expect(
           msgs.auth.notifications[key]?.trim().length,
           `${loc}: missing auth.notifications.${key}`,

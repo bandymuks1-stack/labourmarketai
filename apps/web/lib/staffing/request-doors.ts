@@ -33,9 +33,34 @@ export function requestDoorFromSourcePath(path: string | null | undefined): Requ
   return REQUEST_DOORS.find((d) => d === door) ?? null;
 }
 
+/**
+ * A PLAN ORDER from /pricing, while online payment is closed (employer-04). Same
+ * intake, same queue, same alert; not a door, because the landing lists the doors.
+ * The plan is stored in `source_path` (`/lt/request/plan-start`) and named in the sector
+ * and the first line of the description, so every operator list shows it.
+ * Keys are the `plans.slug` values of the paid cards.
+ */
+export const ORDER_PLANS = { business: "START", org_business: "BUSINESS", org_premium: "PREMIUM" } as const;
+export type OrderPlanSlug = keyof typeof ORDER_PLANS;
+
+export function isOrderPlan(value: unknown): value is OrderPlanSlug {
+  return typeof value === "string" && Object.hasOwn(ORDER_PLANS, value);
+}
+
+const planOrderTitle = (plan: OrderPlanSlug) => `Plano ${ORDER_PLANS[plan]} užsakymas`;
+
+/** The same rows for a SQL `like`: `/lt/request/plan-start`. */
+export const PLAN_ORDER_PATH_LIKE = "/__/request/plan-%";
+
+/** The plan's name when the row is a plan order, otherwise null. */
+export function orderPlanFromSourcePath(path: string | null | undefined): string | null {
+  const name = /^\/[a-z]{2}\/request\/plan-([a-z]+)$/.exec(path ?? "")?.[1]?.toUpperCase();
+  return Object.values(ORDER_PLANS).find((p) => p === name) ?? null;
+}
+
 /** The internal alert, which says only that a request of this type is waiting. */
-export function requestDoorAlert(door: RequestDoor): { readonly subject: string; readonly text: string } {
-  const title = OPERATOR_TITLE[door];
+export function requestDoorAlert(request: RequestDoor | OrderPlanSlug): { readonly subject: string; readonly text: string } {
+  const title = isOrderPlan(request) ? planOrderTitle(request) : OPERATOR_TITLE[request];
   return {
     subject: `Nauja užklausa: ${title}`,
     text: `${title} laukia atsakymo.\n\nhttps://labourmarket.ai/lt/dashboard/admin/company-need-intakes`,
@@ -53,9 +78,9 @@ type Read = (name: string) => string;
 
 const within = (value: string, max: number) => value.length <= max;
 
-/** What the form sent, as an intake row, or null when a required field is missing or
- *  too long. The RPC checks again; this is what lets the form answer before it. */
-export function requestDoorIntake(door: RequestDoor, locale: string, read: Read): PublicIntakeInput | null {
+/** Who asks and where, or null when a required field is missing or too long. The RPC
+ *  checks again; this is what lets the form answer before it. */
+function readContact(locale: string, sourcePath: string, title: string, read: Read) {
   const name = read("name");
   const email = read("email");
   const phone = read("phone");
@@ -75,13 +100,35 @@ export function requestDoorIntake(door: RequestDoor, locale: string, read: Read)
     urgency: "flexible",
     accommodation: "not_provided",
     transportNeeded: false,
-    sourcePath: requestDoorSourcePath(locale, door),
+    sourcePath,
   };
   // The place is in the text on purpose. The RPC treats the same name, e-mail and
   // description within 24 h as a repeat, so the same work at a second site would
   // otherwise be dropped while the person is told it was received.
   const describe = (lines: readonly (string | false)[]) =>
-    [OPERATOR_TITLE[door], `Vieta: ${[country, city].filter(Boolean).join(", ")}`, ...lines.filter(Boolean)].join("\n");
+    [title, `Vieta: ${[country, city].filter(Boolean).join(", ")}`, ...lines.filter(Boolean)].join("\n");
+  return { base, describe };
+}
+
+/** A plan order as an intake row: the company, a contact and the plan. */
+export function planOrderIntake(plan: OrderPlanSlug, locale: string, read: Read): PublicIntakeInput | null {
+  const path = `/${locale}/request/plan-${ORDER_PLANS[plan].toLowerCase()}`;
+  const contact = readContact(locale, path, planOrderTitle(plan), read);
+  if (!contact) return null;
+  return {
+    ...contact.base,
+    sector: `Planas ${ORDER_PLANS[plan]}`,
+    headcount: 1,
+    engagementType: "employment",
+    description: contact.describe([]),
+  };
+}
+
+/** What a door's form sent, as an intake row, or null when a field does not pass. */
+export function requestDoorIntake(door: RequestDoor, locale: string, read: Read): PublicIntakeInput | null {
+  const contact = readContact(locale, requestDoorSourcePath(locale, door), OPERATOR_TITLE[door], read);
+  if (!contact) return null;
+  const { base, describe } = contact;
 
   if (door === "worker-search") {
     const profession = read("profession");

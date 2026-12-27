@@ -19,6 +19,11 @@
  */
 
 import { isActiveLocale } from "@/lib/i18n/config";
+import { nextPathForIntents } from "@/lib/onboarding/first-run-intent";
+
+/** Where a company's sign-up returns: the one company setup form, so the choice made on
+ *  a company page is not lost. Derived from the onboarding router, never retyped. */
+export const EMPLOYER_SIGNUP_NEXT: string = nextPathForIntents(["hire"]) ?? "/dashboard/start/company";
 
 export const EMPLOYER_MARKETS = {
   lu: { country: "LU", adLocales: ["de", "en", "fr"] },

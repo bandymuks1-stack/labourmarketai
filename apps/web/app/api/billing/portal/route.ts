@@ -116,6 +116,7 @@ export async function POST(req: Request) {
   if (manages) await syncOrganizationCustomerEmail({ customerId: lookup.customerId, actorId: user.id });
   const provider = await getBillingProvider();
   const result = await provider.createPortalSession({
+    scope: profileOnly ? "profile" : "organization_or_legacy",
     customerId: lookup.customerId,
     returnUrl: `${origin}/dashboard/account?billing=portal_return`,
   });

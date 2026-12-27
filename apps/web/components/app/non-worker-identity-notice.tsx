@@ -1,4 +1,5 @@
 import { Link } from "@/lib/i18n/navigation";
+import { TurnOnPersonProfileButton } from "@/components/app/turn-on-person-profile-button";
 
 import type { NonWorkerIdentityNotice as Notice } from "@/lib/profile/non-worker-identity";
 
@@ -26,11 +27,12 @@ export function NonWorkerIdentityNotice({
   presentation: Extract<Notice, { kind: "visible" }>["presentation"];
   labels: {
     title: string;
-    /** The variant matching `presentation` — the page passes the right one. */
-    body: string;
-    companyProfileHint: string;
+    /** Only the failed-read presentation carries a body. */
+    body: string | null;
     companyProfileLink: string;
-    addIdentityHint: string;
+    /** The one action that ends this state: adds the person identity. */
+    turnOnPersonProfile: string;
+    turnOnPersonProfileFailed: string;
   };
 }) {
   return (
@@ -41,15 +43,20 @@ export function NonWorkerIdentityNotice({
       className="flex flex-col gap-2 rounded-lg border border-brand-blue/30 bg-brand-blue/5 px-4 py-3"
     >
       <p className="text-sm font-semibold text-text-primary">{labels.title}</p>
-      <p className="text-xs leading-relaxed text-text-secondary">
-        {labels.body}
-      </p>
+      {labels.body ? (
+        <p className="text-xs leading-relaxed text-text-secondary">{labels.body}</p>
+      ) : null}
+      {/* The state's own way out, named by what it does — instead of a hint
+          pointing at a role switcher elsewhere (owner rule 2026-12-20). */}
+      <TurnOnPersonProfileButton
+        label={labels.turnOnPersonProfile}
+        failedLabel={labels.turnOnPersonProfileFailed}
+      />
       {/* The company pointer renders only when an organisation identity
           actually exists — a link to a company profile the account does not
           have would be a dead control. */}
       {reason === "organization-only" ? (
         <p className="text-xs leading-relaxed text-text-secondary">
-          {labels.companyProfileHint}{" "}
           <Link
             href={"/dashboard/company" as "/dashboard"}
             className="inline-flex min-h-11 items-center font-medium text-brand-blue underline-offset-2 hover:underline"
@@ -59,9 +66,6 @@ export function NonWorkerIdentityNotice({
           </Link>
         </p>
       ) : null}
-      <p className="text-xs leading-relaxed text-text-secondary">
-        {labels.addIdentityHint}
-      </p>
     </section>
   );
 }

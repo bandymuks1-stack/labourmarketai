@@ -129,8 +129,9 @@ test("T-4. the saved entry reaches the person's Living CV as their own recorded 
   // result); the tiles appear only because the entry now counts.
   const summary = main.getByTestId("cv-summary");
   await expect(summary, "T-4: the CV shows figures once the entry exists").toBeVisible({ timeout: 30_000 });
+  // Read as the person sees it: the CV holds the same words once more for paper.
   const tile = (label: string) => summary.locator("div").filter({ has: page.locator("dt", { hasText: new RegExp(`^${label}$`) }) });
-  await expect(tile("Journal entries").locator("dd"), "T-4: the CV counts the template entry").toHaveText("1");
+  await expect(tile("Journal entries").locator("dd"), "T-4: the CV counts the template entry").toHaveText("1", { useInnerText: true });
   // The same figure the database holds: one live entry of this person.
   expect(
     sql<{ n: number }>(
@@ -140,7 +141,7 @@ test("T-4. the saved entry reaches the person's Living CV as their own recorded 
     "T-4: the CV figure is the stored entry",
   ).toBe(1);
   // Declared, never promoted: nobody confirmed it, and the CV says so.
-  await expect(tile("Manager-confirmed entries").locator("dd"), "T-4: not counted as confirmed").toHaveText("0");
+  await expect(tile("Manager-confirmed entries").locator("dd"), "T-4: not counted as confirmed").toHaveText("0", { useInnerText: true });
   await expect(main.getByTestId("cv-confirmed-work"), "T-4: no confirmed-work line").toHaveCount(0);
   await expect(main.getByTestId("cv-proof").locator("table"), "T-4: no confirmation proof row").toHaveCount(0);
 });

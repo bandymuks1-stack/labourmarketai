@@ -5,6 +5,7 @@ import {
   periodEndIso,
   periodStartIso,
   statedDateLabel,
+  statedIntervalLabel,
   statedIsoText,
   statedPrecision,
 } from "./period-dates";
@@ -92,5 +93,20 @@ describe("reading a stated date back", () => {
     const month = statedDateLabel("2016-06-15", "start", "en", "month");
     expect(month).toContain("Jun");
     expect(month).not.toContain("15");
+  });
+});
+
+describe("the same stated boundaries on import and the Living CV", () => {
+  const words = { start: "Start", end: "End", present: "now" };
+  it.each([
+    ["2014", null, false, "Start 2014"],
+    [null, "2019-04", false, "End 2019-04"],
+    ["2014-03", "2015-09-10", false, "2014-03–2015-09-10"],
+    ["2014", null, true, "2014–now"],
+    ["", "", true, "now"],
+    [null, null, false, null],
+    ["", "2018", true, "End 2018"],
+  ] as const)("shows %s %s current=%s as %s", (start, end, current, expected) => {
+    expect(statedIntervalLabel(start, end, current, words)).toBe(expected);
   });
 });

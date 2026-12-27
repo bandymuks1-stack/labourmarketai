@@ -136,6 +136,11 @@ describe("PageHero opts in — no other hero's CTA changed", () => {
       page: "for-workers/page.tsx",
       guardedBy: "lib/guards/one-worker-profile-door.test.ts",
     },
+    {
+      // "Create a company account" keeps the company choice through sign-up.
+      page: "for-companies/page.tsx",
+      guardedBy: "lib/marketing/employer-markets.test.ts",
+    },
   ];
 
   it("only pages with their own guard pass ctaNext", () => {

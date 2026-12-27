@@ -29,7 +29,9 @@ describe("project pulse — one set of canonical reads, honest absence", () => {
 
   it("the panel renders the pulse only when it exists and derives ONE next line from the same numbers", () => {
     const panel = read("components/app/workspace/project-result.tsx");
-    expect(panel).toContain("<Pulse pulse={p.pulse} assignmentTotal={p.assignmentTotal} />");
+    expect(panel).toContain("<Pulse pulse={p.pulse} assignmentTotal={p.assignmentTotal} projectId={p.projectId} operations={operations} />");
+    // Its figures open the records they count, for a viewer who manages the project only.
+    expect(panel).toContain("const operations = p.canManage ? operationsRoute(p.projectId) : null");
     expect(panel).toContain("if (!pulse) return null;");
     expect(panel).toContain('data-testid="project-pulse"');
     expect(panel).toContain('data-testid="project-pulse-next"');
@@ -37,7 +39,7 @@ describe("project pulse — one set of canonical reads, honest absence", () => {
   });
 
   it("copy exists in the five routed catalogs (conversation.results lives only there)", () => {
-    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const r = JSON.parse(read(`messages/${locale}.json`)).conversation.results as Record<string, string>;
       for (const key of ["pulseTitle", "pulseToday", "pulseEvidence", "pulseEvidenceValue", "pulseTasks", "pulseTasksValue", "pulseReadiness", "pulseNextAssign", "pulseNextOverdue", "pulseNextDocs", "pulseNextNoWork"]) {
         expect(r[key], `${locale}.${key}`).toBeTypeOf("string");

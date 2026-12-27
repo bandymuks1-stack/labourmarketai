@@ -98,6 +98,12 @@ describe("staffing-agency mode is a typed view on the company room", () => {
         "@/lib/agency/bridge-model",
         // the agency's delegated demand + placement lifecycle (owner 2026-09-28)
         "@/lib/agency/delegation-read",
+        // the agency's own placement term (20261210120000) — canonical
+        // companies table, no legacy `agencies` row
+        "@/lib/agency/placement-terms",
+        // agency-to-agency partnerships and commissions (20261210121000, register
+        // 4.30) — canonical companies + agency_candidate_offers, no legacy row
+        "@/lib/agency/partnerships",
       ]).toContain(imp);
     }
     // The components the company room mounts stay clean too.
@@ -161,11 +167,12 @@ describe("agency-mode copy: present (en/lt/ru), honest, no old terminology", () 
         actions?: Record<string, { label?: string; note?: string }>;
       };
       expect(m.title).toBeTruthy();
-      expect(m.intro).toBeTruthy();
-      expect(m.legacyNote).toBeTruthy();
+      // Owner 2026-12-20: the action names are enough — no intro, legacy note or per-action notes.
+      expect(m.intro).toBeUndefined();
+      expect(m.legacyNote).toBeUndefined();
       for (const k of ["roster", "offer", "scouting"] as const) {
         expect(m.actions?.[k]?.label, `${locale} actions.${k}.label`).toBeTruthy();
-        expect(m.actions?.[k]?.note, `${locale} actions.${k}.note`).toBeTruthy();
+        expect(m.actions?.[k]?.note, `${locale} actions.${k}.note`).toBeUndefined();
       }
     });
 

@@ -237,6 +237,7 @@ export async function loadCompanyPerson(
         ? buildCvOrganizationHistory(
             intelligence.organizationContextRecords,
             intelligence.organizationPeriodRecords ?? [],
+            intelligence.historyEndIso,
           )
         : null,
       fit,

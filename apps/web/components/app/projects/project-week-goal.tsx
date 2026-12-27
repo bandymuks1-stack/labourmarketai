@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import type { WeeklyGoal, WeeklyGoalTask } from "@/lib/projects/weekly-goal";
+import { taskTimelineHref } from "@/lib/projects/stage-gantt";
 import { formatUtcDate } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +30,16 @@ const SPLIT: Record<string, string> = {
 
 const splitKey = (t: WeeklyGoalTask) => (t.overdue && t.status !== "blocked" ? "overdue" : t.status);
 
-export async function ProjectWeekGoal({ goal, locale }: { readonly goal: WeeklyGoal; readonly locale: string }) {
+export async function ProjectWeekGoal({
+  goal,
+  locale,
+  projectId,
+}: {
+  readonly goal: WeeklyGoal;
+  readonly locale: string;
+  /** With it each task opens its own card on the tasks page. */
+  readonly projectId?: string;
+}) {
   if (goal.kind === "none") return null;
   const t = await getTranslations("projectWeekGoal");
   if (goal.kind === "unknown") {
@@ -61,9 +72,19 @@ export async function ProjectWeekGoal({ goal, locale }: { readonly goal: WeeklyG
 
       <ul className="flex flex-col divide-y divide-ink-600/60">
         {goal.tasks.map((task) => (
-          <li key={task.id} className="flex items-baseline justify-between gap-3 py-2" data-status={splitKey(task)}>
+          <li key={task.id} className="relative flex min-h-11 items-center justify-between gap-3 py-2" data-status={splitKey(task)}>
             <span className={cn("min-w-0 text-support", task.status === "cancelled" ? "text-text-muted line-through" : "text-text-primary")}>
-              {task.title}
+              {projectId ? (
+                <Link
+                  href={`/${locale}${taskTimelineHref(projectId, task.id)}`}
+                  className="after:absolute after:inset-0 after:content-[''] hover:text-brand-blue focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+                  data-testid="project-week-goal-task"
+                >
+                  {task.title}
+                </Link>
+              ) : (
+                task.title
+              )}
             </span>
             <span className="shrink-0 text-meta text-text-muted">
               {word(task)} · <span className="tabular-nums">{day(task.dueDay)}</span>

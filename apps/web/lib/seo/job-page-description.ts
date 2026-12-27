@@ -26,6 +26,7 @@ const PUBLISHED: L = {
   de: "Veröffentlicht",
   pl: "Opublikowano",
   sv: "Publicerad",
+  da: "Offentliggjort",
 };
 
 const TAIL: L = {
@@ -36,6 +37,7 @@ const TAIL: L = {
   de: "Anmelden für Arbeitgeber, Ort und Bewerbungsweg.",
   pl: "Zaloguj się, by zobaczyć pracodawcę, miejsce i jak aplikować.",
   sv: "Logga in för att se arbetsgivaren, platsen och hur du söker.",
+  da: "Log ind for at se arbejdsgiveren, stedet og hvordan du søger.",
 };
 
 export function jobPageDescription(input: {

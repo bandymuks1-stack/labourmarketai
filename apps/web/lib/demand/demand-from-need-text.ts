@@ -37,8 +37,8 @@ import { saveDemandDraft } from "./demand-drafts";
  *
  * WHY THE DRAFT IS SAFE TO CREATE BEFORE ANY CONFIRMATION. `status='draft'` is
  * not a demand. The board reads `submitted`; matching reads structured
- * requirements off submitted rows; nobody is contacted. `save_demand_draft`
- * holds ONE draft per (profile, kind) behind a partial unique index, so
+ * requirements off submitted rows; nobody is contacted. `save_demand_draft_v2`
+ * holds ONE draft per (profile, kind, organization) behind a partial unique index, so
  * arriving here twice REPLACES the pending draft rather than accumulating
  * rows - which also makes this idempotent under a double click or a replayed
  * form post. The employer still has to walk the three steps and press create

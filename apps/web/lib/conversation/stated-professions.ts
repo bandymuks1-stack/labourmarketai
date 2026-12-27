@@ -1,5 +1,5 @@
 import { readProfessionStatement, type ProfessionStatementReading } from "@/lib/structuring/role-label";
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { forLanguage, gatedLanguage } from "@/lib/structuring/sentence-language";
 
 /**
  * EVERY PROFESSION A SENTENCE STATES — 0, 1 or N (owner continuation
@@ -11,9 +11,14 @@ import { looksSwedish } from "@/lib/structuring/looks-swedish";
  */
 const VERB = /(?:^|[^\p{L}])(esu|dirbu|dirbau|i am|i'm|i work as|я|работаю|ich bin|ik ben|jestem)(?![\p{L}])/iu;
 const JOIN = /\s*,\s*|\s+(?:ir|and|и|und|en|oraz|i)\s+/iu;
-// sv twins — used only for a sentence `looksSwedish` reads as Swedish.
+// sv / da twins — used only for a sentence of that language.
 const SV_VERB = /(?:^|[^\p{L}])(esu|dirbu|dirbau|i am|i'm|i work as|я|работаю|ich bin|ik ben|jestem|jag [äa]r|jag (?:jobbar|arbetar) som)(?![\p{L}])/iu;
 const SV_JOIN = /\s*,\s*|\s+(?:ir|and|и|und|en|oraz|i|och|samt)\s+/iu;
+const OWN_VERB = {
+  sv: SV_VERB,
+  da: /(?:^|[^\p{L}])(i am|i'm|i work as|jeg er|jeg (?:arbejder|jobber) som)(?![\p{L}])/iu,
+} as const;
+const OWN_JOIN = { sv: SV_JOIN, da: /\s*,\s*|\s+(?:og|samt)\s+/iu } as const;
 
 export function readStatedProfessions(text: string): ProfessionStatementReading[] {
   const out: ProfessionStatementReading[] = [];
@@ -27,10 +32,10 @@ export function readStatedProfessions(text: string): ProfessionStatementReading[
   };
   for (const sentence of (text ?? "").split(/(?<=[.!?])\s+/u)) {
     add(readProfessionStatement(sentence));
-    const swedish = looksSwedish(sentence);
-    const verb = (swedish ? SV_VERB : VERB).exec(sentence)?.[1] ?? null;
+    const language = gatedLanguage(sentence);
+    const verb = forLanguage(language, VERB, OWN_VERB).exec(sentence)?.[1] ?? null;
     if (!verb) continue;
-    const parts = sentence.split(swedish ? SV_JOIN : JOIN).map((p) => p.trim()).filter(Boolean);
+    const parts = sentence.split(forLanguage(language, JOIN, OWN_JOIN)).map((p) => p.trim()).filter(Boolean);
     if (parts.length < 2) continue;
     for (const part of parts) {
       add(readProfessionStatement(part) ?? readProfessionStatement(`${verb} ${part}`));

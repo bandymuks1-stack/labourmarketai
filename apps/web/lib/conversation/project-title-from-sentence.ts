@@ -1,4 +1,4 @@
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage } from "@/lib/structuring/sentence-language";
 
 /**
  * The project NAME a "create a project" sentence already carried, so the
@@ -20,16 +20,21 @@ import { looksSwedish } from "@/lib/structuring/looks-swedish";
 const QUOTED = /[„“"«]([^„“”"«»]{2,120})[“”"»]/u;
 const AFTER_NAMING_WORD =
   /(?:\bcalled|\bnamed|\bgenaamd|\bpavadinimu|\bnazwie|\bnamens|\bNamen|под\s+названием)\s+([^,;.\n]{2,120})/iu;
-/** sv "som heter X", "med namnet X", "vid namn X" — a Swedish sentence only. */
-const SV_AFTER_NAMING_WORD = /(?:\bsom\s+heter|\bmed\s+namnet|\bvid\s+namn)\s+([^,;.\n]{2,120})/iu;
+/** sv "som heter X", "med namnet X", "vid namn X"; da "som/der hedder X",
+ *  "med navnet X", "ved navn X", "kaldet X" — a sentence of that language only. */
+const OWN_AFTER_NAMING_WORD = {
+  sv: /(?:\bsom\s+heter|\bmed\s+namnet|\bvid\s+namn)\s+([^,;.\n]{2,120})/iu,
+  da: /(?:\b(?:som|der)\s+hedder|\bmed\s+navnet|\bved\s+navn|\bkaldet)\s+([^,;.\n]{2,120})/iu,
+} as const;
 const AFTER_COLON = /:\s*([^,;.\n]{2,120})/u;
 
 export function projectTitleFromSentence(sentence: string): string | null {
   const text = sentence.trim();
+  const language = gatedLanguage(text);
   const raw =
     text.match(QUOTED)?.[1] ??
     text.match(AFTER_NAMING_WORD)?.[1] ??
-    (looksSwedish(text) ? text.match(SV_AFTER_NAMING_WORD)?.[1] : undefined) ??
+    (language ? text.match(OWN_AFTER_NAMING_WORD[language])?.[1] : undefined) ??
     text.match(AFTER_COLON)?.[1] ??
     "";
   const title = raw.trim().replace(/\s+/g, " ");

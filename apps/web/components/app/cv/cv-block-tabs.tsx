@@ -16,7 +16,9 @@ import { cn } from "@/lib/utils";
  * never loses a section because of the tab the person happened to be on.
  */
 
-export const CV_BLOCKS = ["overview", "experience", "projects", "photos", "documents", "reviews"] as const;
+// `divisions` (decision 0035): one division per kind of work, read from work
+// another party confirmed. A screen block; the printed CV is unchanged.
+export const CV_BLOCKS = ["overview", "experience", "divisions", "projects", "photos", "documents", "reviews"] as const;
 export type CvBlock = (typeof CV_BLOCKS)[number];
 
 export function parseCvBlock(raw: string | string[] | undefined): CvBlock {

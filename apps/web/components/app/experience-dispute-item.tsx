@@ -7,6 +7,7 @@ import {
   startDisputeReviewAction,
   type ExperienceFormState,
 } from "@/lib/trust/experience-actions";
+import { formatUtcDate } from "@/lib/time/display";
 
 /**
  * W6 slice 3B — one dispute item in the moderator queue.
@@ -87,7 +88,7 @@ export function ExperienceDisputeItem({
           {": "}
           <time dateTime={stepAt}>
             {/* UTC on both renders: the server and the browser must agree. */}
-            {format.dateTime(new Date(stepAt), { dateStyle: "medium", timeZone: "UTC" })}
+            {formatUtcDate(stepAt, locale, { dateStyle: "medium", timeZone: "UTC" })}
           </time>
           {" · "}
           {format.relativeTime(new Date(stepAt), new Date(now))}

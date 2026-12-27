@@ -595,10 +595,11 @@ test("EX-1. O's CV: A as owner, B as manager (no hours), only O's own 3 h — ne
     /Work journal: 3 h, 1 entry/,
   );
   await expect(cvHistoryNode(main, ORG_B), "no employment line for B").toHaveCount(0);
-  await expect(
-    main.getByTestId("cv-professional-experience-total"),
-    "no organization hours are attributed to O (the total line only shows when they are)",
-  ).toHaveCount(0);
+  const personal = main.getByTestId("cv-professional-experience-total");
+  await expect(personal).toBeVisible();
+  await expect(personal).toHaveAttribute("data-total-hours", "3");
+  await expect(personal).toHaveAttribute("data-journal-hours", "3");
+  await expect(personal).toHaveAttribute("data-organization-hours", "0");
   const text = (await main.textContent()) ?? "";
   for (const mark of [MARK.w1a, MARK.w2a, MARK.w2b, R1_NAME, R2_NAME, W1_NAME, W2_NAME]) {
     expect(text, "nothing of the workers' records on O's CV").not.toContain(mark);
@@ -642,7 +643,11 @@ test("EX-2. W2's CV lists A (6 h) and B (5 h), 11 h in total, the same on the CV
   await expect(cvHistoryNode(main, ORG_A).getByTestId("cv-history-recorded")).toContainText(/Work journal: 6 h, 1 entry/);
   await expect(cvHistoryNode(main, ORG_B).getByTestId("cv-history-recorded")).toContainText(/Work journal: 5 h, 1 entry/);
   await expect(main.getByTestId("cv-recorded-hours")).toContainText(/Recorded work: 11 h from the work journal/);
-  await expect(main.getByTestId("cv-professional-experience-total"), "W2 has no organization history").toHaveCount(0);
+  const personal = main.getByTestId("cv-professional-experience-total");
+  await expect(personal).toBeVisible();
+  await expect(personal).toHaveAttribute("data-total-hours", "11");
+  await expect(personal).toHaveAttribute("data-journal-hours", "11");
+  await expect(personal).toHaveAttribute("data-organization-hours", "0");
   await expect(main.getByTestId("organizations-leadership-row"), "W2 leads nothing").toHaveCount(0);
 
   const exp = await openWorkInNumbers(w2);
@@ -708,6 +713,16 @@ test("EX-4. A's company surfaces: R1 opens W1's own page (confirmed), R2 stays a
     "data-records",
     String(R1_RECORDS.length + R2_RECORDS.length),
   );
+
+  // These two places come from import labels. Photos can target their records.
+  const photos = o.getByRole("main").getByTestId("historical-photo-import");
+  await expect(photos.getByTestId("historical-photo-kind-place")).toBeChecked();
+  await expect(photos.getByTestId("historical-photo-no-choices")).toHaveText("No saved places are available for this photo.");
+  await photos.getByText("An evidence record", { exact: true }).click();
+  const recordChoices = photos.getByTestId("historical-photo-anchor");
+  for (const ref of ["r1", "r2"]) {
+    await expect(recordChoices).toContainText(`QA-SYNTHETIC history ${ref} ${RUN}`);
+  }
 
   // One place's detail, from its tile: the person who worked there opens A's
   // own card for that roster row (R1's says the person confirmed the link,
@@ -834,6 +849,19 @@ test("EX-5. screenshots at 375 and 1440: O's CV, W2's CV, company A's history an
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
           );
           expect(over, `${shot.key} ${size.label}: no sideways scrolling`).toBeLessThanOrEqual(1);
+          if (shot.key === "cv-worker-two-orgs" && size.label === "375") {
+            // Give translated labels a full row beside the number, not a third of a phone.
+            const rows = page.getByTestId("cv-summary").locator("dt");
+            await expect(rows).toHaveCount(3);
+            const readable = await rows.evaluateAll((labels) =>
+              labels.every((label) => {
+                const name = label.getBoundingClientRect();
+                const value = label.nextElementSibling?.getBoundingClientRect();
+                return value && name.right <= value.left && name.top < value.bottom && value.top < name.bottom;
+              }),
+            );
+            expect(readable, "each label and its value have a row to themselves").toBe(true);
+          }
           await page.screenshot({ path: join(OUT, `${shot.key}-${size.label}-${theme}.png`), fullPage: true });
         } finally {
           await ctx.close();
@@ -1025,7 +1053,7 @@ test("EX-7. a record with project_id NULL reaches its project through its work o
   await expect(place).toBeVisible({ timeout: 60_000 });
   await expect(place.getByTestId("company-place-project-link"), "the place opens its project").toHaveAttribute(
     "href",
-    new RegExp(`/dashboard/projects/${project.id}$`),
+    new RegExp(`/dashboard/projects/${project.id}\\?org=${s.orgA}$`),
   );
 
   // R1's card in A: the place line links the project, and the organization

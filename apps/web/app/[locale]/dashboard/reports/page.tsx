@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BookOpen, BriefcaseBusiness, ClipboardCheck, Download, Files, FolderKanban, NotebookPen, Receipt, UserCheck } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, ClipboardCheck, Clock, Download, Files, FolderKanban, Layers, NotebookPen, Receipt, UserCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -8,16 +8,24 @@ import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
 import {
   getJournalWindowReport,
+  journalWindowOfWorkers,
   JOURNAL_WINDOW_KEYS,
   type JournalWindowKey,
   type JournalWindowReport,
+  type JournalWindowWorkTime,
 } from "@/lib/journal/journal-window-report";
+import { journalReportHref } from "@/lib/journal/journal-report-href";
+import { readReviewableJournalEntryIds, reviewableIdsOf } from "@/lib/journal/reviewable-count";
 import {
   getReportsView,
   REPORT_PROJECT_STATUSES,
   type OrgReportsView,
 } from "@/lib/reports/reports-hub";
+import { daysSaidApart, recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import { OPEN_WORK_TASK_STATUSES } from "@/lib/tasks/task-model";
+import { parseLeagueMeasure, parseLeaguePeriod } from "@/lib/leagues/divisions";
+import { readOrganizationLeague } from "@/lib/leagues/organization-league-read";
+import { OrganizationLeagueView } from "@/components/app/leagues/organization-league";
 import { createUtcFormatter } from "@/lib/time/display";
 import type { Role } from "@/lib/auth/actions";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -26,6 +34,15 @@ import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
 import { ExplainMore } from "@/components/app/premium/disclosure";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { JournalRecordLines } from "@/components/app/reports/journal-record-lines";
+import { CrewHoursForm } from "@/components/app/reports/crew-hours-form";
+import { isEmployerContextFailure, resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import type { DemandFigure } from "@/lib/company/org-demand-rollup";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { getProjectOperations } from "@/lib/projects/operations";
+import { isIsoDay } from "@/lib/journal/hours-export";
+import { viewerWorkToday } from "@/lib/time/viewer-day";
+import { currentMonthPeriod } from "@/lib/timesheets/timesheets-model";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/reports", "reports.title");
@@ -57,8 +74,14 @@ const workerReports = [
   { key: "activity", title: "worker.activity.title", icon: NotebookPen },
   { key: "exports", title: "exports.title", icon: Download },
 ] as const;
+const hoursReport = { key: "hours", title: "org.hours.title", icon: Clock } as const;
+const journalReport = { key: "journal", title: "org.journal.title", icon: BookOpen } as const;
 const orgReports = [
-  { key: "journal", title: "org.journal.title", icon: BookOpen },
+  journalReport,
+  hoursReport,
+  // Divisions and leagues of the organization's own people and teams
+  // (decision 0035): a view of this screen, not a screen of its own.
+  { key: "league", title: "org.league.title", icon: Layers },
   { key: "projects", title: "org.projects.title", icon: FolderKanban },
   { key: "tasks", title: "org.tasks.title", icon: ClipboardCheck },
   { key: "demand", title: "org.demand.title", icon: BriefcaseBusiness },
@@ -79,6 +102,29 @@ const LINK_CLASS =
 const EMPTY_CLASS =
   "rounded-md border border-dashed border-ink-500 p-3 text-sm text-text-secondary";
 
+/** Which entries of the window the journal report holds. */
+interface JournalScope {
+  /** The organization the entries were read for: every link names it. */
+  readonly organizationId: string | null;
+  /** One project's assigned workers. */
+  readonly projectId?: string | null;
+  /** The entries recorded on one project. */
+  readonly recordedOn?: string | null;
+  readonly confirmed?: boolean;
+  /** One person's entries, listed one by one. */
+  readonly personId?: string | null;
+}
+
+/** The part of the journal report a figure opened. */
+interface JournalNarrowed extends JournalScope {
+  readonly label: string;
+  readonly clearLabel: string;
+}
+
+function journalHref(to: JournalScope & { readonly window: JournalWindowKey }): string {
+  return journalReportHref(to);
+}
+
 type Translate = Awaited<ReturnType<typeof getTranslations>>;
 
 /** `?journalWindow=` → a valid window key, or null (collapsed summary). An
@@ -97,14 +143,29 @@ function journalWindowKeyFrom(
 function MetricTile({
   label,
   value,
+  href,
 }: {
   label: string;
   value: number | null;
+  /** The records behind the figure. A zero has none, so it stays plain. */
+  href?: string;
 }) {
+  const door = href !== undefined && value !== null && value > 0 ? href : null;
   return (
-    <div className="flex flex-col gap-0.5 rounded-md border border-ink-500 bg-ink-800/40 p-3">
+    <div
+      className={`relative flex flex-col gap-0.5 rounded-md border border-ink-500 bg-ink-800/40 p-3 ${door ? "transition-colors hover:border-brand-blue" : ""}`}
+    >
       <dt className="font-mono text-meta uppercase tracking-label text-text-muted">
-        {label}
+        {door ? (
+          <Link
+            href={door as "/dashboard"}
+            className="after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-blue"
+          >
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
       </dt>
       <dd className="text-lg font-semibold tabular-nums text-text-primary">
         {value === null ? "—" : value}
@@ -145,7 +206,26 @@ export default async function ReportsHubPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ journalWindow?: string; view?: string }>;
+  searchParams?: Promise<{
+    journalWindow?: string;
+    view?: string;
+    /** The journal section narrowed to one project's assigned workers. */
+    project?: string;
+    /** The journal section narrowed to the entries recorded on one project. */
+    recordedOn?: string;
+    /** The journal section narrowed to one person, entry by entry. */
+    person?: string;
+    /** "confirmed" = the journal section narrowed to approved entries. */
+    entries?: string;
+    /** The league view: one kind of work, one period, one named measure. */
+    activity?: string;
+    period?: string;
+    by?: string;
+    /** The worker hours file: its period, and whether the read just failed. */
+    from?: string;
+    to?: string;
+    failed?: string;
+  }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -170,7 +250,19 @@ export default async function ReportsHubPage({
   // invalid `?journalWindow=` renders the collapsed summary only.
   const sp = (await searchParams) ?? {};
   const journalWindowKey = journalWindowKeyFrom(sp.journalWindow);
-  const sections = role === "worker" ? workerReports : orgReports;
+  // An invited manager may hold the organization's governance membership while
+  // their account role is still `worker`: the hours file follows the active
+  // organization, exactly as /dashboard/hours (which links here) does.
+  // Asked for by name, it answers itself (no organization, or a failed read).
+  const company = await resolveEmployerCompanyContext();
+  const withHours = company.kind === "ok" || sp.view === hoursReport.key;
+  // The journal of the organization they manage opens the same way.
+  const withJournal =
+    company.kind === "ok" || (sp.view === "journal" && isEmployerContextFailure(company.reason));
+  const sections =
+    role !== "worker"
+      ? orgReports
+      : [...workerReports, ...(withJournal ? [journalReport] : []), ...(withHours ? [hoursReport] : [])];
   const requested = sp.view ?? (journalWindowKey ? "journal" : undefined);
   const section = sections.find(item => item.key === requested);
   if (!section) {
@@ -190,21 +282,91 @@ export default async function ReportsHubPage({
       </div>
     );
   }
-  const view = await getReportsView(role);
+  const view = await getReportsView(section.key === "journal" && role === "worker" ? "company" : role);
+  const currentOrg = company.kind === "ok" ? company.organizationId : null;
   // `workTime` — the per-member hours roll-up (issue #1689, owner §14) rides
   // the same read; the collapsed tile above stays count-sized.
-  const journalDetail =
+  const journalId = (raw: string | undefined) => (section.key === "journal" && UUID_RE.test(raw ?? "") ? raw! : null);
+  const recordedOn = journalId(sp.recordedOn);
+  const projectId = recordedOn ? null : journalId(sp.project);
+  const personId = journalId(sp.person);
+  const confirmedOnly = section.key === "journal" && sp.entries === "confirmed";
+  const [windowReport, project] =
     view.kind === "org" && section.key === "journal" && journalWindowKey !== null
-      ? await getJournalWindowReport(journalWindowKey, undefined, {
-          workTime: true,
+      ? await Promise.all([
+          getJournalWindowReport(journalWindowKey, undefined, {
+            workTime: true,
+            confirmedOnly,
+            recordedOnProjectId: recordedOn,
+            workerId: personId,
+          }),
+          recordedOn ?? projectId ? getProjectOperations((recordedOn ?? projectId)!) : null,
+        ])
+      : [null, null];
+  // A project the caller does not manage has no list here, never everybody's.
+  const journalDetail: JournalWindowReport | null =
+    windowReport === null || (projectId === null && recordedOn === null)
+      ? windowReport
+      : recordedOn
+        ? project && project.project.organizationId === currentOrg
+          ? windowReport
+          : { applied: false, reason: "error" }
+      : project
+        ? journalWindowOfWorkers(windowReport, project.workers.map((w) => w.workerId))
+        : { applied: false, reason: "error" };
+  const journalNarrowed: JournalNarrowed | null =
+    projectId === null && recordedOn === null && personId === null && !confirmedOnly
+      ? null
+      : {
+          organizationId: currentOrg,
+          projectId,
+          recordedOn,
+          personId,
+          confirmed: confirmedOnly,
+          label: [
+            personId !== null && windowReport?.applied ? (windowReport.personName ?? t("journalWindow.table.worker")) : null,
+            projectId === null && recordedOn === null
+              ? null
+              : (project?.project.title ?? (await getTranslations("projects"))("untitledProject")),
+            confirmedOnly ? t("journalWindow.table.confirmed") : null,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          clearLabel: (await getTranslations("marketplace"))("filterClear"),
+        };
+  // Which waiting entries this reader may decide on: the inbox's own set.
+  const reviewable = new Set(
+    journalDetail?.applied && journalDetail.records?.some((r) => r.review === "awaiting")
+      ? (reviewableIdsOf(await readReviewableJournalEntryIds()) ?? [])
+      : [],
+  );
+  // The league view (decision 0035): the organization's own people and teams
+  // per kind of work. Read only when it is the section on screen.
+  const leagueRead =
+    view.kind === "org" && section.key === "league"
+      ? await readOrganizationLeague({
+          period: parseLeaguePeriod(sp.period),
+          orderBy: parseLeagueMeasure(sp.by),
         })
       : null;
+  // The worker hours file is the active organization's; the period starts as
+  // this month, or as the one a failed download came back with.
+  const crewHours =
+    section.key === "hours"
+      ? { company, month: currentMonthPeriod((await viewerWorkToday()).todayIso) }
+      : null;
+  const tLeague = leagueRead !== null ? await getTranslations("leagues.organization") : null;
   // Activity labels recorded as a profession slug read in the viewer's
   // language; anything else is the member's own wording, shown as recorded.
   const tProfessions =
-    journalDetail !== null ? await getTranslations("professions") : null;
+    journalDetail !== null || leagueRead !== null ? await getTranslations("professions") : null;
   const activityName = (key: string): string =>
     tProfessions !== null && tProfessions.has(key) ? tProfessions(key) : key;
+  // Entries without a duration in the team view's own words (FN-3.43).
+  const tTeamView =
+    journalDetail !== null ? await getTranslations("projectTeamView") : null;
+  const untimedWords = (n: number): string =>
+    tTeamView !== null ? tTeamView("untimed", { n }) : String(n);
 
   return (
     <div className="flex flex-col gap-6" data-testid="reports-hub">
@@ -229,22 +391,27 @@ export default async function ReportsHubPage({
                 <MetricTile
                   label={t("worker.evidence.totalSkills")}
                   value={view.evidence.totalSkills}
+                  href="/dashboard/profile#capabilities"
                 />
                 <MetricTile
                   label={t("worker.evidence.workSupported")}
                   value={view.evidence.workSupported}
+                  href="/dashboard/reports/evidence"
                 />
                 <MetricTile
                   label={t("worker.evidence.confirmed")}
                   value={view.evidence.confirmed}
+                  href="/dashboard/reports/evidence"
                 />
                 <MetricTile
                   label={t("worker.evidence.journalEntries")}
                   value={view.evidence.journalEntries}
+                  href="/dashboard/journal"
                 />
                 <MetricTile
                   label={t("worker.evidence.confirmations")}
                   value={view.evidence.confirmations}
+                  href="/dashboard/reports/evidence"
                 />
               </dl>
             ) : view.evidenceUnavailable ? (
@@ -284,10 +451,12 @@ export default async function ReportsHubPage({
                 <MetricTile
                   label={t("worker.activity.entries")}
                   value={view.activity.journalEntryCount}
+                  href="/dashboard/journal"
                 />
                 <MetricTile
                   label={t("worker.activity.photos")}
                   value={view.activity.journalPhotoCount}
+                  href="/dashboard/journal"
                 />
               </dl>
             ) : (
@@ -320,7 +489,6 @@ export default async function ReportsHubPage({
             >
               {t("exports.title")}
             </h1>
-            <p className="text-xs text-text-muted">{t("exports.note")}</p>
             <ul className="flex flex-col gap-1">
               <li>
                 <Link
@@ -355,17 +523,80 @@ export default async function ReportsHubPage({
           </section>}
         </>
       ) : (
-        <OrgSections
-          view={view}
-          selected={section.key}
-          t={t}
-          locale={locale}
-          journalWindowKey={journalWindowKey}
-          journalDetail={journalDetail}
-          activityName={activityName}
-        />
+        <>
+          <OrgSections
+            view={view}
+            selected={section.key}
+            t={t}
+            locale={locale}
+            journalWindowKey={journalWindowKey}
+            journalDetail={journalDetail}
+            journalNarrowed={journalNarrowed}
+            reviewable={reviewable}
+            currentOrg={currentOrg}
+            mayOpenOwnRequests={role === "customer"}
+            activityName={activityName}
+            untimedWords={untimedWords}
+          />
+          {/* Org 7 — divisions and leagues of the organization's own people and teams. */}
+          {leagueRead !== null && tLeague !== null && <section
+            className={SECTION_CLASS}
+            data-testid="reports-org-league"
+            aria-labelledby="reports-org-league-heading"
+          >
+            <h1
+              id="reports-org-league-heading"
+              className="font-display text-lg font-semibold tracking-tight text-text-primary"
+            >
+              {t("org.league.title")}
+            </h1>
+            {leagueRead.status === "ok" ? (
+              <OrganizationLeagueView
+                league={leagueRead.league}
+                organizationName={leagueRead.organizationName}
+                finishedProjects={leagueRead.finishedProjects}
+                untitledProject={(await getTranslations("projects"))("untitledProject")}
+                teamsRead={leagueRead.teams === "read"}
+                selectedActivity={sp.activity ?? null}
+                locale={locale}
+                t={tLeague}
+                activityName={activityName}
+              />
+            ) : (
+              <p className={EMPTY_CLASS} data-testid="reports-org-league-unavailable" data-reason={leagueRead.reason}>
+                {leagueRead.reason === "partial" ? tLeague("partial") : t("state.unavailable")}
+              </p>
+            )}
+          </section>}
+        </>
       )}
-      <p className="text-xs text-text-muted">{t("honestyNote")}</p>
+
+      {/* The worker hours file — for whoever manages the active organization. */}
+      {crewHours !== null && <section
+        className={SECTION_CLASS}
+        data-testid="reports-org-hours"
+        aria-labelledby="reports-org-hours-heading"
+      >
+        <h1
+          id="reports-org-hours-heading"
+          className="font-display text-lg font-semibold tracking-tight text-text-primary"
+        >
+          {t("org.hours.title")}
+        </h1>
+        {crewHours.company.kind === "ok" ? (
+          <CrewHoursForm
+            locale={locale}
+            organizationId={crewHours.company.organizationId}
+            from={isIsoDay(sp.from) ? sp.from : crewHours.month.start}
+            to={isIsoDay(sp.to) ? sp.to : crewHours.month.end}
+            failed={sp.failed === "1"}
+          />
+        ) : (
+          <p className={EMPTY_CLASS} data-testid="reports-org-hours-unavailable">
+            {isEmployerContextFailure(crewHours.company.reason) ? t("state.unavailable") : t("journalWindow.noOrg")}
+          </p>
+        )}
+      </section>}
     </div>
   );
 }
@@ -377,7 +608,12 @@ function OrgSections({
   locale,
   journalWindowKey,
   journalDetail,
+  journalNarrowed,
+  reviewable,
+  currentOrg,
+  mayOpenOwnRequests,
   activityName,
+  untimedWords,
 }: {
   view: OrgReportsView;
   selected: string;
@@ -386,9 +622,27 @@ function OrgSections({
   /** Non-null = the journal detail is expanded on this window. */
   journalWindowKey: JournalWindowKey | null;
   journalDetail: JournalWindowReport | null;
+  journalNarrowed: JournalNarrowed | null;
+  /** The entries this reader may decide on. */
+  reviewable: ReadonlySet<string>;
+  /** The organization these figures were read for: its links name it. */
+  currentOrg: string | null;
+  /** The buyer room, where a customer's own requests are, admits customers only. */
+  mayOpenOwnRequests: boolean;
   activityName: (key: string) => string;
+  untimedWords: (n: number) => string;
 }): ReactNode {
   const { demand, projects, tasks, documents, finance, journal } = view;
+  // The needs page is the organization's: without one it refuses the reader.
+  const requestsHref =
+    demand.state === "ok"
+      ? keepWorkspaceParam("/dashboard/company/needs#demand-intake", currentOrg)
+      : mayOpenOwnRequests
+        ? "/dashboard/buyer"
+        : null;
+  const needsHref = (figure: DemandFigure) =>
+    keepWorkspaceParam(`/dashboard/company/needs?show=${figure}#company-needs-figure`, currentOrg);
+  const projectsHref = (query = "") => keepWorkspaceParam(`/dashboard/projects${query}`, currentOrg);
   return (
     <>
       {/* Org 1 — own demand requests. */}
@@ -410,12 +664,14 @@ function OrgSections({
               className="grid grid-cols-2 gap-2 sm:grid-cols-4"
               data-testid="reports-org-demand-rollup"
             >
-              <MetricTile label={t("org.demand.open")} value={demand.open} />
-              <MetricTile label={t("org.demand.total")} value={demand.total} />
+              <MetricTile label={t("org.demand.open")} value={demand.open} href={needsHref("open")} />
+              <MetricTile label={t("org.demand.total")} value={demand.total} href={needsHref("total")} />
               <MetricTile
                 label={t("org.demand.structured")}
                 value={demand.structured}
+                href={needsHref("structured")}
               />
+              {/* People across needs: no list holds them, each need shows its own. */}
               <MetricTile
                 label={t("org.demand.shortlisted")}
                 value={demand.shortlisted}
@@ -451,8 +707,8 @@ function OrgSections({
             {/* Personal fallback: no org context resolved — these are the
                 caller's OWN requests, and the basis label says so. */}
             <dl className="grid grid-cols-2 gap-2 sm:max-w-sm">
-              <MetricTile label={t("org.demand.open")} value={demand.open} />
-              <MetricTile label={t("org.demand.total")} value={demand.total} />
+              <MetricTile label={t("org.demand.open")} value={demand.open} href={requestsHref ? `${requestsHref}?status=open` : undefined} />
+              <MetricTile label={t("org.demand.total")} value={demand.total} href={requestsHref ?? undefined} />
             </dl>
             <BasisNote t={t} basisKey="orgDemand" />
           </>
@@ -462,13 +718,15 @@ function OrgSections({
             <BasisNote t={t} basisKey="orgDemand" />
           </>
         )}
-        <Link
-          href="/dashboard"
-          className={LINK_CLASS}
-          data-testid="reports-link-demand"
-        >
-          {t("org.demand.link")} →
-        </Link>
+        {requestsHref ? (
+          <Link
+            href={requestsHref as "/dashboard"}
+            className={LINK_CLASS}
+            data-testid="reports-link-demand"
+          >
+            {t("org.demand.link")} →
+          </Link>
+        ) : null}
       </section>}
 
       {/* Org 2 — own project status counts. */}
@@ -493,12 +751,13 @@ function OrgSections({
                   key={s}
                   label={t(`org.projects.status.${s}`)}
                   value={projects.byStatus[s]}
+                  href={projectsHref(s === "completed" ? "?archived=1" : `?status=${s}`)}
                 />
               ))}
               {projects.other > 0 ? (
-                <MetricTile label={t("org.projects.other")} value={projects.other} />
+                <MetricTile label={t("org.projects.other")} value={projects.other} href={projectsHref("?status=other")} />
               ) : null}
-              <MetricTile label={t("org.projects.total")} value={projects.total} />
+              <MetricTile label={t("org.projects.total")} value={projects.total} href={projectsHref("?status=all")} />
             </dl>
           )
         ) : (
@@ -506,7 +765,7 @@ function OrgSections({
         )}
         <BasisNote t={t} basisKey="orgProjects" />
         <Link
-          href={"/dashboard/projects" as "/dashboard"}
+          href={projectsHref() as "/dashboard"}
           className={LINK_CLASS}
           data-testid="reports-link-projects"
         >
@@ -528,12 +787,13 @@ function OrgSections({
         </h1>
         {tasks.state === "ok" ? (
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <MetricTile label={t("org.tasks.open")} value={tasks.open} />
+            <MetricTile label={t("org.tasks.open")} value={tasks.open} href="/dashboard/tasks?status=open" />
             {OPEN_WORK_TASK_STATUSES.map((s) => (
               <MetricTile
                 key={s}
                 label={t(`org.tasks.status.${s}`)}
                 value={tasks.byStatus[s]}
+                href={`/dashboard/tasks?status=${s}`}
               />
             ))}
           </dl>
@@ -566,6 +826,8 @@ function OrgSections({
           documents.workers === 0 ? (
             <p className={EMPTY_CLASS}>{t("org.documents.empty")}</p>
           ) : (
+            /* Aggregates only: whose document is behind a number is never
+               read here, so no figure opens a list. */
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <MetricTile
                 label={t("org.documents.workers")}
@@ -617,14 +879,17 @@ function OrgSections({
             <MetricTile
               label={t("org.journal.recorded")}
               value={journal.recorded}
+              href={journalHref({ organizationId: currentOrg, window: "week" })}
             />
             <MetricTile
               label={t("org.journal.awaitingReview")}
               value={journal.awaitingReview}
+              href="/dashboard/inbox"
             />
             <MetricTile
               label={t("org.journal.confirmed")}
               value={journal.confirmed}
+              href={journalHref({ organizationId: currentOrg, window: "week", confirmed: true })}
             />
           </dl>
         ) : (
@@ -633,7 +898,7 @@ function OrgSections({
         <BasisNote t={t} basisKey="journal" />
         {journalDetail === null || journalWindowKey === null ? (
           <Link
-            href={"/dashboard/reports?journalWindow=week#journal" as "/dashboard"}
+            href={journalHref({ organizationId: currentOrg, window: "week" }) as "/dashboard"}
             className={LINK_CLASS}
             data-testid="reports-link-journal-report"
           >
@@ -645,7 +910,11 @@ function OrgSections({
             locale={locale}
             windowKey={journalWindowKey}
             report={journalDetail}
+            narrowed={journalNarrowed}
+            reviewable={reviewable}
+            organizationId={currentOrg}
             activityName={activityName}
+            untimedWords={untimedWords}
           />
         )}
       </section>}
@@ -667,10 +936,12 @@ function OrgSections({
             <MetricTile
               label={t("org.finance.overdue")}
               value={finance.overdueCount}
+              href="/dashboard/finance?status=overdue"
             />
             <MetricTile
               label={t("org.finance.total")}
               value={finance.totalCount}
+              href="/dashboard/finance"
             />
           </dl>
         ) : (
@@ -725,13 +996,21 @@ function JournalWindowDetail({
   locale,
   windowKey,
   report,
+  narrowed,
+  reviewable,
+  organizationId,
   activityName,
+  untimedWords,
 }: {
   t: Translate;
   locale: string;
   windowKey: JournalWindowKey;
   report: JournalWindowReport;
+  narrowed: JournalNarrowed | null;
+  reviewable: ReadonlySet<string>;
+  organizationId: string | null;
   activityName: (key: string) => string;
+  untimedWords: (n: number) => string;
 }): ReactNode {
   const dayFmt = createUtcFormatter(locale, {
     day: "numeric",
@@ -741,9 +1020,23 @@ function JournalWindowDetail({
   const numFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const pctFmt = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
   const hours = (n: number) => t("journalWindow.hours", { hours: numFmt.format(n) });
+  // The hours cell through the one composition (FN-3.43): hours where an
+  // entry states them, entries without a duration as entries, never "0 h"
+  // for work nobody timed. Day records keep their own line under the figure.
+  const hoursCell = (work: JournalWindowWorkTime) =>
+    recordedWorkWords(daysSaidApart(work), { hours, days: String, untimed: untimedWords });
+  // No confirmed-hours figure beside work that states no hours: the
+  // confirmed ENTRIES column of the same row carries what was confirmed.
+  const confirmedHoursCell = (work: JournalWindowWorkTime) =>
+    recordedWithoutHours(daysSaidApart(work)) ? "—" : hours(work.confirmedHours);
   /** Work time was measured for this report (the hours columns render only
    *  then — an unmeasured report shows counts, never "0 h"). */
   const measured = report.applied && report.totals.work !== null;
+  /** One member's entries, listed one by one; null when they are on screen. */
+  const entriesHref = ({ workerId }: { readonly workerId: string }) =>
+    UUID_RE.test(workerId) && narrowed?.personId !== workerId
+      ? journalHref({ ...narrowed, organizationId, window: windowKey, personId: workerId })
+      : null;
 
   return (
     <div className="flex flex-col gap-3" data-testid="journal-window-report">
@@ -753,6 +1046,14 @@ function JournalWindowDetail({
         </h3>
         <p className="text-xs text-text-muted">{t("journalWindow.intro")}</p>
       </div>
+      {narrowed ? (
+        <p className="flex flex-wrap items-center gap-x-3 text-sm" data-testid="journal-window-narrowed">
+          <span className="min-w-0 break-words font-medium text-text-primary">{narrowed.label}</span>
+          <Link href={journalHref({ organizationId, window: windowKey }) as "/dashboard"} className={LINK_CLASS}>
+            {narrowed.clearLabel}
+          </Link>
+        </p>
+      ) : null}
 
       {/* Window switch — plain links, the server re-renders (no client state). */}
       <nav
@@ -763,7 +1064,7 @@ function JournalWindowDetail({
         {JOURNAL_WINDOW_KEYS.map((key) => (
           <Link
             key={key}
-            href={`/dashboard/reports?journalWindow=${key}#journal` as "/dashboard"}
+            href={journalHref({ ...narrowed, organizationId, window: key }) as "/dashboard"}
             aria-current={key === windowKey ? "page" : undefined}
             data-testid={`journal-window-link-${key}`}
             className={`inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
@@ -785,12 +1086,14 @@ function JournalWindowDetail({
         </p>
       ) : (
         <>
-          <p className="font-mono text-meta uppercase tracking-label text-text-muted">
-            {t("journalWindow.windowRange", {
-              start: dayFmt(report.window.startIso) ?? report.window.startIso,
-              end: dayFmt(report.window.endIso) ?? report.window.endIso,
-            })}
-          </p>
+          {windowKey === "all" ? null : (
+            <p className="font-mono text-meta uppercase tracking-label text-text-muted">
+              {t("journalWindow.windowRange", {
+                start: dayFmt(report.window.startIso) ?? report.window.startIso,
+                end: dayFmt(report.window.endIso) ?? report.window.endIso,
+              })}
+            </p>
+          )}
 
           {/* Entries that carry no usable duration are named, not folded into
               the hours as zero — the count column still holds them. */}
@@ -922,6 +1225,16 @@ function JournalWindowDetail({
                                 })}
                           </span>
                         ) : null}
+                        {/* The entries column is off a narrow screen. */}
+                        {entriesHref(w) ? (
+                          <Link
+                            href={entriesHref(w) as "/dashboard"}
+                            className="flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue lg:hidden"
+                            data-testid={`journal-window-entries-narrow-${w.workerId}`}
+                          >
+                            {t("journalWindow.table.entries")}: {w.entries}
+                          </Link>
+                        ) : null}
                       </td>
                       {measured && (
                         <>
@@ -929,7 +1242,7 @@ function JournalWindowDetail({
                             className={DETAIL_NUM_CELL_CLASS}
                             data-testid={`journal-window-hours-${w.workerId}`}
                           >
-                            {w.work ? hours(w.work.hours) : "—"}
+                            {w.work ? hoursCell(w.work) : "—"}
                             {w.work && w.work.dayUnits > 0 ? (
                               <span className="block text-meta text-text-muted">
                                 {t("journalWindow.dayUnits", {
@@ -942,14 +1255,26 @@ function JournalWindowDetail({
                             className={DETAIL_NUM_CELL_CLASS}
                             data-testid={`journal-window-confirmed-hours-${w.workerId}`}
                           >
-                            {w.work ? hours(w.work.confirmedHours) : "—"}
+                            {w.work ? confirmedHoursCell(w.work) : "—"}
                           </td>
                           <td className={DETAIL_NUM_CELL_CLASS}>
                             {w.work ? w.work.daysWorked : "—"}
                           </td>
                         </>
                       )}
-                      <td className={DETAIL_NUM_CELL_CLASS}>{w.entries}</td>
+                      <td className={DETAIL_NUM_CELL_CLASS}>
+                        {entriesHref(w) ? (
+                          <Link
+                            href={entriesHref(w) as "/dashboard"}
+                            className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-end font-medium text-brand-blue underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                            data-testid={`journal-window-entries-${w.workerId}`}
+                          >
+                            {w.entries}
+                          </Link>
+                        ) : (
+                          w.entries
+                        )}
+                      </td>
                       <td className={DETAIL_NUM_CELL_CLASS}>{w.awaitingReview}</td>
                       <td className={DETAIL_NUM_CELL_CLASS}>{w.confirmed}</td>
                       <td className={DETAIL_NUM_CELL_CLASS}>{w.returned}</td>
@@ -977,7 +1302,7 @@ function JournalWindowDetail({
                           className={DETAIL_NUM_CELL_CLASS}
                           data-testid="journal-window-total-hours"
                         >
-                          {hours(report.totals.work.hours)}
+                          {hoursCell(report.totals.work)}
                           {report.totals.work.dayUnits > 0 ? (
                             <span className="block text-meta font-normal text-text-muted">
                               {t("journalWindow.dayUnits", {
@@ -990,7 +1315,7 @@ function JournalWindowDetail({
                           className={DETAIL_NUM_CELL_CLASS}
                           data-testid="journal-window-total-confirmed-hours"
                         >
-                          {hours(report.totals.work.confirmedHours)}
+                          {confirmedHoursCell(report.totals.work)}
                         </td>
                         <td className={DETAIL_NUM_CELL_CLASS}>
                           {report.totals.work.daysWorked}
@@ -1025,6 +1350,27 @@ function JournalWindowDetail({
               ) : null}
             </div>
           )}
+
+          {report.records && report.records.length > 0 ? (
+            <JournalRecordLines
+              records={report.records}
+              reviewable={reviewable}
+              organizationId={organizationId}
+              locale={locale}
+              words={{
+                entries: t("journalWindow.table.entries"),
+                review: {
+                  confirmed: t("journalWindow.table.confirmed"),
+                  awaiting: t("journalWindow.table.awaitingReview"),
+                  returned: t("journalWindow.table.returned"),
+                },
+                hours,
+                days: (n) => t("journalWindow.dayUnits", { days: numFmt.format(n) }),
+                untimed: untimedWords,
+                activity: activityName,
+              }}
+            />
+          ) : null}
 
           {/* The organization's OWN hour ledger over the same window — beside
               the journal figures, never added to them (owner §19). Three

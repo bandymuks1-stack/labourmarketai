@@ -144,7 +144,7 @@ export async function DerivedPeriodEvidence({
         ))}
       </ul>
       <Link
-        href={"/dashboard/profile" as "/dashboard"}
+        href={"/cv?tab=experience#cv-organization-history" as "/dashboard"}
         className="self-start text-meta text-text-secondary underline underline-offset-2 hover:text-text-primary"
         data-testid="planning-derived-period-link"
       >

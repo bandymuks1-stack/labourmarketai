@@ -19,8 +19,8 @@ import { countryDisplayName, resolveCountryCode } from "@/lib/location/country-m
  * public source exists yet: an empty slot renders nothing, never a placeholder
  * number. No score of any kind belongs here (doctrine §19).
  *
- * `service_offerings` stays out on purpose: it has no organization column, so
- * `get_public_business_services_v1` returns the owner's PERSONAL offerings.
+ * The organization's services (`view.services`) are shown on the default page
+ * only; this form does not compose them.
  */
 
 const TEAM_VIEW_VALUE = "team";
@@ -265,6 +265,8 @@ export type OrganizationLivingHistory = {
   /** Distinct counts before the small activity map's display limits. */
   readonly workDescriptionCount: number;
   readonly workContextCount: number;
+  /** Which kinds that count holds, shown or not. */
+  readonly workContextKinds: readonly OrganizationLivingWorkContext["kind"][];
   readonly attributedCount: number;
   readonly partnerWorkUnreadable: boolean;
 };
@@ -287,6 +289,8 @@ export interface OrganizationLivingInput {
     readonly lastDate: string | null;
   } | null;
   readonly journal: {
+    readonly entries: number;
+    readonly confirmedEntries: number;
     readonly hours: number;
     readonly confirmedHours: number;
     readonly people: number;
@@ -294,6 +298,7 @@ export interface OrganizationLivingInput {
     readonly lastMonth: string | null;
   } | null;
   readonly projects: {
+    readonly truncated?: boolean;
     readonly running: number;
     readonly completed: number;
     readonly items: readonly {
@@ -316,6 +321,7 @@ export type OrganizationFigureKey = "years" | "hours" | "projects" | "team";
 
 export interface OrganizationLivingRecord {
   readonly historyDetail: OrganizationLivingHistory | null;
+  readonly journalUnavailable: boolean;
   /** The fact strip: only figures with a real source, in this order. */
   readonly figures: readonly { readonly key: OrganizationFigureKey; readonly value: number }[];
   /** People who worked in the organization's records (Team block); null = none recorded. */
@@ -331,14 +337,20 @@ export interface OrganizationLivingRecord {
   readonly rosterSize: number | null;
   /** Each figure is null when its source could not be read: UNKNOWN, never 0. */
   readonly experience: {
+    readonly journalEntries: number | null;
+    readonly confirmedEntries: number | null;
     /** Journal hours the organization approved: the only confirmed hours. */
     readonly confirmedHours: number | null;
-    /** Journal hours still waiting for approval. */
+    /** All unconfirmed hours, including records already reviewed and returned. */
     readonly pendingHours: number | null;
     /** The organization's own records, one total (recorded, not confirmed by anyone else). */
     readonly recordedHours: number | null;
   } | null;
   readonly projects: {
+    readonly hasMoreRunning: boolean;
+    /** The archive also includes completed projects without a titled CV card. */
+    readonly hasMoreCompleted: boolean;
+    readonly truncated: boolean;
     readonly running: readonly { readonly id: string; readonly title: string; readonly city: string | null }[];
     readonly completed: readonly { readonly id: string; readonly title: string; readonly city: string | null }[];
   } | null;
@@ -384,7 +396,7 @@ export function buildOrganizationLivingRecord(input: OrganizationLivingInput): O
   // separate ledger and is never added here.
   if (history && history.hours > 0) figures.push({ key: "hours", value: Math.round(history.hours) });
   const projectTotal = projects ? projects.running + projects.completed : 0;
-  if (projectTotal > 0) figures.push({ key: "projects", value: projectTotal });
+  if (projectTotal > 0 && !projects?.truncated) figures.push({ key: "projects", value: projectTotal });
   const rosterSize = input.rosterSize && input.rosterSize > 0 ? input.rosterSize : null;
   if (rosterSize !== null) figures.push({ key: "team", value: rosterSize });
   const people = history && history.peopleCount > 0 ? history.peopleCount : (journal?.people ?? 0);
@@ -393,10 +405,11 @@ export function buildOrganizationLivingRecord(input: OrganizationLivingInput): O
   const confirmedHours = journal ? round1(journal.confirmedHours) : null;
   const pendingHours = journal ? round1(Math.max(0, journal.hours - journal.confirmedHours)) : null;
   const recordedHours = history ? round1(history.hours) : null;
-  const experience =
-    (confirmedHours ?? 0) + (pendingHours ?? 0) + (recordedHours ?? 0) > 0
-      ? { confirmedHours, pendingHours, recordedHours }
-      : null;
+  const journalEntries = journal?.entries ?? null;
+  const confirmedEntries = journal?.confirmedEntries ?? null;
+  const experience = (journalEntries ?? 0) > 0 || (recordedHours ?? 0) > 0
+    ? { journalEntries, confirmedEntries, confirmedHours, pendingHours, recordedHours }
+    : null;
 
   const declared = new Set(input.capabilities);
   const capabilities = CAPABILITY_ORDER.filter((slug) => declared.has(slug));
@@ -418,6 +431,9 @@ export function buildOrganizationLivingRecord(input: OrganizationLivingInput): O
       .map((p) => ({ id: p.id, title: text(p.title), city: text(p.city) }))
       .filter((p): p is { id: string; title: string; city: string | null } => p.title !== null);
 
+  const runningProjects = projects ? named(projects.items, false) : [];
+  const completedProjects = projects ? named(projects.items, true) : [];
+
   const namedClients = [
     ...new Set(input.clients.map((c) => text(c)).filter((c): c is string => c !== null)),
   ];
@@ -425,6 +441,7 @@ export function buildOrganizationLivingRecord(input: OrganizationLivingInput): O
   return {
     figures,
     historyDetail: input.historyDetail ?? null,
+    journalUnavailable: journal === null,
     peopleWorked: people > 0 ? people : null,
     places: history && history.placesCount > 0 ? history.placesCount : null,
     span,
@@ -434,7 +451,13 @@ export function buildOrganizationLivingRecord(input: OrganizationLivingInput): O
     experience,
     projects:
       projects && projectTotal > 0
-        ? { running: named(projects.items, false), completed: named(projects.items, true) }
+        ? {
+            running: runningProjects,
+            hasMoreRunning: projects.truncated === true || projects.running > runningProjects.length,
+            completed: completedProjects,
+            truncated: projects.truncated === true,
+            hasMoreCompleted: projects.truncated === true || projects.completed > completedProjects.length,
+          }
         : null,
     // A photo stated against a person is that person's, not the organization's showcase.
     gallery: input.gallery

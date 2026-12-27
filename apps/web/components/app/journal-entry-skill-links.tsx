@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { StatusChip } from "@/components/app/status-chip";
 import { setJournalEntrySkillLinks } from "@/lib/journal/journal-entry-skills-actions";
 import {
   needsReview,
@@ -260,17 +261,17 @@ export function JournalEntrySkillLinks({
         {t("signalsHeading")}
       </p>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        {/* The helper's default line says the links are "not yet reviewed" —
-            the honest default for a self-asserted evidence link. It must NOT
-            stay on screen once every linked chip is `confirmed_by_person`
-            (a real worker_skills.verified row): measured on production
-            2026-09-06 (walk-living-evidence-loop), a manager-confirmed entry
-            read "✓ chip … Dar neperžiūrėta." The confirmed variant makes no
-            review/verification claim of its own (the chips and the card carry
-            that); it only stops asserting the opposite. */}
-        <p className="text-meta leading-relaxed text-text-muted">
-          {allLinkedConfirmed ? t("helperConfirmedLinks") : t("helper")}
-        </p>
+        {/* The evidence state, as a chip (owner rule 2026-12-20: no helper
+            sentence): "not yet reviewed" is the honest default for a
+            self-asserted link, and it leaves once every linked chip is
+            `confirmed_by_person` (a real worker_skills.verified row) —
+            measured on production 2026-09-06, a manager-confirmed entry
+            read "✓ chip … Dar neperžiūrėta". */}
+        {allLinkedConfirmed ? <span /> : (
+          <StatusChip variant="neutral" testid={`entry-skill-links-state-${entryId}`}>
+            {t("helper")}
+          </StatusChip>
+        )}
         {status === "error" ? (
           <span className="shrink-0 text-meta text-state-danger" role="alert">
             {t("error")}
@@ -369,9 +370,6 @@ export function JournalEntrySkillLinks({
           className="flex flex-col gap-1"
           data-testid={`entry-skill-picker-${entryId}`}
         >
-          <p className="text-meta leading-relaxed text-text-muted">
-            {t("pickerHint")}
-          </p>
           <ul className="flex flex-wrap gap-1">
             {availableSkills
               .filter((s) => !selected.has(s.id))

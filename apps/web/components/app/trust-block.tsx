@@ -1,8 +1,11 @@
 import { Layers, Eye, NotebookPen } from "lucide-react";
 
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import type { OwnTrustSignals } from "@/lib/profile/trust-signals";
 import { CountUp } from "@/components/app/today/count-up";
 import { cn } from "@/lib/utils";
+import { Link } from "@/lib/i18n/navigation";
+import { HomeRetry } from "@/components/app/home/home-retry";
 
 /**
  * Honest trust block (Workstream C; living-arena re-skin in TASK 07 slice
@@ -16,20 +19,21 @@ import { cn } from "@/lib/utils";
  * inflated, never "verified" without the manager-confirmed flag behind it.
  *
  * AND A COUNT WE COULD NOT READ IS NOT A ZERO. `null` renders as an em dash
- * with a line saying so, and it SUPPRESSES the growth hint — because offering
+ * with a "read again" action (no sentence, owner rule 2026-12-20), and it
+ * SUPPRESSES the growth hint — because offering
  * someone the how-to-get-started advice when the truth may be twelve
  * confirmations is the one thing this block must never do. Zero keeps its
  * ordinary meaning: checked, and there is none yet.
  */
 export interface TrustBlockLabels {
-  readonly title: string;
-  readonly caption: string;
   readonly verifiedSkills: string;
   readonly managerConfirmations: string;
   readonly journalEntries: string;
-  readonly zeroHint: string;
-  /** Shown when at least one count could not be read. */
-  readonly unreadHint: string;
+  /** The growth door when every count is a checked zero: log work. */
+  readonly logWork: string;
+  /** When at least one count could not be read: read the counts again. */
+  readonly retry: string;
+  readonly retrying: string;
 }
 
 export function TrustBlock({
@@ -44,6 +48,7 @@ export function TrustBlock({
     signals.managerConfirmations,
     signals.journalEntries,
   ];
+  const today = new Date().toISOString().slice(0, 10);
   const anyUnread = counts.some((c) => c === null);
   // Every count CHECKED, and every one of them zero. An unread count makes
   // this unknowable, so the growth hint stays away rather than guessing.
@@ -53,12 +58,6 @@ export function TrustBlock({
       className="card-border rise-in flex flex-col gap-4 p-5"
       data-testid="profile-trust-block"
     >
-      <div>
-        <h2 className="font-display text-lg font-semibold tracking-tightest text-text-primary">
-          {labels.title}
-        </h2>
-        <p className="text-xs leading-relaxed text-text-secondary">{labels.caption}</p>
-      </div>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat
           value={signals.verifiedSkills}
@@ -66,6 +65,7 @@ export function TrustBlock({
           icon={<Layers className="h-3.5 w-3.5" aria-hidden />}
           highlight={(signals.verifiedSkills ?? 0) > 0}
           testId="trust-verified-skills"
+          href="/dashboard/profile?tab=skills#capabilities"
         />
         <Stat
           value={signals.managerConfirmations}
@@ -73,6 +73,7 @@ export function TrustBlock({
           icon={<Eye className="h-3.5 w-3.5" aria-hidden />}
           highlight={(signals.managerConfirmations ?? 0) > 0}
           testId="trust-confirmations"
+          href={journalRecordReviewHref("confirmed", { startIso: null, endIso: today })}
         />
         <Stat
           value={signals.journalEntries}
@@ -80,19 +81,24 @@ export function TrustBlock({
           icon={<NotebookPen className="h-3.5 w-3.5" aria-hidden />}
           highlight={false}
           testId="trust-entries"
+          href="/dashboard/journal#journal-entries"
         />
       </dl>
       {anyUnread ? (
-        <p
-          className="rounded-md border border-state-warning/40 bg-state-warning/10 px-3 py-2 text-xs leading-relaxed text-text-secondary"
-          data-testid="trust-unread-hint"
-        >
-          {labels.unreadHint}
-        </p>
+        <HomeRetry
+          label={labels.retry}
+          pendingLabel={labels.retrying}
+          testid="trust-unread-retry"
+          prominent
+        />
       ) : allZero ? (
-        <p className="rounded-md border border-dashed border-ink-500 px-3 py-2 text-xs leading-relaxed text-text-muted">
-          {labels.zeroHint}
-        </p>
+        <Link
+          href="/dashboard/journal"
+          className="inline-flex min-h-11 w-fit items-center rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 text-support font-semibold text-brand-blue hover:bg-brand-blue/20"
+          data-testid="trust-log-work"
+        >
+          {labels.logWork} →
+        </Link>
       ) : null}
     </section>
   );
@@ -104,7 +110,10 @@ function Stat({
   icon,
   highlight,
   testId,
+  href,
 }: {
+  /** The records counted. A zero or an unread count leads nowhere. */
+  readonly href: string;
   /** null = the read failed. Rendered as an em dash, never as 0. */
   readonly value: number | null;
   readonly label: string;
@@ -115,7 +124,7 @@ function Stat({
   return (
     <div
       className={cn(
-        "rounded-md border bg-ink-800/30 p-3",
+        "relative rounded-md border bg-ink-800/30 p-3",
         // Silent-trust rule: no green "verified" glow. A non-zero count gets a
         // quiet neutral emphasis only — never a certification/trust badge.
         highlight ? "border-ink-500 bg-ink-800/50" : "border-ink-600",
@@ -136,6 +145,14 @@ function Stat({
         ) : (
           <CountUp text={String(value)} />
         )}
+        {value ? (
+          <Link
+            href={href as "/dashboard"}
+            aria-label={`${label}: ${value}`}
+            className="absolute inset-0 min-h-11 rounded-md border border-transparent transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+            data-testid={`${testId}-link`}
+          />
+        ) : null}
       </dd>
     </div>
   );

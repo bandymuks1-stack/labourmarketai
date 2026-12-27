@@ -23,6 +23,7 @@ import {
   buildSnapshotContext,
   cleanInterestNote,
   INTEREST_STATUSES,
+  type CounterpartyInterestStatus,
   type InterestStatus,
 } from "./interest-snapshot";
 
@@ -581,13 +582,22 @@ export async function readEmployerInterestNotice(
   const signal = data as { request_id: string | null; worker_id: string | null; status: InterestStatus } | null;
   if (!signal?.request_id || !signal.worker_id || !INTEREST_STATUSES.includes(signal.status)
     || (expectedRequestId && signal.request_id !== expectedRequestId)) return { kind: "not-owner" as const };
+  // A hand the worker lowered is not shown to the need's side at all (owner
+  // decision 2026-12-07): the notice answers exactly as for a signal this
+  // viewer cannot read — the neutral "not available". Since 20261210091000
+  // the database already hides the row; this keeps the answer identical
+  // before that migration is applied and for a platform admin, who still
+  // reads every row.
+  // (The status is already one of INTEREST_STATUSES, exactly as stored.)
+  if (signal.status === "withdrawn") return { kind: "not-owner" as const };
+  const status: CounterpartyInterestStatus = signal.status;
   const demand = await readActingDemandForInterest(supabase, userId, signal.request_id);
   if (demand.kind !== "ok") return demand;
   return {
     kind: "ok" as const,
     requestId: signal.request_id,
     workerId: signal.worker_id,
-    status: signal.status,
+    status,
     demandTitle: demand.title,
     demandOpen: demand.status !== null && demand.status !== "closed",
   };

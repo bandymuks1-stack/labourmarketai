@@ -191,6 +191,12 @@ describe("rollUpJournalWindow — hours from the one model, counted once", () =>
     expect(totals).toMatchObject({ entries: 4, confirmed: 2, awaitingReview: 1, returned: 1, workers: 2 });
   });
 
+  it("narrowed to confirmed: exactly the entries the confirmed total counts", () => {
+    const only = rollUpJournalWindow(rows, { workTime: true, todayIso: TODAY_ISO, confirmedOnly: true });
+    expect(only.totals).toMatchObject({ entries: totals.confirmed, confirmed: totals.confirmed, awaitingReview: 0, returned: 0 });
+    expect(only.workers.map((w) => [w.name, w.entries, w.work?.hours])).toEqual([["Jonas", 1, 0], ["Ona", 1, 8]]);
+  });
+
   it("totals sum the members' hours and never invent a main activity", () => {
     expect(totals.work).toEqual({
       hours: 12,

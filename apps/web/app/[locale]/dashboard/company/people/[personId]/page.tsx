@@ -16,6 +16,12 @@ import { PersonHistorySummaryBlock } from "@/components/app/organization/person-
 import { EvidenceMediaStrip } from "@/components/app/evidence-media-strip";
 import { LinkedDocuments } from "@/components/app/linked-documents";
 import { HistoricalPersonProfileBlock } from "@/components/app/organization/historical-person-profile";
+import {
+  filterPersonRecords,
+  parsePersonRecordFilter,
+  personRecordsHref,
+} from "@/lib/organization-evidence/person-history-summary";
+import { formatUtcDate } from "@/lib/time/display";
 import { loadCompanyPerson } from "@/lib/organization-evidence/company-person-read";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
@@ -154,6 +160,20 @@ export default async function CompanyPersonHistoryPage({
   }
 
   const { person, organizationName } = load;
+  // A month, a place or a skill of the card opens its own records below.
+  const filter = parsePersonRecordFilter(sp);
+  const skills = load.signals.kind === "ok" ? load.signals.signals : [];
+  const tSkill = await getTranslations("skillNames");
+  const filterLabel =
+    filter === null
+      ? null
+      : filter.kind === "month"
+        ? (formatUtcDate(`${filter.value}-01`, locale, { month: "long", year: "numeric" }) ?? filter.value)
+        : filter.kind === "place"
+          ? (load.summary.history.places.find((p) => p.key === filter.value)?.name ?? t("places.none"))
+          : tSkill.has(filter.value)
+            ? tSkill(filter.value)
+            : filter.value;
   // What the card may SAY about the account link: "linked" only on the person's
   // own confirmation (the open-profile link has the same rule). An older row
   // marked linked without it reads as a link that still awaits the person.
@@ -215,7 +235,13 @@ export default async function CompanyPersonHistoryPage({
         </p>
       ) : null}
 
-      <PersonHistorySummaryBlock summary={load.summary} signals={load.signals} locale={locale} />
+      <PersonHistorySummaryBlock
+        summary={load.summary}
+        signals={load.signals}
+        locale={locale}
+        personId={person.id}
+        organizationId={load.organizationId}
+      />
 
       {/* THE SAME PERSON, TWO CVs — the organization's own view of the
           history it recorded (not the person's public profile). */}
@@ -226,6 +252,8 @@ export default async function CompanyPersonHistoryPage({
         summary={load.summary}
         signals={load.signals}
         locale={locale}
+        personId={person.id}
+        organizationId={load.organizationId}
       />
 
       {/* THE LIVING PROFILE - Work Intelligence, the Living CV's organization
@@ -238,8 +266,17 @@ export default async function CompanyPersonHistoryPage({
       ) : null}
 
       <PersonImportedHistory
-        records={{ list: load.records, truncated: false }}
         organizationPersonIds={[person.id]}
+        records={{ list: filterPersonRecords(load.records, filter, skills), truncated: false }}
+        narrowed={
+          filterLabel
+            ? {
+                label: filterLabel,
+                clearLabel: (await getTranslations("marketplace"))("filterClear"),
+                clearHref: personRecordsHref(person.id, load.organizationId, null),
+              }
+            : undefined
+        }
         showEmpty
         locale={locale}
       />

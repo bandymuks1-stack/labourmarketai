@@ -83,8 +83,8 @@ describe("Guard: account role status reads from ONE source; admin is not 'Ruoši
     ).not.toMatch(/account\.preview_workspace/);
   });
 
-  it("still shows the non-locking rolesIntro paragraph", () => {
-    expect(src).toMatch(/account\.rolesIntro/);
+  it("carries no rolesIntro paragraph — the role chips speak (owner rule 2026-12-20)", () => {
+    expect(src).not.toMatch(/account\.rolesIntro/);
   });
 });
 

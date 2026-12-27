@@ -21,6 +21,7 @@ import { demandAdapter, demandReachesWorkers } from "@/lib/market-lifecycle/adap
 import { needProgressIsEmpty, type NeedProgress } from "@/lib/demand/need-progress";
 import type { NeedProgressRead } from "@/lib/demand/need-progress-read";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { demandReadbackDetails } from "@/lib/demand/demand-readback-details";
 
 /** The statuses the owner moves (lifecycle contract); the rest are the admin
  *  review pipeline and keep their own honest label. */
@@ -186,10 +187,6 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function str(v: unknown): string {
-  return typeof v === "string" ? v.trim() : "";
-}
-
 /**
  * ONE stored request, rendered. Both directions use it — what differs is the
  * section it sits in and whether a scouting link is honest for it.
@@ -219,37 +216,15 @@ function RequestRow({
    *  the person into a view that cannot describe their row. */
   scoutable: boolean;
 }) {
-  const p = r.payload ?? {};
-  const description = str(r.needSummary);
-  const role = str(p.role) || str(r.roleOrWorkType);
-  const location = str(p.location) || str(r.location);
-  const skills = str(p.skills);
-  const urgencyKey = str(p.urgency);
-  const urgency = urgencyKey ? labels.urgencyValues[urgencyKey] ?? "" : "";
-  const notes = str(p.notes) || str(r.notes);
-  // The DECLARED opportunity type (internship / apprenticeship / …) from the
-  // structured cluster — shown back to the employer so the row says the same
-  // thing the worker board and compass show.
-  const s2 =
-    p.structured_v2 && typeof p.structured_v2 === "object"
-      ? (p.structured_v2 as Record<string, unknown>)
-      : null;
-  const opportunityTypeKey = s2 ? str(s2.opportunity_type) : "";
-  const opportunityType = opportunityTypeKey
-    ? labels.opportunityTypeValues[opportunityTypeKey] ?? ""
-    : "";
-  const detailRows: Array<[string, string]> = [
-    [labels.fields.description, description],
-    [labels.fields.role, role],
-    [labels.fields.opportunityType, opportunityType],
-    [labels.fields.location, location],
-    [labels.fields.skills, skills],
-    [labels.fields.urgency, urgency],
-    [labels.fields.notes, notes],
-  ].filter(([, v]) => v.length > 0) as Array<[string, string]>;
+  // The ONE precedence rule for a need's stated details, shared with the
+  // Context Panel's need view (`lib/demand/demand-readback-details.ts`).
+  const detailRows: Array<[string, string]> = demandReadbackDetails(r, labels).map(
+    (d) => [d.label, d.value],
+  );
   const waiting = pendingInterest?.get(r.id) ?? null;
   // Tolerant: older requests have no estimate → null, section omitted.
   const estimate = parseStoredEstimate(r.payload);
+  const scoutingHref = keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${r.id}`, workspaceOrg);
   return (
     <li
       className="flex flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/50 p-3"
@@ -258,9 +233,20 @@ function RequestRow({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium text-text-primary">
-            {resolveDemandTitle(r.title, labels.syntheticTitle)}
-          </span>
+          {scoutable ? (
+            <Link
+              href={scoutingHref}
+              // The 44 px target reaches into the card's padding, not into its height.
+              className="-my-3 flex min-h-11 min-w-0 items-center text-sm font-medium text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-cyan"
+              data-testid="demand-readback-open"
+            >
+              <span className="min-w-0 truncate">{resolveDemandTitle(r.title, labels.syntheticTitle)}</span>
+            </Link>
+          ) : (
+            <span className="truncate text-sm font-medium text-text-primary">
+              {resolveDemandTitle(r.title, labels.syntheticTitle)}
+            </span>
+          )}
           <span className="font-mono text-meta uppercase tracking-label text-text-muted">
             {labels.created}: {r.createdAt.slice(0, 10)}
           </span>
@@ -318,13 +304,14 @@ function RequestRow({
           or nobody had, and the only surface that knew was a page the employer
           had to open unprompted. */}
       {waiting ? (
-        <p
-          className="inline-flex w-fit items-center gap-2 rounded-sm border border-state-warning/50 bg-state-warning/10 px-2 py-1 text-xs font-medium text-state-warning"
+        <Link
+          href={scoutingHref}
+          className="inline-flex min-h-11 w-fit items-center gap-2 rounded-sm border border-state-warning/50 bg-state-warning/10 px-2 py-1 text-xs font-medium text-state-warning hover:border-state-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
           data-testid="demand-readback-interest-waiting"
           data-count={waiting.count}
         >
           {waiting.label}
-        </p>
+        </Link>
       ) : null}
       {progress && labels.progress ? (
         <NeedProgressLinks
@@ -347,7 +334,7 @@ function RequestRow({
       <div className="flex flex-wrap items-center justify-between gap-x-3">
       {scoutable ? (
         <Link
-          href={`/${locale}/dashboard/company/scouting?request=${r.id}`}
+          href={scoutingHref}
           className={
             waiting
               ? "inline-flex w-fit items-center gap-1 text-xs font-semibold text-brand-blue underline underline-offset-2 transition-colors hover:text-brand-champagne"
@@ -398,7 +385,7 @@ function RequestRow({
               <TrackedLink
                 event={FUNNEL_EVENTS.companyDemandActionClicked}
                 eventMetadata={{ surface: "company_needs_repeat", role_context: "company" }}
-                href={`/${locale}/dashboard/company/needs?repeat=${r.id}#demand-intake`}
+                href={keepWorkspaceParam(`/${locale}/dashboard/company/needs?repeat=${r.id}#demand-intake`, workspaceOrg)}
                 className="inline-flex w-fit items-center gap-1 text-xs font-medium text-text-secondary transition-colors hover:text-brand-blue"
                 data-testid="demand-readback-repeat-link"
               >
@@ -463,7 +450,7 @@ export function DemandRequestsReadback({
         <div className="flex flex-col gap-1">
           <h2
             id="demand-readback-title"
-            className="font-display text-base font-semibold text-text-primary"
+            className="scroll-mt-20 font-display text-base font-semibold text-text-primary"
           >
             {labels.heading}
           </h2>

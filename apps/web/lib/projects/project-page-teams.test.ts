@@ -1,6 +1,8 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { projectPageTeams, teamsByPerson } from "@/lib/projects/project-page-teams";
+import { crewCompany, projectPageTeams, teamsByPerson } from "@/lib/projects/project-page-teams";
+import { CrewCompany, UnlessSupplied } from "@/components/app/projects/crew-company";
 import type { TeamAssignmentRow } from "@/lib/projects/team-assignment-model";
 
 const row = (over: Partial<TeamAssignmentRow>): TeamAssignmentRow => ({
@@ -45,6 +47,23 @@ describe("projectPageTeams", () => {
   it("takes the name from whichever assignment carries it", () => {
     const teams = projectPageTeams([row({ teamName: null }), row({ id: "a2", teamName: "Crew 4" })]);
     expect(teams[0]?.name).toBe("Crew 4");
+  });
+
+  it("names the company whose offer brought the crew, and none for a crew without one", () => {
+    const rows = [row({ id: "a1" }), row({ id: "a2", taskId: "k2" }), row({ id: "a3", teamOrgId: "t2" })];
+    const suppliers = new Map([["a2", "Tiling Contractor"]]);
+    expect(crewCompany(rows, "t1", suppliers)).toBe("Tiling Contractor");
+    expect(crewCompany(rows, "t2", suppliers)).toBeNull();
+    expect(crewCompany(rows, "t1", new Map())).toBeNull();
+  });
+
+  it("shows the supplier beside its crew, and a member's own company only without one", async () => {
+    const shown = async (company: string | null) => [
+      renderToStaticMarkup(await CrewCompany({ company: Promise.resolve(company) })),
+      renderToStaticMarkup(await UnlessSupplied({ company: Promise.resolve(company), children: "Client Builders" })),
+    ];
+    expect(await shown("Tiling Contractor")).toEqual([' · <span data-testid="stadium-team-company">Tiling Contractor</span>', ""]);
+    expect(await shown(null)).toEqual(["", "Client Builders"]);
   });
 
   it("a team with no members now is still a team on the project", () => {

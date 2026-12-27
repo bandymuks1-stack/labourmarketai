@@ -1,7 +1,7 @@
 import "server-only";
 import { countedOnce, type CorrectionChainRow } from "@/lib/journal/counted-once";
 import { createClient } from "@/lib/supabase/server";
-import { workerDisplayNamesByProfile } from "@/lib/operations/member-display-names";
+import { workerDisplayNamesByProfile, workerRowsByProfile } from "@/lib/operations/member-display-names";
 
 /**
  * Read model for the owner's canonical org-members panel (Phase 2). All reads
@@ -63,6 +63,9 @@ export type OrgMember = {
    *  RPC refuses to end that membership (last-owner protection); the panel
    *  reflects the same truth instead of offering a control that would fail. */
   isRegisteredOwner: boolean;
+  /** The person's worker row, when the viewer can read it: their page
+   *  (`/dashboard/people/<workerId>`) opens for this viewer. */
+  workerId?: string | null;
 };
 
 export type AddableWorker = { workerId: string; name: string };
@@ -201,7 +204,14 @@ export async function getOrgMembersData(
   const unnamed = (ecRows ?? [])
     .filter((r) => profName(r.profiles) === "—" && r.profile_id)
     .map((r) => r.profile_id as string);
-  const displayByProfile = await workerDisplayNamesByProfile(supabase, unnamed);
+  const workerRows = await workerRowsByProfile(supabase, unnamed);
+  const linkedWorkerByProfile = new Map(
+    (linkRows ?? []).flatMap((r) => {
+      const w = (Array.isArray(r.workers) ? r.workers[0] : r.workers) as { profile_id: string | null } | null;
+      const workerId = (r as { worker_id: string | null }).worker_id;
+      return w?.profile_id && workerId ? [[w.profile_id, workerId] as const] : [];
+    }),
+  );
   const reviewableSlugs = new Set<string>(
     rtError || !rtRows ? ["employee"] : (rtRows as { slug: string }[]).map((r) => r.slug),
   );
@@ -210,13 +220,17 @@ export async function getOrgMembersData(
     profileId: (r.profile_id as string | null) ?? null,
     name:
       profName(r.profiles) === "—"
-        ? (displayByProfile.get(r.profile_id as string) ?? "—")
+        ? (workerRows.get(r.profile_id as string)?.displayName ?? "—")
         : profName(r.profiles),
     reviewEnabled: r.journal_review_enabled === true,
     reviewable: reviewableSlugs.has(String(r.relationship_slug ?? "")),
     role: (r.relationship_slug as string | null) ?? "other",
     isRegisteredOwner:
       org.ownerProfileId !== null && r.profile_id === org.ownerProfileId,
+    workerId:
+      linkedWorkerByProfile.get(r.profile_id as string) ??
+      workerRows.get(r.profile_id as string)?.workerId ??
+      null,
   }));
   const memberProfileIds = new Set(
     (ecRows ?? []).map((r) => r.profile_id).filter((v): v is string => Boolean(v)),

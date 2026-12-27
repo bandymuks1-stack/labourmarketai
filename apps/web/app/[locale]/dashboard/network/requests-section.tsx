@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { workflowApprovalsHref } from "@/lib/approvals/approvals-model";
+import { Link } from "@/lib/i18n/navigation";
 import { WorkflowTimeline } from "@/components/app/workflow-timeline";
 import {
   createEmployeeRequestAction,
@@ -328,7 +331,7 @@ export async function RequestsSection({
                 ) : null}
                 {r.workflowInstanceId ? (
                   <details className="rounded-md border border-ink-600 bg-ink-800/20 p-2">
-                    <summary className="cursor-pointer text-xs text-text-secondary">
+                    <summary className="cursor-pointer py-3.5 text-xs text-text-secondary">
                       {t("mine.timelineOpen")}
                     </summary>
                     <div className="mt-2">
@@ -398,11 +401,21 @@ export async function RequestsSection({
               {register.requests.map((r) => (
                 <li
                   key={r.id}
-                  className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2"
+                  className="relative flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2"
                   data-testid={`requests-register-${r.id}`}
                 >
                   <span className="min-w-0 break-words text-sm font-medium text-text-primary">
-                    {r.title}
+                    {r.workflowInstanceId ? (
+                      <Link
+                        href={workflowApprovalsHref(r.workflowInstanceId) as "/dashboard"}
+                        prefetch={false}
+                        className={`hover:text-brand-blue ${CARD_LINK_CLASS}`}
+                      >
+                        {r.title}
+                      </Link>
+                    ) : (
+                      r.title
+                    )}
                   </span>
                   <span className="font-mono text-meta uppercase tracking-label text-text-muted">
                     {t(`type.${r.requestType}`)}

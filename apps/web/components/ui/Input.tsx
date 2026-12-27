@@ -1,3 +1,4 @@
+import { lastDateFor } from "@/lib/time/last-date";
 import { cn } from "@/lib/utils";
 import { hasOwnWidth } from "@/components/ui/own-width";
 
@@ -13,6 +14,7 @@ export function Input({
         className,
       )}
       {...props}
+      max={props.max ?? lastDateFor(props.type)}
     />
   );
 }

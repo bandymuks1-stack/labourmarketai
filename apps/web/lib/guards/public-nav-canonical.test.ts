@@ -190,13 +190,13 @@ describe("canonical demand funnel — action CTAs route to /company-need only", 
 });
 
 describe("/company-need is honest about being a draft-preparation step", () => {
-  it("renders the honest-capability note above the form", () => {
-    const page = read("app/[locale]/(marketing)/company-need/page.tsx");
-    const note = page.indexOf("company-need-honest-note");
-    const form = page.indexOf("<CompanyNeedForm");
+  it("renders the honest-capability note beside the submit button", () => {
+    // design-public-08: the page starts with its title, not with a boxed note.
+    expect(read("app/[locale]/(marketing)/company-need/page.tsx")).toContain('honestNote={t("honestNote")}');
+    const form = read("components/app/company-need-form.tsx");
+    const note = form.indexOf("company-need-honest-note");
     expect(note).toBeGreaterThan(-1);
-    expect(form).toBeGreaterThan(-1);
-    expect(note, "honest note must render before the form").toBeLessThan(form);
+    expect(note, "honest note must render before the submit").toBeLessThan(form.indexOf("company-need-submit"));
   });
 
   it("country is a constrained select, not a free-text ISO-code input", () => {

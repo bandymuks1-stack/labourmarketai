@@ -100,23 +100,24 @@ test.describe("about page on a phone (390 × 844)", () => {
 });
 
 /**
- * THE PRICING PLAN LISTS FOLD (coordinator decision 2026-11-22). Each plan's
- * feature list opens behind its own "Includes · n" row; the plan's name,
- * access state and statement stay in view. No price or legal text changes.
+ * THE PLAN COMPARISON FOLDS (coordinator decision 2026-11-22; one table since
+ * design-public-01). It opens behind its own title and scrolls inside itself.
  */
 test.describe("pricing plan boundary on a phone (390 × 844)", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test("each plan's features fold behind one row and open complete", async ({ page }) => {
+  test("the comparison folds behind one row and opens inside the screen", async ({ page }) => {
     await page.goto("/en/pricing");
     const boundary = page.getByTestId("plan-boundary");
     await expect(boundary).toBeVisible({ timeout: 30_000 });
     const folds = boundary.getByTestId("plan-boundary-features");
-    expect(await folds.count(), "every listed plan folds its features").toBeGreaterThanOrEqual(3);
+    expect(await folds.count(), "one comparison").toBe(1);
     const list = folds.first().locator('[data-features-from="plans-registry"]');
     await expect(list).toBeHidden();
     await folds.first().locator(":scope > summary").tap();
     await expect(list).toBeVisible();
-    expect(await list.locator("li").count()).toBeGreaterThan(0);
+    expect(await list.locator("tbody tr").count()).toBeGreaterThan(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, "the page itself does not scroll sideways").toBeLessThanOrEqual(0);
   });
 });

@@ -26,6 +26,17 @@ hex64() { case "$1" in *[!0-9a-f]*|"") return 1;; esac; [ "${#1}" -eq 64 ]; }
 current() { readlink "$D/current" 2>/dev/null | sed 's#.*/##'; }
 health() { docker inspect --format '{{.State.Health.Status}}' labourmarket-prod 2>/dev/null || echo none; }
 wait_healthy() { i=0; while [ $i -lt 36 ]; do s=$(health); [ "$s" = "healthy" ] && return 0; [ "$(docker inspect --format '{{.State.Status}}' labourmarket-prod 2>/dev/null)" != "running" ] && return 1; i=$((i+1)); sleep 5; done; return 1; }
+# >>> prod lock (the same lines in lm-prod-run.sh, lm-deploy-receive.sh, lm-stripe-arm.sh, lm-env-set.sh)
+# One deploy or restart at a time. The lock belongs to the process (flock), so a killed run leaves none behind.
+# A script that holds it hands it to lm-prod-run.sh as file descriptor 9; that call does not wait for itself.
+prod_lock() { # $1 = the root folder
+  command -v flock >/dev/null || { echo "warning: flock is missing; deploys and restarts are not kept apart" >&2; return 0; }
+  if [ "${LM_PROD_LOCK:-}" = 9 ] && flock -n 9 2>/dev/null; then return 0; fi
+  exec 9>>"$1/.prod.lock"
+  flock -n 9 || { echo "another deploy or restart is running; waiting for it (up to 10 minutes)" >&2; flock -w 600 9; } || return 1
+  LM_PROD_LOCK=9; export LM_PROD_LOCK
+}
+# <<< prod lock
 case "$ACTION" in
   status)
     echo "current=$(current) health=$(health) restarts=$(docker inspect --format '{{.RestartCount}}' labourmarket-prod 2>/dev/null || echo -)"
@@ -37,6 +48,9 @@ case "$ACTION" in
     cat > "$T/release.tgz"
     echo "received bytes=$(stat -c %s "$T/release.tgz")"
     echo "$SUM  $T/release.tgz" | sha256sum -c - >/dev/null || { echo "DEPLOY_FAIL sha256 mismatch"; exit 1; }
+    # held until this deploy, its health check and a possible rollback are over
+    prod_lock "$D" || { echo "DEPLOY_FAIL another deploy or restart is still running"; exit 1; }
+    PREV=$(current)
     rm -rf "$REL/$SHA.new"; mkdir -p "$REL/$SHA.new"; tar -C "$REL/$SHA.new" -xzf "$T/release.tgz"
     [ -f "$REL/$SHA.new/apps/web/server.js" ] || { echo "DEPLOY_FAIL artefact lacks apps/web/server.js"; rm -rf "$REL/$SHA.new"; exit 1; }
     chown -R 1000:1000 "$REL/$SHA.new"; chmod -R u+rwX,go+rX "$REL/$SHA.new"
@@ -60,6 +74,7 @@ case "$ACTION" in
     echo "DEPLOY_FAIL $SHA"; exit 1;;
   rollback)
     hex40 "$SHA" && [ -d "$REL/$SHA" ] || { echo "ROLLBACK_FAIL release not on disk"; exit 1; }
+    prod_lock "$D" || { echo "ROLLBACK_FAIL another deploy or restart is still running"; exit 1; }
     sh "$BIN/lm-prod-run.sh" "$SHA" >/dev/null && wait_healthy && echo "ROLLBACK_OK $SHA health=$(health)" || { echo "ROLLBACK_FAIL $SHA health=$(health)"; exit 1; };;
   backup)
     # backup <name> <sha256>  — an age-ENCRYPTED backup on stdin (db-backup.yml): the pg_dump

@@ -2,9 +2,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { companyNeedPasswordLink } from "@/lib/staffing/company-need-auth-return";
 import { getSafeReturnPath, isSafeReturnPath } from "@/lib/auth/redirect";
 import {
   COMPANY_NEED_RETURN_MAX_CHARS,
+  companyNeedLocaleSwitchSuffix,
   companyNeedReturnPath,
   parseCompanyNeedPrefill,
 } from "@/lib/staffing/company-need-prefill";
@@ -30,6 +32,41 @@ const TYPED = {
   engagement_model: "subcontracting",
 };
 
+describe("changing language during a public company need return", () => {
+  const suffix = (next: string) => `?next=${encodeURIComponent(next)}`;
+  const values = form({ ...TYPED, profession: "tiler" });
+  const search = "?from=companies_need_subcontracting";
+  const lt = companyNeedReturnPath("lt", values, search);
+
+  it.each(["/auth/login", "/auth/signup"])("%s retains the form's sign-in prefill", (path) => {
+    const en = companyNeedReturnPath("en", values, search);
+    expect(companyNeedLocaleSwitchSuffix(path, suffix(lt + "&contact_email=private"), "lt", "en")).toBe(suffix(en));
+    expect(companyNeedLocaleSwitchSuffix(path, suffix(en), "en", "lt")).toBe(suffix(lt));
+    expect(companyNeedLocaleSwitchSuffix(path, suffix("/lt/company-need"), "lt", "de")).toBe(suffix("/de/company-need"));
+    expect(companyNeedLocaleSwitchSuffix(path, suffix("/lt/company-need?number_of_workers=100000"), "lt", "en"))
+      .toBe(suffix("/en/company-need?number_of_workers=100000"));
+  });
+
+  it("only the approved recovery selections cross the password request", () => {
+    const safe = "/en/company-need?number_of_workers=4&engagement=subcontracting&from=companies_need_subcontracting";
+    expect(companyNeedLocaleSwitchSuffix("/auth/forgot-password", suffix(lt), "lt", "en")).toBe(suffix(safe));
+  });
+
+  it("leaves other route state byte-for-byte intact", () => {
+    const cases = [
+      ["/auth/login", suffix("/lt/dashboard/journal")], ["/auth/login", suffix("/lt/invite/opaque")],
+      ["/auth/login", suffix("//elsewhere.invalid")], ["/auth/signup", suffix("/de/company-need")],
+      ["/auth/login", suffix("/lt/company-need/other")], ["/auth/signup", suffix(lt + "#fragment")],
+      ["/auth/login", suffix(lt + "x".repeat(1001))], ["/auth/login", suffix(lt) + "&next=duplicate"],
+      ["/auth/signup", suffix(lt) + "&invite=opaque"], ["/auth/forgot-password", suffix(lt) + "&type=recovery"],
+      ["/auth/forgot-password", suffix(lt) + "#access_token=opaque"], ["/auth/callback", suffix(lt)],
+      ["/auth/reset-password", suffix(lt)], ["/other", "?filter=%20#anchor"],
+    ];
+    for (const [path, original] of cases) expect(companyNeedLocaleSwitchSuffix(path, original, "lt", "en")).toBe(original);
+    expect(companyNeedLocaleSwitchSuffix("/auth/login", suffix(lt), "lt", "lt")).toBe(suffix(lt));
+  });
+});
+
 describe("the return path carries the typed need as the form's own prefill", () => {
   it("what was typed reads back through the form's prefill parser", () => {
     const value = companyNeedReturnPath("lt", form(TYPED), "?from=landing_entry");
@@ -43,6 +80,24 @@ describe("the return path carries the typed need as the form's own prefill", () 
       engagement: "subcontracting",
       entry: "landing_entry",
     });
+  });
+
+  it.each(["1000", "1001", "100000"])("preserves %s workers on the direct and password-request return", (workers) => {
+    const next = companyNeedReturnPath("lt", form({ ...TYPED, number_of_workers: workers }));
+    const destination = (url: string) => new URL(url, "https://example.test").searchParams;
+    expect(parseCompanyNeedPrefill(destination(next)).numberOfWorkers).toBe(Number(workers));
+    const request = companyNeedPasswordLink("/auth/forgot-password", "lt", next);
+    const back = companyNeedPasswordLink("/auth/login", "lt", destination(request).get("next"));
+    const safe = "/lt/company-need?number_of_workers=" + workers + "&engagement=subcontracting";
+    expect(destination(request).get("next")).toBe(safe);
+    expect(destination(back).get("next")).toBe(safe);
+    expect(parseCompanyNeedPrefill(destination(safe)).numberOfWorkers).toBe(Number(workers));
+  });
+
+  it.each(["0", "100001", "999999", "0000001", "1.5", "-2", "1e3", "3x"])("discards a malformed or out-of-range count %s", (workers) => {
+    const next = "/lt/company-need?number_of_workers=" + workers;
+    expect(parseCompanyNeedPrefill(new URLSearchParams(next.split("?")[1])).numberOfWorkers).toBeUndefined();
+    expect(companyNeedPasswordLink("/auth/forgot-password", "lt", next)).toBe("/auth/forgot-password?next=%2Flt%2Fcompany-need");
   });
 
   it("never a name, an e-mail address or a phone number", () => {
@@ -98,7 +153,7 @@ describe("the public need form's links and e-mail field", () => {
     const formSrc = read("components/app/company-need-form.tsx");
     expect(formSrc).toMatch(/name="contact_email" required/);
     expect(formSrc).not.toMatch(/contactEmailHelp/);
-    for (const locale of ["en", "lt", "de", "nl", "pl", "ru", "sv"]) {
+    for (const locale of ["en", "lt", "de", "nl", "pl", "ru", "sv", "da"]) {
       const catalog = JSON.parse(read(`messages/${locale}.json`)) as { companyNeed?: Record<string, unknown> };
       expect(catalog.companyNeed?.contactEmailHelp, locale).toBeUndefined();
     }

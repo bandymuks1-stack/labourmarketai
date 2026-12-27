@@ -19,8 +19,11 @@ import {
   getWorkerSkillRows,
   type WorkerSkillRow,
 } from "@/lib/data/worker-core";
-import { liveJournalEntriesOnly } from "@/lib/journal/journal-list-core";
+import { countedOnce } from "@/lib/journal/counted-once";
+import { liveJournalEntriesOnly, readAllPages } from "@/lib/journal/journal-list-core";
+import { resolveWorkDay, type WorkTimeMetricRow } from "@/lib/journal/work-time";
 import { listAttentionInstructions } from "@/lib/instructions/instructions";
+import { statedCountryCodes } from "@/lib/people/person-page-labels";
 import {
   deriveDocumentStatus,
   listMyDocuments,
@@ -160,6 +163,8 @@ export interface WorkerPlayerCard {
   professions: readonly ProfessionEntry[];
   /** ISO timestamp of the newest live journal entry — the latest work proof. */
   latestEvidenceAt: string | null;
+  /** The entry that date belongs to — what the date opens. */
+  latestEvidenceId: string | null;
   /**
    * Real work history from the canonical `engagement_contexts` spine (W5) —
    * WHERE the work happened, which the card previously could not say. Newest
@@ -179,8 +184,8 @@ export interface WorkerPlayerCard {
    * graphs, skill projections and evidence relationships, not a list of
    * textual statistics. Both series are counts of the worker's OWN rows:
    *
-   *  - `evidenceTimeline`: live `journal_entries` per calendar month over the
-   *    trailing window. A month with nothing logged is a real 0.
+   *  - `evidenceTimeline`: live `journal_entries` per calendar month of the DAY
+   *    WORKED over the trailing window. A month with nothing logged is a real 0.
    *  - `skillEvidence`: per catalogued skill, how many of the worker's own
    *    journal entries are linked to it (`journal_entry_skills`), with the
    *    honest evidence tier. A declared skill with no evidence keeps 0 —
@@ -449,30 +454,40 @@ async function ownConfirmationsCount(
 }
 
 /**
- * §5.2 EVIDENCE TIMELINE — the `created_at` of the worker's own LIVE journal
- * entries inside the trailing window. Returns the raw timestamps; the pure
- * deriver buckets them, so the shape is unit-testable. Null on any error.
+ * §5.2 EVIDENCE TIMELINE — the day worked of each of the worker's own LIVE
+ * journal entries, by the ONE work-day rule the diary groups by
+ * (`resolveWorkDay`), a correction and its original once: a month's column
+ * counts exactly the records that month opens in the journal. The pure deriver
+ * buckets the days, so the shape is unit-testable. Null on any error.
  */
-async function journalEntryTimestamps(
+export async function journalEntryWorkDays(
   supabase: SupabaseClient,
   workerId: string,
-  windowStart: Date,
 ): Promise<string[] | null> {
   try {
     // Was `deleted_at` only, so a SUPERSEDED entry still drew a mark on the
     // evidence timeline — the correction and the original both counted as
     // activity on their own days.
-    const { data, error } = await liveJournalEntriesOnly(
-      asAny(supabase).from("journal_entries").select("created_at"),
-    )
-      .eq("worker_id", workerId)
-      .gte("created_at", windowStart.toISOString())
-      .order("created_at", { ascending: true })
-      .limit(2000);
-    if (error || !Array.isArray(data)) return null;
-    return (data as { created_at: string | null }[])
-      .map((r) => r.created_at)
-      .filter((v): v is string => typeof v === "string");
+    // Not narrowed by `created_at`: work done in one month may be written in
+    // another, and the newest-first pages match the diary's own read.
+    const { rows, error } = await readAllPages<{
+      id: string;
+      created_at: string;
+      correction_of: string | null;
+      journal_entry_metrics: WorkTimeMetricRow[] | null;
+    }>(() =>
+      liveJournalEntriesOnly(
+        asAny(supabase)
+          .from("journal_entries")
+          .select("id, created_at, correction_of, journal_entry_metrics(metric_slug, value_text, value_numeric, unit_slug)"),
+      )
+        .eq("worker_id", workerId)
+        .eq("journal_entry_metrics.metric_slug", "work_date")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false }),
+    );
+    if (error) return null;
+    return countedOnce(rows).map((r) => resolveWorkDay(r.journal_entry_metrics ?? [], r.created_at));
   } catch {
     return null;
   }
@@ -545,9 +560,6 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
   // ONE clock read for both visualization series, so the window and the
   // buckets can never disagree inside a single render.
   const now = new Date();
-  const timelineWindowStart = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (EVIDENCE_TIMELINE_MONTHS - 1), 1),
-  );
 
   const [
     skillsDeclaredRead,
@@ -561,7 +573,7 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
     professionEntries,
     latestEntry,
     documents,
-    entryTimestampsRead,
+    entryWorkDaysRead,
     skillLinksRead,
     provenanceRowsRead,
   ] = await Promise.all([
@@ -619,14 +631,14 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
       ? liveJournalEntriesOnly(
           asAny(supabase)
             .from("journal_entries")
-            .select("created_at")
+            .select("id, created_at")
             .eq("worker_id", workerId),
         )
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle()
           // The error is kept: a failed read is "not known", never "no entry".
-          .then((r: { data: { created_at: string } | null; error: unknown }) => ({ row: r.data, failed: Boolean(r.error) }))
+          .then((r: { data: { id: string; created_at: string } | null; error: unknown }) => ({ row: r.data, failed: Boolean(r.error) }))
           .catch(() => ({ row: null, failed: true }))
       : Promise.resolve({ row: null, failed: false }),
     // §5.2 DOCUMENTS — the worker's OWN records through the documents
@@ -648,7 +660,7 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
       .catch(() => null),
     // §5.2 visualization series — real rows only, [] without a worker row.
     workerId
-      ? journalEntryTimestamps(supabase, workerId, timelineWindowStart)
+      ? journalEntryWorkDays(supabase, workerId)
       : Promise.resolve<string[] | null>([]),
     workerId
       ? journalSkillLinkSlugs(supabase, workerId)
@@ -670,7 +682,7 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
   // and is NAMED here — never "0 entries" / "nobody confirmed" as a fact.
   if (evidenceEntriesRead === null) unavailable.push("evidenceEntries");
   if (managerConfirmationsRead === null || provenanceRowsRead === null) unavailable.push("managerConfirmations");
-  if (entryTimestampsRead === null) unavailable.push("evidenceTimeline");
+  if (entryWorkDaysRead === null) unavailable.push("evidenceTimeline");
   if (skillLinksRead === null) unavailable.push("skillEvidence");
   if (candidateSkillsRead === null) unavailable.push("candidateSkills");
   if (latestEntry.failed) unavailable.push("latestEvidence");
@@ -687,7 +699,7 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
   const evidenceEntries = evidenceEntriesRead ?? 0;
   const managerConfirmations = managerConfirmationsRead ?? 0;
   const provenanceRows = provenanceRowsRead ?? [];
-  const entryTimestamps = entryTimestampsRead ?? [];
+  const entryWorkDays = entryWorkDaysRead ?? [];
   const skillLinks = skillLinksRead ?? [];
 
   return {
@@ -713,18 +725,17 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
       )?.label ?? null,
     professions: professionEntries,
     latestEvidenceAt: latestEntry.row?.created_at ?? null,
+    latestEvidenceId: latestEntry.row?.id ?? null,
     workHistory,
     unavailable,
     locationCountry: worker?.current_location_country ?? null,
-    preferredCountries: Array.isArray(worker?.preferred_countries)
-      ? (worker.preferred_countries as string[]).filter((c) => typeof c === "string" && c.trim().length > 0)
-      : [],
+    preferredCountries: statedCountryCodes(worker?.preferred_countries),
     willingToRelocate: worker?.willing_to_relocate ?? null,
     documents,
     // §5.2 — geometry comes from the pure derivers, so what the chart draws is
     // exactly what the unit tests assert.
     evidenceTimeline: deriveEvidenceTimeline(
-      entryTimestamps,
+      entryWorkDays,
       now,
       EVIDENCE_TIMELINE_MONTHS,
     ),

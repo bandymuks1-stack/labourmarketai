@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * that followed ("Everything else in your account works as it is …").
  * Locales without the key fall back and carry nothing to trim.
  */
-const LOCALES = ["de", "en", "lt", "nl", "pl", "ru", "sv"] as const;
+const LOCALES = ["de", "en", "lt", "nl", "pl", "ru", "sv", "da"] as const;
 const body = (loc: string): string =>
   (JSON.parse(readFileSync(join(__dirname, "..", "..", "messages", `${loc}.json`), "utf8")) as {
     network: { incoming: { verify: { body: string } } };

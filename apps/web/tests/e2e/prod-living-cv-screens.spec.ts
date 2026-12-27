@@ -57,7 +57,7 @@ import { answerNoProjectIfAsked, chooseWorkContextIfAsked } from "./worklog-cont
  *      6 h with nothing of it listed as not counted, the confirmation adds no hours, one more
  *      journal entry, one more confirmed entry, the CV shows the SAME decision-0025 total
  *      (formatted as the page does), the employer's history line changed with this entry and
- *      stands "confirmed", and THIS entry backs an evidence-backed skill on the skills map.
+ *      stands "confirmed", and THIS entry backs an evidence-backed skill in the overview.
  *    A failed fact is reported by its name and numbers only, and fails the walk.
  * 2. SCREENS. Only the worker's OWN `/cv`, in three blocks, each at 1440, 390 and 375 px.
  *    - Names are collected from all three blocks first: the worker's own name, and every
@@ -378,15 +378,15 @@ async function cvReading(
   const totalBox = main.getByTestId("cv-evidence-total").first();
   const evidenceTotal = (await totalBox.count()) ? ((await totalBox.locator("span").last().textContent()) ?? "").trim() : null;
   const evidencedSkills = await main
-    .locator('[data-testid="cv-work-map-node"][data-node-id^="skill:"]')
+    .locator('[data-testid="cv-overview-skill"]')
     .evaluateAll((nodes) => nodes.filter((n) => ["recorded", "confirmed"].includes(n.getAttribute("data-level") ?? "")).length);
-  // A work node exists on the map only as a skill's evidence (cv-overview-analytics.tsx): this
+  // A work record stands in the overview only as a skill's evidence (cv-overview-analytics.tsx): this
   // run's own entry, by its id, is in the evidence-backed set.
   const entryNode = entryId ? `connection:${encodeURIComponent(`entry:${entryId}`)}` : null;
   const entryOnMap = entryNode
-    ? (await main.locator('[data-testid="cv-work-map-node"]').evaluateAll((nodes, id) => nodes.some((n) => n.getAttribute("data-node-id") === id), entryNode))
+    ? (await main.locator('[data-testid="cv-overview-skill-work"]').evaluateAll((nodes, id) => nodes.some((n) => n.getAttribute("data-node-id") === id), entryNode))
     : false;
-  // The overview map is BOUNDED: at most six skills and six work examples, the newest sample of
+  // The overview is BOUNDED: at most six skills and their work examples, the newest sample of
   // each skill first (cv-overview-analytics.tsx; SKILL_SAMPLE_LIMIT in work-intelligence.ts). A
   // worker with many entries need not have THIS entry drawn there. So the full register (the
   // Experience block's `cv-skills`) is read before the entry and after its confirmation: one of

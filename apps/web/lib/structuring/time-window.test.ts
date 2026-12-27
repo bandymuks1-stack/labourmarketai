@@ -134,3 +134,28 @@ describe("a bare month after the from-word, and 'tomorrow'", () => {
     expect(w.startIso).toBe("2026-10-01");
   });
 });
+
+describe("one week or month said with the article is a duration in every language", () => {
+  it.each([
+    ["Jeg søger 3 svejsere fra 2027-01-01 i en måned", "2027-01-30"],
+    ["Jeg søger 3 svejsere fra 2027-01-01 i en uge", "2027-01-07"],
+    ["Jag söker 3 svetsare från 2027-01-01 i en månad", "2027-01-30"],
+    ["I need 3 welders from 2027-01-01 for a month", "2027-01-30"],
+    ["Ich suche 3 Schweißer ab 2027-01-01 für einen Monat", "2027-01-30"],
+    ["Ieškome 3 suvirintojų nuo 2027-01-01 vienam mėnesiui", "2027-01-30"],
+    ["Ieškome 3 suvirintojų nuo 2027-01-01 vienai savaitei", "2027-01-07"],
+    ["Ik zoek 3 lassers vanaf 2027-01-01 voor een maand", "2027-01-30"],
+    ["Ищем 3 сварщиков с 2027-01-01 на один месяц", "2027-01-30"],
+    ["Szukam 3 spawaczy od 2027-01-01 na jeden tydzień", "2027-01-07"],
+  ])("%s", (said, endIso) => {
+    expect(parseTimeWindow(said, "2026-12-24")).toEqual({ kind: "from_date", startIso: "2027-01-01", endIso });
+  });
+
+  it.each([
+    "I need 3 welders from 2027-01-01, 500 a week",
+    "Jeg søger 3 svejsere fra 2027-01-01, 5000 kr om en uge",
+    "Szukam 3 spawaczy od 2027-01-01, 5000 zł na miesiąc",
+  ])("a rate or \"in a week\" is none: %s", (said) => {
+    expect(parseTimeWindow(said, "2026-12-24")).toEqual({ kind: "from_date", startIso: "2027-01-01" });
+  });
+});

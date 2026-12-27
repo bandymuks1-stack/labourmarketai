@@ -48,6 +48,12 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: h.userId } } }) },
     from: (table: string) => query(table),
+    // As booking_need_fingerprint_v1 answers: one digest over the caller's bookings on the need.
+    rpc: async (name: string) => {
+      if (name !== "booking_need_fingerprint_v1") return { data: null, error: { code: "PGRST202" } };
+      const { createHash } = await import("node:crypto");
+      return { data: createHash("sha256").update(JSON.stringify(h.rows.booking_requests ?? [])).digest("hex"), error: null };
+    },
   }),
 }));
 vi.mock("@/lib/auth/profile-roles", () => ({ readActiveProfileRoles: async () => [{ role: "company" }] }));

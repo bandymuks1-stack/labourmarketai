@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { readOffersOfWorkers } from "@/lib/agency/withheld-offers";
 import { requireEmployerCompanyForCaller } from "@/lib/company/employer-company-context";
 import { hasOrganizationCapability } from "@/lib/company/role-capabilities";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
@@ -793,12 +794,12 @@ const marketplaceFunnel: CapabilityDescriptor = {
     if (ids.length > 0) {
       const [a, o] = await Promise.all([
         asAny(caller.supabase).from("project_worker_assignments").select("worker_id").in("worker_id", ids),
-        asAny(caller.supabase).from("agency_candidate_offers").select("worker_id").in("worker_id", ids),
+        readOffersOfWorkers(asAny(caller.supabase), ids),
       ]);
       offerOrAssignment =
-        a.error || o.error
+        a.error || !o
           ? null
-          : new Set([...(a.data ?? []), ...(o.data ?? [])].map((r: { worker_id: string }) => r.worker_id)).size;
+          : new Set([...((a.data ?? []) as { worker_id: string }[]).map((r) => r.worker_id), ...o.map((r) => r.workerId)]).size;
     }
 
     const matchable = rows.filter((r) => r.matchable).length;

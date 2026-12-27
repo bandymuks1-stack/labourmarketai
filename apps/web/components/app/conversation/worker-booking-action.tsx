@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/lib/i18n/navigation";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import { prepareConfirmationAction, dispatchWorkerAction } from "@/lib/conversation/dispatch";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -21,6 +22,8 @@ export type BookingOffer = {
   subtitle: string | null; // period line
   /** WHO proposes — "Siūlo: <organization>" (owner decision 2026-09-28). */
   proposerLine?: string | null;
+  /** Another organization leads the placement: said before the answer. */
+  leadLine?: string | null;
   /** Set when the company changed an accepted booking: what was agreed before. */
   changedLine?: string | null;
   /** The offered start date: "View in calendar" on a clash opens that day. */
@@ -96,6 +99,7 @@ export function WorkerBookingAction({
   title,
   subtitle,
   proposerLine = null,
+  leadLine = null,
   changedLine = null,
   startDate = null,
   labels,
@@ -105,11 +109,14 @@ export function WorkerBookingAction({
   title: string; // offer heading (company/role)
   subtitle: string | null; // period line
   proposerLine?: string | null;
+  /** Another organization leads the placement: said before the answer. */
+  leadLine?: string | null;
   changedLine?: string | null;
   startDate?: string | null;
   labels: BookingActionLabels;
 }) {
   const router = useRouter();
+  const recordWorldChange = useRecordWorldChange();
   // RED #5 — the SAME `bookings.clash.*` catalogue the bookings list uses,
   // already shipped in all 11 locales: one wording, two surfaces, nothing to
   // drift. Resolved HERE rather than threaded through `labels` because the
@@ -203,6 +210,7 @@ export function WorkerBookingAction({
           status: decision,
           acknowledgedClashes: data?.acknowledgedClashes ?? null,
         });
+        recordWorldChange();
         router.refresh();
       } else if (res.code === "conflict") {
         // The dates really are taken by an already-accepted booking, so the
@@ -223,7 +231,13 @@ export function WorkerBookingAction({
         const message =
           res.code === "stale_confirmation"
             ? labels.errorStale
-            : labels.errorGeneric;
+            : res.code === "interest_withdrawn"
+              ? // The worker withdrew their own interest in this need: the
+                // accept is refused (20261210091000); declining stays open.
+                tBookingActions("interestWithdrawn")
+              : res.code === "already_accepted"
+                ? tBookingActions("alreadyAgreed")
+                : labels.errorGeneric;
         if (decision === "declined") await settleDeclineFailure(message);
         else settle(message);
       }
@@ -376,6 +390,11 @@ export function WorkerBookingAction({
         {proposerLine ? (
           <span className="text-meta text-text-secondary" data-testid="conversation-booking-proposer">
             {proposerLine}
+          </span>
+        ) : null}
+        {leadLine ? (
+          <span className="text-meta text-state-warning" data-testid="conversation-booking-led-by-other">
+            {leadLine}
           </span>
         ) : null}
         {changedLine ? (

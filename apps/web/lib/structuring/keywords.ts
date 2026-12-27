@@ -2012,7 +2012,7 @@ export const PROFESSION_HINTS_LT: { slug: string; needles: string[]; notWhen?: s
   // manager, "driver" = Swedish verb "runs"); vacancy categorization now
   // only ever sees occupation label + title, but these rows also serve
   // free-text demand intake, where a stray everyday word would mistag.
-  { slug: "tiler", needles: ["plytel", "плитк", "плиточ", "plattsättare"] },
+  { slug: "tiler", needles: ["plytel", "плитк", "плиточ", "plattsättare", "fliselægger"] },
   { slug: "drywaller", needles: ["gipso", "gipskart", "гипсокартон", "гкл"] },
   {
     slug: "painter",
@@ -2020,7 +2020,7 @@ export const PROFESSION_HINTS_LT: { slug: string; needles: string[]; notWhen?: s
   },
   {
     slug: "plumber",
-    needles: ["santechn", "сантехник", "rörmokare", "vvs-montör"],
+    needles: ["santechn", "сантехник", "rörmokare", "vvs-montör", "vvs-installatør", "rørlægger"],
   },
   { slug: "electrician", needles: ["elektros", "elektrik", "elektrine instaliac", "elektrinė instaliac", "elektromontaz", "elektromontaž", "elektrotechn", "электрик", "электромонтаж", "электропровод", "электрощит", "электроустанов", "электрическ", "электросет"] },
   {
@@ -2032,6 +2032,10 @@ export const PROFESSION_HINTS_LT: { slug: string; needles: string[]; notWhen?: s
       "столяр",
       "snickare",
       "träarbetare",
+      // da (FN-8.5) — like the Swedish needles, only compounds and nouns no
+      // covered language uses as an everyday word ("murer", "maler" stay out).
+      "tømrersvend",
+      "snedker",
     ],
   },
   // EN "bricklayer" maps to the CANONICAL mason slug (LT "Mūrininkas" IS the
@@ -2055,7 +2059,7 @@ export const PROFESSION_HINTS_LT: { slug: string; needles: string[]; notWhen?: s
   { slug: "concrete_worker", needles: ["beton", "бетон"] },
   {
     slug: "welder",
-    needles: ["suvirin", "сварк", "сварщик", "сваривал", "svetsare"],
+    needles: ["suvirin", "сварк", "сварщик", "сваривал", "svetsare", "svejser"],
   },
   {
     slug: "rebar_worker",
@@ -2063,7 +2067,7 @@ export const PROFESSION_HINTS_LT: { slug: string; needles: string[]; notWhen?: s
   },
   {
     slug: "roofer",
-    needles: ["stog", "крыш", "кровл", "кровел", "takläggare", "takmontör"],
+    needles: ["stog", "крыш", "кровл", "кровел", "takläggare", "takmontör", "tagdækker"],
   },
   { slug: "foreman", needles: ["brigadin", "vadovav", "бригадир"] },
   { slug: "site_manager", needles: ["statyb vadov", "objekt vadov", "прораб"] },
@@ -3227,4 +3231,12 @@ export const DECLARED_TRADE_HINTS: { slug: string; needles: string[]; notWhen?: 
   { slug: "plumber", needles: ["plumber"] },
   { slug: "drywaller", needles: ["drywall"] },
   { slug: "roofer", needles: ["roofer"] },
+];
+
+/** Danish trade words Norwegian spells the same ("tømrer"; "blikkenslager" is
+ *  a tinsmith there): read only in a sentence `gatedLanguage` calls Danish, so
+ *  a Norwegian advert is categorized as before (FN-8.5). */
+export const DANISH_TRADE_HINTS: { slug: string; needles: string[] }[] = [
+  { slug: "carpenter", needles: ["tømrer"] },
+  { slug: "plumber", needles: ["blikkenslager"] },
 ];

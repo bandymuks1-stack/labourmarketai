@@ -21,9 +21,12 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { DOCUMENT_COUNTRIES } from "@/lib/config/documents";
+import { ownDocumentHeld } from "@/lib/documents/document-centre";
 
 export type WorkerDocumentSaveState =
   | { ok: true }
+  /** A NEW document was asked for, and one with this key is already held. */
+  | { ok: false; code: "held"; typeSlug: string; country: string }
   | {
       ok: false;
       code:
@@ -64,6 +67,17 @@ export async function upsertWorkerDocumentAction(
     return { ok: false, code: "invalid" };
   }
   if (note.length > 500) return { ok: false, code: "invalid" };
+
+  // The RPC replaces by (type, country). A form that ADDS a document must not
+  // blank the dates of one already held; an unread answer refuses too.
+  if (formData.get("new_only") === "1") {
+    const held = await ownDocumentHeld(typeSlug, country);
+    if (held === null) return { ok: false, code: "error" };
+    if (held) {
+      revalidatePath(`/${locale}/dashboard/documents`);
+      return { ok: false, code: "held", typeSlug, country };
+    }
+  }
 
   const supabase = await createClient();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

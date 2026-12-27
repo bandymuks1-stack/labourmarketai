@@ -129,7 +129,7 @@ describe("notificationEmailLocale (chat audit 2026-11-11, defect 5)", () => {
   });
 
   it("a stored but unrouted language reads English, never Lithuanian", () => {
-    expect(notificationEmailLocale("da")).toBe("en");
+    expect(notificationEmailLocale("no")).toBe("en");
     expect(notificationEmailLocale("fi")).toBe("en");
   });
 

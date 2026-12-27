@@ -72,6 +72,11 @@ export function CalendarResult({
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
+  const openDay = (day: string) => onOpenFull(`${FULL_ROUTE}?view=day&date=${day}`);
+  const openAgenda = () => onOpenFull(`${FULL_ROUTE}?view=agenda`);
+  const press =
+    "min-h-11 rounded-sm text-left hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+
   const openFull = (
     <button
       type="button"
@@ -124,12 +129,14 @@ export function CalendarResult({
 
   const conflictNote =
     view.conflictCount > 0 ? (
-      <p
-        className="text-support font-medium text-state-warning"
+      <button
+        type="button"
+        onClick={openAgenda}
+        className={`self-start text-support font-medium text-state-warning ${press}`}
         data-testid="calendar-result-conflicts"
       >
         {t("calendarConflicts", { count: view.conflictCount })}
-      </p>
+      </button>
     ) : null;
 
   // PARTIAL is a first-class banner, not a footnote: a source that failed to
@@ -147,21 +154,21 @@ export function CalendarResult({
   if (view.days.length === 0) {
     return (
       <div className="flex flex-col gap-3" data-testid="calendar-result-empty">
-        <WeekStrip week={view.week} label={t("calendarThisWeek")} />
+        <WeekStrip week={view.week} label={t("calendarThisWeek")} onOpenDay={openDay} />
         {partialNote}
         {conflictNote}
         <p className="text-basis text-text-secondary">
           {t("calendarEmpty", { days: view.windowDays })}
         </p>
         {(view.undatedCount > 0 || view.laterCount > 0) && (
-          <p className="text-support text-text-muted">
+          <button type="button" onClick={openAgenda} className={`self-start text-support text-text-muted ${press}`}>
             {view.undatedCount > 0
               ? t("calendarUndated", { count: view.undatedCount })
               : null}{" "}
             {view.laterCount > 0
               ? t("calendarLater", { count: view.laterCount })
               : null}
-          </p>
+          </button>
         )}
         {openFull}
       </div>
@@ -170,41 +177,44 @@ export function CalendarResult({
 
   return (
     <div className="flex flex-col gap-4" data-testid="calendar-result">
-      <WeekStrip week={view.week} label={t("calendarThisWeek")} />
+      <WeekStrip week={view.week} label={t("calendarThisWeek")} onOpenDay={openDay} />
       {partialNote}
       {conflictNote}
 
       <ul className="flex flex-col gap-3">
         {view.days.map((d) => (
           <li key={d.day} className="flex flex-col gap-1.5">
-            <span
-              className={
-                d.isToday
-                  ? "font-mono text-meta uppercase tracking-label text-text-muted"
-                  : "font-mono text-meta uppercase tracking-label text-text-muted"
-              }
+            <button
+              type="button"
+              onClick={() => openDay(d.day)}
+              data-testid={`calendar-result-day-${d.day}`}
+              className={`self-start font-mono text-meta uppercase tracking-label text-text-muted ${press}`}
             >
               {d.dayLabel}
               {d.isToday ? ` · ${t("calendarToday")}` : ""}
-            </span>
+            </button>
             <ul className="flex flex-col gap-1">
               {d.items.map((item) => (
                 <li
                   key={item.id}
                   data-testid={`calendar-result-item-${item.id}`}
-                  className="flex items-start gap-2 text-basis text-text-primary"
+                  className="flex items-center gap-2 text-basis text-text-primary"
                 >
                   {item.conflict ? (
                     <span aria-hidden className="text-state-warning">
                       ⚠
                     </span>
                   ) : null}
-                  <span>{item.text}</span>
+                  <button type="button" onClick={() => onOpenFull(item.href)} className={press}>
+                    {item.text}
+                  </button>
                 </li>
               ))}
               {d.moreCount > 0 && (
                 <li className="text-support text-text-muted">
-                  {t("calendarMoreItems", { count: d.moreCount })}
+                  <button type="button" onClick={() => openDay(d.day)} className={press}>
+                    {t("calendarMoreItems", { count: d.moreCount })}
+                  </button>
                 </li>
               )}
             </ul>
@@ -215,7 +225,12 @@ export function CalendarResult({
       {(view.hiddenDayCount > 0 ||
         view.undatedCount > 0 ||
         view.laterCount > 0) && (
-        <p className="text-support text-text-muted" data-testid="calendar-result-tail">
+        <button
+          type="button"
+          onClick={openAgenda}
+          className={`self-start text-support text-text-muted ${press}`}
+          data-testid="calendar-result-tail"
+        >
           {view.hiddenDayCount > 0
             ? t("calendarMoreDays", { count: view.hiddenDayCount })
             : null}{" "}
@@ -225,7 +240,7 @@ export function CalendarResult({
           {view.laterCount > 0
             ? t("calendarLater", { count: view.laterCount })
             : null}
-        </p>
+        </button>
       )}
 
       {openFull}

@@ -35,6 +35,15 @@
  * human-path order (work → availability → location → pay) applies unchanged.
  */
 
+/**
+ * Whether `save_worker_card` takes `p_stamp_confirmed` and
+ * `p_expected_updated_at` (migration 20261223102300, owner decision 2026-12-02
+ * on #3903). On since it was applied; a guard refuses `true` while
+ * docs/APPLIED_LEDGER.md does not list that migration. Kept in this PURE module
+ * so tests can read it.
+ */
+export const WORK_CARD_PARTIAL_STAMP_AVAILABLE = true;
+
 export type WorkDim = "work" | "availability" | "location" | "pay" | "evidence";
 
 export type WorkCardState = "new" | "returning" | "stale";
@@ -217,3 +226,6 @@ export function preferredCountriesCleared(
 ): boolean {
   return saved.length > 0 && typed.trim() === "";
 }
+
+/** The list the save keeps at most (`normalizeCountryList`). */
+export const MAX_PREFERRED_COUNTRIES = 12;

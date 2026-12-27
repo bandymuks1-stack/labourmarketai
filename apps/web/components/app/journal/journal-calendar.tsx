@@ -8,7 +8,9 @@ import {
   type JournalCalendarGrid,
   type JournalCalendarScale,
 } from "@/lib/journal/journal-calendar";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
+import { dateLocale } from "@/lib/time/display";
 // The observed-reality colour of the work-world grammar (primitives.tsx
 // REALITY_CLASS.observed). That file is landing-frozen, so the class pair is
 // mirrored here verbatim rather than exported from it; the journal grid must
@@ -46,12 +48,16 @@ export async function JournalCalendar({
   /** The journal holds no entry at all: the list's own empty state says so
    *  (with the action), so the calendar does not repeat it underneath. */
   quietWhenEmpty = false,
+  /** The person's own records could not be read: no day and no period is
+   *  called empty (SEP-7); the list below says the read failed. */
+  recordsUnknown = false,
 }: {
   grid: JournalCalendarGrid;
   locale: ActiveLocale;
   selected: string | null;
   carry?: Readonly<Record<string, string>>;
   quietWhenEmpty?: boolean;
+  recordsUnknown?: boolean;
 }) {
   const t = await getTranslations("journal.calendar");
   // The day whose week / fortnight / month the hours export covers.
@@ -75,11 +81,11 @@ export async function JournalCalendar({
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${grid.anchor}T00:00:00Z`));
-  const weekLabel = `${new Intl.DateTimeFormat(locale, {
+  const weekLabel = `${new Intl.DateTimeFormat(dateLocale(locale), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
-  }).format(new Date(`${grid.rangeStart}T00:00:00Z`))} – ${new Intl.DateTimeFormat(locale, {
+  }).format(new Date(`${grid.rangeStart}T00:00:00Z`))} – ${new Intl.DateTimeFormat(dateLocale(locale), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -89,7 +95,7 @@ export async function JournalCalendar({
     weekday: "short",
     timeZone: "UTC",
   });
-  const dayTitleFmt = new Intl.DateTimeFormat(locale, {
+  const dayTitleFmt = new Intl.DateTimeFormat(dateLocale(locale), {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
@@ -237,7 +243,9 @@ export async function JournalCalendar({
               data-reported-minutes={cell.reportedMinutes}
               aria-current={cell.isSelected ? "date" : undefined}
               aria-label={`${
-                cell.entryCount === 0
+                recordsUnknown
+                  ? dayTitle
+                  : cell.entryCount === 0
                   ? t("dayEmpty", { day: dayTitle })
                   : `${t("dayWithRecords", { day: dayTitle, count: cell.entryCount })}${
                       cell.totalMinutes > 0
@@ -325,7 +333,7 @@ export async function JournalCalendar({
       {/* What this period actually holds — the honest sum of the cells above.
           Left out only when the journal has no entry at all and the page's
           one empty state already says so (owner P0 2026-11-23). */}
-      {quietWhenEmpty && grid.recordedDays === 0 && grid.reportedDays === 0 ? null : (
+      {recordsUnknown ? null : quietWhenEmpty && grid.recordedDays === 0 && grid.reportedDays === 0 ? null : (
       <p
         className="text-meta leading-relaxed text-text-muted"
         data-testid="journal-calendar-summary"
@@ -338,16 +346,24 @@ export async function JournalCalendar({
             })
           : grid.recordedDays === 0
           ? t("periodEmpty")
-          : totalLabel
-            ? t("periodSummaryWithTime", {
-                days: grid.recordedDays,
-                entries: grid.recordedEntries,
-                time: totalLabel,
-              })
-            : t("periodSummary", {
-                days: grid.recordedDays,
-                entries: grid.recordedEntries,
-              })}
+          : (
+            <Link
+              href={journalRecordReviewHref("recorded", { startIso: grid.rangeStart, endIso: grid.rangeEnd })}
+              className="inline-flex min-h-11 items-center rounded-control underline-offset-4 transition-colors hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              data-testid="journal-calendar-summary-records"
+            >
+              {totalLabel
+                ? t("periodSummaryWithTime", {
+                    days: grid.recordedDays,
+                    entries: grid.recordedEntries,
+                    time: totalLabel,
+                  })
+                : t("periodSummary", {
+                    days: grid.recordedDays,
+                    entries: grid.recordedEntries,
+                  })}
+            </Link>
+          )}
       </p>
       )}
       {/* HOURS OUT (owner command 2026-09-28 §13): the same canonical hours as

@@ -60,7 +60,7 @@ export function Composer({
   voiceLabel,
 }: {
   /** The voice door: a second way to enter the SAME turn. Rendered only when
-   *  the owner-configured transcription service exists (honest absence). It
+   *  a speech server is configured or the browser can dictate (honest absence). It
    *  opens the capture panel; the reviewed text comes back through `onSend`
    *  like typed text. */
   onVoice?: () => void;

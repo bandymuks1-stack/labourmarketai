@@ -1,8 +1,8 @@
 # Paid B2B Services Terms v4: approval and open questions
 
 OI-192. The candidate text is [`paid-services-terms-v4.lt.md`](../paid-services-terms-v4.lt.md)
-(governing) and `.en.md`, version `2026-12-10.v4`. It carries no markers and **waits for the owner's
-approval**. The seller, its VAT registration and the use of Stripe Tax are decided
+(governing) and `.en.md`, version `2026-12-10.v4`. It carries no markers. It has been
+public on `/legal/terms` since #4048, and the **owner approved it in chat on 2026-12-22**. The seller, its VAT registration and the use of Stripe Tax are decided
 ([owner, 2026-10-23](../../billing/OWNER_DECISION_VAT_STRIPE_TAX_2026-10-23.md)) and are not asked again.
 
 ## Clauses with no recorded owner decision and no code
@@ -45,9 +45,9 @@ dispute; 14.2 data processing terms (GDPR Art. 28); 14.5 retention after closure
 Set them before the first live order: cancellation at period end in the customer portal (9.2); renewal
 reminder 7 days before (7.2); payment retries that end within 14 days (11.2).
 
-## Publishing, once the owner approves (two files)
+## Publishing (done in #4048; the same steps apply to a new version)
 
-Until then no LIVE order or plan change is accepted (`paidOrdersOpen` in `apps/web/lib/legal/paid-terms.ts`).
+Without an approved text no LIVE order or plan change is accepted (`paidOrdersOpen` in `apps/web/lib/legal/paid-terms.ts`).
 Approving shows the text on `/legal/terms` and opens LIVE orders.
 
 1. `apps/web/content/legal/paid-terms-text.ts`: `PAID_TERMS_TEXT = PAID_TERMS_V4`.

@@ -39,7 +39,7 @@ export function PrintButton({
       type="button"
       onClick={() => window.print()}
       className={cn(
-        "w-fit rounded-md border font-medium print:hidden",
+        "min-h-11 w-fit rounded-md border font-medium print:hidden",
         TONE[tone],
         className,
       )}

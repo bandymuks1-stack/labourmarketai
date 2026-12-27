@@ -11,6 +11,7 @@ import {
   computeEstimate,
   validateEstimateInputs,
   hasMeaningfulEstimate,
+  hasTypedEstimate,
   estimateAssumptionKeys,
   estimateMissingInfoKeys,
   EMPTY_ESTIMATE_INPUTS,
@@ -20,6 +21,8 @@ import {
   type EstimateTemplate,
   type UnitType,
 } from "@/lib/estimate/estimate";
+import { NumberInput } from "@/components/ui/NumberInput";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 /**
  * Optional preliminary Estimate Builder — a transparent, deterministic
@@ -37,16 +40,18 @@ export function EstimateBuilder({
   onChange: (next: EstimateInputs) => void;
 }) {
   const t = useTranslations("auth.dashboard.wow.demand.estimate");
-  const [open, setOpen] = useState(hasMeaningfulEstimate(inputs));
+  const [open, setOpen] = useState(false);
+  // What is typed is never behind a closed panel (a reopened draft, a step back).
+  const typed = hasTypedEstimate(inputs);
+  if (typed && !open) setOpen(true);
 
   const set = <K extends keyof EstimateInputs>(key: K, value: EstimateInputs[K]) =>
     onChange({ ...inputs, [key]: value });
-  const setNum = (key: keyof EstimateInputs) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const n = Number(e.target.value);
-    set(key, (Number.isFinite(n) ? n : 0) as EstimateInputs[typeof key]);
-  };
+  const setNum = (key: keyof EstimateInputs) => (v: string) =>
+    set(key, (parseTypedNumber(v, 2) ?? 0) as EstimateInputs[typeof key]);
 
-  const problems = validateEstimateInputs(inputs);
+  // An unfinished estimate holds the step, so it says what is missing.
+  const problems = validateEstimateInputs(inputs, typed);
   const result = computeEstimate(inputs);
   const meaningful = hasMeaningfulEstimate(inputs);
 
@@ -67,15 +72,13 @@ export function EstimateBuilder({
   const num = (key: keyof EstimateInputs, labelKey: string, opts?: { max?: number; placeholder?: string }) => (
     <label className="flex flex-col gap-1">
       <Label>{t(labelKey)}</Label>
-      <Input
-        type="number"
-        inputMode="decimal"
+      <NumberInput
+        decimals={2}
         min={0}
         max={opts?.max}
-        step="any"
         value={String(inputs[key] ?? 0)}
         placeholder={opts?.placeholder}
-        onChange={setNum(key)}
+        onValueChange={setNum(key)}
         data-testid={`estimate-${String(key)}`}
       />
     </label>

@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { isSuperadmin } from "@/lib/auth/superadmin";
 import { getBillingConfig } from "@/lib/billing/config";
+import { effectivePilotPassStatus, invoicePlanEnded } from "@/lib/billing/pilot-pass-core";
 import { PRE_PAYMENT_PLANS } from "@/lib/billing/plans";
 
 /**
@@ -63,7 +64,7 @@ export async function getAdminBillingOverview(): Promise<AdminBillingOverview> {
   const blockers: string[] = [];
   if (!cfg.paymentsEnabled) blockers.push("payments_disabled");
   if (cfg.state === "stripe_live_blocked") blockers.push("live_blocked_by_guard");
-  if (!cfg.hasTestSecret) blockers.push("missing_test_secret");
+  if (cfg.state !== "stripe_live" && !cfg.hasTestSecret) blockers.push("missing_test_secret");
   if (!cfg.hasWebhookSecret) blockers.push("missing_webhook_secret");
 
   const base: AdminBillingOverview = {
@@ -99,7 +100,8 @@ export async function getAdminBillingOverview(): Promise<AdminBillingOverview> {
   base.subscriptions = ((subs.data ?? []) as any[]).map((r) => ({
     ownerId: r.owner_id,
     planKey: r.plan_key,
-    status: r.status,
+    // Read as the entitlement lookup reads it: these rows end on their date by themselves.
+    status: r.status === "active" && invoicePlanEnded(r, new Date()) ? "expired" : (effectivePilotPassStatus(r, new Date()) ?? r.status),
     testMode: r.test_mode,
     cancelAtPeriodEnd: r.cancel_at_period_end,
     lastPaymentStatus: r.last_payment_status ?? null,

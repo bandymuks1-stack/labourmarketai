@@ -80,7 +80,8 @@ describe("jobs.search / jobs.get — the public board through the door", () => {
     expect(calls[0].args).toEqual({ p_query: "väktare", p_profession_slug: null, p_limit: 20, p_offset: 20 });
     expect(r.data).toMatchObject({ status: "ok", page: 2, pageSize: 20, totalCount: 41, hasMore: true });
     const job = (r.data as { jobs: Record<string, unknown>[] }).jobs[0];
-    // The raw title and the named source never cross the door (owner 2026-08-24).
+    // The raw title never crosses the door (owner 2026-08-24). The source is
+    // named on the one job (jobs.get, below), not on the board, as on the web.
     expect(job).not.toHaveProperty("title");
     expect(job).not.toHaveProperty("attributionCode");
     expect(job).toMatchObject({
@@ -114,6 +115,34 @@ describe("jobs.search / jobs.get — the public board through the door", () => {
       search_public_vacancy_previews_v1: { data: null, error: { code: "57014", message: "canceling statement" } },
     });
     expect(await runCapability("jobs.search", c, { query: "slow" })).toMatchObject({ ok: false, code: "unavailable" });
+  });
+
+  it("get names the ad's source with the owner-approved label only, and never the title", async () => {
+    // Owner 2026-08-24 withheld the named source from anonymous readers. The
+    // LATER decision, owner 2026-11-27 (migration 20261127120000, "Owner
+    // approved the exact SQL and application"), opens one thing: "Existing
+    // anonymous preview: disclose ONLY the known source identifier. No titles,
+    // employers, locations, contacts, application URLs or new rows are
+    // exposed." The public job page shows that label; so does this read.
+    const jobWith = async (attribution_code: string | null) => {
+      const c = callerWith({
+        get_public_vacancy_preview_v1: {
+          data: [{ ...ROW, attribution_code, employer_name: "E", city: "C", contact_email: "M", application_url: "U" }],
+          error: null,
+        },
+      });
+      const r = await runCapability("jobs.get", c, { id: ROW.id });
+      return (r as unknown as { data: { job: Record<string, unknown> } }).data.job;
+    };
+    for (const code of ["vacancySources.attribution.nav", "vacancySources.attribution.arbetsformedlingen"]) {
+      const job = await jobWith(code);
+      expect(job.attributionCode).toBe(code);
+      expect(job).not.toHaveProperty("title");
+      for (const withheld of ["E", "C", "M", "U"]) expect(Object.values(job)).not.toContain(withheld);
+    }
+    // NEGATIVE CONTROL: a source nobody approved is not named.
+    expect((await jobWith("AF")).attributionCode).toBeNull();
+    expect((await jobWith(null)).attributionCode).toBeNull();
   });
 
   it("get answers the one job, or not_found by name", async () => {

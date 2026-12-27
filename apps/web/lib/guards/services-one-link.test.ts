@@ -39,7 +39,7 @@ vi.mock("@/components/app/marketplace-loop-section", () => ({
   MarketplaceLoopSection: ({ discoverable, incoming, view, filter, labels }: {
     discoverable: unknown[]; incoming: unknown[]; view: string; filter: { active: boolean };
     labels: { discoverEmptyCta: string; incomingEmptyCta: string | null };
-  }) => createElement("section", null,
+  }) => createElement("section", { "data-view": view, "data-incoming": incoming.length },
     view === "all" && !discoverable.length && !filter.active
       ? createElement("a", { href: "/dashboard/services", "data-testid": "discover-service-link" }, labels.discoverEmptyCta)
       : null,
@@ -66,7 +66,8 @@ describe("the services link shows once", () => {
     expect(page).toMatch(/const incomingCarriesServicesLink = !focused && !discoverCarriesServicesLink && ownActive === 0 &&\s*inc\.kind === "ok" && inc\.rows\.length === 0/);
     expect(page).toMatch(/incomingEmptyCta: incomingCarriesServicesLink \? t\("linkToServices"\) : null/);
     expect(page).toMatch(/\{!focused && !discoverCarriesServicesLink && !incomingCarriesServicesLink \? \(\s*<Link\s+href=\{"\/dashboard\/services"/);
-    expect(page).toMatch(/view=\{incomingOnly \? "incoming" : responsesOnly \? "outgoing" : "all"\}/);
+    expect(page).toMatch(/const view =\s*incomingOnly \? "incoming"\s*: !newsOnly \? "all"/);
+    expect(section).toMatch(/view === "all" && <section/);
     expect(section).toContain('testId="marketplace-incoming-empty"');
     expect(section).toContain('labels.incomingEmptyCta');
   });
@@ -102,7 +103,23 @@ describe("services management recovery at the real page entry point", () => {
     expect(discoverEmpty).toContain('data-testid="discover-service-link"');
   });
 
-  it.each(["responses", "incoming-pending"])("keeps the %s notice free of the management link", async (view) => {
+  it.each(["responses", "updates", "incoming-pending"])("keeps the %s notice free of the management link", async (view) => {
     expect(await markup(view)).not.toContain('href="/dashboard/services"');
+  });
+
+  it("news on both lists opens both, news on one opens that one (6.23)", async () => {
+    const outcome = (by: "buyer" | "provider") => ({
+      cancelledAt: "2026-12-01T00:00:00Z", cancelledBy: by, cancelReason: null,
+      completedAt: { buyer: null, provider: null }, problemAt: { buyer: null, provider: null },
+      problem: { buyer: null, provider: null },
+    });
+    const old = { status: "accepted", respondedAt: "2026-11-01T00:00:00Z", outcome: null };
+    fixture.incoming.mockResolvedValue({ kind: "ok", rows: [old, { ...old, outcome: outcome("buyer") }] });
+    expect(await markup("updates")).toContain('data-view="incoming" data-incoming="1"');
+    fixture.outgoing.mockResolvedValue({ kind: "ok", rows: [{ ...old, outcome: outcome("provider") }] });
+    expect(await markup("updates")).toContain('data-view="both"');
+    expect(await markup("responses")).toContain('data-view="both"');
+    fixture.incoming.mockResolvedValue({ kind: "ok", rows: [old] });
+    expect(await markup("updates")).toContain('data-view="outgoing"');
   });
 });

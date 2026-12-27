@@ -80,6 +80,7 @@ export function quickConfirmEntryView<
   E extends {
     id: string;
     workerName: string;
+    readableWorkerId: string | null;
     createdAt: string;
     workDay: string;
     hours: { value: number; unit: string; certain: boolean } | null;
@@ -92,6 +93,7 @@ export function quickConfirmEntryView<
   return {
     id: e.id,
     workerName: e.workerName,
+    personHref: e.readableWorkerId ? `/dashboard/people/${e.readableWorkerId}` : null,
     createdAt: e.createdAt,
     workDay: e.workDay,
     hours: e.hours ? { value: e.hours.value, unit: unitName(e.hours.unit), certain: e.hours.certain } : null,

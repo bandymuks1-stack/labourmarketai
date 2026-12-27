@@ -13,6 +13,7 @@ import {
   updateProgramAction,
   type ProgramActionState,
 } from "@/lib/education/program-actions";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 const IDLE: ProgramActionState = { status: "idle" };
 
@@ -26,7 +27,6 @@ export type ProgramFormLabels = {
   readonly createProgram: string;
   readonly editProgram: string;
   readonly saveProgram: string;
-  readonly setDirectionHint: string;
   readonly cohortName: string;
   readonly startsOn: string;
   readonly endsOn: string;
@@ -175,14 +175,6 @@ export function EditProgramForm({
             ))}
           </select>
         </label>
-        {/* Says what the empty field COSTS, at the moment it can be filled.
-            Without this the programme reads "no direction" and the person is
-            never told that a direction is what shows them live market demand. */}
-        {program.targetProfessionSlug === null ? (
-          <p className="text-xs leading-relaxed text-text-muted" data-testid={`edit-program-direction-hint-${program.id}`}>
-            {labels.setDirectionHint}
-          </p>
-        ) : null}
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
           {labels.educationType}
           <select
@@ -222,11 +214,11 @@ export function CreateCohortForm({ programId, labels }: { readonly programId: st
       </label>
       <label className="flex flex-col gap-1 text-xs text-text-secondary">
         {labels.startsOn}
-        <input name="startsOn" type="date" className={inputCls} />
+        <input name="startsOn" type="date" max={LAST_DATE} className={inputCls} />
       </label>
       <label className="flex flex-col gap-1 text-xs text-text-secondary">
         {labels.endsOn}
-        <input name="endsOn" type="date" className={inputCls} />
+        <input name="endsOn" type="date" max={LAST_DATE} className={inputCls} />
       </label>
       <button type="submit" disabled={pending} className={btnCls} data-testid={`cohort-create-${programId}`}>
         {pending ? labels.saving : labels.createCohort}

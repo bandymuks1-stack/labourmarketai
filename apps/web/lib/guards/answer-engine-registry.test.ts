@@ -124,10 +124,10 @@ describe("answer-engine registry — Wave 0 invariants", () => {
 
   it("17. status maps cover EXACTLY the active locales (no disabled locale leaks)", () => {
     // 2026-09-20: pl added; 2026-11-12: sv added (registry regenerated each time).
-    expect([...ANSWER_ENGINE_LOCALES].sort()).toEqual(["de", "en", "lt", "nl", "pl", "ru", "sv"]);
+    expect([...ANSWER_ENGINE_LOCALES].sort()).toEqual(["da", "de", "en", "lt", "nl", "pl", "ru", "sv"]);
     for (const q of ANSWER_QUESTIONS) {
-      expect(Object.keys(q.translationStatusByLocale).sort()).toEqual(["de", "en", "lt", "nl", "pl", "ru", "sv"]);
-      expect(Object.keys(q.indexingStatusByLocale).sort()).toEqual(["de", "en", "lt", "nl", "pl", "ru", "sv"]);
+      expect(Object.keys(q.translationStatusByLocale).sort()).toEqual(["da", "de", "en", "lt", "nl", "pl", "ru", "sv"]);
+      expect(Object.keys(q.indexingStatusByLocale).sort()).toEqual(["da", "de", "en", "lt", "nl", "pl", "ru", "sv"]);
     }
   });
 

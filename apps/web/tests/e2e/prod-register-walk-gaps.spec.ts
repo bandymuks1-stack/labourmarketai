@@ -74,6 +74,7 @@ const BROWSER_LOCALE: Record<ActiveLocale, string> = {
   de: "de-DE",
   pl: "pl-PL",
   sv: "sv-SE",
+  da: "da-DK",
 };
 
 const DESKTOP = { width: 1280, height: 800 };

@@ -82,7 +82,7 @@ describe("Guard: the calendar knows the plan source end to end", () => {
   });
 
   it("copy exists in the five routed locales", () => {
-    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const cat = JSON.parse(read(`messages/${locale}.json`));
       expect(cat.planning?.source?.plan, `${locale} planning.source.plan`).toBeTruthy();
       expect(cat.planning?.fallback?.plan, `${locale} planning.fallback.plan`).toBeTruthy();

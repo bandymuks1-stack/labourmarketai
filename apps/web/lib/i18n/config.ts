@@ -39,7 +39,7 @@ export type Locale = (typeof locales)[number];
 // ── ACTIVE LOCALES (owner P0 override 2026-05-28; RU added 2026-06-12;
 //    NL + DE activated 2026-07-11, non-landing launch repair Scope D) ──
 // Owner-mandated subset: routing / build / static-params / UI selector
-// only emit these codes. The other 6 JSON files stay in the repo per §2.4
+// only emit these codes. The other 4 JSON files stay in the repo per §2.4
 // (file-presence) but no /lv/... /et/... etc. routes prerender, the
 // URL ↔ locale resolver rejects non-active codes, and the language
 // selector hides them. Promoting another code to active is a one-row add
@@ -59,7 +59,12 @@ export type Locale = (typeof locales)[number];
 // SV activated by owner decision 2026-11-11 (option A): a large Swedish
 // company tests production. Same rule: base catalog + 6 taxonomy files at
 // full parity with LT, zero [EN] markers (AI-seeded, pending §7.4 review).
-export const activeLocales = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+// DA activated under owner decision 21 (2026-11-30: "only fully translated and
+// checked languages are activated"; function register FN-8.5). Same rule: base
+// catalog + 6 taxonomy files at full parity, zero [EN] markers, then a language
+// check of the most-read texts. Tier 2 like the others; the legal texts have not
+// been reviewed by a Danish lawyer.
+export const activeLocales = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 export type ActiveLocale = (typeof activeLocales)[number];
 
 export const defaultLocale: ActiveLocale = "lt";

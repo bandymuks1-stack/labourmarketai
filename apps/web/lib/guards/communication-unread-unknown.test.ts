@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 const webRoot = join(__dirname, "..", "..");
 const read = (rel: string) => readFileSync(join(webRoot, rel), "utf8");
 const LIST_PAGE = read("app/[locale]/dashboard/communication/page.tsx");
-const ACTIVE = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+const ACTIVE = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 
 describe("inbox: a failed unread read is unknown, never 'nothing new'", () => {
   it("derives the unknown state from the result reader", () => {

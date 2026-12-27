@@ -12,7 +12,10 @@ import "server-only";
  *     impossible until the owner activates;
  *   - every row is mapped to the exact snake_case DB shape and inserted
  *     idempotently (ignoreDuplicates on the unique content_hash) — a re-run
- *     writes nothing new.
+ *     writes nothing new;
+ *   - the earlier publication of the same figure (same subject, metric and
+ *     window) is closed through valid_to, so a revision leaves exactly one
+ *     current row and the old value stays as history.
  *
  * The Supabase client is INJECTED (dependency inversion) so both a server
  * route (createAdminClient) and an owner-run tsx script (direct service
@@ -25,14 +28,24 @@ import { validateExternalImport } from "@/lib/intelligence/import-boundary";
 import { EUROSTAT_SOURCE_KEY } from "@/lib/intelligence/eurostat-source-v1";
 import { assertEurostatOperational } from "./eurostat-kill-switch";
 
-/** Minimal insert surface — satisfied by a supabase-js client. Injected so
+type WriteOutcome = { error: { message: string; code?: string } | null };
+
+/** The filter chain of an update, awaited at its end (supabase-js shape). */
+export interface ObservationUpdateFilter extends PromiseLike<WriteOutcome> {
+  eq(column: string, value: string): ObservationUpdateFilter;
+  lt(column: string, value: string): ObservationUpdateFilter;
+  is(column: string, value: null): ObservationUpdateFilter;
+}
+
+/** Minimal write surface — satisfied by a supabase-js client. Injected so
  *  this module needs no env and no supabase import of its own. */
 export interface ObservationInsertClient {
   from(table: string): {
     insert(
       rows: readonly Record<string, unknown>[],
       options?: { readonly count?: "exact" },
-    ): Promise<{ error: { message: string; code?: string } | null }>;
+    ): PromiseLike<WriteOutcome>;
+    update(values: Record<string, unknown>): ObservationUpdateFilter;
   };
 }
 
@@ -127,6 +140,9 @@ export async function writeEurostatObservations(
     const res = await insertIgnoringDuplicate(client, observationToDbRow(row));
     if (res === "inserted") inserted += 1;
     else duplicates += 1;
+    // Also after a duplicate: a run that stopped between the two writes is
+    // completed by the next one.
+    await closeSuperseded(client, row);
   }
   return { ok: true, attempted: rows.length, inserted, duplicates };
 }
@@ -146,4 +162,27 @@ async function insertIgnoringDuplicate(
     return "duplicate";
   }
   throw new Error(`eurostat_write_failed:${error.code ?? "unknown"}`);
+}
+
+/** Close every still-current EARLIER publication of the same figure. The row
+ *  itself is never touched (its captured_at is not earlier than its own), and
+ *  neither is a later publication. */
+async function closeSuperseded(
+  client: ObservationInsertClient,
+  row: IntelligenceObservationV1,
+): Promise<void> {
+  const { error } = await client
+    .from("market_intelligence_observations")
+    .update({ valid_to: row.validFrom })
+    .eq("source_key", row.sourceKey)
+    .eq("subject_kind", row.subjectKind)
+    .eq("subject_id", row.subjectId)
+    .eq("metric_key", row.metricKey)
+    .eq("window_start", row.window.start)
+    .eq("window_end", row.window.end)
+    .lt("captured_at", row.capturedAt)
+    .is("valid_to", null);
+  if (error !== null) {
+    throw new Error(`eurostat_supersede_failed:${error.code ?? "unknown"}`);
+  }
 }

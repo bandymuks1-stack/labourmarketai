@@ -76,6 +76,9 @@ describe("no surface bypasses the confirm step with a direct anchor", () => {
   const SURFACES = [
     "components/app/external-vacancies-section.tsx",
     "components/app/workspace/opportunities-result.tsx",
+    // The Context Panel shows a selected advertisement and offers its
+    // original through the same confirm step — never an anchor of its own.
+    "components/app/world-state/context-panel.tsx",
   ] as const;
 
   for (const rel of SURFACES) {
@@ -103,7 +106,7 @@ describe("no surface bypasses the confirm step with a direct anchor", () => {
 
 describe("the confirm copy exists in the 5 routed locales", () => {
   const KEYS = ["confirmNotice", "confirmContinue", "confirmDismiss"] as const;
-  for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+  for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const) {
     it(`${locale}: opportunities.external confirm keys are real strings`, () => {
       const json = JSON.parse(read(`messages/${locale}.json`)) as {
         opportunities?: { external?: Record<string, unknown> };

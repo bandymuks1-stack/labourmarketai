@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 
 /**
  * THE read layer for "how much LMC do I have, and what happened to it".
@@ -83,7 +84,10 @@ export type LmcAccountView =
        * balance that silently shrank is the thing people write in asking about.
        */
       readonly expiredRemainderCents: number;
+      readonly latestMovement: LmcMovement | null;
       readonly movements: readonly LmcMovement[];
+      readonly newerCursor: string | null;
+      readonly olderCursor: string | null;
     }
   /**
    * No account row exists yet — the ordinary state for almost everyone on the
@@ -134,6 +138,26 @@ type MovementRow = {
   original_transaction_id: string | null;
 };
 
+function toMovement(r: MovementRow): LmcMovement {
+  return {
+    id: String(r.id),
+    kind: String(r.kind),
+    direction: lmcDirectionOf(String(r.kind)),
+    amountCents: Number(r.amount_cents ?? 0),
+    currency: String(r.currency ?? "EUR"),
+    reason: String(r.reason ?? ""),
+    createdAt: String(r.created_at),
+    originalTransactionId: r.original_transaction_id ?? null,
+  };
+}
+
+function historyAnchor(value: unknown) {
+  if (typeof value !== "string" || value.length !== 42) return null;
+  const [direction, id] = value.split(".");
+  if ((direction !== "older" && direction !== "newer") || !isUuid(id)) return null;
+  return { direction, id };
+}
+
 /**
  * Read the signed-in person's OWN LMC account.
  *
@@ -141,7 +165,7 @@ type MovementRow = {
  * would need the workspace resolver to say which company is being acted for —
  * guessing would put one organisation's money on another's screen.
  */
-export async function readOwnLmcAccount(): Promise<LmcAccountView> {
+export async function readOwnLmcAccount(history?: string | string[]): Promise<LmcAccountView> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -175,18 +199,50 @@ export async function readOwnLmcAccount(): Promise<LmcAccountView> {
 
   const accountId = String(balance.data.account_id);
 
-  const movements = await sb
-    .from("lmc_transactions")
-    .select(
-      "id, kind, amount_cents, currency, reason, created_at, original_transaction_id",
-    )
-    .eq("account_id", accountId)
-    .order("created_at", { ascending: false })
-    .limit(LMC_RECENT_LIMIT);
+  const ownRows = (columns: string) =>
+    sb.from("lmc_transactions").select(columns).eq("account_id", accountId);
+  const columns = "id, kind, amount_cents, currency, reason, created_at, original_transaction_id";
+  const cursor = historyAnchor(history);
+  const [movements, anchor] = await Promise.all([
+    ownRows(columns)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(LMC_RECENT_LIMIT + 1),
+    cursor ? ownRows("created_at").eq("id", cursor.id).maybeSingle() : null,
+  ]);
 
   if (movements.error) {
     console.error("[lmc] movement read failed:", movements.error.message);
     return { state: "unavailable", reason: "movements_read_failed" };
+  }
+
+  if (anchor?.error) return { state: "unavailable", reason: "movements_read_failed" };
+
+  const recent = (movements.data ?? []) as MovementRow[];
+  const latestMovement = recent[0] ? toMovement(recent[0]) : null;
+  let rows = recent.slice(0, LMC_RECENT_LIMIT);
+  let hasNewer = false;
+  let hasOlder = recent.length > LMC_RECENT_LIMIT;
+
+  // Resolve the anchor on this personal account. Only the database timestamp
+  // (with its full precision) and the validated UUID enter the filter.
+  if (cursor && anchor?.data) {
+    const ascending = cursor.direction === "newer";
+    const op = ascending ? "gt" : "lt";
+    const at = anchor.data.created_at as string;
+    const page = await ownRows(columns)
+      .or(`created_at.${op}."${at}",and(created_at.eq."${at}",id.${op}.${cursor.id})`)
+      .order("created_at", { ascending })
+      .order("id", { ascending })
+      .limit(LMC_RECENT_LIMIT + 1);
+    if (page.error) return { state: "unavailable", reason: "movements_read_failed" };
+    const batch = (page.data ?? []) as MovementRow[];
+    if (batch.length > 0) {
+      rows = batch.slice(0, LMC_RECENT_LIMIT);
+      if (ascending) rows.reverse();
+      hasNewer = !ascending || batch.length > LMC_RECENT_LIMIT;
+      hasOlder = ascending || batch.length > LMC_RECENT_LIMIT;
+    }
   }
 
   return {
@@ -196,19 +252,9 @@ export async function readOwnLmcAccount(): Promise<LmcAccountView> {
     purchasedCents: Number(balance.data.purchased_available_cents ?? 0),
     promotionalCents: Number(balance.data.promotional_available_cents ?? 0),
     expiredRemainderCents: Number(balance.data.expired_remainder_cents ?? 0),
-    movements: ((movements.data ?? []) as MovementRow[]).map(
-      (r): LmcMovement => ({
-        id: String(r.id),
-        kind: String(r.kind),
-        direction: lmcDirectionOf(String(r.kind)),
-        amountCents: Number(r.amount_cents ?? 0),
-        currency: String(r.currency ?? "EUR"),
-        reason: String(r.reason ?? ""),
-        createdAt: String(r.created_at),
-        originalTransactionId: r.original_transaction_id
-          ? String(r.original_transaction_id)
-          : null,
-      }),
-    ),
+    latestMovement,
+    movements: rows.map(toMovement),
+    newerCursor: hasNewer ? `newer.${rows[0]!.id}` : null,
+    olderCursor: hasOlder ? `older.${rows[rows.length - 1]!.id}` : null,
   };
 }

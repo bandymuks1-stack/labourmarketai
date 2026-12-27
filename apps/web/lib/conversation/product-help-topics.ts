@@ -46,6 +46,8 @@ export type HelpTopic = {
    * sentence is routed or read.
    */
   readonly svSources: readonly string[];
+  /** The DANISH sources, on the same terms (`da()` patterns). */
+  readonly daSources: readonly string[];
   readonly chips: readonly HelpChip[];
 };
 
@@ -63,6 +65,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     svSources: [
       "\\bhur\\s+(?:anvander|borjar)\\s+jag\\s+(?:det\\s+har\\s+|detta\\s+)?projekt",
     ],
+    daSources: [
+      "\\bhvordan\\s+(?:bruger|starter|begynder)\\s+jeg\\s+(?:med\\s+)?(?:det\\s+her\\s+|dette\\s+|et\\s+)?projekt",
+    ],
     chips: [{ target: "/dashboard/projects", label: "chipHelpProjects" }],
   },
   {
@@ -77,6 +82,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     svSources: [
       "\\bhur\\s+(?:lagger\\s+jag\\s+till|bjuder\\s+jag\\s+in)\\s+(?:en\\s+)?(?:ny\\s+)?(?:person|personer|medarbetare|anstalld|kollega|deltagare)",
+    ],
+    daSources: [
+      "\\bhvordan\\s+(?:tilfojer|inviterer|opretter)\\s+jeg\\s+(?:en\\s+)?(?:ny\\s+|nye\\s+)?(?:person|personer|medarbejder|ansat|kollega|deltager)",
     ],
     chips: [{ target: "/dashboard/network", label: "chipHelpPeople" }],
   },
@@ -93,6 +101,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     svSources: [
       "\\bvar\\s+(?:ser\\s+jag\\s+|hittar\\s+jag\\s+|finns\\s+|ar\\s+)?(?:mina\\s+|vara\\s+)?(?:arbets)?(?:timmar|tidrapport)",
     ],
+    daSources: [
+      "\\bhvor\\s+(?:ser\\s+jeg\\s+|finder\\s+jeg\\s+|er\\s+)?(?:mine\\s+|vores\\s+)?(?:arbejds)?(?:timer|timesed)",
+    ],
     chips: [{ target: "/dashboard/hours", label: "workHoursChip" }],
   },
   {
@@ -107,6 +118,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     svSources: [
       "\\bhur\\s+erbjuder\\s+jag\\s+(?:en\\s+|mina\\s+)?tjanst",
+    ],
+    daSources: [
+      "\\bhvordan\\s+tilbyder\\s+jeg\\s+(?:en\\s+|mine\\s+)?(?:service|ydelse|tjeneste)",
     ],
     chips: [{ target: "/dashboard/services", label: "chipHelpServices" }],
   },
@@ -123,6 +137,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     svSources: [
       "\\bvarfor\\s+(?:fick\\s+jag|ser\\s+jag|finns\\s+det)\\s+(?:den\\s+har\\s+|en\\s+)?varning",
     ],
+    daSources: [
+      "\\bhvorfor\\s+(?:fik\\s+jeg|far\\s+jeg|ser\\s+jeg|er\\s+der)\\s+(?:den\\s+her\\s+|denne\\s+|en\\s+)?advars",
+    ],
     chips: [{ target: "/dashboard/activity", label: "activityChip" }],
   },
   {
@@ -137,6 +154,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     svSources: [
       "\\bvad\\s+betyder\\s+(?:den\\s+har\\s+|denna\\s+)?prognos",
+    ],
+    daSources: [
+      "\\bhvad\\s+betyder\\s+(?:den\\s+her\\s+|denne\\s+)?prognose",
     ],
     chips: [{ target: "/dashboard/planning", label: "chipHelpPlanning" }],
   },
@@ -153,6 +173,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     svSources: [
       "\\bhur\\s+planerar\\s+jag\\s+(?:in\\s+)?(?:en\\s+)?(?:medarbetare|anstalld|person|arbetslag)",
     ],
+    daSources: [
+      "\\bhvordan\\s+planl(?:æ|ae)gger\\s+jeg\\s+(?:en\\s+|et\\s+)?(?:medarbejder|ansat|person|hold|sjak)",
+    ],
     chips: [{ target: "/dashboard/planning", label: "chipHelpPlanning" }],
   },
   {
@@ -168,6 +191,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     svSources: [
       "\\bvar\\s+(?:ser|hittar)\\s+jag\\s+(?:mitt\\s+)?(?:utfort|genomfort|gjort|klart)\\w*\\s+arbete",
+    ],
+    daSources: [
+      "\\bhvor\\s+(?:ser|finder)\\s+jeg\\s+(?:mit\\s+|det\\s+)?(?:udforte|afsluttede|f(?:æ|ae)rdige|udfort)\\w*\\s+arbejde",
     ],
     chips: [
       { target: "/dashboard/journal", label: "chipHelpJournal", only: "person" },
@@ -197,6 +223,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "\\bustawienia\\s+konta",
     ],
     svSources: ["\\blosenord", "\\bkontoinstallning"],
+    daSources: [
+      "\\badgangskode",
+      "\\bkontoindstilling",
+    ],
     chips: [{ target: "/dashboard/account", label: "chipHelpSettings" }],
   },
   {
@@ -226,6 +256,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "\\brader\\w*\\s+(?:jag\\s+)?(?:mitt\\s+)?konto",
       "\\bta\\s+bort\\s+(?:mitt\\s+)?konto",
       "\\bladda\\s+(?:jag\\s+)?ner\\s+mina\\s+(?:uppgifter|data)",
+    ],
+    daSources: [
+      "\\bslet\\w*\\s+(?:jeg\\s+)?(?:min\\s+)?konto",
+      "\\bfjern\\w*\\s+(?:jeg\\s+)?min\\s+konto",
+      "\\b(?:download|hent|eksporter)\\w*\\s+(?:jeg\\s+)?mine\\s+(?:oplysninger|data)",
     ],
     chips: [{ target: "/dashboard/privacy", label: "chipHelpPrivacy" }],
   },

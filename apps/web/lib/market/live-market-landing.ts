@@ -12,7 +12,12 @@ import {
   searchPublicVacancyPreviews,
   type PublicVacancyPreview,
 } from "@/lib/vacancy-store/public-vacancy-preview";
-import { publicVacancyCardFacts } from "@/components/marketing/public-vacancy-card-facts";
+import {
+  publicVacancyCardFacts,
+  publicVacancyIsForeign,
+  publicVacancyLanguage,
+} from "@/components/marketing/public-vacancy-card-facts";
+import { isPublisherOccupationOutsideCatalogue } from "@/lib/vacancy-sources/publisher-occupation-conflicts";
 
 export type LiveMarketJob = {
   readonly id: string;
@@ -201,11 +206,26 @@ function unavailableSnapshot(): LiveMarketLandingSnapshot {
  * does not render it, so it is not here: two rows that differ only in a fact
  * nobody sees still look identical.
  */
-export function landingVacancyFingerprint(v: PublicVacancyPreview): string {
+export function landingVacancyFingerprint(
+  v: PublicVacancyPreview,
+  visitorLanguage?: string,
+): string {
   const facts = publicVacancyCardFacts(v);
+  const occupation = v.occupation?.trim() || null;
+  // The card heads with the profession in the visitor's language when the row
+  // has a slug and its occupation is not one the catalogue leaves out
+  // (`publicJobCatalogueName`); otherwise with the occupation itself.
+  const catalogueHeads =
+    !!v.professionSlug && !isPublisherOccupationOutsideCatalogue(v.occupation);
+  // By the card's own predicate, an advert in another language paints no
+  // occupation line under a localized heading and nothing that names its
+  // language (owner rule dated in landing-freeze.ts). Without a visitor
+  // language the line counts.
+  const foreign =
+    visitorLanguage !== undefined && publicVacancyIsForeign(v.sourceLanguage, visitorLanguage);
   return JSON.stringify([
-    v.professionSlug ?? v.occupation ?? null,
-    v.occupation ?? null,
+    catalogueHeads ? `profession:${v.professionSlug}` : occupation,
+    catalogueHeads && !foreign ? occupation : null,
     facts.employmentForm,
     facts.workingTime,
     facts.positions,
@@ -219,7 +239,8 @@ export function landingVacancyFingerprint(v: PublicVacancyPreview): string {
  * visitor's two-letter locale ("sv", "sv-SE" → Swedish).
  */
 export function isVisitorLanguage(code: string | null, locale: string): boolean {
-  return !!code && code.slice(0, 2).toLowerCase() === locale.slice(0, 2).toLowerCase();
+  const lang = publicVacancyLanguage(code);
+  return lang !== null && lang === locale.slice(0, 2).toLowerCase();
 }
 
 /**
@@ -267,7 +288,7 @@ export function pickLandingVacancySample(
   const picked: PublicVacancyPreview[] = [];
   for (const candidate of groups.flat()) {
     if (picked.length >= LANDING_VACANCY_SAMPLE_SIZE) break;
-    const look = landingVacancyFingerprint(candidate);
+    const look = landingVacancyFingerprint(candidate, visitorLanguage);
     if (seen.has(look)) continue;
     seen.add(look);
     picked.push(candidate);

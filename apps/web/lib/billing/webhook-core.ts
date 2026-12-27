@@ -24,6 +24,7 @@ const HANDLED = new Set([
   "customer.subscription.created",
   "customer.subscription.updated",
   "customer.subscription.deleted",
+  "invoice.created", // Draft subscription-cycle VAT review; never changes entitlements.
   "invoice.payment_succeeded",
   // `invoice.paid` is Stripe's recommended success event (fires for
   // out-of-band payments too) and on newer API versions it can be the ONLY
@@ -39,6 +40,9 @@ const HANDLED = new Set([
   "charge.refunded",
   "charge.dispute.created",
   "charge.dispute.closed",
+  // FN-7.31: a refund Stripe had accepted did not reach the buyer. Moves no
+  // subscription state; it opens the record of a consumer's withdrawal again.
+  "refund.failed",
   // Billing safety v1: bookkeeping for the server-side checkout operation —
   // an expired hosted session closes its operation row early (no subscription
   // state is touched). Delivered only if the endpoint subscribes to it; the

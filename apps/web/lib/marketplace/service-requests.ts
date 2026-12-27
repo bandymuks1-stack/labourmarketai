@@ -9,6 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 import { hideQaMarked, isQaViewer } from "@/lib/marketplace/qa-marked";
 import {
   DISCOVERY_READ_LIMIT,
+  OUTCOME_ACTIONS,
+  OUTCOME_REASON_LIMIT,
   RESPOND_DECISIONS,
   computeNewCounts,
   normalizeDiscoveryCountry,
@@ -16,10 +18,13 @@ import {
   type DiscoveryListResult,
   type IncomingListResult,
   type IncomingRequestRow,
+  type OutcomeAction,
+  type OutcomeMutateResult,
   type OutgoingListResult,
   type OutgoingRequestRow,
   type OutgoingRequestSummary,
   type RequestMutateResult,
+  type RequestOutcome,
   rpcOutcome,
   type RespondDecision,
   type ServiceRequestsNewCounts,
@@ -140,17 +145,47 @@ export async function listDiscoverableOfferings(
   };
 }
 
+const REQUEST_FIELDS =
+  "id, offering_id, status, message, response_note, responded_at, created_at, service_offerings(title)";
+const OUTCOME_FIELDS =
+  "cancelled_at, cancelled_by, buyer_cancel_reason, provider_cancel_reason, buyer_completed_at, " +
+  "provider_completed_at, buyer_problem_at, buyer_problem, provider_problem_at, provider_problem";
+const UNDEFINED_COLUMN = "42703";
+
+type RequestsRead = PromiseLike<{ data: unknown; error: { code?: string } | null }>;
+
+/** The outcome columns arrive with migration 20261224110000; until it is
+ *  applied (42703) the same rows are read without them. */
+async function readWithOutcome(read: (fields: string) => RequestsRead) {
+  const full = await read(`${REQUEST_FIELDS}, ${OUTCOME_FIELDS}`);
+  return full.error?.code === UNDEFINED_COLUMN ? read(REQUEST_FIELDS) : full;
+}
+
+function mapOutcome(r: Record<string, unknown>): RequestOutcome | null {
+  if (r.status !== "accepted" || r.cancelled_at === undefined) return null;
+  const text = (key: string) => (typeof r[key] === "string" ? (r[key] as string) : null);
+  const by = text("cancelled_by");
+  return {
+    cancelledAt: text("cancelled_at"),
+    cancelledBy: by === "buyer" || by === "provider" ? by : null,
+    cancelReason: text("buyer_cancel_reason") ?? text("provider_cancel_reason"),
+    completedAt: { buyer: text("buyer_completed_at"), provider: text("provider_completed_at") },
+    problemAt: { buyer: text("buyer_problem_at"), provider: text("provider_problem_at") },
+    problem: { buyer: text("buyer_problem"), provider: text("provider_problem") },
+  };
+}
+
 /** The caller's own outgoing requests (buyer status view). */
 async function readOutgoingRequests(): Promise<OutgoingListResult> {
   const ctx = await uid();
   if (!ctx) return { kind: "not-authed" };
-  const { data, error } = await asAny(ctx.supabase)
-    .from("service_offering_requests")
-    .select(
-      "id, offering_id, status, message, response_note, responded_at, created_at, service_offerings(title)",
-    )
-    .eq("buyer_id", ctx.userId)
-    .order("created_at", { ascending: false });
+  const { data, error } = await readWithOutcome((fields) =>
+    asAny(ctx.supabase)
+      .from("service_offering_requests")
+      .select(fields)
+      .eq("buyer_id", ctx.userId)
+      .order("created_at", { ascending: false }),
+  );
   if (error) {
     if (isAbsent(error)) return { kind: "needs-migration" };
     console.error("[service-requests] outgoing read failed:", error.code ?? "unknown");
@@ -165,6 +200,7 @@ async function readOutgoingRequests(): Promise<OutgoingListResult> {
     responseNote: (r.response_note as string | null) ?? null,
     respondedAt: (r.responded_at as string | null) ?? null,
     createdAt: String(r.created_at ?? ""),
+    outcome: mapOutcome(r),
   }));
   return { kind: "ok", rows };
 }
@@ -173,13 +209,13 @@ async function readOutgoingRequests(): Promise<OutgoingListResult> {
 async function readIncomingRequests(): Promise<IncomingListResult> {
   const ctx = await uid();
   if (!ctx) return { kind: "not-authed" };
-  const { data, error } = await asAny(ctx.supabase)
-    .from("service_offering_requests")
-    .select(
-      "id, offering_id, status, message, response_note, responded_at, created_at, service_offerings(title)",
-    )
-    .eq("provider_id", ctx.userId)
-    .order("created_at", { ascending: false });
+  const { data, error } = await readWithOutcome((fields) =>
+    asAny(ctx.supabase)
+      .from("service_offering_requests")
+      .select(fields)
+      .eq("provider_id", ctx.userId)
+      .order("created_at", { ascending: false }),
+  );
   if (error) {
     if (isAbsent(error)) return { kind: "needs-migration" };
     console.error("[service-requests] incoming read failed:", error.code ?? "unknown");
@@ -194,6 +230,7 @@ async function readIncomingRequests(): Promise<IncomingListResult> {
     responseNote: (r.response_note as string | null) ?? null,
     respondedAt: (r.responded_at as string | null) ?? null,
     createdAt: String(r.created_at ?? ""),
+    outcome: mapOutcome(r),
   }));
 
   // Minimum-safe requester identity (display name only), via the provider-scoped
@@ -290,6 +327,29 @@ export async function withdrawRequest(id: string): Promise<RequestMutateResult> 
   return { kind: "ok", detail: outcome };
 }
 
+/** Either side of an ACCEPTED request marks the work as done, cancels, or
+ *  reports a problem (via the RPC, which finds the side itself). */
+export async function recordRequestOutcome(
+  id: string,
+  action: OutcomeAction,
+  reason?: string | null,
+): Promise<OutcomeMutateResult> {
+  const ctx = await uid();
+  if (!ctx || !id || !OUTCOME_ACTIONS.includes(action)) return { kind: "error" };
+  const { data, error } = await asAny(ctx.supabase).rpc("record_service_request_outcome_v1", {
+    p_id: id,
+    p_action: action,
+    p_reason: typeof reason === "string" ? reason.trim().slice(0, OUTCOME_REASON_LIMIT) || null : null,
+  });
+  if (error) return { kind: "error" };
+  const outcome = rpcOutcome(data);
+  if (outcome === "ok") {
+    revalidatePath("/[locale]/dashboard/service-requests", "page");
+    return { kind: "ok" };
+  }
+  return /^(already_|not_accepted$)/.test(outcome) ? { kind: "changed" } : { kind: "error" };
+}
+
 /**
  * Count of OPEN incoming requests ('sent') addressed to the caller's offerings —
  * the dashboard's provider next-action signal. Returns 0 on any non-ok state
@@ -355,7 +415,7 @@ export async function getServiceRequestsSeenAt(): Promise<string | null> {
 export const getServiceRequestsNewCounts = cache(
   async (): Promise<ServiceRequestsNewCounts> => {
     const seenAt = await getServiceRequestsSeenAt();
-    if (!seenAt) return { providerNew: 0, buyerNew: 0 };
+    if (!seenAt) return { providerNew: 0, providerUpdates: 0, buyerNew: 0 };
     const [inc, out] = await Promise.all([listIncomingRequests(), listOutgoingRequests()]);
     return computeNewCounts(
       seenAt,

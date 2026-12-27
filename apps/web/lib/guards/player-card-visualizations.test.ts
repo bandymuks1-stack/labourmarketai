@@ -87,13 +87,15 @@ describe("§5.2 the card really carries data visualizations", () => {
 
 describe("§5.2 the series are REAL rows, never invented", () => {
   it("the evidence timeline reads the worker's own live journal entries", () => {
-    expect(DATA).toContain("journalEntryTimestamps");
-    expect(DATA).toMatch(/\.from\("journal_entries"\)[\s\S]{0,200}\.select\("created_at"\)/);
+    expect(DATA).toContain("journalEntryWorkDays");
+    expect(DATA).toMatch(/\.from\("journal_entries"\)\s*\.select\("id, created_at, correction_of, journal_entry_metrics\(/);
     // Was `.is("deleted_at", null)` written inline — which let a SUPERSEDED
     // entry keep drawing a mark on the timeline. The read now goes through
     // the shared live-entry rule, which filters BOTH lifecycle columns.
     expect(DATA).toMatch(/liveJournalEntriesOnly\(/);
-    expect(DATA).toMatch(/\.gte\("created_at", windowStart\.toISOString\(\)\)/);
+    // Counted by the day worked, once per correction chain — the basis the
+    // journal opens a month by.
+    expect(DATA).toMatch(/countedOnce\(rows\)\.map\(\(r\) => resolveWorkDay\(/);
   });
 
   it("skill evidence reads the real journal↔skill link table", () => {
@@ -107,7 +109,7 @@ describe("§5.2 the series are REAL rows, never invented", () => {
     // shape and names the series in `unavailable` (SEP-7).
     const readers = DATA.split("async function").filter(
       (chunk) =>
-        chunk.startsWith(" journalEntryTimestamps") ||
+        chunk.startsWith(" journalEntryWorkDays") ||
         chunk.startsWith(" journalSkillLinkSlugs"),
     );
     expect(readers).toHaveLength(2);
@@ -320,7 +322,7 @@ describe("§5.2 no raw i18n key can reach a chart", () => {
   it("the active locales carry real translations, not [EN] markers", () => {
     // da/de/nl/ru are ratcheted locales and lt/en must be complete: a new
     // untranslated marker in any of them is a defect, not debt.
-    for (const loc of ["lt", "en", "de", "nl", "ru", "da"]) {
+    for (const loc of ["lt", "en", "de", "nl", "ru", "pl", "sv", "da"]) {
       const msgs = JSON.parse(read(`messages/${loc}.json`)) as {
         playerCard?: { visuals?: Record<string, string> };
       };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addIsoDays,
   buildTimesheetCsv,
   currentMonthPeriod,
   deriveTimesheetTotals,
@@ -11,10 +12,12 @@ import {
   lineHours,
   parseTimesheetSnapshot,
   timesheetCsvFilename,
+  timesheetLatestPeriodEnd,
   timesheetNoticeForOutcome,
   timesheetPeriodDays,
+  timesheetPeriodOverlaps,
   type TimesheetLine,
-  type TimesheetRow,
+  type TimesheetExportSheet,
 } from "@/lib/timesheets/timesheets-model";
 
 function line(partial: Partial<TimesheetLine>): TimesheetLine {
@@ -61,6 +64,31 @@ describe("timesheet period rules", () => {
   });
 });
 
+describe("the form's own period limits", () => {
+  it("moves a day across month and year ends", () => {
+    expect(addIsoDays("2026-01-31", 1)).toBe("2026-02-01");
+    expect(addIsoDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addIsoDays("2026-03-01", -1)).toBe("2026-02-28");
+    expect(addIsoDays("nope", 1)).toBeNull();
+  });
+
+  it("the latest end is the 31st inclusive day, and that period is valid", () => {
+    const end = timesheetLatestPeriodEnd("2026-01-01");
+    expect(end).toBe("2026-01-31");
+    expect(timesheetPeriodDays("2026-01-01", end!)).toBe(31);
+    expect(timesheetPeriodDays("2026-01-01", addIsoDays(end!, 1)!)).toBeNull();
+  });
+
+  it("overlap is the RPC rule: same organization, inclusive ranges, any status", () => {
+    const mine = [{ organizationId: "org-a", periodStart: "2026-08-01", periodEnd: "2026-08-31" }];
+    expect(timesheetPeriodOverlaps(mine, "org-a", "2026-08-31", "2026-09-10")).toBe(true);
+    expect(timesheetPeriodOverlaps(mine, "org-a", "2026-07-20", "2026-08-01")).toBe(true);
+    expect(timesheetPeriodOverlaps(mine, "org-a", "2026-09-01", "2026-09-30")).toBe(false);
+    expect(timesheetPeriodOverlaps(mine, "org-b", "2026-08-01", "2026-08-31")).toBe(false);
+    expect(timesheetPeriodOverlaps(mine, "org-a", "", "2026-08-31")).toBe(false);
+  });
+});
+
 describe("snapshot parsing (defensive, never guessing)", () => {
   it("drops malformed lines and re-derives totals from survivors", () => {
     const parsed = parseTimesheetSnapshot({
@@ -104,10 +132,12 @@ describe("snapshot parsing (defensive, never guessing)", () => {
 });
 
 describe("CSV export carries REAL hours", () => {
-  const sheet: TimesheetRow = {
+  const sheet: TimesheetExportSheet = {
     id: "t-1",
     organizationId: "o-1",
     workerId: "w-1",
+    workerName: "Jonas Jonaitis",
+    organizationName: "Statyba",
     periodStart: "2026-08-01",
     periodEnd: "2026-08-31",
     status: "approved",
@@ -133,6 +163,7 @@ describe("CSV export carries REAL hours", () => {
     const csv = buildTimesheetCsv(sheet);
     const rows = csv.trim().split("\r\n");
     expect(rows[0]).toContain("hours");
+    expect(rows[1].startsWith("Jonas Jonaitis,Statyba,")).toBe(true); // whose hours, for whom
     expect(rows[1]).toContain("8"); // real hours on the line
     expect(rows[1]).toContain('"Site ""A"", hall"'); // RFC-4180 quoting
     expect(rows[2]).toContain("1.5"); // 90 minutes as hours
@@ -141,7 +172,7 @@ describe("CSV export carries REAL hours", () => {
   });
 
   it("an empty sheet exports honestly: header + zero total, no fake rows", () => {
-    const empty: TimesheetRow = {
+    const empty: TimesheetExportSheet = {
       ...sheet,
       snapshot: {
         computedAt: null,
@@ -157,9 +188,9 @@ describe("CSV export carries REAL hours", () => {
     expect(rows[1]).toContain("0");
   });
 
-  it("filename is period-stable", () => {
+  it("filename names the worker and the period", () => {
     expect(timesheetCsvFilename(sheet)).toBe(
-      "timesheet-2026-08-01-2026-08-31.csv",
+      "timesheet-jonas-jonaitis-2026-08-01-2026-08-31.csv",
     );
   });
 });

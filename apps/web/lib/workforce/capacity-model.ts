@@ -47,7 +47,7 @@
  *
  * Pure module: no server-only import, no DB client, no IO.
  */
-import { languageLevelSatisfies } from "@/lib/market/match-criteria-v2";
+import { languageLevelSatisfies, requirementLanguageCode } from "@/lib/market/match-criteria-v2";
 import { addDays, rangesOverlapInclusive } from "@/lib/planning/planning-model";
 import type {
   FutureWorkEntry,
@@ -577,7 +577,7 @@ function assessRequirement(
   // reported with its uncertainty instead of silently absorbing it.
   const languageGaps = requirement.languages.map((need) => {
     const verdictOf = (w: WorkerCapacityInput) => {
-      const stated = w.languages.filter((l) => norm(l.lang) === norm(need.lang));
+      const stated = w.languages.filter((l) => requirementLanguageCode(l.lang) === norm(need.lang));
       if (stated.length === 0) {
         // Nothing stated is a miss only when the languages source answered.
         return {

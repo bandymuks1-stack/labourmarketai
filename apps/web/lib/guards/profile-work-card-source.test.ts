@@ -33,13 +33,13 @@ describe("profile is framed as the work-card source, benefit-first", () => {
     // benefit) + subtitle (evidence).
     expect(hub(lt).eyebrow).toBeUndefined();
     expect(hub(lt).lead).toMatch(/jau žinome/i);
-    expect(hub(lt).explainer).toMatch(/darbdav/i); // employer benefit
+    expect(hub(lt).explainer).toBeUndefined(); // owner rule 2026-12-20: no explainer
     expect(skills(lt).pageSubtitle).toMatch(/parody|įrody/i); // evidence framing
   });
   it("EN hub + subtitle mirror the same framing", () => {
     expect(hub(en).eyebrow).toBeUndefined();
     expect(hub(en).lead).toMatch(/already know/i);
-    expect(hub(en).explainer).toMatch(/employer/i);
+    expect(hub(en).explainer).toBeUndefined();
     expect(skills(en).pageSubtitle).toMatch(/prov|show/i); // evidence framing
   });
 });

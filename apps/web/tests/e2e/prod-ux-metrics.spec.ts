@@ -95,9 +95,9 @@ test.describe.configure({ retries: 0 });
 
 /** `activeLocales` in lib/i18n/config.ts (7 of the 11 UI locales are routed). Mirrored, not imported:
  *  a Playwright spec cannot resolve the app's `@/` alias. Context `locale` is the browser's language. */
-const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 type Locale = (typeof ACTIVE_LOCALES)[number];
-const BROWSER_LOCALE: Record<Locale, string> = { lt: "lt-LT", en: "en-GB", ru: "ru-RU", nl: "nl-NL", de: "de-DE", pl: "pl-PL", sv: "sv-SE" };
+const BROWSER_LOCALE: Record<Locale, string> = { lt: "lt-LT", en: "en-GB", ru: "ru-RU", nl: "nl-NL", de: "de-DE", pl: "pl-PL", sv: "sv-SE", da: "da-DK" };
 
 const EMPLOYER_SET = ["/lt/dashboard", ...EMPLOYER_ROUTES];
 type Role = "worker" | "employer" | "agency" | "buyer" | "student" | "institution";

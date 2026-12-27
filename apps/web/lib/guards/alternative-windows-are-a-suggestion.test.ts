@@ -108,13 +108,12 @@ describe("4. it reads; it does not predict or persist", () => {
     expect(fn).not.toMatch(/\.rpc\(|insert|update\(/);
   });
 
-  it("the surface labels it a suggestion and not a forecast", () => {
+  it("the surface claims no forecast, and carries no explanatory note (owner 2026-12-20)", () => {
     const en = JSON.parse(
       readFileSync(join(APP, "messages/en.json"), "utf8"),
     ) as { workforcePlanning: { action: Record<string, string> } };
-    const note = en.workforcePlanning.action.altWindowsNote;
-    expect(note).toMatch(/suggestion/i);
-    expect(note).toMatch(/not a forecast/i);
+    expect(en.workforcePlanning.action.altWindowsNote).toBeUndefined();
+    expect(JSON.stringify(en.workforcePlanning.action)).not.toMatch(/forecast|predict/i);
   });
 
   it("the page renders nothing when there is no clear window", () => {

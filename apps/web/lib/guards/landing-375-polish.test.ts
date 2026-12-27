@@ -29,7 +29,7 @@ const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
 /** Source with comments stripped — these pins are about CODE, not prose. */
 const code = (source: string) =>
   source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-const ACTIVE = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+const ACTIVE = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 const catalog = (loc: string) =>
   JSON.parse(read(`messages/${loc}.json`)) as {
     landing: { entry: { exampleLabels: Record<string, string> } };
@@ -126,6 +126,8 @@ describe("1. the example chips wrap — the label is never cut", () => {
     // 2026-11-12 (SV active): measured the same way (canvas, 500 14px Inter 4);
     // the reference glyphs above reproduced exactly in the same run.
     "J": 8.05, "V": 9.93, "ö": 8.46, "å": 7.95, "Å": 9.93, "Ä": 9.93, "Ö": 10.73,
+    // 2026-12-24 (DA active): the same measurement, reference glyphs reproduced.
+    "H": 10.42, "ø": 8.46, "æ": 12.81,
     "Г": 8.12, "З": 9.05, "И": 10.77, "К": 8.73, "Н": 10.83, "П": 10.77, "У": 9.52,
     "а": 8.34, "б": 8.59, "в": 7.96, "г": 5.47, "д": 8.75, "е": 8.34, "ж": 10.03, "и": 8.37,
     "й": 8.37, "к": 6.56, "л": 8.75, "м": 10.31, "н": 8.28, "о": 8.34, "п": 8.12, "р": 8.34,
@@ -201,7 +203,7 @@ describe("3. the sample selector skips a look-alike (fixtures in lib/market/live
   it("the ONE landing reader picks by the anonymous card's fingerprint, through the unchanged card", () => {
     const reader = code(read("lib/market/live-market-landing.ts"));
     expect(reader).toMatch(/export function landingVacancyFingerprint\(/);
-    expect(reader).toMatch(/landingVacancyFingerprint\(candidate\)/);
+    expect(reader).toMatch(/landingVacancyFingerprint\(candidate, visitorLanguage\)/);
     // The band and the card are untouched by this: still the board's card,
     // still no vacancy logic in the band.
     const band = code(read("components/marketing/landing-open-jobs-band.tsx"));

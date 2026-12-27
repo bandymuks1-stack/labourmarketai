@@ -26,6 +26,7 @@
 import type { CompanyNeedIntakeStatus } from "@/lib/admin/company-need-intake-shared";
 import type { IntakeRequestStatus } from "@/lib/sales/lead-intake-model";
 import { isSyntheticCommercialRequest } from "@/lib/staffing/commercial-requests-feed";
+import { isOrderPlan, ORDER_PLANS, orderPlanFromSourcePath } from "@/lib/staffing/request-doors";
 
 // ── Presentation stage-set (closed) ─────────────────────────────────────────
 
@@ -175,6 +176,8 @@ export type PipelineItem = {
   /** Dedup inputs — compared display-only, never merged. */
   readonly companyName: string | null;
   readonly email: string | null;
+  /** The plan ordered on /pricing (START, BUSINESS, PREMIUM), or null. */
+  readonly plan: string | null;
 };
 
 // Structural input rows — shaped exactly like the seed libs' row types
@@ -197,6 +200,7 @@ export type PublicIntakeInput = {
   readonly contactEmail: string | null;
   readonly country: string | null;
   readonly createdAt: string;
+  readonly sourcePath: string | null;
 };
 
 /** The four texts the one test-row rule reads, as the intake queue names them. */
@@ -243,6 +247,7 @@ export type WaitlistInput = {
   readonly id: string;
   readonly email: string;
   readonly createdAt: string;
+  readonly source: string | null;
 };
 
 function sourceLabelKey(sourceType: PipelineSourceType): string {
@@ -274,6 +279,7 @@ export function customerRequestToItem(
     href: PIPELINE_SOURCE_HREFS.customer_request,
     companyName: null,
     email: null,
+    plan: null,
   };
 }
 
@@ -290,6 +296,7 @@ export function publicIntakeToItem(r: PublicIntakeInput): PipelineItem {
     href: PIPELINE_SOURCE_HREFS.public_intake,
     companyName: r.companyName,
     email: r.contactEmail,
+    plan: orderPlanFromSourcePath(r.sourcePath),
   };
 }
 
@@ -306,6 +313,7 @@ export function leadToItem(r: LeadInput): PipelineItem {
     href: PIPELINE_SOURCE_HREFS.lead,
     companyName: r.companyName,
     email: r.email,
+    plan: null,
   };
 }
 
@@ -313,6 +321,8 @@ export function leadToItem(r: LeadInput): PipelineItem {
  *  storedStatus is honestly `null` (rendered as an absent value, never a
  *  fabricated lifecycle word). */
 export function waitlistToItem(r: WaitlistInput): PipelineItem {
+  // Paid cards on /pricing stored `pricing_<plan slug>` before the order request.
+  const slug = r.source?.replace(/^pricing_/, "");
   return {
     id: r.id,
     sourceType: "waitlist",
@@ -325,6 +335,7 @@ export function waitlistToItem(r: WaitlistInput): PipelineItem {
     href: PIPELINE_SOURCE_HREFS.waitlist,
     companyName: null,
     email: r.email,
+    plan: r.source?.startsWith("pricing_") && isOrderPlan(slug) ? ORDER_PLANS[slug] : null,
   };
 }
 
@@ -355,7 +366,7 @@ export function countItemsBySource(
 export type PipelineFilter = {
   readonly stage: PipelineStage | null;
   readonly source: PipelineSourceType | null;
-  /** Free-text filter over title / company name / stored status. */
+  /** Free-text filter over title / company name / stored status / plan. */
   readonly q: string;
 };
 
@@ -389,7 +400,7 @@ export function filterPipelineItems(
     }
     if (q.length > 0) {
       const haystack = normalizeText(
-        [item.title, item.companyName ?? "", item.storedStatus ?? ""].join(" "),
+        [item.title, item.companyName ?? "", item.storedStatus ?? "", item.plan ?? ""].join(" "),
       );
       if (!haystack.includes(q)) return false;
     }

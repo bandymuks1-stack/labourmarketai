@@ -24,6 +24,7 @@ import {
 export type HistoryQualityLoad =
   | {
       readonly kind: "ready";
+      readonly organizationId: string;
       readonly organizationName: string;
       readonly quality: HistoryQuality;
       readonly decisions: readonly (QualityDecision & { readonly id: string; readonly title: string | null })[];
@@ -163,5 +164,5 @@ export async function loadHistoryQuality(locale: string): Promise<HistoryQuality
   const t0 = performance.now();
   const quality = buildHistoryQuality({ records, projects, projectOfObject, decisions });
   const foldMs = Math.round(performance.now() - t0);
-  return { kind: "ready", organizationName: org.organizationName, quality, decisions, ledgerApplied, foldMs };
+  return { kind: "ready", organizationId: orgId, organizationName: org.organizationName, quality, decisions, ledgerApplied, foldMs };
 }

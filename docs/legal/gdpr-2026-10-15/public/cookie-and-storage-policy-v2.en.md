@@ -40,7 +40,7 @@ These items do not need consent. Without them the service you asked for cannot w
 | `sb-<project>-auth-token` (may be split into `.0`, `.1`, …) | cookie | while you stay signed in; refreshed automatically [OWNER: verify maximum lifetime] | keeps you signed in |
 | `sb-<project>-auth-token-code-verifier` | cookie | short, for the sign-in step only | secures sign-in with Google (PKCE) |
 | `lm_active_workspace` | cookie (not readable by page scripts) | 180 days | remembers which workspace (personal or organisation) you are working in |
-| `lmai:command-finder-speech-consent:v1` | local storage | until you clear it | records that you accepted the voice-dictation notice |
+| `lmai:browser-dictation-consent:browser-2026-12-23.v1` | local storage | until you withdraw your consent or clear it | records that you accepted the voice-dictation notice |
 | `lm.consent.analytics.v1` | local storage | Choice valid for 365 days | Stores the choice and date to honour your decision. Expiry prompts a new choice without automatically deleting stored entries. |
 | `lm-chunk-reload` | session storage | until the tab closes | stops the page reloading in a loop after an update |
 
@@ -90,7 +90,7 @@ We process browser analytics data only with your explicit consent. You can withd
 ## 5. Services your browser contacts directly
 
 - **OpenStreetMap map tiles** (`tile.openstreetmap.org`). The market map loads its map pieces from the OpenStreetMap Foundation's servers. Your browser sends your IP address, browser details and the map area you are viewing. No cookie of ours is involved. The OpenStreetMap Foundation's own privacy policy applies.
-- **Voice dictation.** If you use dictation in the command finder, your browser sends your audio to its maker's speech service (for example Google for Chrome, Apple for Safari). We do not receive the audio. You see a notice before first use.
+- **Voice dictation.** If you use dictation in the command finder, the voice journal or the chat, your browser sends your audio to its maker's speech service (for example Google for Chrome, Apple for Safari). We do not receive the audio. You see a notice before first use.
 - **Payment pages.** When an organisation pays, Stripe's own terms and cookies apply on Stripe's pages. [OWNER: confirm hosted Checkout]
 - **Fonts** are served from our own site. No call is made to Google Fonts.
 

@@ -59,6 +59,8 @@ describe("conversation layer performs no direct data write", () => {
         "lib/conversation/worker-schemas.ts",
         "lib/conversation/confirmation-token.ts",
         "lib/conversation/dispatch-core.ts",
+        // The capability doors' reviewed allowlist and sentence reader.
+        "lib/conversation/capability-doors.ts",
       ];
       if (PURE.includes(rel)) {
         expect(src, rel).not.toMatch(/from\s+["']@\/lib\/supabase/);

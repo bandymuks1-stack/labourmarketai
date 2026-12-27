@@ -27,7 +27,7 @@ describe("privacy requests stay off commercial surfaces", () => {
     const src = read("lib/agency/clients.ts");
     const fn = src.slice(src.indexOf("async function readAgencyDemands"));
     expect(fn).toContain('const base = "id, title, status, created_at, kind, payload";');
-    expect(fn).toContain("isLabourDemandRow({ kind: r.kind as string | null, payload: r.payload })");
+    expect(fn).toContain("isLabourDemandRow({ kind: r.kind as string | null, status: r.status as string | null, payload: r.payload })");
   });
 
   it("the matching workbench never matches or re-statuses a privacy request", () => {

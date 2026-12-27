@@ -36,9 +36,11 @@ describe("a wrapped filter or tab never holds an item wider than the row", () =>
     const scouting = read("app/[locale]/dashboard/company/scouting/page.tsx");
     expect(scouting).not.toMatch(/shrink-0 whitespace-nowrap/);
     expect(scouting.match(/\)\} max-w-full`/g)?.length).toBeGreaterThanOrEqual(3);
+    // Five: group tab, domain chip, actor filter, and the subject opened by the
+    // page's address with its way back to the whole search (row 6.22).
     const listings = read("components/app/marketplace-listings-section.tsx");
     expect(listings).not.toMatch(/inline-flex min-h-11 shrink-0 items-center rounded-full/);
-    expect(listings.match(/inline-flex min-h-11 max-w-full items-center rounded-full/g)).toHaveLength(3);
+    expect(listings.match(/inline-flex min-h-11 max-w-full items-center rounded-full/g)).toHaveLength(5);
   });
 });
 

@@ -141,7 +141,7 @@ describe("calendar month view — derived period evidence", () => {
     expect(html).not.toContain("800.00 h");
     expect(html).toContain("evidenceImport.records.monthlyShare");
     // it links the source record, never a planning-local page
-    expect(html).toContain('href="/dashboard/profile"');
+    expect(html).toContain('href="/cv?tab=experience#cv-organization-history"');
   });
 
   it("the first month carries the +0.01 remainder (133.34) and the sum stays exactly 800.00", async () => {

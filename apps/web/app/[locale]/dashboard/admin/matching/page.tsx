@@ -73,6 +73,7 @@ export default async function AdminMatchingWorkbenchPage({
     availability?: string;
     confirmed?: string;
     profession?: string;
+    located?: string;
   }>;
 }) {
   const { locale } = await params;
@@ -83,7 +84,10 @@ export default async function AdminMatchingWorkbenchPage({
     availability: filterAvailability,
     confirmed: filterConfirmedRaw,
     profession: filterProfession,
+    located: filterLocatedRaw,
   } = await searchParams;
+  // The league counts people by where they ARE; its links ask for the same.
+  const locatedOnly = filterLocatedRaw === "1";
   // Trust→visibility (S4 item 5): a FACTUAL signal filter — workers with ≥1
   // manager-confirmed skill. Never an invented numeric rating.
   const filterConfirmed = filterConfirmedRaw === "1";
@@ -100,6 +104,15 @@ export default async function AdminMatchingWorkbenchPage({
     result.kind === "ok" ? result.demand : [];
   const supply: readonly SupplyWorkerRow[] =
     result.kind === "ok" ? result.supply : [];
+  const visibleSupply = filterSupply(supply, {
+    country: filterCountry ?? null,
+    availability: filterAvailability ?? null,
+    locatedOnly,
+  })
+    // Factual visibility signal — never a score (doctrine §7).
+    .filter((w) => !filterConfirmed || w.skillsConfirmed > 0)
+    // Factual profession filter (slug membership, no ranking).
+    .filter((w) => !filterProfession || w.professionSlugs.includes(filterProfession));
   const supplyById = new Map(supply.map((w) => [w.id, w]));
 
   // Wagon 4: read teams ONLY when a team-target demand is on the board.
@@ -668,12 +681,12 @@ export default async function AdminMatchingWorkbenchPage({
           </section>
 
           {/* ── Supply side (reference; recency order, no ranking) ──────── */}
-          <section className="flex flex-col gap-3" data-testid="admin-matching-supply">
+          <section id="supply" className="flex scroll-mt-20 flex-col gap-3" data-testid="admin-matching-supply">
             <h2 className="font-display text-lg font-semibold text-text-primary">
               {t("supply.title")}
             </h2>
             <p className="text-xs text-text-secondary">
-              {t("supply.count", { count: supply.length })}
+              {t("supply.count", { count: visibleSupply.length })}
             </p>
             {/* Server-rendered filters (searchParams links — themed, no
                 native OS controls). */}
@@ -697,6 +710,7 @@ export default async function AdminMatchingWorkbenchPage({
                 if (a) q.set("availability", a);
                 if (conf) q.set("confirmed", "1");
                 if (prof) q.set("profession", prof);
+                if (locatedOnly && c && c === filterCountry) q.set("located", "1");
                 const qs = q.toString();
                 return `/dashboard/admin/matching${qs ? `?${qs}` : ""}`;
               };
@@ -789,19 +803,7 @@ export default async function AdminMatchingWorkbenchPage({
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
-                {filterSupply(supply, {
-                  country: filterCountry ?? null,
-                  availability: filterAvailability ?? null,
-                })
-                  // Factual visibility signal — never a score (doctrine §7).
-                  .filter((w) => !filterConfirmed || w.skillsConfirmed > 0)
-                  // Factual profession filter (slug membership, no ranking).
-                  .filter(
-                    (w) =>
-                      !filterProfession ||
-                      w.professionSlugs.includes(filterProfession),
-                  )
-                  .map((w) => (
+                {visibleSupply.map((w) => (
                   <li
                     key={w.id}
                     className="card-border glow-hover rise-in flex flex-col gap-1.5 p-3"

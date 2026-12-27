@@ -24,9 +24,10 @@ const mobilePkg = json("apps/mobile/package.json");
  * · Apple's privacy manifest. Expo's template emits
  *   `NSPrivacyCollectedDataTypes` as an EMPTY ARRAY — an assertion to Apple
  *   that this product collects nothing about a person. It collects an
- *   account, a name, a user id and the work journal's own content. An empty
- *   list there is not an omission, it is a false declaration, so the list is
- *   pinned non-empty and every entry pinned to `Tracking: false` +
+ *   account, a name, a user id, the work journal's own content, messages,
+ *   sick leave and usage events. An empty or short list there is not an
+ *   omission, it is a false declaration, so every type is pinned by name and
+ *   every entry pinned to `Linked: true` + `Tracking: false` +
  *   app-functionality (the app carries no analytics or advertising SDK — see
  *   the dependency pin below, which is what makes that claim checkable).
  * · The legacy Android storage permissions. `READ_/WRITE_EXTERNAL_STORAGE`
@@ -70,8 +71,11 @@ describe("mobile store-release config — the generated native project is only a
     // is the very false declaration this pin exists to prevent. Each type is
     // named, because each answers for something the client demonstrably
     // handles: the account it signs in with, the name and user id on the
-    // profile it reads, the journal content it writes, and the in-app
-    // message replies it sends (message.send_confirm, #2928).
+    // profile it reads, the journal content it writes, the in-app message
+    // replies it sends (message.send_confirm, #2928), the sick-leave type and
+    // note a person may send (src/screens/absences.tsx, absence.request_*),
+    // and the usage events the server writes with the account id for actions
+    // made in the app (lib/telemetry/server-funnel.ts → pilot_events).
     const declared = new Set(
       collected.map((t: Record<string, unknown>) => t.NSPrivacyCollectedDataType as string),
     );
@@ -81,18 +85,35 @@ describe("mobile store-release config — the generated native project is only a
       "NSPrivacyCollectedDataTypeUserID",
       "NSPrivacyCollectedDataTypeOtherUserContent",
       "NSPrivacyCollectedDataTypeEmailsOrTextMessages",
+      "NSPrivacyCollectedDataTypeHealth",
+      "NSPrivacyCollectedDataTypeProductInteraction",
     ]) {
       expect(
         declared.has(required),
         `${required} is not declared. Removing a type the client handles is a false statement to Apple, not a smaller one.`,
       ).toBe(true);
     }
+    // One entry per type: a duplicate could contradict the first one.
+    expect(declared.size).toBe(collected.length);
     for (const entry of collected) {
+      // Every row the app writes hangs on the signed-in account.
+      expect(
+        entry.NSPrivacyCollectedDataTypeLinked,
+        `${entry.NSPrivacyCollectedDataType} is stored with the account, so it is linked to the person.`,
+      ).toBe(true);
       expect(entry.NSPrivacyCollectedDataTypeTracking).toBe(false);
       expect(entry.NSPrivacyCollectedDataTypePurposes).toContain(
         "NSPrivacyCollectedDataTypePurposeAppFunctionality",
       );
     }
+    // Usage events exist to measure use; the label must say so (Analytics).
+    const usage = collected.find(
+      (t: Record<string, unknown>) =>
+        t.NSPrivacyCollectedDataType === "NSPrivacyCollectedDataTypeProductInteraction",
+    );
+    expect(usage?.NSPrivacyCollectedDataTypePurposes).toContain(
+      "NSPrivacyCollectedDataTypePurposeAnalytics",
+    );
     expect(pm.NSPrivacyTracking).toBe(false);
     expect(pm.NSPrivacyTrackingDomains).toEqual([]);
   });

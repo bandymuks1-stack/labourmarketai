@@ -76,6 +76,18 @@ function jobOf(caller: CapabilityCaller, v: PublicVacancyPreview) {
   };
 }
 
+/**
+ * ONE job, as its public page shows it: the board's fields plus the ad's
+ * source. The provider's licence requires the credit where its record is shown
+ * (`attributionRequired`), and the owner approved exactly this label for
+ * anonymous readers on 2026-11-27 (migration 20261127120000). The value is the
+ * reader's own whitelisted field: any other source is null. As on the web, the
+ * board (`jobs.search`) carries no source line; the job itself does.
+ */
+function jobDetailOf(caller: CapabilityCaller, v: PublicVacancyPreview) {
+  return { ...jobOf(caller, v), attributionCode: v.attributionCode };
+}
+
 const NOT_PROVISIONED: ExecResult = {
   ok: false,
   code: "needs_migration",
@@ -137,7 +149,11 @@ const jobsGet: CapabilityDescriptor = {
   title: "One public job",
   description:
     "One vacancy from the public board by id, in the same anonymous projection " +
-    "as jobs.search. `not_found` when no live vacancy carries the id. Writes nothing.",
+    "as jobs.search, plus `attributionCode`: the official source of the ad. " +
+    "`vacancySources.attribution.nav` is NAV / Arbeidsplassen.no, " +
+    "`vacancySources.attribution.arbetsformedlingen` is Arbetsförmedlingen, null " +
+    "when no approved source is recorded. Name the source when you show the ad. " +
+    "`not_found` when no live vacancy carries the id. Writes nothing.",
   exposed: true,
   annotations: READ,
   inputSchema: jobsGetInput,
@@ -152,7 +168,7 @@ const jobsGet: CapabilityDescriptor = {
         message: "No live public vacancy carries this id (it may have closed).",
       };
     }
-    return { ok: true, data: { job: jobOf(caller, read) } };
+    return { ok: true, data: { job: jobDetailOf(caller, read) } };
   },
 };
 

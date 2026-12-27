@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 
 import {
   requestContactDisclosureAction,
@@ -77,8 +78,16 @@ export function RequestContactDetailsButton({
 }) {
   const [pending, startTransition] = useTransition();
   const expectedWorkspaceId = useDisplayedWorkspaceId();
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   const [state, setState] = useState<
-    "idle" | "sent" | "rate_limited" | "no_organization" | "unavailable" | "error"
+    | "idle"
+    | "sent"
+    | "rate_limited"
+    | "no_organization"
+    | "unavailable"
+    | "worker_unavailable"
+    | "interest_unreadable"
+    | "error"
   >("idle");
   const [withdrawState, setWithdrawState] = useState<
     "idle" | "done" | "not_open" | "error"
@@ -187,6 +196,8 @@ export function RequestContactDetailsButton({
       else if (res.kind === "rate-limited") setState("rate_limited");
       else if (res.kind === "no-organization") setState("no_organization");
       else if (res.kind === "needs-migration") setState("unavailable");
+      else if (res.kind === "worker-unavailable") setState("worker_unavailable");
+      else if (res.kind === "interest-unreadable") setState("interest_unreadable");
       else setState("error");
     });
   }
@@ -230,6 +241,11 @@ export function RequestContactDetailsButton({
       ) : null}
       {state === "unavailable" ? (
         <p className="text-meta text-text-muted">{labels.unavailable}</p>
+      ) : null}
+      {state === "worker_unavailable" || state === "interest_unreadable" ? (
+        <p className="text-meta text-state-warning" data-testid={`contact-request-refused-${workerId}`}>
+          {tRecheck(state === "worker_unavailable" ? "notAvailable" : "interestUnread")}
+        </p>
       ) : null}
       {state === "error" ? (
         <p className="text-meta text-state-danger" data-testid={`contact-request-error-${workerId}`}>

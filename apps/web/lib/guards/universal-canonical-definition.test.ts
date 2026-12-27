@@ -73,6 +73,7 @@ const UNIVERSAL_MARKER: Readonly<Record<string, RegExp>> = {
   de: /branche/i,
   pl: /sektor|branż/i,
   sv: /bransch|sektor/i,
+  da: /branche|sektor/i,
 };
 
 /** Extract the positive canonical-definition blockquote from §7.1. */

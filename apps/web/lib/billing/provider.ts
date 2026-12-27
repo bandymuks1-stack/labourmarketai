@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { PrepareTaxInput, TaxBinding, TaxPreparation } from "./organization-checkout-tax";
 import { getBillingConfig } from "@/lib/billing/config";
 
 /**
@@ -14,6 +15,7 @@ export interface CheckoutSessionInput {
   /** Stripe TEST price id (price_…) — provided per-plan via env-mapped config. */
   readonly priceId: string;
   readonly clientReferenceId: string; // our profile/owner id
+  readonly organizationTax?: { binding: TaxBinding; operationId: string };
   readonly customerEmail?: string | null;
   /** Stored provider customer id (cus_…) — reuse instead of a bare email. */
   readonly providerCustomerId?: string | null;
@@ -174,6 +176,8 @@ export type CreateCustomerResult =
   | { ok: false; reason: string };
 
 export interface PortalSessionInput {
+  /** Only the separately authorized personal add-on can use the personal portal. */
+  readonly scope: "organization_or_legacy" | "profile";
   /** The caller's OWN stored provider customer id — never caller-supplied. */
   readonly customerId: string;
   readonly returnUrl: string;
@@ -183,10 +187,17 @@ export type PortalSessionResult =
   | { ok: true; url: string }
   | { ok: false; reason: string };
 
+export type UpgradeTaxSubject = { organizationId: string; customerId: string; subscriptionId: string; currentPlanKey: string };
+
 /** Move ONE existing subscription to another paid organization plan (OI-189). */
 export interface ChangeSubscriptionPlanInput {
+  /** Existing LIVE commitment confirmed by the route, rechecked before a write. */
+  readonly expectedPending?: { scheduleId: string; priceId: string; effectiveAt: string; quantity: number } | null;
+  readonly upgradeTax?: { subject: UpgradeTaxSubject; confirmCurrent(): Promise<boolean> };
   /** The organization's OWN stored provider subscription id — never caller-supplied. */
   readonly providerSubscriptionId: string;
+  /** Server-resolved price of the current plan checked before the change. */
+  readonly currentPriceId: string;
   /** Server-resolved price id of the target plan (lib/billing/prices.ts). */
   readonly priceId: string;
   readonly planKey: string;
@@ -228,11 +239,20 @@ export type CustomerContactResult =
 
 /** An existing Checkout Session: its link only while it can still be paid. */
 export type ResumeCheckoutResult =
-  | { ok: true; state: "open"; url: string }
+  | { ok: true; state: "open"; url: string; sessionId?: string }
   | { ok: true; state: "complete" | "expired" }
   | { ok: false; reason: string };
 
+export interface RenewalVatInput {
+  invoiceId: string;
+  testMode: boolean;
+  matchesOrganization(input: { organizationId: string; customerId: string; subscriptionId: string; planKey: string }): Promise<boolean>;
+  queueReview(): Promise<void>;
+}
+export type RenewalVatResult = "unchanged" | "verified" | "held" | "review_only" | "retry";
+
 export interface BillingProvider {
+  reviewOrganizationRenewalVat?(input: RenewalVatInput): Promise<RenewalVatResult>;
   readonly id: "noop" | "stripe_test" | "stripe_live";
   readonly active: boolean;
   createCheckoutSession(
@@ -242,9 +262,26 @@ export interface BillingProvider {
   createCustomer(input: CreateCustomerInput): Promise<CreateCustomerResult>;
   /** READ-ONLY: the session an open checkout operation already produced. */
   resumeCheckoutSession?(sessionId: string): Promise<ResumeCheckoutResult>;
+  prepareOrganizationCheckoutTax?(input: PrepareTaxInput): Promise<TaxPreparation>;
+  resumeOrganizationCheckout?(input: {
+    sessionId: string | null; organizationId: string; customerId: string; planKey: string; operationId: string; digest: string | null;
+  }): Promise<ResumeCheckoutResult>;
   /** End ONE subscription at the end of its paid period (never now, never a
    *  refund), ONCE: after a manager resumed it, `already_cancelled_once`. */
   cancelSubscriptionAtPeriodEnd?(providerSubscriptionId: string): Promise<{ ok: true } | { ok: false; reason: string }>;
+  /** A consumer's WITHDRAWAL from their own add-on subscription (Directive
+   *  2011/83/EU Art. 9, 13): settles EVERY invoice of that subscription, then
+   *  ends it now. A paid invoice is refunded in full; one that nobody paid and
+   *  nobody is paying is voided. `refunded` = money went back; false = it is
+   *  proven that nothing was or will be charged. Anything still moving (a
+   *  payment being processed, a refund not through yet) or unreadable is not
+   *  ok. Safe to repeat: what is refunded, voided or ended stays so. */
+  withdrawConsumerSubscription?(input: {
+    /** Both from the person's own ledger row — never caller-supplied. */
+    readonly providerSubscriptionId: string;
+    readonly customerId: string;
+    readonly ownerId: string;
+  }): Promise<{ ok: true; refunded: boolean } | { ok: false; reason: string }>;
   /** READ-ONLY: a customer's contact e-mail. */
   retrieveCustomerContact?(customerId: string): Promise<CustomerContactResult>;
   /** Set a customer's contact e-mail and whose it is. */
@@ -253,6 +290,18 @@ export interface BillingProvider {
   listPaidInvoices?(input: { createdSinceUnix: number; startingAfter?: string }): Promise<ListCustomerInvoicesResult>;
   /** Create a Customer Portal session for the caller's OWN customer. */
   createPortalSession(input: PortalSessionInput): Promise<PortalSessionResult>;
+  /** Read an already committed result without creating, changing or releasing a schedule. */
+  readCommittedPlanChange?(input: {
+    allowRecovery: boolean;
+    providerSubscriptionId: string;
+    currentPriceId: string;
+    priceId: string;
+    planKey: string;
+    direction: ChangeSubscriptionPlanInput["direction"];
+  }): Promise<{ kind: "same_plan" | "unverified" | "plan_schedule_unrecognized" | "pending_downgrade_requires_keep" }
+    | { kind: "changeable"; pending: NonNullable<ChangeSubscriptionPlanInput["expectedPending"]> | null; upgradeSubject?: UpgradeTaxSubject | null }
+    | { kind: "scheduled"; effectiveAt: string }>;
+
   /**
    * Plan change between paid organization plans (OI-189). Optional — the noop
    * provider refuses. Never creates a second subscription and never charges
@@ -312,6 +361,12 @@ export interface BillingProvider {
 export type RetrievePaymentLocationResult =
   | { ok: true; chargeId: string | null; cardCountry: string | null }
   | { ok: false; reason: string };
+
+/** Has this Checkout Session ended UNPAID, by the provider's own answer? */
+export async function checkoutSessionEndedUnpaid(provider: BillingProvider, sessionId: string): Promise<boolean> {
+  const session = await provider.resumeCheckoutSession?.(sessionId);
+  return session?.ok === true && session.state === "expired";
+}
 
 /**
  * Returns the active provider. `stripe_test` → the Stripe adapter in test

@@ -414,6 +414,16 @@ describe("buildCompactSaveFields — the ONE batch save payload", () => {
     });
   });
 
+  it("the entry's time beside a quantity is kept as its own fragment", () => {
+    const fields = buildCompactSaveFields(
+      input({ text: "Klijavau plyteles", looseTimeValue: "7,5", quantityValue: "20", quantityUnit: "square_meters", rows: [] }),
+    );
+    expect(fields).toMatchObject({ quantity: "20", unit_slug: "square_meters" });
+    expect(JSON.parse(fields.fragments_json)).toMatchObject([
+      { rawPhrase: "Klijavau plyteles", timeValue: 7.5, timeUnit: "hours", activityLabel: null },
+    ]);
+  });
+
   it("an explicit non-time quantity wins the quantity metric slot", () => {
     const fields = buildCompactSaveFields(
       input({

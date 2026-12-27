@@ -70,7 +70,8 @@ describe("benefit framing — never coercion (docs §2)", () => {
       const blob = JSON.stringify(security);
       expect(blob).not.toMatch(COERCIVE[loc]);
       // Structure parity: the section never renders raw keys.
-      for (const key of ["title", "intro", "signin", "mfa", "recovery", "comingLater"]) {
+      expect(security.intro, `${loc}: security.intro removed (owner rule 2026-12-20)`).toBeUndefined();
+      for (const key of ["title", "signin", "mfa", "recovery", "comingLater"]) {
         expect(security[key], `${loc}: security.${key}`).toBeTruthy();
       }
     });

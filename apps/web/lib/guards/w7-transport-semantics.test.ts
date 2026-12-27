@@ -42,6 +42,7 @@ const MOBILITY: Record<string, RegExp> = {
   de: /zur Arbeit kommen/i,
   pl: /dotrze[ćc]? do pracy|doj(echać|edziesz|adą|eżdża)( Państwo)? do pracy|dojazd do pracy/i,
   sv: /ta (mig|dig|sig) till (arbetet|jobbet)/i,
+  da: /komme(r)? (selv )?(på|til) arbejde/i,
 };
 const OWNERSHIP: Record<string, RegExp> = {
   en: /own (transport|vehicle|car)/i,
@@ -51,8 +52,9 @@ const OWNERSHIP: Record<string, RegExp> = {
   de: /eigenes (Fahrzeug|Auto)|eigenen (Wagen|Transport)/i,
   pl: /własn(y|ego|ym) (pojazd|samochód|samochodu|auto|transport)/i,
   sv: /eget (fordon|transportmedel)|egen bil|egna (fordon|transporter)/i,
+  da: /(egen|eget|egne) (bil|køretøj|køretøjer|transport|transportmiddel)/i,
 };
-const ACTIVE = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+const ACTIVE = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 
 describe("W7 — has_transport copy states mobility, never ownership", () => {
   for (const locale of ACTIVE) {

@@ -2,14 +2,18 @@ import "server-only";
 
 import { getTranslations } from "next-intl/server";
 
+import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
+import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { getProjectOperations } from "@/lib/projects/operations";
 import type {
   ContextFact,
   ContextRecommendation,
+  ContextRelated,
   ContextRequirement,
   EntityContextResult,
   EntityContextView,
 } from "./entity-context";
+import { mayOpenAsPerson, openablePersonCrew } from "./person-ref";
 
 /**
  * `project` entity → Context Panel, server half (W4).
@@ -94,6 +98,22 @@ export async function resolveProjectContext(projectId: string): Promise<EntityCo
     });
   }
 
+  // THE CREW, and who of them opens. A name becomes openable only where the
+  // person resolver can answer for it: an individual assignment of a person
+  // with a worker record who is on the viewer's own organization roster. An
+  // individual assignment alone does not guarantee that (a booked candidate
+  // can be assigned without a roster link), so the roster — the team list's
+  // own read — is asked, once, and only when some crew could qualify.
+  // Everyone else (team-only crew, another organization's people) stays a
+  // plain name, exactly as before.
+  const crew = ops.workers.slice(0, 5);
+  const rosterIds = await rosterWorkerIdsFor(crew);
+  const openable = openablePersonCrew(crew, rosterIds);
+  const related: ContextRelated[] = crew.map((w) => ({
+    label: w.name,
+    ref: openable.has(w.workerId) ? { type: "person", id: w.workerId } : null,
+  }));
+
   const view: EntityContextView = {
     ref: { type: "project", id: p.id },
     title: p.title ?? t("untitled"),
@@ -107,7 +127,7 @@ export async function resolveProjectContext(projectId: string): Promise<EntityCo
     // A project's history needs an event source this read does not carry;
     // an invented timeline would be worse than none.
     history: [],
-    related: ops.workers.slice(0, 5).map((w) => ({ label: w.name, ref: null })),
+    related,
     recommendations,
     // Every crew action lives on the operations screen with its own
     // confirmation; the panel offers none rather than a shortcut that skips it.
@@ -115,4 +135,23 @@ export async function resolveProjectContext(projectId: string): Promise<EntityCo
   };
 
   return { kind: "context", view };
+}
+
+/**
+ * The worker ids on the viewer's ACTIVE organization roster, read only when
+ * some crew member could open at all; `null` = not read or not readable (then
+ * nobody opens — a name never becomes a click that leads nowhere).
+ */
+async function rosterWorkerIdsFor(
+  crew: readonly { workerId: string; workerProfileId: string; viaTeam?: boolean }[],
+): Promise<ReadonlySet<string> | null> {
+  if (!crew.some(mayOpenAsPerson)) return null;
+  try {
+    const employer = await requireEmployerCompany();
+    if (!employer.ok) return null;
+    const roster = await listActiveCompanyWorkers(employer.companyId);
+    return roster.kind === "ok" ? new Set(roster.rows.map((r) => r.workerId)) : null;
+  } catch {
+    return null;
+  }
 }

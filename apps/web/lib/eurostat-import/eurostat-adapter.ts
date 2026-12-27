@@ -39,6 +39,8 @@ export interface EurostatFetchRequestV1 {
   readonly geo: string;
   /** Latest N periods — clamped to EUROSTAT_IMPORT_BOUNDS.maxPeriodsPerSeries. */
   readonly lastTimePeriod: number;
+  /** The caller's time budget: ends the running attempt, starts no new one. */
+  readonly signal?: AbortSignal;
 }
 
 export type EurostatFetchErrorCode =
@@ -50,7 +52,8 @@ export type EurostatFetchErrorCode =
   | "response_too_large"
   | "invalid_json"
   | "network_error"
-  | "timeout";
+  | "timeout"
+  | "time_budget_spent";
 
 export type EurostatFetchResult =
   | {
@@ -152,6 +155,10 @@ export async function fetchEurostatDataset(
   } = { errorCode: "network_error", detail: "no_attempt" };
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    if (req.signal?.aborted) {
+      lastError = { errorCode: "time_budget_spent", detail: "no_further_attempt" };
+      break;
+    }
     if (attempt > 0) {
       await sleep(EUROSTAT_IMPORT_BOUNDS.retryBackoffMs * attempt);
     }
@@ -164,10 +171,11 @@ export async function fetchEurostatDataset(
       const res = await fetch(requestUrl, {
         method: "GET",
         headers: { Accept: "application/json" },
-        signal: controller.signal,
+        signal: req.signal
+          ? AbortSignal.any([controller.signal, req.signal])
+          : controller.signal,
         redirect: "error",
       });
-      clearTimeout(timer);
 
       if (!res.ok) {
         lastError = { errorCode: "http_error", detail: String(res.status) };
@@ -231,7 +239,6 @@ export async function fetchEurostatDataset(
         body,
       };
     } catch (err) {
-      clearTimeout(timer);
       const aborted =
         err instanceof Error &&
         (err.name === "AbortError" || /abort/i.test(err.message));
@@ -240,6 +247,9 @@ export async function fetchEurostatDataset(
         detail: aborted ? "request_timeout" : "fetch_failed",
       };
       // fall through to retry
+    } finally {
+      // Only here: the timeout covers the response body, not just its headers.
+      clearTimeout(timer);
     }
   }
 

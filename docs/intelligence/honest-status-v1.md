@@ -60,8 +60,9 @@ Runbook: `docs/intelligence/activation-runbook-v1.md`
   anyway — AI text would only ever be labelled summarization, never numeric
   truth).
 
-- Background refresh jobs with freshness SLAs (none installed — no scheduler
-  before proven value; recompute is manual + idempotent).
+- Background refresh jobs with freshness SLAs, except the weekly Eurostat
+  refresh ([eurostat-source-v1.md §11](./eurostat-source-v1.md)); every other
+  recompute is manual + idempotent.
 - Licensed-partner sources (`source_kind='licensed_partner'` exists in the
   contract; no partner is registered).
 - Export endpoint for `public_aggregate` observations.

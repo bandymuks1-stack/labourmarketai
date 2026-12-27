@@ -33,6 +33,8 @@ const preset = {
         surface: colors.surface,
         border: colors.border,
       },
+      // A bare `border` drew Tailwind's light grey on the dark cards.
+      borderColor: { DEFAULT: colors.ink[600] },
       borderRadius: { ...radii },
       boxShadow: {
         card: shadows.card,

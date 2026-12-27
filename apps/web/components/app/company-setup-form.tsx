@@ -7,6 +7,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { Link } from "@/lib/i18n/navigation";
 import { NeedDoorLink } from "@/components/app/need-door-link";
 import { Button, buttonLinkClassName } from "@/components/ui/Button";
+import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import {
@@ -17,6 +18,7 @@ import {
   COMPANY_TYPES,
   type CompanyType,
 } from "@/lib/company/company-profile-shared";
+import { COMPANY_SETUP_OPTIONAL_ID, companySetupFieldId } from "@/lib/company/company-setup-anchors";
 import { OptionCards } from "@/components/ui/OptionCards";
 import type {
   CompanyRow,
@@ -38,12 +40,10 @@ import type {
 
 export interface CompanySetupFormLabels {
   readonly title: string;
-  readonly subtitle: string;
   readonly legalName: string;
   readonly legalNameHelp: string;
   readonly legalNamePlaceholder: string;
   readonly companyType: string;
-  readonly companyTypeHelp: string;
   readonly companyTypeOptions: Record<CompanyType, string>;
   readonly country: string;
   readonly countryPlaceholder: string;
@@ -58,7 +58,8 @@ export interface CompanySetupFormLabels {
   readonly countryList: readonly CountryOption[];
   readonly statusInvalidCountry: string;
   readonly registrationCode: string;
-  readonly registrationCodeHelp: string;
+  /** The "optional" marker beside the registration code label. */
+  readonly registrationCodeOptional: string;
   /** Summary of the closed group of optional fields on a first setup. */
   readonly optionalDetails: string;
   readonly address: string;
@@ -207,8 +208,10 @@ export function CompanySetupForm({
 
   const optionalFields = (
     <>
-      <label className="flex flex-col gap-1 text-xs">
-        <span className="text-text-secondary">{labels.registrationCode}</span>
+      <label id={companySetupFieldId("registration_code")} className="scroll-mt-20 flex flex-col gap-1 text-xs">
+        <span className="text-text-secondary">
+          {labels.registrationCode} <span className="text-text-muted">({labels.registrationCodeOptional})</span>
+        </span>
         <Input
           type="text"
           name="registration_code"
@@ -219,12 +222,9 @@ export function CompanySetupForm({
           className={lockedInputCls}
           data-testid="company-setup-registration-code"
         />
-        <span className="text-meta text-text-muted">
-          {labels.registrationCodeHelp}
-        </span>
       </label>
 
-      <label className="flex flex-col gap-1 text-xs">
+      <label id={companySetupFieldId("address")} className="scroll-mt-20 flex flex-col gap-1 text-xs">
         <span className="text-text-secondary">{labels.address}</span>
         <Input
           type="text"
@@ -239,7 +239,7 @@ export function CompanySetupForm({
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-xs">
+      <label id={companySetupFieldId("website")} className="scroll-mt-20 flex flex-col gap-1 text-xs">
         <span className="text-text-secondary">{labels.website}</span>
         <Input
           type="text"
@@ -253,7 +253,7 @@ export function CompanySetupForm({
       </label>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-xs">
+        <label id={companySetupFieldId("contact_email")} className="scroll-mt-20 flex flex-col gap-1 text-xs">
           <span className="text-text-secondary">{labels.contactEmail}</span>
           <Input
             type="email"
@@ -277,7 +277,7 @@ export function CompanySetupForm({
         </label>
       </div>
 
-      <fieldset className="flex flex-col gap-1.5 text-xs">
+      <fieldset id={companySetupFieldId("requester_role")} className="scroll-mt-20 flex flex-col gap-1.5 text-xs">
         <legend className="text-text-secondary">{labels.requesterRole}</legend>
         <OptionCards
           name="requester_role"
@@ -315,7 +315,6 @@ export function CompanySetupForm({
         <h2 className="font-display text-lg font-semibold text-text-primary">
           {labels.title}
         </h2>
-        {showCreateFrame ? <p className="text-sm text-text-secondary">{labels.subtitle}</p> : null}
       </header>
 
       {/* Honest verification notice — full company use requires human
@@ -343,7 +342,7 @@ export function CompanySetupForm({
         </p>
       ) : null}
 
-      <label className="flex flex-col gap-1 text-xs">
+      <label id={companySetupFieldId("legal_name")} className="scroll-mt-20 flex flex-col gap-1 text-xs">
         <span className="text-text-secondary">{labels.legalName}</span>
         <Input
           type="text"
@@ -366,7 +365,7 @@ export function CompanySetupForm({
           and the per-project role is chosen later on each need. Agency stays a
           companyType ('staffing_agency'), never a separate root role/mode.
           Radio cards replace the clumsy mobile <select> (one-tap, no native modal). */}
-      <fieldset className="flex flex-col gap-1.5 text-xs">
+      <fieldset id={companySetupFieldId("company_type")} className="scroll-mt-20 flex flex-col gap-1.5 text-xs">
         <legend className="text-text-secondary">{labels.companyType}</legend>
         <OptionCards
           name="company_type"
@@ -382,9 +381,6 @@ export function CompanySetupForm({
             label: labels.companyTypeOptions[type],
           }))}
         />
-        <span className="text-meta text-text-muted">
-          {labels.companyTypeHelp}
-        </span>
       </fieldset>
 
       {/* Country is a SELECT over the seeded countries — free text here used
@@ -392,7 +388,7 @@ export function CompanySetupForm({
           with no saved country the select shows a placeholder and the user
           must actively choose; an unchosen country posts as empty and the
           server stores NULL (honest absence), never Lithuania. */}
-      <label className="flex flex-col gap-1 text-xs">
+      <label id={companySetupFieldId("country")} className="scroll-mt-20 flex flex-col gap-1 text-xs">
         <span className="text-text-secondary">{labels.country}</span>
         <Select
           name="country"
@@ -415,8 +411,9 @@ export function CompanySetupForm({
 
       {/* The optional fields stay inside the form either way: a closed
           <details> still submits its controls. */}
+      {collapseOptional ? <DetailsHashOpener targetId={COMPANY_SETUP_OPTIONAL_ID} /> : null}
       {collapseOptional ? (
-        <details className="group flex flex-col gap-4" data-testid="company-setup-optional">
+        <details id={COMPANY_SETUP_OPTIONAL_ID} className="group flex flex-col gap-4" data-testid="company-setup-optional">
           <summary className="flex min-h-11 cursor-pointer select-none items-center text-sm font-medium text-text-primary marker:text-text-muted">
             {labels.optionalDetails}
           </summary>

@@ -2,11 +2,14 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { isIsoCountry } from "@/lib/location/country-model";
 import {
   summarizeDemandLocations,
   buildDemandSignalBoard,
+  embeddedNeedOrganization,
+  ownNeedHref,
   type DemandLocation,
   type DemandLocationSummary,
   type DemandSignalBoard,
@@ -209,15 +212,17 @@ async function fetchOwnDemandRows(): Promise<DemandLocation[] | null> {
   const { data, error } = await asAny(supabase)
     .from("company_demand_locations")
     .select(
-      "id, request_id, owner_id, country_code, region, city, locality, address_text, location_label, latitude, longitude, geo_precision, geocode_status, source",
+      "id, request_id, owner_id, country_code, region, city, locality, address_text, location_label, latitude, longitude, geo_precision, geocode_status, source, customer_requests(organization_id)",
     )
     .eq("owner_id", user.id);
 
   if (error || !Array.isArray(data)) return null;
 
+  const { workspaces } = await getWorkspaceContext();
   return data.map((r: Record<string, unknown>) => ({
     id: String(r.id),
     requestId: String(r.request_id),
+    needHref: ownNeedHref(String(r.request_id), embeddedNeedOrganization(r), { employer: true, workspaces }),
     ownerId: String(r.owner_id),
     countryCode: String(r.country_code),
     region: (r.region as string | null) ?? null,

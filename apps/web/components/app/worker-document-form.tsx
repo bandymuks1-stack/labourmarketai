@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
+import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonLinkClassName } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
@@ -12,6 +13,7 @@ import {
   upsertWorkerDocumentAction,
   type WorkerDocumentSaveState,
 } from "@/lib/documents/document-actions";
+import { DOC_CENTRE_EDITOR_ID } from "@/lib/documents/document-centre-model";
 
 /**
  * Worker document editor (W4 Slice 2) — the FIRST write path into
@@ -64,7 +66,29 @@ export function WorkerDocumentForm({
   typeOptions,
   statusOptions,
   countryOptions,
+  initial,
+  editing = false,
+  held = [],
 }: {
+  /** The documents already held: adding one of these opens its editing. */
+  held?: readonly {
+    readonly typeSlug: string;
+    readonly country: string;
+    readonly href: string;
+    readonly label: string;
+  }[];
+  /** Values to start from: one held document, or the type being added. */
+  initial?: {
+    readonly typeSlug?: string;
+    readonly country?: string;
+    readonly status?: string;
+    readonly validFrom?: string;
+    readonly validUntil?: string;
+    readonly note?: string;
+  };
+  /** Type and country name the document, so they stay fixed while it is
+   *  edited — changing them would save a second one. */
+  editing?: boolean;
   labels: WorkerDocumentFormLabels;
   /** [slug, localized label] — resolved server-side from the registry. */
   typeOptions: readonly (readonly [string, string])[];
@@ -79,10 +103,34 @@ export function WorkerDocumentForm({
     FormData
   >(upsertWorkerDocumentAction, null);
 
+  // Saving replaces by (type, country), so a new document may not carry the
+  // key of one already held. Read from the fields themselves: React resets
+  // them after every save.
+  const formRef = useRef<HTMLFormElement>(null);
+  const [picked, setPicked] = useState({ typeSlug: initial?.typeSlug ?? typeOptions[0]?.[0] ?? "", country: initial?.country ?? "" });
+  const readPicked = () => {
+    if (!formRef.current) return;
+    const data = new FormData(formRef.current);
+    setPicked({ typeSlug: String(data.get("document_type_slug") ?? ""), country: String(data.get("country") ?? "") });
+  };
+  useEffect(readPicked, [state]);
+  // A refused save names the held document until another one is picked.
+  const [answered, setAnswered] = useState<WorkerDocumentSaveState>(null);
+  const pick = () => {
+    readPicked();
+    setAnswered(state);
+  };
+  const refused = state?.ok === false && state.code === "held" && state !== answered ? state : null;
+  const holds = (key: { typeSlug: string; country: string }) =>
+    held.find((d) => d.typeSlug === key.typeSlug && d.country === key.country);
+  const heldDocument = editing ? undefined : ((refused ? holds(refused) : undefined) ?? holds(picked));
+
   return (
     <form
+      ref={formRef}
+      id={DOC_CENTRE_EDITOR_ID}
       action={action}
-      className="card-border relative flex flex-col gap-4 overflow-hidden p-5"
+      className="card-border relative flex scroll-mt-20 flex-col gap-4 overflow-hidden p-5"
       data-testid="worker-document-form"
     >
       {/* A quiet brand seam ties the editor to the primary action colour —
@@ -95,11 +143,13 @@ export function WorkerDocumentForm({
         {labels.title}
       </h3>
       <input type="hidden" name="locale" value={locale} />
+      {editing ? null : <input type="hidden" name="new_only" value="1" />}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-xs">
           <Label>{labels.typeLabel}</Label>
-          <Select name="document_type_slug" required>
+          {editing ? <input type="hidden" name="document_type_slug" value={initial?.typeSlug ?? ""} /> : null}
+          <Select name={editing ? undefined : "document_type_slug"} required defaultValue={initial?.typeSlug} disabled={editing} onChange={pick}>
             {typeOptions.map(([slug, label]) => (
               <option key={slug} value={slug}>
                 {label}
@@ -110,7 +160,8 @@ export function WorkerDocumentForm({
 
         <label className="flex flex-col gap-1.5 text-xs">
           <Label>{labels.countryLabel}</Label>
-          <Select name="country" defaultValue="">
+          {editing ? <input type="hidden" name="country" value={initial?.country ?? ""} /> : null}
+          <Select name={editing ? undefined : "country"} defaultValue={initial?.country ?? ""} disabled={editing} onChange={pick}>
             <option value="">{labels.countryNone}</option>
             {countryOptions.map(([code, label]) => (
               <option key={code} value={code}>
@@ -132,7 +183,7 @@ export function WorkerDocumentForm({
                 type="radio"
                 name="status"
                 value={value}
-                defaultChecked={value === "ready"}
+                defaultChecked={value === (initial?.status ?? "ready")}
                 className="peer sr-only"
               />
               <span
@@ -153,11 +204,11 @@ export function WorkerDocumentForm({
       <div className="grid gap-4 rounded-md border border-ink-600/60 bg-ink-800/30 p-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-xs">
           <Label>{labels.validFromLabel}</Label>
-          <Input type="date" name="valid_from" />
+          <Input type="date" name="valid_from" defaultValue={initial?.validFrom} />
         </label>
         <label className="flex flex-col gap-1.5 text-xs">
           <Label>{labels.validUntilLabel}</Label>
-          <Input type="date" name="valid_until" />
+          <Input type="date" name="valid_until" defaultValue={initial?.validUntil} />
         </label>
       </div>
 
@@ -166,12 +217,22 @@ export function WorkerDocumentForm({
         <Input
           type="text"
           name="note"
+          defaultValue={initial?.note}
           maxLength={500}
           placeholder={labels.notePlaceholder}
         />
       </label>
 
       <div className="flex flex-wrap items-center gap-3">
+        {heldDocument ? (
+          <Link
+            href={heldDocument.href as "/dashboard"}
+            className={buttonLinkClassName("secondary", "sm")}
+            data-testid="worker-document-open-held"
+          >
+            {heldDocument.label}
+          </Link>
+        ) : (
         <Button
           type="submit"
           variant="secondary"
@@ -183,6 +244,7 @@ export function WorkerDocumentForm({
         >
           {pending ? labels.saving : labels.save}
         </Button>
+        )}
         {state?.ok === true && (
           <p
             className="text-sm text-state-success"

@@ -121,7 +121,10 @@ describe("write-domain lane: READINESS only — no CONV edit, no CONV import", (
   it("the resolutions point at the SAME routes the readiness steps already use, and the add-document action is the documents centre's own inventory href", () => {
     const STEPS = read("lib/player-card/readiness-steps.ts");
     expect(STEPS).toContain(`href: "${REQUIREMENT_LEDGER_ROUTES.journal}"`);
-    expect(STEPS).toContain(`href: "${REQUIREMENT_LEDGER_ROUTES.profile}"`);
+    // The same profile route, each step landing on the block it names.
+    expect(STEPS).toContain(`href: "${REQUIREMENT_LEDGER_ROUTES.profile}#profile-edit"`);
+    expect(STEPS).toContain(`href: "${REQUIREMENT_LEDGER_ROUTES.profile}#capabilities"`);
+    expect(STEPS.match(/href: `[^`]*`/g)).toEqual(Array(2).fill(`href: \`${REQUIREMENT_LEDGER_ROUTES.profile}#\${WORK_CARD_EDITOR_ID}\``));
     expect(REQUIREMENT_LEDGER_ROUTES.messages).toBe("/dashboard/communication");
     expect(PURE).toContain("href: inventoryHref({ type: slug, country: input.country }),");
   });
@@ -192,7 +195,7 @@ describe("one visual consumer — the instructions page, ordinary words, honest 
       "rejected",
     ];
     const get = (obj: unknown, path: string): unknown => path.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), obj);
-    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       const ledger = get(JSON.parse(read(`messages/${locale}.json`)), "instructions.card.ledger");
       expect(ledger, locale).toBeDefined();
       for (const key of REQUIRED_KEYS) {

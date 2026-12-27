@@ -4,6 +4,7 @@ import { Handshake, UserSearch } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { DEMAND_FIGURES, needsBehindFigure } from "@/lib/company/org-demand-rollup";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
@@ -56,7 +57,7 @@ export default async function CompanyNeedsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ repeat?: string; audience?: string }>;
+  searchParams?: Promise<{ repeat?: string; audience?: string; show?: string }>;
 }) {
   const { locale } = await params;
   // "Repeat this need": the past request id is only a HINT for the wizard's
@@ -117,8 +118,10 @@ export default async function CompanyNeedsPage({
   // The page's own reads depend on nothing the capability answer decides, so
   // they start now and run alongside the capability read (one round trip
   // less). Same reads, same arguments, read only for a real company row.
+  // A figure of the reports opens exactly the needs it counts.
+  const figure = DEMAND_FIGURES.find((f) => f === sp?.show) ?? null;
   const pageReads = Promise.all([
-    listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS),
+    listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS, { behindRollup: figure !== null }),
     listClaimablePublicIntakesState(),
     listPendingInterestCountsForCompany(),
     readDemandReadbackLabels(),
@@ -203,11 +206,18 @@ export default async function CompanyNeedsPage({
       : null;
   const demandPilotKey = demandIntent === "hire_workers" ? "hire" : "partner";
 
+  const readback: typeof demandReadback =
+    figure !== null && demandReadback.kind === "ok"
+      ? {
+          kind: "ok",
+          rows: needsBehindFigure(demandReadback.rows, figure, employerCtx.kind === "ok" ? employerCtx.organizationId : null),
+        }
+      : demandReadback;
+
   return (
     <div className="flex flex-col gap-6" data-testid="company-needs">
       <header className="flex flex-col gap-1">
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
       </header>
 
       {/* THE NEXT STEP FIRST: matching lives one door further. */}
@@ -217,10 +227,7 @@ export default async function CompanyNeedsPage({
         className="flex items-center gap-3 rounded-card border border-ink-600 bg-ink-800/40 px-4 py-3 transition-colors hover:border-brand-blue"
       >
         <UserSearch className="h-5 w-5 shrink-0 text-brand-cyan" aria-hidden />
-        <span className="flex min-w-0 flex-col">
-          <span className="font-semibold text-text-primary">{tNeeds("matchingDoor")} →</span>
-          <span className="text-xs text-text-secondary">{tNeeds("matchingNote")}</span>
-        </span>
+        <span className="font-semibold text-text-primary">{tNeeds("matchingDoor")} →</span>
       </Link>
 
       {/* OI-195: the SUPPLY side's door — other organizations' open needs
@@ -234,10 +241,7 @@ export default async function CompanyNeedsPage({
           className="flex items-center gap-3 rounded-card border border-ink-600 bg-ink-800/40 px-4 py-3 transition-colors hover:border-brand-blue"
         >
           <Handshake className="h-5 w-5 shrink-0 text-brand-cyan" aria-hidden />
-          <span className="flex min-w-0 flex-col">
-            <span className="font-semibold text-text-primary">{tSides("boardDoor")} →</span>
-            <span className="text-xs text-text-secondary">{tSides("boardNote")}</span>
-          </span>
+          <span className="font-semibold text-text-primary">{tSides("boardDoor")} →</span>
         </Link>
       ) : null}
 
@@ -287,9 +291,6 @@ export default async function CompanyNeedsPage({
                     <span className="font-semibold text-text-primary">
                       {door.key === "need" ? tSides("needDoor") : tSides("offerDoor")}
                     </span>
-                    <span className="text-xs text-text-secondary">
-                      {door.key === "need" ? tSides("needNote") : tSides("offerNote")}
-                    </span>
                   </Link>
                 ))}
               </div>
@@ -326,39 +327,44 @@ export default async function CompanyNeedsPage({
               says so in the person's language instead of implying a reach it
               does not have. Status-aware: a verified company never sees it. */}
           {companyRow.verificationStatus !== "verified" ? (
-            <p
-              className="rounded-md border border-state-warning/30 bg-state-warning/5 px-3 py-2 text-meta leading-relaxed text-text-secondary"
+            <div
+              className="flex flex-wrap items-center gap-2"
               data-testid="company-needs-not-verified-note"
               data-verification-status={companyRow.verificationStatus}
             >
-              {tReadback("notVerifiedYet")}{" "}
-              {/* The way forward, not only the fact: the company setup screen
-                  holds the registration code and the optional review request
-                  an operator verifies against. Nothing is verified here. */}
+              {/* The consequence as a state chip, and the way forward: the
+                  company setup screen holds the registration code and the
+                  review request an operator verifies against. */}
+              <span className="rounded-sm border border-state-warning/40 bg-state-warning/5 px-2 py-0.5 text-meta font-medium text-text-secondary">
+                {tReadback("hiddenFromWorkers")}
+              </span>
               <Link
                 href="/dashboard/start/company"
-                className="font-semibold text-text-primary underline underline-offset-4 hover:text-brand-blue"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:underline"
                 data-testid="company-needs-not-verified-howto"
               >
                 {tReadback("notVerifiedHowTo")}
               </Link>
-            </p>
+            </div>
           ) : null}
-          {/* Static-stepper honesty note (guarded): the steps show progress,
-              they are not live modules. */}
-          <p
-            className="text-meta leading-relaxed text-text-muted"
-            data-testid="journey-progress-helper"
-          >
-            {tWow("demand.progressHelper")}
-          </p>
         </div>
       </section>
 
       {/* The ONE owner readback of what this organisation already asked for —
           honest stored status only, with the per-demand scouting deep link. */}
+      {figure !== null ? (
+        <p id="company-needs-figure" className="-mb-3 flex scroll-mt-20 flex-wrap items-center gap-x-3 text-sm" data-testid="company-needs-figure">
+          <span className="font-medium text-text-primary">{(await getTranslations("reports"))(`org.demand.${figure}`)}</span>
+          <Link
+            href={keepWorkspaceParam("/dashboard/company/needs#demand-readback-title" as "/dashboard", currentOrg)}
+            className="inline-flex min-h-11 items-center text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          >
+            {(await getTranslations("marketplace"))("filterClear")}
+          </Link>
+        </p>
+      ) : null}
       <DemandRequestsReadback
-        result={demandReadback}
+        result={readback}
         labels={readbackLabels}
         locale={locale}
         pendingInterest={pendingInterest}

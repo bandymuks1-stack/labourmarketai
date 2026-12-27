@@ -360,7 +360,9 @@ export async function readOrgDocumentCounts(): Promise<OrgReportsView["documents
 
 async function readFinanceCounts(): Promise<OrgReportsView["finance"]> {
   try {
-    const result = await getFinanceSummary();
+    // One workspace, the finance page's own scope (decision 0024): the tiles
+    // open that page, so they count what it lists.
+    const result = await getFinanceSummary({ companyId: await callerCompanyId() });
     if (result.status === "needs-migration") return { state: "needs-migration" };
     if (result.status !== "ok") return { state: "unavailable" };
     return {

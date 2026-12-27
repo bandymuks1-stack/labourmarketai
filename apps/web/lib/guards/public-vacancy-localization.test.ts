@@ -104,7 +104,7 @@ describe("public vacancy card — the localized name is primary", () => {
     readers.session.mockResolvedValue(false);
     const cardHtml = renderToStaticMarkup(createElement(PublicVacancyCard, {
       vacancy, locale: "lt", headingFallback: professionSlug ? professions[professionSlug] : undefined,
-      genericTitle: "Darbo pasiūlymas", sourceLanguageLabel: "Skelbimo kalba",
+      genericTitle: "Darbo pasiūlymas",
     }));
     const detailHtml = renderToStaticMarkup(await JobDetailPage({ params }));
     const headings = [
@@ -116,7 +116,9 @@ describe("public vacancy card — the localized name is primary", () => {
       expect(heading?.[1].match(/\slang="([^"]+)"/)?.[1]).toBe(expectedLang);
     }
     if (professionSlug === "warehouse_worker") {
-      expect(cardHtml).toMatch(/<span\b[^>]*lang="sv"[^>]*>Lagerarbetare<\/span>/);
+      // Owner rule 2026-12-20: the card shows no second line in the
+      // publisher's language; the advert page keeps the original wording.
+      expect(cardHtml).not.toContain("Lagerarbetare");
       expect(detailHtml).toMatch(/<p\b[^>]*lang="sv"[^>]*>Lagerarbetare<\/p>/);
     }
   });
@@ -134,50 +136,64 @@ describe("public vacancy card — the localized name is primary", () => {
     expect(html).toMatch(/<p\b[^>]*lang="sv"[^>]*>Plocka varor från hyllorna\.<\/p>/);
   });
 
-  it("the source occupation is never a BARE line when the language is named", () => {
-    // The defect: `occupationSubline` rendered on its own with no attribution.
-    // It must now be folded into the language line when one is supplied.
-    expect(card).toContain("sourceLanguageLabel");
-    expect(card).toContain('data-testid="public-vacancy-source-language"');
-    // The attributed line must carry the occupation INSIDE it…
-    const attributed = card.slice(
-      card.indexOf('data-testid="public-vacancy-source-language"'),
-    );
-    expect(attributed.slice(0, 600)).toMatch(/occupationSubline/);
-    // …and the publisher's words keep their own `lang` for assistive tech
-    // (WCAG 3.1.2) wherever they render.
+  it("the card carries no language line, and publisher words keep their lang", () => {
+    // Owner rule 2026-12-20: no explaining or repeated lines on the card. The
+    // card names no language, neither as a line nor as a chip; a foreign ad
+    // shows no second line in the publisher's words. Where they do render
+    // (the heading, or the subline of an ad in the reader's language) they
+    // keep their own `lang` for assistive tech (WCAG 3.1.2).
+    expect(card).not.toContain("sourceLanguageLabel");
+    expect(card).not.toContain("public-vacancy-source-language");
     expect(card).toMatch(/lang=\{sourceLang\}/);
+    expect(card).toMatch(/const occupationSubline = occupation !== heading && !foreignAd \? occupation : null;/);
   });
 
-  it("the publisher's words are never dropped — the original is preserved", () => {
-    // Simplification may not delete source content. Both branches render it.
-    expect(card).toMatch(/occupationSubline\s*\?/);
-    expect(card).toMatch(/occupationSubline &&/);
+  it("no card names its language: a board of foreign adverts repeats no language chip", () => {
+    // Owner rule 2026-12-20: "Pašalinkite pasikartojančius ir nereikalingus
+    // užrašus." On an all-Norwegian or all-Swedish board a per-card "NO"/"SV"
+    // chip repeated on every card, so the card carries none. The publisher's
+    // own words keep `lang=` for screen readers and translation.
+    const paint = (sourceLanguage: string | null, locale: "lt" | "sv", occupation = "Lagerarbetare") =>
+      renderToStaticMarkup(createElement(PublicVacancyCard, {
+        vacancy: { ...preview, professionSlug: null, occupation, sourceLanguage }, locale,
+      }));
+    for (const code of ["sv", "SV", "sv_SE", "sv-SE", "no", "nb"]) {
+      const html = paint(code, "lt");
+      expect(html, code).not.toContain("public-vacancy-language");
+      expect(html, code).not.toMatch(/>\s*(sv|SV|no|NO|nb|NB)\s*</);
+      expect(html, code).not.toMatch(/švedų|norvegų|sr-only/i);
+      // The publisher's words still carry their language.
+      expect(html, code).toMatch(new RegExp(`<h2 lang="${code.slice(0, 2).toLowerCase()}"[^>]*>Lagerarbetare</h2>`));
+    }
+    // CONTROL: the reader's own language paints the same card face.
+    expect(paint("sv", "sv")).not.toContain("public-vacancy-language");
+    expect(card).not.toMatch(/public-vacancy-language|Intl\.DisplayNames|sr-only/);
+  });
+
+  it("the advert page names the provider to an anonymous visitor too", async () => {
+    // The provider requires attribution wherever its records render; the
+    // cards carry no source line, so the advert page carries the named credit
+    // for every reader whose row has an approved source code.
+    readers.session.mockResolvedValue(false);
+    readers.preview.mockResolvedValue({ ...preview, attributionCode: "vacancySources.attribution.arbetsformedlingen" });
+    const named = renderToStaticMarkup(await JobDetailPage({ params }));
+    expect(named).toContain("vacancySources.attribution.arbetsformedlingen");
+    // NEGATIVE CONTROL: with no approved code the generic line stays.
+    readers.preview.mockResolvedValue(preview);
+    const generic = renderToStaticMarkup(await JobDetailPage({ params }));
+    expect(generic).not.toContain("vacancySources.attribution.");
+    expect(generic).toContain("Šaltinis: oficialus viešas užimtumo šaltinis.");
   });
 });
 
 describe("every public vacancy surface says the same thing", () => {
-  it("all of them name the ad's language from ONE shared key", () => {
-    // `/jobs/[id]` already used this key; the board and the landing band now do
-    // too, so three surfaces cannot drift into three phrasings. No new copy was
-    // written for any locale.
-    const surfaces = [
-      ...CALLERS,
-      "app/[locale]/(marketing)/jobs/[id]/page.tsx",
-    ];
-    for (const rel of surfaces) {
-      expect(read(rel), `${rel} must use the shared key`).toContain(
-        "vacancySources.language.originalIn",
-      );
-    }
-  });
-
-  it("all of them name it only when it is NOT the reader's language", () => {
-    // Telling a Lithuanian reader that a Lithuanian ad is in Lithuanian is
-    // noise, and noise in the first layer is what §1 bans.
+  it("only the advert page names the ad's language; the card surfaces do not", () => {
+    expect(read("app/[locale]/(marketing)/jobs/[id]/page.tsx")).toContain(
+      "vacancySources.language.originalIn",
+    );
     for (const rel of CALLERS) {
-      expect(read(rel), `${rel} must compare against the active locale`).toMatch(
-        /slice\(0,\s*2\) !==/,
+      expect(read(rel), `${rel} must not name the language on a card`).not.toMatch(
+        /vacancySources\.language\.originalIn|sourceLanguageLabel|lockedFactsLabel|LOCKED_FACTS/,
       );
     }
   });
@@ -188,9 +204,6 @@ describe("every public vacancy surface says the same thing", () => {
     for (const rel of CALLERS) {
       expect(read(rel), `${rel} must pass headingFallback`).toContain(
         "headingFallback",
-      );
-      expect(read(rel), `${rel} must pass the language label`).toContain(
-        "sourceLanguageLabel",
       );
     }
   });

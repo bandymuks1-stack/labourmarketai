@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { listMyBookings } from "@/lib/booking/booking-actions";
 import { listMyDocuments } from "@/lib/documents/readiness";
 import { listMyFinanceRecords } from "@/lib/finance/finance";
-import { listManagedProjectsResult } from "@/lib/projects/projects";
+import { callerCompanyId, listManagedProjectsResult } from "@/lib/projects/projects";
 import { listMyTasks } from "@/lib/tasks/tasks";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -145,7 +145,7 @@ async function searchOwnFinance(
   nq: string,
 ): Promise<DashboardSearchGroup | null> {
   try {
-    const result = await listMyFinanceRecords();
+    const result = await listMyFinanceRecords({ companyId: await callerCompanyId() });
     if (result.status !== "ok") return null; // needs-migration → honest absence
     const candidates: DashboardSearchCandidate[] = result.records.map((r) => ({
       id: r.id,

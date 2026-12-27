@@ -20,10 +20,27 @@ changed since, for anyone reading them now:
 | `jobs.search` / `jobs.get` → toolset `0.1.0+t231.6abffb4c` | Same two tools on current `main` → `0.1.0+t231.5cae2918` (registry grew in between). Not in production until this branch merges and deploys; ChatGPT then needs a connector Refresh. |
 | `android.yml` hard-codes the production origin | `workflow_dispatch` input `origin` (from #2449), host-shape checked before the native build. |
 
-Still owner-held, unchanged: the review identity with a password and
+Still owner-held on 2026-10-28: the review identity with a password and
 `MOBILE_QA_EMAIL` / `MOBILE_QA_PASSWORD` in the `production-qa` environment
 (O1), and every store-account step in
 `SIGNING_AND_SUBMISSION_RUNBOOK_2026-10-15.md` (A7–A13, I7–I11).
+
+### 0.1 Status on 2026-12-23
+
+The app on `main` @`f7de7f677` has outgrown the beta described in §5. The
+current list of screens is the submission pack
+([`../launch/RELEASE_SUBMISSION_PACK_2026-10-14.md`](../launch/RELEASE_SUBMISSION_PACK_2026-10-14.md))
+§1; the store answers are its §2.1 and §3.
+
+| Statement below | 2026-12-23 fact |
+|---|---|
+| §2 "no signed-in run has ever happened"; owner sets `MOBILE_QA_EMAIL` / `MOBILE_QA_PASSWORD` (O1) | Signed-in journeys passed against production on 2026-11-02: Android run 41451882387, iOS run 41451829006 (FUNCTION_REGISTER 8.17, 8.18). Each run issues its own one-time password, so O1 is no longer needed for CI. |
+| §5 "six languages" | Seven: Swedish was added (`ACTIVE_LOCALES`). |
+| §5 "Deliberately NOT in the beta: messaging, … projects, calendar editing" | Messages, notifications and projects are in the app. The calendar is there as a read-only list; editing stays on the website. Still not in the app: AI chat, marketplace, photo or voice evidence, push, offline queue, Google sign-in. |
+| §6 "Deferred": F-6 correcting an entry, messaging screen | Both are done: `correct-entry` (`journal.correct_*`) and Messages (`message.send_*`). |
+| Not mentioned | Offers, leave and absence, work history / education / languages, and the organization screens (candidates, booking proposals, work review, invitations, agencies, education). |
+| §7 "a signed AAB (`eas build` …)" | `eas-release.yml` is on `main`: build only, owner-started, it never uploads. It waits for the owner's steps in the pack §0.1. |
+| §7 closed test | Before the closed test, testers can install the internal APK that `android.yml` builds on `main` (artifact `labourmarket-android-internal-<commit sha>`); how to get it and its limits: the pack §0. |
 
 ## 1. CI results — commit `2cab9ad` (PR #2447), read from the check runs
 

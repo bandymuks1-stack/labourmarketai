@@ -61,4 +61,14 @@ describe("entry shortcut redirects", () => {
       expect(hit?.destination, locale).toBe("/:locale/legal/privacy");
     }
   });
+
+  it("/:locale/for-employers lands on the companies page in every routed locale", async () => {
+    const redirects = await loadRedirects();
+    for (const locale of activeLocales) {
+      const hits = redirects.filter((r) => matches(r.source, `/${locale}/for-employers`));
+      expect(hits.map((r) => r.destination), locale).toEqual(["/:locale/for-companies"]);
+      expect(hits[0]?.permanent, locale).toBe(true);
+    }
+    expect(redirects.some((r) => matches(r.source, "/for-employers"))).toBe(false);
+  });
 });

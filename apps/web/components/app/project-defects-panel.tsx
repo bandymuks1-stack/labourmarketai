@@ -133,7 +133,7 @@ export function ProjectDefectsPanel({ projectId, data }: { projectId: string; da
   }
 
   return (
-    <section className="card-border flex flex-col gap-4 p-5" data-testid="project-defects-panel">
+    <section id="project-defects" className="card-border flex scroll-mt-20 flex-col gap-4 p-5" data-testid="project-defects-panel">
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-lg font-semibold text-text-primary">{t("title")}</h2>
         <p className="text-meta leading-relaxed text-text-muted">{t("honestNote")}</p>

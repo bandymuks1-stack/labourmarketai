@@ -54,8 +54,10 @@ same e2e controls as the mobile bearer seam.
 |---|---|---|
 | Capability contract | `apps/web/lib/capabilities/contract.ts` | pure vocabulary: id, kind (`read`/`draft`/`confirm`/`execute`), zod input, caller-scoped handler |
 | Capability registry | `apps/web/lib/capabilities/registry.ts` | the ONE execution path; additions happen in review |
-| MCP adapter | `apps/web/lib/mcp/protocol.ts` + `app/api/mcp/route.ts` | thin, vendor-neutral protocol translation; hand-rolled stateless subset (initialize / ping / tools/list / tools/call / notifications), swappable for the SDK without touching product code |
+| MCP adapter | `apps/web/lib/mcp/protocol.ts` + `lib/mcp/door.ts` (bound by `app/api/mcp/route.ts`, `/read` and `/chatgpt`) | thin, vendor-neutral protocol translation; hand-rolled stateless subset (initialize / ping / tools/list / tools/call / notifications), swappable for the SDK without touching product code |
 | OAuth discovery | `app/.well-known/oauth-protected-resource/route.ts` | RFC 9728 document pointing at Supabase Auth; public config only |
+| Curated ChatGPT door (2026-11-11) | `lib/mcp/chatgpt-profile.ts` + `app/api/mcp/chatgpt/route.ts` | the SAME door implementation at `/api/mcp/chatgpt`, listing and accepting only the 22-tool profile (job search, worker and B2B team search, company need draft→confirm, candidates and offers, workspace); own RFC 9728 document at `/.well-known/oauth-protected-resource/api/mcp/chatgpt`. `/api/mcp` and its tools are unchanged. Pinned by `lib/mcp/chatgpt-profile.test.ts` |
+| Signed-out job search (owner decision 2026-12-08) | `lib/mcp/door.ts` (`anonymousPost`) + `lib/supabase/anon.ts` | on `/api/mcp/chatgpt` only, a caller with NO credential is shown and may run only `jobs_search` and `jobs_get`: the same fields as the public `/jobs` page, read as the database role `anon`. Every other name gets one identical `sign_in_required` answer with `_meta["mcp/www_authenticate"]`; a rejected token is still a 401; 120 calls / 5 min per client. Proven by `lib/api/mcp-signed-out-boundary.test.ts` |
 
 ChatGPT-the-client is fully independent of OpenAI-the-model-provider: the
 platform's AI runtime (`lib/ai/runtime/`) stays provider-neutral and this

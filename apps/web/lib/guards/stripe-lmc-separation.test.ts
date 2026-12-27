@@ -87,10 +87,15 @@ describe("Stripe subscriptions never touch the LMC ledger", () => {
   it("no top-up / cash-out / payout surface exists under the billing API", () => {
     const FORBIDDEN = /top[-_]?up|cash[-_]?out|payout|withdraw/i;
     const offenders: string[] = [];
+    // FN-7.31: ONE route is a consumer's withdrawal from a CONTRACT (Directive
+    // 2011/83/EU Art. 11a): Stripe refunds the card that paid. Only that word is
+    // allowed there, only in that file, and it may name no amount and no balance.
+    const CONTRACT_WITHDRAWAL = "app/api/billing/withdraw/route.ts";
     for (const file of sources(join(webRoot, "app", "api", "billing"))) {
-      if (FORBIDDEN.test(readFileSync(file, "utf8")) || FORBIDDEN.test(file)) {
-        offenders.push(rel(file));
-      }
+      const isContract = rel(file) === CONTRACT_WITHDRAWAL;
+      const text = `${file}\n${readFileSync(file, "utf8")}`;
+      if (FORBIDDEN.test(isContract ? text.replace(/withdraw/gi, "") : text)) offenders.push(rel(file));
+      if (isContract) expect(text).not.toMatch(/amount|balance|wallet|credit|lmc|destination/i);
     }
     expect(offenders, `top-up/cash-out surface:\n${offenders.join("\n")}`).toEqual([]);
   });

@@ -512,7 +512,13 @@ describe("no letter stands in for the mark in the authenticated product", () => 
     ["components/app/project-operations-board.tsx", /\{initials\}/],
     ["components/app/marketplace-loop-section.tsx", /\{requester\.initials\}/],
     ["app/[locale]/dashboard/admin/matching/page.tsx", /\{initialsOf\(w\.displayName\)\}/],
-    ["app/[locale]/dashboard/projects/[id]/page.tsx", /\{initialsOf\(w\.name\)\}/],
+    // The project's people are the ONE shared identity card (team by stage),
+    // which renders the shared portrait with the person's own initials.
+    [
+      "components/app/projects/team-view/project-team-view.tsx",
+      /<PersonIdentityCard\b[^>]*initials=\{person\.initials\}/,
+    ],
+    ["components/app/identity/person-identity-card.tsx", /<PersonPortrait\b[^>]*initials=\{initials\}/],
   ];
 
   const tsxUnder = (dir: string): string[] => {
@@ -587,7 +593,8 @@ describe("no letter stands in for the mark in the authenticated product", () => 
  * declare the right asset, never that ChatGPT drew it.
  */
 describe("the ChatGPT / MCP surface carries the canonical brand", () => {
-  const MCP_ROUTE = read("app/api/mcp/route.ts");
+  // The door both MCP routes serve (`/api/mcp` and its read profile).
+  const MCP_ROUTE = read("lib/mcp/door.ts");
 
   it("declares the canonical mark, not a new or placeholder one", () => {
     expect(MCP_ROUTE, "the MCP server declares no identity").toContain("title:");

@@ -12,8 +12,8 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/journal/voice"
 
 
 /** Voice input for the ONE Work Journal (nested under /dashboard/journal —
- *  no new top-level module). Record → self-hosted transcription → review and
- *  edit → hand the text to the existing journal composer, whose suggestion
+ *  no new top-level module). Record → self-hosted transcription, or the
+ *  browser's own dictation while no server is configured → review and edit → hand the text to the existing journal composer, whose suggestion
  *  review + createJournalEntry remain the ONLY write path. */
 export default async function VoiceJournalPage({
   params,

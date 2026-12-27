@@ -1,9 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import {
+  OfferPlacementTermBox,
+  type OfferPlacementTerm,
+  type OfferPlacementTermLabels,
+} from "@/components/app/offer-placement-term-box";
 import { Link } from "@/lib/i18n/navigation";
 import {
   respondCandidateOfferAction,
@@ -41,14 +47,19 @@ const IDLE: BridgeActionState = { status: "idle" };
 export function OfferDecisionButtons({
   offerId,
   labels,
+  placementTerm,
+  termLabels,
 }: {
   readonly offerId: string;
   readonly labels: OfferDecisionLabels;
+  readonly placementTerm?: OfferPlacementTerm | null;
+  readonly termLabels?: OfferPlacementTermLabels;
 }) {
   const [acceptState, acceptAction, acceptPending] = useActionState(respondCandidateOfferAction, IDLE);
   const [declineState, declineAction, declinePending] = useActionState(respondCandidateOfferAction, IDLE);
   const state = acceptState.status !== "idle" ? acceptState : declineState;
   const pending = acceptPending || declinePending;
+  const tRecheck = useTranslations("candidatePipeline.recheck");
 
   if (state.status === "ok") {
     return (
@@ -61,9 +72,12 @@ export function OfferDecisionButtons({
   return (
     <div className="flex flex-col gap-1.5" data-testid={`offer-decision-${offerId}`}>
       <div className="flex flex-wrap gap-2">
-        <form action={acceptAction}>
+        <form action={acceptAction} className="flex flex-col gap-2">
           <input type="hidden" name="offerId" value={offerId} readOnly />
           <input type="hidden" name="decision" value="accepted" readOnly />
+          {placementTerm && termLabels ? (
+            <OfferPlacementTermBox id={offerId} term={placementTerm} labels={termLabels} />
+          ) : null}
           <Button
             type="submit"
             variant="primary"
@@ -96,6 +110,10 @@ export function OfferDecisionButtons({
         <p className="text-xs text-state-danger" role="alert">{labels.forbidden}</p>
       ) : state.status === "not-found" ? (
         <p className="text-xs text-text-muted">{labels.closed}</p>
+      ) : state.status === "error" && state.reason === "placement_term_not_accepted" && termLabels ? (
+        <p className="text-xs text-state-danger" role="alert" data-testid={`offer-placement-refused-${offerId}`}>
+          {placementTerm ? termLabels.mustAccept : termLabels.changed}
+        </p>
       ) : state.status === "proposal-limit" ? (
         <div className="flex flex-col gap-1" role="alert" data-testid="offer-decision-limit" data-limit={state.limit}>
           <p className="text-xs text-state-warning">
@@ -109,6 +127,8 @@ export function OfferDecisionButtons({
             {labels.openBookings} →
           </Link>
         </div>
+      ) : state.status === "worker-unavailable" ? (
+        <p className="text-xs text-state-warning" role="alert" data-testid="offer-decision-unavailable">{tRecheck("notAvailable")}</p>
       ) : state.status === "error" || state.status === "invalid" ? (
         <p className="text-xs text-state-danger" role="alert">{labels.error}</p>
       ) : null}

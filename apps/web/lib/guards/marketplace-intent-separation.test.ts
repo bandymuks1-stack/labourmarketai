@@ -79,12 +79,11 @@ describe("no English fallback string on LT submissions", () => {
 });
 
 describe("stepper + future modules clarity", () => {
-  it("a static progress helper exists (LT + EN) and is rendered", () => {
-    expect(lt.auth.dashboard.wow.demand.progressHelper).toMatch(/rodo eigą/);
-    expect(en.auth.dashboard.wow.demand.progressHelper).toMatch(/show progress/);
+  it("the stepper carries no caption explaining it (owner 2026-12-20)", () => {
+    expect(lt.auth.dashboard.wow.demand.progressHelper).toBeUndefined();
+    expect(en.auth.dashboard.wow.demand.progressHelper).toBeUndefined();
     const page = read("app/[locale]/dashboard/company/needs/page.tsx");
-    expect(page).toMatch(/journey-progress-helper/);
-    expect(page).toMatch(/demand\.progressHelper/);
+    expect(page).not.toMatch(/journey-progress-helper|demand\.progressHelper/);
   });
   it("future-modules copy marks them as non-active modules", () => {
     expect(lt.dashboard.comingLater.title).toBe("Dar neprieinami moduliai");

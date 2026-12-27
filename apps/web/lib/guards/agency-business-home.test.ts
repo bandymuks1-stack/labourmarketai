@@ -92,7 +92,9 @@ describe("the agency home shows the agency's business", () => {
     const world = read("lib/market-map/world-read.ts");
     const leg = world.slice(world.indexOf('.from("customer_requests")'), world.indexOf('.limit(WORLD_ROW_LIMIT + 1);', world.indexOf('.from("customer_requests")')));
     expect(leg).toContain('.eq("status", "submitted")');
-    expect(leg).not.toMatch(/profile_id|organization_id/);
+    // The organization is READ (each link names it), never filtered on.
+    expect(leg.replace(/\.select\([^)]*\)/, "")).not.toMatch(/profile_id|organization_id/);
+    expect(leg.match(/\.select\([^)]*\)/)?.[0]).not.toContain("profile_id");
     const policy = readFileSync(join(WEB, "..", "..", "supabase", "migrations", "20260928190000_agency_delegated_demand_and_placement_v1.sql"), "utf8");
     expect(policy).toMatch(/create policy customer_requests_select_agency_share on public\.customer_requests\s+for select to authenticated\s+using \(public\.agency_can_read_shared_request\(id\)\);/);
   });

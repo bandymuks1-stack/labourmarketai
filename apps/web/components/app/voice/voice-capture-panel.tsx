@@ -8,6 +8,7 @@ import {
   SPEECH_LANGUAGES,
   SPEECH_LANGUAGE_STORAGE_KEY,
   checkAudioSize,
+  classifyDictationError,
   classifyMicError,
   defaultSpeechLanguage,
   detectVoiceCapability,
@@ -22,6 +23,12 @@ import {
   type VoiceFailureCode,
   type VoiceLimits,
 } from "@/lib/voice/capture-model";
+import {
+  BROWSER_DICTATION_DISCLOSURE_VERSION,
+  dictationLanguage,
+  useBrowserDictation,
+  type DictationEnd,
+} from "@/lib/voice/browser-dictation";
 import {
   VOICE_ALLOWED_MIME,
   VOICE_DISCLOSURE_VERSION,
@@ -49,6 +56,11 @@ import { uploadForTranscription } from "@/lib/voice/upload-client";
  * real XHR upload events), the browser/site/infrastructure limits are named
  * when they are the cause, and a failed upload keeps the audio IN MEMORY ONLY
  * so "try again" does not force a re-recording. Raw audio is never persisted.
+ *
+ * WITHOUT a speech server the same panel listens through the browser's own
+ * dictation (lib/voice/browser-dictation.ts): its own disclosure (the audio
+ * goes to the browser vendor), its own disclosure version on the result, and
+ * the same review box. A configured server always wins.
  */
 
 type Phase =
@@ -93,17 +105,20 @@ function readPolicyAllowsMicrophone(): boolean | null {
 export function VoiceCapturePanel({
   serviceConfigured,
   onUse,
-  useLabelKey = "useInJournal",
-  disclosureVersion = VOICE_DISCLOSURE_VERSION,
+  target = "journal",
 }: {
   /** Server-probed truth: the self-hosted transcription service env exists. */
   serviceConfigured: boolean;
   /** The caller consumes the REVIEWED text. Return false if it could not. */
   onUse: (result: VoiceCaptureResult) => boolean;
-  useLabelKey?: "useInJournal";
-  disclosureVersion?: string;
+  /** Where `onUse` takes the text. The chat sends it at once as an ordinary
+   *  message, so its button says "Send" and no sentence promises a journal
+   *  entry. */
+  target?: "journal" | "chat";
 }) {
   const t = useTranslations("journal.voice");
+  const tDictation = useTranslations("commandFinder");
+  const tChat = useTranslations("conversation.chat");
   const locale = useLocale();
 
   const [capability, setCapability] = useState<VoiceCapability | null>(null);
@@ -117,7 +132,7 @@ export function VoiceCapturePanel({
   const [notice, setNotice] = useState<"cancelled" | "interrupted_kept" | null>(
     null,
   );
-  const [ack, setAck] = useState(false);
+  const [serverAck, setServerAck] = useState(false);
   const [language, setLanguage] = useState<SpeechLanguageChoice>("auto");
   const [elapsedS, setElapsedS] = useState(0);
   const [announce, setAnnounce] = useState("");
@@ -141,6 +156,7 @@ export function VoiceCapturePanel({
   const alertRef = useRef<HTMLDivElement | null>(null);
   const transcriptRef = useRef<HTMLTextAreaElement | null>(null);
   const startBtnRef = useRef<HTMLButtonElement | null>(null);
+  const stoppedByPersonRef = useRef(false);
 
   // -- environment detection (client only) ------------------------------------
   useEffect(() => {
@@ -325,6 +341,70 @@ export function VoiceCapturePanel({
     [clearTimer, stopStream, transcribe],
   );
 
+  // -- browser dictation (only while no speech server is configured) -----------
+  const {
+    supported: dictationSupported,
+    consented,
+    setConsent,
+    start: startDictation,
+    stop: stopDictation,
+    abort: abortDictation,
+  } = useBrowserDictation({
+    onStart: () => {
+      startedAtRef.current = Date.now();
+      pausedTotalRef.current = 0;
+      setElapsedS(0);
+      setAnnounce(t("announceStarted"));
+      setPhase("recording");
+      startTimer(finishDictation);
+    },
+    onEnd: ({ text, error }: DictationEnd) => {
+      clearTimer();
+      // A continued dictation adds to the text already reviewed; whatever ends
+      // it, that text stays.
+      const kept = transcript.trim();
+      if (text) {
+        // The browser may end by itself (a long silence, a lost connection):
+        // what it recognised is kept and the person is told it ended early.
+        setNotice(stoppedByPersonRef.current ? null : "interrupted_kept");
+        setTranscript(kept ? `${kept} ${text}` : text);
+        setPhase("review");
+        return;
+      }
+      const why = classifyDictationError(error, readPolicyAllowsMicrophone());
+      if ("mic" in why) setMicProblem(why.mic);
+      else setFailure(why.failure);
+      setPhase(kept ? "review" : "mic" in why ? "idle" : "failed");
+    },
+    onWithdrawn: () => cancel(),
+  });
+  const browserMode = !serviceConfigured && dictationSupported === true;
+  const ack = browserMode ? consented : serverAck;
+  const spokenLanguage = browserMode
+    ? dictationLanguage(language, locale)
+    : language;
+
+  const beginDictation = () => {
+    if (!ack || !browserMode) return;
+    setMicProblem(null);
+    setFailure(null);
+    setNotice(null);
+    setHandoffFailed(false);
+    stoppedByPersonRef.current = false;
+    setPhase("requesting");
+    startDictation({
+      language: dictationLanguage(language, locale),
+      continuous: true,
+    });
+  };
+
+  function finishDictation() {
+    stoppedByPersonRef.current = true;
+    clearTimer();
+    setPhase("transcribing");
+    stopDictation();
+  }
+
   const start = useCallback(async () => {
     if (!ack || !serviceConfigured || capability?.kind !== "available") return;
     setMicProblem(null);
@@ -401,13 +481,18 @@ export function VoiceCapturePanel({
   // A hidden page pauses the recorder: there is no background recording.
   useEffect(() => {
     const onVis = () => {
-      if (document.visibilityState === "hidden") pause(true);
+      if (document.visibilityState !== "hidden") return;
+      pause(true);
+      stopDictation();
     };
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
-  }, [pause]);
+  }, [pause, stopDictation]);
 
+  // Cancelling a continued dictation returns to the text reviewed before it.
+  const hasTranscript = transcript.trim() !== "";
   const cancel = useCallback(() => {
+    abortDictation();
     const rec = mediaRef.current;
     if (rec && rec.state !== "inactive") {
       rec.ondataavailable = null;
@@ -421,11 +506,12 @@ export function VoiceCapturePanel({
     mediaRef.current = null;
     setElapsedS(0);
     setNotice("cancelled");
-    setPhase("cancelled");
-  }, [clearTimer, stopStream]);
+    setPhase(hasTranscript ? "review" : "cancelled");
+  }, [abortDictation, clearTimer, stopStream, hasTranscript]);
 
   const discard = useCallback(() => {
     pendingRef.current = null;
+    setHandedOff(false);
     setTranscript("");
     setFailure(null);
     setNotice(null);
@@ -455,10 +541,17 @@ export function VoiceCapturePanel({
   const useText = useCallback(() => {
     const text = transcript.trim();
     if (!text) return;
-    const ok = onUse({ text, language, durationSeconds, disclosureVersion });
+    const ok = onUse({
+      text,
+      language: spokenLanguage,
+      durationSeconds,
+      disclosureVersion: browserMode
+        ? BROWSER_DICTATION_DISCLOSURE_VERSION
+        : VOICE_DISCLOSURE_VERSION,
+    });
     if (ok) setHandedOff(true);
     else setHandoffFailed(true);
-  }, [transcript, language, durationSeconds, disclosureVersion, onUse]);
+  }, [transcript, spokenLanguage, durationSeconds, browserMode, onUse]);
 
   const changeLanguage = (v: string) => {
     if (!isSpeechLanguageChoice(v)) return;
@@ -481,18 +574,21 @@ export function VoiceCapturePanel({
   const limitsText = formatLimits(limits ?? undefined);
 
   const stateName: string = (() => {
-    if (!serviceConfigured) return "service_unavailable";
+    if (!serviceConfigured && !browserMode) return "service_unavailable";
     if (phase === "checking") return "checking";
     if (phase === "idle" || phase === "cancelled") {
       if (capability?.kind === "policy_blocked") return "policy_blocked";
-      if (capability?.kind === "unsupported") return "unsupported";
+      // Browser dictation needs no recorder; only the site policy can block it.
+      if (capability?.kind === "unsupported" && !browserMode)
+        return "unsupported";
       if (micProblem === "policy_blocked") return "policy_blocked";
       if (micProblem === "permission_denied" || permission === "denied")
         return "permission_denied";
       if (micProblem === "no_device") return "no_device";
       if (micProblem === "device_busy") return "device_busy";
       if (micProblem) return "unsupported";
-      if (phase === "cancelled") return "cancelled";
+      // "Nothing was uploaded" is only ours to say about our own recorder.
+      if (phase === "cancelled" && !browserMode) return "cancelled";
       return permission === "prompt" ? "permission_required" : "ready";
     }
     if (phase === "failed") {
@@ -512,10 +608,14 @@ export function VoiceCapturePanel({
 
   const minutes = String(Math.floor(elapsedS / 60)).padStart(2, "0");
   const seconds = String(elapsedS % 60).padStart(2, "0");
-  const canCapture = capability?.kind === "available";
+  const canCapture = browserMode
+    ? capability !== null && capability.kind !== "policy_blocked"
+    : capability?.kind === "available";
   const idleLike = phase === "idle" || phase === "cancelled";
 
-  if (!serviceConfigured) {
+  // The browser is asked once, right after the first paint.
+  if (!serviceConfigured && dictationSupported === null) return null;
+  if (!serviceConfigured && !browserMode) {
     return (
       <div
         className={card}
@@ -539,6 +639,22 @@ export function VoiceCapturePanel({
     cancelled: t("state.cancelled"),
     requesting: t("state.requesting"),
   };
+  const failureText =
+    failure === "dictation_failed"
+      ? tDictation("voiceFailed")
+      : t(`errors.${failure ?? "internal"}`, {
+          minutes: limitsText.minutes,
+          megabytes: limitsText.megabytes,
+        });
+  // Above the review box: why the last dictation ended without being finished.
+  const reviewNote =
+    browserMode && failure
+      ? failureText
+      : browserMode && micProblem
+        ? stateMessage[micProblem]
+        : notice === "interrupted_kept"
+          ? t("state.interruptedKept")
+          : null;
 
   return (
     <div
@@ -561,11 +677,19 @@ export function VoiceCapturePanel({
           {t("disclosureTitle")}
         </h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-text-secondary">
-          <li>{t("disclosureProcessing")}</li>
-          <li>{t("disclosureWhy")}</li>
-          <li>{t("disclosureRetention")}</li>
+          {browserMode ? (
+            <li data-testid="voice-disclosure-browser">
+              {tDictation("voiceConsentText")}
+            </li>
+          ) : (
+            <>
+              <li>{t("disclosureProcessing")}</li>
+              <li>{t("disclosureWhy")}</li>
+              <li>{t("disclosureRetention")}</li>
+            </>
+          )}
           <li>{t("disclosureNoAutoWrite")}</li>
-          <li>{t("disclosureProvenance")}</li>
+          {target === "journal" && <li>{t("disclosureProvenance")}</li>}
         </ul>
         <label
           data-tap-floor="off"
@@ -574,8 +698,17 @@ export function VoiceCapturePanel({
           <input
             type="checkbox"
             checked={ack}
-            onChange={(e) => setAck(e.target.checked)}
-            disabled={phase === "recording" || phase === "paused"}
+            onChange={(e) =>
+              browserMode
+                ? setConsent(e.target.checked)
+                : setServerAck(e.target.checked)
+            }
+            // Our own recorder is stopped with its own buttons; the consent to
+            // browser dictation can be withdrawn at any moment.
+            disabled={
+              !browserMode &&
+              !(idleLike || phase === "failed" || phase === "review")
+            }
             className="h-5 w-5 rounded border-border"
             data-testid="voice-disclosure-ack"
           />
@@ -594,12 +727,14 @@ export function VoiceCapturePanel({
             </label>
             <select
               id="voice-language"
-              value={language}
+              value={spokenLanguage}
               onChange={(e) => changeLanguage(e.target.value)}
               className="min-h-11 rounded-lg border border-border bg-surface-1 px-3 text-sm text-text-primary"
               data-testid="voice-language"
             >
-              <option value="auto">{t("language.auto")}</option>
+              {!browserMode && (
+                <option value="auto">{t("language.auto")}</option>
+              )}
               {SPEECH_LANGUAGES.map((l) => (
                 <option key={l} value={l}>
                   {languageNames?.of(l) ?? l}
@@ -634,7 +769,7 @@ export function VoiceCapturePanel({
             <button
               ref={startBtnRef}
               type="button"
-              onClick={() => void start()}
+              onClick={() => (browserMode ? beginDictation() : void start())}
               disabled={!ack || !canCapture}
               className={primary}
               data-tap-floor="off"
@@ -642,30 +777,34 @@ export function VoiceCapturePanel({
             >
               {micProblem ? t("retry") : t("start")}
             </button>
-            <label
-              data-tap-floor="off"
-              className={`${secondary} cursor-pointer ${ack ? "" : "pointer-events-none opacity-50"}`}
-            >
-              {t("uploadInstead")}
-              <input
-                type="file"
-                accept={VOICE_ALLOWED_MIME.join(",")}
-                className="sr-only"
-                onChange={(e) => {
-                  onFilePicked(e.target.files?.[0] ?? null);
-                  e.target.value = "";
-                }}
-                disabled={!ack}
-                data-testid="voice-file-input"
-              />
-            </label>
+            {!browserMode && (
+              <label
+                data-tap-floor="off"
+                className={`${secondary} cursor-pointer ${ack ? "" : "pointer-events-none opacity-50"}`}
+              >
+                {t("uploadInstead")}
+                <input
+                  type="file"
+                  accept={VOICE_ALLOWED_MIME.join(",")}
+                  className="sr-only"
+                  onChange={(e) => {
+                    onFilePicked(e.target.files?.[0] ?? null);
+                    e.target.value = "";
+                  }}
+                  disabled={!ack}
+                  data-testid="voice-file-input"
+                />
+              </label>
+            )}
           </div>
-          <p className="text-xs text-text-secondary">
-            {t("limitsNote", {
-              minutes: limitsText.minutes,
-              megabytes: limitsText.megabytes,
-            })}
-          </p>
+          {!browserMode && (
+            <p className="text-xs text-text-secondary">
+              {t("limitsNote", {
+                minutes: limitsText.minutes,
+                megabytes: limitsText.megabytes,
+              })}
+            </p>
+          )}
         </div>
       )}
 
@@ -707,7 +846,7 @@ export function VoiceCapturePanel({
                 : t("pausedNow")}
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            {phase === "recording" ? (
+            {browserMode ? null : phase === "recording" ? (
               <button
                 type="button"
                 onClick={() => pause(false)}
@@ -731,7 +870,7 @@ export function VoiceCapturePanel({
             <button
               ref={stopBtnRef}
               type="button"
-              onClick={() => void finish(false)}
+              onClick={() => (browserMode ? finishDictation() : void finish(false))}
               className={primary}
               data-tap-floor="off"
               data-testid="voice-stop"
@@ -789,12 +928,7 @@ export function VoiceCapturePanel({
           data-state={stateName}
           data-code={failure ?? "internal"}
         >
-          <p>
-            {t(`errors.${failure ?? "internal"}`, {
-              minutes: limitsText.minutes,
-              megabytes: limitsText.megabytes,
-            })}
-          </p>
+          <p>{failureText}</p>
           <div className="mt-3 flex flex-wrap gap-3">
             {pendingRef.current &&
               failure &&
@@ -803,6 +937,7 @@ export function VoiceCapturePanel({
                 <button
                   type="button"
                   onClick={retryUpload}
+                  disabled={!ack}
                   className={primary}
                   data-tap-floor="off"
                   data-testid="voice-retry"
@@ -829,13 +964,13 @@ export function VoiceCapturePanel({
           data-testid="voice-review"
           data-state="review"
         >
-          {notice === "interrupted_kept" && (
+          {reviewNote && (
             <p
               className={card}
               role="status"
               data-testid="voice-interrupted-note"
             >
-              {t("state.interruptedKept")}
+              {reviewNote}
             </p>
           )}
           <h2 className="font-display text-base font-semibold text-text-primary">
@@ -843,6 +978,7 @@ export function VoiceCapturePanel({
           </h2>
           <p className="text-sm leading-relaxed text-text-secondary">
             {t("reviewHint")}
+            {target === "journal" && ` ${t("reviewHintJournal")}`}
           </p>
           <textarea
             ref={transcriptRef}
@@ -867,8 +1003,20 @@ export function VoiceCapturePanel({
               data-tap-floor="off"
               data-testid="voice-use-in-journal"
             >
-              {t(useLabelKey)}
+              {target === "chat" ? tChat("send") : t("useInJournal")}
             </button>
+            {browserMode && (
+              <button
+                type="button"
+                onClick={beginDictation}
+                disabled={!ack || !canCapture || handedOff}
+                className={`${secondary} disabled:cursor-not-allowed disabled:opacity-50`}
+                data-tap-floor="off"
+                data-testid="voice-continue"
+              >
+                {t("resume")}
+              </button>
+            )}
             <button
               type="button"
               onClick={discard}

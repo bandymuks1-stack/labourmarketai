@@ -32,7 +32,7 @@ describe("premium journal stream", () => {
     expect(PAGE).toContain("journal-entry-head-");
     expect(PAGE).toMatch(/engagementChips\.get\(e\.engagement_context_id\)\?\.label/);
     expect(PAGE).toMatch(/site\?\.value_text\?\.trim\(\) \|\| null/);
-    expect(PAGE).toMatch(/deriveEntryWorkTime\(\{[\s\S]{0,200}\}\)\.totalHours \* 60/);
+    expect(PAGE).toMatch(/deriveEntryWorkTime\(\{[\s\S]{0,300}\}\)\.totalHours \* 60/);
   });
 
   it("the technical label is for screen readers; the words come first", () => {

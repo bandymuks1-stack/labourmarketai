@@ -15,6 +15,17 @@ function rpcClient(answers: Record<string, Answer>) {
     client: {
       rpc: (fn: string) => {
         calls.push(fn);
+        if (fn === "my_worked_organization_periods_v1") {
+          const answer = answers[fn];
+          return {
+            order() { return this; },
+            range(from: number, to: number) {
+              const rows = answer?.data;
+              if (!Array.isArray(rows)) return { data: null, error: { code: "42883" } };
+              return { data: rows.slice(from, to + 1), count: rows.length, error: null };
+            },
+          };
+        }
         return Promise.resolve(answers[fn] ?? { data: null, error: { code: "42883" } });
       },
     } as never,
@@ -72,6 +83,33 @@ describe("stated earlier periods of organizations the person worked for", () => 
     const periods = await readWorkedOrganizationPeriods(client, ["o1"]);
     expect(periods.get("o1")?.map((p) => p.label)).toEqual(["Vivat Rex (stated)"]);
     expect(periods.get("o1")?.[0]).toMatchObject({ from: null, to: null, sourceLabels: ["Vivat Rex PL"], basis: "owner_statement" });
+  });
+
+  it("a replacement past the API limit supersedes the first page before anything is shown", async () => {
+    const rows = Array.from({ length: 1001 }, (_, i) => ({
+      id: String(i), organization_id: "o1", period_label: "period " + i,
+      supersedes_id: i === 1000 ? "0" : null,
+    }));
+    const { client, calls } = rpcClient({ my_worked_organization_periods_v1: { data: rows, error: null } });
+    const periods = (await readWorkedOrganizationPeriods(client, ["o1"])).get("o1");
+    expect(calls).toHaveLength(6);
+    expect(periods).toHaveLength(1000);
+    expect(periods?.some((p) => p.id === "0")).toBe(false);
+    expect(periods?.at(-1)?.id).toBe("1000");
+  });
+
+  it("does not present a stale period after an incomplete page", async () => {
+    const client = {
+      rpc: () => ({
+        order() { return this; },
+        range: (from: number) => ({
+          data: from ? [] : [{ id: "original", organization_id: "o1" }],
+          count: 2,
+          error: null,
+        }),
+      }),
+    };
+    expect((await readWorkedOrganizationPeriods(client as never, ["o1"])).size).toBe(0);
   });
 
   it("no function / failure → no periods (the leaders-only read still applies)", async () => {

@@ -34,7 +34,7 @@ describe("needs list: per-need progress", () => {
   it("reads the caller's own shortlist and booking rows, through the session", () => {
     expect(loader).toContain('import "server-only";');
     expect(loader).toContain('.from("demand_shortlist")');
-    expect(loader).toContain('.from("booking_requests")');
+    expect(loader).toContain('readBookingRegister<');
     expect(loader.match(/\.eq\("owner_id", user\.id\)/g)?.length).toBe(2);
     expect(loader).not.toMatch(/createAdminClient|service_role/);
     expect(loader).toContain('return { kind: "unreadable" };');

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { NotebookPen } from "lucide-react";
 
+import { hoursKnown } from "@/components/app/work-in-numbers/format";
 import { Card } from "@/components/ui/Card";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -108,6 +109,7 @@ export async function TeamRecordedWork({
   const team = await loadTeamRecordedWork(members, { rosterTotal: members.length });
   if (team === null) return null;
   const periodLabel = tIntel(`period.${team.period}`);
+  const untimedPeople = team.members.filter((m) => m.journal.state === "measured" && !hoursKnown(m.journal)).length;
 
   return (
     <section
@@ -132,10 +134,12 @@ export async function TeamRecordedWork({
               UNKNOWN members are counted here and are in neither figure. */}
           <p className="text-sm leading-relaxed text-text-secondary" data-testid="team-recorded-work-totals">
             {team.journalHours
-              ? t("journalTotal", {
-                  hours: fmtHours(team.journalHours.hours, locale),
-                  members: team.journalHours.members,
-                })
+              ? team.journalHours.hours > 0 || untimedPeople === 0
+                ? t("journalTotal", {
+                    hours: fmtHours(team.journalHours.hours, locale),
+                    members: team.journalHours.members,
+                  })
+                : t("period.untimedPeople", { count: untimedPeople })
               : t("journalTotalNone")}
             {team.organizationHours
               ? ` · ${t("organizationTotal", {
@@ -218,11 +222,13 @@ function MemberRow({
             ? t("memberUnknown")
             : j.state === "no_readable_records"
               ? t("memberNoReadable")
-              : t("memberFigures", {
-                  hours: fmtHours(j.hours, locale),
-                  entries: j.entries,
-                  days: j.daysWorked,
-                })}
+              : hoursKnown(j)
+                ? t("memberFigures", {
+                    hours: fmtHours(j.hours, locale),
+                    entries: j.entries,
+                    days: j.daysWorked,
+                  })
+                : t("period.entries", { count: j.entries })}
         </span>
       </div>
 

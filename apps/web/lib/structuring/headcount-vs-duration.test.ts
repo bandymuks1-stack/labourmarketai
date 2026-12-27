@@ -147,6 +147,10 @@ describe("teams of a stated size: teams AND the total", () => {
     "Wir suchen 3 Teams zu 4 Personen",
     "Potrzebujemy 3 brygady po 4 osoby",
     "We zoeken 3 ploegen van 4 mensen",
+    "Vi søger 3 hold på fire svejsere",
+    "Vi søger tre sjak med 4 mand",
+    "Need three crews of four people",
+    "Reikia trijų brigadų po keturis žmones",
   ])("%s → 3 × 4 = 12", (text) => {
     expect(readTeamComposition(text)).toEqual({ status: "known", teams: 3, perTeam: 4, total: 12 });
     expect(detectTeamComposition(text)).toEqual({ teams: 3, perTeam: 4 });
@@ -183,6 +187,11 @@ describe("teams of a stated size: teams AND the total", () => {
   it("an ordinary count is not a team composition", () => {
     expect(readTeamComposition("Reikia 2 suvirintojų 6 mėnesiams")).toBeNull();
     expect(readTeamComposition("Need 4 welders for 3 months")).toBeNull();
+  });
+
+  it("a written number beside a team word is not its size", () => {
+    expect(readTeamComposition("Our team is one of the best, need 5 welders")).toBeNull();
+    expect(readNeedHeadcount("Our team is one of the best, need 5 welders")?.total).toBe(5);
   });
 
   it("a team LEADER is one person, never a team to size", () => {

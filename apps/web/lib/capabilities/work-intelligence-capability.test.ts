@@ -84,11 +84,11 @@ function entry(id: string, day: string, hours: number, linked: string[], ctx: st
   };
 }
 
-function model(focus: WorkPeriodKey = "all") {
+function model(focus: WorkPeriodKey = "all", truncated = true) {
   return deriveWorkIntelligence({
     todayIso: TODAY,
     focus,
-    coverage: { entriesRead: 3, truncated: true },
+    coverage: { entriesRead: 3, truncated },
     skills: [{ skillId: "s-tiling", slug: "tiling", verified: true, source: "manager_confirmed" }],
     organizationRecords: [
       { id: "o1", workDate: "2026-09-10", hours: 8, source: "import", status: "recorded", organizationId: "org-1", journalEntryId: null },
@@ -165,11 +165,37 @@ describe("journal.work_intelligence.get", () => {
       },
     ]);
     // trend "up": 10 h in the last 30 days against the unlinked 8 h in the 30 before
+    // the read stopped short, so the kind of work states no division
     expect(data.activities).toEqual([
-      { key: "tiler", hours: 18, share: 1, entries: 3, lastWorkedDay: "2026-09-10", trend: "up" },
+      { key: "tiler", hours: 18, confirmedHours: 6, division: null, share: 1, entries: 3, lastWorkedDay: "2026-09-10", trend: "up" },
     ]);
     // a capped read is said, never a total posing as complete
     expect(data.coverage).toEqual({ entriesRead: 3, truncated: true, linksTruncated: false });
+  });
+
+  it("a kind of work states its division from the whole history only (decision 0035)", async () => {
+    loadMock.mockImplementation(async (_c: unknown, _w: string, opts: { focus: WorkPeriodKey }) => model(opts.focus, false));
+    const whole = await runCapability("journal.work_intelligence.get", caller(WORKER), {});
+    expect(whole.ok).toBe(true);
+    if (!whole.ok) return;
+    // 6 of the 18 h were approved by another party: below the first step
+    expect((whole.data as { activities: Record<string, unknown>[] }).activities).toEqual([
+      {
+        key: "tiler",
+        hours: 18,
+        confirmedHours: 6,
+        division: { step: null, nextStep: 100, hoursToNextStep: 94 },
+        share: 1,
+        entries: 3,
+        lastWorkedDay: "2026-09-10",
+        trend: "up",
+      },
+    ]);
+    // a window is not a history
+    const week = await runCapability("journal.work_intelligence.get", caller(WORKER), { period: "week" });
+    expect(week.ok).toBe(true);
+    if (!week.ok) return;
+    expect((week.data as { activities: { division: unknown }[] }).activities.map((a) => a.division)).toEqual([null]);
   });
 
   it("`period` scopes the skill and activity sections and `scope` names it", async () => {

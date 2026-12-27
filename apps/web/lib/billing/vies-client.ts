@@ -20,12 +20,25 @@ export function createViesLookup(fetchImpl: typeof fetch = fetch, timeoutMs = 5_
     if (!/^[A-Z]{2}$/.test(countryCode) || !/^[0-9A-Z+*]{2,14}$/.test(number)) return "unavailable";
     try {
       const res = await fetchImpl(`${VIES_REST_BASE}/${countryCode}/vat/${number}`, {
-        method: "GET",
+        method: "GET", cache: "no-store", redirect: "error",
         headers: { accept: "application/json" },
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (!res.ok) return "unavailable";
-      return normalizeViesResponse(await res.json());
+      if (!res.ok || res.redirected) return "unavailable";
+      const result: unknown = await res.json();
+      if (!result || typeof result !== "object" || Array.isArray(result)) return "unavailable";
+      // EC responses can echo the requested country and/or VAT number. Never
+      // apply a response for a different business to this payment.
+      const echo = result as Record<string, unknown>;
+      if ("countryCode" in echo && echo.countryCode !== countryCode &&
+          !(countryCode === "EL" && echo.countryCode === "GR")) return "unavailable";
+      if ("vatNumber" in echo) {
+        if (typeof echo.vatNumber !== "string") return "unavailable";
+        const value = echo.vatNumber.replace(/[\s.-]/g, "").toUpperCase();
+        if (value !== number && value !== countryCode + number &&
+            !(countryCode === "EL" && value === "GR" + number)) return "unavailable";
+      }
+      return normalizeViesResponse(result);
     } catch {
       return "unavailable";
     }

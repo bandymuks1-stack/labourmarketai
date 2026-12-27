@@ -113,7 +113,6 @@ export function NotificationPanel() {
           <NotificationsBody
             label={t("label")}
             emptyTitle={t("emptyTitle")}
-            emptyBody={t("emptyBody")}
             markAllReadLabel={t("markAllRead")}
             switchRoleLabel={(role) => t("switchRoleCta", { role: tRole(role) })}
             notifications={notifications}
@@ -137,7 +136,6 @@ export function NotificationPanel() {
         <NotificationsBody
           label={t("label")}
           emptyTitle={t("emptyTitle")}
-          emptyBody={t("emptyBody")}
           markAllReadLabel={t("markAllRead")}
           switchRoleLabel={(role) => t("switchRoleCta", { role: tRole(role) })}
           notifications={notifications}
@@ -183,7 +181,6 @@ type Notif = {
 function NotificationsBody({
   label,
   emptyTitle,
-  emptyBody,
   markAllReadLabel,
   switchRoleLabel,
   notifications,
@@ -198,7 +195,6 @@ function NotificationsBody({
 }: {
   label: string;
   emptyTitle: string;
-  emptyBody: string;
   markAllReadLabel: string;
   switchRoleLabel: (role: Role) => string;
   notifications: Notif[];
@@ -290,7 +286,6 @@ function NotificationsBody({
           <p className="font-display font-semibold text-text-primary">
             {emptyTitle}
           </p>
-          <p className="mt-1.5 text-text-secondary">{emptyBody}</p>
         </div>
       ) : (
         <ul className="flex flex-col">

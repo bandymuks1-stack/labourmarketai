@@ -72,6 +72,12 @@ vi.mock("@/components/app/worker-interest-button", () => ({
   WorkerInterestButton: () => null,
 }));
 
+// The same for the public advertisement's interest control: it imports its
+// own server actions, and it is rendered only for a selected advertisement.
+vi.mock("@/components/app/vacancy-interest-button", () => ({
+  VacancyInterestButton: () => null,
+}));
+
 // W3 row 1: the panel now reaches the canonical player card through the result
 // body. The card carries the localized navigation helper, which resolves
 // `next/navigation` at import time and cannot load in this static renderer.

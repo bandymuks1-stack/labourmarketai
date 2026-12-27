@@ -1,6 +1,6 @@
 /**
  * Billing notices (OI-190) — the COPY, in every active locale (lt en ru nl de
- * pl sv). PURE: no IO, no env, no clock. The same pattern as the company
+ * pl sv da). PURE: no IO, no env, no clock. The same pattern as the company
  * registration e-mails (#3320): one module, one record per locale, polite form.
  *
  * WHAT THE TEXT MAY SAY: a fact about the organization's subscription and where
@@ -12,7 +12,7 @@
  * dropped when the event carried none), `{account}` = the account billing page.
  */
 
-export const BILLING_NOTICE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+export const BILLING_NOTICE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 export type BillingNoticeLocale = (typeof BILLING_NOTICE_LOCALES)[number];
 
 export type BillingNoticeKind =
@@ -597,6 +597,85 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
     hold: {
       open: "En betalningstvist (återdebitering) pågår för den här organisationens abonnemang. De betalda funktionerna är pausade tills tvisten avgörs till din fördel. Inget har raderats; endast nya tillägg över den kostnadsfria planens gränser nekas.",
       lost_unpaid: "Betalningstvisten avslutades till betalningens nackdel. De betalda funktionerna förblir pausade tills en ny abonnemangsbetalning har gjorts. Inget har raderats.",
+    },
+  },
+  da: {
+    termsLine: "Vilkårene for betalte tjenester, som blev accepteret med denne bestilling: version {version}, SHA-256 {sha256}.",
+    testPrefix: "[TEST]",
+    signOff: `Med venlig hilsen\nLabourMarket.ai-teamet\n${SUPPORT}`,
+    email: {
+      payment_succeeded: {
+        subject: "Betaling modtaget – LabourMarket.ai",
+        lines: [
+          "Hej",
+          "Tak. Vi har modtaget betalingen for din organisations LabourMarket.ai-abonnement.",
+          "Faktura og kvittering: {invoice}",
+          "Faktureringsindstillinger: {account}",
+        ],
+      },
+      payment_failed: {
+        subject: "Betalingen mislykkedes – LabourMarket.ai",
+        lines: [
+          "Hej",
+          "Vi kunne ikke trække betalingen for din organisations LabourMarket.ai-abonnement.",
+          "Opdatér betalingsmetoden, så den betalte plan fortsætter: {account}",
+          "Faktura: {invoice}",
+        ],
+      },
+      renewal_upcoming: {
+        subject: "Dit abonnement fornyes snart – LabourMarket.ai",
+        lines: [
+          "Hej",
+          "Din organisations LabourMarket.ai-abonnement fornyes snart. Fakturaen sendes, når den er udstedt.",
+          "Du kan se planen og betalingsmetoden her: {account}",
+        ],
+      },
+      dispute_opened: {
+        subject: "Betalte funktioner sat på pause: betalingstvist – LabourMarket.ai",
+        lines: [
+          "Hej",
+          "Der er åbnet en tvist (tilbageførsel) om en betaling for din organisations LabourMarket.ai-abonnement.",
+          "Mens tvisten behandles, er de betalte funktioner sat på pause, og organisationen bruger den gratis plan. Intet er slettet: Kun nye tilføjelser ud over den gratis plans grænser afvises.",
+          "De betalte funktioner vender automatisk tilbage, hvis tvisten afgøres til din fordel. Hvis tvisten ikke var tilsigtet, så kontakt din bank, eller skriv til os.",
+          "Faktureringsindstillinger: {account}",
+        ],
+      },
+      dispute_won: {
+        subject: "Betalte funktioner genoprettet – LabourMarket.ai",
+        lines: [
+          "Hej",
+          "Betalingstvisten er afgjort til din fordel. Din organisations betalte funktioner er aktive igen.",
+          "Faktureringsindstillinger: {account}",
+        ],
+      },
+      cancellation_scheduled: {
+        subject: "Abonnementet er opsagt – LabourMarket.ai",
+        lines: [
+          "Hej",
+          "Vi har modtaget opsigelsen af din organisations LabourMarket.ai-abonnement. De betalte funktioner er aktive til udgangen af den betalte periode, og derefter opkræves der ikke mere.",
+          "Intet slettes: Organisationens data, projekter og registreringer bevares. Slutdatoen vises i faktureringsindstillingerne: {account}",
+        ],
+      },
+      subscription_ended: {
+        subject: "Abonnementet er ophørt – LabourMarket.ai",
+        lines: [
+          "Hej",
+          "Din organisations LabourMarket.ai-abonnement er ophørt. Organisationen bruger nu den gratis plan, og der opkræves ikke mere.",
+          "Intet er slettet: Kun nye tilføjelser ud over den gratis plans grænser afvises. Du kan tegne et nyt abonnement når som helst: {account}",
+        ],
+      },
+      dispute_lost: {
+        subject: "Betalingstvist afsluttet: betalte funktioner forbliver på pause – LabourMarket.ai",
+        lines: [
+          "Hej",
+          "Betalingstvisten blev ikke afgjort til fordel for betalingen. De betalte funktioner forbliver på pause, indtil der er foretaget en ny abonnementsbetaling. Intet er slettet.",
+          "Faktureringsindstillinger og betalingsmetode: {account}",
+        ],
+      },
+    },
+    hold: {
+      open: "Der er en betalingstvist (tilbageførsel) i gang om denne organisations abonnement. De betalte funktioner er sat på pause, indtil tvisten afgøres til din fordel. Intet er slettet; kun nye tilføjelser ud over den gratis plans grænser afvises.",
+      lost_unpaid: "Betalingstvisten blev ikke afgjort til fordel for betalingen. De betalte funktioner forbliver på pause, indtil der er foretaget en ny abonnementsbetaling. Intet er slettet.",
     },
   },
 };

@@ -38,7 +38,8 @@ export interface DraftedNeedRow {
 export interface PlacementRow {
   readonly offerId: string;
   readonly requestId: string;
-  readonly workerId: string;
+  /** Null: a partner agency's candidate, whose worker has not accepted yet. */
+  readonly workerId: string | null;
   readonly offeredAt: string;
   readonly clientDecidedAt: string | null;
   readonly bookingStatus: string | null;
@@ -98,7 +99,7 @@ async function readAgencyPlacements(): Promise<ReadState<PlacementRow>> {
       rows: ((data ?? []) as Record<string, unknown>[]).map((r) => ({
         offerId: String(r.offer_id),
         requestId: String(r.request_id),
-        workerId: String(r.worker_id),
+        workerId: s(r.worker_id),
         offeredAt: String(r.offered_at ?? ""),
         clientDecidedAt: s(r.client_decided_at),
         bookingStatus: s(r.booking_status),

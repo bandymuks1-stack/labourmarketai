@@ -1,6 +1,8 @@
 "use client";
 
 import { JourneyStrip } from "@/components/app/journey-strip";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 import { useActionState } from "react";
 import type { CountryOption } from "@/lib/location/country-options";
 
@@ -18,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 export interface AgencyDelegationLabels {
   readonly title: string;
@@ -35,7 +38,6 @@ export interface AgencyDelegationLabels {
   readonly draftsTitle: string;
   readonly awaitingClient: string;
   readonly confirmedShared: string;
-  readonly openScouting: string;
   readonly placementsTitle: string;
   readonly placementsEmpty: string;
   readonly unavailable: string;
@@ -72,6 +74,7 @@ export function AgencyDelegationPanel({
    *  React threw #418 on /partners (UX gaps 2026-11-18, A-5). */
   countryOptions: readonly CountryOption[];
 }) {
+  const workspaceId = useDisplayedWorkspaceId() ?? null;
   const [state, action, pending] = useActionState(draftClientNeedAction, IDLE);
   // `w-full min-w-0`: a <select> is as wide as its longest option, and the
   // country list carries 54-character names in Lithuanian ("Ypatingasis
@@ -133,9 +136,9 @@ export function AgencyDelegationPanel({
             </label>
             <label className="flex flex-col gap-1 text-meta text-text-muted">
               {labels.teamSize}
-              <Input
+              <NumberInput
                 name="teamSize"
-                type="number"
+                decimals={0}
                 min={1}
                 className="min-w-0"
                 data-testid="agency-draft-team-size"
@@ -226,9 +229,17 @@ export function AgencyDelegationPanel({
                   data-testid={`agency-draft-${d.requestId}`}
                   data-shared={d.shared ? "true" : "false"}
                 >
-                  <span className="font-medium text-text-primary">
-                    {d.title}
-                  </span>
+                  {d.shared ? (
+                    <a
+                      href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${d.requestId}`, workspaceId)}
+                      className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan font-medium text-text-primary"
+                      data-testid={`agency-draft-scouting-${d.requestId}`}
+                    >
+                      {d.title}
+                    </a>
+                  ) : (
+                    <span className="font-medium text-text-primary">{d.title}</span>
+                  )}
                   <span
                     className={
                       d.shared
@@ -238,15 +249,6 @@ export function AgencyDelegationPanel({
                   >
                     {d.shared ? labels.confirmedShared : labels.awaitingClient}
                   </span>
-                  {d.shared ? (
-                    <a
-                      href={`/${locale}/dashboard/company/scouting?request=${d.requestId}`}
-                      className="text-meta text-brand-blue hover:underline"
-                      data-testid={`agency-draft-scouting-${d.requestId}`}
-                    >
-                      {labels.openScouting} →
-                    </a>
-                  ) : null}
                 </li>
               ))}
             </ul>
@@ -269,9 +271,17 @@ export function AgencyDelegationPanel({
                   className="rounded-md border border-ink-600 px-3 py-2 text-sm"
                   data-testid={`agency-placement-${p.offerId}`}
                 >
-                  <span className="font-medium text-text-primary">
-                    {requestTitles[p.requestId] ?? "—"}
-                  </span>
+                  {requestTitles[p.requestId] ? (
+                    <a
+                      href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${p.requestId}`, workspaceId)}
+                      className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan font-medium text-text-primary"
+                      data-testid={`agency-placement-need-${p.offerId}`}
+                    >
+                      {requestTitles[p.requestId]}
+                    </a>
+                  ) : (
+                    <span className="font-medium text-text-primary">—</span>
+                  )}
                   {/* The placement's journey — the steps that actually
                       happened, drawn as one line (premium agency view,
                       2026-09-29). Same steps and ids as before; the strip is

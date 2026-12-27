@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import type {
   FieldLane,
@@ -14,6 +14,7 @@ import type {
   ProjectField,
   TokenState,
 } from "@/lib/projects/field-model";
+import { PersonName } from "@/components/app/identity/person-name";
 import { STAGE_STATUSES, type StageStatus } from "@/lib/projects/stages-model";
 import { WORK_TASK_STATUSES, type WorkTask, type WorkTaskStatus } from "@/lib/tasks/task-model";
 import type { OperationalStatus, ReadinessItem, ReadinessStatus } from "@/lib/projects/operations-derive";
@@ -791,7 +792,7 @@ function TokenContext({
           {playerInitials(token.name)}
         </span>
         <div className="flex min-w-0 flex-col">
-          <h3 className="truncate text-base font-semibold text-text-primary">{token.name}</h3>
+          <h3 className="truncate text-base font-semibold text-text-primary"><PersonName name={token.name} workerId={token.workerId} /></h3>
           <span className={META}>
             {t(`tokenState.${token.state}`)}
             {token.operationalStatus ? ` · ${labels.operationalStatus[token.operationalStatus]}` : ""}
@@ -844,11 +845,17 @@ function TokenContext({
 function TaskRow({ task, pending, run }: { task: WorkTask; pending: boolean; run: (write: () => Promise<WriteOutcome>) => void }) {
   const t = useTranslations("projectField");
   const tTasks = useTranslations("tasks");
+  const locale = useLocale();
   const [next, setNext] = useState<WorkTaskStatus>(task.status);
   return (
     <li className="flex flex-col gap-2 rounded-md border border-ink-600 p-2" data-testid="project-field-task-row" data-status={task.status}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm text-text-primary">{task.title}</span>
+        <Link
+          href={`/${locale}/dashboard/tasks?task=${task.id}`}
+          className="text-sm text-text-primary inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+        >
+          {task.title}
+        </Link>
         <span className={META} data-testid="project-field-task-status">
           {tTasks(`status.${task.status}`)}
           {task.dueAt ? ` · ${tTasks("dueLabel")} ${day(task.dueAt)}` : ""}

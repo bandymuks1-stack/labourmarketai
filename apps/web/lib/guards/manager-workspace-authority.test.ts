@@ -297,6 +297,7 @@ describe("spine: the membership-invitation signal is wired end to end", () => {
       unreadConversations: 0,
       pendingIncomingServiceRequests: 0,
       serviceRequestResponsesNew: 0,
+      serviceRequestUpdatesNew: 0,
       pendingIncomingBookings: 0,
       bookingResponsesNew: 0,
       pendingInvitations: 0,
@@ -310,6 +311,8 @@ describe("spine: the membership-invitation signal is wired end to end", () => {
       sharedRequestsAwaitingOffer: 0,
       openCandidateOffers: 0,
       openTeamOffers: 0,
+      purchaseRequestsToAnswer: 0,
+      purchaseHandoversToMark: 0,
     })).toBe(4);
   });
 });
@@ -350,7 +353,6 @@ describe("i18n: every catalogue carries the membership copy (all 11), the active
     "auth.notifications.types.pending_membership_invitations",
   ];
   const ACTIVE_ONLY = [
-    "activityCentre.readSemantics.pending_membership_invitations",
     "companyOps.createProject.errorNotAuthorized",
   ];
   const en = JSON.parse(read("messages/en.json")) as unknown;

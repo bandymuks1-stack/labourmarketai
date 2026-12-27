@@ -90,7 +90,7 @@ describe("A3 — availability is registered and opens the ONE work-card form wit
   it("registry row + handler", () => {
     expect(registry).toMatch(/availability: \{ domain: "profile", access: "write", handler: "availabilityStatement"/);
     const handler = chat.slice(chat.indexOf("availabilityStatement: () => {"), chat.indexOf("skillGap: () =>"));
-    expect(handler).toContain("const from = parseStartDate(text, todayIso());");
+    expect(handler).toContain("const from = parseAvailabilityStart(text, todayIso());");
     // Owner P0 2026-09-22 (section A): the SAME one form, now reached by two
     // sentence shapes. A STATEMENT ("galiu dirbti nuo pirmadienio") still
     // pre-fills the card with the availability the person stated; a change

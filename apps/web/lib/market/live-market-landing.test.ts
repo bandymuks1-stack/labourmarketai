@@ -56,7 +56,7 @@ const LOOKALIKE_PAGE: readonly PublicVacancyPreview[] = [
 ];
 
 const looks = (sample: readonly PublicVacancyPreview[]) =>
-  sample.map(landingVacancyFingerprint);
+  sample.map((v) => landingVacancyFingerprint(v));
 
 describe("pickLandingVacancySample — distinct-looking rows only", () => {
   it("never picks two rows whose cards would look identical", () => {
@@ -207,6 +207,38 @@ describe("landingVacancyFingerprint — exactly what the anonymous card paints",
       landingVacancyFingerprint(base),
     );
   });
+
+  it("an advert in another language than the visitor's paints no occupation line, so it does not tell two rows apart", () => {
+    // Owner rule 2026-12-20: the card shows no second line in the publisher's
+    // words under a localized heading, and nothing names its language. Two
+    // such rows that differ only in that line look alike to that visitor, and
+    // only one is picked.
+    const other = row(1, { occupation: "Lagerarbetare" });
+    expect(landingVacancyFingerprint(other, "lt")).toBe(landingVacancyFingerprint(base, "lt"));
+    // NEGATIVE CONTROL: in the visitor's own language the line is painted.
+    expect(landingVacancyFingerprint(other, "sv")).not.toBe(landingVacancyFingerprint(base, "sv"));
+    // A row with no slug heads with its occupation, which still tells them apart.
+    expect(
+      landingVacancyFingerprint(row(1, { professionSlug: null, occupation: "Lagerarbetare" }), "lt"),
+    ).not.toBe(landingVacancyFingerprint(row(1, { professionSlug: null }), "lt"));
+    // An occupation the catalogue leaves out heads the card itself, slug or
+    // not, so it tells two rows apart too (`publicJobCatalogueName`).
+    expect(
+      landingVacancyFingerprint(row(1, { professionSlug: "driver", occupation: "Specialistofficer" }), "lt"),
+    ).not.toBe(landingVacancyFingerprint(row(1, { professionSlug: "driver", occupation: "Doktorand" }), "lt"));
+  });
+
+  it("the card names no language, so two foreign adverts differing only in language look alike", () => {
+    // Owner rule 2026-12-20: no per-card language chip. A Swedish and a
+    // Norwegian advert with the same face are the same card to a Lithuanian
+    // visitor, whatever spelling the language code arrives in.
+    const sv = landingVacancyFingerprint(base, "lt");
+    for (const sourceLanguage of ["SV", "sv_SE", "sv-SE", "no", "nb"]) {
+      expect(landingVacancyFingerprint(row(1, { sourceLanguage }), "lt"), sourceLanguage).toBe(sv);
+    }
+    // NEGATIVE CONTROL: the visitor's own language paints the occupation line.
+    expect(landingVacancyFingerprint(row(1, { sourceLanguage: "lt" }), "lt")).not.toBe(sv);
+  });
 });
 
 /**
@@ -247,9 +279,13 @@ describe("pickLandingVacancySample — the visitor's language first, never a fil
   });
 
   it("still skips a look-alike, across the language groups too", () => {
-    const page = [row(1), row(2, { sourceLanguage: "lt" })];
-    // Same card face (the language is not on the card's fingerprint): one only.
-    expect(ids(pickLandingVacancySample(page, "lt"))).toEqual(["2"]);
+    // Same card face (the card names no language): one only.
+    const same = [row(1, { occupation: null }), row(2, { sourceLanguage: "lt", occupation: null })];
+    expect(ids(pickLandingVacancySample(same, "lt"))).toEqual(["2"]);
+    // The visitor's own advert paints its occupation line and a foreign one
+    // does not (owner rule 2026-12-20), so these two DO look different.
+    const differ = [row(1), row(2, { sourceLanguage: "lt" })];
+    expect(ids(pickLandingVacancySample(differ, "lt"))).toEqual(["2", "1"]);
   });
 
   it("reads a regional code as its language, and nothing as no language", () => {

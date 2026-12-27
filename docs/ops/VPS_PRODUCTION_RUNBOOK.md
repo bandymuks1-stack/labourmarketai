@@ -43,6 +43,9 @@ the manual way: build in a Linux container, `scp` the tgz, `sh lm-prod-run.sh <s
 
 Rollback: `ssh lmdeploy@vps "rollback <previous-sha>"` or on the VPS
 `sh /root/lm-prod/bin/lm-prod-run.sh <previous-sha>` (releases are kept, newest 3).
+Deploy, rollback, `lm-stripe-arm.sh` and `lm-env-set.sh --restart` wait for each other (one lock).
+If a swap was cut off, run `lm-prod-run.sh` again: it finishes that swap first. Never remove
+`labourmarket-prod-next` by hand; it can be the live container.
 nginx rollback: `sh /root/lm-prod/bin/lm-cutover.sh rollback` (restores the legacy vhost from the
 backup dir; only useful if the legacy :3000 app ever returns). Full pre-cutover copy of
 `/etc/nginx`: `/root/nginx-etc-before-cutover-20261017T164853Z.tgz`.
@@ -93,7 +96,7 @@ pair tokens) stay OFF until the owner re-supplies or regenerates them (§6).
 | Weekly digest | `/api/cron/weekly-digest` (Mon 07:00 UTC) | **running** on the VPS cron.d (measured 2026-10-23: weekly_digest notifications in the 07:00 UTC hour on Monday 10-19) | VPS `cron.d/labourmarket` via `lm-cron.sh` — the ONE owner |
 | Commercial handoffs | `/api/cron/commercial-handoffs` (06:00 UTC) | **running** (measured 2026-10-23: the 06:00 UTC sweep read the queue; consented hand-offs are delivered by the immediate path) | VPS cron.d |
 | Job alerts | `/api/cron/job-alerts` (06:17 UTC) | the GitHub `job-alerts-cadence.yml` no-op was **removed** (it never had `CRON_SECRET`; nginx 404s `/api/cron/*` from the internet) | VPS cron.d (line present in the bundle) |
-| Billing recovery | `/api/cron/billing-recovery` | `billing-recovery-cadence.yml` kept **dispatch-only** (schedule removed; its static gate stays reviewable). Since 2026-10-23 it makes **no HTTP call**: nginx 404s `/api/cron/*` from the internet, so a runner call could never succeed; an open gate fails loudly and points at `lm-cron.sh billing-recovery` on the VPS. `apps/web/vercel.json` keeps its `crons` block unchanged: three guards read it as the schedule declaration and the Vercel project is disabled, so the block is inert documentation | VPS cron.d line added only with the Stripe GO |
+| Billing recovery | `/api/cron/billing-recovery` | `billing-recovery-cadence.yml` kept **dispatch-only** (schedule removed; its static gate stays reviewable). Since 2026-10-23 it makes **no HTTP call**: nginx 404s `/api/cron/*` from the internet, so a runner call could never succeed; an open gate fails loudly and points at `lm-cron.sh billing-recovery` on the VPS. `apps/web/vercel.json` keeps its `crons` block unchanged: three guards read it as the schedule declaration and the Vercel project is disabled, so the block is inert documentation | VPS cron.d, every 30 min: `lm-cron-install.sh` adds the line only while `PAYMENTS_ENABLED=true` and `BILLING_RECOVERY_ENABLED=true`; `lm-stripe-arm.sh` puts the line in when it arms payments and takes it out with `off` (`lm-cron-install.sh --billing`) |
 | **DB backup** | `db-backup.yml`, every 4 h with a 12 h skip guard (one or two backups a day): `pg_dump` on the runner (`public` + `auth` + `storage` metadata + `supabase_migrations` ledger) through the owner-approved read role `SUPABASE_BACKUP_DB_URL` (or a temporary CLI login role via `SUPABASE_ACCESS_TOKEN`) → **restore drill** with exact schema-object and per-table row proof → Storage **files** + pg_cron job definitions downloaded via the Storage API and size-checked → both `age`-encrypted to the VPS public key → shipped via the forced-command receiver (`backup`) → `/root/lm-prod/backups/` (700/600), retention: at most 20 sets and 14 days, free-space floor (§9.1.0c) | **producing backups since 2026-11-03** (drill 41636950462, full 41637888590); completeness proof + files bundle 2026-11-03 (§9.1.0) | GitHub-side dump; VPS stores ciphertext only; no DB password typed anywhere |
 | NAV (Norway) ingestion | `nav-supply-cadence.yml` 02/08/14/20 UTC (GitHub, service role) | GREEN after migration | keep (GitHub) |
 | Sweden ingestion | `sweden-supply-cadence.yml` 01/09/17 UTC | GREEN | keep |
@@ -112,7 +115,7 @@ pair tokens) stay OFF until the owner re-supplies or regenerates them (§6).
 | E-mail invitations + notifications (`INVITE_EMAIL_PROVIDER=smtp` over `LM_SMTP_*`, the info@ mailbox) | OFF until `LM_SMTP_PASS` is set — invites work by link | owner sets the mailbox password with `lm-env-set.sh` (§9.2) |
 | Supabase auth e-mails | Supabase built-in SMTP (rate-limited) | custom SMTP = owner decision |
 | AI (free-first provider chain: Cloudflare Workers AI → Mistral → Groq; Gemini only on a billed key) | **OFF** (`AI_PROVIDER_MODE=disabled`; every `ai_runs` row since 10-19 has `provider = 'disabled'`, monitor signal `ai-runtime-disabled`) | owner creates free keys + GO (§9.3) |
-| Stripe payments | OFF (`PAYMENTS_ENABLED=false`) — pricing shows the honest off state | owner supplies live secret + new webhook secret + price id; publishable key needs a rebuild |
+| Stripe payments | OFF (`PAYMENTS_ENABLED=false`) — pricing shows the honest off state | the owner runs `lm-stripe-arm.sh live` and types the live secret key, the publishable key, the webhook secret and the price ids at its prompts; it checks the prices in Stripe first, and no rebuild is needed. **A refund must also cancel the subscription in Stripe**: a refund alone leaves the plan on and the card is charged again next month. Steps in order: [payment gate](../human-gates/payments-price-table-gate.md) G-8 |
 | Telegram owner alerts | OFF | owner re-enters the bot token + chat id (§9.6); the Agentai OS bridge has no endpoint |
 | Nonstop handoff + referral | OFF (no tokens on either side) | new token pair, both sides (separate approval) |
 | Supply feed bearer | OFF (401) | new bearer, handed to the consumer |
@@ -122,7 +125,8 @@ pair tokens) stay OFF until the owner re-supplies or regenerates them (§6).
 
 1. **Cron:** `sh /root/lm-prod/bin/lm-cron-install.sh --dry-run`, then without the flag (installs
    `cron.d/labourmarket`: weekly-digest, commercial-handoffs, job-alerts, privacy-erasure,
-   forecast-recompute; billing-recovery stays out while payments are off). Rollback: `--remove`.
+   forecast-recompute, timesheet-reports, eurostat-import; billing-recovery only while payments are on, see
+   [the payment steps](../human-gates/payments-price-table-gate.md) step 6). Rollback: `--remove`.
    First copy the current `ops/vps/labourmarket.cron` and `ops/vps/lm-cron.sh` into
    `/root/lm-prod/bin`. The forecast switch-on plan and its proof are in
    [`FORECAST_RECOMPUTE_SWITCH_ON.md`](FORECAST_RECOMPUTE_SWITCH_ON.md) (register 3.34 stays
@@ -673,7 +677,9 @@ by `data-egress.ts` (Kimi / DeepSeek / NVIDIA trial / Meta API: excluded; DeepL
 Free, Mistral free mode, OpenRouter: PUBLIC only, whatever a grant says).
 
 **Translation** (`translate_message`): self-hosted LibreTranslate → Cloudflare
-m2m100 → DeepL → the LLM chain → the original. Message text is
+m2m100 → DeepL → the LLM chain → the original. Job ads (`translate_vacancy`):
+self-hosted LibreTranslate → the LLM chain → the original; no external provider
+holds a grant for them. Settings for the engine: `services/translate/README.md`. Message text is
 `SENSITIVE_FREE_TEXT`, so only a self-hosted engine (or a provider holding an
 owner grant) ever receives it; the original is stored and one tap away, and a
 rendering is labelled "Machine translation from …". A DeepL key ending `:fx`

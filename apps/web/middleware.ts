@@ -18,6 +18,7 @@ import {
   languageFreeRootTarget,
 } from "@/lib/i18n/entry-locale";
 import { env } from "@/lib/env";
+import { isImportedJobPath } from "@/lib/seo/metadata";
 import {
   ONBOARDING_RETURN_HEADER,
   buildReturnValue,
@@ -414,6 +415,7 @@ export async function middleware(request: NextRequest) {
   if (confirmCsrfToken) request = withConfirmCsrfHeader(request, confirmCsrfToken);
   const intlResponse = intl(withGateHeaders(request));
   if (intlResponse.headers.get("location")) return intlResponse;
+  if (isImportedJobPath(request.nextUrl.pathname)) intlResponse.headers.delete("Link");
   if (confirmCsrfToken) {
     intlResponse.headers.set("Cache-Control", "private, no-store");
     intlResponse.headers.set("Referrer-Policy", "no-referrer");

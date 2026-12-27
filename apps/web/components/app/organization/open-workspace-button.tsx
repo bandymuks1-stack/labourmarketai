@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
+import { pillLinkClassName } from "@/components/ui/Button";
 import { switchWorkspaceAction } from "@/lib/company/organization-actions";
 import { switchReturnTarget } from "@/lib/company/organization-switch";
 
@@ -14,6 +15,10 @@ import { switchReturnTarget } from "@/lib/company/organization-switch";
  *
  * `keepAnchor`: the page was opened at a `#fragment` (the brief's door to one
  * group's requests) and must land there once the switched tree renders it.
+ *
+ * `variant="quiet"`: one of several equal choices on the same surface (the
+ * canonical quiet pill), so a list of organizations is not a row of primary
+ * actions.
  */
 export function OpenWorkspaceButton({
   organizationId,
@@ -21,12 +26,14 @@ export function OpenWorkspaceButton({
   pendingLabel,
   errorLabel,
   keepAnchor = false,
+  variant = "primary",
 }: {
   readonly organizationId: string;
   readonly label: string;
   readonly pendingLabel: string;
   readonly errorLabel: string;
   readonly keepAnchor?: boolean;
+  readonly variant?: "primary" | "quiet";
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -53,7 +60,11 @@ export function OpenWorkspaceButton({
             if (target) router.replace(target, { scroll: true });
           })
         }
-        className="inline-flex min-h-11 items-center rounded-full bg-gradient-cta px-4 text-sm font-semibold text-text-on-brand disabled:opacity-50"
+        className={
+          variant === "quiet"
+            ? pillLinkClassName
+            : "inline-flex min-h-11 items-center rounded-full bg-gradient-cta px-4 text-sm font-semibold text-text-on-brand disabled:opacity-50"
+        }
         data-testid="open-workspace-button"
       >
         {pending ? pendingLabel : label}

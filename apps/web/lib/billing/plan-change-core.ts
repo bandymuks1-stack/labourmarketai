@@ -28,6 +28,9 @@ import {
 } from "@/lib/billing/plans";
 import { getCatalogueEntry } from "@/lib/commercial/plan-catalogue";
 import type { BillingConfig } from "@/lib/billing/config-core";
+import { subscriptionStatusEntitles } from "@/lib/billing/entitlements-v1";
+import { effectivePilotPassStatus, isPilotPassSubscriptionId } from "@/lib/billing/pilot-pass-core";
+import { isPersonAddOnKey } from "@/lib/billing/person-addons-core";
 import type { SubStatus } from "@/lib/billing/webhook-core";
 
 /** The `public.plans` slug a paid organization plan renders as — read from
@@ -35,6 +38,35 @@ import type { SubStatus } from "@/lib/billing/webhook-core";
 export function paidOrganizationPlanDbSlug(planKey: string): string | null {
   if (!isPaidOrganizationPlanKey(planKey)) return null;
   return getCatalogueEntry(planKey)?.commercial.dbSlug ?? null;
+}
+
+export type OrganizationPlanRow = {
+  plan_key: string | null;
+  status: SubStatus;
+  provider_subscription_id: string | null;
+  current_period_end?: string | null;
+};
+
+export const BILLING_OBLIGATION_STATES: readonly SubStatus[] = ["active", "trialing", "past_due", "incomplete", "unpaid"];
+
+export function isOrganizationBillingObligation(row: OrganizationPlanRow): boolean {
+  return row.provider_subscription_id?.startsWith("sub_") === true &&
+    isPaidOrganizationPlanKey(row.plan_key) && BILLING_OBLIGATION_STATES.includes(row.status);
+}
+
+/** Rows are newest first, from the same authorized organization and Stripe mode. */
+export function displayedOrganizationPlan<T extends OrganizationPlanRow>(rows: readonly T[], now: Date): T | undefined {
+  const providerRows = rows.filter((row) =>
+    !isPersonAddOnKey(row.plan_key) && !row.provider_subscription_id?.startsWith("manual_"),
+  );
+  const latest = providerRows[0];
+  if (!latest || subscriptionStatusEntitles(effectivePilotPassStatus(latest, now))) return latest;
+  // A later cancellation can update history after the current purchase. Restore
+  // only an actual recurring subscription or a paid and unexpired legacy pass.
+  return providerRows.find((row) =>
+    (row.provider_subscription_id?.startsWith("sub_") || isPilotPassSubscriptionId(row.provider_subscription_id)) &&
+    isPaidOrganizationPlanKey(row.plan_key) && subscriptionStatusEntitles(effectivePilotPassStatus(row, now)),
+  ) ?? latest;
 }
 
 /** One active `public.plans` row as `public_plans_v1` returns it. */

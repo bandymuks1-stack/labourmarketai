@@ -126,7 +126,15 @@ export function AnalyticsConsentBanner({
           : "mt-6 rounded-md border border-border-subtle bg-surface-1 px-4 py-2.5 print:hidden"
       }
     >
-      <div className="mx-auto flex max-w-4xl flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      {/* Beside each other only across the page: under a form the box is as narrow as
+          the form, and a row there squeezed the text to a few words a line. */}
+      <div
+        className={
+          placement === "top"
+            ? "mx-auto flex max-w-4xl flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            : "flex flex-col gap-2"
+        }
+      >
         <p className="text-xs leading-snug text-text-secondary sm:text-sm">
           {strings.text}{" "}
           <Link href="/legal/cookies" className="underline hover:text-text-primary">

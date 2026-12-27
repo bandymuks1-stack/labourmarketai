@@ -130,6 +130,7 @@ describe("worker guides — content quality (no doorway pages)", () => {
       ru: "Rusça",
       lt: "Litvanca",
       sv: "İsveççe",
+      da: "Danca",
     };
     const answer = GUIDE_CHROME.tr.faq.map((f) => f.a).join(" ");
     for (const l of activeLocales) expect(answer, l).toContain(names[l]);

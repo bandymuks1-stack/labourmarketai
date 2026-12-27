@@ -1,3 +1,4 @@
+import { isValidIsoDate } from "@/lib/journal/work-date";
 import { spanHoldsAnyDay } from "@/lib/organization-evidence/hours-counted-once";
 import type {
   WorkIntelligence,
@@ -46,10 +47,36 @@ export type OrganizationAllTime = {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** A stated day after the history's end is a plan, not work done. An impossible date is no plan. */
+export const isPlannedDay = (day: string, historyEndIso: string): boolean =>
+  isValidIsoDate(day) && day > historyEndIso;
+
+/** An aggregate has no daily breakdown. Keep it in the source ledger until
+ *  neither bound extends beyond the inclusive history end. */
+export function periodExtendsBeyondHistory(
+  period: Pick<WorkIntelligenceOrganizationPeriodRecord, "periodStart" | "periodEnd">,
+  historyEndIso: string,
+): boolean {
+  return isPlannedDay(period.periodEnd, historyEndIso) || isPlannedDay(period.periodStart, historyEndIso);
+}
+
+/** The owner can see why a recorded period total is not counted yet.
+ * A future plan or an unreadable ledger does not establish work in progress. */
+export function hasOpenRecordedPeriod(wi: WorkIntelligence | null): boolean {
+  if (!wi?.organizationRecords?.some((p) => p.key === "all") || !isValidIsoDate(wi.historyEndIso)) return false;
+  return (wi.organizationPeriodRecords ?? []).some((period) =>
+    Number.isFinite(period.hours) && period.hours > 0 &&
+    isValidIsoDate(period.periodStart) && period.periodStart <= wi.historyEndIso &&
+    isPlannedDay(period.periodEnd, wi.historyEndIso),
+  );
+}
+
 export function organizationAllTime(wi: WorkIntelligence | null): OrganizationAllTime | null {
   const all = wi?.organizationRecords?.find((p) => p.key === "all") ?? null;
   if (!wi || !all) return null;
-  const periods = wi.organizationPeriodRecords ?? [];
+  // The same rule as the person's experience: what has not come yet is a plan.
+  const notYet = (day: string) => isPlannedDay(day, wi.historyEndIso);
+  const periods = (wi.organizationPeriodRecords ?? []).filter((p) => !periodExtendsBeyondHistory(p, wi.historyEndIso));
   const dayRecords = (wi.organizationDayRecords ?? wi.organizationContextRecords ?? []).filter(
     (r) => r.status !== "rejected" && Number.isFinite(r.hours) && r.hours > 0,
   );
@@ -62,7 +89,7 @@ export function organizationAllTime(wi: WorkIntelligence | null): OrganizationAl
     if (from === null || a < from) from = a;
     if (to === null || b > to) to = b;
   };
-  for (const r of dayRecords) widen(r.workDate, r.workDate);
+  for (const r of dayRecords) if (!notYet(r.workDate)) widen(r.workDate, r.workDate);
 
   const overlapping: WorkIntelligenceOrganizationPeriodRecord[] = [];
   for (const p of periods) {

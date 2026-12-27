@@ -14,7 +14,7 @@
  * project. `days` units stay days — there is no approved workday length, so
  * they are never converted into hours. No prices, pay or invoices.
  */
-import type { EntryWorkTime } from "@/lib/journal/work-time";
+import { statesDuration, type EntryWorkTime } from "@/lib/journal/work-time";
 import { csvExportCell, csvSafeCell } from "@/lib/projects/operations-report";
 
 export const HOURS_EXPORT_PERIODS = ["week", "2weeks", "month"] as const;
@@ -30,6 +30,18 @@ export function isIsoDay(v: unknown): v is string {
   if (typeof v !== "string" || !DAY_RX.test(v)) return false;
   const d = new Date(`${v}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+
+/** The period a download form asked for, in either order of its days; a missing
+ *  or invalid day falls back to `fallback`'s. */
+export function askedPeriod(
+  query: URLSearchParams,
+  fallback: { readonly start: string; readonly end: string },
+): { readonly start: string; readonly end: string } {
+  const from = query.get("from");
+  const to = query.get("to");
+  const days = [isIsoDay(from) ? from : fallback.start, isIsoDay(to) ? to : fallback.end].sort();
+  return { start: days[0]!, end: days[1]! };
 }
 
 function addDays(iso: string, n: number): string {
@@ -105,7 +117,7 @@ export function summarizeHours(
   let totalDayUnits = 0;
   for (const entry of entries) {
     if (!DAY_RX.test(entry.day) || entry.day < range.start || entry.day > range.end) continue;
-    if (entry.lines.length === 0) {
+    if (!statesDuration(entry)) {
       untimedEntries += 1;
       continue;
     }

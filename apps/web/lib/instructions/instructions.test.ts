@@ -39,7 +39,14 @@ describe("instruction recipients keep read failure separate from no assignments"
     const assigned = await listProjectAssignedWorkers(["project-1", "project-2"]);
     expect(assigned).toEqual([{ profileId: "worker-1", name: "Test worker", projectIds: ["project-1", "project-2"] }]);
     const roster = [{ profileId: "worker-1", name: "Test worker" }];
-    expect(mergeInstructionRecipients(roster, assigned)).toEqual(roster);
+    expect(mergeInstructionRecipients(roster, assigned)).toEqual([
+      { profileId: "worker-1", name: "Test worker", assignedProjectIds: ["project-1", "project-2"] },
+    ]);
+    // A roster worker with no assignment is offered team level only.
+    expect(mergeInstructionRecipients([{ profileId: "worker-2", name: "Other" }], assigned)).toEqual([
+      { profileId: "worker-2", name: "Other", assignedProjectIds: [] },
+      { profileId: "worker-1", name: "Test worker", projectIds: ["project-1", "project-2"] },
+    ]);
   });
 });
 

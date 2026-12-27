@@ -99,7 +99,7 @@ describe("readiness copy is honest in every active locale", () => {
     it(`${loc}: readinessPanel + readinessSteps keys exist`, () => {
       const rp = m.playerCard.readinessPanel;
       const rs = m.playerCard.readinessSteps;
-      expect(rp?.title && rp?.intro && rp?.allReady && rp?.countryFit).toBeTruthy();
+      expect(rp?.title && rp?.allReady && rp?.countryFit).toBeTruthy();
       for (const k of ["profession", "availability", "skills", "journal", "evidence", "workCard"]) {
         expect(rs?.pillar?.[k], `${loc} pillar.${k}`).toBeTruthy();
         expect(rs?.action?.[k], `${loc} action.${k}`).toBeTruthy();

@@ -270,7 +270,10 @@ describe("w10-7 §5.2 — pinned asymmetry: city tier fires worker-side ONLY", (
     // salary, because only the supply subject carried it — both now read the
     // same workers.salary_min_eur. experienceYears stays supply-side only.
     const workerSrc = stripComments(read("lib/opportunities/worker-subject.ts"));
-    expect(workerSrc).toMatch(/salaryMinEur: worker\.salary_min_eur \?\? null/);
+    // Since 2026-12-22 through the one reader of the pay: a month's figure only,
+    // an hourly or daily rate travels beside it with its unit.
+    expect(workerSrc).toMatch(/salaryMinEur: monthlyPayMin\(statedPayOf\(worker\)\)/);
+    expect(workerSrc).toMatch(/payRate: payRateOf\(statedPayOf\(worker\)\)/);
     expect(workerSrc).not.toMatch(/experienceYears/);
 
     const supplySrc = stripComments(read("lib/market/match-subject.ts"));

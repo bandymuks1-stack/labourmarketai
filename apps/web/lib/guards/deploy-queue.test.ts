@@ -67,7 +67,8 @@ describe("one queue: the checks are jobs of the deploy run, in the deploy-vps gr
       for (const m of wf.matchAll(/"lmdeploy@\$\{HOST\}" "([a-z-]+)/g)) (actions[f] ??= []).push(m[1]!);
       if (f !== "deploy-vps.yml") {
         expect(wf, f).not.toMatch(/uses: \.\/\.github\/workflows\/post-deploy-smoke\.yml/);
-        expect(wf, f).not.toMatch(/workflows: \["Deploy to VPS"\]/);
+        // The one follower only asks GitHub to re-run that same run (deploy-ssh-retry.test.ts).
+        if (f !== "deploy-vps-rerun.yml") expect(wf, f).not.toMatch(/workflows: \["Deploy to VPS"\]/);
       }
     }
     for (const [f, acts] of Object.entries(actions)) {

@@ -95,6 +95,7 @@ const ZERO: SpineCounts = {
   unreadConversations: 0,
   pendingIncomingServiceRequests: 0,
   serviceRequestResponsesNew: 0,
+  serviceRequestUpdatesNew: 0,
   pendingIncomingBookings: 0,
   bookingResponsesNew: 0,
   pendingInvitations: 0,
@@ -106,6 +107,8 @@ const ZERO: SpineCounts = {
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
   openTeamOffers: 0,
+  purchaseRequestsToAnswer: 0,
+  purchaseHandoversToMark: 0,
 };
 
 /** Walk a source dir collecting ts/tsx files (skips tests). */
@@ -759,10 +762,8 @@ describe("8. copy resolves in every ACTIVE locale (frozen-subset convention)", (
         ...WORK_TASK_PRIORITIES.map((p) => `tasks.priority.${p}`),
         ...ACTION_KEYS.map((a) => `tasks.actions.${a}`),
         ...NOTICE_KEYS.map((n) => `tasks.notice.${n}`),
-        // The new spine signal reuses the bell's naming convention and the
-        // activity centre's read-semantics convention.
+        // The new spine signal reuses the bell's naming convention.
         "auth.notifications.types.open_task_attention",
-        "activityCentre.readSemantics.open_task_attention",
       ];
       for (const key of keys) {
         const v = resolve(msgs, key);

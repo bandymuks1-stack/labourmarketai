@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { deriveProfessionalFacts } from "@/lib/cv-export/professional-summary";
+import { skillPracticeFromIntelligence } from "@/lib/cv-export/skill-presentation";
 
 import {
   attributedHoursBySlug,
@@ -54,6 +56,7 @@ const entry = (
     linkedSkillIds: o.linkedSkillIds ?? [],
     linkProvenance: o.linkProvenance,
     photoCount: o.photoCount,
+    projectId: o.projectId,
   };
 };
 
@@ -62,6 +65,29 @@ const SKILLS: WorkIntelligenceSkillRow[] = [
   { skillId: "s-plaster", slug: "plastering", verified: false, source: "work_journal" },
   { skillId: "s-paint", slug: "painting", verified: false, source: "self_declared" },
 ];
+
+describe("recorded and attributed skill shares", () => {
+  const entries = [
+    entry("tiling", TODAY, { hours: 6, linkedSkillIds: ["s-tiling"] }),
+    entry("other", "2026-09-10", { hours: 5 }),
+  ];
+
+  it("reports 55% on both CV readings for six attributed hours of eleven recorded", () => {
+    const wi = deriveWorkIntelligence({ todayIso: TODAY, skills: SKILLS, entries });
+    expect(deriveProfessionalFacts(wi)?.topSkills[0]).toMatchObject({ slug: "tiling", share: 0.55 });
+    expect(skillPracticeFromIntelligence(wi).tiling).toMatchObject({ share: 1, recordedShare: 0.55 });
+    expect(wi.skills.find((s) => s.slug === "tiling")).toMatchObject({ share: 1, recordedShare: 0.55 });
+  });
+
+  it("uses only recorded hours inside an explicit focus window and handles an empty window", () => {
+    for (const [date, expected] of [[TODAY, 1], ["2026-09-01", 0]] as const) {
+      const wi = deriveWorkIntelligence({
+        todayIso: TODAY, skills: SKILLS, entries, focusRange: { startIso: date, endIso: date },
+      });
+      expect(wi.skills.find((s) => s.slug === "tiling")?.recordedShare).toBe(expected);
+    }
+  });
+});
 
 describe("linked skill work samples", () => {
   it("omits source excerpts by default while preserving the aggregate reading", () => {
@@ -519,7 +545,7 @@ describe("deriveWorkIntelligence — coverage semantics", () => {
     expect(wi.activityHours + wi.unlabelledHours).toBe(all.hours);
     // 6 of 10 h — NOT 6 of 6 h, which would read as a 100 % main activity
     expect(wi.activities).toEqual([
-      { key: "tiler", hours: 6, share: 0.6, entries: 1, contexts: 1, lastWorkedDay: "2026-09-10", trend: "new" },
+      { key: "tiler", hours: 6, confirmedHours: 0, projectIds: [], entryIds: expect.any(Array), share: 0.6, entries: 1, contexts: 1, lastWorkedDay: "2026-09-10", trend: "new" },
     ]);
   });
 
@@ -608,9 +634,9 @@ describe("deriveWorkIntelligence — skills, activities, contexts, months", () =
     // `share` is of ALL 18 recorded hours of the focus period, not of the
     // 6 labelled ones — the coverage denominator of F2.
     expect(wi.activities).toEqual([
-      { key: "tiler", hours: 3, share: 0.17, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
-      { key: "painter", hours: 2, share: 0.11, entries: 1, contexts: 1, lastWorkedDay: "2026-07-15", trend: "down" },
-      { key: "plasterer", hours: 1, share: 0.06, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
+      { key: "tiler", hours: 3, confirmedHours: 0, projectIds: [], entryIds: expect.any(Array), share: 0.17, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
+      { key: "painter", hours: 2, confirmedHours: 0, projectIds: [], entryIds: expect.any(Array), share: 0.11, entries: 1, contexts: 1, lastWorkedDay: "2026-07-15", trend: "down" },
+      { key: "plasterer", hours: 1, confirmedHours: 0, projectIds: [], entryIds: expect.any(Array), share: 0.06, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
     ]);
     const allHours = wi.periods.find((p) => p.key === "all")!.hours;
     expect(wi.activityHours + wi.unlabelledHours).toBe(allHours);
@@ -760,7 +786,9 @@ describe("deriveWorkIntelligence — skills, activities, contexts, months", () =
     expect(tiling.attributedHours).toBe(8); // only entry "a" (2026-09-10)
     expect(tiling.entries).toBe(1);
     expect(wi.activities).toEqual([]);
-    expect(wi.contexts).toEqual([{ engagementContextId: "ctx-a", hours: 8, confirmedHours: 0, entries: 1 }]);
+    expect(wi.contexts).toEqual([
+      { engagementContextId: "ctx-a", hours: 8, confirmedHours: 0, entries: 1, firstWorkedDay: "2026-09-10", lastWorkedDay: "2026-09-10" },
+    ]);
     expect(wi.months).toHaveLength(3);
     expect(wi.periods.find((p) => p.key === "all")!.hours).toBe(18);
     expect(wi.totalHours).toBe(18);
@@ -1269,5 +1297,42 @@ describe("a recorded confirmation the standing read could not judge (Codex #2608
     expect(tier("tiling")).toBe("work_journal");
     expect(tier("painting")).toBe("self_declared");
     expect(tier("plaster")).toBe("manager_confirmed");
+  });
+});
+
+describe("a kind of work carries its confirmed part and its projects (decision 0035)", () => {
+  it("confirmed hours are the labelled hours of entries another party approved, per kind of work", () => {
+    const wi = deriveWorkIntelligence({
+      todayIso: TODAY,
+      skills: SKILLS,
+      entries: [
+        entry("k1", "2026-09-08", { frags: [[5, "tiler"], [3, "plasterer"]], reviewResult: "approved", projectId: "p-2" }),
+        entry("k2", "2026-09-09", { frags: [[4, "tiler"]], reviewResult: "submitted", projectId: "p-1" }),
+        entry("k3", "2026-09-10", { frags: [[2, "tiler"], [1, null]], reviewResult: "approved" }),
+        entry("k4", "2026-09-10", { frags: [[6, "plasterer"]], reviewResult: "rejected", projectId: "p-2" }),
+      ],
+    });
+    const tiler = wi.activities.find((a) => a.key === "tiler")!;
+    const plasterer = wi.activities.find((a) => a.key === "plasterer")!;
+    expect([tiler.hours, tiler.confirmedHours, tiler.projectIds]).toEqual([11, 7, ["p-1", "p-2"]]);
+    expect([plasterer.hours, plasterer.confirmedHours, plasterer.projectIds]).toEqual([9, 3, ["p-2"]]);
+    // never more than the period's own confirmed figure: the unlabelled
+    // confirmed hour (k3) is the difference, in no kind of work
+    const all = wi.periods.find((p) => p.key === "all")!;
+    expect(all.confirmedHours).toBe(11);
+    expect(tiler.confirmedHours + plasterer.confirmedHours).toBe(10);
+  });
+
+  it("an explicit window scopes the confirmed part like every other focus figure", () => {
+    const wi = deriveWorkIntelligence({
+      todayIso: TODAY,
+      skills: SKILLS,
+      focusRange: { startIso: "2026-09-09", endIso: "2026-09-10" },
+      entries: [
+        entry("w1", "2026-09-08", { frags: [[5, "tiler"]], reviewResult: "approved" }),
+        entry("w2", "2026-09-10", { frags: [[2, "tiler"]], reviewResult: "approved" }),
+      ],
+    });
+    expect(wi.activities.map((a) => [a.key, a.hours, a.confirmedHours])).toEqual([["tiler", 2, 2]]);
   });
 });

@@ -28,10 +28,11 @@ describe("public workspace links for a signed-out visitor (F10)", () => {
 
   it("the graph uses the guest link and names the button Sign up while signed out", () => {
     expect(graph).toMatch(/useSignedInHint\(\)/);
-    expect(graph).toMatch(/href=\{!signedIn && current\.guestHref \? current\.guestHref : current\.href\}/);
+    expect(graph).toContain("const guest = !signedIn && Boolean(target.guestHref);");
+    expect(graph).toMatch(/href=\{guest && target\.guestHref \? target\.guestHref : target\.href\}/);
     // Owner 2026-11-24: the button itself says "Sign up" for a signed-out
     // visitor (the menus' own string, not new copy); no second note under it.
-    expect(graph).toMatch(/\{!signedIn && current\.guestHref && accountLabel \? accountLabel : openLabel\} →/);
+    expect(graph).toContain("const verb = guest && accountLabel ? accountLabel : openLabel;");
     expect(graph).not.toContain('data-testid="lifecycle-account-note"');
     expect(section).toMatch(/accountLabel=\{tNav\("signUp"\)\}/);
     expect(section).not.toMatch(/tNav\("account"\)/);

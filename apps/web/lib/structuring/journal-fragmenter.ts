@@ -31,12 +31,14 @@
  * expressions stripped (same unit vocabulary as extract-journal-suggestions),
  * whitespace collapsed. `id` = deterministic FNV-1a hex of `normalized`.
  */
-import { foldText } from "./normalize";
+import { looksDanish } from "./looks-danish";
+import { foldText, originalIndex } from "./normalize";
 import {
   DURATION_UNIT_PATTERNS,
   ITEMISING_COLON_RX,
   QUANTITY_UNIT_PATTERNS,
   isDurationUnitWord,
+  isHoursMatch,
   protectNonBoundaryDots,
 } from "./extract-journal-suggestions";
 
@@ -263,10 +265,8 @@ function splitOnConjunctions(part: string): string[] {
     if (insideInstrumentalEnumeration(leftFolded)) continue;
     const rightStart = firstContentToken(rightFolded);
     if (!rightStart || !isVerbLikeToken(rightStart)) continue;
-    // Folding never changes string LENGTH for the characters involved
-    // (1:1 char map + lowercase), so folded indices align with the original.
-    const left = part.slice(0, m.index);
-    const right = part.slice(m.index + m[0].length);
+    const left = part.slice(0, originalIndex(part, m.index));
+    const right = part.slice(originalIndex(part, m.index + m[0].length));
     return [left, ...splitOnConjunctions(right)];
   }
   return [part];
@@ -324,12 +324,12 @@ function splitOnWorkItemCommas(guardedPart: string): string[] {
 }
 
 /** Strip trailing time/quantity expressions + separators (folded input). */
-function stripTimeAndQuantity(folded: string): string {
+function stripTimeAndQuantity(folded: string, danish: boolean): string {
   let out = folded;
   for (let guard = 0; guard < 6; guard++) {
-    const next = out.replace(TRAILING_TIME_QTY_RE, "");
-    if (next === out) break;
-    out = next;
+    const cut = out.match(TRAILING_TIME_QTY_RE);
+    if (!isHoursMatch(cut, danish)) break;
+    out = out.slice(0, cut.index);
   }
   return out
     .replace(TRAILING_SEPARATORS_RE, "")
@@ -341,7 +341,7 @@ function stripTimeAndQuantity(folded: string): string {
 const DECIMAL_COMMA = "";
 const DECIMAL_DOT = "";
 /** Every itemising colon (the extractor's rule, applied to the whole text). */
-const ITEMISING_COLON_G = new RegExp(ITEMISING_COLON_RX.source, "gu");
+const ITEMISING_COLON_G = new RegExp(ITEMISING_COLON_RX.source, "giu");
 
 /**
  * Fragment a free-text journal entry into discrete work items.
@@ -350,6 +350,7 @@ const ITEMISING_COLON_G = new RegExp(ITEMISING_COLON_RX.source, "gu");
  */
 export function fragmentJournalText(text: string): JournalFragment[] {
   if (!text || text.trim().length === 0) return [];
+  const danish = looksDanish(text);
 
   // Protect the dots/commas that are not boundaries (decimal separators,
   // unit abbreviations before a lower-case word, dots inside one token) with
@@ -388,7 +389,7 @@ export function fragmentJournalText(text: string): JournalFragment[] {
           .replace(TRAILING_SEPARATORS_RE, "")
           .trim();
         if (!textPiece) continue;
-        const normalized = stripTimeAndQuantity(foldText(textPiece));
+        const normalized = stripTimeAndQuantity(foldText(textPiece), danish);
         if (!normalized) continue;
         const id = fnv1aHex(normalized);
         if (seenIds.has(id)) continue; // exact duplicate fragment — one card

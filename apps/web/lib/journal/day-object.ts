@@ -21,8 +21,12 @@ export interface DayObjectEntryInput {
   readonly places: readonly string[];
   /** Localized activity label (the entry's `work_direction`), if any. */
   readonly activity: string | null;
-  /** Canonical work minutes for the entry (0 = not recorded). */
+  /** Canonical work minutes for the entry (0 = no hours stated). */
   readonly minutes: number;
+  /** Work recorded in days, never turned into hours. */
+  readonly dayUnits: number;
+  /** The entry states hours or days (`statesDuration`). */
+  readonly hasDuration: boolean;
   readonly verification: WorkVerificationState;
   /** Real decisions on the entry, oldest → newest (approvals only matter). */
   readonly decisions: readonly {
@@ -56,8 +60,10 @@ export interface DayObject {
   readonly activities: readonly string[];
   /** Sum of the entries' canonical minutes. */
   readonly totalMinutes: number;
-  /** Entries whose time is not recorded — said, never counted as zero work. */
-  readonly untimedCount: number;
+  /** Sum of the work recorded in days, apart from the minutes. */
+  readonly totalDayUnits: number;
+  /** Entries that state neither hours nor days — said, never counted as zero work. */
+  readonly untimedEntryIds: readonly string[];
   readonly photoCount: number;
   /** Entries a person other than the author confirmed. */
   readonly confirmedCount: number;
@@ -91,14 +97,16 @@ export function buildDayObject(entries: readonly DayObjectEntryInput[]): DayObje
   let contestedCount = 0;
   let confirmedMinutes = 0;
   let totalMinutes = 0;
-  let untimedCount = 0;
+  let totalDayUnits = 0;
+  const untimedEntryIds: string[] = [];
   let photoCount = 0;
   const confirmations: DayObjectConfirmation[] = [];
   const skillById = new Map<string, DayObjectSkill>();
 
   for (const e of entries) {
     totalMinutes += Math.max(0, e.minutes);
-    if (e.minutes <= 0) untimedCount += 1;
+    totalDayUnits += Math.max(0, e.dayUnits);
+    if (!e.hasDuration) untimedEntryIds.push(e.id);
     photoCount += Math.max(0, e.photoCount);
 
     switch (e.verification) {
@@ -149,7 +157,8 @@ export function buildDayObject(entries: readonly DayObjectEntryInput[]): DayObje
       entries.map((e) => e.activity).filter((a): a is string => Boolean(a)),
     ),
     totalMinutes,
-    untimedCount,
+    totalDayUnits,
+    untimedEntryIds,
     photoCount,
     confirmedCount,
     selfConfirmedCount,

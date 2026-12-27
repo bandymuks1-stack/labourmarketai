@@ -92,7 +92,7 @@ describe("resolveRecipientLocale — validated server-side", () => {
   });
 
   it("an invalid or inactive requested locale falls back to the sender's", () => {
-    for (const bad of ["da", "xx", "", null, undefined, "LT"]) {
+    for (const bad of ["no", "xx", "", null, undefined, "LT"]) {
       expect(resolveRecipientLocale(bad, "de"), String(bad)).toBe("de");
     }
   });
@@ -166,11 +166,11 @@ describe("planInvitationLanguage", () => {
     const plan = planInvitationLanguage("uk");
     expect(plan.routeLocale).toBe("en");
     expect(plan.emailLocale).toBe("uk");
-    expect(plan.interfaceLanguages).toBe("Lietuvių, English, Русский, Nederlands, Deutsch, Polski, Svenska");
+    expect(plan.interfaceLanguages).toBe("Lietuvių, English, Русский, Nederlands, Deutsch, Polski, Svenska, Dansk");
   });
 
   it("anything else: English mail and interface, with the language list", () => {
-    for (const other of ["fr", "it", "fi", "da", "ka", "", null, undefined]) {
+    for (const other of ["fr", "it", "fi", "no", "ka", "", null, undefined]) {
       const plan = planInvitationLanguage(other);
       expect(plan.routeLocale, String(other)).toBe("en");
       expect(plan.emailLocale, String(other)).toBe("en");
@@ -188,7 +188,7 @@ describe("the mail states the invitation's real term", () => {
     });
 
   it("the number is the one passed, in every catalog that carries the mail", () => {
-    for (const locale of [...activeLocales, "da", "uk"]) {
+    for (const locale of [...activeLocales, "uk"]) {
       expect(body(locale, 30), locale).toContain("30");
       expect(body(locale, 30), locale).not.toContain("14");
       expect(body(locale, 14), locale).toContain("14");
@@ -208,7 +208,7 @@ describe("the mail states the invitation's real term", () => {
   });
 
   it("an unknown term states none rather than a wrong one", () => {
-    for (const locale of [...activeLocales, "da", "uk"]) {
+    for (const locale of [...activeLocales, "uk"]) {
       const text = body(locale, null);
       expect(text, locale).not.toMatch(/\d/);
       expect(text, locale).not.toContain("invitations.email");

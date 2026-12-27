@@ -171,6 +171,8 @@ export async function LabourMarketWorldMap() {
             </svg>
             {zones.map((z) => {
               const Icon = ZONE_ICON[z.key];
+              // The centre zone keeps its own soft gold emphasis; the shared
+              // primary-button shadow is deliberately quiet (2026-12-20).
               const center = z.key === "profileHub";
               return (
                 <div
@@ -184,7 +186,7 @@ export async function LabourMarketWorldMap() {
                     href={z.ctaHref as "/dashboard"}
                     data-testid={`world-zone-${z.key}-cta`}
                     aria-label={`${nodeLabel(z)} — ${ctaLabel(z)}`}
-                    className={`group flex w-[150px] flex-col gap-1 rounded-xl border bg-ink-800/85 px-3 py-2 backdrop-blur-sm transition-colors hover:border-brand-blue focus-visible:border-brand-blue focus-visible:outline-none ${RING[z.status]} ${center ? "shadow-cta-glow" : ""}`}
+                    className={`group flex w-[150px] flex-col gap-1 rounded-xl border bg-ink-800/85 px-3 py-2 backdrop-blur-sm transition-colors hover:border-brand-blue focus-visible:border-brand-blue focus-visible:outline-none ${RING[z.status]} ${center ? "shadow-card-hover" : ""}`}
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5">

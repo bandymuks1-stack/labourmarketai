@@ -210,7 +210,7 @@ describe("the internal-note pattern", () => {
 describe("catalogues carry no internal development or legal-process notes", () => {
   const files = catalogueFiles(MESSAGES);
   it("scans the base catalogues of the seven active locales", () => {
-    for (const l of ["lt", "en", "ru", "pl", "de", "nl", "sv"]) expect(files).toContain(`${l}.json`);
+    for (const l of ["lt", "en", "ru", "pl", "de", "nl", "sv", "da"]) expect(files).toContain(`${l}.json`);
   });
   for (const file of files) {
     it(`${file}: no internal note in any user-facing value`, () => {

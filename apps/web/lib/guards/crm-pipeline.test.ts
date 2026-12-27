@@ -69,7 +69,7 @@ const readCode = (rel: string) => stripComments(readWeb(rel));
 const MODEL = "lib/crm/pipeline-model.ts";
 const LIB = "lib/crm/pipeline.ts";
 const PAGE = "app/[locale]/dashboard/admin/pipeline/page.tsx";
-const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
+const ACTIVE_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 
 // ── Stage mapping ────────────────────────────────────────────────────────────
 
@@ -149,6 +149,7 @@ describe("pipeline stage mapping — total, honest, never overwriting", () => {
       contactEmail: null,
       country: "LT",
       createdAt: "2026-07-02T10:00:00Z",
+      sourcePath: "/lt/company-need",
     });
     expect(intake.storedStatus).toBe("qualified");
     expect(intake.stage).toBe("qualifying");
@@ -184,9 +185,28 @@ describe("pipeline stage mapping — total, honest, never overwriting", () => {
       id: "w1",
       email: "signup@site.example",
       createdAt: "2026-07-04T10:00:00Z",
+      source: "landing_company_modal",
     });
     expect(row.storedStatus).toBeNull();
     expect(row.stage).toBe("new");
+    expect(row.plan).toBeNull();
+  });
+
+  it("a plan chosen on /pricing is on the row, from both places it is stored, and is searchable", () => {
+    const order = publicIntakeToItem({
+      id: "p1",
+      status: "new",
+      companyName: "UAB Testas",
+      contactEmail: "a@b.example",
+      country: "LT",
+      createdAt: "2026-12-21T10:00:00Z",
+      sourcePath: "/lt/request/plan-business",
+    });
+    expect(order.plan).toBe("BUSINESS");
+    const older = waitlistToItem({ id: "w2", email: "c@d.example", createdAt: "2026-12-01T10:00:00Z", source: "pricing_business" });
+    expect(older.plan).toBe("START");
+    expect(waitlistToItem({ id: "w3", email: "e@f.example", createdAt: "2026-12-01T10:00:00Z", source: "pricing_hero" }).plan).toBeNull();
+    expect(filterPipelineItems([order, older], { stage: null, source: null, q: "business" })).toEqual([order]);
   });
 
   it("every source links to its REAL existing surface (no new detail views)", () => {
@@ -213,6 +233,7 @@ function item(partial: Partial<PipelineItem> & { id: string }): PipelineItem {
     href: "/dashboard/admin",
     companyName: null,
     email: null,
+    plan: null,
     ...partial,
   };
 }

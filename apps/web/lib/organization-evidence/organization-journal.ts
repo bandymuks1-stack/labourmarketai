@@ -48,6 +48,10 @@ export type OrganizationJournal = {
   readonly hours: number;
   /** Hours on entries the organization independently APPROVED. */
   readonly confirmedHours: number;
+  /** Those approved entries, with or without stated hours. */
+  readonly confirmedEntries: number;
+  /** Entries that state neither hours nor days. */
+  readonly entriesWithoutDuration: number;
   /** `days`-unit durations — never converted into hours. */
   readonly dayUnits: number;
   /** First and last work month (`YYYY-MM`) with an entry; null when none. */
@@ -71,20 +75,22 @@ export function summarizeOrganizationJournal(
   }
   let hours = 0;
   let confirmedHours = 0;
+  let confirmedEntries = 0;
+  let entriesWithoutDuration = 0;
   let dayUnits = 0;
   let firstMonth: string | null = null;
   let lastMonth: string | null = null;
+  const reviewOf = (r: OrganizationJournalRow) =>
+    deriveIndependentReviewResult(r.journal_entry_confirmations, r.subject?.profile_id ?? null);
   for (const personRows of byPerson.values()) {
+    confirmedEntries += personRows.filter((r) => reviewOf(r) === "approved").length;
     const wi = deriveWorkIntelligence({
       entries: personRows.map((r) => ({
         entryId: r.id,
         createdAt: r.created_at,
         metrics: r.journal_entry_metrics ?? [],
         engagementContextId: r.engagement_context_id,
-        reviewResult: deriveIndependentReviewResult(
-          r.journal_entry_confirmations,
-          r.subject?.profile_id ?? null,
-        ),
+        reviewResult: reviewOf(r),
         linkedSkillIds: [],
       })),
       skills: [],
@@ -95,6 +101,7 @@ export function summarizeOrganizationJournal(
     const all = wi.periods.find((p) => p.key === "all");
     hours += wi.totalHours;
     confirmedHours += all?.confirmedHours ?? 0;
+    entriesWithoutDuration += all?.entriesWithoutDuration ?? 0;
     dayUnits += all?.dayUnits ?? 0;
     for (const m of wi.months) {
       if (m.entries <= 0) continue;
@@ -108,6 +115,8 @@ export function summarizeOrganizationJournal(
     people: people.size,
     hours: round2(hours),
     confirmedHours: round2(confirmedHours),
+    confirmedEntries,
+    entriesWithoutDuration,
     dayUnits: round2(dayUnits),
     firstMonth,
     lastMonth,

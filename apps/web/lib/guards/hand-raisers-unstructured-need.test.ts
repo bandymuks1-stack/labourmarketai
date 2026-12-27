@@ -28,7 +28,7 @@ const PAGE = read("app/[locale]/dashboard/company/scouting/page.tsx");
 const ADAPTER = read("lib/conversation/employer-workspace.ts");
 const PANEL = read("components/app/workspace/candidates-result.tsx");
 
-const LOCALES = ["en", "lt", "ru", "pl", "de", "nl", "sv"] as const;
+const LOCALES = ["en", "lt", "ru", "pl", "de", "nl", "sv", "da"] as const;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const msgs = (loc: string): any => JSON.parse(read(`messages/${loc}.json`));
 
@@ -42,7 +42,8 @@ function between(src: string, start: string, end: string): string {
 
 describe("the scouting core looks at hand-raisers before giving up on structure", () => {
   it("interest is read BEFORE the not-structured return, and the return carries them", () => {
-    const read = CORE.indexOf('.from("demand_interest_signals")');
+    // The need's side reads hands through the counterparty read (20261210091000).
+    const read = CORE.indexOf("    readCounterpartyInterest(supabase, requestId),");
     const giveUp = CORE.indexOf("if (source === null)");
     expect(read).toBeGreaterThan(-1);
     expect(giveUp).toBeGreaterThan(read);
@@ -66,7 +67,7 @@ describe("the scouting core looks at hand-raisers before giving up on structure"
     // Same live-proposal verdict; withdrawn hands are not even fetched.
     expect(fn).toMatch(/candidateActionability\(/);
     expect(fn).toMatch(/mayOfferEmployerActions\(actionability\)/);
-    expect(fn).toMatch(/status !== "withdrawn"/);
+    expect(fn).toMatch(/!isInterestWithdrawn\(status\)/);
     // Same Step 3A safe view.
     expect(fn).toMatch(/toUnassessedHandRaiser\(/);
     // No match, no ranking, no demotion.
@@ -178,7 +179,7 @@ describe("the chat candidates panel shows them, labelled, server-side", () => {
 });
 
 describe("copy: 6 locales, says 'not assessed', claims no qualification", () => {
-  const CERT_STEM = /verif|confirm|certif|tvirtin|sertifik|подтверж|верифиц|zertifi|bestätig|geverifieerd|bevestig|potwierdz|zweryfik|bekräft|certifi/i;
+  const CERT_STEM = /verif|confirm|certif|tvirtin|sertifik|подтверж|верифиц|zertifi|bestätig|geverifieerd|bevestig|potwierdz|zweryfik|bekräft|bekræft|certifi/i;
   const NOT_ASSESSED: Record<(typeof LOCALES)[number], RegExp> = {
     en: /not assessed/i,
     lt: /nevertinta/i,
@@ -187,6 +188,7 @@ describe("copy: 6 locales, says 'not assessed', claims no qualification", () => 
     de: /nicht bewertet/i,
     nl: /niet beoordeeld/i,
     sv: /inte bedömd/i,
+    da: /ikke vurderet/i,
   };
 
   for (const loc of LOCALES) {

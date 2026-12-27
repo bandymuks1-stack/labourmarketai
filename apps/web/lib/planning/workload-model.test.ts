@@ -25,6 +25,14 @@ function item(partial: Partial<PlanningItem>): PlanningItem {
 }
 
 describe("buildWorkloadWeeks", () => {
+  it("a week whose journal entries state no hours is unknown, an empty week is 0", () => {
+    const entry = item({ id: "journal:j1", sourceType: "journal", sourceId: "j1", startDate: "2026-08-11", endDate: "2026-08-11" });
+    const hours = (days: { day: string; hours: number }[]) =>
+      buildWorkloadWeeks([entry], days, "2026-08-10", "2026-08-23").map((w) => w.actualHours);
+    expect(hours([])).toEqual([null, 0]);
+    expect(hours([{ day: "2026-08-12", hours: 4 }])).toEqual([4, 0]);
+  });
+
   it("counts planned days ONLY from confirmed personal commitments", () => {
     // Mon 2026-08-10 .. Sun 2026-08-16 is one ISO week.
     const weeks = buildWorkloadWeeks(

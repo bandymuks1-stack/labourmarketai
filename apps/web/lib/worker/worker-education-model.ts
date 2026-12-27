@@ -52,9 +52,8 @@ export function parseEducationYear(
 ): number | null {
   if (raw === null || raw === undefined) return null;
   const s = String(raw).trim();
-  if (s === "") return null;
-  const n = Number.parseInt(s, 10);
-  if (!Number.isFinite(n)) return null;
+  if (!/^\d{4}$/.test(s)) return null;
+  const n = Number(s);
   return n >= EDUCATION_YEAR_MIN && n <= EDUCATION_YEAR_MAX ? n : null;
 }
 

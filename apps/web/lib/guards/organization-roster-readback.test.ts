@@ -107,7 +107,6 @@ describe("the roster copy exists in every routed locale", () => {
       expect(ns, `organizationRoster missing in ${loc}.json`).toBeTruthy();
       for (const k of [
         "title",
-        "intro",
         "actingFor",
         "count",
         "truncated",
@@ -117,6 +116,8 @@ describe("the roster copy exists in every routed locale", () => {
       ]) {
         expect(typeof ns[k] === "string" && ns[k].trim().length > 0, `${k} in ${loc}`).toBe(true);
       }
+      // Owner 2026-12-20: no intro; each row's link-state chip says whether there is an account.
+      expect(ns.intro, `intro in ${loc}`).toBeUndefined();
       expect(Object.keys(ns.linkState).sort()).toEqual(["link_proposed", "linked", "unlinked"]);
       expect(Object.keys(ns.context).sort()).toEqual([
         "chooseOrganization",

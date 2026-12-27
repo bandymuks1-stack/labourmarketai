@@ -23,6 +23,7 @@ const achRow = {
   confirmed_by_manager: false,
 };
 
+const updateEducation = vi.fn<(patch: Record<string, unknown>) => Record<string, unknown> | null>();
 let reads: Record<string, unknown>[][] = [];
 
 vi.mock("server-only", () => ({}));
@@ -33,9 +34,11 @@ vi.mock("@/lib/supabase/server", () => ({
     from: () => ({
       select: () => ({ eq: async () => ({ data: reads.shift() ?? [], error: null }) }),
       insert: () => ({ select: () => ({ single: async () => ({ data: null, error: { code: "23505", message: "unique" } }) }) }),
-      update: () => ({
-        eq: () => ({ eq: () => ({ select: () => ({ maybeSingle: async () => ({ data: null, error: { code: "23505", message: "unique" } }) }) }) }),
-      }),
+      update: (patch: Record<string, unknown>) => {
+        const data = updateEducation(patch);
+        const error = data ? null : { code: "23505", message: "unique" };
+        return { eq: () => ({ eq: () => ({ select: () => ({ maybeSingle: async () => ({ data, error }) }) }) }) };
+      },
     }),
   }),
 }));
@@ -53,6 +56,7 @@ const award = { title: "Saugos kursai" };
 
 beforeEach(() => {
   reads = [];
+  updateEducation.mockReset();
 });
 
 describe("the second of two saves at once", () => {
@@ -76,5 +80,30 @@ describe("an edit into another row's words", () => {
 
   it("achievement: not saved", async () => {
     expect(await saveWorkerAchievementAction(null, form({ ...award, id: "a2" }))).toEqual({ ok: false, code: "invalid" });
+  });
+});
+
+describe("editing education from the profile", () => {
+  const saved = { ...eduRow, note: "Completed a placement", start_year: 2015, end_year: 2019 };
+  const edit = { ...school, id: saved.id, end_year: "2019" };
+
+  it("keeps the existing event on an invalid year and preserves its note when corrected", async () => {
+    updateEducation.mockImplementation((patch) => ({ ...saved, ...patch }));
+    const invalid = await saveWorkerEducationAction(null, form({ ...edit, start_year: "2e" }));
+    expect(invalid).toEqual({ ok: false, code: "invalid" });
+    expect(updateEducation).not.toHaveBeenCalled();
+
+    const result = await saveWorkerEducationAction(null, form({ ...edit, start_year: "2016" }));
+    expect(result).toMatchObject({
+      ok: true, entry: { id: saved.id, startYear: 2016, endYear: 2019, note: saved.note },
+    });
+    expect(updateEducation).toHaveBeenCalledTimes(1);
+    expect(updateEducation.mock.calls[0]?.[0]).not.toHaveProperty("note");
+  });
+
+  it("can still clear a note when the caller explicitly includes it", async () => {
+    updateEducation.mockImplementation((patch) => ({ ...saved, ...patch }));
+    const result = await saveWorkerEducationAction(null, form({ ...edit, start_year: "2016", note: "" }));
+    expect(result).toMatchObject({ ok: true, entry: { id: saved.id, note: null } });
   });
 });

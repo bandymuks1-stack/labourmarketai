@@ -34,8 +34,9 @@ export interface WorkloadWeek {
   readonly weekEnd: string;
   /** Days of this week covered by a confirmed personal commitment. */
   readonly plannedDays: number;
-  /** Recorded journal work-item hours on this week's days. */
-  readonly actualHours: number;
+  /** Recorded journal work-item hours on this week's days; null when the
+   *  week's entries state no hours (UNKNOWN, never 0 h). */
+  readonly actualHours: number | null;
 }
 
 export interface WorkloadDayHours {
@@ -68,6 +69,7 @@ export function buildWorkloadWeeks(
     hoursByDay.set(a.day, (hoursByDay.get(a.day) ?? 0) + a.hours);
   }
   const expected = items.filter(indicatesExpectedWork);
+  const recorded = items.filter((it) => it.sourceType === "journal");
 
   const weeks: WorkloadWeek[] = [];
   let cursor = startOfWeekMonday(rangeStart);
@@ -75,16 +77,18 @@ export function buildWorkloadWeeks(
   for (let guard = 0; guard < 12 && cursor <= lastWeekStart; guard++) {
     let plannedDays = 0;
     let actualHours = 0;
+    let hasRecords = false;
     for (let i = 0; i < 7; i++) {
       const day = addDays(cursor, i);
       if (expected.some((it) => itemCoversDay(it, day))) plannedDays++;
       actualHours += hoursByDay.get(day) ?? 0;
+      hasRecords ||= recorded.some((it) => itemCoversDay(it, day));
     }
     weeks.push({
       weekStart: cursor,
       weekEnd: addDays(cursor, 6),
       plannedDays,
-      actualHours: Math.round(actualHours * 100) / 100,
+      actualHours: actualHours <= 0 && hasRecords ? null : Math.round(actualHours * 100) / 100,
     });
     cursor = addDays(cursor, 7);
   }
@@ -94,5 +98,5 @@ export function buildWorkloadWeeks(
 /** True when at least one week has something to say — an all-zero strip is
  *  rendered as a calm empty note, never as a wall of zeros. */
 export function workloadHasSignal(weeks: readonly WorkloadWeek[]): boolean {
-  return weeks.some((w) => w.plannedDays > 0 || w.actualHours > 0);
+  return weeks.some((w) => w.plannedDays > 0 || (w.actualHours ?? 0) > 0);
 }

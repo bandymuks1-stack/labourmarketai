@@ -6,7 +6,7 @@ import {
 } from "@/lib/journal/work-intelligence";
 import { formatUtcDate } from "@/lib/time/display";
 
-import { fmtHours, type Translate } from "./format";
+import { fmtHours, recordedHours, type Translate } from "./format";
 
 /**
  * The period selector — REAL links (`?period=`), server-rendered: every
@@ -47,7 +47,7 @@ export function PeriodNav({
         className="whitespace-nowrap font-display text-xl font-bold tabular-nums text-text-primary"
         data-testid={`wi-period-hours-${key}`}
       >
-        {t("hours", { hours: fmtHours(p.hours, locale) })}
+        {recordedHours(p, locale, t)}
       </span>
       <span className="text-meta tabular-nums text-text-muted">
         {p.entries > 0

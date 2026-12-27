@@ -11,10 +11,13 @@ import {
   disbandTeamBrigade,
   getTeamBrigadesData,
   lookupLinkedWorkerEmail,
+  setTeamMemberRole,
   type CreateTeamOutcome,
   type DisbandTeamOutcome,
+  type SetTeamMemberRoleOutcome,
   type TeamAvailabilityStatus,
   type TeamBrigade,
+  type TeamMemberRole,
 } from "./team-brigades";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -99,6 +102,19 @@ export async function disbandTeamAction(
   await refuseStaleWorkspace(expectedWorkspaceId);
   if (!/^[0-9a-f-]{36}$/i.test(teamId)) return { outcome: "not_found" };
   return disbandTeamBrigade(teamId);
+}
+
+/** State whether a member leads the team (rows 3.37, 3.38). The database
+ *  decides who may; the role is a label and gives no rights. */
+export async function setTeamMemberRoleAction(
+  engagementId: string,
+  role: TeamMemberRole,
+  expectedWorkspaceId?: string,
+): Promise<{ outcome: SetTeamMemberRoleOutcome }> {
+  await refuseStaleWorkspace(expectedWorkspaceId);
+  if (!/^[0-9a-f-]{36}$/i.test(engagementId)) return { outcome: "not_found" };
+  if (role !== "lead" && role !== "member") return { outcome: "invalid_role" };
+  return setTeamMemberRole(engagementId, role);
 }
 
 export type TeamInviteOutcome =

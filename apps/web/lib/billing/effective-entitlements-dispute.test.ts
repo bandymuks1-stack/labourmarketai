@@ -18,6 +18,8 @@ const state = vi.hoisted(() => ({
   calls: [] as Call[],
   rows: [] as unknown[],
   ledger: [] as unknown[],
+  growLedgerOnRange: false,
+  growRowsOnRange: false,
   ledgerError: null as { code?: string } | null,
 }));
 
@@ -29,17 +31,28 @@ function fakeClient(kind: "user" | "admin") {
       state.calls.push(call);
       const finish = () => {
         if (table === "profile_roles") return { data: [{ role: "company" }], error: null };
-        if (table === "billing_subscriptions") return { data: state.rows, error: null };
+        if (table === "billing_subscriptions") {
+          const range = call.filters.find(([key]) => key === "range")?.[1] as number[] | undefined;
+          const [from, to] = range ?? [0, 999];
+          const statuses = call.filters.find(([key]) => key === "status")?.[1] as string[] | undefined;
+          const rows = statuses ? (state.rows as Array<{ status: string }>).filter((row) => statuses.includes(row.status)) : state.rows;
+          return { data: rows.slice(from, to + 1), count: rows.length + (range && state.growRowsOnRange ? 1 : 0), error: null };
+        }
         if (table === "payment_webhook_events") {
           if (state.ledgerError) return { data: null, error: state.ledgerError };
           // Honour the summary-path filter the reader sends.
           const f = call.filters.find(([c]) => c.startsWith("payload->summary->>"));
           const key = f ? f[0].slice("payload->summary->>".length) : null;
           const ids = f ? (f[1] as string[]) : null;
-          const data = (state.ledger as Array<{ payload: { summary: Record<string, unknown> } }>).filter(
+          const range = call.filters.find(([key]) => key === "range")?.[1] as number[] | undefined;
+          const snapshot = range && state.growLedgerOnRange
+            ? [ev("invoice.paid", 1_002, { providerSubscriptionId: PAID_ROW.provider_subscription_id, paid: true }), ...state.ledger]
+            : state.ledger;
+          const data = (snapshot as Array<{ payload: { summary: Record<string, unknown> } }>).filter(
             (e) => !key || !ids || ids.includes(e.payload.summary[key] as string),
           );
-          return { data, error: null };
+          const [from, to] = range ?? [0, 199];
+          return { data: data.slice(from, to + 1), count: data.length, error: null };
         }
         return { data: [], error: null };
       };
@@ -49,6 +62,7 @@ function fakeClient(kind: "user" | "admin") {
         eq(c: string, v: unknown) { call.filters.push([c, v]); return b; },
         in(c: string, v: unknown) { call.filters.push([c, v]); return b; },
         is(c: string, v: unknown) { call.filters.push([c, v]); return b; },
+        range(from: number, to: number) { call.filters.push(["range", [from, to]]); return b; },
         order() { return b; },
         limit() { return b; },
         then(ok: (v: unknown) => unknown, err?: (e: unknown) => unknown) {
@@ -66,7 +80,11 @@ vi.mock("@/lib/auth/superadmin", () => ({ isSuperadmin: vi.fn(async () => false)
 vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => state.config, getBillingConfigFor: () => state.config }));
 vi.mock("@/lib/billing/billing-subject", () => ({ resolveBillingSubject: vi.fn(async () => state.subject) }));
 
+import { readOrganizationDisputeHold } from "./dispute-state";
 import { getEffectiveEntitlements } from "./effective-entitlements";
+import { decideOpenNeedsGate } from "./open-needs-gate";
+import { limitFor } from "./entitlements";
+import { getPlan } from "./plans";
 import { entitlementAllows } from "./entitlements-v1";
 
 const PAID_ROW = {
@@ -78,6 +96,7 @@ const PAID_ROW = {
 };
 
 const ev = (event_type: string, created: number, summary: Record<string, unknown>) => ({
+  id: `row_${created}`,
   event_type,
   payload: { id: `evt_${created}`, type: event_type, created, summary: { providerCustomerId: "cus_1", ...summary } },
 });
@@ -91,6 +110,8 @@ beforeEach(() => {
   state.rows = [PAID_ROW];
   state.ledger = [];
   state.ledgerError = null;
+  state.growLedgerOnRange = false;
+  state.growRowsOnRange = false;
   state.config = { state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" };
 });
 
@@ -99,6 +120,53 @@ describe("dispute hold on the organization's paid plan (OI-190)", () => {
     const ent = await getEffectiveEntitlements();
     expect(ent.effectivePlanKey).toBe("company_pilot");
     expect(ent.disputeHold).toBeNull();
+  });
+
+  it("restores a sole paid plan past 1,000 closed rows and checks disputes across the full history", async () => {
+    const closed = Array.from({ length: 1_000 }, (_, i) => ({
+      ...PAID_ROW, id: String(i), status: "cancelled", provider_subscription_id: `sub_historical_subscription_${i}`,
+    }));
+    state.rows = [...closed, { ...PAID_ROW, id: "current" }];
+    expect(await getEffectiveEntitlements()).toMatchObject({ source: "subscription", effectivePlanKey: "company_pilot" });
+    state.ledger = [ev("charge.dispute.created", 100, { disputeId: "dp_old", providerSubscriptionId: closed[999]!.provider_subscription_id })];
+    expect(await getEffectiveEntitlements()).toMatchObject({ source: "free", disputeHold: "open" });
+    expect(await readOrganizationDisputeHold([...closed, PAID_ROW], false)).toMatchObject({ kind: "open" });
+    const queries = state.calls.filter((call) => call.table === "payment_webhook_events");
+    for (const query of queries) {
+      const ids = query.filters.find(([key]) => key.startsWith("payload->summary->>"))![1] as string[];
+      expect(encodeURIComponent(ids.join(",")).length).toBeLessThan(6000);
+    }
+  });
+
+  it("an open dispute survives 200 newer invoices for the same subscription", async () => {
+    const named = { providerSubscriptionId: PAID_ROW.provider_subscription_id };
+    const recent = Array.from({ length: 200 }, (_, i) => ev("invoice.paid", 1_000 - i, { ...named, paid: true }));
+    state.ledger = [...recent, ev("charge.dispute.created", 10, { ...named, disputeId: "dp_old" })];
+    expect(await getEffectiveEntitlements()).toMatchObject({ source: "free", disputeHold: "open" });
+    expect(await readOrganizationDisputeHold([PAID_ROW], false)).toMatchObject({ kind: "open" });
+  });
+
+  it("an invoice arriving after a first-page open dispute cannot release the hold", async () => {
+    const named = { providerSubscriptionId: PAID_ROW.provider_subscription_id };
+    const invoices = Array.from({ length: 200 }, (_, i) => ev("invoice.paid", 1_000 - i, { ...named, paid: true }));
+    state.ledger = [ev("charge.dispute.created", 1_001, { ...named, disputeId: "dp_open" }), ...invoices];
+    state.growLedgerOnRange = true;
+    expect(await readOrganizationDisputeHold([PAID_ROW], false)).toMatchObject({ kind: "incomplete" });
+    const ctx = await getEffectiveEntitlements();
+    expect(ctx).toMatchObject({ source: "free", active: false, enforced: true });
+    expect(decideOpenNeedsGate({ enforced: ctx.enforced, planKey: ctx.effectivePlanKey,
+      limit: limitFor(getPlan(ctx.effectivePlanKey)!, "company_create_needs"), used: 1 })).toMatchObject({ allowed: false });
+  });
+
+  it.each([false, true])("a changing closed history keeps organization access limits (has candidate = %s)", async (paid) => {
+    state.rows = Array.from({ length: 1_001 }, (_, i) => ({ ...PAID_ROW, id: String(i), status: "cancelled" }));
+    if (paid) state.rows.push({ ...PAID_ROW, id: "paid" });
+    state.growRowsOnRange = true;
+    const ctx = await getEffectiveEntitlements();
+    expect(decideOpenNeedsGate({ enforced: ctx.enforced, planKey: ctx.effectivePlanKey,
+      limit: limitFor(getPlan(ctx.effectivePlanKey)!, "company_create_needs"), used: 1 })).toMatchObject({ allowed: false });
+    expect(entitlementAllows(ctx, "worker_journal")).toBe(false);
+    if (!paid) expect(state.calls.some((c) => c.filters.some(([key]) => key === "range"))).toBe(false);
   });
 
   it("dispute open → FREE organization plan, said why", async () => {

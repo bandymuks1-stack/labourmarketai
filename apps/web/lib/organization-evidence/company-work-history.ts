@@ -267,3 +267,49 @@ export function buildCompanyWorkHistory(
     },
   };
 }
+
+/** A `?year=` value of the history page: a calendar year, or the records that
+ *  state no date. */
+export type HistoryYear = number | "undated";
+
+export function parseHistoryYear(raw: unknown): HistoryYear | null {
+  if (raw === "undated") return "undated";
+  return typeof raw === "string" && /^\d{4}$/.test(raw) ? Number(raw) : null;
+}
+
+/** One year's records on the history page, by place. */
+export function historyYearHref(year: HistoryYear, organizationId: string): string {
+  return `/dashboard/company/history?year=${year}&org=${encodeURIComponent(organizationId)}#company-year-detail`;
+}
+
+/** Where the count of people in the recorded history opens: who they are. */
+export function historyPeopleHref(organizationId: string): string {
+  return `/dashboard/company/history?people=1&org=${encodeURIComponent(organizationId)}#company-people-detail`;
+}
+
+/** The people that count holds: whoever this organization's own records name. */
+export function peopleOfHistory(places: readonly PlaceGroup[], organizationId: string): PersonInRecords[] {
+  return peopleInRecords(places.flatMap((p) => p.records).filter((r) => r.organizationId === organizationId));
+}
+
+/**
+ * The places of ONE year, each holding only that year's records. The year of a
+ * record is the one the year timeline counts it in (its day, else the start of
+ * its period), and a record another organization keeps is left out, as the
+ * timeline leaves it out: a year opens exactly the records its line counts.
+ */
+export function placesOfYear(
+  places: readonly PlaceGroup[],
+  year: HistoryYear,
+  organizationId: string,
+): PlaceGroup[] {
+  return places.flatMap((p) => {
+    const records = p.records.filter((r) => {
+      if (r.organizationId !== organizationId) return false;
+      const y = Number((r.activityDate ?? r.periodStart ?? "x").slice(0, 4));
+      return year === "undated" ? !Number.isFinite(y) : y === year;
+    });
+    const fold = records.length > 0 ? buildCompanyWorkHistory(records, []).places[0] : undefined;
+    return fold ? [{ ...fold, name: p.name, scope: p.scope }] : [];
+  });
+}

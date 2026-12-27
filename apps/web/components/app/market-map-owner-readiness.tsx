@@ -3,14 +3,15 @@
 import { useTranslations } from "next-intl";
 import { CalendarClock, Plane, Sparkles, ArrowRight, MapPin } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
+import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
 import type { OwnAvailability } from "@/lib/market-map/owner-readiness";
 import type { OwnCapabilities, CapabilityStatus } from "@/lib/market-map/owner-readiness";
 
 /**
  * Market Map — OWNER-only availability/mobility + capability (skills) signals.
  *
- * Display-only, fed by the RLS-scoped owner read layer. Shows only the caller's
- * own real data; when there is none, it shows an action to complete the profile,
+ * Fed by the RLS-scoped owner read layer. Shows only the caller's own real data;
+ * every fact opens the existing editor or the records it comes from. With none, it shows an action to complete the profile,
  * never a fake/empty state. "confirmed" is rendered only when the data layer
  * marked a real platform verification — never a fabricated claim.
  */
@@ -20,7 +21,17 @@ const STATUS_TONE: Record<CapabilityStatus, string> = {
   suggested: "border-brand-blue/40 bg-brand-blue/5 text-brand-blue",
   self_declared: "border-border-subtle bg-surface-1 text-text-secondary",
 };
+/** A pressable pill: the chip keeps its size, the press area is 44 px tall. */
+const PRESS_CLASS =
+  "group inline-flex min-h-11 min-w-11 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const STATUS_ORDER: CapabilityStatus[] = ["confirmed", "suggested", "self_declared"];
+
+/** A skill read from the journal opens its entries; any other, the skills editor. */
+function skillHref(c: { slug: string | null; status: CapabilityStatus }): string {
+  return c.status === "suggested" && c.slug
+    ? `/dashboard/journal?skill=${encodeURIComponent(c.slug)}#journal-entries`
+    : CV_EDITORS.skills;
+}
 
 export function MarketMapOwnerReadiness({
   availability,
@@ -61,7 +72,7 @@ export function MarketMapOwnerReadiness({
           <Link
             href={"/dashboard/profile" as "/dashboard"}
             data-testid="readiness-add"
-            className="inline-flex w-fit items-center gap-1 text-meta font-semibold text-brand-blue hover:text-brand-champagne"
+            className="inline-flex min-h-11 w-fit items-center gap-1 text-meta font-semibold text-brand-blue hover:text-brand-champagne"
           >
             {t("addAction")}
             <ArrowRight className="h-3 w-3" strokeWidth={2} aria-hidden />
@@ -69,10 +80,11 @@ export function MarketMapOwnerReadiness({
         ) : (
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
+              <Link href={CV_EDITORS.workFacts as "/dashboard"} className={PRESS_CLASS}>
               <span
                 data-testid="readiness-state"
                 data-state={availability.availableFrom ? "from_date" : availability.state}
-                className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                className={`rounded-full border px-2.5 py-0.5 text-xs group-hover:border-brand-blue ${
                   availability.state === "available"
                     ? "border-state-success/40 bg-state-success/5 text-state-success"
                     : availability.state === "unknown"
@@ -84,10 +96,15 @@ export function MarketMapOwnerReadiness({
                   ? t("availableFrom", { date: availability.availableFrom })
                   : t(`state.${availability.state}`)}
               </span>
+              </Link>
             </div>
 
             {hasMobility ? (
-              <div className="flex flex-wrap items-center gap-2 text-meta text-text-muted" data-testid="readiness-mobility">
+              <Link
+                href={CV_EDITORS.workFacts as "/dashboard"}
+                className={`${PRESS_CLASS} w-fit flex-wrap gap-2 text-meta text-text-muted hover:text-brand-blue`}
+                data-testid="readiness-mobility"
+              >
                 <Plane className="h-3.5 w-3.5 text-brand-blue" strokeWidth={1.75} aria-hidden />
                 {availability.currentCountry && (
                   <span className="inline-flex items-center gap-1">
@@ -105,12 +122,12 @@ export function MarketMapOwnerReadiness({
                     ))}
                   </span>
                 )}
-              </div>
+              </Link>
             ) : (
               <Link
                 href={"/dashboard/profile" as "/dashboard"}
                 data-testid="readiness-mobility-add"
-                className="inline-flex w-fit items-center gap-1 text-meta font-semibold text-brand-blue hover:text-brand-champagne"
+                className="inline-flex min-h-11 w-fit items-center gap-1 text-meta font-semibold text-brand-blue hover:text-brand-champagne"
               >
                 {t("mobilityAdd")}
                 <ArrowRight className="h-3 w-3" strokeWidth={2} aria-hidden />
@@ -132,7 +149,7 @@ export function MarketMapOwnerReadiness({
           <Link
             href={"/dashboard/profile" as "/dashboard"}
             data-testid="capabilities-add"
-            className="inline-flex w-fit items-center gap-1 text-meta font-semibold text-brand-blue hover:text-brand-champagne"
+            className="inline-flex min-h-11 w-fit items-center gap-1 text-meta font-semibold text-brand-blue hover:text-brand-champagne"
           >
             {tc("addAction")}
             <ArrowRight className="h-3 w-3" strokeWidth={2} aria-hidden />
@@ -142,25 +159,29 @@ export function MarketMapOwnerReadiness({
             {/* counts per status */}
             <div className="flex flex-wrap gap-1.5" data-testid="capabilities-counts">
               {STATUS_ORDER.map((s) => (
-                <span
-                  key={s}
-                  data-testid={`capabilities-count-${s}`}
-                  data-count={capabilities.counts[s]}
-                  className={`rounded-full border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${STATUS_TONE[s]}`}
-                >
-                  {tc(`status.${s}`)}: {capabilities.counts[s]}
-                </span>
+                <Link key={s} href={CV_EDITORS.skills as "/dashboard"} className={PRESS_CLASS}>
+                  <span
+                    data-testid={`capabilities-count-${s}`}
+                    data-count={capabilities.counts[s]}
+                    className={`rounded-full border px-2 py-0.5 font-mono text-meta uppercase tracking-label group-hover:border-brand-blue ${STATUS_TONE[s]}`}
+                  >
+                    {tc(`status.${s}`)}: {capabilities.counts[s]}
+                  </span>
+                </Link>
               ))}
             </div>
             {/* skill chips grouped by status */}
             <ul className="flex flex-wrap gap-1.5">
               {capabilities.signals.map((c) => (
-                <li
-                  key={c.skillId}
-                  data-testid={`capability-chip-${c.status}`}
-                  className={`rounded-full border px-2 py-0.5 text-meta ${STATUS_TONE[c.status]}`}
-                >
-                  {skillName(c)}
+                <li key={c.skillId} className="min-w-0">
+                  <Link href={skillHref(c) as "/dashboard"} className={`${PRESS_CLASS} max-w-full`}>
+                    <span
+                      data-testid={`capability-chip-${c.status}`}
+                      className={`min-w-0 rounded-full border px-2 py-0.5 text-meta [overflow-wrap:anywhere] group-hover:border-brand-blue ${STATUS_TONE[c.status]}`}
+                    >
+                      {skillName(c)}
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>

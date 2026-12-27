@@ -1,6 +1,4 @@
-import { Badge } from "@/components/ui/Badge";
-import { LmLogo } from "@/components/ui/lm-logo";
-import { vacancyOriginLabels } from "@/components/marketing/public-vacancy-card-facts";
+import { StatusChip } from "@/components/app/status-chip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { isAssessedFit } from "@/lib/opportunities/fit-band";
 import { TelemetryView } from "@/components/app/telemetry-view";
@@ -13,7 +11,6 @@ import {
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import Link from "next/link";
 
-import { FeatureNote } from "@/components/app/feature-note";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { HomeRetry } from "@/components/app/home/home-retry";
 import { MatchSignals } from "@/components/app/match-signals";
@@ -24,17 +21,23 @@ import {
   selectExternalFirstView,
 } from "@/components/app/external-vacancies-section";
 import { ProfessionRecoveryPrompt } from "@/components/app/profession-recovery-prompt";
-import { OpportunityDetailsDisclosure } from "@/components/app/opportunity-details-disclosure";
+import {
+  OpportunityDetailsDisclosure,
+  OpportunityDetailsScope,
+  OpportunityDetailsTitle,
+} from "@/components/app/opportunity-details-disclosure";
 import { RequirementLedgerRows } from "@/components/app/instruction-project-asks";
 import { loadOwnOpportunityLedgers } from "@/lib/player-card/requirement-ledger-server";
 import { buildRequirementLedgerLabels } from "@/lib/player-card/requirement-ledger-labels";
 import { FitBandChip } from "@/components/app/opportunities/fit-band-chip";
+import { HashScrollOnLoad } from "@/components/app/hash-scroll-on-load";
 import { OpportunityBandSection } from "@/components/app/opportunities/opportunity-band-section";
 import {
   OpportunityStructuredChips,
   OpportunityStructuredSections,
   payText,
 } from "@/components/app/opportunity-structured-detail";
+import { PROFILE_SKILLS_HREF } from "@/lib/home/opportunity-focus";
 import { OpportunitiesShownMarker } from "@/components/app/marketplace/opportunities-shown-marker";
 import { RecentlyViewedStrip } from "@/components/app/recently-viewed-strip";
 import { WorkerSaveOpportunityButton } from "@/components/app/worker-save-opportunity-button";
@@ -92,6 +95,7 @@ import { SavedSearchesStrip } from "@/components/app/saved-searches-strip";
 import { createClient as createSessionClient } from "@/lib/supabase/server";
 import { buildOwnWorkerContext } from "@/lib/opportunities/worker-subject";
 import { missingJobAlertCriteria } from "@/lib/opportunities/job-alert-model";
+import { resolveVacancyInterestLabels } from "@/lib/opportunities/vacancy-interest-labels";
 import { getMySavedSearches, notifySavedSearchMatches, readMySavedSearchNotice } from "@/lib/opportunities/saved-searches";
 import { hasAnyCriteria, readSavedSearchMatches, readSavedSearches } from "@/lib/opportunities/saved-search-model";
 import {
@@ -681,6 +685,7 @@ export default async function OpportunitiesPage({
 
   const workLabels = buildWorkTypeLabelMap(locale);
   const profileHref = `/${locale}/dashboard/profile`;
+  const workCardHref = `${profileHref}#work-card-editor-section`;
   const boardHref = `/${locale}/dashboard/opportunities`;
   const statusLabel = (s: OpportunityStatus) => t(`status.${s}`);
   const gapLabel = (g: OpportunityGap) => t(`gap.${g}`);
@@ -780,38 +785,9 @@ export default async function OpportunitiesPage({
     } · ${startLabel(need.startPeriod)}`;
   // "I want this job" on a public ad (2026-09-17) — every sentence states
   // what the action does and does not do; the ineligibility reasons are
-  // stable codes → words, never a raw code on screen.
-  const vacancyInterestLabels = {
-    express: t("vacancyInterest.express"),
-    sent: t("vacancyInterest.sent"),
-    withdraw: t("vacancyInterest.withdraw"),
-    consentLabel: t("vacancyInterest.consentLabel"),
-    consentHint: t("vacancyInterest.consentHint"),
-    handoffQueued: t("vacancyInterest.handoffQueued"),
-    handoffQueuedConsentWithheld: t("vacancyInterest.handoffQueuedConsentWithheld"),
-    handoffDelivered: t("vacancyInterest.handoffDelivered"),
-    handoffClosed: t("vacancyInterest.handoffClosed"),
-    handoffTooNew: t("vacancyInterest.handoffTooNew"),
-    // A serializable map (client-component prop), one entry per stable code.
-    handoffIneligible: Object.fromEntries(
-      [
-        "worker_not_matchable",
-        "not_public_vacancy",
-        "vacancy_not_live",
-        "interest_not_active",
-        "employer_not_identifiable",
-        "publication_date_unusable",
-      ].map((code) => [
-        code,
-        t.has(`vacancyInterest.ineligible.${code}`)
-          ? (t(`vacancyInterest.ineligible.${code}` as never) as string)
-          : t("vacancyInterest.sent"),
-      ]),
-    ) as Record<string, string>,
-    handoffPending: t("vacancyInterest.handoffPending"),
-    scopeNote: t("vacancyInterest.scopeNote"),
-    error: t("vacancyInterest.error"),
-  };
+  // stable codes → words, never a raw code on screen. ONE bag for every
+  // surface that mounts the control (board, public job page, Context Panel).
+  const vacancyInterestLabels = await resolveVacancyInterestLabels();
   const savedLabels = {
     save: t("saved.save"),
     saved: t("saved.saved"),
@@ -828,7 +804,6 @@ export default async function OpportunitiesPage({
     open: t("compare.open"),
     close: t("compare.close"),
     clear: t("compare.clear"),
-    limitNote: t("compare.limitNote"),
     title: t("compare.title"),
   };
   const compareFactLabels = Object.fromEntries(
@@ -1088,7 +1063,23 @@ export default async function OpportunitiesPage({
                 className="font-mono text-meta uppercase tracking-label text-text-muted"
                 data-testid="opportunities-counts"
               >
-                {statusParts.join(" · ")}
+                {statusParts.map((part, i) => (
+                  <span key={part}>
+                    {i > 0 ? " · " : ""}
+                    {/* The rows a filter holds back open by taking it off. */}
+                    {filteredOut > 0 && i === statusParts.length - 1 ? (
+                      <Link
+                        href={resetHref}
+                        className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline"
+                        data-testid="opportunities-counts-filtered"
+                      >
+                        {part}
+                      </Link>
+                    ) : (
+                      part
+                    )}
+                  </span>
+                ))}
               </p>
             ) : null}
           </>
@@ -1496,7 +1487,6 @@ export default async function OpportunitiesPage({
                     shownOfTotal: (shown, total) =>
                       t("external.shownOfTotal", { shown, total }),
                     sectionTitle: t("external.sectionTitle"),
-                    sectionNote: t("external.sectionNote"),
                     // How old this supply is, in the worker's own words. The
                     // date is locale-formatted through the page's UTC-pinned
                     // formatter (W12); no infrastructure state is surfaced.
@@ -1524,6 +1514,7 @@ export default async function OpportunitiesPage({
                     data-testid="opportunities-list"
                     data-discovery-only={world.discoveryOnly ? "true" : undefined}
                   >
+                    <HashScrollOnLoad />
                     <OpportunitiesShownMarker
                       surface="opportunities_board"
                       requestIds={initialView.visible.map((o) => o.need.id)}
@@ -1637,8 +1628,9 @@ export default async function OpportunitiesPage({
                                     data-status={fit.status}
                                     data-band={row.band}
                                   >
+                                    <OpportunityDetailsScope anchorId={`opp-${need.id}`}>
                                     <Card compact variant="interactive" className="flex flex-col gap-2">
-                                      <div className="flex flex-wrap items-start justify-between gap-2">
+                                      <div className="relative flex flex-wrap items-start justify-between gap-2 rounded-sm">
                                         <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 font-display text-card-title font-bold text-text-primary">
                                           {/* POSITION, NOT A SCORE: the shared comparator's
                                               order, stated. Rendered ONLY under the relevance
@@ -1651,7 +1643,9 @@ export default async function OpportunitiesPage({
                                               #{rankIndex + 1}
                                             </span>
                                           ) : null}
-                                          <span className="min-w-0">{roleLabel(need.roleText)}</span>
+                                          <OpportunityDetailsTitle recentlyViewedId={need.id}>
+                                            {roleLabel(need.roleText)}
+                                          </OpportunityDetailsTitle>
                                           {/* Declared opportunity type (internship / apprenticeship /
                                               temporary …) — stated by the employer, never inferred.
                                               Plain employment is the default and gets no chip. */}
@@ -1665,14 +1659,6 @@ export default async function OpportunitiesPage({
                                           ) : null}
                                         </p>
                                         <FitBandChip band={row.band} label={bandChip(row.band)} />
-                                      </div>
-
-                                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-text-secondary" data-testid="job-origin" data-origin="platform">
-                                        <Badge tone="neutral" className="gap-1.5 font-sans normal-case tracking-normal">
-                                          <LmLogo className="h-4 w-4 shrink-0" title="" />
-                                          LabourMarket.ai
-                                        </Badge>
-                                        <span>{vacancyOriginLabels(locale).platform_internal}</span>
                                       </div>
 
                                       {/* Organization / source · place · start — ONE compact meta
@@ -1958,33 +1944,56 @@ export default async function OpportunitiesPage({
                                                 total: match.skillFit.needTotal,
                                                 confirmed: match.skillFit.matchedConfirmed,
                                               })}
-                                              {match.missingData.includes("need_recognized_not_confirmed") ? (
-                                                <span className="text-text-muted"> · {t("skillMatch.recognizedNote")}</span>
-                                              ) : null}
                                             </p>
+                                            {/* Requirements read from the need's text, not confirmed
+                                                by its publisher: a named state, not just an outline. */}
+                                            {match.missingData.includes("need_recognized_not_confirmed") ? (
+                                              <StatusChip variant="neutral" testid="opportunity-skill-match-unconfirmed">
+                                                {t("skillMatch.unconfirmed")}
+                                              </StatusChip>
+                                            ) : null}
                                           </div>
                                         ) : null}
 
                                         {match.skillFit && match.skillFit.matchedUris.length > 0 ? (
-                                          <div className="flex flex-wrap gap-1.5" data-testid="opportunity-matched-skills">
+                                          // Requirements recognised from the need's text, not confirmed by
+                                          // its publisher: an outline-only (dashed, unfilled) chip that
+                                          // also NAMES its state to a screen reader — the state is never
+                                          // carried by the visual alone, and needs no legend.
+                                          <div
+                                            className="flex flex-wrap gap-1.5"
+                                            data-testid="opportunity-matched-skills"
+                                            data-recognized={match.missingData.includes("need_recognized_not_confirmed") ? "yes" : "no"}
+                                          >
                                             {match.skillFit.matchedUris.map((slug) => (
                                               <span
                                                 key={slug}
-                                                className="rounded-md border border-state-success/30 bg-state-success/10 px-2 py-0.5 text-meta text-state-success"
+                                                className={`rounded-md border ${match.missingData.includes("need_recognized_not_confirmed") ? "border-dashed bg-transparent " : "bg-state-success/10 "}border-state-success/30 px-2 py-0.5 text-meta text-state-success`}
                                               >
-                                                ✓ {skillLabel(slug)}
+                                                <span aria-hidden>✓ </span>
+                                                {skillLabel(slug)}
+                                                {match.missingData.includes("need_recognized_not_confirmed") ? (
+                                                  <span className="sr-only">{` (${t("skillMatch.unconfirmed")})`}</span>
+                                                ) : null}
                                               </span>
                                             ))}
                                           </div>
                                         ) : null}
                                         {match.skillFit && match.skillFit.missingUris.length > 0 ? (
-                                          <div className="flex flex-wrap gap-1.5" data-testid="opportunity-missing-skills">
+                                          <div
+                                            className="flex flex-wrap gap-1.5"
+                                            data-testid="opportunity-missing-skills"
+                                            data-recognized={match.missingData.includes("need_recognized_not_confirmed") ? "yes" : "no"}
+                                          >
                                             {match.skillFit.missingUris.map((slug) => (
                                               <span
                                                 key={slug}
-                                                className="rounded-md border border-state-amber/30 bg-state-amber/5 px-2 py-0.5 text-meta text-state-amber"
+                                                className={`rounded-md border ${match.missingData.includes("need_recognized_not_confirmed") ? "border-dashed bg-transparent " : "bg-state-amber/5 "}border-state-amber/30 px-2 py-0.5 text-meta text-state-amber`}
                                               >
                                                 {t("skillMatch.missingPrefix")} {skillLabel(slug)}
+                                                {match.missingData.includes("need_recognized_not_confirmed") ? (
+                                                  <span className="sr-only">{` (${t("skillMatch.unconfirmed")})`}</span>
+                                                ) : null}
                                               </span>
                                             ))}
                                           </div>
@@ -2036,9 +2045,6 @@ export default async function OpportunitiesPage({
                                           >
                                             {t("ctaProfile")} →
                                           </Link>
-                                          {fit.status === "possible_match" ? (
-                                            <span className="text-meta text-text-muted">{t("possibleNote")}</span>
-                                          ) : null}
                                         </div>
 
                                         {/* WHAT THIS OPPORTUNITY WOULD NEED FROM ME.
@@ -2061,6 +2067,7 @@ export default async function OpportunitiesPage({
                                         })()}
                                       </OpportunityDetailsDisclosure>
                                     </Card>
+                                    </OpportunityDetailsScope>
                                   </li>
                                 );
                               })()
@@ -2306,28 +2313,28 @@ export default async function OpportunitiesPage({
                 className="flex flex-col gap-3 rounded-lg border border-ink-600 bg-ink-800/40 p-4"
                 data-testid="opportunities-readiness"
               >
-                <p className="text-basis leading-relaxed text-text-secondary">
-                  {t("readinessIntro")}
-                </p>
                 <ul className="flex flex-wrap gap-2">
                   {(
                     [
-                      ["workType", result.readiness.hasWorkType],
-                      ["skills", result.readiness.hasSkills],
-                      ["country", result.readiness.countries.length > 0],
-                      ["availability", result.readiness.availabilitySet],
+                      ["workType", result.readiness.hasWorkType, workCardHref],
+                      ["skills", result.readiness.hasSkills, `/${locale}${PROFILE_SKILLS_HREF}`],
+                      ["country", result.readiness.countries.length > 0, workCardHref],
+                      ["availability", result.readiness.availabilitySet, workCardHref],
                     ] as const
-                  ).map(([key, ok]) => (
+                  ).map(([key, ok, href]) => (
                     <li
                       key={key}
-                      className={`rounded-md border px-2.5 py-1 text-basis ${
+                      className={`rounded-md border text-basis ${
                         ok
-                          ? "border-state-success/40 bg-state-success/10 text-state-success"
-                          : "border-state-amber/40 bg-state-amber/5 text-state-amber"
+                          ? "border-state-success/40 bg-state-success/10 text-state-success hover:border-brand-blue"
+                          : "border-state-amber/40 bg-state-amber/5 text-state-amber hover:border-brand-blue"
                       }`}
                       data-ready={ok ? "yes" : "no"}
                     >
-                      {t(`ready.${key}`)} · {ok ? t("ready.set") : t("ready.missing")}
+                      {/* Each fact opens the place where it is stated and changed. */}
+                      <Link href={href} className="inline-flex min-h-11 items-center px-2.5">
+                        {t(`ready.${key}`)} · {ok ? t("ready.set") : `${t("ready.missing")} →`}
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -2384,7 +2391,7 @@ export default async function OpportunitiesPage({
             </div>
           </details>
 
-          {/* How matching works — deterministic rules + calc version, no AI
+          {/* Sources and calculation — retrieval counts + calc version, no AI
               claims, no global score (contract v2 presentation rule). */}
           <details
             className="group rounded-lg border border-ink-600 bg-ink-800/40"
@@ -2394,7 +2401,6 @@ export default async function OpportunitiesPage({
               {t("discovery.how.title")}
             </summary>
             <div className="flex flex-col gap-2 px-4 pb-4 text-basis leading-relaxed text-text-secondary">
-              <p>{t("discovery.how.body")}</p>
               {/* WHERE THE RETRIEVAL NUMBERS LIVE NOW (§7). They were the second
                   line of the page; they are provenance, so they belong beside
                   the calculation version and the trust note. Same strings, no
@@ -2411,11 +2417,6 @@ export default async function OpportunitiesPage({
               <p className="font-mono text-meta uppercase tracking-label text-text-muted">
                 {t("discovery.how.version", { version: MATCH_CALC_VERSION })}
               </p>
-              <p data-testid="opportunities-trust-note">{t("trustNote")}</p>
-              {/* What this surface is — answers the reader who actually asked. */}
-              <FeatureNote testId="feature-note-opportunities">
-                {(await getTranslations("featureNotes"))("opportunities")}
-              </FeatureNote>
             </div>
           </details>
 
@@ -2433,7 +2434,6 @@ export default async function OpportunitiesPage({
             />
           ) : null}
 
-          <p className="text-meta leading-relaxed text-text-muted">{t("footnote")}</p>
         </>
       )}
 

@@ -73,6 +73,41 @@ export function filterByCategory<T extends { readonly categorySlug: string | nul
   return rows.filter((r) => (r.categorySlug ?? "").toLocaleLowerCase().includes(needle));
 }
 
+/** The two sides of a request, in the database's own words. */
+export type RequestSide = "buyer" | "provider";
+
+/** What either side may record on an ACCEPTED request (FN-6.23,
+ *  `record_service_request_outcome_v1`). The status stays `accepted`. */
+export const OUTCOME_ACTIONS = ["complete", "cancel", "report_problem"] as const;
+export type OutcomeAction = (typeof OUTCOME_ACTIONS)[number];
+
+/** Longest reason a side may write (the columns' own limit). */
+export const OUTCOME_REASON_LIMIT = 2000;
+
+/** What the two sides recorded after the acceptance. Statements, not a verdict:
+ *  a mark of one side never stands for the other. */
+export interface RequestOutcome {
+  readonly cancelledAt: string | null;
+  readonly cancelledBy: RequestSide | null;
+  readonly cancelReason: string | null;
+  readonly completedAt: Readonly<Record<RequestSide, string | null>>;
+  readonly problemAt: Readonly<Record<RequestSide, string | null>>;
+  readonly problem: Readonly<Record<RequestSide, string | null>>;
+}
+
+/** Where an accepted request stands: `completed` needs both sides' marks. */
+export function outcomeState(outcome: RequestOutcome | null): "open" | "completed" | "cancelled" {
+  if (outcome?.cancelledAt) return "cancelled";
+  return outcome?.completedAt.buyer && outcome.completedAt.provider ? "completed" : "open";
+}
+
+/** What `side` can still do. The database decides again (same rules). */
+export function availableOutcomeActions(outcome: RequestOutcome | null, side: RequestSide): OutcomeAction[] {
+  if (!outcome) return [];
+  const open = !outcome.cancelledAt && !outcome.completedAt[side];
+  return OUTCOME_ACTIONS.filter((a) => (a === "report_problem" ? !outcome.problemAt[side] : open));
+}
+
 /** A discoverable (active) offering — only the fields the provider published. */
 export interface DiscoverableOfferingRow {
   readonly id: string;
@@ -97,6 +132,9 @@ export interface OutgoingRequestRow {
   readonly responseNote: string | null;
   readonly respondedAt: string | null;
   readonly createdAt: string;
+  /** Null while the request is not accepted, or the database does not record
+   *  outcomes yet (migration 20261224110000). */
+  readonly outcome: RequestOutcome | null;
 }
 
 /** A provider's incoming request (inbox view). */
@@ -109,6 +147,9 @@ export interface IncomingRequestRow {
   readonly responseNote: string | null;
   readonly respondedAt: string | null;
   readonly createdAt: string;
+  /** Null while the request is not accepted, or the database does not record
+   *  outcomes yet (migration 20261224110000). */
+  readonly outcome: RequestOutcome | null;
   /**
    * Minimum-safe requester identity — the buyer's display name ONLY, supplied by
    * the `requester_identities_for_provider` SECURITY DEFINER RPC and only for
@@ -135,6 +176,8 @@ export interface OutgoingRequestSummary {
  */
 export interface ServiceRequestsNewCounts {
   readonly providerNew: number;
+  /** Accepted incoming requests the buyer marked, cancelled or reported on. */
+  readonly providerUpdates: number;
   readonly buyerNew: number;
 }
 
@@ -142,13 +185,36 @@ function happenedAfter(value: string | null, seenAt: string): boolean {
   return value !== null && Date.parse(value) > Date.parse(seenAt);
 }
 
-export function outgoingServiceResponsesSince<T extends { status: RequestStatus; respondedAt: string | null }>(
+/** The other side (`by`) marked, cancelled or reported on this request after seenAt. */
+function outcomeSince(outcome: RequestOutcome | null | undefined, by: RequestSide, seenAt: string): boolean {
+  if (!outcome) return false;
+  return (
+    (outcome.cancelledBy === by && happenedAfter(outcome.cancelledAt, seenAt)) ||
+    happenedAfter(outcome.completedAt[by], seenAt) ||
+    happenedAfter(outcome.problemAt[by], seenAt)
+  );
+}
+
+/** Incoming requests on which the BUYER recorded an outcome after seenAt. */
+export function incomingServiceUpdatesSince<T extends { outcome?: RequestOutcome | null }>(
+  rows: readonly T[],
+  seenAt: string | null,
+): T[] {
+  return seenAt ? rows.filter((row) => outcomeSince(row.outcome, "buyer", seenAt)) : [];
+}
+
+/** Outgoing requests the PROVIDER answered, or recorded an outcome on, after seenAt. */
+export function outgoingServiceResponsesSince<
+  T extends { status: RequestStatus; respondedAt: string | null; outcome?: RequestOutcome | null },
+>(
   rows: readonly T[],
   seenAt: string | null,
 ): T[] {
   if (!seenAt) return [];
-  return rows.filter((row) =>
-    (row.status === "accepted" || row.status === "declined") && happenedAfter(row.respondedAt, seenAt),
+  return rows.filter(
+    (row) =>
+      ((row.status === "accepted" || row.status === "declined") && happenedAfter(row.respondedAt, seenAt)) ||
+      outcomeSince(row.outcome, "provider", seenAt),
   );
 }
 
@@ -164,12 +230,13 @@ export function outgoingServiceResponsesSince<T extends { status: RequestStatus;
  */
 export function computeNewCounts(
   seenAt: string | null,
-  incoming: ReadonlyArray<{ status: RequestStatus; createdAt: string }>,
-  outgoing: ReadonlyArray<{ status: RequestStatus; respondedAt: string | null }>,
+  incoming: ReadonlyArray<{ status: RequestStatus; createdAt: string; outcome?: RequestOutcome | null }>,
+  outgoing: ReadonlyArray<{ status: RequestStatus; respondedAt: string | null; outcome?: RequestOutcome | null }>,
 ): ServiceRequestsNewCounts {
-  if (!seenAt) return { providerNew: 0, buyerNew: 0 };
+  if (!seenAt) return { providerNew: 0, providerUpdates: 0, buyerNew: 0 };
   return {
     providerNew: incoming.filter((r) => r.status === "sent" && happenedAfter(r.createdAt, seenAt)).length,
+    providerUpdates: incomingServiceUpdatesSince(incoming, seenAt).length,
     buyerNew: outgoingServiceResponsesSince(outgoing, seenAt).length,
   };
 }
@@ -205,6 +272,12 @@ export type RequestMutateResult =
    *  honestly instead of a generic "try again" (repeat actions, PR 6b). */
   | { kind: "inactive" }
   | { kind: "error"; message: string };
+
+export type OutcomeMutateResult =
+  | { kind: "ok" }
+  /** The request moved on meanwhile (the other side acted first). */
+  | { kind: "changed" }
+  | { kind: "error" };
 
 /** The status string a status-returning RPC handed back; anything that is not a
  *  string is treated as an unknown (non-ok) outcome, never as success. */

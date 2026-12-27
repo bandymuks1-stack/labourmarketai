@@ -99,6 +99,21 @@ export function effectivePilotPassStatus(
   return status;
 }
 
+/**
+ * A plan paid by invoice (`manual_` row) is over from its end date on: nothing
+ * renews it and no provider event will arrive to end it. No end date = no end.
+ */
+export function invoicePlanEnded(
+  row: { provider_subscription_id?: unknown; current_period_end?: unknown },
+  now: Date,
+): boolean {
+  return (
+    String(row.provider_subscription_id ?? "").startsWith("manual_") &&
+    typeof row.current_period_end === "string" &&
+    Date.parse(row.current_period_end) <= now.getTime()
+  );
+}
+
 /** The webhook's evidence for a completed pass, kept with the idempotency record. */
 export function summarizePilotPassSession(
   obj: Record<string, unknown> | null | undefined,

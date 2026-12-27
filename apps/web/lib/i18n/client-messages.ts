@@ -104,6 +104,9 @@ export const CLIENT_MESSAGE_ROOTS = [
   "marketRecognition",
   "marketplace",
   "marketplaceListings",
+  // Goods purchase requests (2026-10-23): the request form and the purchase
+  // cards are interactive client components.
+  "listingPurchases",
   "messaging",
   // Organization work-area labels (16 short strings): the one header names an
   // organization's core areas for the person who runs it (owner P0-2,
@@ -139,6 +142,8 @@ export const CLIENT_MESSAGE_ROOTS = [
   // travel as props from the page, exactly as the operations board does.
   "projectField",
   "projectStages",
+  // The project's team by stage (components/app/projects/team-view).
+  "projectTeamView",
   "projects",
   "relationshipTypes",
   "reports",

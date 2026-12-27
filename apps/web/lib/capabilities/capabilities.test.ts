@@ -501,6 +501,10 @@ describe("the registry itself", () => {
       "organization_offer.start_work.confirm",
       // 2026-12-09 owner decision (F6 rejected): the offer thread, before acceptance too.
       "organization_offer.thread_open",
+      // Owner order 2026-12-19: hours recorded by conversation, over the ONE
+      // core the web hours page runs (work-hours-capabilities.ts).
+      "work_hours.allocation.record_draft",
+      "work_hours.allocation.record_confirm",
     ]);
     expect(listCapabilities().map((c) => c.id)).toEqual([
       "profile.get",
@@ -803,6 +807,10 @@ describe("the registry itself", () => {
       "organization_offer.start_work.confirm",
       // 2026-12-09 owner decision (F6 rejected): the offer thread, before acceptance too.
       "organization_offer.thread_open",
+      // Owner order 2026-12-19: hours recorded by conversation, over the ONE
+      // core the web hours page runs (work-hours-capabilities.ts).
+      "work_hours.allocation.record_draft",
+      "work_hours.allocation.record_confirm",
     ]);
   });
 
@@ -2058,6 +2066,16 @@ describe("work card draft → confirm (G4 tail wagon 2)", () => {
   it("an empty draft is an honest nothing_to_save, no token", async () => {
     const r = await runCapability("work_card.save_draft", caller(cardWorld()), {});
     expect(r).toMatchObject({ ok: false, code: "nothing_to_save" });
+  });
+
+  // The pay is one statement: with a unit both figures are written. A preview
+  // that said "omitted fields keep" let an agent clear a figure unseen.
+  it("a pay shows both figures it writes, and refuses a unit alone or an impossible figure", async () => {
+    const r = await runCapability("work_card.save_draft", caller(cardWorld()), { payUnit: "hour", salaryMin: 20.4 });
+    const changes = r.ok ? (r.data?.preview as { changes: { field: string; to: unknown }[] }).changes : [];
+    expect(changes.map((c) => [c.field, c.to])).toEqual([["payUnit", "hour"], ["salaryMin", 20.4], ["salaryMax", null]]);
+    expect(await runCapability("work_card.save_draft", caller(cardWorld()), { payUnit: "hour" })).toMatchObject({ ok: false, code: "pay_figures_missing" });
+    expect(await runCapability("work_card.save_draft", caller(cardWorld()), { payUnit: "hour", salaryMin: 5000 })).toMatchObject({ ok: false, code: "invalid" });
   });
 
   it("no worker profile → honest refusal, NEVER a token for an unconfirmable draft", async () => {

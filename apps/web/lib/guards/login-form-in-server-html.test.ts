@@ -5,12 +5,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import * as query from "@/lib/auth/use-url-query";
 import { LoginForm } from "@/components/app/login-form";
+import { ResetPasswordForm } from "@/components/app/reset-password-form";
 
 vi.mock("next-intl", () => ({
   useLocale: () => "lt",
   useTranslations: () => (key: string) => key,
 }));
-vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+vi.mock("@/lib/i18n/navigation", () => ({ Link: "a", useRouter: () => ({}) }));
 vi.mock("@/components/app/google-button", () => {
   function ProviderButton({ disabled, label }: { disabled?: boolean; label: string }) {
     return createElement("button", { type: "button", disabled }, label);
@@ -46,6 +47,11 @@ describe("the login form is part of the server HTML", () => {
     }
     expect(html).toContain("signup_link");
     expect(html).not.toContain("/auth/signup");
+    // Password recovery is a plain link: it opens on a slow connection and
+    // without JavaScript. The return path joins it once the address is read.
+    // One link, by the password field (design-public-12): the second block repeated it.
+    expect(html).toMatch(/<a[^>]*href="[^"]*\/auth\/forgot-password"[^>]*>forgot_password<\/a>/);
+    expect(html.match(/\/auth\/forgot-password/g)).toHaveLength(1);
   });
 
   it("the form does not call useSearchParams()", () => {
@@ -84,10 +90,26 @@ describe("the login form is part of the server HTML", () => {
   });
 
   it("text typed before React attaches is kept, not wiped by the query re-render", () => {
-    expect(form).toContain("useLayoutEffect(() => {");
-    expect(form).toContain("const typedEmail = emailRef.current?.value;");
+    expect(form).toContain("useTypedEarly([emailRef, setEmail], [passwordRef, setPassword]);");
     expect(form).toContain("ref={emailRef}");
     expect(form).toContain("ref={passwordRef}");
+    const hook = readFileSync(join(root, "lib", "auth", "use-typed-early.ts"), "utf8");
+    expect(hook, "before the browser paints and before any re-render").toContain("useLayoutEffect(() => {");
+    expect(hook).toContain("const typed = field.current?.value;");
+  });
+
+  it("sign-up keeps early text the same way: one mechanism, no copy of it", () => {
+    const signup = readFileSync(join(root, "components", "app", "signup-form.tsx"), "utf8");
+    expect(signup).toContain("useTypedEarly([emailRef, setEmail], [passwordRef, setPassword], [confirmRef, setConfirm]);");
+    for (const ref of ["emailRef", "passwordRef", "confirmRef"]) expect(signup).toContain(`ref={${ref}}`);
+    for (const src of [form, signup]) expect(src).not.toContain("useLayoutEffect");
+  });
+
+  it("reset-password has no field to fill before React attaches (it checks the link first)", () => {
+    // If its fields ever join the server HTML, they need useTypedEarly too.
+    const html = renderToStaticMarkup(createElement(ResetPasswordForm));
+    expect(html).toContain('role="status"');
+    expect(html).not.toContain("<input");
   });
 
   it("the return path still goes through the open-redirect check", () => {

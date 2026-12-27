@@ -81,6 +81,7 @@ export async function BookedPeopleSection({
                 density="compact"
                 testid={`booked-identity-${row.engagementId}`}
                 name={row.name ?? t("unnamed")}
+                nameHref={`/dashboard/people/${row.workerId}`}
                 initials={personMonogram(row.name ?? "")}
                 professions={[]}
                 meta={[]}

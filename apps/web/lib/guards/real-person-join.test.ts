@@ -142,8 +142,8 @@ describe("6. signup: one legal notice and no pilot-feedback line", () => {
   for (const locale of activeLocales) {
     it(`${locale}: the subcopy no longer promises a "role" step`, () => {
       const sub = messages(locale).auth.signup.subcopy;
-      expect(sub).not.toMatch(/vaidmen|your role|роль|je rol|Ihre Rolle|din roll/i);
-      expect(sub).toMatch(/kitame žingsnyje|next step|следующем шаге|volgende stap|nächsten Schritt|następnym kroku|nästa steg/i);
+      expect(sub).not.toMatch(/vaidmen|your role|роль|je rol|Ihre Rolle|din roll|din rolle/i);
+      expect(sub).toMatch(/kitame žingsnyje|next step|следующем шаге|volgende stap|nächsten Schritt|następnym kroku|nästa steg|næste trin/i);
     });
   }
 });

@@ -145,6 +145,22 @@ const DRAFTS: readonly Draft[] = [
         title: "Börja söka arbete på LabourMarket.ai",
         desc: "Så kommer du igång med jobbsökandet på LabourMarket.ai: bygg en profil, ange dina önskemål och se möjligheter som passar dina färdigheter.",
       },
+      da: {
+        slug: "hvordan-begynder-jeg-at-soege-arbejde",
+        h1: "Hvordan begynder jeg at søge arbejde på LabourMarket.ai?",
+        short: "Opret en gratis arbejdsprofil, angiv hvilke lande og hvilken type arbejde du er åben for, så vises muligheder, der passer til dine færdigheder, på din tavle — du bestemmer selv, hvornår du viser interesse.",
+        full: [
+          "Begynd med at opbygge en arbejdsprofil: Tilføj dit fag, dine reelle færdigheder, dine sprog og hvornår du kan begynde. Du kan importere et eksisterende CV og gennemgå hvert forslag — intet tilføjes, som du ikke har bekræftet.",
+          "Når profilen afspejler dine færdigheder, viser LabourMarket.ai jobmuligheder, der passer, med en ærlig forklaring på hvorfor. Der er intet garanteret job, og du bliver ikke rangordnet i forhold til andre — du beholder kontrollen og viser kun interesse for det, der passer dig.",
+        ],
+        steps: [
+          "Opret en gratis profil, og tilføj dit fag og dine færdigheder.",
+          "Angiv, hvornår du kan begynde, dine sprog og hvilke lande du foretrækker.",
+          "Åbn din tavle med muligheder, og vis interesse for en rolle, der passer.",
+        ],
+        title: "Begynd at søge arbejde på LabourMarket.ai",
+        desc: "Sådan kommer du i gang med jobsøgningen på LabourMarket.ai: Opbyg en profil, angiv dine ønsker, og se muligheder, der passer til dine færdigheder.",
+      },
     },
   },
   {
@@ -226,6 +242,17 @@ const DRAFTS: readonly Draft[] = [
         ],
         title: "Vad är en arbetsprofil på LabourMarket.ai",
         desc: "En arbetsprofil på LabourMarket.ai är en levande yrkesidentitet byggd på belägg — mer än ett statiskt CV.",
+      },
+      da: {
+        slug: "hvad-er-en-arbejdsprofil",
+        h1: "Hvad er en arbejdsprofil på LabourMarket.ai?",
+        short: "En arbejdsprofil er et levende billede af din faglige identitet — færdigheder, erfaring, sprog, tilgængelighed og dokumentation — som vokser med tiden, i modsætning til et statisk CV på papir.",
+        full: [
+          "I stedet for et engangs-CV samler arbejdsprofilen det, du kan, og viser det med dokumentation: færdigheder, du angiver, arbejde, du registrerer, og bekræftelser fra ledere. Du bestemmer, hvad der er synligt, og private oplysninger er lukkede som standard.",
+          "Fordi profilen er levende, følger den med i dit virkelige arbejde — nye færdigheder og ny erfaring vises, så snart du tilføjer dem, så arbejdsgivere ser et ærligt og aktuelt billede i stedet for et dokument, der forældes i samme øjeblik, det skrives.",
+        ],
+        title: "Hvad er en arbejdsprofil på LabourMarket.ai",
+        desc: "En arbejdsprofil på LabourMarket.ai er en levende faglig identitet bygget på dokumentation — mere end et statisk CV.",
       },
     },
   },
@@ -309,6 +336,17 @@ const DRAFTS: readonly Draft[] = [
         title: "Självdeklarerad och bekräftad färdighet på LabourMarket.ai",
         desc: "Skillnaden mellan en självdeklarerad färdighet och en färdighet som en chef har bekräftat på LabourMarket.ai — och varför de alltid hålls isär.",
       },
+      da: {
+        slug: "selvangivet-og-bekraeftet-faerdighed",
+        h1: "Hvad er forskellen på en selvangivet og en bekræftet færdighed?",
+        short: "En selvangivet færdighed angiver du selv; en bekræftet færdighed har en leder verificeret ud fra virkeligt arbejde. De vises hver for sig og blandes aldrig sammen.",
+        full: [
+          "Når du tilføjer en færdighed, er den først selvangivet — din egen ærlige påstand. En bekræftet færdighed er bakket op af dokumentation: En leder verificerer den ud fra arbejde, du faktisk har udført, og derfor giver den et stærkere signal.",
+          "Platformen holder altid de to adskilt. I hvert match kan du se, hvor stor en del af overensstemmelsen der bygger på henholdsvis bekræftede og selvangivne færdigheder, så både arbejdsgiver og arbejdstager ved, hvad der er dokumenteret, og hvad der er en egen påstand.",
+        ],
+        title: "Selvangivet og bekræftet færdighed på LabourMarket.ai",
+        desc: "Forskellen på en selvangivet færdighed og en færdighed, som en leder har bekræftet på LabourMarket.ai — og hvorfor de altid holdes adskilt.",
+      },
     },
   },
   {
@@ -390,6 +428,17 @@ const DRAFTS: readonly Draft[] = [
         ],
         title: "Närliggande yrkesinriktningar på LabourMarket.ai",
         desc: "Vad en närliggande yrkesinriktning är på LabourMarket.ai och hur dina befintliga färdigheter visar realistiska nästa steg.",
+      },
+      da: {
+        slug: "hvad-er-en-beslaegtet-faglig-retning",
+        h1: "Hvad er en beslægtet faglig retning?",
+        short: "En beslægtet retning er et fag, som dine nuværende færdigheder allerede delvist passer til — et realistisk næste skridt, du kan tage med det, du har, plus nogle få nye færdigheder.",
+        full: [
+          "Dine færdigheder passer sjældent kun til én stillingsbetegnelse. En beslægtet retning er et fag, der deler mange af de færdigheder, du allerede har, så skridtet bliver realistisk i stedet for et spring. LabourMarket.ai finder dem ud fra dine reelle færdigheder, ikke fra en fast liste.",
+          "For hver retning ser du, hvilke færdigheder der forbinder dig med den, og ærligt, hvad du måske stadig mangler. Det er en måde at opdage, hvor du kan udvikle dig — ikke kun hvilket job du skal tage i dag.",
+        ],
+        title: "Beslægtede faglige retninger på LabourMarket.ai",
+        desc: "Hvad en beslægtet faglig retning er på LabourMarket.ai, og hvordan dine eksisterende færdigheder viser realistiske næste skridt.",
       },
     },
   },
@@ -508,6 +557,22 @@ const DRAFTS: readonly Draft[] = [
         title: "Lägg upp ett behov på LabourMarket.ai",
         desc: "Så lägger en arbetsgivare upp ett behov på LabourMarket.ai: roll, teamstorlek, ort, tidpunkt och språk — som utkast eller inskickat för matchning.",
       },
+      da: {
+        slug: "hvordan-opretter-jeg-et-behov",
+        h1: "Hvordan opretter jeg et behov på LabourMarket.ai?",
+        short: "Beskriv rollen eller typen af arbejde, hvor stort et team der er brug for, land og by, startperiode, varighed og eventuelle sprogkrav — gem som kladde, eller indsend til matchning.",
+        full: [
+          "Et behov fastholder præcist, hvad du søger: rollen eller typen af arbejde, hvor mange personer, hvor og hvornår, samt eventuelle sprogkrav. Det forbliver privat og kan kun ses af din side.",
+          "Du kan gemme det som kladde og finpudse det, eller indsende det, så matchningen begynder. Derefter gennemgår du kandidater, hvis færdigheder passer, med en ærlig forklaring — aldrig med én samlet score for en person.",
+        ],
+        steps: [
+          "Beskriv rollen eller typen af arbejde og teamets størrelse.",
+          "Angiv land, by, startperiode og varighed.",
+          "Tilføj eventuelle sprogkrav, og gem en kladde, eller indsend til matchning.",
+        ],
+        title: "Opret et behov på LabourMarket.ai",
+        desc: "Sådan opretter en arbejdsgiver et behov på LabourMarket.ai: rolle, teamstørrelse, by, tidspunkt og sprog — som kladde eller indsendt til matchning.",
+      },
     },
   },
   {
@@ -589,6 +654,17 @@ const DRAFTS: readonly Draft[] = [
         ],
         title: "Vad är LabourMarket.ai",
         desc: "LabourMarket.ai är ett universellt europeiskt utrymme för arbetsmarknad och yrkesmöjligheter för alla yrken, utbildningsnivåer, arbetstagare och arbetsgivare.",
+      },
+      da: {
+        slug: "hvad-er-labourmarket-ai",
+        h1: "Hvad er LabourMarket.ai?",
+        short: "LabourMarket.ai er et universelt europæisk rum for arbejde og faglige muligheder — for mennesker i alle fag og på alle uddannelsesniveauer og for arbejdsgivere, virksomheder, teams og bemandingsbureauer.",
+        full: [
+          "Det hjælper alle med at finde arbejde, personale, teams, projekter og partnere, med at vise reelle færdigheder med dokumentation, med at opdage, hvor færdighederne kan vokse, og med at forstå arbejdsmarkedet — på tværs af fag og i hele Europa.",
+          "Det er et rigtigt produkt, der er ærligt af natur: ingen opdigtede oplysninger, ingen garanterede job og ingen samlet score for en person. Det, du ser, afspejler virkelige oplysninger og virkelig aktivitet, og dine private oplysninger er lukkede som standard.",
+        ],
+        title: "Hvad er LabourMarket.ai",
+        desc: "LabourMarket.ai er et universelt europæisk rum for arbejdsmarked og faglige muligheder for alle fag, uddannelsesniveauer, arbejdstagere og arbejdsgivere.",
       },
     },
   },

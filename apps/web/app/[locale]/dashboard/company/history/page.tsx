@@ -5,7 +5,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { hasLiveHistoryReadGrantFor, requireCompanyOrHistoryGrant } from "@/lib/organization-evidence/history-read-access";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { EvidenceImportSection } from "@/components/app/evidence-import-section";
-import { CompanyWorkHistory, CompanyPlaceHistory } from "@/components/app/organization/company-work-history";
+import { CompanyHistoryPeople, CompanyWorkHistory, CompanyPlaceHistory, CompanyYearHistory } from "@/components/app/organization/company-work-history";
 import { PerformingCompanyPanel } from "@/components/app/organization/performing-company-panel";
 import { EvidenceImportSessions } from "@/components/app/organization/evidence-import-sessions";
 import { HistoricalPhotoImport } from "@/components/app/organization/historical-photo-import";
@@ -19,6 +19,7 @@ import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice"
 import { linkedOrganizationOf } from "@/lib/auth/org-link-recovery";
 import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { parseHistoryYear } from "@/lib/organization-evidence/company-work-history";
 import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
 import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
@@ -74,6 +75,8 @@ export default async function CompanyHistoryPage({
     typeof sp.evidenceSession === "string" && sp.evidenceSession.trim() !== ""
       ? sp.evidenceSession.trim()
       : undefined;
+  const year = parseHistoryYear(sp.year);
+  const people = sp.people === "1";
   const place =
     typeof sp.place === "string" && sp.place.trim() !== "" ? sp.place : undefined;
   const t = await getTranslations("organizationDoors.pages.history");
@@ -100,13 +103,20 @@ export default async function CompanyHistoryPage({
       <div className="flex flex-col gap-6" data-testid="company-history" data-access="read-grant">
         <header className="flex flex-col gap-1">
           <PageTitle>{t("title")}</PageTitle>
-          <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         </header>
         {/* A grant opens no workspace: no "open the workspace" switch here. */}
         <CompanyWorkHistory locale={locale} organizationId={org} workspaceNotice={false} />
         {place ? (
           <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
-            <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />
+            <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} year={year} />
+          </section>
+        ) : year !== null ? (
+          <section id="company-year-detail" className="scroll-mt-20" data-testid="company-year-detail">
+            <CompanyYearHistory locale={locale} year={year} organizationId={org} />
+          </section>
+        ) : people ? (
+          <section id="company-people-detail" className="scroll-mt-20" data-testid="company-people-detail">
+            <CompanyHistoryPeople locale={locale} organizationId={org} />
           </section>
         ) : null}
       </div>
@@ -155,7 +165,6 @@ export default async function CompanyHistoryPage({
       <div className="flex flex-col gap-6" data-testid="company-history" data-access="other-workspace">
         <header className="flex flex-col gap-1">
           <PageTitle>{t("title")}</PageTitle>
-          <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         </header>
         {otherWorkspace}
         {stillTheirs ? (
@@ -163,7 +172,15 @@ export default async function CompanyHistoryPage({
             <CompanyWorkHistory locale={locale} organizationId={org} workspaceNotice={false} />
             {place ? (
               <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
-                <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />
+                <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} year={year} />
+              </section>
+            ) : year !== null ? (
+              <section id="company-year-detail" className="scroll-mt-20" data-testid="company-year-detail">
+                <CompanyYearHistory locale={locale} year={year} organizationId={org} />
+              </section>
+            ) : people ? (
+              <section id="company-people-detail" className="scroll-mt-20" data-testid="company-people-detail">
+                <CompanyHistoryPeople locale={locale} organizationId={org} />
               </section>
             ) : null}
           </>
@@ -176,7 +193,6 @@ export default async function CompanyHistoryPage({
     <div className="flex flex-col gap-6" data-testid="company-history">
       <header className="flex flex-col gap-1">
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         <a
           href="#history-quality"
           className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline"
@@ -195,21 +211,29 @@ export default async function CompanyHistoryPage({
           it the tiles reloaded the same page and the people were unreachable. */}
       {place ? (
         <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
-          <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />
+          <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} year={year} />
+        </section>
+      ) : year !== null ? (
+        <section id="company-year-detail" className="scroll-mt-20" data-testid="company-year-detail">
+          <CompanyYearHistory locale={locale} year={year} organizationId={org} />
+        </section>
+      ) : people ? (
+        <section id="company-people-detail" className="scroll-mt-20" data-testid="company-people-detail">
+          <CompanyHistoryPeople locale={locale} organizationId={org} />
         </section>
       ) : null}
 
       {/* DATA QUALITY — what the import produced vs what was recognised,
           every recorded mismatch and its undo (owner 2026-10-14). */}
       <DetailsHashOpener targetId="history-quality" />
-      <Fold id="history-quality" title={tQuality("title")} hint={tQuality("link")} testId="history-quality-fold">
+      <Fold id="history-quality" title={tQuality("title")} testId="history-quality-fold">
         <HistoryQualitySection locale={locale} />
       </Fold>
 
       {/* POSSIBLE DUPLICATES — the organization decides record by record;
           nothing changes automatically (owner 2026-10-21). */}
       <DetailsHashOpener targetId="history-duplicates" />
-      <Fold id="history-duplicates" title={tDup("title")} hint={tDup("hint")} testId="history-duplicates-fold">
+      <Fold id="history-duplicates" title={tDup("title")} testId="history-duplicates-fold">
         <HistoryDuplicateReview locale={locale} />
       </Fold>
 
@@ -243,12 +267,7 @@ export default async function CompanyHistoryPage({
           className="flex items-start gap-3 rounded-card border border-ink-600 bg-ink-800/40 px-4 py-3 transition-colors hover:border-brand-blue"
         >
           <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-brand-cyan" aria-hidden />
-          <span className="flex min-w-0 flex-col">
-            <span className="font-semibold text-text-primary">{t("hoursDoor")} →</span>
-            <span className="text-xs leading-relaxed text-text-secondary">
-              {t("hoursGridNote")}
-            </span>
-          </span>
+          <span className="font-semibold text-text-primary">{t("hoursDoor")} →</span>
         </Link>
         <Link
           href="/dashboard/reports/evidence"

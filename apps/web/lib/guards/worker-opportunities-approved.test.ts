@@ -66,16 +66,16 @@ describe("no free-text / contact leak", () => {
 describe("worker board UX — trust note, approved-empty state, admin separation", () => {
   const page = read("app/[locale]/dashboard/opportunities/page.tsx");
 
-  it("shows the trust note + the approved-empty state", () => {
-    expect(page).toMatch(/trustNote/);
+  it("shows the approved-empty state, with no trust note (owner rule 2026-12-20)", () => {
+    expect(page).not.toMatch(/trustNote/);
     expect(page).toMatch(/approvedEmptyTitle/);
     expect(page).toMatch(/approvedEmptyBody/);
   });
 
-  it("the trust copy exists in lt/en/ru", () => {
+  it("the approved-empty copy exists in every active locale", () => {
     for (const loc of activeLocales) {
       const opp = JSON.parse(read(`messages/${loc}.json`)).opportunities;
-      expect(opp.trustNote, `${loc} trustNote`).toBeTruthy();
+      expect(opp.trustNote, `${loc} trustNote`).toBeUndefined();
       expect(opp.approvedEmptyTitle, `${loc} approvedEmptyTitle`).toBeTruthy();
       expect(opp.approvedEmptyBody, `${loc} approvedEmptyBody`).toBeTruthy();
     }

@@ -45,7 +45,7 @@ function emptyValues(obj: Json, prefix = "", out: string[] = []): string[] {
 // Base files + every per-namespace file present under messages/lt/, paired
 // against every other ACTIVE locale (en/ru/nl/de) — active locales must be
 // full-parity or routed pages leak MISSING_MESSAGE (the 2026-05-28 P0).
-const OTHER_ACTIVE = ["en", "ru", "nl", "de", "pl", "sv"] as const;
+const OTHER_ACTIVE = ["en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 const NAMESPACE_FILES = readdirSync(join(messages, "lt")).filter((f) => f.endsWith(".json"));
 const PAIRS: ReadonlyArray<readonly [string, string]> = [
   ...OTHER_ACTIVE.map((loc) => [`lt.json`, `${loc}.json`] as const),

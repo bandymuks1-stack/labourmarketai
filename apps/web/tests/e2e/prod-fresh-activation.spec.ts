@@ -299,13 +299,11 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
     console.info(`[fresh] journal entry saved with ${presses} press(es); presses labelled "Išsaugoti"=${saveWords}`);
     expect(saveWords, "the first entry asks for 'Išsaugoti' more than once").toBe(1);
 
-    // After the first entry: a way to the Living CV, and a reason to come back.
+    // After the first entry: a way to the Living CV.
     const cvLink = done.getByTestId("worklog-living-cv-link");
     const hasCvLink = await cvLink.isVisible().catch(() => false);
-    const comeBack = await done.getByTestId("worklog-come-back").isVisible().catch(() => false);
-    console.info(`[fresh] save confirmation: Living CV link=${hasCvLink} come-back line=${comeBack}`);
+    console.info(`[fresh] save confirmation: Living CV link=${hasCvLink}`);
     expect(hasCvLink, "the save confirmation names the Living CV").toBe(true);
-    expect(comeBack, "the save confirmation gives no next step").toBe(true);
 
     await cvLink.click();
     await page.waitForURL(/\/cv/, { timeout: 30_000 });

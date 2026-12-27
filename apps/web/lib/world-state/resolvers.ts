@@ -7,7 +7,10 @@ import {
 } from "./entity-context";
 import type { EntityRef } from "./world-state";
 import { resolveJobContext } from "./job-context-server";
+import { resolveNeedContext } from "./need-context-server";
+import { resolvePersonContext } from "./person-context-server";
 import { resolveProjectContext } from "./project-context-server";
+import { resolveVacancyContext } from "./vacancy-context-server";
 
 /**
  * THE REGISTRATION POINT — where an entity type becomes openable (W3).
@@ -27,6 +30,18 @@ registerEntityContextResolver("job", resolveJobContext);
 // W4 — the second type, and the whole bill for adding it: this line, its
 // resolver module, and the allowlist entry below. Nothing else moved.
 registerEntityContextResolver("project", resolveProjectContext);
+// The third type: an imported public advertisement. Until it was registered,
+// such an ad was a row the workspace could list but not open, and reading it
+// meant leaving for its public page. Same bill as before: this line, its
+// resolver module, the allowlist entry.
+registerEntityContextResolver("vacancy", resolveVacancyContext);
+// A person on the viewer's organization roster (or the viewer themself) and
+// an organization's own need. Until they were registered, both were names the
+// workspace could print and not open. Same bill again: these lines, their
+// resolver modules, the allowlist entries. The worker side of a need stays
+// the `job` entity — one need is never two openable things to one reader.
+registerEntityContextResolver("person", resolvePersonContext);
+registerEntityContextResolver("need", resolveNeedContext);
 
 /**
  * Entity types the workspace can open today — and the ALLOWLIST the dispatch
@@ -34,7 +49,7 @@ registerEntityContextResolver("project", resolveProjectContext);
  * a registered resolver missing from this list would be silently unreachable,
  * and a listed type with no resolver would degrade for no reason.
  */
-export const REGISTERED_ENTITY_TYPES = ["job", "project"] as const;
+export const REGISTERED_ENTITY_TYPES = ["job", "project", "vacancy", "person", "need"] as const;
 
 export async function resolveEntityContext(
   ref: EntityRef,

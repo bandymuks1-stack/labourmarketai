@@ -240,6 +240,7 @@ export function organizationLedgerFrom(
           readonly status: WorkIntelligenceOrganizationRecord["status"];
           readonly organizationId: string;
           readonly journalEntryId: string | null;
+          readonly workObjectProjectId?: string | null;
         }[];
       },
   evidence: Exclude<WorkerEvidenceRead, { kind: "error" }>,
@@ -255,6 +256,7 @@ export function organizationLedgerFrom(
           status: r.status,
           organizationId: r.organizationId,
           journalEntryId: r.journalEntryId,
+          ...(r.workObjectProjectId ? { projectId: r.workObjectProjectId } : {}),
         }));
   const fromEvidence: WorkIntelligenceOrganizationRecord[] =
     evidence.kind === "needs-migration"

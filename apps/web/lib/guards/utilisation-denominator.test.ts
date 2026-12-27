@@ -90,7 +90,8 @@ describe("the denominator is measured, never assumed", () => {
 
   it("the rendered line always carries the denominator with the number", () => {
     const c = code(read(PAGE));
-    expect(c).toMatch(/utilisation\.denominatorNote/);
+    // Owner 2026-12-20: the line itself carries both numbers; no note under it.
+    expect(c).not.toMatch(/utilisation\.denominatorNote/);
     expect(c).toMatch(/utilisation\.committedDays/);
     for (const loc of activeLocales) {
       const messages = JSON.parse(read(`messages/${loc}.json`));
@@ -119,7 +120,7 @@ describe("the denominator is measured, never assumed", () => {
         expect(line, `${loc} (${committed}/${counted}): ${line}`).toContain(String(counted));
         expect(line, `${loc}: ${line}`).not.toMatch(/[{}%]/);
       }
-      expect(u.denominatorNote, `${loc}.denominatorNote`).toBeTruthy();
+      expect(u.denominatorNote, `${loc}.denominatorNote`).toBeUndefined();
     }
   });
 });

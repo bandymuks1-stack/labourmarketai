@@ -24,7 +24,6 @@ describe("setup copy names the condition for worker visibility", () => {
     it(`${l}: the button and the explainer no longer call verification optional`, () => {
       const setup = catalog(l).roleDashboards.company.setup as {
         submitRequest: string;
-        formSubtitle: string;
         verificationExplainer: { pending_verification: string };
       };
       for (const s of [setup.submitRequest, setup.verificationExplainer.pending_verification]) {
@@ -34,7 +33,10 @@ describe("setup copy names the condition for worker visibility", () => {
 
     it(`${l}: the first-run lines say both facts: usable now, and when workers see the needs`, () => {
       const c = catalog(l).roleDashboards.company;
-      for (const s of [c.nextActions.noCompany.body, c.setup.formSubtitle as string]) {
+      // Owner 2026-12-20: the setup form has no subtitle; the verification
+      // explainer beside the status keeps the worker-visibility fact.
+      expect(c.setup.formSubtitle, l).toBeUndefined();
+      for (const s of [c.nextActions.noCompany.body]) {
         expect(s, l).not.toMatch(/no waiting for approval|nereikia laukti patvirtinimo|ждать одобрения не нужно|zonder te wachten|ohne Warten|bez czekania|utan att vänta/i);
         expect(s, l).toMatch(/verif|weryfik|patvirtin|подтвержд/i);
       }

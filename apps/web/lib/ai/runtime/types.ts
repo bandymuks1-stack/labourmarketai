@@ -120,6 +120,12 @@ export type AiCompletionResult =
       readonly code: AiErrorCode;
       readonly message: string;
       readonly provider?: AiAttributedProvider;
+      /** The model that was asked; `null` when NO model was asked. Absent on
+       *  the single-provider path, where it is the request's own model. */
+      readonly model?: string | null;
+      /** Nobody else may take this request: a repeat could only ask the same
+       *  dedicated engine again. */
+      readonly final?: true;
     };
 
 /**

@@ -91,9 +91,14 @@ describe("catalogue (step 3): person audience + add-on kind, nothing sold", () =
       expect(personAddOnDisplayPrice(a.slug)).toMatchObject({ currency: "EUR", vat: "included" });
       // Never a Stripe id: the charged price stays env-configured.
       expect(JSON.stringify([a, personAddOnDisplayPrice(a.slug)])).not.toMatch(/price_[A-Za-z0-9]{8,}|STRIPE_/);
-      // Owner approval is done; a consumer add-on still waits on B2C terms and OSS VAT.
+      // Owner approval is done; a consumer add-on still waits on its B2C terms.
       expect(a.blockedBy).not.toContain("owner_approval");
-      expect(a.blockedBy).toEqual(expect.arrayContaining(["b2c_terms", "oss_vat_registration", "addon_card_and_invoices_access"]));
+      expect(a.blockedBy).toEqual(
+        expect.arrayContaining(["b2c_terms", "consumer_order_ui", "consumer_withdrawal_function", "addon_card_and_invoices_access"]),
+      );
+      // Settled by the owner 2026-12-09 (SELLER_AND_VAT): VAT registration and
+      // OSS are never a sales blocker.
+      expect(a.blockedBy.filter((b) => /vat|oss/i.test(b))).toEqual([]);
     }
     const price = (slug: string) => personAddOnDisplayPrice(slug);
     // AI Plus EUR 2.99 / month or EUR 24.99 / year; CV languages EUR 2.49; bundle EUR 3.99.
@@ -118,6 +123,10 @@ describe("catalogue (step 3): person audience + add-on kind, nothing sold", () =
     expect(getPersonAddOn("person_cv_languages")?.blockedBy).toEqual(
       expect.arrayContaining(["cv_translation_egress_grant", "cv_translation_rendering"]),
     );
+  });
+
+  it("every add-on is a subscription: the withdrawal path refunds and ends subscriptions only (FN-7.31)", () => {
+    expect(PERSON_ADDON_CATALOGUE.map((a) => a.billing)).toEqual(PERSON_ADDON_CATALOGUE.map(() => "subscription"));
   });
 
   it("INVARIANT: an add-on is sellable only with nothing left in blockedBy (real + fixtures)", () => {

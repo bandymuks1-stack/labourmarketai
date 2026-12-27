@@ -2,10 +2,10 @@ import { authPageMetadata } from "@/lib/auth/auth-page-metadata";
 import { setRequestLocale } from "next-intl/server";
 import { LoginForm } from "@/components/app/login-form";
 import { getEnabledProviders } from "@/lib/auth/enabled-providers";
+import { companyNeedPasswordLink } from "@/lib/staffing/company-need-auth-return";
 
-/** The provider surface can change without a deploy (owner flips a provider
- *  in the auth dashboard; the 300 s settings cache expires), so the page
- *  revalidates on the same window instead of being frozen at build time. */
+/** Keep the provider settings on their five-minute cache. The recovery
+ *  link in the initial HTML is specific to this request. */
 export const revalidate = 300;
 
 /** Login page. The form is in the server HTML: it reads `?next=…` through
@@ -26,14 +26,21 @@ export function generateMetadata({
 
 export default async function LoginPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { locale } = await params;
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
+  // A native click can precede hydration. Pass only the bounded public choices
+  // accepted by the recovery page, never the original query or a free-text draft.
+  const next = Object.keys(query).length === 1 && typeof query.next === "string" ? query.next : null;
+  const initialForgotHref = companyNeedPasswordLink("/auth/forgot-password", locale, next);
   const providers = await getEnabledProviders();
   return (
     <LoginForm
+      initialForgotHref={initialForgotHref}
       linkedinEnabled={providers.linkedin_oidc}
       facebookEnabled={providers.facebook}
     />

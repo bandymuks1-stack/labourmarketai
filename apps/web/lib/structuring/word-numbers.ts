@@ -6,7 +6,7 @@
  * numbers to integers across the active locales — LT (with the case endings
  * people actually type: keturi/keturios/keturių/keturis), EN, RU (with the
  * collective "пятеро"), PL (with the counted "pięciu") — plus opportunistic
- * NL/DE and, in a Swedish sentence only, SV. Matching is diacritic-folded like the rest of lib/structuring, so
+ * NL/DE and, in a Swedish or Danish sentence only, SV / DA. Matching is diacritic-folded like the rest of lib/structuring, so
  * "keturiu" typed without diacritics parses identically.
  *
  * Deliberately NOT a numeral grammar: single tokens only (compounds like
@@ -15,7 +15,7 @@
  * Dutch article as the number 1 would fabricate quantities.
  */
 import { foldText } from "./normalize";
-import { looksSwedish } from "./looks-swedish";
+import { gatedLanguage, type GatedLanguage } from "./sentence-language";
 
 /** folded token → value. Keys MUST already be folded (lowercase, no marks). */
 const WORD_NUMBERS: Record<string, number> = {
@@ -124,13 +124,43 @@ const SV_WORD_NUMBERS: Record<string, number> = {
 };
 
 /**
+ * Danish (folded: "fjorten", "tyve") — a Danish sentence only, for the same
+ * reason: "to" is English and Polish, "ti" Italian, "fire" English. The tens
+ * from 50 up are Danish's own ("halvtreds"), and a compound says the unit
+ * FIRST in one word ("femogtyve" = 25).
+ */
+const DA_UNITS: Record<string, number> = {
+  // No bare `en` / `et` (the article); they do open a compound ("enogtyve").
+  to: 2, tre: 3, fire: 4, fem: 5, seks: 6, syv: 7, otte: 8, ni: 9,
+};
+const DA_TENS: Record<string, number> = {
+  tyve: 20, tredive: 30, fyrre: 40, halvtreds: 50, tres: 60, halvfjerds: 70, firs: 80, halvfems: 90,
+};
+const DA_WORD_NUMBERS: Record<string, number> = {
+  ...DA_UNITS,
+  ti: 10, elleve: 11, tolv: 12, tretten: 13, fjorten: 14, femten: 15, seksten: 16,
+  sytten: 17, atten: 18, nitten: 19, ...DA_TENS, hundrede: 100,
+  ...Object.fromEntries(
+    Object.entries(DA_TENS).flatMap(([ten, tens]) =>
+      Object.entries({ en: 1, ...DA_UNITS }).map(([unit, units]) => [`${unit}og${ten}`, tens + units] as const),
+    ),
+  ),
+};
+
+/** The gated tables, by the language of the sentence. */
+const GATED_WORD_NUMBERS: Readonly<Record<GatedLanguage, Record<string, number>>> = {
+  sv: SV_WORD_NUMBERS,
+  da: DA_WORD_NUMBERS,
+};
+
+/**
  * The written numbers as one regex ALTERNATION (folded, longest first), for a
  * pattern that must accept "8" and "eight" alike — the chat router's "a day +
  * a duration" rule (2026-11-22: "Užvakar aštuonias valandas suvirinau…"
  * routed `unknown` while "Užvakar 8 val. …" was the journal). The SAME table
  * as `parseWordNumber`, so the two can never disagree. Letters only — no
- * escaping needed. The Swedish words are a separate source, for a Swedish
- * sentence only.
+ * escaping needed. The Swedish and the Danish words are separate sources, for a
+ * sentence of that language only.
  */
 const alternation = (table: Record<string, number>): string =>
   Object.keys(table)
@@ -138,12 +168,13 @@ const alternation = (table: Record<string, number>): string =>
     .join("|");
 export const WORD_NUMBER_SOURCE: string = alternation(WORD_NUMBERS);
 export const SV_WORD_NUMBER_SOURCE: string = alternation(SV_WORD_NUMBERS);
+export const DA_WORD_NUMBER_SOURCE: string = alternation(DA_WORD_NUMBERS);
 
 /** Parse ONE token as a written number; null when it is not one. */
-export function parseWordNumber(token: string, swedish = false): number | null {
+export function parseWordNumber(token: string, language: GatedLanguage | null = null): number | null {
   const folded = foldText((token ?? "").trim());
   if (!folded || folded.includes(" ")) return null;
-  return WORD_NUMBERS[folded] ?? (swedish ? (SV_WORD_NUMBERS[folded] ?? null) : null);
+  return WORD_NUMBERS[folded] ?? (language ? (GATED_WORD_NUMBERS[language][folded] ?? null) : null);
 }
 
 export interface FoundWordNumber {
@@ -164,7 +195,7 @@ export interface FoundWordNumber {
  * ("one hundred", "two three") is left as words — unknown, never a part of
  * the quantity: "20 5 workers" would read as five.
  */
-export function digitizeWordNumbers(text: string, swedish: boolean = looksSwedish(text)): string {
+export function digitizeWordNumbers(text: string, language: GatedLanguage | null = gatedLanguage(text)): string {
   const src = text ?? "";
   const re = /\p{L}+(?:[\s-]+\p{L}+)*/gu;
   return src.replace(re, (phrase) => {
@@ -172,7 +203,7 @@ export function digitizeWordNumbers(text: string, swedish: boolean = looksSwedis
     const out: string[] = [];
     let i = 0;
     while (i < parts.length) {
-      const n = parseWordNumber(parts[i], swedish);
+      const n = parseWordNumber(parts[i], language);
       if (n === null) {
         out.push(parts[i]);
         i += 1;
@@ -182,7 +213,7 @@ export function digitizeWordNumbers(text: string, swedish: boolean = looksSwedis
       const run: number[] = [n];
       let j = i + 2;
       while (j < parts.length) {
-        const m = parseWordNumber(parts[j], swedish);
+        const m = parseWordNumber(parts[j], language);
         if (m === null) break;
         run.push(m);
         j += 2;
@@ -201,13 +232,13 @@ export function digitizeWordNumbers(text: string, swedish: boolean = looksSwedis
 /** Every written number in the text, in order, with token positions. */
 export function findWordNumbers(
   text: string,
-  /** Is the SENTENCE Swedish? Pass it when `text` is one token of a sentence. */
-  swedish: boolean = looksSwedish(text),
+  /** The SENTENCE's gated language. Pass it when `text` is one token of a sentence. */
+  language: GatedLanguage | null = gatedLanguage(text),
 ): FoundWordNumber[] {
   const tokens = (text ?? "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const out: FoundWordNumber[] = [];
   for (let i = 0; i < tokens.length; i++) {
-    const value = parseWordNumber(tokens[i], swedish);
+    const value = parseWordNumber(tokens[i], language);
     if (value !== null) out.push({ value, raw: tokens[i], tokenIndex: i });
   }
   return out;

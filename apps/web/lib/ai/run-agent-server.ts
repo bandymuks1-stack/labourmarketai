@@ -160,7 +160,16 @@ export async function runAiAgent<T = unknown>(
   //
   // The synthetic case is unchanged and non-negotiable: mock output is
   // fabricated and never becomes a row.
-  const disposition = auditDispositionFor(cfg.state);
+  // A live run that ended without asking any provider (a language no engine
+  // has, an engine resting after a timeout) is a vendorless route too: it is
+  // written down, and there is no money and no model to write with it.
+  const nobodyAsked =
+    outcome.routing !== undefined &&
+    outcome.routing.blocked === null &&
+    outcome.routing.providerFailure !== null &&
+    outcome.routing.modelId === null;
+  const disposition =
+    cfg.state === "live" && nobodyAsked ? "vendorless_route" : auditDispositionFor(cfg.state);
   if (disposition !== "synthetic" && outcome.routing) {
     // ONE deterministic id per run, shared by both ledger rows as their PK.
     // That makes each append idempotent — nothing retries today, but a future

@@ -108,10 +108,11 @@ describe("market for you — wiring", () => {
   const form = read("components/app/team-demand-offer-form.tsx");
 
   it("the company home mounts the section with the active workspace and its own needs read", () => {
-    // Started inside the page's ONE parallel batch: no new sequential wave.
-    expect(page).toMatch(/loadCompanyMarket\(employerCtx\), \/\/ what is out there/);
-    expect(page).toMatch(/<CompanyMarketForYou market=\{market\}/);
-    expect(page).toMatch(/needs=\{homeReadbackRows\(demandReadback, "demand"\)\}/);
+    // Started with the page's other reads (no new sequential wave) and awaited
+    // inside the section's own boundary, so the first screen does not wait.
+    expect(page).toMatch(/market: started\(loadCompanyMarket\(employerCtx\)\), \/\/ what is out there/);
+    expect(page).toMatch(/needs: started\(readback\.then\(\(r\) => homeReadbackRows\(r, "demand"\)\)\)/);
+    expect(page).toMatch(/<Suspense fallback=\{<SkeletonScreen testId="company-market-pending">[^\n]*\n\s*<CompanyMarketForYou market=\{home\.market\}[^>]*needs=\{home\.needs\}/);
   });
 
   it("reuses the existing reads and the 'What we offer' page's own authority rule", () => {

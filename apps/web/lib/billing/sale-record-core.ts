@@ -68,11 +68,18 @@ export function parseEuVatNumber(value: unknown): { countryCode: string; number:
 export function normalizeViesResponse(body: unknown): ViesResult {
   if (!body || typeof body !== "object") return "unavailable";
   const b = body as Record<string, unknown>;
-  const userError = typeof b.userError === "string" ? b.userError : null;
-  if (userError && userError !== "VALID" && userError !== "INVALID") return "unavailable";
-  if (b.isValid === true || b.valid === true) return "valid";
-  if (b.isValid === false || b.valid === false) return "invalid";
-  return "unavailable";
+  // An ambiguous response must neither grant reverse charge nor authorize
+  // removing an existing VAT number. Accept both supported response shapes.
+  const positive = b.isValid === true || b.valid === true;
+  const negative = b.isValid === false || b.valid === false;
+  if (positive === negative) return "unavailable";
+  for (const key of ["isValid", "valid"]) {
+    if (key in b && typeof b[key] !== "boolean") return "unavailable";
+  }
+  if (b.userError != null && b.userError !== (positive ? "VALID" : "INVALID")) return "unavailable";
+  if (b.error || (b.errorWrappers != null &&
+      (!Array.isArray(b.errorWrappers) || b.errorWrappers.length !== 0))) return "unavailable";
+  return positive ? "valid" : "invalid";
 }
 
 // ── Facts read from the paid Stripe object ───────────────────────────────────

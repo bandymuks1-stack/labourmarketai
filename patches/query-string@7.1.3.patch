@@ -1,0 +1,14 @@
+diff --git a/index.js b/index.js
+index d45e67d..390f14c 100644
+--- a/index.js
++++ b/index.js
+@@ -1,6 +1,8 @@
+ 'use strict';
+ const strictUriEncode = require('strict-uri-encode');
+-const decodeComponent = require('decode-uri-component');
++// labourmarketai patch: decode-uri-component 0.5 is an ES module, so its function
++// is the default export.
++const decodeComponent = require('decode-uri-component').default;
+ const splitOnFirst = require('split-on-first');
+ const filterObject = require('filter-obj');
+ 

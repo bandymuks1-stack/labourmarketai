@@ -9,6 +9,9 @@ import {
   operationalWritesNeedGrant,
   projectOrganizationAuthority,
   rolesForAccess,
+  WORK_TOOLS_MANAGER_ROLES,
+  reviewAuthorityForWorkspace,
+  workToolsManagerSide,
   workspaceGovernsOrganization,
   workspaceOpensCompanySpace,
 } from "./organization-authority";
@@ -29,7 +32,7 @@ const ORG_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 function org(
   id: string,
   extra: Partial<
-    Pick<WorkspaceInfo, "relationship" | "governanceRole" | "organizationType" | "companyType">
+    Pick<WorkspaceInfo, "relationship" | "governanceRole" | "organizationType" | "companyType" | "engagementManages">
   > = {},
 ): WorkspaceInfo {
   return { id, name: `Org ${id.slice(0, 4)}`, kind: "organization", accentIndex: 0, ...extra };
@@ -357,5 +360,144 @@ describe("a named organization the person governs, whichever workspace is active
     expect(workspaceGovernsOrganization({ workspaces: [PERSONAL] }, ORG_A)).toBe(false);
     expect(workspaceGovernsOrganization({ workspaces: [] }, ORG_A)).toBe(false);
     expect(workspaceGovernsOrganization({ workspaces: [org(ORG_A, { governanceRole: "owner" })] }, null)).toBe(false);
+  });
+});
+
+describe("the manager side of the work tools — ONE predicate (assets, leave, instructions)", () => {
+  const standingIn = (active: string, ...orgs: WorkspaceInfo[]) => ({
+    workspaces: [PERSONAL, ...orgs],
+    activeWorkspaceId: active,
+  });
+
+  it("a company / agency stored role is on the manager side of the personal workspace, as before", () => {
+    expect([...WORK_TOOLS_MANAGER_ROLES]).toEqual(["company", "agency"]);
+    for (const role of ["company", "agency"]) {
+      expect(workToolsManagerSide(role, standingIn(PERSONAL_WORKSPACE_ID))).toEqual({
+        isManager: true,
+        reviewsLeave: true,
+        organizationId: null,
+        managesActiveOrganization: false,
+        governsActiveOrganization: false,
+      });
+    }
+  });
+
+  it("an invited manager (no company role) is on the manager side of the organization they stand in", () => {
+    for (const governanceRole of ["manager", "external_manager"]) {
+      expect(workToolsManagerSide("worker", standingIn(ORG_A, org(ORG_A, { governanceRole })))).toEqual({
+        isManager: true,
+        reviewsLeave: true,
+        organizationId: ORG_A,
+        managesActiveOrganization: true,
+        governsActiveOrganization: false,
+      });
+    }
+  });
+
+  it("owner and admin also govern — the only people offered a team-level instruction", () => {
+    for (const governanceRole of ["owner", "admin"]) {
+      expect(workToolsManagerSide("worker", standingIn(ORG_A, org(ORG_A, { governanceRole })))).toMatchObject({
+        isManager: true,
+        governsActiveOrganization: true,
+      });
+    }
+    expect(workToolsManagerSide(null, standingIn(ORG_A, org(ORG_A, { relationship: "owner" })))).toMatchObject({
+      isManager: true,
+      governsActiveOrganization: true,
+    });
+  });
+
+  it("a MEMBER who also holds a managing engagement is admitted — `canOperate` alone misses them", () => {
+    // SQL `manages_organization` admits either arm. The list keeps ONE row per
+    // organization, here the member row, with the engagement arm carried on it.
+    const row = org(ORG_A, { governanceRole: "member", relationship: "other", engagementManages: true });
+    expect(authorityForWorkspace(row).canOperate).toBe(false);
+    expect(reviewAuthorityForWorkspace(row)).toBe(true);
+    expect(workToolsManagerSide("worker", standingIn(ORG_A, row))).toEqual({
+      isManager: true,
+      reviewsLeave: true,
+      organizationId: ORG_A,
+      managesActiveOrganization: true,
+      governsActiveOrganization: false,
+    });
+  });
+
+  it("an engagement-only manager is admitted; an employee whose other engagement manages is too", () => {
+    expect(workToolsManagerSide("worker", standingIn(ORG_A, org(ORG_A, { relationship: "manager" }))).isManager).toBe(true);
+    expect(
+      workToolsManagerSide("worker", standingIn(ORG_A, org(ORG_A, { relationship: "employee", engagementManages: true })))
+        .isManager,
+    ).toBe(true);
+  });
+
+  it("NEGATIVE: a plain member and an employee stay on the worker view, with the organization still named", () => {
+    for (const row of [
+      org(ORG_A, { governanceRole: "member", relationship: "other" }),
+      org(ORG_A, { relationship: "employee" }),
+      org(ORG_A, { relationship: "other" }),
+    ]) {
+      expect(workToolsManagerSide("worker", standingIn(ORG_A, row))).toEqual({
+        isManager: false,
+        reviewsLeave: false,
+        organizationId: ORG_A,
+        managesActiveOrganization: false,
+        governsActiveOrganization: false,
+      });
+    }
+  });
+
+  it("NEGATIVE: managing B opens nothing while standing in A, in the personal workspace, or on a stale pointer", () => {
+    const managesB = org(ORG_B, { governanceRole: "manager", engagementManages: true });
+    const memberOfA = org(ORG_A, { governanceRole: "member" });
+    expect(workToolsManagerSide("worker", standingIn(ORG_A, memberOfA, managesB))).toMatchObject({
+      isManager: false,
+      organizationId: ORG_A,
+    });
+    expect(workToolsManagerSide("worker", standingIn(PERSONAL_WORKSPACE_ID, managesB))).toMatchObject({
+      isManager: false,
+      organizationId: null,
+    });
+    // The pointer names an organization that is not in the person's own list.
+    expect(workToolsManagerSide("worker", standingIn(ORG_A, managesB))).toMatchObject({
+      isManager: false,
+      organizationId: null,
+    });
+    expect(workToolsManagerSide(undefined, { workspaces: [], activeWorkspaceId: ORG_A }).isManager).toBe(false);
+  });
+
+  it("a company role standing in an organization it does not manage is on that organization's worker side", () => {
+    // They manage B: B's registry is one switch away, and A has none for them.
+    const memberOfA = org(ORG_A, { governanceRole: "member" });
+    const employeeOfA = org(ORG_A, { relationship: "employee" });
+    for (const row of [memberOfA, employeeOfA]) {
+      expect(workToolsManagerSide("company", standingIn(ORG_A, row, org(ORG_B, { relationship: "owner" })))).toMatchObject({
+        isManager: false,
+        reviewsLeave: true,
+        organizationId: ORG_A,
+      });
+    }
+  });
+
+  it("the leave review is account-wide: managing ANY listed organization opens it from every workspace", () => {
+    const managesB = org(ORG_B, { governanceRole: "manager" });
+    const memberOfA = org(ORG_A, { governanceRole: "member" });
+    for (const ctx of [standingIn(PERSONAL_WORKSPACE_ID, managesB), standingIn(ORG_A, memberOfA, managesB)]) {
+      expect(workToolsManagerSide("worker", ctx)).toMatchObject({ isManager: false, reviewsLeave: true });
+    }
+    // NEGATIVE: working for organizations is not managing one.
+    expect(workToolsManagerSide("worker", standingIn(ORG_A, memberOfA, org(ORG_B, { relationship: "employee" }))).reviewsLeave).toBe(false);
+    expect(workToolsManagerSide("worker", standingIn(PERSONAL_WORKSPACE_ID)).reviewsLeave).toBe(false);
+  });
+
+  it("a manager of A and B is scoped to the one they stand in", () => {
+    const both = [org(ORG_A, { governanceRole: "manager" }), org(ORG_B, { governanceRole: "owner" })];
+    expect(workToolsManagerSide("worker", standingIn(ORG_A, ...both))).toMatchObject({
+      organizationId: ORG_A,
+      governsActiveOrganization: false,
+    });
+    expect(workToolsManagerSide("worker", standingIn(ORG_B, ...both))).toMatchObject({
+      organizationId: ORG_B,
+      governsActiveOrganization: true,
+    });
   });
 });

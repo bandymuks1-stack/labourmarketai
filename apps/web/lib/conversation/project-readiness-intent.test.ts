@@ -122,7 +122,8 @@ describe("what a project still needs, by sentence", () => {
     expect(CHAT).toContain('labels.readinessRequestBody.replace("{title}", last.title).replace("{items}", gaps.join(", "))');
     // the person's side: the instruction is the next thing their brief says, with the one chip to it
     expect(BRIEF).toContain("listAttentionInstructions()");
-    expect(BRIEF).toContain('addChip("link:/dashboard/instructions", t("chipInstructions"))');
+    // (their RECEIVED instructions: a manager's bare page is the composer)
+    expect(BRIEF).toContain('addChip(`link:${INSTRUCTION_RECEIVED_HREF}`, t("chipInstructions"))');
   });
 
   it("every catalogue carries real copy for the readiness lines, placeholders intact", () => {

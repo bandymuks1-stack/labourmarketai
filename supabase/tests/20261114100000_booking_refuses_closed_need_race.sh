@@ -105,3 +105,23 @@ echo "R2 close: waited=${waited}s"
 [ "$(booking_status "$N2")" = "accepted" ] || fail "R2: booking is $(booking_status "$N2"), expected accepted"
 [ "$(need_status "$N2")" = "closed" ] || fail "R2: need is not closed"
 echo "PASS R2 accept first: close waited, then closed; booking accepted while the need was open"
+
+# ── The later rules on the same booking paths ──────────────────────────
+# This script is the CI entry for booking refusals (signup-isolated.yml, step
+# "Closed need refuses an accept — concurrent close and accept"). The proofs of
+# later migrations on the same functions run from here, so adding one needs no
+# workflow change. Each fails the step on its own: set -e, and psql stops on
+# the first error. Same stack, synthetic rows only.
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# A worker who withdrew from a need is not put forward or accepted around it.
+echo "── withdrawn interest: database cases"
+psql_q < "$HERE/20261210091000_proposal_paths_refuse_withdrawn_interest_regression.sql"
+echo "PASS withdrawn interest: database cases"
+echo "── withdrawn interest: concurrent withdrawal"
+DB_CONTAINER="$DB_CONTAINER" bash "$HERE/20261210091000_proposal_paths_refuse_withdrawn_interest_race.sh"
+
+# A worker who forbade an agency in advance is not proposed by it again.
+echo "── forbidden agency proposals: database cases"
+psql_q < "$HERE/20261210110000_worker_forbids_agency_proposals_regression.sql"
+echo "PASS forbidden agency proposals: database cases"

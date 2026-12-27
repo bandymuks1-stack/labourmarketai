@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -106,5 +106,33 @@ describe("execute-hardening migration is hardening-only + reversible", () => {
   });
   it("grants only to authenticated, never anon/public", () => {
     expect(hardenCode).not.toMatch(/grant[\s\S]{0,120}?to\s+(anon|public)\b/i);
+  });
+});
+
+describe("the latest save_worker_card keeps what its predecessors added", () => {
+  const dir = join(repo, "supabase", "migrations");
+  const DEFINES = /create or replace function public\.save_worker_card\(/;
+  const latest = readdirSync(dir)
+    .filter((f) => f.endsWith(".sql") && DEFINES.test(readFileSync(join(dir, f), "utf8")))
+    .sort()
+    .at(-1)!;
+  const text = readFileSync(join(dir, latest), "utf8").replace(/--[^\n]*/g, " ");
+  const body = text.slice(text.search(DEFINES)).match(/as \$\$([\s\S]*?)\$\$;/)![1];
+
+  it("a monthly figure still replaces a stored hourly or daily rate (20261222160000)", () => {
+    for (const column of ["pay_rate_min", "pay_rate_max", "pay_rate_unit"]) {
+      expect(body, latest).toMatch(new RegExp(`${column}\\s+= case when monthly then null else ${column} end`));
+    }
+  });
+  it("signed-in people only: the re-created function takes back every default grant", () => {
+    expect(text).toMatch(/revoke all on function public\.save_worker_card\([^)]*\)\s+from public, anon, service_role;/);
+    expect(text).toMatch(/grant execute on function public\.save_worker_card\([^)]*\)\s+to authenticated;/);
+  });
+  it("a changed row is refused with PT409, never 40001, which PostgREST before 16 repeats without end", () => {
+    expect(body).toContain("raise exception 'Work card changed' using errcode = 'PT409'");
+    expect(body).not.toContain("40001");
+  });
+  it("replaces only the body it was written against", () => {
+    expect(text).toMatch(/v_md5 is distinct from '[0-9a-f]{32}'/);
   });
 });

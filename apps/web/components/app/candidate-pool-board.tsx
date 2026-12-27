@@ -8,6 +8,7 @@ import {
   type CandidateFilters,
   type EvidenceStatus,
 } from "@/lib/staffing/candidate-pool-core";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Operator candidate pool board (Staffing Operating Model v1, PR7). Read-only,
@@ -119,7 +120,7 @@ export function CandidatePoolBoard({
         </label>
         <label className="flex flex-col gap-1 text-meta text-text-muted">
           {labels.filterAvailableBy}
-          <input type="date" className={ctl} value={filters.availableBy ?? ""} onChange={(e) => set({ availableBy: e.target.value || undefined })} />
+          <input type="date" max={LAST_DATE} className={ctl} value={filters.availableBy ?? ""} onChange={(e) => set({ availableBy: e.target.value || undefined })} />
         </label>
         <label className="flex flex-col gap-1 text-meta text-text-muted">
           {labels.filterEvidence}

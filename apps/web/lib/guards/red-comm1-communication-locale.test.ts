@@ -179,7 +179,8 @@ describe("COMM-1 read path — tolerant select, viewer locale = preference ?? UI
 });
 
 describe("COMM-1 i18n — keys in all 11 catalogs, real copy in every active locale", () => {
-  const KEYS = ["title", "intro", "label", "sameAsInterface", "saved", "error", "unavailable", "readError"];
+  // "intro" retired by the owner rule 2026-12-20: the label names the setting.
+  const KEYS = ["title", "label", "sameAsInterface", "saved", "error", "unavailable", "readError"];
   // The routed UI locales (pl + sv joined after this PR was drafted).
   const ACTIVE: readonly string[] = activeLocales;
   for (const loc of locales) {

@@ -1,4 +1,4 @@
-import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { gatedLanguage, type GatedLanguage } from "@/lib/structuring/sentence-language";
 
 /**
  * THE NEW NAME, READ OUT OF THE SENTENCE — pure, client-safe, no IO.
@@ -72,6 +72,12 @@ const SV_CHANGE_VERBS = ["byt", "ändra", "andra", "uppdatera"] as const;
 const SV_MARKER = "till";
 const SV_TRAILING_POLITE_RE = /[,\s]+tack$/iu;
 
+// ── DANISH — read only for a Danish sentence, for the same reason ───────────
+/** "omdøb firmaet til X" */
+const DA_RENAME_VERBS = ["omdøb", "omdoeb", "navngiv"] as const;
+/** "skift navn på … til X", "ændr firmaets navn til X" */
+const DA_CHANGE_VERBS = ["skift", "ændr", "aendr", "ret", "opdater"] as const;
+
 const CHANGE_VERBS = [
   // lt
   "pakei", "keis", "atnaujin", "pataisy", "nustaty", "nurody", "suteik",
@@ -92,8 +98,10 @@ const verbRe = (stems: readonly string[]): RegExp =>
 
 const RENAME_VERB_RE = verbRe(RENAME_VERBS);
 const CHANGE_VERB_RE = verbRe(CHANGE_VERBS);
-const SV_RENAME_VERB_RE = verbRe(SV_RENAME_VERBS);
-const SV_CHANGE_VERB_RE = verbRe(SV_CHANGE_VERBS);
+const OWN_RENAME_VERB_RE = { sv: verbRe(SV_RENAME_VERBS), da: verbRe(DA_RENAME_VERBS) } as const;
+const OWN_CHANGE_VERB_RE = { sv: verbRe(SV_CHANGE_VERBS), da: verbRe(DA_CHANGE_VERBS) } as const;
+const OWN_MARKER = { sv: SV_MARKER, da: "til" } as const;
+const OWN_TRAILING_POLITE_RE = { sv: SV_TRAILING_POLITE_RE, da: /[,\s]+tak$/iu } as const;
 
 /** Verbs after which `in` introduces the new name (German / Dutch usage). */
 const IN_TAKES_NAME = /^(hernoem|wijzig|verander|umbenenn|benenn|änder|aender)/iu;
@@ -109,13 +117,13 @@ const TRAILING_POLITE_RE =
   /[,\s]+(prašau|prasau|please|bitte|пожалуйста|alsjeblieft|alstublieft|proszę|prosze)$/iu;
 
 /** Tidy a candidate: one line, no trailing punctuation, no separable `um`. */
-function clean(raw: string, swedish: boolean): string | null {
+function clean(raw: string, language: GatedLanguage | null): string | null {
   let name = raw.split(/\r?\n/)[0] ?? "";
   name = name.trim();
   // German separable verb: "Benenne meine Firma in X um".
   name = name.replace(/\s+um[.!…]*$/iu, "");
   name = name.replace(TRAILING_POLITE_RE, "");
-  if (swedish) name = name.replace(SV_TRAILING_POLITE_RE, "");
+  if (language) name = name.replace(OWN_TRAILING_POLITE_RE[language], "");
   // A legal form written with dots ("Sp. z o.o.", "s.r.o.", "a.s.") keeps its
   // final dot — it is part of the name, not the end of the sentence.
   const legalFormDot = /(?:^|\s)(?:\p{L}{1,4}\.){2,}$/u.test(name);
@@ -143,18 +151,18 @@ export function readRenameTarget(text: string): string | null {
   const raw = (text ?? "").trim();
   if (!raw) return null;
 
-  const swedish = looksSwedish(raw);
+  const language = gatedLanguage(raw);
   const quoted = QUOTED_RE.exec(raw);
   if (quoted?.[1]) {
-    const name = clean(quoted[1], swedish);
+    const name = clean(quoted[1], language);
     if (name) return name;
   }
 
   const verb =
     RENAME_VERB_RE.exec(raw) ??
-    (swedish ? SV_RENAME_VERB_RE.exec(raw) : null) ??
+    (language ? OWN_RENAME_VERB_RE[language].exec(raw) : null) ??
     CHANGE_VERB_RE.exec(raw) ??
-    (swedish ? SV_CHANGE_VERB_RE.exec(raw) : null);
+    (language ? OWN_CHANGE_VERB_RE[language].exec(raw) : null);
   const tail = verb ? raw.slice(verb.index + verb[0].length) : raw;
   const inTakesName = verb ? IN_TAKES_NAME.test(verb[1] ?? "") : false;
 
@@ -168,18 +176,18 @@ export function readRenameTarget(text: string): string | null {
       // `i` is Lithuanian `į` typed without the diacritic — but only in lower
       // case, because the English pronoun is always written "I".
       const isMarker =
-        MARKERS.has(lower) || (swedish && lower === SV_MARKER) || bare === "i" || (inTakesName && lower === "in");
+        MARKERS.has(lower) || (language !== null && lower === OWN_MARKER[language]) || bare === "i" || (inTakesName && lower === "in");
       if (!isMarker) continue;
       const next = tokens[i + 1];
       if (!next || next.index === undefined) return null;
-      return clean(tail.slice(next.index), swedish);
+      return clean(tail.slice(next.index), language);
     }
   }
 
   // 3. A colon: "Agentūros pavadinimas: X".
   const colon = tail.indexOf(":");
   if (colon >= 0) {
-    const name = clean(tail.slice(colon + 1), swedish);
+    const name = clean(tail.slice(colon + 1), language);
     if (name) return name;
   }
 
@@ -187,7 +195,7 @@ export function readRenameTarget(text: string): string | null {
   if (!verb) return null;
   for (const m of tail.matchAll(/\S+/gu)) {
     if (m.index === undefined) continue;
-    if (opensName(m[0])) return clean(tail.slice(m.index), swedish);
+    if (opensName(m[0])) return clean(tail.slice(m.index), language);
   }
   return null;
 }

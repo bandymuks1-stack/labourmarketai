@@ -1,5 +1,6 @@
 import {
   deriveEntryWorkTime,
+  statesDuration,
   type WorkTimeMetricRow,
   type WorkTimeUnit,
 } from "@/lib/journal/work-time";
@@ -33,7 +34,7 @@ export function reviewerHoursOf(entry: {
   readonly metrics: readonly WorkTimeMetricRow[];
 }): ReviewerHours | null {
   const wt = deriveEntryWorkTime({ entryId: entry.id, createdAt: entry.createdAt, metrics: entry.metrics });
-  if (wt.lines.length === 0) return null;
+  if (!statesDuration(wt)) return null;
   const mixed = wt.totalHours > 0 && wt.totalDayUnits > 0;
   const certain = wt.conflict === null && !mixed;
   if (wt.lines.length === 1) {

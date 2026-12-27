@@ -19,6 +19,7 @@ import {
   settle,
   switchEmailOn,
 } from "./prod-qa-invited";
+import { setPreferredCountries } from "./preferred-countries";
 
 
 /**
@@ -158,7 +159,7 @@ test("A-3. 390 px: the work card says Sweden; the next visit writes the job aler
     if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
     const editor = card.getByTestId("work-card-editor");
     await expect(editor).toBeVisible({ timeout: 30_000 });
-    await editor.locator('input[name="preferred_countries"]').fill(COUNTRY);
+    await setPreferredCountries(editor, COUNTRY);
     await expectNoSidewaysScroll(page, "profile, work card (390)");
     // Read the mailbox position BEFORE the save: the save clears the alert
     // throttle and revalidates the layout, whose re-render can already write

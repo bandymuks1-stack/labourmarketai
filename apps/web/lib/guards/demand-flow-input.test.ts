@@ -22,7 +22,10 @@ const form = read("components/app/demand-request-button.tsx");
 // W3 rows 7/8/25: the wizard's ONE mount is the company page.
 const page = read("app/[locale]/dashboard/company/needs/page.tsx");
 const helper = read("lib/demand/demand-request.ts");
-const readback = read("components/app/demand-requests-readback.tsx");
+// The read-back's detail rows are built by the ONE rule it shares with the
+// Context Panel's need view; that rule is part of the read-back's source.
+const readbackDetails = read("lib/demand/demand-readback-details.ts");
+const readback = read("components/app/demand-requests-readback.tsx") + "\n" + readbackDetails;
 const requestsLib = read("lib/buyer/customer-requests.ts");
 
 describe("demand flow has a real input", () => {
@@ -99,6 +102,10 @@ describe("submitted values are read back to the owner", () => {
   });
   it("the persistent read-back surfaces the submitted payload fields", () => {
     expect(readback).toContain('data-testid="demand-readback-details"');
+    // The surface really uses the shared rule (not a copy beside it).
+    expect(read("components/app/demand-requests-readback.tsx")).toMatch(
+      /demandReadbackDetails\(r, labels\)/,
+    );
     for (const f of ["description", "role", "location", "skills", "urgency", "notes"]) {
       expect(readback).toContain(`labels.fields.${f}`);
     }

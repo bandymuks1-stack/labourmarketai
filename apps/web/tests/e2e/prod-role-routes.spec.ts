@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
+import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type Request } from "./prod-walk";
+import { contextPanel } from "./prod-context-panel";
 import { COMMON_ROUTES, EMPLOYER_ROUTES } from "./prod-walk-routes";
 
 /**
@@ -322,6 +323,117 @@ async function follow(page: Page, link: Locator, path: string, marker: Locator, 
   await visible(marker, "The linked destination did not show the expected content");
 }
 
+/**
+ * A NAMED OPPORTUNITY ON THE HOME OPENS IN THE WORKSPACE (#4141, FN-12.1).
+ *
+ * Inside World State a home row is a button that selects its entity — a
+ * platform need as the worker's `job`, an imported ad as its `vacancy` — and
+ * the Context Panel shows it with the address unchanged; without World State it
+ * is still the board link. The panel reads the entity through one server action
+ * (`loadEntityContext`, which by contract never writes), and a server action is
+ * a POST, which the read-only network guard refuses. This lets exactly that
+ * read through and nothing else: a POST carrying a `next-action` header whose
+ * whole body is one entity reference `[{"type":"job"|"vacancy","id":<uuid>}]`
+ * — for the given entity when the walk knows it. The interest action's body is
+ * `[locale, requestId, …]`, so it still falls through to the guard and is
+ * aborted. A page route takes precedence over the context's guard; everything
+ * else falls back to it unchanged.
+ */
+const ENTITY_READ_BODY = /^\[\{"type":"(job|vacancy)","id":"([a-f0-9-]{36})"\}\]$/i;
+
+type EntityReadRef = { type: "job" | "vacancy"; id: string };
+
+/** The entity reference a request reads, when it is exactly the panel's
+ *  entity read (and of `only`, when given); otherwise null. */
+function entityRead(request: Request, only?: EntityReadRef): EntityReadRef | null {
+  if (request.method() !== "POST" || !request.headers()["next-action"]) return null;
+  const read = ENTITY_READ_BODY.exec(request.postData() ?? "");
+  if (!read) return null;
+  const ref = { type: read[1].toLowerCase() as EntityReadRef["type"], id: read[2].toLowerCase() };
+  if (only && (ref.type !== only.type || ref.id !== only.id.toLowerCase())) return null;
+  return ref;
+}
+
+async function allowEntityRead(page: Page, only?: EntityReadRef): Promise<EntityReadRef[]> {
+  const seen: EntityReadRef[] = [];
+  await page.route("**/*", async (route) => {
+    const ref = entityRead(route.request(), only);
+    if (ref) {
+      seen.push(ref);
+      await route.continue();
+      return;
+    }
+    await route.fallback();
+  });
+  return seen;
+}
+
+/** The first line a row shows: its heading (a need's role or company, an
+ *  advertisement's title). */
+async function rowHeading(opener: Locator): Promise<string> {
+  const text = await opener.innerText({ timeout: SURFACE_TIMEOUT });
+  return (text.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).find(Boolean) ?? "");
+}
+
+/** Opens one named home row and proves what it opened. A link must lead to the
+ *  board (to the exact `#opp-<id>` card when `request` is known); a button must
+ *  leave the address as it was, mark itself selected and bring the Context
+ *  Panel into entity mode with a settled read of that entity. Returns the panel
+ *  when the row opened there, `null` when it followed a link. */
+async function openNamedRow(page: Page, row: Locator, opener: Locator, request?: string): Promise<Locator | null> {
+  const tag = await scoutingCheck("A named opportunity did not offer an opener", () =>
+    opener.evaluate((element) => element.tagName.toLowerCase(), undefined, { timeout: SURFACE_TIMEOUT }),
+  );
+  if (tag === "a") {
+    if (request) {
+      await follow(page, opener, DASHBOARD + "/opportunities", page.locator("#opp-" + request),
+        (url) => url.searchParams.get("view") === "all" && url.hash === "#opp-" + request);
+    } else {
+      await follow(page, opener, DASHBOARD + "/opportunities", page.getByRole("main"));
+    }
+    return null;
+  }
+  if (tag !== "button") throw new Error("A named opportunity did not offer a link or a button");
+  const before = page.url();
+  const only: EntityReadRef | undefined = request ? { type: "job", id: request } : undefined;
+  const seen = await allowEntityRead(page, only);
+  // Settled means THIS read answered: the panel's first frame in entity mode
+  // can still carry the previous state (no "Reading…" yet, an earlier reason),
+  // so "no loading line" alone would pass before the read even started.
+  const answered = page
+    .waitForResponse((response) => entityRead(response.request(), only) !== null, { timeout: SURFACE_TIMEOUT })
+    .then((response) => response.body())
+    .then(() => true, () => false);
+  const panel = page.getByTestId("context-panel");
+  await scoutingCheck("The named opportunity did not open in the Context Panel", async () => {
+    await opener.click({ timeout: SURFACE_TIMEOUT });
+    await expect(opener).toHaveAttribute("aria-pressed", "true", { timeout: SURFACE_TIMEOUT });
+    await expect(panel).toHaveAttribute("data-panel-mode", "entity", { timeout: SURFACE_TIMEOUT });
+    await contextPanel(page, "open");
+    if (!(await answered)) throw new Error();
+    await expect(panel.getByTestId("context-panel-loading")).toHaveCount(0, { timeout: SURFACE_TIMEOUT });
+  });
+  if (await panel.getByTestId("context-panel-unavailable").isVisible()) throw new Error("The Context Panel could not read the named opportunity");
+  if (page.url() !== before) throw new Error("Opening a named opportunity in the workspace changed the address");
+  const opened = new Set(seen.map((ref) => ref.type + ":" + ref.id));
+  if (opened.size !== 1 || (only && !opened.has(only.type + ":" + only.id.toLowerCase()))) {
+    throw new Error("The Context Panel did not read exactly the named opportunity");
+  }
+  // The panel and the row name the same thing. A need is headed by its
+  // company (or its role), which the row shows as heading or subline; an
+  // advertisement by its title, which may be a stored rendering whose
+  // original the panel lists — so either the row carries the panel's title or
+  // the panel carries the row's heading.
+  await scoutingCheck("The Context Panel did not show the named opportunity", async () => {
+    const title = ((await panel.locator("h2").first().textContent({ timeout: SURFACE_TIMEOUT })) ?? "").replace(/\s+/g, " ").trim();
+    const named = (await row.innerText({ timeout: SURFACE_TIMEOUT })).replace(/\s+/g, " ");
+    const heading = await rowHeading(opener);
+    const shown = (await panel.innerText({ timeout: SURFACE_TIMEOUT })).replace(/\s+/g, " ");
+    if (!(title && named.includes(title)) && !(heading && shown.includes(heading))) throw new Error();
+  });
+  return panel;
+}
+
 async function requireCurrentWorkspace(page: Page, workspace: RegExp): Promise<void> {
   await openSurface(page, DASHBOARD, "workspace-chip");
   const currentTitle = await scoutingCheck("The current QA workspace could not be read", () =>
@@ -454,7 +566,23 @@ readOnlyTest.describe("worker surfaces", () => {
     test.skip(!available, "NOT VERIFIED: the synthetic worker has no rendered opportunity focus");
     test.skip(!(await named.isVisible()) || !(await strengths.isVisible()) || !(await unlock.isVisible()),
       "NOT VERIFIED: the synthetic opportunities do not exhibit names, matching skills and a next skill together");
-    await visible(named.getByRole("link").first(), "A named opportunity did not offer a link");
+    // A row is the board link on its own and, inside the workspace (#4141),
+    // a button that opens its entity in the Context Panel: either opens it.
+    const row = named.getByRole("listitem").first();
+    const opener = row.locator('[data-testid^="home-opportunity-row-"]').first();
+    await visible(opener, "A named opportunity did not offer an opener");
+    const panel = await openNamedRow(page, row, opener);
+    // Back to the home's own state before the next step: the panel steps
+    // aside, or the walk returns from the board.
+    if (panel) {
+      await scoutingCheck("The Context Panel did not close", async () => {
+        await panel.getByTestId("context-panel-close").click({ timeout: SURFACE_TIMEOUT });
+        await expect(opener).toHaveAttribute("aria-pressed", "false", { timeout: SURFACE_TIMEOUT });
+        await contextPanel(page, "closed");
+      });
+    } else {
+      await openSurface(page, DASHBOARD, "today-screen");
+    }
     await follow(page, unlock.getByTestId("home-opportunity-unlock-profile"), DASHBOARD + "/profile",
       page.locator("details#capabilities[open]"), (url) => url.searchParams.get("tab") === "skills" && url.hash === "#capabilities");
   });
@@ -469,12 +597,18 @@ readOnlyTest.describe("worker surfaces", () => {
     const express = page.getByTestId("interest-express");
     const row = named.getByRole("listitem").filter({ has: interest.filter({ has: express }) }).first();
     test.skip(!(await row.isVisible()), "NOT VERIFIED: no named platform match offers a new interest signal");
-    const link = row.getByTestId("home-opportunity-row-match");
-    const request = await scoutingCheck("The named match link did not identify its exact platform opportunity", async () => {
-      const address = new URL(await link.getAttribute("href", { timeout: SURFACE_TIMEOUT }) ?? "", PRODUCTION_ORIGIN);
-      const id = address.hash.slice("#opp-".length);
-      if (!address.hash.startsWith("#opp-") || !/^[a-f0-9-]{36}$/i.test(id)) throw new Error();
-      return id;
+    // The row's canonical interest control names its exact platform need:
+    // `interest-<request id>` (worker-interest-button.tsx). The row opener is
+    // a link on its own and a Context Panel button inside the workspace
+    // (#4141), so the identity is read from the control, not from an href.
+    const opener = row.getByTestId("home-opportunity-row-match");
+    const request = await scoutingCheck("The named match did not identify its exact platform opportunity", async () => {
+      const ids = await row.getByTestId("home-opportunity-interest").locator('[data-testid^="interest-"]').evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("data-testid")?.slice("interest-".length) ?? "")
+          .filter((id) => /^[a-f0-9-]{36}$/i.test(id)),
+      );
+      if (ids.length !== 1) throw new Error();
+      return ids[0];
     });
     const onHome = row.getByTestId("interest-" + request);
     await visible(onHome.getByTestId("interest-identity-consent"), "The home interest control did not disclose what the employer sees");
@@ -483,8 +617,10 @@ readOnlyTest.describe("worker surfaces", () => {
     await scoutingCheck("The home interest control was not actionable", () =>
       onHome.getByTestId("interest-express").click({ trial: true, timeout: SURFACE_TIMEOUT }),
     );
-    await follow(page, link, DASHBOARD + "/opportunities", page.locator("#opp-" + request),
-      (url) => url.searchParams.get("view") === "all" && url.hash === "#opp-" + request);
+    // Opening the row shows that same need: the board card `#opp-<id>` via the
+    // link, or the panel's own canonical control for the same request.
+    const panel = await openNamedRow(page, row, opener, request);
+    if (panel) await visible(panel.getByTestId("interest-" + request), "The Context Panel did not show the same platform opportunity");
   });
 
   readOnlyTest("#4085 Living CV opens the market map from the profession's market reach", async ({ surface: page }) => {

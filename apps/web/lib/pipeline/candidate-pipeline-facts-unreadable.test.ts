@@ -65,7 +65,7 @@ describe("candidate pipeline facts: a failed read is unknown, not 'none'", () =>
 
   it("scouting's interest and shortlist reads name their failure", () => {
     const src = readFileSync(join(__dirname, "..", "scouting", "scouting.ts"), "utf8");
-    expect(src).toContain('if (stateReadFailed(intsError)) statesUnreadable.push("interest");');
+    expect(src).toContain('if (stateReadFailed(ints.error)) statesUnreadable.push("interest");');
     expect(src).toContain('if (shortlistRead === null) statesUnreadable.push("shortlist");');
     expect(src).toContain("if (stateReadFailed(error)) return null;");
   });

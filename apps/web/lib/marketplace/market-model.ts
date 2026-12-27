@@ -142,6 +142,13 @@ export function destinationPathFor(source: MarketSourceTable, id: string): strin
     : `/dashboard/listings?focus=${id}`;
 }
 
+/** The one market search opened on ONE registered subject (`category`). */
+export function marketCategoryPath(subject: string): string {
+  return isRegisteredSubject(subject)
+    ? `/dashboard/listings?category=${subject}`
+    : "/dashboard/listings";
+}
+
 // ── Descriptive price / quantity (a stated fact, never a ledger) ────────────
 
 export const CURRENCY_RE = /^[A-Z]{3}$/;

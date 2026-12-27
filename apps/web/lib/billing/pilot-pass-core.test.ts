@@ -8,6 +8,7 @@ import {
   PILOT_PASS_PLAN_KEY,
   PILOT_PASS_PURPOSE,
   effectivePilotPassStatus,
+  invoicePlanEnded,
   isPilotPassSubscriptionId,
   parsePilotPassGrant,
   summarizePilotPassSession,
@@ -107,6 +108,13 @@ describe("the pass ends by itself", () => {
     expect(effectivePilotPassStatus(row, new Date("2026-11-21T09:59:59Z"))).toBe("active");
     expect(effectivePilotPassStatus(row, new Date("2026-11-21T10:00:00Z"))).toBe("expired");
     expect(effectivePilotPassStatus({ ...row, current_period_end: null }, new Date())).toBe("expired");
+  });
+  it("a plan paid by invoice is over from its end date on; a card plan is never judged by its date", () => {
+    const invoice = { ...row, provider_subscription_id: "manual_1" };
+    expect(invoicePlanEnded(invoice, new Date("2026-11-21T09:59:59Z"))).toBe(false);
+    expect(invoicePlanEnded(invoice, new Date("2026-11-21T10:00:00Z"))).toBe(true);
+    expect(invoicePlanEnded({ ...invoice, current_period_end: null }, new Date())).toBe(false);
+    expect(invoicePlanEnded({ ...row, provider_subscription_id: "sub_1" }, new Date("2027-01-01T00:00:00Z"))).toBe(false);
   });
   it("leaves every other plan row exactly as stored", () => {
     const sub = { provider_subscription_id: "sub_1", status: "active", current_period_end: "2020-01-01T00:00:00Z" };

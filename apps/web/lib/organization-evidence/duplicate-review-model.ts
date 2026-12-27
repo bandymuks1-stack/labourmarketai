@@ -47,6 +47,7 @@ export interface DuplicateCandidate {
 
 export interface DuplicateGroup {
   readonly key: string;
+  readonly personId: string;
   readonly personName: string | null;
   readonly activityDate: string;
   readonly workObjectId: string;
@@ -93,6 +94,7 @@ export function groupPossibleDuplicates(
     const first = ordered[0]!;
     groups.push({
       key,
+      personId: first.personId!,
       personName: first.personName,
       activityDate: first.activityDate!,
       workObjectId: first.workObjectId!,

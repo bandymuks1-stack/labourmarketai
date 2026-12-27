@@ -15,6 +15,7 @@ import { MODULE_METRICS_FIELD, serializeModuleFields } from "@/lib/journal/journ
 import { fragmentMetricRows, parseFragments } from "@/lib/journal/journal-write-core";
 import { checkWorkDate } from "@/lib/journal/work-date";
 import { deriveEntryWorkTime } from "@/lib/journal/work-time";
+import { writeNumberText } from "@/lib/numbers/number-text";
 
 import { mintCapabilityConfirmation, verifyCapabilityConfirmation } from "./confirmable";
 import type { CapabilityCaller, CapabilityDescriptor } from "./contract";
@@ -240,9 +241,9 @@ function storedTimeAndOutput(
   const output: Record<string, string> = {};
   const qtySource: Record<string, string> =
     sourceOf(entry.metrics, "quantity") === "ai_extracted" ? { quantity_source: "ai_extracted" } : {};
-  if (editing.time) Object.assign(time, { quantity: String(editing.time.value), unit_slug: editing.time.unitSlug, ...qtySource });
+  if (editing.time) Object.assign(time, { quantity: writeNumberText(editing.time.value), unit_slug: editing.time.unitSlug, ...qtySource });
   if (editing.quantity) {
-    Object.assign(output, { quantity: String(editing.quantity.value), unit_slug: editing.quantity.unitSlug, ...qtySource });
+    Object.assign(output, { quantity: writeNumberText(editing.quantity.value), unit_slug: editing.quantity.unitSlug, ...qtySource });
   }
   // The SAME seed the web editor preloads its rows from — each fragment
   // keeps its own time, label, clarification and provenance.

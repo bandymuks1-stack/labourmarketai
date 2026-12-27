@@ -21,6 +21,9 @@ import { expect, test } from "@playwright/test";
  *     pnpm exec playwright test tests/e2e/public-premium-visual.spec.ts \
  *     --project=chromium --workers=1 --update-snapshots
  *
+ * The six baselines were taken from the public pages on 2026-12-17 and looked
+ * at before they were committed. They hold interface text only, no people's data.
+ *
  * A diff is a prompt to LOOK, not to regenerate: review the attached
  * expected/actual/diff images before accepting a new baseline.
  */
@@ -39,7 +42,7 @@ const WIDTHS = [
 const SIGNATURES = [
   { path: "/en/for-workers", testid: "work-lifecycle-workers", file: "workers-lifecycle" },
   { path: "/en/for-companies", testid: "work-lifecycle-companies", file: "companies-lifecycle" },
-  { path: "/en", testid: "two-sides-lifecycle", file: "home-two-sides" },
+  { path: "/en", testid: "landing-intent-choice", file: "home-goal-choices" },
 ] as const;
 
 for (const s of SIGNATURES) {

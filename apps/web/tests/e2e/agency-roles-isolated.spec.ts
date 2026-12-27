@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { collectPageErrors, expectRenderedOnce } from "./render-once";
+import { agencyPlacementTermsJourney } from "./agency-placement-terms-journey";
 import { onboardInvited } from "./isolated-web-a-helpers";
 
 /**
@@ -215,9 +216,9 @@ test("A-1. an agency signs up through the form; its organization is recorded as 
   expect(owners, "the person who signed up holds the owner seat").toEqual([{ role: "owner", status: "active" }]);
   state.orgId = org.id;
 
-  // The organization's own settings say what it is.
+  // The organization's own settings say what it is: its type chip.
   await page.goto(`${BASE}/en/dashboard/company/settings`);
-  await expect(page.getByTestId("company-dashboard-type-note")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("company-dashboard-type-chip")).toBeVisible({ timeout: 30_000 });
 });
 
 // ── A-2 ─────────────────────────────────────────────────────────────────────
@@ -577,3 +578,6 @@ test("A-7. on sign-in the agency sees its business: needs to fill, proposals, re
   await expect(page.getByTestId("agency-bridge-invite-form")).toBeVisible({ timeout: 30_000 });
   await ctx.close();
 });
+
+// P-1 … P-8: the placement term, the hire decision and the partner chain.
+agencyPlacementTermsJourney();

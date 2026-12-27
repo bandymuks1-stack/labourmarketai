@@ -73,7 +73,6 @@ const CHAT_KEYS = [
   "chipTasks",
   "clarifyWorkLog",
   "calendarHint",
-  "messagesHint",
   "reminderBlocked",
   "translateBlocked",
   // The administration areas that now open on an explicit ?area= instead
@@ -98,13 +97,10 @@ const CHAT_KEYS = [
   // The credit ledger, reachable by asking rather than only by searching.
   // The command finder already answered the SHORT query ("lmc"); a sentence
   // walked past it, because that matcher is a search box and not a router.
-  "lmcHint",
   "chipLmc",
   // Orders and the plan, reachable by asking (owner P0 2026-11-12). Both are
   // doors to the canonical screens; neither sentence can commit money.
-  "commercialHint",
   "chipCommercial",
-  "billingPlanHint",
   "chipBillingPlan",
   "adminRouteHint",
   "adminApprovalsChip",
@@ -128,7 +124,6 @@ const CHAT_KEYS = [
   "chipPeopleImport",
   "marketMapChip",
   "activityChip",
-  "writeEmployerHint",
   // Launch completion 2026-09-20: write to the employer / accept, by sentence.
   "writeEmployerMany",
   "writeEmployerFailed",
@@ -217,9 +212,7 @@ const CHAT_KEYS = [
   "chipProposeFor",
   "userClientDemand",
   "userProposalStatus",
-  "learningCompassHint",
   "chipLearningCompass",
-  "journalNumbersHint",
   "chipJournalNumbers",
   "inviteStudentHint",
   "chipInviteStudent",
@@ -301,9 +294,7 @@ const CHAT_KEYS = [
   "documentFileTooLarge",
   "documentFileUnsupported",
   "documentFileFailed",
-  "cvExportHint",
   "chipCvSheet",
-  "cvViewHint",
   "cvChooseAsk",
   "taskCreateIntro",
   "taskCreatedNext",
@@ -436,13 +427,10 @@ const WORKLOG_KEYS = [
   "addedSkillPrefix",
   "strengthenedSkillPrefix",
   "pendingConfirmPrefix",
-  "cvUpdatedNote",
-  // After every save: the entry counts in the Living CV (recorded, not
-  // confirmed), one link there, and a calm "add tomorrow's work" line.
+  // After every save: the evidence-state chip (recorded, not confirmed)
+  // and one link to the Living CV.
   "livingCvNote",
   "viewLivingCv",
-  "comeBackNote",
-  "matchingNote",
   "viewOpportunities",
   "pipelineFailedNote",
   // The evidence carries no work content — ask, never save the request.

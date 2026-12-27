@@ -17,6 +17,7 @@ import {
 } from "@/lib/planning/planning-model";
 import { buildWorkRhythm, compactHours } from "@/lib/planning/work-rhythm";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * THE CALENDAR RESULT (W3 — the panel presentation of the Time Engine).
@@ -54,6 +55,8 @@ export interface CalendarResultItem {
   readonly id: string;
   /** "Source: name (status)" — localized server-side. */
   readonly text: string;
+  /** Where the calendar itself opens this item. */
+  readonly href: string;
   /** This item participates in a REAL overlap conflict. */
   readonly conflict: boolean;
 }
@@ -164,7 +167,7 @@ export async function loadCalendarResult(): Promise<CalendarResultView> {
     })),
   };
 
-  const dayFmt = new Intl.DateTimeFormat(locale, {
+  const dayFmt = new Intl.DateTimeFormat(dateLocale(locale), {
     month: "2-digit",
     day: "2-digit",
     weekday: "short",
@@ -183,6 +186,7 @@ export async function loadCalendarResult(): Promise<CalendarResultView> {
         const status = tAll(item.statusKey);
         return {
           id: item.id,
+          href: item.href,
           text: `${source}: ${name} (${status})`,
           conflict: agenda.conflictIds.has(item.id),
         };

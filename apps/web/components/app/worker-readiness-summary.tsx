@@ -1,8 +1,11 @@
 import { getTranslations, getLocale } from "next-intl/server";
+import { Link } from "@/lib/i18n/navigation";
+import { PersonName } from "@/components/app/identity/person-name";
 import type { WorkerReadiness } from "@/lib/company/worker-readiness";
 import { formatUtcDate } from "@/lib/time/display";
 
 export type ReadinessRow = {
+  workerId?: string;
   workerName: string;
   readiness: WorkerReadiness;
 };
@@ -52,16 +55,16 @@ export async function WorkerReadinessSummary({ rows }: { rows: ReadinessRow[] })
           <tbody>
             {rows.map((r) => (
               <tr
-                key={r.workerName}
+                key={r.workerId ?? r.workerName}
                 className="border-t border-border/60 text-text-secondary"
                 data-testid="worker-readiness-row"
               >
                 <th scope="row" className="break-words py-2 pr-3 text-sm font-medium text-text-primary">
-                  {r.workerName}
+                  <PersonName name={r.workerName} workerId={r.workerId} />
                 </th>
-                <td className="py-2 pr-3 text-right tabular-nums">{r.readiness.journalEntries ?? "—"}</td>
-                <td className="py-2 pr-3 text-right tabular-nums">{r.readiness.declaredSkills ?? "—"}</td>
-                <td className="py-2 pr-3 text-right tabular-nums">{r.readiness.confirmedSkills ?? "—"}</td>
+                <td className="py-2 pr-3 text-right tabular-nums"><Count value={r.readiness.journalEntries ?? "—"} workerId={r.workerId} section="person-work" label={`${r.workerName}: ${t("journalEntries")}`} /></td>
+                <td className="py-2 pr-3 text-right tabular-nums"><Count value={r.readiness.declaredSkills ?? "—"} workerId={r.workerId} section="person-skills" label={`${r.workerName}: ${t("declaredSkills")}`} /></td>
+                <td className="py-2 pr-3 text-right tabular-nums"><Count value={r.readiness.confirmedSkills ?? "—"} workerId={r.workerId} section="person-skills" label={`${r.workerName}: ${t("confirmedSkills")}`} /></td>
                 <td className="py-2 pr-3 text-right tabular-nums">{r.readiness.openReviewItems ?? "—"}</td>
                 <td className="py-2">
                   {r.readiness.lastActivity ? formatUtcDate(r.readiness.lastActivity, locale) : "—"}
@@ -74,5 +77,30 @@ export async function WorkerReadinessSummary({ rows }: { rows: ReadinessRow[] })
         </div>
       </details>
     </section>
+  );
+}
+
+/** A count that has records behind it opens them on the person's page. */
+function Count({
+  value,
+  workerId,
+  section,
+  label,
+}: {
+  readonly value: number | "—";
+  readonly workerId: string | undefined;
+  readonly section: "person-work" | "person-skills";
+  readonly label: string;
+}) {
+  if (value === "—" || value === 0 || !workerId) return <>{value}</>;
+  return (
+    <Link
+      href={`/dashboard/people/${workerId}#${section}` as "/dashboard"}
+      prefetch={false}
+      aria-label={`${label} ${value}`}
+      className="inline-flex min-h-11 min-w-11 items-center justify-end underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+    >
+      {value}
+    </Link>
   );
 }

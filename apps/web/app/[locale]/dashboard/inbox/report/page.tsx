@@ -4,6 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getReviewReport } from "@/lib/journal/review-report";
 import { PrintButton } from "@/components/app/print-button";
 import { formatUtcDate } from "@/lib/time/display";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { Link } from "@/lib/i18n/navigation";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
@@ -90,6 +93,8 @@ export default async function ReviewReportPage({
   );
   const pendingUnknown = report.loadFailed || report.mayBeIncomplete;
 
+  // The inbox of the same organization this report was read for.
+  const inboxHref = (hash: string) => workspaceHref(`/dashboard/inbox${hash}`, organizationId);
   const fmtDate = (iso: string) => formatUtcDate(iso, displayLocale) ?? "";
 
   return (
@@ -106,9 +111,19 @@ export default async function ReviewReportPage({
         >
           <span>
             {t("totals.pending")}:{" "}
-            <span className="font-semibold text-text-primary">
-              {pendingUnknown ? "—" : report.totals.pendingEntries}
-            </span>
+            {!pendingUnknown && report.totals.pendingEntries > 0 ? (
+              <Link
+                href={inboxHref("") as "/dashboard"}
+                className="inline-flex min-h-11 min-w-11 items-center font-semibold text-text-primary underline underline-offset-4 hover:text-brand-blue"
+                data-testid="review-report-pending-open"
+              >
+                {report.totals.pendingEntries}
+              </Link>
+            ) : (
+              <span className="font-semibold text-text-primary">
+                {pendingUnknown ? "—" : report.totals.pendingEntries}
+              </span>
+            )}
           </span>
           <span>
             {t("totals.workers")}:{" "}
@@ -154,13 +169,30 @@ export default async function ReviewReportPage({
           {report.workers.map((w) => (
             <section key={w.workerKey} className="card-border flex flex-col gap-3 p-4">
               <h2 className="break-words font-display text-base font-semibold text-text-primary">
-                {w.workerName}
+                {w.personHref ? (
+                  <Link
+                    href={w.personHref as "/dashboard"}
+                    data-testid="review-report-person"
+                    className="inline-block min-h-11 max-w-full py-2.5 underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue break-words"
+                  >
+                    {w.workerName}
+                  </Link>
+                ) : (
+                  w.workerName
+                )}
               </h2>
               <ul className="flex flex-col gap-2">
                 {w.entries.map((e) => (
-                  <li key={e.id} className="flex flex-col gap-1 border-t border-border/60 pt-2 first:border-0 first:pt-0">
+                  <li key={e.id} className="relative flex flex-col gap-1 border-t border-border/60 pt-2 first:border-0 first:pt-0">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                      <span className="text-text-muted">{fmtDate(e.date)}</span>
+                      {/* The whole row opens the record where it is decided. */}
+                      <Link
+                        href={inboxHref(`#inbox-entry-${e.id}`) as "/dashboard"}
+                        className={`inline-flex min-h-11 items-center text-text-muted hover:text-brand-blue ${CARD_LINK_CLASS}`}
+                        data-testid="review-report-entry-open"
+                      >
+                        {fmtDate(e.date)}
+                      </Link>
                       <span className="rounded-full bg-state-warning/10 px-2 py-0.5 text-meta font-medium text-state-warning">
                         {t("status.pending")}
                       </span>
@@ -175,7 +207,7 @@ export default async function ReviewReportPage({
                         {e.works.map((name, i) => (
                           <span
                             key={`${e.id}-${i}`}
-                            className="rounded-full border border-brand-blue/40 bg-brand-blue/10 px-2 py-0.5 text-meta text-brand-blue"
+                            className="min-w-0 rounded-full border border-brand-blue/40 bg-brand-blue/10 px-2 py-0.5 text-meta text-brand-blue [overflow-wrap:anywhere]"
                           >
                             {name}
                           </span>

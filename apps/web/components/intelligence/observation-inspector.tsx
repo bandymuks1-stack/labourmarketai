@@ -1,13 +1,15 @@
 import { getTranslations } from "next-intl/server";
 
 import type { ObservationInspectorRowV1 } from "@/lib/intelligence/observation-inspector-model";
+import { INTEL_CHIP_CLASS, INTEL_LIFECYCLE_TONE } from "./badge-styles";
 import { ConfidenceBadge } from "./trust-badges";
 
 /**
  * Observation INSPECTOR (Trust Layer v1) — developer-only, READ-ONLY view
  * of raw market_intelligence_observations rows: id, content hash, source,
  * capture timestamp, derived confidence, privacy class and freshness
- * status. Strictly display: no form, no button, no action of any kind.
+ * status; a figure replaced by a later publication carries a mark.
+ * Strictly display: no form, no button, no action of any kind.
  *
  * Rendering is gated upstream (superadmin + explicit feature flag — see
  * dashboard/admin/intelligence-observations/page.tsx); the rows arrive
@@ -49,6 +51,14 @@ export async function ObservationInspector({
               {show(row.metricKey)}
             </span>
             <ConfidenceBadge level={row.confidence} />
+            {row.supersededAtIso !== null ? (
+              <span
+                className={`${INTEL_CHIP_CLASS} ${INTEL_LIFECYCLE_TONE.deprecated}`}
+                data-testid="observation-superseded"
+              >
+                {t("inspector.superseded", { at: row.supersededAtIso })}
+              </span>
+            ) : null}
           </div>
           <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-text-secondary sm:grid-cols-2">
             {(

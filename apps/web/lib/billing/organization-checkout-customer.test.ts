@@ -1,6 +1,6 @@
 /**
  * The organization checkout puts the plan on the ORGANIZATION's Stripe
- * customer; the payer's is used only until 20261209210000 is applied.
+ * customer. A missing organization mapping cannot back a VAT decision.
  * Static: the behaviour itself runs in test-mode-chain.integration.test.ts.
  */
 import { readFileSync } from "node:fs";
@@ -13,6 +13,7 @@ describe("organization checkout — whose customer", () => {
     expect(src).toMatch(
       /scope\.type === "organization"\s+\? await ensureSubjectBillingCustomer\(\{ subject: scope, payer, testMode: config\.testMode \}\)\s+: await ensureBillingCustomer\(payer\)/,
     );
-    expect(src).toMatch(/customer\.reason === "needs-migration"\) \{\s+customer = await ensureBillingCustomer\(payer\);/);
+    expect(src).toContain('scope.type === "organization" && !customer.ok');
+    expect(src).not.toContain("customer = await ensureBillingCustomer(payer);");
   });
 });

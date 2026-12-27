@@ -43,13 +43,17 @@ export function ProposeBookingButton({
   locale,
   requestId,
   workerId,
+  agencyBookingId = null,
   countryCode,
   labels,
   variant = "propose",
 }: {
   locale: string;
   requestId: string;
-  workerId: string;
+  /** Null only with `agencyBookingId`. */
+  workerId: string | null;
+  /** The caller's own withdrawn agency booking: proposed again by the booking. */
+  agencyBookingId?: string | null;
   countryCode: string | null;
   variant?: "propose" | "rebook";
   labels: {
@@ -95,6 +99,7 @@ export function ProposeBookingButton({
         locale,
         requestId,
         workerId,
+        agencyBookingId,
         startDate,
         locationCountry: countryCode,
         note,
@@ -237,9 +242,9 @@ export function ProposeBookingButton({
         <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
           {tPropose("refusedAnswered")}
         </span>
-      ) : state === "refused_withdrew" ? (
+      ) : state === "refused_unavailable" ? (
         <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
-          {tRecheck("withdrew")}
+          {tRecheck("notAvailable")}
         </span>
       ) : state === "refused_interest_unread" ? (
         <span className="text-meta text-state-warning" data-testid="propose-booking-refused">

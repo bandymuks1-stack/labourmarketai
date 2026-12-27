@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { MapPin, Radar } from "lucide-react";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { Link } from "@/lib/i18n/navigation";
 import type { DemandSignalBoard } from "@/lib/market-map/demand-locations";
 
 /**
@@ -63,7 +65,7 @@ export async function MarketMapSignalLayer({ board }: { board: DemandSignalBoard
                 return (
                   <li
                     key={e.id}
-                    className="flex items-start gap-2 text-xs text-text-secondary"
+                    className="relative flex min-h-11 items-start gap-2 text-xs text-text-secondary"
                     data-testid="market-map-signal-entry"
                   >
                     <MapPin
@@ -72,7 +74,13 @@ export async function MarketMapSignalLayer({ board }: { board: DemandSignalBoard
                       aria-hidden
                     />
                     <span className="flex flex-col gap-0.5">
-                      <span className="text-text-primary">{e.label}</span>
+                      <Link
+                        href={e.needHref as "/dashboard"}
+                        prefetch={false}
+                        className={`text-text-primary hover:text-brand-blue ${CARD_LINK_CLASS}`}
+                      >
+                        {e.label}
+                      </Link>
                       {place && <span className="text-text-muted">{place}</span>}
                       <span className="font-mono text-meta uppercase tracking-label text-text-muted">
                         {t(`signalLayer.precision.${e.precision}`)}

@@ -67,9 +67,10 @@ export async function userId(address: string): Promise<string> {
   return rows[0].id;
 }
 
-/** The public sign-up form → the onboarding wizard (Confirm email is OFF locally). */
-export async function signUp(page: Page, origin: string, address: string): Promise<void> {
-  await page.goto(`${origin}/en/auth/signup`);
+/** The public sign-up form → the onboarding wizard (Confirm email is OFF locally).
+ *  `door` is the sign-up address a link on the site gave (its `?next=` included). */
+export async function signUp(page: Page, origin: string, address: string, door = "/en/auth/signup"): Promise<void> {
+  await page.goto(`${origin}${door}`);
   await page.locator('input[type="email"]').fill(address);
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.locator('input[name="confirm_password"]').fill(PASSWORD);
@@ -80,8 +81,10 @@ export async function signUp(page: Page, origin: string, address: string): Promi
 
 /** Step 1: what they came for. Step 2: name, country, then submit. */
 export async function onboard(page: Page, intent: string, displayName: string): Promise<void> {
-  await page.getByTestId(`onboarding-intent-${intent}`).click();
-  await expect(page.getByTestId(`onboarding-intent-${intent}`)).toHaveAttribute("aria-pressed", "true");
+  const choice = page.getByTestId(`onboarding-intent-${intent}`);
+  // The door the person came through may have chosen it already; a click would clear it.
+  if ((await choice.getAttribute("aria-pressed")) !== "true") await choice.click();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("onboarding-intents-continue").click();
   await page.getByTestId("onboarding-display-name").fill(displayName);
   await page.getByTestId("onboarding-country").click();

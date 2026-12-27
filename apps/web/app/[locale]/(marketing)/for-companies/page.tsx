@@ -7,6 +7,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { Card } from "@/components/ui/Card";
 import {
   EMPLOYER_INTENTS,
+  EMPLOYER_SIGNUP_NEXT,
   type EmployerIntent,
   employerIntentNeedQuery,
   employerIntentPath,
@@ -138,6 +139,7 @@ export default async function ForCompaniesPage({
         previewKey="demand"
         ctaSource="companies_cta"
         ctaKind="signup"
+        ctaNext={EMPLOYER_SIGNUP_NEXT}
       />
     </>
   );

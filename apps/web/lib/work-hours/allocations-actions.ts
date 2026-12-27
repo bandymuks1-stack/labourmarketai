@@ -3,23 +3,21 @@
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
-import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
-import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
-import { getOrgWorkObjects } from "@/lib/objects/objects";
 import {
-  ALLOCATION_NOTE_MAX,
-  ALLOCATION_SOURCE_MANUAL,
-  isAllocationMigrationMissingCode,
-  isValidWorkDate,
-  parseHours,
-  type HoursProblem,
-} from "@/lib/work-hours/allocations-model";
+  ALLOCATION_ID_RX as UUID_RX,
+  recordAllocation,
+  type AllocationRecordResult,
+} from "@/lib/work-hours/allocations-core";
+import { ALLOCATION_NOTE_MAX, isValidWorkDate, parseHours } from "@/lib/work-hours/allocations-model";
 import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 
 /**
  * WORK-HOUR ALLOCATIONS — writes.
  *
- * Two rules this module exists to hold:
+ * Recording an allocation is ONE core, `recordAllocation` in
+ * `allocations-core.ts`: the hours page's action below and the assistant
+ * capability pair both run it, so neither is a second entry path. The two
+ * rules it holds:
  *
  * 1. `entered_by` is the ACTING profile, always, taken from the session and
  *    never from the form. An operator recording a colleague's hours stays
@@ -38,34 +36,11 @@ import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-
  * client role and has no delete policy.
  */
 
-export type AllocationActionState =
-  | { status: "idle" }
-  | {
-      status: "saved";
-      /** So the surface can offer "add another object for this worker". */
-      allocationId: string;
-      workerId: string;
-      workDate: string;
-    }
-  | { status: "needs-migration" }
-  | { status: "not-authorized" }
-  | { status: "invalid"; field: "worker" | "object" | "date" | "hours" | "note"; problem?: HoursProblem }
-  | { status: "error" };
-
-const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The form's state: nothing submitted yet, or the core's own result. */
+export type AllocationActionState = { status: "idle" } | AllocationRecordResult;
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) ?? "").trim();
-}
-
-function mapWriteError(error: { code?: string } | null): AllocationActionState | null {
-  if (!error) return null;
-  if (isAllocationMigrationMissingCode(error.code)) return { status: "needs-migration" };
-  // 42501 = RLS refused. The caller manages neither the org nor the worker,
-  // or tried to forge entered_by. Reported as refusal, never as a bug.
-  if (error.code === "42501") return { status: "not-authorized" };
-  console.error("[work-hours] write failed:", error.code);
-  return { status: "error" };
 }
 
 function revalidate(): void {
@@ -75,88 +50,25 @@ function revalidate(): void {
 /**
  * Record one allocation: this worker, this date, this object, these hours.
  *
- * Deliberately does NOT check for an existing row on the same
- * (worker, date, object). Two allocations there are legitimate — a morning
- * and an afternoon shift — and refusing the second is precisely the
- * destructive-overwrite bug this feature was built to prevent. The surface
- * warns about a suspected accidental re-submit; the operator decides.
+ * The form's door to the one core. This action adds only what belongs to a
+ * screen: the stale-workspace refusal before anything runs, and the refresh
+ * after a save. Validation, the crew and site allow-lists, `entered_by` and
+ * the insert are `recordAllocation`'s.
  */
 export async function recordAllocationAction(
   _prev: AllocationActionState,
   formData: FormData,
 ): Promise<AllocationActionState> {
   await refuseStaleWorkspace(displayedWorkspaceOf(formData));
-  const workerId = field(formData, "worker_id");
-  const workObjectId = field(formData, "work_object_id");
-  const workDate = field(formData, "work_date");
-  const rawHours = field(formData, "hours");
-  const note = field(formData, "note");
-
-  if (!UUID_RX.test(workerId)) return { status: "invalid", field: "worker" };
-  if (!UUID_RX.test(workObjectId)) return { status: "invalid", field: "object" };
-  if (!isValidWorkDate(workDate)) return { status: "invalid", field: "date" };
-  if (note.length > ALLOCATION_NOTE_MAX) return { status: "invalid", field: "note" };
-
-  const hours = parseHours(rawHours);
-  if (!hours.ok) return { status: "invalid", field: "hours", problem: hours.problem };
-
-  const ctx = await resolveEmployerCompanyContext();
-  if (ctx.kind !== "ok") return { status: "not-authorized" };
-
-  // THIS company's crew and ITS active sites only — the same lists the hours
-  // page offers and the import checks (audit 2026-10-20). The insert policy
-  // checks only that the caller manages the organization, so a forged worker
-  // id put hours on an unrelated person's record (and into their CV as
-  // organization records). An unreadable list refuses.
-  const [crew, objects] = await Promise.all([
-    listActiveCompanyWorkers(ctx.companyId),
-    getOrgWorkObjects(),
-  ]);
-  if (crew.kind !== "ok" || objects.kind !== "ok") return { status: "error" };
-  if (!crew.rows.some((w) => w.workerId === workerId)) return { status: "invalid", field: "worker" };
-  if (!objects.rows.some((o) => o.id === workObjectId && o.status === "active")) {
-    return { status: "invalid", field: "object" };
-  }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "not-authorized" };
-
-  const res = await (supabase as never as {
-    from: (t: string) => {
-      insert: (v: unknown) => {
-        select: (c: string) => {
-          single: () => Promise<{
-            data: { id: string } | null;
-            error: { code?: string } | null;
-          }>;
-        };
-      };
-    };
-  })
-    .from("work_hour_allocations")
-    .insert({
-      organization_id: ctx.organizationId,
-      worker_id: workerId,
-      // THE ACTING PROFILE. Never read from the form.
-      entered_by: user.id,
-      work_date: workDate,
-      work_object_id: workObjectId,
-      hours_numeric: hours.hours,
-      note: note === "" ? null : note,
-      source: ALLOCATION_SOURCE_MANUAL,
-    })
-    .select("id")
-    .single();
-
-  const failure = mapWriteError(res.error);
-  if (failure) return failure;
-  if (!res.data) return { status: "error" };
-
-  revalidate();
-  return { status: "saved", allocationId: res.data.id, workerId, workDate };
+  const result = await recordAllocation({
+    workerId: field(formData, "worker_id"),
+    workObjectId: field(formData, "work_object_id"),
+    workDate: field(formData, "work_date"),
+    rawHours: field(formData, "hours"),
+    note: field(formData, "note"),
+  });
+  if (result.status === "saved") revalidate();
+  return result;
 }
 
 /**

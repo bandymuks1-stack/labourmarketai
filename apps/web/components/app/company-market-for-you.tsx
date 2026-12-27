@@ -50,8 +50,8 @@ export interface CompanyMarketData {
 }
 
 /**
- * The two market reads, started by the page INSIDE its one parallel batch
- * (so the home gains no sequential wave). The orders read is the one the
+ * The two market reads, started by the page beside its other reads (so the
+ * home gains no sequential wave) and awaited inside this section's boundary. The orders read is the one the
  * "What we offer" page's form makes (`listOfferableDemand`), with its own
  * readiness probe run alongside, and only for a person that page lets offer
  * the organisation (`projectOrganizationAuthority(...).canManageInvitations`;
@@ -86,16 +86,17 @@ export async function loadCompanyMarket(context: EmployerCompanyContext): Promis
 }
 
 export async function CompanyMarketForYou({
-  market,
+  market: marketRead,
   companyCountry,
-  needs,
+  needs: needsRead,
 }: {
   /** `loadCompanyMarket`'s answer (null = no organisation: not shown). */
-  readonly market: CompanyMarketData | null;
+  readonly market: CompanyMarketData | null | Promise<CompanyMarketData | null>;
   readonly companyCountry: string | null;
   /** The organisation's own needs (the home's one read) — only their countries are used. */
-  readonly needs: HomeReadbackSlice;
+  readonly needs: HomeReadbackSlice | Promise<HomeReadbackSlice>;
 }) {
+  const [market, needs] = await Promise.all([marketRead, needsRead]);
   if (!market) return null;
   const { organizationId, orders, partners } = market;
   if (orders.kind === "hidden" && partners.kind === "hidden") return null;
@@ -150,7 +151,7 @@ export async function CompanyMarketForYou({
                       {sel.shown.map((d) => (
                         <li
                           key={d.requestId}
-                          className="flex flex-col gap-1 rounded-control border-l-4 border-l-brand-cyan bg-ink-900/40 px-2.5 py-1.5"
+                          className="relative flex flex-col gap-1 rounded-control border-l-4 border-l-brand-cyan bg-ink-900/40 px-2.5 py-1.5"
                           data-testid="company-market-order"
                         >
                           <span className="min-w-0 break-words text-sm font-medium text-text-primary">{roleLabel(d.roleText)}</span>
@@ -166,7 +167,7 @@ export async function CompanyMarketForYou({
                           </span>
                           <Link
                             href={offerOnNeedHref(d.requestId, organizationId) as "/dashboard"}
-                            className={`${PRIMARY_LINK} w-fit`}
+                            className={`${PRIMARY_LINK} w-fit after:absolute after:inset-0 after:content-['']`}
                             data-testid="company-market-order-offer"
                           >
                             {t("orders.offer")}
@@ -216,7 +217,7 @@ export async function CompanyMarketForYou({
                       {sel.shown.map((o) => (
                         <li
                           key={o.id}
-                          className="flex flex-col gap-1 rounded-control border-l-4 border-l-brand-blue bg-ink-900/40 px-2.5 py-1.5"
+                          className="relative flex flex-col gap-1 rounded-control border-l-4 border-l-brand-blue bg-ink-900/40 px-2.5 py-1.5"
                           data-testid="company-market-partner"
                         >
                           <span className="min-w-0 break-words text-sm font-medium text-text-primary">{o.title}</span>
@@ -226,7 +227,7 @@ export async function CompanyMarketForYou({
                           </span>
                           <Link
                             href={requestOfferingHref(o.id) as "/dashboard"}
-                            className={`${PRIMARY_LINK} w-fit`}
+                            className={`${PRIMARY_LINK} w-fit after:absolute after:inset-0 after:content-['']`}
                             data-testid="company-market-partner-request"
                           >
                             {t("partners.request")}

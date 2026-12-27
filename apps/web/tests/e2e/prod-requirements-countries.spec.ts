@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 
 import { bearerOf, qaApi } from "./prod-qa-api";
+import { setPreferredCountries } from "./preferred-countries";
 
 /**
  * PRODUCTION — THE REQUIREMENT LEDGER AND THE COUNTRY REQUIREMENT MATRIX
@@ -156,7 +157,7 @@ async function workCard(page: Page): Promise<Locator> {
 
 async function saveCountries(page: Page, value: string): Promise<void> {
   const form = await workCard(page);
-  await form.locator(CARD_COUNTRIES).fill(value);
+  await setPreferredCountries(form, value);
   await form.getByTestId("work-card-save").click();
   const saved = form.getByTestId("work-card-saved");
   const error = form.getByTestId("work-card-error");

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { locales } from "@/lib/i18n/config";
+
 /**
  * Public legal pages are clean: they carry the policy text and nothing about
  * the document's drafting state.
@@ -19,7 +21,7 @@ import { join } from "node:path";
 const ROOT = join(__dirname, "..", "..");
 const read = (rel: string): string => readFileSync(join(ROOT, rel), "utf8");
 const LEGAL = "app/[locale]/(marketing)/legal";
-const LOCALES = ["lt", "en", "ru", "de", "pl", "nl", "sv"] as const;
+const LOCALES = ["lt", "en", "ru", "de", "pl", "nl", "sv", "da"] as const;
 const PAGES = [
   "privacy",
   "terms",
@@ -119,6 +121,11 @@ describe("legal pages render content, not drafting-state blocks", () => {
 });
 
 describe("served legal catalogs carry no drafting-state meta-text", () => {
+  it("no catalog, served or not, carries legal.draftNote", () => {
+    for (const loc of locales) {
+      expect(JSON.parse(read(`messages/${loc}.json`)).legal, loc).not.toHaveProperty("draftNote");
+    }
+  });
   for (const loc of LOCALES) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const legal = JSON.parse(read(`messages/${loc}.json`)).legal as any;

@@ -75,7 +75,7 @@ beforeEach(() => {
   h.getOrgDemandRollup.mockReset();
   h.getOrgDemandRollup.mockResolvedValue({
     kind: "ok",
-    interest: { state: "ok", byStatus: { interested: 2, withdrawn: 0, reviewed: 0, contacted: 0 }, total: 2 },
+    interest: { state: "ok", byStatus: { interested: 2, reviewed: 0, contacted: 0 }, total: 2 },
   });
   h.listProjectStages.mockReset();
   h.listProjectAssignments.mockReset();

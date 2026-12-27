@@ -80,17 +80,59 @@ test("mobile 375px: the same hand-off works and nothing overflows", async ({ pag
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
-test("the journal page has a real door to the voice surface", async ({ page }) => {
+test("browser dictation: consent, listen, review, then the same chat work-log turn", async ({ page }) => {
+  // The browser's recogniser is replaced by one that hears the sentence; the
+  // rest is the real surface. Only meaningful while no speech server is set.
+  await page.addInitScript((heard: string) => {
+    class Recognition {
+      onstart: (() => void) | null = null;
+      onresult: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        setTimeout(() => {
+          this.onstart?.();
+          this.onresult?.({ results: [[{ transcript: heard }]] });
+        }, 0);
+      }
+      stop() {
+        setTimeout(() => this.onend?.(), 0);
+      }
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: Recognition });
+  }, TRANSCRIPT);
+  await page.goto("/lt/dashboard/journal/voice");
+  await expect(page.getByTestId("voice-recorder")).toBeVisible({ timeout: 60_000 });
+  test.skip(
+    (await page.getByTestId("voice-disclosure-browser").count()) === 0,
+    "a speech server is configured here, so browser dictation is not offered",
+  );
+  await expect(page.getByTestId("voice-start")).toBeDisabled();
+  await page.getByTestId("voice-disclosure-ack").check();
+  await page.getByTestId("voice-start").click();
+  await page.getByTestId("voice-stop").click();
+  await expect(page.getByTestId("voice-transcript")).toHaveValue(TRANSCRIPT);
+  await page.getByTestId("voice-use-in-journal").click();
+  await assertDraftConsumed(page);
+});
+
+test("the journal page opens the voice surface only when it can record", async ({ page }) => {
+  // The voice page itself says which it is: the recorder when a speech server
+  // is configured or the browser can dictate, the unavailable notice otherwise.
+  await page.goto("/lt/dashboard/journal/voice");
+  const recorder = page.getByTestId("voice-recorder");
+  const unavailable = page.getByTestId("voice-unavailable");
+  await expect(recorder.or(unavailable).last()).toBeVisible({ timeout: 60_000 });
+  const canRecord = (await unavailable.count()) === 0;
+
   await page.goto("/lt/dashboard/journal");
+  await expect(page.getByTestId("journal-compose-full-link")).toBeVisible({ timeout: 40_000 });
   const door = page.getByTestId("journal-log-via-voice-cta");
-  await expect(door).toBeVisible({ timeout: 40_000 });
+  if (!canRecord) {
+    await expect(door).toHaveCount(0);
+    return;
+  }
   await expect(door).toHaveAttribute("href", /\/dashboard\/journal\/voice$/);
   await door.click();
-  await expect(page).toHaveURL(/\/lt\/dashboard\/journal\/voice$/, {
-    timeout: 60_000,
-  });
-  // Honest state either way: the recorder when transcription is configured,
-  // or the truthful unavailable notice when it is not (local default).
-  const recorder = page.getByTestId("voice-recorder").or(page.getByTestId("voice-unavailable"));
-  await expect(recorder.last()).toBeVisible({ timeout: 20_000 });
+  await expect(page).toHaveURL(/\/lt\/dashboard\/journal\/voice$/, { timeout: 60_000 });
 });

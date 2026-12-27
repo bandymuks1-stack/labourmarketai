@@ -25,7 +25,8 @@ import type { MarketplaceDiscoveryRow } from "@/lib/marketplace/listings-model";
  * copies nothing into `marketplace_listings`. Authority is the database's:
  *
  *   vacancies  `search_public_vacancy_previews_v1` — the anon-boundary
- *              projection (title_raw / attribution_code are NULL for everyone).
+ *              projection (title_raw is NULL for everyone; attribution_code names
+ *              only a known source and is not read here).
  *              Not widened: the same four arguments, the same columns.
  *   workforce  `list_open_supply_for_employers` — a caller who manages no
  *              organization gets zero rows from the function itself.

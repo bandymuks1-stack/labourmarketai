@@ -279,7 +279,8 @@ export type WorkforceAvailabilityData = {
 /**
  * `jobs.search` / `jobs.get` — the PUBLIC vacancy board in its anonymous
  * projection (the database function enumerates the safe columns; no title,
- * employer, place, source or application link ever reach a client here).
+ * employer, place or application link ever reach a client here). `jobs.get`
+ * also answers the ad's approved source code, which this app does not read.
  * `webPath` is the member page for the signed-in person's browser, where the
  * full details live — this app does not re-derive the member projection.
  * `not_provisioned` and a timeout are refusals by name (`needs_migration`,
@@ -604,6 +605,25 @@ export type InvitationOffer = {
 export type InvitationsListData =
   | { readonly kind: "ok"; readonly items: readonly InvitationOffer[]; readonly total: number }
   | { readonly kind: "empty" };
+
+/** One version of an offer's terms (`organization_offer.terms.get`). */
+export type OfferTermsVersion = {
+  readonly version: number;
+  readonly capacity: number | null;
+  readonly rateText: string | null;
+  readonly startDate: string | null;
+  readonly endDate: string | null;
+  readonly scopeText: string | null;
+  readonly conditionsText: string | null;
+  readonly placeText: string | null;
+};
+
+/** `organization_offer.terms.get`: `answerableVersion` is the open version the
+ *  OTHER side proposed, or null when none waits for this person's answer. */
+export type OfferTermsData = {
+  readonly versions: readonly OfferTermsVersion[];
+  readonly answerableVersion: number | null;
+};
 
 /** A bridged prepare step: the exact input to confirm with, and its token. */
 export type RespondPrepareData = {

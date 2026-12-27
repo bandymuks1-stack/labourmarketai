@@ -98,6 +98,7 @@ export type IntentHandlerId =
   | "needWorkers"
   | "needService"
   | "findPartners"
+  | "findHousing"
   | "productHelp"
   | "openConversation"
   | "newJobs"
@@ -112,6 +113,7 @@ export type IntentHandlerId =
   | "adminApprovals"
   | "adminRequests"
   | "timesheets"
+  | "hoursReportSchedule"
   | "timesheetImport"
   | "workHours"
   | "absences"
@@ -170,7 +172,9 @@ export type IntentHandlerId =
   | "whoVerifiesWork"
   | "moveWorker"
   // "Kas mato mano profilį?" — the discoverability consent, state first.
-  | "employerVisibility";
+  | "employerVisibility"
+  // "Atšauk mano atostogas" — a reviewed capability door (capability-doors.ts).
+  | "capabilityDoor";
 
 export type IntentDescriptor = {
   domain: IntentDomain;
@@ -265,6 +269,10 @@ export const INTENT_REGISTRY: Readonly<Record<RoutedIntent, IntentDescriptor>> =
   "new-jobs": { domain: "matching", access: "read", handler: "newJobs", ownTyping: true },
   "product-help": { domain: "context", access: "read", handler: "productHelp", ownTyping: false },
   "find-partners": { domain: "company", access: "route", handler: "findPartners", ownTyping: false },
+  // "Reikia kambario Osle" / "Būstas brigadai" — the accommodation listings of
+  // the ONE market search, and the door to it. Person and company alike; a
+  // read, writes nothing and reserves nothing.
+  "find-housing": { domain: "market", access: "read", handler: "findHousing", ownTyping: true },
   // V9/V10: reads the statement, runs channel discovery, renders honest
   // options — state only, nothing persisted.
   "offer-value": { domain: "value", access: "read", handler: "offerValue", ownTyping: false },
@@ -294,8 +302,11 @@ export const INTENT_REGISTRY: Readonly<Record<RoutedIntent, IntentDescriptor>> =
   "open-tasks": { domain: "project", access: "read", handler: "openTasks", ownTyping: true },
   // "ne 5, o 6 valandas" / "tai buvo vakar" — names the newest entry and hands
   // the person to the canonical supersede editor for it (a link chip); the
-  // sentence writes nothing (2026-09-29).
-  "correct-work": { domain: "journal", access: "read", handler: "correctWork", ownTyping: true },
+  // sentence writes nothing (2026-09-29). `write` since 2026-12-19: the day
+  // correction ("tai buvo vakar") opens the journal.correct capability door —
+  // the entry's own correction behind the confirmation card, never by the
+  // sentence; hours still go to the editor.
+  "correct-work": { domain: "journal", access: "write", handler: "correctWork", ownTyping: true },
   // "Kur dabar dirbu?" — the person's active work contexts and the ended
   // ones by name, from engagement_contexts (2026-09-29).
   "current-work": { domain: "context", access: "read", handler: "currentWork", ownTyping: true },
@@ -321,6 +332,10 @@ export const INTENT_REGISTRY: Readonly<Record<RoutedIntent, IntentDescriptor>> =
   // The timesheet document area of the planning page — a `link:` chip to the
   // one canonical #timesheets anchor, same rule as the admin areas.
   timesheets: { domain: "time", access: "route", handler: "timesheets", ownTyping: false },
+  // "Every Friday send my hours report" — the card over the ONE schedule write
+  // (`saveTimesheetSchedule`). `write`: the card's button can save; the
+  // sentence never does. Its own typing cue: the organizations are read first.
+  "hours-report-schedule": { domain: "time", access: "write", handler: "hoursReportSchedule", ownTyping: true },
   // ── §9 chat-first coverage: whole domains that EXISTED and shipped, but
   //    that only a URL could reach. Every one is route-class on purpose — the
   //    canonical screen already renders the domain, so the chat answers with
@@ -440,6 +455,14 @@ export const INTENT_REGISTRY: Readonly<Record<RoutedIntent, IntentDescriptor>> =
   // door that can record a grant as one would be the dishonest class. Its own
   // typing cue: the state is read before anything is said.
   "employer-visibility": { domain: "profile", access: "write", handler: "employerVisibility", ownTyping: true },
+  // CAPABILITY DOORS (owner order 2026-12-19: the chat performs actions within
+  // the person's rights and confirmations). One handler for the reviewed rows
+  // in `capability-doors.ts`: the door reads the ONE object meant, the
+  // action's own prepare step returns the card, and only the card's button
+  // runs the action's own confirm. `write`, not `route`: it can change state
+  // — behind that explicit press, never by the sentence. Its own typing cue:
+  // the object is read before anything is said.
+  "capability-door": { domain: "context", access: "write", handler: "capabilityDoor", ownTyping: true },
 
   // ── honest degradation: no engine, no fake (doctrine §7/§18) ─────────────
   reminder: { domain: "time", access: "blocked", handler: "reminderBlocked", ownTyping: false },

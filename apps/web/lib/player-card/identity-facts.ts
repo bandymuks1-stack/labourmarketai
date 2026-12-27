@@ -1,4 +1,6 @@
+import { hoursRangeText } from "@/lib/journal/hours-range";
 import type { IdentityFact } from "@/components/app/player-card/identity-stage";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import type { WorkPeriodTotals } from "@/lib/journal/work-intelligence";
 
 /**
@@ -18,7 +20,12 @@ export function buildIdentityFacts({
   t,
   organizationHistoryHours = null,
   professionalExperienceHours = null,
+  professionalExperienceMinHours = null,
+  own = false,
 }: {
+  /** The person looking at themselves: each figure opens the records it was
+   *  counted from. Anyone else reads the figure only. */
+  readonly own?: boolean;
   readonly allTime: WorkPeriodTotals | null | undefined;
   readonly truncated: boolean;
   readonly locale: string;
@@ -46,7 +53,11 @@ export function buildIdentityFacts({
    *  organization history adds to the journal; otherwise the journal figure
    *  already IS the total. */
   readonly professionalExperienceHours?: number | null;
+  /** The total's lower end when same-day records may be the same work
+   *  (owner 2026-12-05): the fact then reads "min–max", never one figure. */
+  readonly professionalExperienceMinHours?: number | null;
 }): IdentityFact[] {
+  const link = (href: string) => (own ? { href } : {});
   const n0 = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   // A journal read that hit its ceiling makes the TOTAL unknown, not a lower
   // bound: an organization allocation linked to an entry outside the read is
@@ -60,6 +71,7 @@ export function buildIdentityFacts({
             label: t("organizationHistory"),
             tone: "evidence",
             testid: "player-card-fact-organization-history",
+            ...link("/cv?tab=experience#cv-organization-history"),
           },
         ]
       : [];
@@ -71,10 +83,11 @@ export function buildIdentityFacts({
     organizationHistoryHours > 0
       ? [
           {
-            value: n0.format(professionalExperienceHours),
+            value: hoursRangeText(professionalExperienceMinHours, professionalExperienceHours, (h) => n0.format(h)),
             label: t("experienceTotal"),
             tone: "evidence",
             testid: "player-card-fact-experience-total",
+            ...link("/cv?tab=experience#cv-work-history"),
           },
         ]
       : [];
@@ -84,7 +97,7 @@ export function buildIdentityFacts({
   if (!allTime || (allTime.hours <= 0 && allTime.daysWorked <= 0)) {
     return historyFact.length > 0
       ? [...totalFact, ...historyFact]
-      : [{ value: null, label: t("noRecords"), tone: "neutral", testid: "player-card-fact-none" }];
+      : [{ value: null, label: t("noRecords"), tone: "neutral", testid: "player-card-fact-none", ...link("/dashboard/journal#journal-composer") }];
   }
   const n = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const atLeast = truncated ? "≥ " : "";
@@ -95,6 +108,7 @@ export function buildIdentityFacts({
       label: t("recorded"),
       tone: "evidence",
       testid: "player-card-fact-recorded",
+      ...link(journalRecordReviewHref("recorded", allTime)),
     },
     // Recorded but not yet confirmed is a PENDING state, not "0 confirmed"
     // (which reads as a failed verification).
@@ -104,6 +118,7 @@ export function buildIdentityFacts({
           label: t("confirmed"),
           tone: "confirmed",
           testid: "player-card-fact-confirmed",
+          ...link(journalRecordReviewHref("confirmed", allTime)),
         }
       : {
           value: null,
@@ -116,6 +131,7 @@ export function buildIdentityFacts({
       label: t("days", { count: allTime.daysWorked }),
       tone: "neutral",
       testid: "player-card-fact-days",
+      ...link(journalRecordReviewHref("recorded", allTime)),
     },
     ...historyFact,
   ];

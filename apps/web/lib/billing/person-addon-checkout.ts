@@ -11,11 +11,14 @@ import {
   releaseUnsentCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
 import {
+  CONSUMER_ORDER_TEXTS,
   CONSUMER_TERMS,
+  consumerOrderText,
   consumerPriceMatches,
   evaluateConsumerAcceptance,
   personAddOnGrossCents,
   type AddOnInterval,
+  type ConsumerOrderText,
   type ConsumerTerms,
 } from "@/lib/billing/consumer-terms-core";
 import { ensureSubjectBillingCustomer } from "@/lib/billing/customer-store";
@@ -66,6 +69,7 @@ export async function startPersonAddOnCheckout(input: {
   locale: string | null;
   testMode: boolean;
   terms?: ConsumerTerms | null;
+  texts?: Readonly<Record<string, ConsumerOrderText>>;
 }): Promise<PersonAddOnCheckoutResult> {
   const refuse = (status: number, reason: string) => ({ ok: false as const, status, reason });
   const { addOn, user, interval, testMode } = input;
@@ -76,6 +80,12 @@ export async function startPersonAddOnCheckout(input: {
     immediateStartRequested: input.immediateStartRequested,
   });
   if (!verdict.ok) return refuse(verdict.status, verdict.reason);
+  // The buyer could not have read approved statements that do not exist in the
+  // language of their page: the same rule that keeps the order box closed.
+  const texts = input.texts ?? CONSUMER_ORDER_TEXTS;
+  if (!consumerOrderText({ terms: verdict.terms, texts, locale: input.locale, slug: addOn.slug })) {
+    return refuse(403, "consumer_checkout_not_offered");
+  }
 
   const grossCents = personAddOnGrossCents(addOn.slug, interval);
   const priceId = personAddOnPriceIdFor(addOn.slug, interval);

@@ -376,7 +376,9 @@ describe("5. real links only — every destination exists on disk", () => {
   });
 
   it("gallery/CV/evidence surfaces are LINKED, not re-rendered (no duplication)", () => {
-    expect(PAGE).toMatch(/doc-centre-gallery-note/);
+    // No note explains where photos live (owner rule 2026-12-20): the journal
+    // card itself links the entries that hold them.
+    expect(PAGE).not.toMatch(/doc-centre-gallery-note|galleryNote/);
     expect(PAGE).not.toMatch(/getProjectGallery|buildVerifiedCv|buildEvidenceReport/);
   });
 });
@@ -501,7 +503,6 @@ describe("8. copy resolves in every ACTIVE locale (frozen-subset convention)", (
     "documentCentre.workProof.journalTitle",
     "documentCentre.workProof.journalCounts",
     "documentCentre.workProof.countsUnavailable",
-    "documentCentre.workProof.galleryNote",
     "documentCentre.uploadNote",
     "documentCentre.org.title",
     "documentCentre.org.intro",

@@ -167,7 +167,10 @@ export const I18N_DEBT_BASELINE: Readonly<Record<string, number>> = {
   // remaining [EN] markers are pinned legal texts (legal-texts-unchanged,
   // owner decision on #3388) that change only in their own legal PR.
   // Activation stays a separate owner step.
-  da: 4,
+  // 0 on 2026-12-23: the Danish legal texts are translated (not reviewed by a
+  // lawyer) and every other key is filled.
+  // `da` is an active locale since FN-8.5: zero stays zero.
+  da: 0,
   // DE + NL fully translated 2026-07-11 (non-landing launch repair Scope D,
   // AI-seeded full catalogs pending §7.4 human review) and ACTIVATED — the
   // ratchet drops to zero and stays there: any future `[EN]` marker in an

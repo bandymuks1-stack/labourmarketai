@@ -10,6 +10,7 @@ import {
   deriveAckProgress,
   isDocumentFileAbsentCode,
   type AckProgress,
+  type DocumentAcknowledgementRow,
   type DocumentFileRow,
   type OrgDocumentApprovalState,
   type OrgDocumentClassification,
@@ -140,9 +141,18 @@ export type OrgRegisterEntry = {
   readonly document: OrgDocumentRow;
   readonly currentFile: DocumentFileRow | null;
   readonly versionCount: number;
+  /** The files behind that count, newest first. */
+  readonly versions: readonly DocumentFileRow[];
   /** Ack progress of the CURRENT version only — acks are version-bound. */
   readonly ackProgress: AckProgress | null;
+  /** The confirmations behind that progress: who was asked, by when, confirmed when. */
+  readonly acks: readonly OrgRegisterAck[];
 };
+
+export type OrgRegisterAck = Pick<
+  DocumentAcknowledgementRow,
+  "assigneeProfileId" | "requiredBy" | "acknowledgedAt"
+>;
 
 export type OrgDocumentRegisterResult =
   | {
@@ -334,18 +344,22 @@ export async function getOrgDocumentRegister(
       .map((d) => currentDocumentFile(files.filter((f) => f.orgDocumentId === d.id)))
       .filter((f): f is DocumentFileRow => f !== null)
       .map((f) => f.id);
-    const ackByFile = new Map<string, { acknowledgedAt: string | null }[]>();
+    const ackByFile = new Map<string, OrgRegisterAck[]>();
     if (currentIds.length > 0) {
       const ackRes = await asAny(supabase)
         .from("document_acknowledgements")
-        .select("document_file_id, acknowledged_at")
+        .select("document_file_id, assignee_profile_id, required_by, acknowledged_at")
         .in("document_file_id", currentIds)
         .limit(ACK_READ_LIMIT * 2);
       if (!ackRes.error) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         for (const r of (ackRes.data ?? []) as any[]) {
           const list = ackByFile.get(r.document_file_id as string) ?? [];
-          list.push({ acknowledgedAt: (r.acknowledged_at as string | null) ?? null });
+          list.push({
+            assigneeProfileId: r.assignee_profile_id as string,
+            requiredBy: (r.required_by as string | null) ?? null,
+            acknowledgedAt: (r.acknowledged_at as string | null) ?? null,
+          });
           ackByFile.set(r.document_file_id as string, list);
         }
       }
@@ -359,6 +373,8 @@ export async function getOrgDocumentRegister(
         document,
         currentFile: current,
         versionCount: mine.length,
+        versions: [...mine].sort((a, b) => b.version - a.version),
+        acks: acks ?? [],
         ackProgress: current && acks ? deriveAckProgress(acks) : current ? { assigned: 0, acknowledged: 0 } : null,
       };
     });

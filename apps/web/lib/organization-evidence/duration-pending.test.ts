@@ -139,6 +139,12 @@ describe("model + one history — shown as 'duration to be confirmed', totals un
       to: "2025-04-30",
       undated: 0,
     });
+    // Each record behind the count, latest first, only where it is asked for:
+    // no other reader of the history carries the list.
+    expect(exp.durationPending[0]).not.toHaveProperty("items");
+    const items = deriveProfessionalExperience({ wi: withPending, relationships: [], pendingRecords: true }).durationPending[0].items ?? [];
+    expect(items.map((r) => r.id).sort()).toEqual(pending.map((r) => r.id).sort());
+    expect(items[0].to).toBe("2025-04-30");
     expect(expBefore.durationPending).toEqual([]);
   });
 

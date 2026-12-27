@@ -61,7 +61,7 @@ describe("public job board is discoverable by crawlers", () => {
    */
   it("shard URLs carry .xml so the locale middleware cannot swallow them", () => {
     const index = read("app/jobs-sitemap.xml/route.ts");
-    expect(index).toContain("/jobs-sitemap/${i}.xml");
+    expect(index).toContain("/jobs-sitemap/${shard}.xml");
 
     const shard = read("app/jobs-sitemap/[shard]/route.ts");
     expect(shard).toMatch(/\\.xml\$/);
@@ -76,6 +76,7 @@ describe("public job board is discoverable by crawlers", () => {
     const re = new RegExp(`^${(matcher as string).replace(/\\\\/g, "\\")}$`);
     expect(re.test("/jobs-sitemap.xml"), "index must bypass middleware").toBe(false);
     expect(re.test("/jobs-sitemap/0.xml"), "shard must bypass middleware").toBe(false);
+    expect(re.test("/jobs-sitemap/u64-63.xml"), "bucket must bypass middleware").toBe(false);
     // Control: the dotless form WOULD be captured, which is the bug this guards.
     expect(re.test("/jobs-sitemap/0"), "dotless shard would be locale-rewritten").toBe(true);
   });

@@ -113,6 +113,12 @@ describe("weekly goal — render", () => {
     return el ? renderToStaticMarkup(el) : "";
   };
 
+  it("each task opens its own card on the tasks page", async () => {
+    state.locale = "en";
+    const el = (await ProjectWeekGoal({ goal: goal("project"), locale: "en", projectId: "p1" })) as ReactElement;
+    expect(renderToStaticMarkup(el)).toContain('href="/en/dashboard/tasks?project=p1&amp;task=b#task-b"');
+  });
+
   it("manager scope reads as the project's week; worker scope says it is their visible part only", async () => {
     const p = await html(goal("project"));
     expect(p).toContain("This week&#x27;s goal");

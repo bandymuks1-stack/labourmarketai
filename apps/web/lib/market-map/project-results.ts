@@ -72,14 +72,12 @@ export type {
   EvaluationDemand,
   MatchReason,
   MissingField,
-  PeopleContinuationContext,
   ProjectEvaluation,
   ProjectResultRow,
   ProjectResults,
   ProjectResultsState,
 } from "./project-results-model";
 export {
-  buildPeopleContinuation,
   COMPLETENESS_FIELDS,
   DEMAND_SOURCE,
 } from "./project-results-model";

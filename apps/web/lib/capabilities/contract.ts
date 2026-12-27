@@ -70,6 +70,11 @@ export type CapabilityCaller = {
    *  endpoint). Metadata only; authority is the human `userId`. See
    *  `DomainCaller.actorKind`. */
   readonly actorKind?: "human" | "agent";
+  /** Cookie callers only: this browser's in-session workspace pointer, so a
+   *  capability resolves the organization the chat shows — the same selector
+   *  `DomainCaller.sessionWorkspacePointer` carries (`withSessionWorkspacePointer`).
+   *  Never a grant: the resolver re-validates it. Bearer callers leave it unset. */
+  readonly sessionWorkspacePointer?: string | null;
 };
 
 export type CapabilityDescriptor = {

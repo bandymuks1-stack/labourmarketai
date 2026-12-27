@@ -1,3 +1,5 @@
+import { Link } from "@/lib/i18n/navigation";
+import { journalMonthRecordsHref } from "@/lib/journal/journal-record-selection";
 import type { EvidenceMonth } from "@/lib/player-card/evidence-visuals";
 
 /**
@@ -37,7 +39,10 @@ const FLOOR = 1.5; // a visible tick for a real zero month
 export function EvidenceTimelineChart({
   months,
   labels,
+  linkMonths = false,
 }: {
+  /** The person's own card: a month opens the records it counts. */
+  linkMonths?: boolean;
   months: readonly EvidenceMonth[];
   labels: EvidenceChartLabels;
 }) {
@@ -78,6 +83,7 @@ export function EvidenceTimelineChart({
         <span className="text-meta text-text-secondary">{labels.total}</span>
       </div>
 
+      <div className="relative">
       <svg
         viewBox={`0 0 ${VB_W} ${VB_H}`}
         preserveAspectRatio="none"
@@ -128,6 +134,24 @@ export function EvidenceTimelineChart({
           vectorEffect="non-scaling-stroke"
         />
       </svg>
+      {linkMonths ? (
+        <ul className="absolute inset-0 flex" data-testid="player-card-evidence-months">
+          {months.map((m, i) => (
+            <li key={m.month} className="flex-1">
+              {m.entries > 0 ? (
+                <Link
+                  href={journalMonthRecordsHref("recorded", m.month) as "/dashboard"}
+                  aria-label={`${labels.monthLabels[i] ?? m.month} ${m.month.slice(0, 4)}: ${m.entries}`}
+                  className="block h-full rounded-sm transition-colors hover:bg-text-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  data-month={m.month}
+                  prefetch={false}
+                />
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      </div>
 
       {/* Axis labels live in HTML so they never distort with the SVG. */}
       <ul className="flex justify-between" aria-hidden>

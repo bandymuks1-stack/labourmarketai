@@ -35,6 +35,9 @@ import {
   type LifecycleRunRow,
   type LifecycleStage,
 } from "@/lib/lifecycle/lifecycle-model";
+import { PersonName } from "@/components/app/identity/person-name";
+import { workerRowsByProfile } from "@/lib/operations/member-display-names";
+import { createClient } from "@/lib/supabase/server";
 import { getLifecycleOverview } from "@/lib/lifecycle/lifecycle";
 import { createUtcFormatter } from "@/lib/time/display";
 
@@ -91,7 +94,6 @@ export async function LifecycleSection({
       <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
         {t("title")}
       </h2>
-      <p className="text-xs text-text-muted">{t("intro")}</p>
     </div>
   );
 
@@ -145,6 +147,10 @@ export async function LifecycleSection({
     members.map((m) => [m.engagementId, m.name]),
   );
   const listedMembers = collapseDuplicateLifecycleRows(members);
+  const workerByProfile = await workerRowsByProfile(
+    await createClient(),
+    listedMembers.map((m) => m.profileId),
+  );
 
   function hiddenCtx() {
     return (
@@ -318,6 +324,17 @@ export async function LifecycleSection({
     );
   }
 
+  // The stage is shown where it is changed: on the form it opens. A person in
+  // an open checklist changes stage by finishing it, so the badge stays plain.
+  function stageOpensForm(m: LifecycleMemberRow): boolean {
+    return (
+      m.engagementStatus === "active" &&
+      m.stage !== "ended" &&
+      !(m.openOnboardingRunId && onboardingRuns.get(m.openOnboardingRunId)) &&
+      !(m.openOffboardingRunId && offboardingRuns.get(m.openOffboardingRunId))
+    );
+  }
+
   function memberControls(m: LifecycleMemberRow) {
     if (m.engagementStatus !== "active" || m.stage === "ended") return null;
     const openOnboarding = m.openOnboardingRunId
@@ -331,9 +348,10 @@ export async function LifecycleSection({
         {openOnboarding ? checklist(openOnboarding, "onboarding") : null}
         {openOffboarding ? checklist(openOffboarding, "offboarding") : null}
 
-        {!openOnboarding && !openOffboarding ? (
+        {stageOpensForm(m) ? (
           <details className="rounded-md border border-ink-600 p-2">
             <summary className="flex min-h-11 cursor-pointer items-center text-xs text-text-secondary">
+              <span className="mr-2">{stageBadge(m.stage)}</span>
               {t("members.actionsSummary")}
             </summary>
             <div className="mt-2 flex flex-col gap-3">
@@ -581,9 +599,12 @@ export async function LifecycleSection({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-sm font-medium text-text-primary">
-                      {m.name}
-                    </span>
+                    <PersonName
+                      name={m.name}
+                      workerId={workerByProfile.get(m.profileId)?.workerId}
+                      className="text-sm font-medium text-text-primary"
+                      testId="lifecycle-member-person"
+                    />
                     {tRel.has(
                       `relationships.slug.${m.relationshipSlug}` as never,
                     ) ? (
@@ -595,7 +616,7 @@ export async function LifecycleSection({
                     ) : null}
                   </div>
                   <div className="flex items-center gap-2">
-                    {stageBadge(m.stage)}
+                    {stageOpensForm(m) ? null : stageBadge(m.stage)}
                     {m.stage === "probation" && m.probationUntil ? (
                       <span className="text-meta text-text-muted">
                         {t("members.probationUntil", {

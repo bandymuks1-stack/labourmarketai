@@ -17,8 +17,7 @@ function snap(over: Partial<CriteriaSnapshot> = {}): CriteriaSnapshot {
     skillsCount: 0,
     languages: [],
     preferredCountries: [],
-    salaryMinEur: null,
-    salaryMaxEur: null,
+    pay: null,
     availabilityStatus: null,
     availableFrom: null,
     willingToRelocate: null,
@@ -38,8 +37,8 @@ describe("presentCriteria — real presence, never defaults", () => {
     expect(presentCriteria(snap({ skillsCount: 3 })).skills).toBe(true);
     expect(presentCriteria(snap({ languages: ["lt"] })).languages).toBe(true);
     expect(presentCriteria(snap({ preferredCountries: ["NL"] })).countries).toBe(true);
-    expect(presentCriteria(snap({ salaryMinEur: 15 })).salary).toBe(true);
-    expect(presentCriteria(snap({ salaryMaxEur: 25 })).salary).toBe(true);
+    expect(presentCriteria(snap({ pay: { unit: "hour", min: 15, max: null } })).salary).toBe(true);
+    expect(presentCriteria(snap({ pay: { unit: "month", min: null, max: 25 } })).salary).toBe(true);
     expect(presentCriteria(snap({ availabilityStatus: "available" })).availability).toBe(true);
     expect(presentCriteria(snap({ availableFrom: "2026-08-01" })).start).toBe(true);
     // An explicit "no" is an ANSWER, not a gap.
@@ -80,7 +79,7 @@ describe("missingImportantCriteria — matching-relevant gaps only, stable order
       skillsCount: 2,
       languages: ["lt", "en"],
       preferredCountries: ["NL"],
-      salaryMinEur: 15,
+      pay: { unit: "hour", min: 15, max: null },
       availabilityStatus: "available",
     });
     expect(missingImportantCriteria(full)).toEqual([]);
@@ -104,8 +103,7 @@ describe("server half wiring (source contract)", () => {
   it("the read model reads the CANONICAL matching columns", () => {
     for (const col of [
       "preferred_countries",
-      "salary_min_eur",
-      "salary_max_eur",
+      "STATED_PAY_COLUMNS",
       "availability_status",
       "available_from",
       "willing_to_relocate",

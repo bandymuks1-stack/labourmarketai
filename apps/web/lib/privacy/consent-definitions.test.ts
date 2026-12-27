@@ -67,10 +67,10 @@ describe("all six consent locales have complete consent texts (test 23)", () => 
       // PL consent legal blocks landed 2026-09-20 on the owner's "APPROVE PL CONSENT
       // TEXTS v1 WITH REQUIRED INLINE EDITS"; the en fallback in the three readers
       // now only covers a future UI locale without its own blocks.
-      // Every active UI locale except sv: the Swedish legal texts wait for the
-      // owner's approval (RED #3232, with its hash re-pin). Until then sv
-      // readers get the clearly labelled English text (toConsentLocale).
-      expect(CONSENT_LOCALES).toEqual(activeLocales.filter((l) => l !== "sv"));
+      // Every active UI locale except sv and da: the Swedish legal texts wait for
+      // the owner's approval (RED #3232, with its hash re-pin), and Danish ones
+      // need the same step. Until then sv and da readers get the clearly labelled English text (toConsentLocale).
+      expect(CONSENT_LOCALES).toEqual(activeLocales.filter((l) => l !== "sv" && l !== "da"));
       for (const locale of CONSENT_LOCALES) {
         const t = def.texts[locale];
         expect(t, `${def.purpose}/${locale}`).toBeTruthy();

@@ -136,7 +136,7 @@ describe("plan limits link to the plan of the organization that refused", () => 
     // LMC is per person (profile_id), never per organization.
     expect(read("lib/lmc/lmc-account.ts")).toContain('.eq("profile_id", user.id)');
     const page = read("app/[locale]/dashboard/account/page.tsx");
-    expect(page).toContain("{org ? null : <LmcBalanceSection locale={locale} />}");
+    expect(page).toContain("{org ? null : <LmcBalanceSection locale={locale} history={lmcHistory} />}");
     expect(page.match(/<LmcBalanceSection /g)?.length).toBe(1);
   });
 
@@ -231,7 +231,7 @@ describe("plan limits link to the plan of the organization that refused", () => 
     expect(fold).not.toContain("accountPlanHref(");
     expect(page).toContain('const tRetry = planReadFailed ? await getTranslations("homeRegions") : null;');
     expect(read("components/app/home/home-retry.tsx")).toContain("onClick={() => start(() => router.refresh())}");
-    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"]) {
       expect(typeof JSON.parse(read(`messages/${loc}.json`)).accountBilling?.refresh?.tryLater, loc).toBe("string");
     }
     for (const loc of LOCALES) {

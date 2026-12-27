@@ -114,6 +114,15 @@ describe("languages — CEFR levels, native, one_per_team demotion", () => {
     expect(r.status).toBe("strong");
   });
 
+  it("Norwegian is met by a person who states Bokmål or Nynorsk, at the stated level", () => {
+    for (const lang of ["no", "nb", "nn"]) {
+      const at = (level: string) =>
+        matchWorkerToNeed(needLang([{ lang: "no", level: "B1" }]), { ...strongSubject, languageLevels: [{ lang, level }] });
+      expect(tiers(at("B2")).hardMet, lang).toContain("language");
+      expect(tiers(at("A2")).blocking, lang).toContain("language");
+    }
+  });
+
   it("native satisfies C2 (native ≥ C2)", () => {
     const r = matchWorkerToNeed(needLang([{ lang: "lt", level: "C2" }]), {
       ...strongSubject,

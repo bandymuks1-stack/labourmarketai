@@ -61,7 +61,6 @@ export async function InstitutionProgramsSection({
     createProgram: t("form.createProgram"),
     editProgram: t("form.editProgram"),
     saveProgram: t("form.saveProgram"),
-    setDirectionHint: t("form.setDirectionHint"),
     cohortName: t("form.cohortName"),
     startsOn: t("form.startsOn"),
     endsOn: t("form.endsOn"),
@@ -338,7 +337,6 @@ export async function InstitutionProgramsSection({
                 >
                   {t("exportReport")} →
                 </a>
-                <span className="ml-2 text-text-muted">{t("exportReportHint")}</span>
               </p>
             ) : null}
             {/* First session: with no programme yet the create form is the

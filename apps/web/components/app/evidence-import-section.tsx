@@ -161,9 +161,6 @@ export async function EvidenceImportSection({
       <h2 className="font-display text-2xl font-bold tracking-tightest text-text-primary">
         {t("title")}
       </h2>
-      <p className="text-sm leading-relaxed text-text-secondary">
-        {t("intro")}
-      </p>
     </header>
   );
 

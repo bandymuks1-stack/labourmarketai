@@ -22,7 +22,7 @@ const FILLED: Record<string, FormState> = {
   "worker.add-work-history": { title: "Nurse", startYear: "2020", startMonth: "3", endYear: "2023", endMonth: "6", isCurrent: false },
   "worker.add-education": { institution: "Vilnius College", program: "Nursing", educationTypeSlug: "vocational", startYear: "2016", endYear: "2019", isCurrent: false },
   "worker.add-achievement": { title: "First aid certificate", kind: "declared_certificate", achievedYear: "2022" },
-  "worker.save-work-card": { availabilityStatus: "available", locationCountry: "lt", preferredCountries: "nl, de", salaryMin: "1500", salaryMax: "2500" },
+  "worker.save-work-card": { availabilityStatus: "available", locationCountry: "lt", preferredCountries: "nl, de", salaryMin: "1500", salaryMax: "2500", payUnit: "month" },
   "worker.save-preferences": { willingToRelocate: "yes", hasTransport: "no", needsAccommodation: "not_stated", availabilityNote: "from August" },
 };
 
@@ -52,6 +52,21 @@ describe("worker inline forms", () => {
     };
     expect(input.isCurrent).toBe(true);
     expect(input.endYear).toBeNull();
+  });
+
+  it("accepts whole or blank education years and rejects malformed years before saving", () => {
+    const form = getWorkerForm("worker.add-education")!;
+    const schema = WORKER_ACTION_SCHEMAS["worker.add-education"];
+    const fields = FILLED["worker.add-education"];
+    const valid = schema.parse(form.build({ ...fields, startYear: " 1900 ", endYear: " " }));
+    expect(valid.startYear).toBe(1900);
+    expect(valid.endYear).toBeNull();
+    for (const field of ["startYear", "endYear"]) {
+      expect(form.fields.find((f) => f.name === field)).toMatchObject({ kind: "text", inputMode: "numeric" });
+      for (const year of ["2e", "2015.9", "2015x", "abc"]) {
+        expect(schema.safeParse(form.build({ ...fields, [field]: year })).success).toBe(false);
+      }
+    }
   });
 
   it("empty required state is rejected by the schema (no blank saves)", () => {
@@ -120,9 +135,9 @@ describe("work-card form — blank keeps, prefill carries the current card", () 
     expect(input.preferredCountries).toBeUndefined();
   });
 
-  it("the location field's maxLength fits a country name, not a two-letter code", () => {
-    const field = form.fields.find((f) => f.name === "locationCountry");
-    expect(field && "maxLength" in field ? field.maxLength : 0).toBe(COUNTRY_TEXT_MAX);
+  it("the location is chosen from the country list and the start is a date; a country NAME still fits the schema", () => {
+    expect(form.fields.find((f) => f.name === "locationCountry")?.kind).toBe("country");
+    expect(form.fields.find((f) => f.name === "availableFrom")?.kind).toBe("date");
     expect(COUNTRY_TEXT_MAX).toBeGreaterThanOrEqual("Saint Vincent and the Grenadines".length);
   });
 
@@ -141,14 +156,14 @@ describe("work-card form — blank keeps, prefill carries the current card", () 
       availableFrom: "2026-10-01",
       locationCountry: "LT",
       preferredCountries: ["NO", "SE"],
-      salaryMinEur: 1800,
-      salaryMaxEur: null,
+      pay: { unit: "month", min: 1800, max: null },
     });
     expect(values).toEqual({
       availabilityStatus: "available",
       availableFrom: "2026-10-01",
       locationCountry: "LT",
       preferredCountries: "NO, SE",
+      payUnit: "month",
       salaryMin: "1800",
     });
     // Every prefill key is a real field of the form.
@@ -160,6 +175,14 @@ describe("work-card form — blank keeps, prefill carries the current card", () 
     expect(input.salaryMin).toBe(1800);
   });
 
+  it("net or gross can be taken back, and an untouched list says it is not specified", () => {
+    const basis = (st: Record<string, string>) => (form.build(st) as { payBasis: string | null }).payBasis;
+    expect(basis({ salaryMin: "20", payUnit: "hour", payBasis: "net" })).toBe("net");
+    expect(basis({ salaryMin: "20", payUnit: "hour", payBasis: "unspecified" })).toBe("unspecified");
+    expect(basis({ salaryMin: "20", payUnit: "hour" })).toBe("unspecified");
+    expect(basis({})).toBeNull();
+  });
+
   it("an empty card prefills nothing (blank = keep; no invented value)", () => {
     expect(
       workCardPrefillFromCard({
@@ -167,8 +190,7 @@ describe("work-card form — blank keeps, prefill carries the current card", () 
         availableFrom: null,
         locationCountry: null,
         preferredCountries: [],
-        salaryMinEur: null,
-        salaryMaxEur: null,
+        pay: null,
       }),
     ).toEqual({});
   });
@@ -178,8 +200,7 @@ describe("work-card form — blank keeps, prefill carries the current card", () 
       availabilityStatus: "busy",
       availableFrom: null,
       preferredCountries: ["NO", "SE"],
-      salaryMinEur: null,
-      salaryMaxEur: null,
+      pay: null,
     });
     const merged = { ...card, ...{ preferredCountries: "NO,SE,DE", availableFrom: "2026-10-01" } };
     const input = form.build(merged) as { preferredCountries?: string[]; availableFrom: string | null; availabilityStatus: string | null };

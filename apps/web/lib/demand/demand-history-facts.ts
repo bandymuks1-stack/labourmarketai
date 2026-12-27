@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { readBookingRegister } from "@/lib/booking/read-booking-register";
 
 import {
   buildDemandHistory,
@@ -66,15 +67,24 @@ export async function loadDemandHistory(requestId: string): Promise<DemandHistor
 
   const events: DemandHistoryBookingEvent[] = [];
   try {
-    const { data: bookings } = await asAny(supabase)
-      .from("booking_requests")
-      .select("id, worker_id")
-      .eq("owner_id", user.id)
-      .eq("request_id", requestId)
-      .limit(MAX_BOOKINGS);
-    const workerByBooking = new Map<string, string>(
-      ((bookings ?? []) as { id: string; worker_id: string }[]).map((b) => [b.id, b.worker_id]),
+    const { data: bookings } = await readBookingRegister<{ id: string; worker_id: string | null }[]>((source) =>
+      asAny(supabase).from(source).select("id, worker_id").eq("owner_id", user.id)
+        .eq("request_id", requestId).limit(MAX_BOOKINGS),
     );
+    const workerByBooking = new Map<string, string>();
+    const maskedIds: string[] = [];
+    for (const b of bookings ?? []) {
+      if (b.worker_id) workerByBooking.set(b.id, b.worker_id);
+      else maskedIds.push(b.id);
+    }
+    if (maskedIds.length) {
+      const masked = await asAny(supabase).rpc("masked_booking_events_v1", { p_booking_ids: maskedIds });
+      for (const r of (masked.data ?? []) as { event_type: string; reader_acted: boolean; created_at: string }[]) {
+        if (isDemandHistoryEventType(r.event_type)) {
+          events.push({ workerId: null, type: r.event_type, actorId: r.reader_acted ? user.id : null, at: r.created_at });
+        }
+      }
+    }
     if (workerByBooking.size > 0) {
       const { data: rows } = await asAny(supabase)
         .from("booking_request_events")

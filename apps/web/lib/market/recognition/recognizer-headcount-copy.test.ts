@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { recognizeIntent } from "./index";
 
 const WEB = join(__dirname, "..", "..", "..");
-const LOCALES = ["lt", "en", "ru", "de", "pl", "nl", "sv"] as const;
+const LOCALES = ["lt", "en", "ru", "de", "pl", "nl", "sv", "da"] as const;
 const messages = (locale: string) =>
   JSON.parse(readFileSync(join(WEB, "messages", `${locale}.json`), "utf8")) as Record<string, unknown>;
 
@@ -26,7 +26,7 @@ function translator(locale: string, namespace: string): LooseTranslator {
  * The recognize page shows HOW MANY workers it read — "Darbuotojų: 1" for
  * one singular occupation, "Darbuotojų: 12 (3 brigados po 4)" for teams of a
  * stated size — and ASKS when teams are not sized. Every line is real copy in
- * all six active locales.
+ * every active locale.
  */
 describe("recognize page headcount copy, every active locale", () => {
   const expected: Record<(typeof LOCALES)[number], { one: string; teams: string }> = {
@@ -37,6 +37,7 @@ describe("recognize page headcount copy, every active locale", () => {
     pl: { one: "Pracowników: 1", teams: "Pracowników: 12 (3 brygady po 4)" },
     nl: { one: "Werknemers: 1", teams: "Werknemers: 12 (3 ploegen van 4)" },
     sv: { one: "Arbetstagare: 1", teams: "Arbetstagare: 12 (3 arbetslag om 4)" },
+    da: { one: "Arbejdstagere: 1", teams: "Arbejdstagere: 12 (3 teams à 4)" },
   };
 
   it.each(LOCALES)("%s", (locale) => {

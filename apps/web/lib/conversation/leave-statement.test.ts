@@ -8,6 +8,7 @@ import {
   leaveMonthOf,
   overlappingLeave,
   readAbsenceKind,
+  readLeaveChangeDays,
   readLeaveStatement,
   readOwnLeaveRequest,
 } from "./leave-statement";
@@ -399,5 +400,44 @@ describe("days, overlap and read-back", () => {
     expect(isSentLeave({ ...sent, status: "requested" }, sent)).toBe(true);
     expect(isSentLeave({ ...sent, status: "approved" }, sent)).toBe(false);
     expect(isSentLeave({ ...sent, endDate: "2026-12-23", status: "requested" }, sent)).toBe(false);
+  });
+});
+
+describe("a decision on someone else's leave is not a new request", () => {
+  const ON = "2026-12-20";
+  it.each([
+    "Patvirtink Jono atostogas",
+    "Approve Anna's leave",
+    "Отклони отпуск Ивана",
+    "Genehmige den Urlaub von Jan",
+    "Zatwierdź urlop Jana",
+    "Godkänn Johans semester",
+  ])("%s never opens a new leave card", (sentence) => {
+    expect(readLeaveStatement(sentence, ON)).toBeNull();
+    expect(isExistingLeaveChange(sentence)).toBe(true);
+  });
+
+  it.each([
+    ["approve my leave next week", "2026-12-21", "2026-12-27"],
+    ["Prašau patvirtinti atostogas gruodžio 22-24", "2026-12-22", "2026-12-24"],
+  ])("%s is still the speaker's own new request", (sentence, start, end) => {
+    const read = readLeaveStatement(sentence, ON);
+    expect(read?.startDate).toBe(start);
+    expect(read?.endDate).toBe(end);
+  });
+});
+
+describe("readLeaveChangeDays — the days a cancellation names", () => {
+  const ON = "2026-12-20"; // a Sunday
+  it.each([
+    ["atšauk mano atostogas gruodžio 22", "2026-12-22", "2026-12-22"],
+    ["atšauk mano atostogas gruodžio 22-24", "2026-12-22", "2026-12-24"],
+    ["cancel my leave on Friday", "2026-12-25", "2026-12-25"],
+  ])("%s", (sentence, start, end) => {
+    expect(readLeaveChangeDays(sentence, ON)).toEqual({ startDate: start, endDate: end });
+  });
+
+  it("names no day when the sentence names none", () => {
+    expect(readLeaveChangeDays("cancel my leave", ON)).toEqual({ startDate: null, endDate: null });
   });
 });

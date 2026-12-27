@@ -91,6 +91,9 @@ export type FocusRow =
       /** Mandatory provenance — an external ad is never shown without it. */
       readonly attributionText: string;
       readonly href: string;
+      /** The ad's row id in the public vacancy store, so the row can open it
+       *  in the workspace as a `vacancy`; null when the row carries none. */
+      readonly vacancyId: string | null;
     };
 
 export type UnlockStep = {
@@ -169,6 +172,7 @@ function externalRow(r: OpportunitiesResultExternalRow): FocusRow {
     band: r.band,
     attributionText: r.attributionText,
     href: OPPORTUNITY_BOARD_HREF,
+    vacancyId: r.vacancyId ?? null,
   };
 }
 

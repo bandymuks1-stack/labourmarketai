@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
+import { Link } from "@/lib/i18n/navigation";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import {
   decideHistoryClaimAction,
   type HistoryClaimDecisionResult,
@@ -23,10 +25,13 @@ import type { HistoryClaimRow } from "@/lib/organization-evidence/history-claim-
  * the roster row.
  */
 export function HistoryClaimInbox({
+  organizationId,
   rows,
   unavailable,
   labels,
 }: {
+  /** The organization whose roster these claims are for. */
+  organizationId: string | null;
   rows: readonly HistoryClaimRow[];
   unavailable: boolean;
   labels: {
@@ -96,7 +101,14 @@ export function HistoryClaimInbox({
             <li key={row.claimId}>
               <Card compact className="flex flex-col gap-2" data-testid={`history-claim-row-${row.claimId}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="min-w-0 break-words text-sm font-semibold text-text-primary">{row.rosterName}</p>
+                  <Link
+                    href={workspaceHref(`/dashboard/company/people/${row.personId}`, organizationId) as "/dashboard"}
+                    prefetch={false}
+                    className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan text-sm font-semibold text-text-primary"
+                    data-testid={`history-claim-person-${row.claimId}`}
+                  >
+                    {row.rosterName}
+                  </Link>
                   <Badge tone={row.status === "redeemed" ? "informative" : "neutral"}>
                     {row.status === "redeemed" ? labels.waiting : labels.open}
                   </Badge>

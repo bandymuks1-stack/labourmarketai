@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   listManagedProjects,
   type ManagedProject,
+  type ManagedProjectListOptions,
 } from "@/lib/projects/projects";
 import {
   readProjectDocumentedPeriods,
@@ -72,7 +73,7 @@ async function readAccessFingerprint(
 }
 
 export async function listProjectMap(
-  opts: { readonly finishedPage?: number; readonly organizationId?: string | null } = {},
+  opts: ManagedProjectListOptions = {},
 ): Promise<ProjectMapCard[]> {
   const projects = await listManagedProjects(opts);
   if (projects.length === 0) return [];

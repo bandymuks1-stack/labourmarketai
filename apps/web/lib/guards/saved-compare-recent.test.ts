@@ -262,7 +262,9 @@ describe("i18n — opportunities.saved / .recent / .compare parity in all 11 cat
     expect(enKeys).toContain("recent.deviceOnly");
     expect(enKeys).toContain("compare.notStated");
     for (const k of COMPARE_FACT_KEYS) expect(enKeys).toContain(`compare.fact.${k}`);
-    expect(enKeys).toHaveLength(29);
+    // compare.limitNote left 2026-12-20: the bar shows "selected / capacity".
+    expect(enKeys).not.toContain("compare.limitNote");
+    expect(enKeys).toHaveLength(28);
   });
 
   for (const locale of LOCALES) {
@@ -283,8 +285,8 @@ describe("i18n — opportunities.saved / .recent / .compare parity in all 11 cat
     });
   }
 
-  it("active locales (en/lt/ru/nl/de/da) carry REAL translations — no [EN] markers", () => {
-    for (const locale of ["en", "lt", "ru", "nl", "de", "da"]) {
+  it("active locales (en/lt/ru/nl/de/pl/sv/da) carry REAL translations — no [EN] markers", () => {
+    for (const locale of ["en", "lt", "ru", "nl", "de", "pl", "sv", "da"]) {
       const block = catalog(locale);
       const json = JSON.stringify(
         NAMESPACES.map((ns) => block[ns]),

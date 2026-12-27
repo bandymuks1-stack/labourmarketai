@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEMAND_KIND_OR_FILTER,
   isDemandKind,
+  EMPTY_DRAFT_PAYLOAD,
   isLabourDemandRow,
   isOperatorRequestPayload,
   isSupplyKind,
@@ -112,5 +113,14 @@ describe("isLabourDemandRow — a request to the platform is not a labour need",
   it("supply and unknown kinds stay out, whatever the payload", () => {
     expect(isLabourDemandRow({ kind: "agency_offer", payload: {} })).toBe(false);
     expect(isLabourDemandRow({ kind: "worker_offer", payload: {} })).toBe(false);
+  });
+
+  it("an empty draft is dropped only when marked, without a kind and a draft", () => {
+    const row = { kind: null, status: "draft", payload: EMPTY_DRAFT_PAYLOAD };
+    expect(isLabourDemandRow(row)).toBe(false);
+    expect(isLabourDemandRow({ kind: null, payload: EMPTY_DRAFT_PAYLOAD })).toBe(false); // status not read
+    expect(isLabourDemandRow({ ...row, status: "submitted" })).toBe(true);
+    expect(isLabourDemandRow({ ...row, kind: "company_request" })).toBe(true);
+    expect(isLabourDemandRow({ ...row, payload: {} })).toBe(true);
   });
 });

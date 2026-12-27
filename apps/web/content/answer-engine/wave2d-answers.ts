@@ -216,6 +216,23 @@ const DRAFTS: readonly Draft[] = [
         title: "Gör din profil synlig för arbetsgivare",
         desc: "Så gör du din profil på LabourMarket.ai synlig för arbetsgivare: öppna synligheten och fyll i verkliga färdigheter, språk och tillgänglighet så att rätt arbetsgivare hittar dig.",
       },
+      da: {
+        slug: "goer-din-profil-synlig-for-arbejdsgivere",
+        h1: "Hvordan gør jeg min profil synlig for arbejdsgivere?",
+        short: "Udfyld din profil, og sæt synligheden til åben. En mere fuldstændig profil med reelle færdigheder og tilgængelighed er lettere for den rette arbejdsgiver at finde og forstå.",
+        full: [
+          "At blive fundet handler dels om synlighedsindstillinger, dels om indhold. På LabourMarket.ai bestemmer du, om din profil skal kunne findes, og du kan slå det til, når du er åben for muligheder. Synlighed er dog ikke nok alene — en tynd profil er svær at matche godt.",
+          "Det, der gør dig let at finde for den rette arbejdsgiver, er en profil, der angiver dine reelle færdigheder, dine sprog, hvor du kan arbejde, og hvornår du er tilgængelig. Jo mere af det der er med og, hvor det er muligt, underbygges med dokumentation, desto mere præcist vises du i match i stedet for at blive overset.",
+        ],
+        steps: [
+          "Udfyld dine færdigheder, sprog, steder og din tilgængelighed.",
+          "Sæt profilens synlighed til åben, når du søger.",
+          "Tilføj dokumentation for vigtige færdigheder, så matchene bliver præcise.",
+        ],
+        limitations: "Synlighedsindstillingerne styrer, hvem der kan finde dig; de garanterer ikke, at en arbejdsgiver henvender sig.",
+        title: "Gør din profil synlig for arbejdsgivere",
+        desc: "Sådan gør du din profil på LabourMarket.ai synlig for arbejdsgivere: Åbn synligheden, og udfyld reelle færdigheder, sprog og tilgængelighed, så den rette arbejdsgiver finder dig.",
+      },
     },
   },
   {
@@ -340,6 +357,23 @@ const DRAFTS: readonly Draft[] = [
         title: "Så vet du om en arbetsgivare är intresserad",
         desc: "Så får du veta om en arbetsgivare är intresserad på LabourMarket.ai: du aviseras om verklig aktivitet på din profil och ditt intresse, i stället för tystnad efter en ansökan.",
       },
+      da: {
+        slug: "hvordan-ved-jeg-om-en-arbejdsgiver-er-interesseret",
+        h1: "Hvordan får jeg at vide, om en arbejdsgiver er interesseret i mig?",
+        short: "Du får en notifikation, når en arbejdsgiver reagerer på din profil eller på en interesse, du har vist. Platformen viser virkelig aktivitet i stedet for at lade dig gætte, efter at du har søgt.",
+        full: [
+          "Noget, der ofte frustrerer andre steder, er tavsheden efter en ansøgning. LabourMarket.ai er bygget, så interesse kan ses: Når en arbejdsgiver reagerer på din profil eller svarer på en interesse, du har vist, ser du det, så du ikke sidder og opdaterer en indbakke uden noget signal.",
+          "Samtidig kan ingen platform tvinge en arbejdsgiver til at svare, og ikke alle muligheder fører videre. Det ærlige billede er, at du ser virkelig aktivitet, når den sker, og at det bedste, du selv kan påvirke, er en fuldstændig og aktuel profil, så den interesse, du får, er et godt match.",
+        ],
+        steps: [
+          "Hold din profil aktuel, så matchene bliver præcise.",
+          "Vis interesse for muligheder, der reelt passer.",
+          "Hold øje med notifikationer om virkelig aktivitet fra arbejdsgivere på din profil.",
+        ],
+        limitations: "Platformen viser virkelig aktivitet, men den kan ikke garantere, at hver arbejdsgiver svarer.",
+        title: "Sådan ved du, om en arbejdsgiver er interesseret",
+        desc: "Sådan får du at vide, om en arbejdsgiver er interesseret på LabourMarket.ai: Du får besked om virkelig aktivitet på din profil og din interesse i stedet for tavshed efter en ansøgning.",
+      },
     },
   },
   {
@@ -457,6 +491,22 @@ const DRAFTS: readonly Draft[] = [
         title: "Bygg din arbetsprofil",
         desc: "Så bygger du din arbetsprofil på LabourMarket.ai: börja med yrke, verkliga färdigheter, språk och tillgänglighet och lägg sedan till belägg steg för steg.",
       },
+      da: {
+        slug: "opbyg-din-arbejdsprofil",
+        h1: "Hvordan opbygger jeg min arbejdsprofil?",
+        short: "Begynd med dit fag og dine reelle færdigheder, tilføj sprog, steder og tilgængelighed, og vedhæft dokumentation, hvor du kan. Opbyg den trin for trin — den behøver ikke at være perfekt med det samme.",
+        full: [
+          "En arbejdsprofil bygges på sandheden om, hvad du laver, ikke på en skabelon, du udfylder for at imponere. Begynd med dit fag og de konkrete færdigheder, du faktisk har, og tilføj derefter dine sprog, hvor du kan arbejde, og hvornår. Du kan importere et eksisterende CV for at slippe for at skrive det hele og gennemgå hvert forslag.",
+          "Profilen bliver bedre med tiden: Når du registrerer arbejde og får færdigheder bekræftet, vokser den til et billede, der er bakket op af dokumentation, i stedet for en statisk påstand. Se den første version som et fundament, du bliver ved med at opdatere, ikke som et engangsdokument.",
+        ],
+        steps: [
+          "Tilføj dit fag og de reelle færdigheder, du har.",
+          "Angiv sprog, steder og tilgængelighed.",
+          "Importér et CV, eller registrér arbejde, og vedhæft derefter dokumentation over tid.",
+        ],
+        title: "Opbyg din arbejdsprofil",
+        desc: "Sådan opbygger du din arbejdsprofil på LabourMarket.ai: Begynd med fag, reelle færdigheder, sprog og tilgængelighed, og tilføj derefter dokumentation trin for trin.",
+      },
     },
   },
   {
@@ -573,6 +623,22 @@ const DRAFTS: readonly Draft[] = [
         ],
         title: "Gör om arbetslivserfarenhet till en profil",
         desc: "Så gör du om arbetslivserfarenhet till en profil på LabourMarket.ai: beskriv vad du gjorde, gör uppgifterna till namngivna färdigheter och styrk de viktigaste med belägg.",
+      },
+      da: {
+        slug: "goer-erhvervserfaring-til-en-profil",
+        h1: "Hvordan gør jeg min erhvervserfaring til en profil?",
+        short: "Beskriv, hvad du faktisk gjorde i hver rolle, og lad derefter opgaverne blive til navngivne færdigheder. Erfaring bliver til en profil, når det, du gjorde, oversættes til konkrete færdigheder, der kan kontrolleres.",
+        full: [
+          "En liste over tidligere stillingsbetegnelser siger lidt; det, du gjorde i rollerne, siger meget. Gå rolle for rolle igennem, og skriv de konkrete opgaver og ansvarsområder ned med enkle ord. De bliver råmaterialet til færdigheder — hver virkelig opgave peger på en færdighed, du kan navngive og senere underbygge med dokumentation.",
+          "På LabourMarket.ai bliver en arbejdshistorik på den måde til en levende profil: De opgaver, du registrerer, støtter de færdigheder, du angiver, og bekræftelser fra ledere styrker dem. Målet er et ærligt billede af, hvad du kan, ikke en poleret fortælling uden forbindelse til det, du virkelig gjorde.",
+        ],
+        steps: [
+          "Gå hver rolle igennem, og notér de konkrete opgaver, du udførte.",
+          "Gør tilbagevendende opgaver til navngivne færdigheder i profilen.",
+          "Tilføj dokumentation, og bed om bekræftelse af de vigtigste.",
+        ],
+        title: "Gør erhvervserfaring til en profil",
+        desc: "Sådan gør du erhvervserfaring til en profil på LabourMarket.ai: Beskriv, hvad du gjorde, gør opgaverne til navngivne færdigheder, og underbyg de vigtigste med dokumentation.",
       },
     },
   },
@@ -698,6 +764,23 @@ const DRAFTS: readonly Draft[] = [
         title: "Få dina färdigheter bekräftade av en chef",
         desc: "Så får du dina färdigheter bekräftade på LabourMarket.ai: be en chef eller arbetsledare som har sett ditt arbete att verifiera en viss färdighet, så går den från självdeklarerad till bekräftad.",
       },
+      da: {
+        slug: "faa-dine-faerdigheder-bekraeftet-af-en-leder",
+        h1: "Hvordan får jeg mine færdigheder bekræftet af en leder?",
+        short: "Bed en, der har set dit arbejde — en leder eller arbejdsleder — om at bekræfte en bestemt færdighed. Personen verificerer den ud fra virkeligt arbejde, og den går fra selvangivet til bekræftet med oplysning om, hvem der bekræftede den.",
+        full: [
+          "Bekræftelse er den måde, en selvangivet færdighed bliver dokumenteret på. Den, der er bedst egnet til at bekræfte, er en, der faktisk har set dig udføre arbejdet: en leder, teamleder eller arbejdsleder. Du anmoder om bekræftelse af en bestemt færdighed, og personen verificerer den ud fra virkeligt arbejde i stedet for en prøve.",
+          "Det holder signalet ærligt og nyttigt. En bekræftet færdighed vejer tungere i matchningen, fordi en virkelig person står bag den, og platformen registrerer, hvem der bekræftede den. Færdigheder, du endnu ikke kan få bekræftet, forbliver tydeligt markeret som selvangivne — intet opdigtes for dig.",
+        ],
+        steps: [
+          "Vælg en færdighed, som en leder eller arbejdsleder faktisk har set dig bruge.",
+          "Anmod om bekræftelse af netop den færdighed.",
+          "Når den er verificeret, vises den som bekræftet med oplysning om, hvem der bekræftede den.",
+        ],
+        limitations: "Kun en person, der kan stå inde for dit virkelige arbejde, bør bekræfte en færdighed; platformen bekræfter aldrig færdigheder af sig selv.",
+        title: "Få dine færdigheder bekræftet af en leder",
+        desc: "Sådan får du dine færdigheder bekræftet på LabourMarket.ai: Bed en leder eller arbejdsleder, der har set dit arbejde, om at verificere en bestemt færdighed, så går den fra selvangivet til bekræftet.",
+      },
     },
   },
   {
@@ -822,6 +905,23 @@ const DRAFTS: readonly Draft[] = [
         title: "Så förblir dina färdigheter privata som standard",
         desc: "Så håller LabourMarket.ai dina färdigheter privata som standard: uppgifterna är stängda om du inte väljer att dela dem, så att du styr vad arbetsgivare ser och när.",
       },
+      da: {
+        slug: "hvordan-holdes-mine-faerdigheder-private",
+        h1: "Hvordan holdes mine færdigheder private for arbejdsgivere som standard?",
+        short: "Dine oplysninger er private som standard. Du vælger, hvad der bliver synligt, når du søger arbejde; intet om dine færdigheder eller din historik vises for arbejdsgivere, medmindre du selv beslutter at dele det.",
+        full: [
+          "Privatliv er udgangspunktet, ikke noget, der tilføjes bagefter. Som standard forbliver dine detaljerede oplysninger — det, du registrerer, hele din historik — lukkede. Det er særlig vigtigt, hvis du undersøger muligheder, mens du stadig er ansat, og ikke ønsker, at din nuværende arbejdsgiver skal se nogen aktivitet.",
+          "Når du er klar, bestemmer du, hvad du vil åbne: Du kan gøre din profil søgbar og vælge, hvad arbejdsgivere ser. Kontrollen ligger hele tiden hos dig, og at gøre sig synlig er et aktivt valg, du kan fortryde, ikke noget, der sker automatisk.",
+        ],
+        steps: [
+          "Gå ud fra, at detaljerede oplysninger er private som standard.",
+          "Beslut, hvad du vil gøre synligt, når du aktivt søger.",
+          "Ændr eller træk synligheden tilbage, når du vil.",
+        ],
+        limitations: "Når du først vælger at dele bestemte oplysninger med en arbejdsgiver, kan den se det, du har delt; du bestemmer, hvad det er.",
+        title: "Sådan forbliver dine færdigheder private som standard",
+        desc: "Sådan holder LabourMarket.ai dine færdigheder private som standard: Oplysningerne er lukkede, medmindre du vælger at dele dem, så du styrer, hvad arbejdsgivere ser og hvornår.",
+      },
     },
   },
   {
@@ -939,6 +1039,22 @@ const DRAFTS: readonly Draft[] = [
         title: "Byt till ett nytt yrke med dina nuvarande färdigheter",
         desc: "Så använder du dina nuvarande färdigheter för att byta till ett nytt yrke på LabourMarket.ai: bygg vidare på överlappet med närliggande inriktningar och fyll det återstående gapet.",
       },
+      da: {
+        slug: "skift-til-et-nyt-fag-med-dine-nuvaerende-faerdigheder",
+        h1: "Hvordan bruger jeg mine nuværende færdigheder til at skifte til et nyt fag?",
+        short: "Sammenlign de færdigheder, du allerede har, med det, det nye fag kræver, byg videre på overlappet, og luk det lille hul, der er tilbage. Gå videre på dine styrker i stedet for at begynde fra nul.",
+        full: [
+          "At skifte fag betyder sjældent, at du smider alt det, du kan, væk. De fleste af dine færdigheder — hvordan du organiserer, løser problemer, arbejder med værktøj eller med mennesker — følger med. Det praktiske skridt er at sammenligne det, du har, med det, det nye fag kræver, og fremhæve overlappet.",
+          "På LabourMarket.ai bliver det konkret: Dine færdigheder peger på beslægtede retninger, og hver af dem viser, hvilke af dine færdigheder der forbinder dig med den, og hvad du måske stadig mangler. Derefter bruger du din energi på det lille hul, der er tilbage, i stedet for at se skiftet som en helt ny start.",
+        ],
+        steps: [
+          "Skriv de færdigheder ned, du allerede bruger, med enkle ord.",
+          "Se, hvilke beslægtede retninger dine færdigheder allerede åbner.",
+          "Ret din læring mod det konkrete hul, som målretningen viser.",
+        ],
+        title: "Skift til et nyt fag med dine nuværende færdigheder",
+        desc: "Sådan bruger du dine nuværende færdigheder til at skifte til et nyt fag på LabourMarket.ai: Byg videre på overlappet med beslægtede retninger, og luk det hul, der er tilbage.",
+      },
     },
   },
   {
@@ -1055,6 +1171,22 @@ const DRAFTS: readonly Draft[] = [
         ],
         title: "Från ett praktiskt jobb till ett kontorsjobb",
         desc: "Så går du från ett praktiskt jobb till ett kontorsjobb på LabourMarket.ai: gör överförbara styrkor till kontorsinriktningar och fyll det konkreta gapet.",
+      },
+      da: {
+        slug: "fra-et-praktisk-job-til-et-kontorjob",
+        h1: "Hvordan går jeg fra et praktisk job til et kontorjob?",
+        short: "Sæt ord på de overførbare styrker, et praktisk job opbygger — pålidelighed, planlægning, sikkerhed, koordinering, problemløsning — og match dem med kontorroller, der værdsætter dem. Luk derefter det konkrete hul i færdigheder.",
+        full: [
+          "Praktisk og fysisk arbejde opbygger reelle, værdifulde evner: at planlægge en opgave, arbejde sikkert og omhyggeligt, koordinere med et team, løse problemer på stedet og være pålidelig. Det er netop de styrker, mange kontorroller har brug for, så skridtet er en ny retning, ikke en start fra nul.",
+          "Den praktiske vej er at gøre styrkerne tydelige og derefter se på kontorbaserede retninger, der bygger videre på dem — koordinering, planlægning af vagtplaner, kvalitet, arbejdsledelse, kundevendte roller — og finde ud af, hvilke konkrete værktøjer eller hvilken viden der skal tilføjes. På LabourMarket.ai er det dine færdigheder, der styrer opdagelsen, så du ser realistiske kontorretninger og det konkrete hul, der skal lukkes.",
+        ],
+        steps: [
+          "Skriv de overførbare styrker ned, som dit praktiske arbejde har opbygget.",
+          "Udforsk kontorbaserede retninger, der værdsætter de styrker.",
+          "Tilføj det konkrete værktøj eller den viden, som hver retning stadig kræver.",
+        ],
+        title: "Fra et praktisk job til et kontorjob",
+        desc: "Sådan går du fra et praktisk job til et kontorjob på LabourMarket.ai: Gør overførbare styrker til kontorretninger, og luk det konkrete hul.",
       },
     },
   },
@@ -1181,6 +1313,23 @@ const DRAFTS: readonly Draft[] = [
         title: "Planera omskolning när du byter land",
         desc: "Så planerar du omskolning när du byter land: bygg upp färdigheten och använd EU:s EQF och Europass jämförelseverktyg för att se hur kvalifikationsnivåer motsvarar varandra i Europa.",
       },
+      da: {
+        slug: "planlaeg-omskoling-naar-du-skifter-land",
+        h1: "Hvordan planlægger jeg en omskoling, hvis jeg også vil skifte land?",
+        short: "Planlæg den færdighed, du vil opbygge, og find særskilt ud af, hvordan dit kvalifikationsniveau svarer til niveauerne i udlandet. EU's EQF og Europass-værktøjerne lader dig sammenligne kvalifikationsniveauer mellem lande.",
+        full: [
+          "Omskoling til et andet land har to dele: selve færdigheden, og hvordan dine kvalifikationer opfattes dér. For færdigheden planlægger du som sædvanlig — sigt efter et reelt hul mod arbejde, der er efterspurgt. For kvalifikationen bruger du den europæiske referenceramme for kvalifikationer (EQF), en skala med otte niveauer, der fungerer som et oversættelsesværktøj mellem nationale systemer, og Europass' værktøj til at sammenligne kvalifikationer mellem lande.",
+          "På den måde kan du omtrent se, hvor din nuværende eller planlagte kvalifikation ligger i forhold til et andet lands system, før du investerer tid eller penge. Anerkendelse til lovregulerede erhverv er et særskilt, formelt trin, som destinationslandet håndterer, og national praksis varierer — brug derfor EU-værktøjerne til at orientere dig, og tjek destinationslandets officielle vej for detaljerne.",
+        ],
+        steps: [
+          "Beslut, hvilken konkret færdighed eller kvalifikation du vil opbygge.",
+          "Brug EQF og Europass' sammenligningsværktøj til at se, hvordan niveauerne svarer til hinanden mellem lande.",
+          "Ved et lovreguleret erhverv: Tjek destinationslandets officielle vej til anerkendelse.",
+        ],
+        limitations: "EQF hjælper dig med at sammenligne niveauer; den giver ikke i sig selv nogen anerkendelse, og nationale regler for lovregulerede erhverv er forskellige. Tjek destinationslandets officielle kilde.",
+        title: "Planlæg omskoling, når du skifter land",
+        desc: "Sådan planlægger du omskoling, når du skifter land: Opbyg færdigheden, og brug EU's EQF og Europass' sammenligningsværktøj til at se, hvordan kvalifikationsniveauer svarer til hinanden i Europa.",
+      },
     },
   },
   {
@@ -1306,6 +1455,23 @@ const DRAFTS: readonly Draft[] = [
         title: "Vilka färdigheter ska du lära dig härnäst",
         desc: "Så vet du vilka färdigheter du ska lära dig härnäst: kombinera officiella EU-uppgifter om efterfrågan (CEDEFOP, EURES) med gapet mot din målinriktning och lär dig det som finns där de möts.",
       },
+      da: {
+        slug: "hvilke-faerdigheder-skal-jeg-laere-som-de-naeste",
+        h1: "Hvordan ved jeg, hvilke færdigheder jeg skal lære som de næste?",
+        short: "Kombinér to ting: efterspørgselssiden med officielle EU-oplysninger om, hvilke færdigheder der er mangel på, og din egen side, hullet mellem dine nuværende færdigheder og den retning, du vil. Lær det, der ligger, hvor de mødes.",
+        full: [
+          "At vælge, hvad du skal lære, fungerer bedst, når det er velbegrundet og ikke gættet. På efterspørgselssiden viser officielle EU-kilder — CEDEFOP's kompetenceanalyser og EURES om mangel på arbejdskraft — hvilke fag og færdigheder der bliver mere efterspurgte og mangler i Europa. Det viser, hvor der er et varigt behov, snarere end en kortvarig trend på nettet.",
+          "På din side er det nyttige spørgsmål hullet: Hvad kræver en retning, du interesserer dig for, som du endnu ikke har? På LabourMarket.ai peger dine færdigheder på beslægtede retninger og det konkrete hul for hver af dem. Lær den færdighed, der både lukker et reelt hul for dig og ligger, hvor efterspørgslen er reel — det er dér, indsatsen betaler sig.",
+        ],
+        steps: [
+          "Se i CEDEFOP's kompetenceanalyser og hos EURES efter efterspurgte færdigheder.",
+          "Sammenlign det med det hul, som din målretning viser i profilen.",
+          "Vælg den færdighed, der lukker et reelt hul og møder en reel efterspørgsel.",
+        ],
+        limitations: "Oplysninger om efterspørgsel er et signal for en bestemt periode, ikke en garanti, og de ændrer sig. Tjek kildens dato, før du satser på et længere læringsforløb.",
+        title: "Hvilke færdigheder skal du lære som de næste",
+        desc: "Sådan ved du, hvilke færdigheder du skal lære som de næste: Kombinér officielle EU-oplysninger om efterspørgsel (CEDEFOP, EURES) med hullet mod din målretning, og lær det, der ligger, hvor de mødes.",
+      },
     },
   },
   {
@@ -1422,6 +1588,22 @@ const DRAFTS: readonly Draft[] = [
         ],
         title: "Beskriv den roll eller typ av arbete du behöver",
         desc: "Så beskriver du den roll eller typ av arbete du behöver på LabourMarket.ai: utgå från uppgifter och färdigheter som krävs, inte bara en titel, för träffsäkra matchningar.",
+      },
+      da: {
+        slug: "beskriv-den-rolle-eller-type-arbejde-du-har-brug-for",
+        h1: "Hvordan beskriver jeg den rolle eller type arbejde, jeg har brug for?",
+        short: "Beskriv selve arbejdet — opgaverne, de krævede færdigheder og sammenhængen — snarere end kun en stillingsbetegnelse. Tydelige opgaver og krav til færdigheder giver langt mere præcise match end en etiket alene.",
+        full: [
+          "En stillingsbetegnelse betyder forskellige ting for forskellige mennesker, så hvis du kun går ud fra den, bliver matchningen svagere. Beskriv, hvad arbejdet faktisk indebærer: de vigtigste opgaver, de færdigheder, der virkelig er brug for, og sammenhængen — for eksempel miljø, værktøj eller tempo. Det giver platformen konkrete signaler at matche på.",
+          "På LabourMarket.ai matcher en tydeligere beskrivelse af arbejdet dig med personer, hvis reelle færdigheder passer, med en ærlig forklaring på hvorfor. Skeln mellem færdigheder, der er et krav, og færdigheder, der er en fordel, så du ikke sorterer kompetente personer fra på grund af et krav, der ikke er nødvendigt.",
+        ],
+        steps: [
+          "Beskriv de vigtigste opgaver, arbejdet indebærer.",
+          "Opregn de færdigheder, der virkelig kræves, og skeln mellem krav og fordele.",
+          "Tilføj sammenhæng som miljø, værktøj eller tempo, hvor det har betydning.",
+        ],
+        title: "Beskriv den rolle eller type arbejde, du har brug for",
+        desc: "Sådan beskriver du den rolle eller type arbejde, du har brug for, på LabourMarket.ai: Tag udgangspunkt i opgaver og krævede færdigheder, ikke kun en titel, for at få præcise match.",
       },
     },
   },
@@ -1547,6 +1729,23 @@ const DRAFTS: readonly Draft[] = [
         title: "Vad som händer när du har skickat in ett behov",
         desc: "Vad som händer när du har skickat in ett behov på LabourMarket.ai: det går in i matchningen, passande personer lyfts fram med ärliga förklaringar och du bestämmer vem du kontaktar.",
       },
+      da: {
+        slug: "hvad-sker-der-naar-jeg-har-indsendt-et-behov",
+        h1: "Hvad sker der, når jeg har indsendt et behov?",
+        short: "Dit behov går ind i matchningen, og platformen fremhæver personer, hvis færdigheder passer, hver med en ærlig forklaring. Du gennemgår dem og beslutter, hvem du vil kontakte — der er ingen samlet score for en person.",
+        full: [
+          "At indsende et behov er ikke det samme som at slå en jobannonce op og vente. Når behovet er indsendt, matcher platformen dine krav med personer, hvis reelle færdigheder og tilgængelighed passer, og viser dig dem med en klar grund for hvert match i stedet for en sort boks til rangordning.",
+          "Du styrer selv, hvad der sker derefter: Du gennemgår matchene, ser på dokumentationen bag deres færdigheder og beslutter, hvem du vil kontakte. Behovet forbliver dit og privat for din side, og du kan justere det, hvis matchene tyder på, at beskrivelsen skal ændres.",
+        ],
+        steps: [
+          "Platformen matcher dit behov med personer, der passer.",
+          "Du gennemgår hvert match med dets ærlige forklaring og dokumentation.",
+          "Du beslutter, hvem du vil kontakte, og kan justere behovet.",
+        ],
+        limitations: "Matchningen afhænger af, hvem der er på platformen og er åben for muligheder; et indsendt behov garanterer ikke, at der findes et passende match med det samme.",
+        title: "Hvad der sker, når du har indsendt et behov",
+        desc: "Hvad der sker, når du har indsendt et behov på LabourMarket.ai: Det går ind i matchningen, passende personer fremhæves med ærlige forklaringer, og du beslutter, hvem du kontakter.",
+      },
     },
   },
   {
@@ -1664,6 +1863,22 @@ const DRAFTS: readonly Draft[] = [
         title: "Hitta dina första arbetsmöjligheter som student",
         desc: "Så hittar du dina första arbetsmöjligheter som student på LabourMarket.ai: visa verkliga färdigheter från studier och projekt med belägg och sikta på roller som är öppna för nybörjare.",
       },
+      da: {
+        slug: "find-dine-foerste-jobmuligheder-som-studerende",
+        h1: "Hvordan finder jeg mine første jobmuligheder som studerende?",
+        short: "Vis potentiale snarere end titler: Læg dine reelle færdigheder fra studier, projekter og eventuelt arbejde ind i profilen, og se efter muligheder, der er åbne for begyndere. Dokumentation for, hvad du kan, slår et tyndt CV.",
+        full: [
+          "Uden en lang arbejdshistorik er det stærkeste, du kan vise, hvad du kan. Færdigheder fra kurser, projekter, studiejob, frivilligt arbejde eller egne projekter er reelle og tæller. At benævne dem tydeligt og underbygge dem, hvor du kan, giver en arbejdsgiver noget konkret i stedet for et tomt CV.",
+          "På LabourMarket.ai bygges profilen op omkring færdigheder og dokumentation snarere end års erfaring, så den, der er ny på arbejdsmarkedet, kan vise sit potentiale på en retfærdig måde. Se efter muligheder, der passer til et første job, og vær ærlig om dit niveau — en tydelig, ærlig startprofil overbeviser mere end en oppustet.",
+        ],
+        steps: [
+          "Tilføj færdigheder fra studier, projekter, studiejob og frivilligt arbejde.",
+          "Underbyg de vigtigste med eksempler eller dokumentation.",
+          "Se efter muligheder, der er åbne for begyndere, og vis interesse.",
+        ],
+        title: "Find dine første jobmuligheder som studerende",
+        desc: "Sådan finder du dine første jobmuligheder som studerende på LabourMarket.ai: Vis reelle færdigheder fra studier og projekter med dokumentation, og sigt efter roller, der er åbne for begyndere.",
+      },
     },
   },
   {
@@ -1780,6 +1995,22 @@ const DRAFTS: readonly Draft[] = [
         ],
         title: "Representera ett verkligt arbetslag eller team",
         desc: "Så representerar du ett verkligt arbetslag eller team på LabourMarket.ai: presentera laget som en enhet med samlade färdigheter, storlek och tillgänglighet, inte bara som individer.",
+      },
+      da: {
+        slug: "repraesenter-et-virkeligt-sjak-eller-team",
+        h1: "Hvordan repræsenterer jeg et virkeligt sjak eller team?",
+        short: "Præsentér teamet som en enhed: hvilken type arbejde det udfører sammen, dets samlede færdigheder, størrelse og tilgængelighed. Et sjak, der arbejder som ét, kan vises som ét og ikke kun som enkelte personer.",
+        full: [
+          "Noget arbejde udføres af et etableret team — et sjak eller en lille gruppe, der allerede fungerer godt sammen. Deler man dem op i løsrevne individuelle profiler, mister man det, der gør dem værdifulde: deres koordinering og samlede evner. På LabourMarket.ai kan en virksomhed repræsentere teamet som en enhed.",
+          "Beskriv, hvilket arbejde teamet udfører, hvilken blanding af færdigheder det bidrager med, hvor stort det er, og hvornår det er tilgængeligt. Hvert medlems egne færdigheder tilhører stadig personen og forbliver under personens egen kontrol, men teamet kan præsenteres og matches som den arbejdsenhed, det faktisk er, hvilket svarer til, hvordan meget virkeligt arbejde er organiseret.",
+        ],
+        steps: [
+          "Opret teamet i din virksomheds område, og beskriv, hvilket arbejde det udfører.",
+          "Angiv de samlede færdigheder, størrelsen og tilgængeligheden.",
+          "Lad hvert medlems individuelle færdigheder forblive under medlemmets egen kontrol.",
+        ],
+        title: "Repræsentér et virkeligt sjak eller team",
+        desc: "Sådan repræsenterer du et virkeligt sjak eller team på LabourMarket.ai: Præsentér det som en enhed med samlede færdigheder, størrelse og tilgængelighed, ikke kun som enkeltpersoner.",
       },
     },
   },
@@ -1905,6 +2136,23 @@ const DRAFTS: readonly Draft[] = [
         limitations: "Detta beskriver allmänna trender, inte en prognos för ett visst jobb eller år. Effekterna varierar mellan roller och länder; kontrollera den daterade officiella analysen.",
         title: "Så påverkar automatisering ditt yrke",
         desc: "Så påverkar automatisering ditt yrke: den omformar oftare uppgifter än den tar bort jobb. Officiella EU-analyser (CEDEFOP) hjälper dig att förbereda dig — allmänna trender, ingen prognos.",
+      },
+      da: {
+        slug: "hvordan-paavirker-automatisering-mit-fag",
+        h1: "Hvordan vil automatisering påvirke mit fag?",
+        short: "Automatisering ændrer oftest opgaverne i et fag mere, end den udsletter faget helt. Officielle EU-analyser af kompetencebehov følger disse ændringer, så du kan forberede dig ved at opbygge færdigheder, der fortsat er efterspurgte.",
+        full: [
+          "Det ærlige svar er, at automatisering oftere omformer arbejdet, end den blot fjerner det: Nogle opgaver automatiseres, nye opgaver kommer til, og den blanding af færdigheder, et fag kræver, forskydes. Officielle EU-kilder — CEDEFOP's kompetenceanalyser og dets analyse af kompetencemangel og forandring — følger, hvordan efterspørgslen på fag og færdigheder udvikler sig i Europa, hvilket er et mere solidt grundlag end alarmerende overskrifter.",
+          "For dit eget fag handler det praktiske svar ikke om at gætte ja eller nej til, om du bliver erstattet, men om at følge, hvilke opgaver der ændrer sig, og opbygge de færdigheder, der bevarer deres værdi. På LabourMarket.ai kan du se beslægtede retninger, som dine færdigheder allerede støtter, så du kan tilpasse dig gradvist i stedet for at reagere for sent.",
+        ],
+        steps: [
+          "Læs CEDEFOP's kompetenceanalyser om, hvordan efterspørgslen inden for dit område ændrer sig.",
+          "Find ud af, hvilke af dine opgaver der er stabile, og hvilke der ændrer sig.",
+          "Opbyg færdigheder, der fortsat er efterspurgte, og udforsk beslægtede retninger.",
+        ],
+        limitations: "Dette beskriver generelle tendenser, ikke en prognose for et bestemt job eller år. Virkningerne varierer mellem roller og lande; tjek den daterede officielle analyse.",
+        title: "Sådan påvirker automatisering dit fag",
+        desc: "Sådan påvirker automatisering dit fag: Den omformer oftere opgaver, end den fjerner job. Officielle EU-analyser (CEDEFOP) hjælper dig med at forberede dig — generelle tendenser, ingen prognose.",
       },
     },
   },

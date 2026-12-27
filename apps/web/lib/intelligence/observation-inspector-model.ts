@@ -36,6 +36,8 @@ export interface ObservationInspectorRowV1 {
   readonly sourceKey: string | null;
   readonly sourceKind: string | null;
   readonly capturedAtIso: string | null;
+  /** When a later publication replaced this figure; null = still current. */
+  readonly supersededAtIso: string | null;
   /** Derived level (deterministic rules), never the raw score re-labelled. */
   readonly confidence: ConfidenceLevel;
   /** The raw stored 0..1 score, shown verbatim next to the derived level. */
@@ -89,6 +91,7 @@ export function toInspectorRow(
     sourceKey,
     sourceKind: asString(row["source_kind"]),
     capturedAtIso: asString(row["captured_at"]),
+    supersededAtIso: asString(row["valid_to"]),
     confidence: deriveConfidence({
       sampleSize: asNumber(row["sample_size"]),
       freshness: asFreshness(row["freshness_status"]),

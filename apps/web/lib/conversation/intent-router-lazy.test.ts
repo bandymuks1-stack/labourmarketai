@@ -36,8 +36,8 @@ describe("intent router — patterns compile on first use, not at import", () =>
     countRegExpConstruction();
     await import("./intent-router");
     // A handful of eager constants (seek guard, availability-change, journal
-    // request, …) — never the rule table.
-    expect(constructed).toBeLessThan(50);
+    // request, …) — never the rule table. 61 with the Danish twins (FN-8.5).
+    expect(constructed).toBeLessThan(65);
   });
 
   it("the first sentence compiles the rule table and routes as before", async () => {

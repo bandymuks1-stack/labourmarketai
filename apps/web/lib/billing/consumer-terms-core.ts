@@ -25,6 +25,46 @@ export interface ConsumerTerms {
 /** The consumer terms in force. null = no consumer order is possible. */
 export const CONSUMER_TERMS: ConsumerTerms | null = null as ConsumerTerms | null;
 
+/**
+ * The approved statements the order box shows in one language, beside the
+ * price. They are the lawyer's text, never written in code or in the message
+ * catalogues.
+ */
+export interface ConsumerOrderText {
+  /** The CONSUMER_TERMS version these statements were approved with. */
+  readonly termsVersion: string;
+  /** The acceptance of the terms (checkbox). */
+  readonly acceptTerms: string;
+  /** The 14-day right of withdrawal and how to use it. */
+  readonly withdrawalRight: string;
+  /** The express request to start within the withdrawal period (checkbox). */
+  readonly immediateStart: string;
+  /** What the buyer gets, per add-on slug. */
+  readonly products: Readonly<Record<string, string>>;
+}
+
+/** Approved order statements per page locale. Empty = the order box never opens. */
+export const CONSUMER_ORDER_TEXTS: Readonly<Record<string, ConsumerOrderText>> = {};
+
+/**
+ * The approved statements for this add-on in the reader's OWN language, or null
+ * when any of them is missing or belongs to another version of the terms. No
+ * fallback to another language: a buyer must be able to read what they accept.
+ */
+export function consumerOrderText(input: {
+  readonly terms: ConsumerTerms | null;
+  readonly texts: Readonly<Record<string, ConsumerOrderText>>;
+  readonly locale: string | null;
+  readonly slug: string;
+}): ConsumerOrderText | null {
+  const own = (key: string | null, of: object) => key !== null && Object.prototype.hasOwnProperty.call(of, key);
+  if (!input.terms || !own(input.locale, input.texts)) return null;
+  const text = input.texts[input.locale!];
+  if (text.termsVersion !== input.terms.version || !own(input.slug, text.products)) return null;
+  const said = [text.acceptTerms, text.withdrawalRight, text.immediateStart, text.products[input.slug]];
+  return said.every((v) => typeof v === "string" && v.trim().length > 0) ? text : null;
+}
+
 export type ConsumerRejectReason =
   | "consumer_checkout_not_offered"
   | "terms_not_accepted"
