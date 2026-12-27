@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, X, Sparkles } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { journalRecordHref } from "@/lib/journal/journal-record-selection";
 import {
   applyAutoConfirmation,
@@ -252,7 +253,7 @@ export function LearningReviewSection({
                 <ItemSummary item={item} labels={labels} skillName={skillName} />
                 {item.journalEntryId && (
                   <Link
-                    href={`/dashboard/inbox#inbox-entry-${item.journalEntryId}` as "/dashboard"}
+                    href={workspaceHref(`/dashboard/inbox?learningReview=${item.id}#inbox-entry-${item.journalEntryId}`, item.organizationId) as "/dashboard"}
                     className="inline-flex min-h-11 w-fit items-center text-xs text-brand-blue hover:underline"
                     data-testid="learning-review-context-link"
                   >

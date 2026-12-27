@@ -38,9 +38,8 @@ import { answerNoProjectIfAsked, chooseWorkContextIfAsked } from "./worklog-cont
  * suggestion without a door FAILS when the brief has room (fewer than three
  * lines) or shows any line ranked below the learning line, and is unproven
  * only when a full brief of three lines, ALL ranked above it, held it back.
- * Reaching the row is still not "proven": the row's context link is the plain
- * review inbox with no entry id, so entry targeting is reported as not
- * provable. 2b only records its
+ * The row's context must open the exact source entry of the seeded suggestion.
+ * 2b only records its
  * verdict; 3b reports it after step 3, so a brief failure never skips the
  * Living CV confirmation.
  *
@@ -357,12 +356,24 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     expect(own.status, "the worker's own row answered").toBe(200);
     const ownRows = (await own.json()) as { id: string }[];
     expect(ownRows.length, "exactly one own worker row").toBe(1);
+    // The test's own worklog was saved in the selected Alfa context in step 1.
+    // Bind to that actual organization ID; display names can be shared.
+    const sourceOrg = await qaApi(
+      `/rest/v1/journal_entries?select=engagement_contexts!inner(organization_id)&id=eq.${entryId}&worker_id=eq.${ownRows[0]!.id}`,
+      workerToken,
+    );
+    expect(sourceOrg.status, "the synthetic worker's selected organization answered").toBe(200);
+    const contexts = await sourceOrg.json() as { engagement_contexts: { organization_id: string } }[];
+    expect(contexts).toHaveLength(1);
+    const organizationId = contexts[0]!.engagement_contexts.organization_id;
+    expect(organizationId).toBeTruthy();
     const seededRes = await qaApi(
-      `/rest/v1/learning_review_queue?select=id&status=eq.pending&suggestion_kind=eq.confirm_skill&subject_worker_id=eq.${ownRows[0]!.id}&limit=50`,
+      `/rest/v1/learning_review_queue?select=id,journal_entry_id&organization_id=eq.${organizationId}&status=eq.pending&suggestion_kind=eq.confirm_skill&subject_worker_id=eq.${ownRows[0]!.id}&journal_entry_id=not.is.null&order=created_at.desc,id.asc&limit=50`,
       bearerOf("owner"),
     );
     expect(seededRes.status, "seeded suggestions answered").toBe(200);
-    const seededIds = ((await seededRes.json()) as { id: string }[]).map((r) => r.id);
+    const seeded = (await seededRes.json()) as { id: string; journal_entry_id: string }[];
+    const seededIds = seeded.map((r) => r.id);
     await door.click();
     await expect(page).toHaveURL(/\/lt\/dashboard\/learning(?:[?#].*)?$/, { timeout: 30_000 });
     const main = page.getByRole("main"); // hidden streaming holder, see step 1
@@ -423,23 +434,18 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     const first = seededRow.first();
     await expect(first.getByTestId("learning-item-kind")).not.toHaveText("");
     await expect(first.getByTestId("learning-item-subject")).not.toHaveText("");
-    // The context link is the review inbox itself: the product links no
-    // entry id here (components/app/learning-review-section.tsx renders a
-    // plain /dashboard/inbox link for every row), so the walk can only check
-    // that it leads to the review context, not to this suggestion's entry.
-    // Either the plain inbox or an entry-specific inbox link passes, so a
-    // future fix that targets the entry does not fail this walk.
+    const controlsId = await first.locator('[data-testid^="learning-item-actions-"]').getAttribute("data-testid");
+    const seed = seeded.find(row => controlsId === `learning-item-actions-${row.id}`);
+    if (!seed) throw new Error("The displayed suggestion must match an Alfa seed");
     const context = first.getByTestId("learning-review-context-link");
-    await expect(context).toHaveAttribute("href", /\/dashboard\/inbox(?:[/?#].*)?$/);
-    const plainInbox = /\/dashboard\/inbox$/.test((await context.getAttribute("href")) ?? "");
-    // Door, queue and row are reached; whether the context link opens THIS
-    // suggestion's journal entry is not checked by this walk.
-    learningVerdict = {
-      kind: "not-proven",
-      why: plainInbox
-        ? "11.9 entry targeting not provable: door, pending row and its kind/subject reached, but every learning row links the plain /dashboard/inbox (no entry id)"
-        : "11.9 entry targeting not checked: door, pending row and its kind/subject reached; the context link is entry-specific, matching it to the suggestion's entry is outside this walk",
-    };
+    const path = `/lt/dashboard/inbox?learningReview=${seed.id}&org=${organizationId}#inbox-entry-${seed.journal_entry_id}`;
+    await expect(context).toHaveAttribute("href", path);
+    await context.click();
+    await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === path, { timeout: 30_000 });
+    const target = main.getByTestId("learning-journal-context");
+    await expect(target).toHaveAttribute("data-review-id", seed.id);
+    await expect(target.getByTestId(`inbox-entry-${seed.journal_entry_id}`)).toBeVisible({ timeout: 30_000 });
+    learningVerdict = { kind: "proven" };
   } catch (error) {
     learningVerdict = { kind: "failed", error };
   } finally {
