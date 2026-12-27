@@ -2,7 +2,8 @@
 -- RED acknowledgement only. Owner review of this exact pair is required before merge or apply.
 -- security-definer-function: retain the two R-15 RPCs so a qualified colleague can change status
 -- under the existing owner-only UPDATE policy; pin each change to its current membership.
--- grant-or-revoke: remove default EXECUTE on the new trigger function; its only caller is its trigger.
+-- grant-or-revoke: explicitly retain authenticated execution of both R-15 RPCs and revoke
+-- PUBLIC/anon access. Remove default API role execution of the new trigger function.
 -- data-dml (UPDATE/DELETE of data): the scanner finds the two existing single-request status
 -- updates in the retained RPCs. Installing the definitions changes no request row.
 -- data-dml (inside a function body): each authorized close or reopen performs its status
@@ -213,6 +214,12 @@ begin
   return jsonb_build_object('outcome', 'submitted', 'actor_capacity', v_capacity);
 end $$;
 
+-- Keep the existing R-15 API explicitly authenticated on every installation.
+revoke all on function public.close_demand_v1(uuid) from public, anon;
+grant execute on function public.close_demand_v1(uuid) to authenticated;
+revoke all on function public.reopen_demand_v1(uuid) from public, anon;
+grant execute on function public.reopen_demand_v1(uuid) to authenticated;
+
 -- The owner may also update their own market row under RLS. Keep the discarded
 -- state terminal across both routes, including outcome-only edits.
 create function public.guard_discarded_market_request_v1()
@@ -222,7 +229,7 @@ begin
   raise exception 'A discarded market draft is terminal' using errcode = '23514';
 end
 $guard_discarded$;
-revoke all on function public.guard_discarded_market_request_v1() from public, anon, authenticated;
+revoke all on function public.guard_discarded_market_request_v1() from public, anon, authenticated, service_role;
 
 create trigger guard_discarded_market_request_v1
   before update on public.customer_requests

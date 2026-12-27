@@ -45,7 +45,9 @@ try {
   const privacy = migration("20261109120000_privacy_cancel_account_deletion");
   const policies = migration("20261121100200_former_member_access_arms_v1");
   psql([
-    "create role authenticated; create role anon; create schema auth; grant usage on schema auth to authenticated;",
+    "create role authenticated; create role anon; create role service_role; create role proof_stranger;",
+    "create schema auth; grant usage on schema auth to authenticated;",
+    "alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;",
     "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;",
     "create table public.customer_requests(id uuid primary key, profile_id uuid, organization_id uuid, status text, closed_outcome text, kind text, payload jsonb, updated_at timestamptz);",
     "create table public.company_memberships(organization_id uuid, profile_id uuid, role text, status text, primary key(organization_id, profile_id));",

@@ -159,4 +159,10 @@ begin
   return jsonb_build_object('outcome', 'submitted', 'actor_capacity', v_capacity);
 end $$;
 
+-- Keep the existing R-15 API explicitly authenticated on every installation.
+revoke all on function public.close_demand_v1(uuid) from public, anon;
+grant execute on function public.close_demand_v1(uuid) to authenticated;
+revoke all on function public.reopen_demand_v1(uuid) from public, anon;
+grant execute on function public.reopen_demand_v1(uuid) to authenticated;
+
 commit;

@@ -63,7 +63,15 @@ select public.proof_check(has_function_privilege('authenticated','public.close_d
     and has_function_privilege('authenticated','public.reopen_demand_v1(uuid)','EXECUTE')
     and not has_function_privilege('anon','public.close_demand_v1(uuid)','EXECUTE')
     and not has_function_privilege('anon','public.reopen_demand_v1(uuid)','EXECUTE')
-    and not has_function_privilege('authenticated','public.guard_discarded_market_request_v1()','EXECUTE'), 'existing ACLs');
+    and not has_function_privilege('proof_stranger','public.close_demand_v1(uuid)','EXECUTE')
+    and not has_function_privilege('proof_stranger','public.reopen_demand_v1(uuid)','EXECUTE')
+    -- R-15 preserved the named service role's existing default grant on these two RPCs.
+    and has_function_privilege('service_role','public.close_demand_v1(uuid)','EXECUTE')
+    and has_function_privilege('service_role','public.reopen_demand_v1(uuid)','EXECUTE')
+    and not exists (
+      select 1 from (values ('proof_stranger'), ('anon'), ('authenticated'), ('service_role')) as api(role_name)
+      where has_function_privilege(role_name, 'public.guard_discarded_market_request_v1()', 'EXECUTE')
+    ), 'R-15 ACLs and private trigger');
 
 set role authenticated;
 select public.proof_action(1,20,'close','closed','owner');
