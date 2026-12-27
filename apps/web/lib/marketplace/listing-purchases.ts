@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
+import { readProjectRentalPurchase, type ProjectRentalScope } from "@/lib/marketplace/listing-purchases-read";
 import { utcTodayKey } from "@/lib/time/display";
 import { addCalendarDays } from "@/lib/time/local-day";
 import {
@@ -120,7 +121,9 @@ export async function setListingRentalPersonAction(
   rentalId: string,
   workerId: string,
   days: { startsOn: string; endsOn: string } | null,
+  scope?: ProjectRentalScope,
 ): Promise<RentalPersonResult | "error"> {
+  if (scope && !(await readProjectRentalPurchase(scope, rentalId))) return "not_found";
   const supabase = await createClient();
   const { data, error } = await asAny(supabase).rpc("set_listing_rental_person_v1", {
     p_rental_id: rentalId,

@@ -512,6 +512,13 @@
       "endedByRenter": "Hyrestagaren har noterat att hyran upphörde {date}.",
       "endedByOwner": "Ägaren har noterat att hyran upphörde {date}.",
       "confirmCancel": "Avbryta hyran? Det går inte att ångra.",
+      "projectPlaces": "Platser som hyrts för projektet",
+      "managePeople": "Tilldela boende",
+      "placeUnavailable": "Projektets bokning är inte tillgänglig.",
+      "rosterIncomplete": "Hela personlistan för organisationen är inte tillgänglig.",
+      "openPurchase": "Öppna hyran under köp",
+      "noPeopleOptions": "Det finns inga personer att välja just nu.",
+      "backToProject": "Tillbaka till projektet",
       "peopleTitle": "Vem bor här",
       "personLabel": "Namn på personen",
       "personSave": "Spara",
@@ -12080,6 +12087,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Utcheckning",
+    "stayNights": "Nätter · {count}",
     "eyebrow": "KALENDER",
     "title": "Kalender",
     "notAuthed": "Logga in för att se din plan.",

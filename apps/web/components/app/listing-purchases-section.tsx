@@ -24,6 +24,8 @@ import {
   type PurchaseAction,
   type PurchaseSide,
 } from "@/lib/marketplace/listing-purchase-model";
+import type { ProjectRentalScope } from "@/lib/marketplace/listing-purchases-read";
+import type { RentalAssignmentRow } from "@/lib/marketplace/listing-purchase-model";
 import { formatUtcDate } from "@/lib/time/display";
 
 /** Requests on marketplace listings (registry 6.13 purchases with the delivery
@@ -61,11 +63,13 @@ function chipVariant(row: ListingPurchaseRow): StatusChipVariant {
 export function ListingPurchasesSection({
   result,
   people = [],
+  rosterIncomplete = false,
   locale,
 }: {
   result: ListingPurchaseListResult;
   /** The active organization's own people, for the places it rents. */
   people?: readonly PersonOption[];
+  rosterIncomplete?: boolean;
   locale: string;
 }) {
   const t = useTranslations("listingPurchases");
@@ -90,7 +94,7 @@ export function ListingPurchasesSection({
   return (
     <div className="flex flex-col gap-5" data-testid="listing-purchases-section">
       <PurchaseList title={t("sellingTitle")} rows={result.selling} testId="listing-purchases-selling" people={people} locale={locale} />
-      <PurchaseList title={t("buyingTitle")} rows={result.buying} testId="listing-purchases-buying" people={people} locale={locale} />
+      <PurchaseList rosterIncomplete={rosterIncomplete} title={t("buyingTitle")} rows={result.buying} testId="listing-purchases-buying" people={people} locale={locale} />
     </div>
   );
 }
@@ -100,11 +104,13 @@ function PurchaseList({
   rows,
   testId,
   people,
+  rosterIncomplete = false,
   locale,
 }: {
   title: string;
   rows: readonly ListingPurchaseRow[];
   testId: string;
+  rosterIncomplete?: boolean;
   people: readonly PersonOption[];
   locale: string;
 }) {
@@ -117,7 +123,7 @@ function PurchaseList({
         rows={rows}
         testId={`${testId}-more`}
         showAll={(count) => tDisclosure("showAll", { count })}
-        render={(row) => <PurchaseCard key={row.id} row={row} people={people} locale={locale} />}
+        render={(row) => <PurchaseCard key={row.id} rosterIncomplete={rosterIncomplete} row={row} people={people} locale={locale} />}
       />
     </section>
   );
@@ -125,10 +131,12 @@ function PurchaseList({
 
 function PurchaseCard({
   row,
+  rosterIncomplete,
   people,
   locale,
 }: {
   row: ListingPurchaseRow;
+  rosterIncomplete: boolean;
   people: readonly PersonOption[];
   locale: string;
 }) {
@@ -232,8 +240,8 @@ function PurchaseCard({
           {t(rental.endedBy === "buyer" ? "rental.endedByRenter" : "rental.endedByOwner", { date: day(rental.endedOn) })}
         </p>
       )}
-      {rental && (rental.people.length > 0 || (canNameRentalPeople(row) && people.length > 0)) && (
-        <RentalPeople row={row} rental={rental} options={people} locale={locale} />
+      {rental && (rental.people.length > 0 || (canNameRentalPeople(row) && (people.length > 0 || rosterIncomplete))) && (
+        <RentalPeople row={row} rental={rental} rosterIncomplete={rosterIncomplete} options={people} locale={locale} />
       )}
       {row.listingId === null && <p className="text-xs text-text-muted">{t("listingRemoved")}</p>}
       {!row.mayAct && <p className="text-xs text-text-muted">{t("formerOrganization")}</p>}
@@ -311,13 +319,17 @@ function PurchaseCard({
 }
 
 /** Who of the renting organization stays in the place, and on which days. */
-function RentalPeople({
+export function RentalPeople({
   row,
   rental,
   options,
+  rosterIncomplete = false,
   locale,
+  scope,
 }: {
-  row: ListingPurchaseRow;
+  row: RentalAssignmentRow;
+  scope?: ProjectRentalScope;
+  rosterIncomplete?: boolean;
   rental: ListingRental;
   options: readonly PersonOption[];
   locale: string;
@@ -330,12 +342,18 @@ function RentalPeople({
   const [to, setTo] = useState(rental.endsOn);
   const [error, setError] = useState<string | null>(null);
   const editable = canNameRentalPeople(row);
+  // Current residents are already visible for this place. Keep their dates editable even if
+  // a roster source is incomplete; the write RPC checks current eligibility again.
+  const offered = new Map(options.map(person => [person.workerId, person]));
+  for (const resident of rental.people) {
+    if (!offered.has(resident.workerId)) offered.set(resident.workerId, resident);
+  }
   const day = (d: string) => formatUtcDate(d, locale) ?? d;
 
   function set(workerId: string, days: { startsOn: string; endsOn: string } | null) {
     setError(null);
     startTransition(async () => {
-      const answer = await setListingRentalPersonAction(row.id, workerId, days);
+      const answer = await setListingRentalPersonAction(row.id, workerId, days, scope);
       if (answer === "ok") setWorker("");
       else setError(t(rentalPersonMessageKey(answer)));
       if (answer !== "error") router.refresh();
@@ -377,7 +395,10 @@ function RentalPeople({
           ))}
         </ul>
       )}
-      {editable && options.length > 0 && (
+      {editable && rosterIncomplete && (
+        <p role="status" className="text-sm text-text-secondary" data-testid="rental-roster-incomplete">{t("rental.rosterIncomplete")}</p>
+      )}
+      {editable && offered.size > 0 && (
         <form
           className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,20rem)_auto_auto_auto] sm:justify-start"
           onSubmit={(e) => {
@@ -401,7 +422,7 @@ function RentalPeople({
               }}
             >
               <option value="" />
-              {options.map((o) => (
+              {[...offered.values()].map((o) => (
                 <option key={o.workerId} value={o.workerId}>
                   {o.name ?? t("rental.personUnnamed")}
                 </option>

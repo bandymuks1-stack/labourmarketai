@@ -216,14 +216,50 @@ const PLANNABLE_ENGAGEMENT_SLUGS = ["employee", "collaborator", "freelancer"] as
 export async function listPlannableWorkers(
   organizationId?: string | null,
 ): Promise<readonly PlannableWorker[]> {
+  return (await readPlannableWorkers(organizationId, "planning")).people;
+}
+
+export type RentalWorkerOptions = { people: readonly PlannableWorker[]; incomplete: boolean; legacyAgency: boolean };
+
+export function listRentalWorkerOptions(organizationId: string, surface: "project" | "purchases"): Promise<RentalWorkerOptions> {
+  return readPlannableWorkers(organizationId, surface);
+}
+
+async function readPlannableWorkers(organizationId: string | null | undefined, surface: "project" | "purchases" | "planning"): Promise<RentalWorkerOptions> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return [];
+  if (!user) return { people: [], incomplete: true, legacyAgency: false };
+  let incomplete = false;
+  let legacyAgency = false;
   const select = "worker_id, workers(id, display_name, profiles(full_name))";
+  const companyRoster = async () => {
+    const roster = () => asAny(supabase).from("company_workers").select(select).eq("status", "active");
+    if (surface !== "planning") {
+      if (!organizationId) return { data: [], error: true };
+      const { data, error } = await supabase.from("organizations").select("legacy_company_id,legacy_agency_id")
+        .eq("id", organizationId).maybeSingle();
+      // The retired agency roster has no authenticated table read. Its absence cannot be inferred.
+      legacyAgency = !error && Boolean(data?.legacy_agency_id);
+      incomplete = !data || Boolean(error) || legacyAgency;
+      const companyId = data?.legacy_company_id;
+      const empty = { data: [], error: null };
+      const [own, engagements, previous] = await Promise.all([
+        companyId ? roster().eq("company_id", companyId).limit(200) : empty,
+        companyId ? asAny(supabase).from("company_worker_engagements").select(select)
+          .eq("company_id", companyId).eq("status", "active").limit(200) : empty,
+        // Only the pre-existing purchases form keeps its former RLS-visible candidates for a legacy
+        // agency. The public assignment RPC checks each submitted person against the rental's organization.
+        surface === "purchases" && legacyAgency ? roster().limit(200) : empty,
+      ]);
+      incomplete ||= [own, engagements, previous].some(read => read.error || read.data?.length === 200);
+      return { data: [...(own.data ?? []), ...(engagements.data ?? []), ...(previous.data ?? [])] };
+    }
+    return roster().limit(200);
+  };
   const [cw, ec, cm] = await Promise.all([
-    asAny(supabase).from("company_workers").select(select).eq("status", "active").limit(200),
+    companyRoster(),
     organizationId
       ? asAny(supabase)
           .from("engagement_contexts")
@@ -233,16 +269,14 @@ export async function listPlannableWorkers(
           .in("relationship_slug", [...PLANNABLE_ENGAGEMENT_SLUGS])
           .limit(200)
       : Promise.resolve({ data: [] }),
-    organizationId
-      ? asAny(supabase)
-          .from("company_memberships")
-          .select("profile_id")
-          .eq("organization_id", organizationId)
-          .eq("status", "active")
-          .eq("role", "member")
-          .limit(200)
-      : Promise.resolve({ data: [] }),
+    (async () => {
+      if (!organizationId) return { data: [] };
+      const members = asAny(supabase).from("company_memberships").select("profile_id")
+        .eq("organization_id", organizationId).eq("status", "active");
+      return (surface === "planning" ? members.eq("role", "member") : members).limit(200);
+    })(),
   ]);
+  incomplete ||= Boolean(cw.error || ec.error || cm.error || ec.data?.length === 200 || cm.data?.length === 200);
   type R = {
     worker_id: string;
     workers: { id: string; display_name: string | null; profiles: { full_name: string | null } | null } | null;
@@ -256,10 +290,11 @@ export async function listPlannableWorkers(
   ];
   let engaged: R[] = [];
   if (engagedProfiles.length > 0) {
-    const { data } = await asAny(supabase)
+    const { data, error } = await asAny(supabase)
       .from("workers")
       .select("id, display_name, profiles(full_name)")
       .in("profile_id", engagedProfiles);
+    incomplete ||= Boolean(error);
     engaged = ((data ?? []) as { id: string; display_name: string | null; profiles: { full_name: string | null } | null }[]).map(
       (w) => ({ worker_id: w.id, workers: w }),
     );
@@ -278,7 +313,8 @@ export async function listPlannableWorkers(
     }
   }
   // Named people first, alphabetically; people without a name after them.
-  return [...out.values()].sort((a, b) =>
+  const people = [...out.values()].sort((a, b) =>
     a.name === null ? (b.name === null ? 0 : 1) : b.name === null ? -1 : a.name.localeCompare(b.name),
   );
+  return { people, incomplete, legacyAgency };
 }
