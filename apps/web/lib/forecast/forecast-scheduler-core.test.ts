@@ -60,7 +60,7 @@ describe("the recompute pass", () => {
       reason: "first",
       computedAt: NOW,
       asOf: "2026-10-21",
-      engineVersion: "forecast-engine-v1",
+      engineVersion: "forecast-engine-v1.1",
       storeVersion: true,
       consumedSignalId: 7,
       comparison: null,
@@ -80,6 +80,26 @@ describe("the recompute pass", () => {
     expect(r).toMatchObject({ computed: 1, newVersions: 0, unchanged: 1 });
     expect(again.records[0].storeVersion).toBe(false);
     expect(again.records[0].comparison).toMatchObject({ previousVersion: 1, sameInputs: true });
+  });
+
+  it("compares a stored v1 forecast and records the new engine version on the next due pass", async () => {
+    const first = fakeStore([candidate({})]);
+    await runRecomputePass(first.store, { nowIso: NOW });
+    const previous = first.records[0];
+    const next = fakeStore([candidate({
+      lastVersion: 1,
+      lastComputedAt: "2026-10-20T06:00:00.000Z",
+      lastInputsHash: previous.inputsHash,
+      lastForecast: { ...previous.forecast, engineVersion: "forecast-engine-v1" },
+    })]);
+
+    const result = await runRecomputePass(next.store, { nowIso: NOW });
+    expect(result).toMatchObject({ computed: 1, newVersions: 1 });
+    expect(next.records[0]).toMatchObject({
+      engineVersion: "forecast-engine-v1.1",
+      forecast: { engineVersion: "forecast-engine-v1.1" },
+      comparison: { previousVersion: 1, sameInputs: true },
+    });
   });
 
   it("a weekly project on a Wednesday, and a live project still debouncing, are left alone", async () => {
