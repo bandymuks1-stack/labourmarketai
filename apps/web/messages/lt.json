@@ -13889,6 +13889,7 @@
     "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
     "invalid": "Netinkama reikšmė.",
     "aiHint": "Pasiūlymas — patikrinkite prieš išsaugant",
+    "chooseWorkPeriod": "Datos skiriasi. Pasirinkite teisingą darbo laikotarpį.",
     "chooseLevel": "Pasirinkite lygį",
     "perMonth": "€/mėn.",
     "availabilityKeys": {

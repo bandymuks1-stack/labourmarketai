@@ -13892,6 +13892,7 @@
     "error": "Kunne ikke gemme. Prøv igen.",
     "invalid": "Ugyldig værdi.",
     "aiHint": "AI-forslag — gennemgå før du gemmer",
+    "chooseWorkPeriod": "Datoerne er forskellige. Vælg den korrekte arbejdsperiode.",
     "chooseLevel": "Vælg niveau",
     "perMonth": "€/måned",
     "availabilityKeys": {

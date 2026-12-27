@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CvImportSectionReview } from "@/components/app/cv-import-section-review";
-import { mergeWorkHistoryForReview, parseCvSections, type CvWorkHistoryProposal } from "./structured-parse";
+import { educationInput, workHistoryInput } from "./cv-proposal-edit";
+import { mergeEducationForReview, mergeWorkHistoryForReview, parseCvSections, type CvWorkHistoryProposal } from "./structured-parse";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next-intl", () => ({ useLocale: () => "lt", useTranslations: () => (key: string) => key }));
@@ -136,5 +137,111 @@ describe("repeated roles in CV review", () => {
   it("two start years alone do not prove a separate stint", () => {
     const html = render(null, ai(2012, null), ai(2022, null));
     expect(html.match(/data-testid="cv-import-confirm-wh-\d+"/g)).toHaveLength(1);
+  });
+});
+
+describe("conflicting dates and repeated learning in import review", () => {
+  const first = "2019-01–2020-05";
+  const second = "2019-01–2021-08";
+
+  it.each([[first, second], [second, first]])("requires one date choice for a role in either source order", (a, b) => {
+    const proposals = parse(a, b, b, "2024–2025");
+    expect(proposals.workHistory).toHaveLength(2);
+    const row = proposals.workHistory[0];
+    const readings = [row, ...(row.periodAlternatives ?? [])];
+    const periods = readings.map((r) => r.sourceLine.slice(title.length + 1));
+    expect([...periods].sort()).toEqual([first, second]);
+    expect(proposals.unplaced).not.toContain(`${title} ${b}`);
+    const html = renderToStaticMarkup(createElement(CvImportSectionReview, { proposals }));
+    expect(html).toContain("chooseWorkPeriod");
+    expect(html).toContain(a);
+    expect(html).toContain(b);
+    expect(html.match(/<button[^>]*data-testid="cv-import-confirm-wh-0"[^>]*>/)?.[0]).toContain("disabled");
+    expect(workHistoryInput(row, {})).toBeNull();
+    expect(workHistoryInput(row, { period: "9", end: "2025" })).toBeNull();
+    for (const [i, period] of periods.entries()) {
+      expect(workHistoryInput(row, { period: String(i) })).toMatchObject({
+        end: { year: Number(period.slice(-7, -3)), month: Number(period.slice(-2)), day: null },
+      });
+    }
+    expect(workHistoryInput(proposals.workHistory[1], {})?.startYear).toBe(2024);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["2021–dabar", "2022–dabar"],
+    ["2019-03–2020-05", "2019–2021"],
+    ["2018–2021-08", "2019–2021"],
+    ["2019-03–2020-05", "2019-04–2020-06"],
+  ])("keeps incompatible readings %s and %s at the precision the CV states", (a, b) => {
+    for (const [first, second] of [[a, b], [b, a]]) {
+      const row = parse(first, second).workHistory[0];
+      expect(workHistoryInput(row, {})).toBeNull();
+      const offered = [row, ...(row.periodAlternatives ?? [])];
+      expect(offered.map((r) => r.sourceLine)).toEqual([`${title} ${first}`, `${title} ${second}`]);
+      for (const [i, expected] of [first, second].entries()) {
+        expect(workHistoryInput(row, { period: String(i) })).toEqual(workHistoryInput(parse(expected).workHistory[0], {}));
+      }
+    }
+  });
+
+  it("compares finer readings with each other even when a coarse reading agrees with both", () => {
+    const periods = ["2019–2021", "2019–2021-04", "2019–2021-08"];
+    for (const first of periods) {
+      const row = parse(first, ...periods.filter((p) => p !== first)).workHistory[0];
+      expect(workHistoryInput(row, {})).toBeNull();
+      const offered = [row, ...(row.periodAlternatives ?? [])];
+      expect(offered.map((r) => r.sourceLine).sort()).toEqual(periods.map((p) => `${title} ${p}`).sort());
+      for (const [i, option] of offered.entries()) {
+        const original = parse(option.sourceLine.slice(title.length + 1)).workHistory[0];
+        expect(workHistoryInput(row, { period: String(i) })).toEqual(workHistoryInput(original, {}));
+      }
+    }
+  });
+
+  it("does not attach a broad reading to two separate known stints", () => {
+    const first = "2019-03–2019-05", second = "2019-08–2019-12";
+    const rows = parse(first, "2019-04–2019-10", second).workHistory;
+    expect(rows.map((r) => r.sourceLine)).toEqual([first, second].map((p) => `${title} ${p}`));
+    expect(rows.every((r) => workHistoryInput(r, {}) !== null && !r.periodAlternatives)).toBe(true);
+  });
+
+  it("keeps a conflicting AI end labelled as a choice, including ongoing vs ended", () => {
+    const [original] = parse(first).workHistory;
+    const ongoing = { ...original, endYear: null, end: null, isCurrent: true, sourceLine: "" };
+    const merged = mergeWorkHistoryForReview([original], [ongoing, ongoing]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].periodAlternatives).toHaveLength(1);
+    expect(merged[0].periodAlternatives?.[0].aiOrigin).toBe(true);
+    expect(workHistoryInput(merged[0], {})).toBeNull();
+    expect(workHistoryInput(merged[0], { period: "1" })).toMatchObject({ isCurrent: true, end: null });
+    expect(render(first, ongoing)).toContain("aiHint");
+  });
+
+  const learning = (lines: string[]) => parseCvSections(["Education", ...lines].join("\n"));
+  it("retains two programs and a repeated program for another period as independently confirmable records", () => {
+    const records = ["Example University, Welding 2016–2018", "Example University, Design 2016–2018", "Example University, Design 2020–2022"];
+    const proposals = learning([...records, records[1]]);
+    expect(proposals.education.map((r) => r.sourceLine)).toEqual(records);
+    expect(proposals.unplaced).toEqual([]);
+    const inputs = proposals.education.map((r) => educationInput(r, {}));
+    expect(inputs.map((r) => [r?.program, r?.startYear, r?.endYear])).toEqual([
+      ["Welding", 2016, 2018], ["Design", 2016, 2018], ["Design", 2020, 2022],
+    ]);
+    const html = renderToStaticMarkup(createElement(CvImportSectionReview, { proposals }));
+    expect(html.match(/data-testid="cv-import-confirm-edu-\d+"/g)).toHaveLength(3);
+  });
+
+  it("preserves distinguishable AI learning entries once and drops an ambiguous repetition", () => {
+    const det = learning(["Example University, Welding 2016–2018"]);
+    const aiRows = learning(["Example University, Design 2016–2018", "Example University, Welding 2020–2022"]).education;
+    const vague = { ...det.education[0], program: null, startYear: null, endYear: null };
+    expect(mergeEducationForReview(det.education, [vague, ...aiRows, aiRows[0]])).toEqual([...det.education, ...aiRows]);
+    expect(mergeEducationForReview([], [vague, ...aiRows, aiRows[0]])).toEqual(aiRows);
+    expect(mergeEducationForReview([vague], aiRows)).toEqual([vague, ...aiRows]);
+    const html = renderToStaticMarkup(createElement(CvImportSectionReview, {
+      proposals: det, aiProposals: { ...parseCvSections(""), education: [...aiRows, vague] },
+    }));
+    expect(html.match(/>aiHint</g)).toHaveLength(2);
   });
 });

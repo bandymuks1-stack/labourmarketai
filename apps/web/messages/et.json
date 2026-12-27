@@ -1,4 +1,7 @@
 {
+  "cvImport": {
+    "chooseWorkPeriod": "Kuupäevad erinevad. Valige õige töötamise periood."
+  },
   "communicationLocale": {
     "title": "[EN] Message language",
     "label": "Töösõnumite tõlkekeel",

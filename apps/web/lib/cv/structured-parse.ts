@@ -33,9 +33,7 @@ export interface CvDatePart {
   day: number | null;
 }
 
-export interface CvWorkHistoryProposal {
-  /** Employer + role exactly as stated in the CV line (bounded). */
-  title: string;
+export interface CvWorkPeriodReading {
   startYear: number | null;
   endYear: number | null;
   /** Full-precision period endpoints (deterministic parser only — the AI
@@ -43,6 +41,12 @@ export interface CvWorkHistoryProposal {
   start?: CvDatePart | null;
   end?: CvDatePart | null;
   isCurrent: boolean;
+}
+
+export interface CvWorkHistoryProposal extends CvWorkPeriodReading {
+  title: string;
+  /** Contradictory dates for this role. One must be selected before confirmation. */
+  periodAlternatives?: (CvWorkPeriodReading & { sourceLine: string; aiOrigin: boolean })[];
   confidence: CvProposalConfidence;
   sourceLine: string;
 }
@@ -600,7 +604,7 @@ function joinStackedEntries(input: readonly CvLine[]): CvLine[] {
   return input.flatMap((line, i) => joined.get(i) ?? (used.has(i) ? [] : [line]));
 }
 
-function workPeriod(row: CvWorkHistoryProposal) {
+function workPeriod(row: CvWorkPeriodReading) {
   const yearOnly = (year: number | null) => year === null ? null : { year, month: null, day: null };
   const startPart = row.start ?? yearOnly(row.startYear);
   const endPart = row.end ?? yearOnly(row.endYear);
@@ -622,10 +626,66 @@ function workMention(row: CvWorkHistoryProposal) {
 }
 type WorkMention = ReturnType<typeof workMention>;
 
+// More detail within the same stated year or month is compatible. Compare
+// only dates the source actually states; an ongoing role has an explicit open end.
+function competingDates(a: WorkMention, b: WorkMention): boolean {
+  if (!a.period || !b.period || separatePeriods(a.period, b.period)) return false;
+  function differs(part: "start" | "end") {
+    const year = part === "start" ? "startYear" : "endYear";
+    const left = a.row[part], right = b.row[part];
+    const ly = left?.year ?? a.row[year], ry = right?.year ?? b.row[year];
+    if (ly == null || ry == null) return false;
+    return ly !== ry || (left?.month != null && right?.month != null &&
+      (left.month !== right.month || (left.day != null && right.day != null && left.day !== right.day)));
+  }
+  return differs("start") || differs("end") ||
+    (a.row.isCurrent && !!b.period.end) || (b.row.isCurrent && !!a.period.end);
+}
+
+function readingKey(row: CvWorkPeriodReading) {
+  return JSON.stringify([row.start?.year ?? row.startYear, row.start?.month, row.start?.day,
+    row.end?.year ?? row.endYear, row.end?.month, row.end?.day, row.isCurrent]);
+}
+
+function withCompetingDates(base: WorkMention, evidence: readonly WorkMention[], aiOrigin: boolean) {
+  const alternatives = [...(base.row.periodAlternatives ?? [])];
+  const seen = new Set([base.row, ...alternatives].map(readingKey));
+  for (const { row } of evidence) {
+    const key = readingKey(row);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    alternatives.push({
+      startYear: row.startYear, endYear: row.endYear, start: row.start, end: row.end,
+      isCurrent: row.isCurrent, sourceLine: row.sourceLine, aiOrigin,
+    });
+  }
+  const readings = [base, ...alternatives.map((r) => workMention({ ...base.row, ...r }))];
+  // A coarse first mention can agree with both finer readings while the two
+  // finer ones disagree. No choice may depend on which source line came first.
+  return readings.some((a, i) => readings.slice(i + 1).some((b) => competingDates(a, b)))
+    ? { ...base.row, periodAlternatives: alternatives } : base.row;
+}
+
+function attachWorkEvidence(stints: readonly WorkMention[], evidence: readonly WorkMention[], aiOrigin: boolean) {
+  const assigned = new Map<WorkMention, WorkMention[]>();
+  for (const candidate of evidence) {
+    if (!candidate.period) continue;
+    // A broad mention covering two proven stints belongs to neither of them.
+    const possible = stints.filter((s) => s.title === candidate.title && s.period &&
+      !separatePeriods(s.period, candidate.period));
+    if (possible.length !== 1) continue;
+    const matched = possible[0];
+    const group = assigned.get(matched);
+    if (group) group.push(candidate);
+    else assigned.set(matched, [candidate]);
+  }
+  return stints.map((s) => withCompetingDates(s, assigned.get(s) ?? [], aiOrigin));
+}
+
 /** Choose the largest set of provably separate stints for each title. Taking
  * the earliest stated end leaves room for later stints. At equal ends the
  * later start selects the narrower evidence. An unknown end sorts last. */
-function distinctWorkHistory(mentions: WorkMention[]): CvWorkHistoryProposal[] {
+function distinctWorkHistory(mentions: WorkMention[], aiOrigin = false): CvWorkHistoryProposal[] {
   const groups = new Map<string, WorkMention[]>();
   for (const mention of mentions) {
     const group = groups.get(mention.title);
@@ -633,7 +693,7 @@ function distinctWorkHistory(mentions: WorkMention[]): CvWorkHistoryProposal[] {
     else groups.set(mention.title, [mention]);
   }
 
-  const selected = new Set<WorkMention>();
+  const selected = new Map<WorkMention, CvWorkHistoryProposal>();
   for (const group of groups.values()) {
     const dated = group.filter((mention) => mention.period !== null);
     const byEnd = [...dated].sort((a, b) => {
@@ -653,10 +713,11 @@ function distinctWorkHistory(mentions: WorkMention[]): CvWorkHistoryProposal[] {
     }
     // When no second stint is proven, retain the first dated source (or the
     // first original wording if everything is undated), as before.
-    if (separate.length < 2) selected.add(dated[0] ?? group[0]);
-    else for (const mention of separate) selected.add(mention);
+    const stints = separate.length < 2 ? [dated[0] ?? group[0]] : separate;
+    const rows = attachWorkEvidence(stints, dated, aiOrigin);
+    stints.forEach((s, i) => selected.set(s, rows[i]));
   }
-  return mentions.filter((mention) => selected.has(mention)).map((mention) => mention.row);
+  return mentions.flatMap((m) => selected.has(m) ? [selected.get(m)!] : []);
 }
 
 /** Preserve every deterministic row. If it could describe two separate AI
@@ -675,7 +736,40 @@ export function mergeWorkHistoryForReview(
       !separatePeriods(original.period, other.period),
     );
   }));
-  return [...originals, ...distinctWorkHistory(additions)];
+  const added = new Set(additions);
+  return [...attachWorkEvidence(parsed, proposed.filter((p) => !added.has(p)), true), ...distinctWorkHistory(additions, true)];
+}
+
+const educationText = (value: string | null) => (value ?? "").trim().toLowerCase();
+
+function sameEducationStatement(a: CvEducationProposal, b: CvEducationProposal) {
+  return educationText(a.institution) === educationText(b.institution) &&
+    educationText(a.program) === educationText(b.program) && a.educationTypeSlug === b.educationTypeSlug &&
+    a.startYear === b.startYear && a.endYear === b.endYear;
+}
+
+function distinctLearning(a: CvEducationProposal, b: CvEducationProposal): boolean {
+  return educationText(a.institution) !== educationText(b.institution) ||
+    (!!a.program && !!b.program && educationText(a.program) !== educationText(b.program)) ||
+    (a.startYear !== null && b.startYear !== null && a.startYear !== b.startYear) ||
+    (a.endYear !== null && b.endYear !== null && a.endYear !== b.endYear) ||
+    (a.educationTypeSlug !== "other" && b.educationTypeSlug !== "other" && a.educationTypeSlug !== b.educationTypeSlug);
+}
+
+export function mergeEducationForReview(originals: readonly CvEducationProposal[], suggestions: readonly CvEducationProposal[]) {
+  // A vague suggestion should not displace two separately stated programs.
+  // Prefer evidence with more stated fields, then restore source order for review.
+  const detail = (e: CvEducationProposal) => Number(!!e.program) + Number(e.startYear !== null) +
+    Number(e.endYear !== null) + Number(e.educationTypeSlug !== "other");
+  const distinct: CvEducationProposal[] = [];
+  for (const candidate of [...suggestions].sort((a, b) => detail(b) - detail(a))) {
+    if (distinct.every((e) => distinctLearning(e, candidate))) distinct.push(candidate);
+  }
+  const offered = new Set(distinct.filter((candidate) => originals.every((original) =>
+    distinctLearning(original, candidate) ||
+    (!sameEducationStatement(original, candidate) && distinct.some((other) =>
+      distinctLearning(candidate, other) && !distinctLearning(original, other))))));
+  return [...originals, ...suggestions.filter((candidate) => offered.delete(candidate))];
 }
 
 // ── Main parser ──────────────────────────────────────────────────────────────
@@ -835,7 +929,8 @@ export function parseCvSections(text: string): CvSectionProposals {
       continue;
     }
 
-    if (isEducation && out.education.length < MAX_PER_SECTION) {
+    if (isEducation) {
+      if (out.education.length >= MAX_PER_SECTION) continue;
       const cleaned = stripDates(line);
       if (cleaned.length >= 3) {
         // "Institution, program" / "Institution — program" split when present.
@@ -843,18 +938,16 @@ export function parseCvSections(text: string): CvSectionProposals {
         const institution = (parts[0] ?? cleaned).slice(0, 200);
         const program =
           parts.length > 1 ? parts.slice(1).join(", ").slice(0, 200) || null : null;
-        if (!seenTitles.has(`e:${institution.toLowerCase()}`)) {
-          seenTitles.add(`e:${institution.toLowerCase()}`);
-          out.education.push({
-            institution,
-            program,
-            educationTypeSlug: inSection === "training" ? TRAINING_TYPE_SLUG : educationTypeSlugFor(line),
-            startYear: range?.start.year ?? null,
-            endYear: range?.end?.year ?? firstYear(line),
-            confidence: range ? "medium" : "low",
-            sourceLine,
-          });
-        }
+        const proposal: CvEducationProposal = {
+          institution,
+          program,
+          educationTypeSlug: inSection === "training" ? TRAINING_TYPE_SLUG : educationTypeSlugFor(line),
+          startYear: range?.start.year ?? null,
+          endYear: range?.end?.year ?? firstYear(line),
+          confidence: range ? "medium" : "low",
+          sourceLine,
+        };
+        if (!out.education.some((row) => sameEducationStatement(row, proposal))) out.education.push(proposal);
       }
       continue;
     }
@@ -893,6 +986,9 @@ export function parseCvSections(text: string): CvSectionProposals {
       ...(out.salary ? [out.salary] : []),
     ].map((p) => p.sourceLine),
   );
+  for (const row of out.workHistory) {
+    for (const alternative of row.periodAlternatives ?? []) placed.add(alternative.sourceLine);
+  }
   const unplaced = new Set<string>();
   for (const { source, isHeader } of lines) {
     const line = source.replace(BULLET_RE, "").trim();
