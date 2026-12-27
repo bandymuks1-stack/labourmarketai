@@ -23,14 +23,14 @@ export function DemandLifecycleControls({
   locale,
   requestId,
   status,
-  closedOutcome = null,
+  closedOutcome,
   showConfirm,
   labels,
 }: {
   locale: string;
   requestId: string;
   status: string;
-  /** Why a closed need is closed — a discarded draft never reopens. */
+  /** Undefined when the recorded closure could not be established. */
   closedOutcome?: string | null;
   showConfirm: boolean;
   labels: {
@@ -129,7 +129,7 @@ export function DemandLifecycleControls({
       {currentStatus === "closed" ? (
         <>
           <span className="text-meta text-text-muted">{labels.closedNote}</span>
-          {allowed.includes("resume") ? (
+          {closedOutcome !== undefined && allowed.includes("resume") ? (
             <Button
               type="button"
               disabled={pending}

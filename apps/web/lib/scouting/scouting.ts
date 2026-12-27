@@ -222,6 +222,7 @@ export type ScoutResult =
       kind: "ok";
       demand: CompanyDemand;
       candidates: ScoutSafeCandidate[];
+      inEmployerWorkspace: boolean;
       /** worker_id → interest status for THIS demand (worker-initiated,
        *  internal-only signals; empty until the owner-gated interest table
        *  is applied). Standing hands only: a hand the worker lowered is
@@ -261,6 +262,10 @@ export type ScoutResult =
       kind: "not-structured";
       demand: CompanyDemand;
       handRaisers: UnassessedHandRaiser[];
+      /** Read-only visible hands retained after closure; never actionable candidates. */
+      closedHandRaisers?: UnassessedHandRaiser[];
+      /** The exact request was admitted by the active employer workspace read. */
+      inEmployerWorkspace: boolean;
       /** As on `ok`: an empty hand-raiser list over a failed read is not "nobody". */
       statesUnreadable?: readonly ScoutStateRead[];
     }
@@ -348,7 +353,7 @@ export async function runScoutingCore(
     asAny(supabase)
       .from("customer_requests")
       .select(
-        "id, title, status, need_summary, role_or_work_type, notes, country, location, language_requirement, payload, created_at, profile_id",
+        "id, title, status, need_summary, role_or_work_type, notes, country, location, language_requirement, payload, created_at, profile_id, kind",
       )
       .eq("id", requestId);
   const [
@@ -404,6 +409,8 @@ export async function runScoutingCore(
     return shareUnread ? { kind: "error", message: "share_read_failed" } : { kind: "not-found" };
   }
 
+  if (!isLabourDemandRow(req)) return { kind: "not-found" };
+
   const escoUriToSlug = new Map<string, string>();
   // Reads beside the pool that change how candidates are judged; a failure is
   // named in `retrieval.unreadableFacts`, so the page says the order is not
@@ -428,6 +435,7 @@ export async function runScoutingCore(
     structuredCity ? { ...req, location: structuredCity } : req,
     escoUriToSlug,
   );
+  const inEmployerWorkspace = !ownRequest.error && ownRequest.data?.id === req.id;
   const demand: CompanyDemand = {
     id: req.id,
     title: req.title ?? "—",
@@ -469,6 +477,7 @@ export async function runScoutingCore(
     const raised = await readUnassessedHandRaisers(supabase, {
       userId: user.id,
       shortlistRead,
+      includeClosedHistory: inEmployerWorkspace && req.status === "closed",
       needStatus: req.status,
       needStartsOn,
       nowIso,
@@ -479,7 +488,9 @@ export async function runScoutingCore(
     return {
       kind: "not-structured",
       demand,
-      handRaisers: raised.handRaisers,
+      handRaisers: req.status === "closed" ? [] : raised.handRaisers,
+      ...(req.status === "closed" && inEmployerWorkspace ? { closedHandRaisers: raised.handRaisers } : {}),
+      inEmployerWorkspace,
       ...(statesUnreadable.length > 0 ? { statesUnreadable } : {}),
     };
   }
@@ -627,6 +638,7 @@ export async function runScoutingCore(
   return {
     kind: "ok",
     demand,
+    inEmployerWorkspace,
     candidates: interestUnknown ? candidates.map((c) => ({ ...c, canContact: false })) : candidates,
     // Standing hands only: a hand the worker lowered is not part of what the
     // need's side receives (it already refused every candidate above).
@@ -699,6 +711,7 @@ async function readUnassessedHandRaisers(
     readonly userId: string;
     /** This demand's shortlist, read beside the need (null = unreadable). */
     readonly shortlistRead: ShortlistRead;
+    readonly includeClosedHistory: boolean;
     readonly needStatus: string | null;
     readonly needStartsOn: string | null;
     readonly nowIso: string;
@@ -755,7 +768,13 @@ async function readUnassessedHandRaisers(
         input.nowIso,
       ),
     }))
-    .filter(({ actionability }) => mayOfferEmployerActions(actionability))
+    .filter(({ c, interestStatus, actionability }) =>
+      mayOfferEmployerActions(actionability) ||
+      (input.includeClosedHistory && isClosedNeedHistory(actionability, {
+        interestStatus,
+        shortlistStatus: shortlist.get(c.workerId)?.status ?? null,
+      })),
+    )
     .map(({ c, interestStatus, actionability }) =>
       toUnassessedHandRaiser({
         workerId: c.workerId,

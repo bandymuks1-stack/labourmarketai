@@ -140,7 +140,7 @@ const ROWS: Record<string, unknown[]> = {
 };
 
 const standard = (c: Call): Answer => ({ data: ROWS[c.name] ?? [], error: null });
-const scout = () => runScoutingCore({ supabase: client as never, userId: USER }, EMPLOYER, REQ);
+const scout = (requestId = REQ) => runScoutingCore({ supabase: client as never, userId: USER }, EMPLOYER, requestId);
 const of = (name: string) => calls.filter((c) => c.name === name);
 
 beforeEach(() => {
@@ -153,7 +153,7 @@ beforeEach(() => {
 describe("the scouting core waits for the slowest read of a stage, not for the sum", () => {
   it("a structured need: at most 7 waves from the need to its ranked candidates", async () => {
     const r = await scout();
-    expect(r.kind).toBe("ok");
+    expect(r).toMatchObject({ kind: "ok", inEmployerWorkspace: true });
     if (r.kind !== "ok") return;
     // The answer is whole: the related person AND the one found by consent.
     expect(r.candidates.map((c) => c.workerId).sort()).toEqual([W_RELATED, W_FOUND]);
@@ -208,9 +208,43 @@ describe("asking together changes no answer", () => {
       return standard(c);
     };
     const r = await scout();
-    expect(r.kind).toBe("ok");
+    expect(r).toMatchObject({ kind: "ok", inEmployerWorkspace: false });
     expect(of("customer_requests")).toHaveLength(2);
     expect(waves).toBeLessThanOrEqual(8);
+  });
+
+  it.each([
+    { status: "submitted", inWorkspace: true },
+    { status: "closed", inWorkspace: true },
+    { status: "submitted", inWorkspace: false },
+    { status: "closed", inWorkspace: false },
+  ])("an unstructured $status need records exact workspace access ($inWorkspace)", async ({ status, inWorkspace }) => {
+    const row = { ...NEED_ROW, status, title: "Ieškome žmonių", need_summary: null, profile_id: "another-author" };
+    answer = (c) => {
+      if (c.name === "agency_client_request_shares") return { data: [{ id: "share-1" }], error: null };
+      if (c.name === "customer_requests") {
+        return { data: c.ops.includes("or") && !inWorkspace ? [] : [row], error: null };
+      }
+      return standard(c);
+    };
+    expect(await scout(REQ.toUpperCase())).toMatchObject({
+      kind: "not-structured",
+      demand: { id: REQ, status, ownedByCaller: false },
+      inEmployerWorkspace: inWorkspace,
+      handRaisers: [],
+    });
+    expect(of("customer_requests")).toHaveLength(inWorkspace ? 1 : 2);
+  });
+
+  it.each([
+    { kind: "agency_offer" }, { kind: "unclassified" },
+    { payload: { help_type: "support" } },
+    { payload: { privacy_request_type: "data_export" } },
+    { payload: { source: "privacy_self_service" } },
+  ])("an exact scouting link still requires a genuine labour demand", async (fields) => {
+    answer = (c) => c.name === "customer_requests" ? { data: [{ ...NEED_ROW, ...fields }], error: null } : standard(c);
+    expect(await scout()).toEqual({ kind: "not-found" });
+    expect(of("workers")).toEqual([]);
   });
 
   it("a failed share read with no own need is 'could not be read', never 'not found'", async () => {

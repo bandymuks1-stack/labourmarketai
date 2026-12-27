@@ -51,6 +51,17 @@ describe("the need's history", () => {
     expect(h.entries.at(-1)).toEqual({ kind: "closed", outcome: "completed" });
   });
 
+  it("distinguishes a discarded draft from a need the employer can reopen", () => {
+    const history = (closedOutcome: string | null | undefined) =>
+      buildDemandHistory({ readerId: ME, need: { ...need("closed"), closedOutcome }, events: [] });
+    expect(history("discarded")).toMatchObject({ closedOutcome: "discarded", decided: false });
+    for (const outcome of ["completed", "withdrawn", null]) {
+      expect(history(outcome).closedOutcome).toBe(outcome);
+    }
+    expect(history(undefined).closedOutcome).toBeUndefined();
+    expect(history("unknown").closedOutcome).toBeUndefined();
+  });
+
   it("closed as withdrawn, or with nobody accepted, is not a hire", () => {
     const accepted = [ev("w1", "accepted", WORKER_PROFILE, "2026-11-03T09:00:00Z")];
     expect(buildDemandHistory({ readerId: ME, need: need("closed", "withdrawn"), events: accepted }).decided).toBe(false);
@@ -85,7 +96,10 @@ describe("the history reads only what the owner can already read", () => {
   });
   it("the scouting page shows it to the need's owner only, never to an agency acting for a client", () => {
     const page = readFileSync(resolve(__dirname, "..", "..", "app/[locale]/dashboard/company/scouting/page.tsx"), "utf8");
-    expect(page).toMatch(/result\?\.kind === "ok" && !actsForClient \? loadDemandHistory\(result\.demand\.id\) : null/);
-    expect(page).toMatch(/<DemandHistoryList/);
+    expect(page).toContain("const lifecycleDemand = need?.inEmployerWorkspace ? need.demand : null;");
+    expect(page).toContain("lifecycleDemand ? loadDemandHistory(lifecycleDemand.id) : null");
+    expect(page).toMatch(/\{lifecycleDemand \? \(\s*<DemandLifecycleControls[\s\S]{0,160}requestId=\{lifecycleDemand\.id\}\s*status=\{lifecycleDemand\.status\}/);
+    expect(page).toContain('closedOutcome={demandHistory?.closedOutcome}');
+    expect(page).toMatch(/\{demandHistory \? \(\s*<DemandHistoryList\s*history=\{demandHistory\}/);
   });
 });

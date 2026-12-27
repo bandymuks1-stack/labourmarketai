@@ -20,13 +20,13 @@ describe("an agency on a client's shared need sees only what it may do", () => {
     // Hand-raisers on a need that names no trade (owner decision 2026-10-22)
     // are owner controls too, so the not-structured result answers the same
     // question the same way.
-    expect(PAGE).toMatch(
-      /const actsForClient =\s+\(result\?\.kind === "ok" \|\| result\?\.kind === "not-structured"\) &&\s+!demands\.some\(\(d\) => d\.id === result\.demand\.id\);/,
-    );
+    expect(PAGE).toContain('const need = result?.kind === "ok" || result?.kind === "not-structured" ? result : null;');
+    expect(PAGE).toContain("const actsForClient = need !== null && !need.inEmployerWorkspace;");
+    expect(PAGE).toContain("const lifecycleDemand = need?.inEmployerWorkspace ? need.demand : null;");
   });
 
   it("owner-only controls are behind !actsForClient; the agency gets its present-candidate step", () => {
-    const comms = PAGE.slice(PAGE.indexOf("{actsForClient ? ("), PAGE.indexOf("data-testid={`scout-comms-"));
+    const comms = PAGE.slice(PAGE.indexOf(") : actsForClient ? ("), PAGE.indexOf("data-testid={`scout-comms-"));
     expect(comms).toMatch(/scout-agency-present-/);
     expect(comms).toMatch(/\/dashboard\/company\/partners/);
     // Also behind an open need: a closed need's people are history (closed-need-history.test.ts).

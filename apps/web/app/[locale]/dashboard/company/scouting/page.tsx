@@ -713,7 +713,6 @@ async function ScoutingNeeds({
             locale={locale}
             selected={selected}
             needRead={needRead}
-            demands={demands}
             requestedFilters={requestedFilters}
             currentOrg={currentOrg}
             supply={supply}
@@ -732,7 +731,6 @@ async function ScoutingNeed({
   locale,
   selected,
   needRead,
-  demands,
   requestedFilters,
   currentOrg,
   supply,
@@ -740,7 +738,6 @@ async function ScoutingNeed({
   readonly locale: string;
   readonly selected: string;
   readonly needRead: NeedRead;
-  readonly demands: Awaited<ReturnType<typeof listCompanyDemands>>;
   readonly requestedFilters: ScoutFilters;
   readonly currentOrg: string | null;
   readonly supply: ReactNode;
@@ -763,15 +760,16 @@ async function ScoutingNeed({
   // its OWN roster (partners page). The client-owner actions — contact,
   // booking, contact-detail ask, shortlist, interest acknowledgement — are
   // refused server-side for it, so they are not offered here either.
-  const actsForClient =
-    (result?.kind === "ok" || result?.kind === "not-structured") &&
-    !demands.some((d) => d.id === result.demand.id);
+  // An exact link can resolve an employer's own need beyond the picker window.
+  const need = result?.kind === "ok" || result?.kind === "not-structured" ? result : null;
+  const actsForClient = need !== null && !need.inEmployerWorkspace;
+  const lifecycleDemand = need?.inEmployerWorkspace ? need.demand : null;
   // HAND-RAISERS ON A NEED THAT NAMES NO TRADE (owner decision 2026-10-22):
   // shown now, never matched. The scouting core already applied the SAME
   // visibility, fixture and actionability gates as for scouted candidates.
-  const handRaisers = result?.kind === "not-structured" ? result.handRaisers : [];
+  const handRaisers = result?.kind === "not-structured" ? result.closedHandRaisers ?? result.handRaisers : [];
   // A need that is not closed takes decisions; a closed one shows history.
-  const needOpen = result?.kind === "ok" ? result.demand.status !== "closed" : true;
+  const needOpen = need?.demand.status !== "closed";
   // WHO APPLIED (owner order 2026-10-01): for a worker whose application is
   // on THIS employer's own need, the database (applicant_identity_v1, owner of
   // the demand + application not withdrawn) may release the name and photo.
@@ -839,7 +837,7 @@ async function ScoutingNeed({
       ),
       // The need's history (4.30): its creation, the owner's proposals and their
       // answers with actor and time, and how it ended. Owner only.
-      result?.kind === "ok" && !actsForClient ? loadDemandHistory(result.demand.id) : null,
+      lifecycleDemand ? loadDemandHistory(lifecycleDemand.id) : null,
     ]);
   const applicantIdentity = new Map<string, ApplicantIdentity>();
   for (const [id, who] of appliedIdentities) if (who) applicantIdentity.set(id, who);
@@ -973,6 +971,7 @@ async function ScoutingNeed({
   const supplyIsTheAction =
     result?.kind === "not-structured" &&
     handRaisers.length === 0 &&
+    needOpen &&
     !(result.statesUnreadable ?? []).includes("interest");
   return (
     <>
@@ -984,7 +983,7 @@ async function ScoutingNeed({
           whether the pool bound was hit. */}
       {/* A need a CLIENT shared with this agency (owner decision 2026-09-28
           B) is not in the agency's own list above — name it here. */}
-      {result?.kind === "ok" && !demands.some((d) => d.id === result.demand.id) ? (
+      {result?.kind === "ok" && actsForClient ? (
         <p className="text-sm font-semibold text-text-primary" data-testid="scouting-shared-need">
           {t("sharedNeed", { title: result.demand.title })}
         </p>
@@ -1206,15 +1205,16 @@ async function ScoutingNeed({
           + close/reopen. Closing hides the demand from the worker board
           instantly (its RPC serves submitted only) — honest visibility,
           never a delete. Internal state only. */}
-      {result?.kind === "ok" ? (
+      {lifecycleDemand ? (
         <DemandLifecycleControls
           locale={locale}
-          requestId={result.demand.id}
-          status={result.demand.status}
+          requestId={lifecycleDemand.id}
+          status={lifecycleDemand.status}
+          closedOutcome={demandHistory?.closedOutcome}
           showConfirm={
-            result.demand.ownedByCaller &&
-            (result.demand.needSource === "recognized_from_text" ||
-              result.demand.needSource === "profession_expanded")
+            lifecycleDemand.ownedByCaller &&
+            (lifecycleDemand.needSource === "recognized_from_text" ||
+              lifecycleDemand.needSource === "profession_expanded")
           }
           labels={{
             confirm: t("lifecycle.confirm"),
@@ -1231,7 +1231,7 @@ async function ScoutingNeed({
 
       {/* THE NEED'S HISTORY (4.30): what was proposed, who answered and when,
           and how the need ended. Owner only, from facts the owner can read. */}
-      {result?.kind === "ok" && demandHistory ? (
+      {demandHistory ? (
         <DemandHistoryList
           history={demandHistory}
           nameFor={(workerId) => workerId === null ? t("candidate") :
@@ -1245,7 +1245,7 @@ async function ScoutingNeed({
           list is HISTORY — who was compared and what was decided — never an
           actionable shortlist. The controls below are gated on `needOpen`
           and the write itself refuses (`setShortlist` → `closed`). */}
-      {result?.kind === "ok" && result.demand.status === "closed" ? (
+      {!needOpen ? (
         <p
           className="rounded-md border border-ink-500 bg-ink-800/60 px-4 py-3 text-sm text-text-secondary"
           data-testid="scouting-closed-history"
@@ -1377,7 +1377,13 @@ async function ScoutingNeed({
                     }
                     actions={
                       <div className="flex flex-col gap-3">
-                      {actsForClient ? (
+                      {!needOpen ? (
+                        h.shortlistStatus ? (
+                          <p className="text-meta text-text-muted" data-testid={`scout-shortlist-history-${h.workerId}`}>
+                            {shortlistLabels[h.shortlistStatus]}
+                          </p>
+                        ) : null
+                      ) : actsForClient ? (
                         <p className="text-meta text-text-muted" data-testid={`scout-agency-present-${h.workerId}`}>
                           {t("agencyPresent.note")}{" "}
                           <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)} className="text-brand-blue hover:underline">

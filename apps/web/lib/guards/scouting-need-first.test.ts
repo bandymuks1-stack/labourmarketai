@@ -62,7 +62,7 @@ describe("scouting: the chosen need comes first", () => {
 
   it("an unstructured need with no hand raised offers the available workforce right under its card", () => {
     // …and only when the raised hands were actually read (decision 0022).
-    expect(page).toMatch(/const supplyIsTheAction =\s*result\?\.kind === "not-structured" &&\s*handRaisers\.length === 0 &&\s*!\(result\.statesUnreadable \?\? \[\]\)\.includes\("interest"\);/);
+    expect(page).toMatch(/const supplyIsTheAction =\s*result\?\.kind === "not-structured" &&\s*handRaisers\.length === 0 &&\s*needOpen &&\s*!\(result\.statesUnreadable \?\? \[\]\)\.includes\("interest"\);/);
     const card = at('data-testid="scouting-not-structured"');
     const action = at("{supplyIsTheAction ? supply : null}");
     expect(action).toBeGreaterThan(card);
