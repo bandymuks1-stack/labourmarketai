@@ -115,6 +115,10 @@ describe("summarizeCapabilityResult", () => {
   it("only calls the journal empty when the first page proves it", async () => {
     const first = await summarizeCapabilityResult("journal.list", { entries: [], nextCursor: null }, "lt", { limit: 1 });
     expect(parse(first)?.key).toBe("journalListEmpty");
+    const selection = { entryId: "00000000-0000-4000-8000-000000000101" };
+    for (const entries of [[], [{ entryId: selection.entryId, createdAt: "2026-01-01" }]]) {
+      expect(await summarizeCapabilityResult("journal.list", { entries, nextCursor: null }, "lt", selection)).toBeNull();
+    }
 
     for (const [input, nextCursor] of [
       [{}, "older"],

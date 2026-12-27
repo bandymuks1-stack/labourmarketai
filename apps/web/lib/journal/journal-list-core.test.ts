@@ -58,7 +58,7 @@ function rows(n: number, patch: (i: number) => Partial<Row> = () => ({})): Row[]
  */
 function pagedClient(
   data: Row[],
-  opts: { failFrom?: number; failSelectContaining?: string; columnMissing?: boolean } = {},
+  opts: { failFrom?: number; failSelectContaining?: string; columnMissing?: boolean; missingRowsFor?: string } = {},
 ) {
   const ranges: [number, number][] = [];
   const limits: number[] = [];
@@ -99,6 +99,7 @@ function pagedClient(
       b.then = (resolve: (value: { data: Row[]; error: null }) => unknown) => resolve({ data: matching(), error: null });
       b.range = async (from: number, to: number) => {
         ranges.push([from, to]);
+        if (opts.missingRowsFor && select.includes(opts.missingRowsFor)) return { data: null, error: null };
         if (opts.failSelectContaining && select.includes(opts.failSelectContaining)) {
           return { data: null, error: { code: opts.columnMissing ? "42703" : "42501", message: "column journal_entries.deleted_at is missing" } };
         }
@@ -111,6 +112,7 @@ function pagedClient(
       };
       b.limit = async (n: number) => {
         limits.push(n);
+        if (opts.missingRowsFor && select.includes(opts.missingRowsFor)) return { data: null, error: null };
         if (opts.failSelectContaining && select.includes(opts.failSelectContaining)) {
           return { data: null, error: { code: opts.columnMissing ? "42703" : "42501", message: "column journal_entries.deleted_at is missing" } };
         }
@@ -327,6 +329,50 @@ describe("the worker's cursor pages", () => {
   const at = "2026-02-28T10:11:12.123456+00:00";
   const token = (text: string) => Buffer.from(text).toString("base64url");
   const history = (n: number) => rows(n, (i) => ({ id: uuid(n - i), created_at: at }));
+
+  it("opens only the selected live own entry beyond page five, even with identical timestamps", async () => {
+    const data = history(106);
+    data[101]!.worker_id = "another-worker";
+    data[102]!.deleted_at = at;
+    data[103]!.superseded_by = data[0]!.id;
+    data[0]!.correction_of = data[104]!.id;
+    const { caller, limits } = pagedClient(data);
+    const target = data[100]!;
+    const selected = await listJournalEntries(caller, { entryId: target.id });
+    expect(selected.ok && selected.entries.map((entry) => entry.id)).toEqual([target.id]);
+    expect(selected.ok && selected.nextCursor).toBeNull();
+    for (const id of [...data.slice(101, 105).map((entry) => entry.id), uuid(999)]) {
+      const missing = await listJournalEntries(caller, { entryId: id });
+      expect(missing).toEqual({ ...selected, entries: [], coverage: { entriesRead: 0, truncated: false } });
+    }
+    expect(limits).toEqual([]);
+  });
+
+  it("distinguishes no live corrections from an unreadable correction lookup for the exact entry", async () => {
+    const [original, replacement] = history(2) as [Row, Row];
+    replacement.correction_of = original.id;
+    const input = { entryId: original.id };
+
+    const unchanged = await listJournalEntries(pagedClient([original]).caller, input);
+    expect(unchanged.ok && unchanged.entries.map((row) => row.id)).toEqual([original.id]);
+
+    const corrected = await listJournalEntries(pagedClient([original, replacement]).caller, input);
+    expect(corrected.ok && corrected.entries).toEqual([]);
+
+    const { caller } = pagedClient([original, replacement], { missingRowsFor: "id, correction_of" });
+    expect(await listJournalEntries(caller, input)).toEqual({ ok: false, code: "unavailable" });
+    expect(await listJournalEntries(caller, { limit: 20, cursor: null })).toEqual({ ok: false, code: "unavailable" });
+  });
+
+  it("keeps an unreadable row set distinct from an empty diary in bounded and complete reads", async () => {
+    for (const options of [{ limit: 20 }, {}]) {
+      const empty = await listJournalEntries(pagedClient([]).caller, options);
+      expect(empty.ok && empty.entries).toEqual([]);
+      const { caller, selects } = pagedClient(history(2), { missingRowsFor: "deleted_at" });
+      expect(await listJournalEntries(caller, options)).toEqual({ ok: false, code: "unavailable" });
+      expect(selects).toHaveLength(1);
+    }
+  });
 
   it("keeps microseconds and the descending UUID tie-breaker, including after a new insert", async () => {
     const data = history(4);

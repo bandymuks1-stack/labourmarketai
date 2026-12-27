@@ -120,7 +120,7 @@ function JournalPage({
                     onCorrect={(entry) =>
                       router.push({
                         pathname: "/(shell)/correct-entry",
-                        params: { entryId: entry.entryId, cursor: cursor ?? "" },
+                        params: { entryId: entry.entryId },
                       })
                     }
                   />

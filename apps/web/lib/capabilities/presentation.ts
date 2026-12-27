@@ -113,6 +113,8 @@ function summarizeJournalList(
   data: Record<string, unknown>,
   input: Record<string, unknown>,
 ): string | null {
+  // A single selected entry says nothing about the size or newest day of the diary.
+  if (input.entryId !== undefined) return null;
   const entries = data.entries;
   if (!Array.isArray(entries)) return null;
   if (entries.length === 0) {

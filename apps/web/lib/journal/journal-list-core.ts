@@ -126,6 +126,12 @@ export const JOURNAL_LIST_PAGE_SIZE = 1000;
  *  through `coverage.truncated`, never a silent cap. */
 export const JOURNAL_LIST_MAX_PAGES = 20;
 
+const MISSING_ROW_SET = { message: "The query returned no row array." };
+
+function rowSetError(response: { data?: unknown; error?: unknown } | null | undefined): unknown {
+  return response?.error ?? (Array.isArray(response?.data) ? null : MISSING_ROW_SET);
+}
+
 /**
  * Read every page of a query until a short page or the ceiling. `build`
  * returns a FRESH filtered + ordered query each call (PostgREST builders
@@ -144,8 +150,9 @@ export async function readAllPages<T>(
   for (let page = 0; page < maxPages; page += 1) {
     const from = page * pageSize;
     const res = await build().range(from, from + pageSize - 1);
-    if (res.error) return { rows: [], truncated: false, error: res.error };
-    const batch = (res.data ?? []) as T[];
+    const error = rowSetError(res);
+    if (error) return { rows: [], truncated: false, error };
+    const batch = res.data as T[];
     rows.push(...batch);
     if (batch.length < pageSize) return { rows, truncated: false, error: null };
   }
@@ -268,8 +275,8 @@ export async function listOwnJournalEntriesByIds(
       liveJournalEntriesOnly(ownJournalQuery(caller, workerId, V3_SELECT)).in("id", ids),
       readReplacedIds(caller, workerId, ids),
     ]);
-    if (targetRows.error || !corrections) return null;
-    entries.push(...((targetRows.data ?? []) as JournalEntryListRow[]).filter((row) => !corrections.has(row.id)));
+    if (targetRows.error || !Array.isArray(targetRows.data) || !corrections) return null;
+    entries.push(...(targetRows.data as JournalEntryListRow[]).filter((row) => !corrections.has(row.id)));
   }
   return entries;
 }
@@ -291,14 +298,24 @@ export async function listJournalEntries(
     /** Only the entries attributed to this project (`journal_entries.project_id`).
      *  Narrows the caller's own rows; it never widens what RLS returns. */
     projectId?: string;
-  } = {},
+  } | { entryId: string } = {},
 ): Promise<JournalListResult> {
-  let workerId = opts.workerId ?? null;
+  let workerId = "entryId" in opts ? null : opts.workerId ?? null;
   if (!workerId) {
     const workerRead = await readWorkerCoreRow(caller);
     if (!workerRead.ok) return { ok: false, code: "unavailable" };
     if (!workerRead.value) return { ok: false, code: "no_worker" };
     workerId = workerRead.value.id;
+  }
+
+  if ("entryId" in opts) {
+    if (!isUuid(opts.entryId)) return { ok: false, code: "unavailable" };
+    const entries = await listOwnJournalEntriesByIds(caller, workerId, [opts.entryId]);
+    if (!entries) return { ok: false, code: "unavailable" };
+    return {
+      ok: true, workerId, entries, correctedOriginals: [], correctionProvenance: {},
+      coverage: { entriesRead: entries.length, truncated: false }, nextCursor: null,
+    };
   }
 
   // The v3 columns exist after migration 0018; cast through `any` because
@@ -355,8 +372,9 @@ export async function listJournalEntries(
   ): Promise<{ rows: JournalEntryListRow[]; truncated: boolean; error: unknown | null }> => {
     if (opts.limit) {
       const res = await build(select)().limit(opts.limit);
-      if (res.error) return { rows: [], truncated: false, error: res.error };
-      const rows = (res.data ?? []) as JournalEntryListRow[];
+      const error = rowSetError(res);
+      if (error) return { rows: [], truncated: false, error };
+      const rows = res.data as JournalEntryListRow[];
       return { rows, truncated: rows.length >= opts.limit, error: null };
     }
     return readAllPages<JournalEntryListRow>(build(select));
@@ -379,6 +397,9 @@ export async function listJournalEntries(
       coverage: { entriesRead: entries.length, truncated: v3.truncated },
     };
   }
+
+  // A missing result does not establish that the lifecycle columns are absent.
+  if (v3.error === MISSING_ROW_SET) return { ok: false, code: "unavailable" };
 
   // Pre-migration fallback — the legacy projection keeps the page renderable
   // on older DBs, exactly as the inline query did.

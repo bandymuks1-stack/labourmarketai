@@ -313,8 +313,12 @@ const journalListInput = z
   .object({
     cursor: z.string().max(128).refine((value) => decodeJournalCursor(value) !== null).optional(),
     limit: z.number().int().min(1).max(50).optional(),
+    entryId: z.uuid().optional(),
   })
-  .strict();
+  .strict()
+  .refine(({ entryId, cursor, limit }) => entryId === undefined || (cursor === undefined && limit === undefined), {
+    message: "Pass entryId alone to select one entry.",
+  });
 
 const journalList: CapabilityDescriptor = {
   id: "journal.list",
@@ -325,7 +329,8 @@ const journalList: CapabilityDescriptor = {
     "the web journal page shows: entry text, creation time, recorded metrics " +
     "(including the work_date metric), and confirmation count. Newest first. " +
     "`limit` bounds the read (default 20, max 50); a page may carry fewer " +
-    "live rows when entries were corrected. Pass nextCursor as cursor to read older entries.",
+    "live rows when entries were corrected. Pass nextCursor as cursor to read older entries. " +
+    "Alternatively pass entryId alone to read one of your own live entries.",
   exposed: true,
   annotations: {
     readOnlyHint: true,
@@ -338,7 +343,12 @@ const journalList: CapabilityDescriptor = {
     const parsed = journalListInput.parse(input);
     // G4 bridge: THE canonical journal-list core — the exact read the web
     // journal page performs (v3 lifecycle select + legacy fallback).
-    const read = await listJournalEntries(caller, { limit: parsed.limit ?? 20, cursor: parsed.cursor ?? null });
+    const read = await listJournalEntries(
+      caller,
+      parsed.entryId !== undefined
+        ? { entryId: parsed.entryId }
+        : { limit: parsed.limit ?? 20, cursor: parsed.cursor ?? null },
+    );
     if (!read.ok) {
       return read.code === "no_worker"
         ? {
