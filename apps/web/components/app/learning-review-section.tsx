@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, X, Sparkles } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
+import { HomeRetry } from "@/components/app/home/home-retry";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { journalRecordHref } from "@/lib/journal/journal-record-selection";
 import {
@@ -34,6 +35,9 @@ import type {
 export type LearningLabels = {
   notAvailable: string;
   empty: string;
+  readFailed: string;
+  retry: string;
+  retrying: string;
   workerHeading: string;
   workerIntro: string;
   kind: Record<SuggestionKind, string>;
@@ -76,7 +80,8 @@ export function LearningReviewSection({
   labels,
   viewerWorkerId,
 }: {
-  initialItems: ReviewItemRow[];
+  /** null means the queue or the identity needed to classify its rows could not be read. */
+  initialItems: ReviewItemRow[] | null;
   policies: LearningPolicyRow[];
   /** The policy read failed: show no state rather than a false "Off". */
   policiesUnreadable?: boolean;
@@ -101,12 +106,8 @@ export function LearningReviewSection({
   const skillName = (slug: string | null) =>
     slug ? (tSkillNames.has(slug) ? tSkillNames(slug) : slug) : labels.skillFallback;
 
-  const ownItems = initialItems.filter(
-    (i) => viewerWorkerId !== null && i.subjectWorkerId === viewerWorkerId,
-  );
-  const orgItems = initialItems.filter(
-    (i) => viewerWorkerId === null || i.subjectWorkerId !== viewerWorkerId,
-  );
+  const ownItems = initialItems ? initialItems.filter((i) => i.subjectWorkerId === viewerWorkerId) : [];
+  const orgItems = initialItems ? initialItems.filter((i) => i.subjectWorkerId !== viewerWorkerId) : [];
 
   if (needsMigration) {
     return (
@@ -226,7 +227,12 @@ export function LearningReviewSection({
           review context before offering a decision (never a blind approve). */}
       <section className="space-y-2">
         <h2 className="text-sm font-medium text-text-secondary">{labels.manager.queueHeading}</h2>
-        {orgItems.length === 0 ? (
+        {initialItems === null ? (
+          <div role="status" data-testid="learning-queue-unreadable">
+            <p className="text-sm text-text-secondary">{labels.readFailed}</p>
+            <HomeRetry label={labels.retry} pendingLabel={labels.retrying} testid="learning-queue-retry" />
+          </div>
+        ) : orgItems.length === 0 ? (
           <div
             data-testid="learning-empty"
             className="rounded-lg border border-ink-500 bg-ink-800/40 p-6 text-sm text-text-muted"
