@@ -10944,10 +10944,10 @@
         "demand": "Aanvraag op LabourMarket.ai"
       },
       "inferred": {
-        "skills_confirmed": "Mogelijk relevante vaardigheden uit werk dat je leidinggevende heeft bevestigd – {count}.",
-        "skills_journal": "Mogelijk relevante vaardigheden uit je werkjournaal – {count}.",
-        "skills_history": "Mogelijk relevante vaardigheden uit je werkervaring – {count}.",
-        "skill_fit": "Je hebt {matched} van de {total} vaardigheden die van pas kunnen komen."
+        "skills_confirmed": "Mogelijk relevante vaardigheden uit werk dat uw leidinggevende heeft bevestigd – {count}.",
+        "skills_journal": "Mogelijk relevante vaardigheden uit uw werkjournaal – {count}.",
+        "skills_history": "Mogelijk relevante vaardigheden uit uw werkervaring – {count}.",
+        "skill_fit": "U hebt {matched} van de {total} vaardigheden die van pas kunnen komen."
       },
       "why": {
         "profession_match": "Past bij uw beroep.",

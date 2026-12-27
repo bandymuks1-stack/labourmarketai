@@ -10947,7 +10947,7 @@
         "skills_confirmed": "Potencjalnie przydatne umiejętności z pracy potwierdzonej przez przełożonego – {count}.",
         "skills_journal": "Potencjalnie przydatne umiejętności z dziennika pracy – {count}.",
         "skills_history": "Potencjalnie przydatne umiejętności z historii pracy – {count}.",
-        "skill_fit": "Masz {matched} z {total} umiejętności, które mogą się przydać."
+        "skill_fit": "Dopasowanie do potencjalnie przydatnych umiejętności – {matched} z {total}."
       },
       "why": {
         "profession_match": "Pasuje do Państwa zawodu.",
