@@ -49,14 +49,60 @@ export const ACCOMMODATION_NEEDS = ["NEEDED", "NOT_NEEDED", "FLEXIBLE", "UNKNOWN
 export function splitResidence(raw: string | undefined): { country?: string; city?: string } {
   const t = raw?.trim();
   if (!t) return {};
-  const whole = resolveCountryCode(t);
+  // A typographic dash can also belong to a country name (Guinea-Bissau).
+  // Try the same canonical country resolver before interpreting a separator.
+  const countryOf = (value: string) => resolveCountryCode(value.replace(/[\u2013\u2014]/g, "-"));
+  const whole = countryOf(t);
   if (whole) return { country: whole };
   const parts = t.split(/\s*(?:[,;/|()]|\s[-–—]\s)\s*/).map((x) => x.trim()).filter(Boolean);
-  const hits = parts.map((p) => resolveCountryCode(p));
-  const codes = [...new Set(hits.filter((c): c is string => Boolean(c)))];
-  if (codes.length !== 1) return {};
-  const city = parts.filter((_, i) => !hits[i]).join(", ").slice(0, 80).trim();
-  return { country: codes[0], ...(city ? { city } : {}) };
+  const declared = parts.map(countryOf);
+  const countries = new Set(declared.filter((code): code is string => code !== null));
+  if (countries.size > 1) return {};
+  const hasDeclaredCountry = countries.size === 1;
+  // At a tight dash, a two-letter word such as "Al" or "Au" can be part
+  // of the place name. Only an explicitly uppercase code marks a country there.
+  const countryAtDash = (value: string) => {
+    const name = value.trim();
+    // A named country in another field already identifies this residence.
+    // Words in the city may name a country too. Only an explicit code conflicts.
+    if (hasDeclaredCountry && !/^[A-Z]{2}$/.test(name)) return null;
+    if (/^[A-Za-z]{2}$/.test(name) && name !== name.toUpperCase()) return null;
+    return countryOf(name);
+  };
+  // A tight dash may join words within a city as well as separate a country.
+  // Read only the longest country at each edge, leaving city punctuation intact.
+  function splitCountryEdges(part: string): string[] {
+    if (part.length > 80 || !/[–—]/.test(part) || countryOf(part)) return [part];
+    let prefixEnd: number | undefined;
+    let suffixStart: number | undefined;
+    for (const match of part.matchAll(/[–—]/g)) {
+      const dash = match.index;
+      if (countryAtDash(part.slice(0, dash))) prefixEnd = dash;
+      if (suffixStart === undefined && countryAtDash(part.slice(dash + 1))) suffixStart = dash;
+    }
+    if (prefixEnd === undefined && suffixStart === undefined) return [part];
+
+    // Retain both matches, even when they overlap. Distinct countries are
+    // ambiguous. Adjacent codes (e.g. Istanbul–TR–DE) must also be compared.
+    const middle = part.slice((prefixEnd ?? -1) + 1, suffixStart).trim();
+    const result = middle ? splitCountryEdges(middle) : [];
+    if (prefixEnd !== undefined) result.unshift(part.slice(0, prefixEnd).trim());
+    if (suffixStart !== undefined) result.push(part.slice(suffixStart + 1).trim());
+    return result;
+  }
+  const cityParts: string[] = [];
+  for (const [index, part] of parts.entries()) {
+    if (declared[index]) continue;
+    if (hasDeclaredCountry) cityParts.push(part);
+    for (const field of splitCountryEdges(part)) {
+      const code = countryAtDash(field);
+      if (code) countries.add(code);
+      else if (!hasDeclaredCountry) cityParts.push(field);
+    }
+  }
+  if (countries.size !== 1) return {};
+  const city = cityParts.join(", ").slice(0, 80).trim();
+  return { country: [...countries][0], ...(city ? { city } : {}) };
 }
 
 const bounded = (max: number) => z.string().trim().min(1).max(max);

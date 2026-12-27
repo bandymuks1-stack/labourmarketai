@@ -189,7 +189,7 @@ describe("residence, city, readiness and right-to-work stay separate facts (2026
     envelope({ worker: { ...(envelope().worker as Record<string, unknown>), ...over } });
 
   it('"City, Country" in the residence field becomes the country AND the city — the country is no longer lost', () => {
-    for (const raw of ["Istanbul, Turkey", "Turkey / Istanbul", "Istanbul (Türkiye)", "Istanbul - TR"]) {
+    for (const raw of ["Istanbul, Turkey", "Turkey / Istanbul", "Istanbul (Türkiye)", "Istanbul - TR", "Istanbul–TR"]) {
       const r = parseExternalWorkerReferral(withWorker({ residenceCountry: raw }));
       expect(r.ok, raw).toBe(true);
       if (!r.ok) continue;
@@ -198,10 +198,63 @@ describe("residence, city, readiness and right-to-work stay separate facts (2026
     }
   });
 
+  it.each([
+    ["Aix-en-Provence—France", "FR", "Aix-en-Provence"],
+    ["TR– Istanbul", "TR", "Istanbul"],
+    ["Istanbul —TR", "TR", "Istanbul"],
+    ["Guinea-Bissau", "GW", undefined],
+    ["Guinea–Bissau", "GW", undefined],
+    ["Aix-en-Provence", undefined, undefined],
+    ["Utrecht–Zuid—NL", "NL", "Utrecht–Zuid"],
+    ["Bissau—Guinea–Bissau", "GW", "Bissau"],
+    ["Utrecht–Zuid—NL, DE", undefined, undefined],
+    ["TR–Istanbul—DE", undefined, undefined],
+    ["Istanbul–TR–DE", undefined, undefined],
+    ["Utrecht–Zuid, NL", "NL", "Utrecht–Zuid"],
+    ["Port–au–Prince", undefined, undefined],
+    ["Port–au–Prince, Haiti", "HT", "Port–au–Prince"],
+    ["Port–au–Prince—Haiti", "HT", "Port–au–Prince"],
+    ["Haiti—Port–au–Prince", "HT", "Port–au–Prince"],
+    ["Saint–Jean–de–Luz", undefined, undefined],
+    ["Saint–Jean–de–Luz, France", "FR", "Saint–Jean–de–Luz"],
+    ["France—Saint–Jean–de–Luz", "FR", "Saint–Jean–de–Luz"],
+    ["Port-au-Prince, Haiti", "HT", "Port-au-Prince"],
+    ["HT–Port–au–Prince—FR", undefined, undefined],
+    ["Equatorial–Guinea–Bissau", undefined, undefined],
+    ["Guinea–Bissau—Port–au–Prince", "GW", "Port–au–Prince"],
+    ["Al–Khobar", undefined, undefined],
+    ["Al–Khobar, Saudi Arabia", "SA", "Al–Khobar"],
+    ["Au–Haidhausen, Germany", "DE", "Au–Haidhausen"],
+    ["Al–Ain, United Arab Emirates", "AE", "Al–Ain"],
+    ["Ried–Au", undefined, undefined],
+    ["Germany—Ried–Au", "DE", "Ried–Au"],
+    ["Al–SA", "SA", "Al"],
+    ["DE—Au", "DE", "Au"],
+    ["sa, Al–Khobar", "SA", "Al–Khobar"],
+    ["Istanbul – tr", "TR", "Istanbul"],
+    ["Istanbul–tr", undefined, undefined],
+    ["tr–Istanbul", undefined, undefined],
+    ["Luxembourg–Ville, Luxembourg", "LU", "Luxembourg–Ville"],
+    ["Luxembourg, Luxembourg–Ville", "LU", "Luxembourg–Ville"],
+    ["Mexico–City, Mexico", "MX", "Mexico–City"],
+    ["Mexico, Mexico–City", "MX", "Mexico–City"],
+    ["LU / Ville–Luxembourg", "LU", "Ville–Luxembourg"],
+    ["Ville–Luxembourg, lu", "LU", "Ville–Luxembourg"],
+    ["Mexico–Beach, United States", "US", "Mexico–Beach"],
+    ["DE, NL—Utrecht–Zuid", undefined, undefined],
+    ["Luxembourg–Ville—DE, Luxembourg", undefined, undefined],
+  ])("keeps country and city distinct in %s", (raw, country, city) => {
+    const r = parseExternalWorkerReferral(withWorker({ residenceCountry: raw }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.envelope.worker.residenceCountry).toBe(country);
+    expect(r.envelope.worker.city).toBe(city);
+  });
+
   it("an explicit city wins; a value with no country (or two) gives no country and no invented city", () => {
     const explicit = parseExternalWorkerReferral(withWorker({ residenceCountry: "Istanbul, Turkey", city: "Esenyurt" }));
     expect(explicit.ok && explicit.envelope.worker.city).toBe("Esenyurt");
-    for (const raw of ["Esenyurt district", "Turkey, Germany"]) {
+    for (const raw of ["Esenyurt district", "Turkey, Germany", "TR–DE"]) {
       const r = parseExternalWorkerReferral(withWorker({ residenceCountry: raw }));
       expect(r.ok, raw).toBe(true);
       if (!r.ok) continue;
