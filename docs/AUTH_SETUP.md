@@ -1,3 +1,14 @@
+> **HISTORICAL DOCUMENT — NOT CURRENT SETUP INSTRUCTIONS (2026-12-27).**
+>
+> This file records the original Slice 6 magic-link setup and old Vercel URLs.
+> The current app uses email/password and enabled OAuth providers for login,
+> plus a separate email-confirmation callback. Do **not** apply the old migration,
+> change Supabase redirect URLs to the legacy host, configure magic-link login,
+> or promote an administrator solely on the basis of these archived steps.
+> See [current authentication flow](AUTH_CURRENT_FLOW.md), [README](../README.md),
+> and the approved deployment documentation. This historical text is retained
+> for reference, not as an operational runbook.
+
 # Auth Setup (Slice 6)
 
 Manual founder steps to bring the magic-link auth flow online in
