@@ -17683,6 +17683,10 @@
     "taskAmbiguous": "{count} taken gekoppeld — uren niet aan één toegewezen",
     "rules": {
       "title": "Automatiseringen",
+      "recentMatchNotices": "Recente meldingen over zoekresultaten",
+      "openCurrentResults": "Huidige resultaten bekijken",
+      "matchHistoryUnavailable": "De meldingsgeschiedenis van opgeslagen zoekopdrachten kon niet worden geladen.",
+      "openTimesheet": "Urenstaat openen",
       "lastRun": "Laatst uitgevoerd: {date} ({zone})",
       "disabled": "Uitgeschakeld",
       "savedSearch": "Opgeslagen zoekopdracht",

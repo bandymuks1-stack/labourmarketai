@@ -6306,6 +6306,10 @@
     "taskAmbiguous": "seotud {count} ülesannet — tunde ei omistata ühele",
     "rules": {
       "title": "Automatiseerimised",
+      "recentMatchNotices": "Viimased teavitused vastete kohta",
+      "openCurrentResults": "Vaata praegusi tulemusi",
+      "matchHistoryUnavailable": "Salvestatud otsingute teavituste ajalugu ei õnnestunud laadida.",
+      "openTimesheet": "Ava tööajatabel",
       "lastRun": "Viimane käivitus: {date} ({zone})",
       "disabled": "Välja lülitatud",
       "savedSearch": "Salvestatud otsing",

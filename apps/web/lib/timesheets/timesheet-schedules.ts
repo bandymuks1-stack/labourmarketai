@@ -14,6 +14,7 @@ export type TimesheetSchedule = {
   next_run_at: string;
   last_outcome: string | null;
   last_run_at: string | null;
+  last_timesheet_id: string | null;
 };
 export type TimesheetScheduleTemplate = {
   id: string;
@@ -36,7 +37,7 @@ export async function getTimesheetSchedules(
     db
       .from("timesheet_schedules")
       .select(
-        "id,organization_id,definition_id,frequency,local_time,time_zone,weekday,enabled,next_run_at,last_outcome,last_run_at",
+        "id,organization_id,definition_id,frequency,local_time,time_zone,weekday,enabled,next_run_at,last_outcome,last_run_at,last_timesheet_id",
       )
       .eq("profile_id", user.id)
       .order("updated_at", { ascending: false })

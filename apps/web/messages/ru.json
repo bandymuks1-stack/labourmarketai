@@ -17683,6 +17683,10 @@
     "taskAmbiguous": "связано задач: {count} — часы не отнесены к одной",
     "rules": {
       "title": "Автоматизации",
+      "recentMatchNotices": "Последние уведомления о совпадениях",
+      "openCurrentResults": "Посмотреть текущие результаты",
+      "matchHistoryUnavailable": "Не удалось загрузить историю уведомлений по сохранённым поискам.",
+      "openTimesheet": "Открыть табель",
       "lastRun": "Последний запуск: {date} ({zone})",
       "disabled": "Выключено",
       "savedSearch": "Сохранённый поиск",

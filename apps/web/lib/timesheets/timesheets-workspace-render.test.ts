@@ -17,6 +17,9 @@ const state = vi.hoisted(() => ({
   scheduleEnabled: true,
   lastRun: null as string | null,
   searches: [] as unknown[],
+  matchDates: null as Map<string, string[]> | null,
+  reportId: null as string | null,
+  mine: [] as unknown[],
   options: [
     { organizationId: "org-a", name: "Organization A", canGovern: false },
     { organizationId: "org-b", name: "Organization B", canGovern: false },
@@ -42,7 +45,7 @@ vi.mock("@/lib/timesheets/timesheets", () => ({
   getTimesheetsOverview: (...args: unknown[]) => {
     reads.myTimesheets(...args);
     return {
-    status: "ok", mine: [], org: [], workerNames: new Map(), workflows: new Map(),
+    status: "ok", mine: state.mine, org: [], workerNames: new Map(), workflows: new Map(),
     templates: new Map(state.options.map(o => [o.organizationId, { published: true }])),
     orgOptions: state.options, orgOptionsComplete: state.orgOptionsComplete, error: null,
     };
@@ -59,14 +62,14 @@ vi.mock("@/lib/timesheets/timesheet-schedules", () => ({
   getTimesheetSchedules: (...args: unknown[]) => {
     reads.schedules(...args);
     return { available: state.schedulesAvailable,
-    schedules: [{ id:'schedule-b',organization_id:state.scheduleOrganization,definition_id:'template-b',frequency:'weekly',local_time:'09:15:00',time_zone:'Europe/Vilnius',weekday:2,enabled:state.scheduleEnabled,next_run_at:'2026-12-01T07:15:00Z',last_outcome:state.lastRun?'submitted':null,last_run_at:state.lastRun }],
+    schedules: [{ id:'schedule-b',organization_id:state.scheduleOrganization,definition_id:'template-b',frequency:'weekly',local_time:'09:15:00',time_zone:'Europe/Vilnius',weekday:2,enabled:state.scheduleEnabled,next_run_at:'2026-12-01T07:15:00Z',last_outcome:state.lastRun?'submitted':null,last_run_at:state.lastRun,last_timesheet_id:state.reportId }],
     templates: [{ id:'template-a',organization_id:'org-a',name:'Approvers A' },{ id:'template-b',organization_id:'org-b',name:'Approvers B' }],
     };
   },
 }));
 
 vi.mock("@/lib/opportunities/saved-searches", () => ({
-  getMySavedSearches: async () => ({ available: true, searches: state.searches }),
+  getMySavedSearches: async (options?: { withMatchHistory?: boolean }) => ({ available: true, searches: state.searches, matchDates: options?.withMatchHistory ? state.matchDates : undefined }),
 }));
 
 vi.mock("@/lib/planning/planning", () => ({ getPlanning: reads.calendar }));
@@ -97,6 +100,9 @@ beforeEach(() => {
   state.scheduleEnabled = true;
   state.lastRun = null;
   state.searches = [];
+  state.matchDates = new Map();
+  state.reportId = null;
+  state.mine = [];
   reads.calendar.mockResolvedValue({
     status: "ok", items: [], journalConfirmedIds: null,
     sources: Object.fromEntries(PLANNING_SOURCE_TYPES.map((id) => [id, { status: "ok", count: 0 }])),
@@ -153,6 +159,36 @@ describe("the person's own rules in one list", () => {
       expect(html).toContain("timesheets." + key);
     }
   });
+  it("opens only the linked document in the person's own readable reports for this organization", async () => {
+    state.lastRun = "2026-11-24T07:15:00Z";
+    state.reportId = "sheet-one";
+    expect(await rules()).not.toContain('href="#timesheet-sheet-one"');
+    const sheet = { id: "sheet-one", status: "approved", periodStart: "2026-11-16", periodEnd: "2026-11-22",
+      snapshot: { lines: [], conflicts: [], totals: { totalHours: 0, totalDayUnits: 0, lineCount: 0 } } };
+    state.mine = [{ ...sheet, organizationId: "org-a" }];
+    expect(await rules()).not.toContain('href="#timesheet-sheet-one"');
+    state.mine = [{ ...sheet, organizationId: "org-b" }];
+    const html = renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
+    expect(html).toContain('href="#timesheet-sheet-one"');
+    expect(html).toContain('id="timesheet-sheet-one"');
+  });
+
+  it("displays only recorded notification dates and links to this rule's current results", async () => {
+    const id = "3e640d83-fed5-4ac2-a239-e5ef76d0c693";
+    state.searches = [{ id, label: "Welding", criteria: { country: "NL" }, notify: false, lastSeenAt: "2001-01-01" }];
+    state.matchDates = new Map([[id, ["2026-11-26T14:00:00Z"]]]);
+    const render = async () => renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
+    const html = await render();
+    expect(html).toContain('dateTime="2026-11-26T14:00:00Z"');
+    expect(html).not.toContain("2001-01-01");
+    expect(html).toContain(`href="/dashboard/opportunities?savedSearch=${id}#saved-search-results"`);
+    state.matchDates = null;
+    const failed = await render();
+    expect(failed).toContain("rules.matchHistoryUnavailable");
+    expect(failed).not.toContain("rules.recentMatchNotices");
+    expect(failed).toContain("Welding");
+  });
+
   it("claims no last run or result before the first run", async () => {
     const html = await rules();
     expect(html).toContain("schedule.next");

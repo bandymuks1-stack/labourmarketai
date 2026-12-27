@@ -6306,6 +6306,10 @@
     "taskAmbiguous": "{count} oppgaver koblet — timer ikke tilordnet én",
     "rules": {
       "title": "Automatiseringer",
+      "recentMatchNotices": "Siste varsler om treff",
+      "openCurrentResults": "Vis gjeldende resultater",
+      "matchHistoryUnavailable": "Varselhistorikken for lagrede søk kunne ikke lastes inn.",
+      "openTimesheet": "Åpne timelisten",
       "lastRun": "Siste kjøring: {date} ({zone})",
       "disabled": "Deaktivert",
       "savedSearch": "Lagret søk",

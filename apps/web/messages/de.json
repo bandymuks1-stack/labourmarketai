@@ -17683,6 +17683,10 @@
     "taskAmbiguous": "{count} Aufgaben verknüpft — Stunden keiner einzelnen zugeordnet",
     "rules": {
       "title": "Automatisierungen",
+      "recentMatchNotices": "Letzte Benachrichtigungen zu Treffern",
+      "openCurrentResults": "Aktuelle Ergebnisse ansehen",
+      "matchHistoryUnavailable": "Der Benachrichtigungsverlauf für gespeicherte Suchen konnte nicht geladen werden.",
+      "openTimesheet": "Stundenzettel öffnen",
       "lastRun": "Zuletzt ausgeführt: {date} ({zone})",
       "disabled": "Deaktiviert",
       "savedSearch": "Gespeicherte Suche",

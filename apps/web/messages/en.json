@@ -17683,6 +17683,10 @@
     "taskAmbiguous": "{count} tasks linked — hours not attributed to one",
     "rules": {
       "title": "Automations",
+      "recentMatchNotices": "Recent match notifications",
+      "openCurrentResults": "View current results",
+      "matchHistoryUnavailable": "The saved search notification history could not be loaded.",
+      "openTimesheet": "Open timesheet",
       "lastRun": "Last run: {date} ({zone})",
       "disabled": "Turned off",
       "savedSearch": "Saved search",

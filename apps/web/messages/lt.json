@@ -17683,6 +17683,10 @@
     "taskAmbiguous": "susietos {count} užduotys — valandos nepriskirtos vienai",
     "rules": {
       "title": "Automatizacijos",
+      "recentMatchNotices": "Naujausi pranešimai apie atitikmenis",
+      "openCurrentResults": "Atverti dabartinius rezultatus",
+      "matchHistoryUnavailable": "Nepavyko įkelti paieškų pranešimų istorijos.",
+      "openTimesheet": "Atverti darbo laiko ataskaitą",
       "lastRun": "Paskutinis vykdymas: {date} ({zone})",
       "disabled": "Išjungta",
       "savedSearch": "Išsaugota paieška",
