@@ -98,7 +98,7 @@ import {
   VoiceCapturePanel,
   type VoiceCaptureResult,
 } from "@/components/app/voice/voice-capture-panel";
-import { readDictationConsent } from "./browser-dictation";
+import { readDictationConsent, useBrowserDictation } from "./browser-dictation";
 
 const WEB = join(__dirname, "..", "..");
 const json = (p: string) => JSON.parse(readFileSync(join(WEB, "messages", p), "utf8"));
@@ -134,7 +134,11 @@ class Recogniser {
 const recogniser = () => Recogniser.all[Recogniser.all.length - 1];
 
 let hidden = false;
-let onVisibility: (() => void) | null = null;
+let visibilityEvents: EventTarget;
+function setVisibility(value: boolean) {
+  hidden = value;
+  visibilityEvents.dispatchEvent(new Event("visibilitychange"));
+}
 let used: VoiceCaptureResult[] = [];
 let props: Parameters<typeof VoiceCapturePanel>[0];
 
@@ -189,6 +193,7 @@ function dictate(sentence: string) {
 beforeEach(() => {
   Recogniser.all = [];
   hidden = false;
+  visibilityEvents = new EventTarget();
   used = [];
   showTextsIn("en");
   props = {
@@ -213,8 +218,8 @@ beforeEach(() => {
     get visibilityState() {
       return hidden ? "hidden" : "visible";
     },
-    addEventListener: (_: string, fn: () => void) => (onVisibility = fn),
-    removeEventListener: () => (onVisibility = null),
+    addEventListener: visibilityEvents.addEventListener.bind(visibilityEvents),
+    removeEventListener: visibilityEvents.removeEventListener.bind(visibilityEvents),
   });
 });
 afterEach(() => {
@@ -259,6 +264,247 @@ describe("withdrawing the consent ends browser dictation", () => {
     expect(recogniser().told).toEqual(["start", "abort"]);
     expect(transcript()).toBe("I painted walls for six hours");
     expect(get("voice-continue").disabled).toBe(true);
+  });
+});
+
+describe("dictation finishes once even when the browser omits its final event", () => {
+  it("reports a throwing constructor and can start again", () => {
+    const currentWindow = window;
+    vi.stubGlobal("window", { ...currentWindow, SpeechRecognition: class {
+      constructor() { throw new Error("unavailable"); }
+    } });
+    consent(true);
+    press("voice-start");
+    expect(state()).toBe("failed");
+    vi.stubGlobal("window", currentWindow);
+    press("voice-record-again");
+    ask();
+    dictate("second attempt");
+    expect(transcript()).toBe("second attempt");
+  });
+
+  it("a lone terminal error keeps edited text and recognised words, once", () => {
+    ask();
+    dictate("old words");
+    change("voice-transcript", { value: "edited words" });
+    press("voice-continue");
+    const previous = recogniser();
+    previous.onstart?.();
+    previous.hears("new words");
+    previous.onerror?.({ error: "network" });
+    expect(state()).toBe("review");
+    expect(transcript()).toBe("edited words new words");
+    press("voice-continue");
+    previous.onstart?.();
+    previous.hears("late words");
+    previous.onend?.();
+    expect(state()).toBe("requesting");
+    dictate("next attempt");
+    expect(transcript()).toBe("edited words new words next attempt");
+    expect(used).toEqual([]);
+  });
+
+  it("hiding the panel while it is asking prevents a late browser start", () => {
+    ask();
+    dictate("reviewed words");
+    press("voice-continue");
+    const pending = recogniser();
+    setVisibility(true);
+    pending.onstart?.();
+    pending.hears("late words");
+    pending.onend?.();
+    expect(pending.told).toContain("abort");
+    expect(state()).toBe("review");
+    expect(transcript()).toBe("reviewed words");
+  });
+});
+
+describe("browser dictation visibility without a voice panel", () => {
+  function finder() {
+    const onStart = vi.fn();
+    const onTranscript = vi.fn();
+    const onEnd = vi.fn();
+    const render = () => runtime.render(() => useBrowserDictation({ onStart, onTranscript, onEnd }));
+    render().setConsent(true);
+    render().start({ language: "en" });
+    return { render, onStart, onTranscript, onEnd };
+  }
+
+  it("cancels a pending command search on hide even if recognition starts after returning", () => {
+    const { render, onStart, onTranscript, onEnd } = finder();
+    const old = recogniser();
+    setVisibility(true);
+    setVisibility(false);
+    old.onstart?.();
+    old.hears("late search");
+    old.onend?.();
+    expect(old.told).toEqual(["start", "abort"]);
+    expect(onStart).not.toHaveBeenCalled();
+    expect(onTranscript).not.toHaveBeenCalled();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(render()).toMatchObject({ listening: false, failed: false, consented: true });
+  });
+
+  it("stops an active command search on hide and delivers the final text", () => {
+    const { render, onTranscript, onEnd } = finder();
+    const active = recogniser();
+    active.onstart?.();
+    active.hears("work");
+    setVisibility(true);
+    expect(active.told).toEqual(["start", "stop"]);
+    active.hears("work journal");
+    active.onend?.();
+    expect(onTranscript).toHaveBeenLastCalledWith("work journal");
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith({ text: "work journal", error: null });
+    expect(render()).toMatchObject({ listening: false, failed: false });
+    setVisibility(false);
+    expect(Recogniser.all).toHaveLength(1);
+  });
+});
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((accept, refuse) => { resolve = accept; reject = refuse; });
+  return { promise, resolve, reject };
+}
+
+function fakeStream() {
+  const tracks = [{ stop: vi.fn() }, { stop: vi.fn() }];
+  return { tracks, stream: { getTracks: () => tracks, getAudioTracks: () => tracks } as unknown as MediaStream };
+}
+
+describe("the recorder owns only a live microphone request", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  function serverRecorder() {
+    props.serviceConfigured = true;
+    const getUserMedia = vi.fn<() => Promise<MediaStream>>();
+    const started = vi.fn();
+    class Recorder {
+      static isTypeSupported = () => true;
+      state = "inactive";
+      mimeType = "audio/webm";
+      onstop: (() => void) | null = null;
+      ondataavailable: ((event: { data: Blob }) => void) | null = null;
+      constructor() { recorders.push(this); }
+      start() { started(); this.state = "recording"; }
+      stop() { this.state = "inactive"; }
+      pause() { this.state = "paused"; }
+    }
+    const recorders: Recorder[] = [];
+    vi.stubGlobal("MediaRecorder", Recorder);
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+    return { getUserMedia, started, recorders };
+  }
+
+  it("releases a microphone granted after unmount without creating a recording or timer", async () => {
+    const { getUserMedia, started } = serverRecorder();
+    const pending = deferred<MediaStream>();
+    getUserMedia.mockReturnValue(pending.promise);
+    ask();
+    runtime.unmount();
+    const { stream, tracks } = fakeStream();
+    pending.resolve(stream);
+    await pending.promise;
+    expect(started).not.toHaveBeenCalled();
+    for (const track of tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(["granted", "denied"])("a hidden request later %s cannot disturb a new recording", async (outcome) => {
+    const { getUserMedia, started } = serverRecorder();
+    const old = deferred<MediaStream>();
+    const abandoned = fakeStream();
+    const current = fakeStream();
+    getUserMedia.mockReturnValueOnce(old.promise).mockResolvedValueOnce(current.stream);
+    ask();
+    setVisibility(true);
+    expect(state()).toBe("cancelled");
+    setVisibility(false);
+    press("voice-start");
+    await Promise.resolve();
+    expect(state()).toBe("recording");
+    if (outcome === "granted") old.resolve(abandoned.stream);
+    else old.reject(new DOMException("denied", "NotAllowedError"));
+    await old.promise.catch(() => undefined);
+    expect(state()).toBe("recording");
+    expect(started).toHaveBeenCalledTimes(1);
+    for (const track of abandoned.tracks) expect(track.stop).toHaveBeenCalledTimes(outcome === "granted" ? 1 : 0);
+    for (const track of current.tracks) expect(track.stop).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(1);
+    press("voice-cancel");
+    expect(state()).toBe("cancelled");
+    for (const track of current.tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("releases a grant when the hidden event has not yet been delivered", async () => {
+    const { getUserMedia, started } = serverRecorder();
+    const pending = deferred<MediaStream>();
+    const abandoned = fakeStream();
+    getUserMedia.mockReturnValue(pending.promise);
+    ask();
+    hidden = true;
+    pending.resolve(abandoned.stream);
+    await pending.promise;
+    expect(state()).toBe("cancelled");
+    expect(started).not.toHaveBeenCalled();
+    for (const track of abandoned.tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("ignores data and stop events from a cancelled recorder after a new start", async () => {
+    const { getUserMedia, recorders } = serverRecorder();
+    const first = fakeStream();
+    const second = fakeStream();
+    getUserMedia.mockResolvedValueOnce(first.stream).mockResolvedValueOnce(second.stream);
+    ask();
+    await Promise.resolve();
+    press("voice-stop");
+    const previous = recorders[0];
+    press("voice-cancel");
+    press("voice-start");
+    await Promise.resolve();
+    previous.ondataavailable?.({ data: new Blob(["abandoned recording"]) });
+    previous.onstop?.();
+    await Promise.resolve();
+    expect(state()).toBe("recording");
+    for (const track of second.tracks) expect(track.stop).not.toHaveBeenCalled();
+    press("voice-stop");
+    recorders[1].onstop?.();
+    await Promise.resolve();
+    expect(get("voice-error")["data-code"]).toBe("empty");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("releases the granted stream when the recorder cannot start and allows a retry", async () => {
+    const { getUserMedia, started } = serverRecorder();
+    const first = fakeStream();
+    const second = fakeStream();
+    getUserMedia.mockResolvedValueOnce(first.stream).mockResolvedValueOnce(second.stream);
+    started.mockImplementationOnce(() => { throw new DOMException("busy", "NotReadableError"); });
+    ask();
+    await Promise.resolve();
+    expect(state()).toBe("device_busy");
+    for (const track of first.tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+    press("voice-start");
+    await Promise.resolve();
+    expect(state()).toBe("recording");
+    expect(started).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not subscribe to a permission result that arrived after unmount", async () => {
+    const permission = { state: "prompt", addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    const pending = deferred<typeof permission>();
+    vi.stubGlobal("navigator", { ...navigator, permissions: { query: () => pending.promise } });
+    screen();
+    runtime.unmount();
+    pending.resolve(permission);
+    await pending.promise;
+    expect(permission.addEventListener).not.toHaveBeenCalled();
   });
 });
 
@@ -368,8 +614,7 @@ describe("no listening behind the person's back", () => {
     recogniser().onstart?.();
     recogniser().hears("six hours");
     screen();
-    hidden = true;
-    onVisibility?.();
+    setVisibility(true);
     expect(recogniser().told).toEqual(["start", "stop"]);
     recogniser().onend?.();
     expect(transcript()).toBe("six hours");

@@ -85,6 +85,17 @@ export interface VoiceCaptureResult {
 const TICK_MS = 500;
 const ANNOUNCE_EVERY_S = 60;
 
+function isPageHidden(): boolean {
+  return document.visibilityState === "hidden";
+}
+
+function releaseStream(stream: MediaStream) {
+  for (const track of stream.getTracks()) {
+    track.onended = null;
+    track.stop();
+  }
+}
+
 function mimeBase(type: string): string {
   return (type || "").split(";")[0].trim().toLowerCase();
 }
@@ -143,6 +154,7 @@ export function VoiceCapturePanel({
   const [handoffFailed, setHandoffFailed] = useState(false);
   const [handedOff, setHandedOff] = useState(false);
 
+  const micRequestRef = useRef<symbol | null>(null);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -182,25 +194,27 @@ export function VoiceCapturePanel({
     setLanguage(defaultSpeechLanguage(locale, stored));
     setPhase("idle");
 
+    let active = true;
     let status: PermissionStatus | null = null;
     const onChange = () =>
-      status && setPermission(status.state as "granted" | "prompt" | "denied");
+      active && status && setPermission(status.state as "granted" | "prompt" | "denied");
     navigator.permissions
       ?.query({ name: "microphone" as PermissionName })
       .then((s) => {
+        if (!active) return;
         status = s;
-        setPermission(s.state as "granted" | "prompt" | "denied");
+        onChange();
         s.addEventListener?.("change", onChange);
       })
-      .catch(() => setPermission(null));
-    return () => status?.removeEventListener?.("change", onChange);
+      .catch(() => { if (active) setPermission(null); });
+    return () => {
+      active = false;
+      status?.removeEventListener?.("change", onChange);
+    };
   }, [locale]);
 
   const stopStream = useCallback(() => {
-    streamRef.current?.getTracks().forEach((tr) => {
-      tr.onended = null;
-      tr.stop();
-    });
+    if (streamRef.current) releaseStream(streamRef.current);
     streamRef.current = null;
   }, []);
 
@@ -212,7 +226,10 @@ export function VoiceCapturePanel({
   // No background recording: leaving the surface kills recorder, mic and audio.
   useEffect(() => {
     return () => {
+      micRequestRef.current = null;
       const rec = mediaRef.current;
+      mediaRef.current = null;
+      finishingRef.current = false;
       if (rec && rec.state !== "inactive") {
         rec.ondataavailable = null;
         rec.onstop = null;
@@ -325,6 +342,7 @@ export function VoiceCapturePanel({
           rec.stop();
         });
       }
+      if (mediaRef.current !== rec) return;
       stopStream();
       mediaRef.current = null;
       const blob = new Blob(chunksRef.current, { type: mime });
@@ -407,6 +425,9 @@ export function VoiceCapturePanel({
 
   const start = useCallback(async () => {
     if (!ack || !serviceConfigured || capability?.kind !== "available") return;
+    if (micRequestRef.current || mediaRef.current || isPageHidden()) return;
+    const request = Symbol();
+    micRequestRef.current = request;
     setMicProblem(null);
     setFailure(null);
     setNotice(null);
@@ -418,28 +439,41 @@ export function VoiceCapturePanel({
         audio: { echoCancellation: true, noiseSuppression: true },
       });
     } catch (e) {
+      if (micRequestRef.current !== request) return;
+      micRequestRef.current = null;
       const name = e instanceof Error ? e.name : (e as { name?: string })?.name;
       setMicProblem(classifyMicError(name, readPolicyAllowsMicrophone()));
       setPhase("idle");
       return;
     }
-    const mime = pickRecorderMime((m) => MediaRecorder.isTypeSupported(m));
+    // A grant can arrive after this surface was closed or the person started again.
+    if (micRequestRef.current !== request) {
+      releaseStream(stream);
+      return;
+    }
+    micRequestRef.current = null;
+    if (isPageHidden()) {
+      releaseStream(stream);
+      setPhase("cancelled");
+      return;
+    }
     let rec: MediaRecorder;
     try {
       rec = new MediaRecorder(stream, {
-        mimeType: mime,
+        mimeType: pickRecorderMime((m) => MediaRecorder.isTypeSupported(m)),
         audioBitsPerSecond: RECORDER_BITS_PER_SECOND,
       });
-    } catch {
-      stream.getTracks().forEach((tr) => tr.stop());
-      setMicProblem("unsupported");
+      rec.start(1000);
+    } catch (e) {
+      releaseStream(stream);
+      setMicProblem(classifyMicError((e as { name?: string } | null)?.name, readPolicyAllowsMicrophone()));
       setPhase("idle");
       return;
     }
     streamRef.current = stream;
     chunksRef.current = [];
     rec.ondataavailable = (e) => {
-      if (e.data.size > 0) chunksRef.current.push(e.data);
+      if (mediaRef.current === rec && e.data.size > 0) chunksRef.current.push(e.data);
     };
     // The device went away mid-recording (unplugged, a call took the mic):
     // keep what was captured and say so - never silently lose it.
@@ -450,7 +484,6 @@ export function VoiceCapturePanel({
       };
     });
     mediaRef.current = rec;
-    rec.start(1000);
     startedAtRef.current = Date.now();
     pausedTotalRef.current = 0;
     setElapsedS(0);
@@ -478,20 +511,11 @@ export function VoiceCapturePanel({
     setPhase("recording");
   }, []);
 
-  // A hidden page pauses the recorder: there is no background recording.
-  useEffect(() => {
-    const onVis = () => {
-      if (document.visibilityState !== "hidden") return;
-      pause(true);
-      stopDictation();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, [pause, stopDictation]);
-
   // Cancelling a continued dictation returns to the text reviewed before it.
   const hasTranscript = transcript.trim() !== "";
   const cancel = useCallback(() => {
+    micRequestRef.current = null;
+    finishingRef.current = false;
     abortDictation();
     const rec = mediaRef.current;
     if (rec && rec.state !== "inactive") {
@@ -508,6 +532,21 @@ export function VoiceCapturePanel({
     setNotice("cancelled");
     setPhase(hasTranscript ? "review" : "cancelled");
   }, [abortDictation, clearTimer, stopStream, hasTranscript]);
+
+  // The recorder pauses when hidden. The browser dictation hook handles its own session.
+  useEffect(() => {
+    if (!serviceConfigured) return;
+    const onVis = () => {
+      if (!isPageHidden()) return;
+      if (micRequestRef.current) {
+        cancel();
+        return;
+      }
+      pause(true);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [cancel, pause, serviceConfigured]);
 
   const discard = useCallback(() => {
     pendingRef.current = null;
