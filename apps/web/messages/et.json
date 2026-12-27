@@ -6307,7 +6307,7 @@
     "rules": {
       "title": "Automatiseerimised",
       "recentMatchNotices": "Viimased teavitused vastete kohta",
-      "openCurrentResults": "Vaata praegusi tulemusi",
+      "openNewMatches": "Vaata uusi vasteid alates viimasest vaatamisest",
       "matchHistoryUnavailable": "Salvestatud otsingute teavituste ajalugu ei õnnestunud laadida.",
       "openTimesheet": "Ava tööajatabel",
       "lastRun": "Viimane käivitus: {date} ({zone})",

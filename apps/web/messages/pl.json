@@ -17684,7 +17684,7 @@
     "rules": {
       "title": "Automatyzacje",
       "recentMatchNotices": "Ostatnie powiadomienia o dopasowaniach",
-      "openCurrentResults": "Zobacz aktualne wyniki",
+      "openNewMatches": "Zobacz nowe wyniki od ostatniego sprawdzenia",
       "matchHistoryUnavailable": "Nie udało się wczytać historii powiadomień o zapisanych wyszukiwaniach.",
       "openTimesheet": "Otwórz ewidencję czasu pracy",
       "lastRun": "Ostatnie uruchomienie: {date} ({zone})",

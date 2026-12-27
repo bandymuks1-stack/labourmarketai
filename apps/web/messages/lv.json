@@ -6307,7 +6307,7 @@
     "rules": {
       "title": "Automatizācijas",
       "recentMatchNotices": "Jaunākie paziņojumi par atbilstībām",
-      "openCurrentResults": "Skatīt pašreizējos rezultātus",
+      "openNewMatches": "Skatīt jaunās atbilstības kopš pēdējās skatīšanas reizes",
       "matchHistoryUnavailable": "Neizdevās ielādēt saglabāto meklējumu paziņojumu vēsturi.",
       "openTimesheet": "Atvērt darba laika uzskaites lapu",
       "lastRun": "Pēdējā izpilde: {date} ({zone})",

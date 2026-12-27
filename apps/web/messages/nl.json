@@ -17684,7 +17684,7 @@
     "rules": {
       "title": "Automatiseringen",
       "recentMatchNotices": "Recente meldingen over zoekresultaten",
-      "openCurrentResults": "Huidige resultaten bekijken",
+      "openNewMatches": "Nieuwe resultaten sinds uw laatste bezoek bekijken",
       "matchHistoryUnavailable": "De meldingsgeschiedenis van opgeslagen zoekopdrachten kon niet worden geladen.",
       "openTimesheet": "Urenstaat openen",
       "lastRun": "Laatst uitgevoerd: {date} ({zone})",

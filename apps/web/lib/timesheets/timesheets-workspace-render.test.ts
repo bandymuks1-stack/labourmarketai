@@ -191,7 +191,7 @@ describe("the person's own rules in one list", () => {
     expect(reads.schedules).toHaveBeenLastCalledWith(["org-a", "org-b"], new Map());
   });
 
-  it("displays only recorded notification dates and links to this rule's current results", async () => {
+  it("keeps the filtered search separate from the new matches behind the notification dates", async () => {
     const id = "3e640d83-fed5-4ac2-a239-e5ef76d0c693";
     state.searches = [{ id, label: "Welding", criteria: { country: "NL" }, notify: false, lastSeenAt: "2001-01-01" }];
     state.matchDates = new Map([[id, ["2026-11-26T14:00:00Z"]]]);
@@ -199,12 +199,22 @@ describe("the person's own rules in one list", () => {
     const html = await render();
     expect(html).toContain('dateTime="2026-11-26T14:00:00Z"');
     expect(html).not.toContain("2001-01-01");
-    expect(html).toContain(`href="/dashboard/opportunities?savedSearch=${id}#saved-search-results"`);
+    const filteredHref = "/dashboard/opportunities?country=NL";
+    const newMatchesHref = `/dashboard/opportunities?savedSearch=${id}#saved-search-results`;
+    const opportunityLinks = (markup: string) => Array.from(
+      markup.matchAll(/<a\b[^>]*\shref="(\/dashboard\/opportunities[^"]*)"[^>]*>([^<]*)<\/a>/g),
+      ([, href, label]) => ({ href, label }),
+    );
+    const filteredLink = { href: filteredHref, label: "Welding" };
+    expect(opportunityLinks(html)).toContainEqual(filteredLink);
+    expect(opportunityLinks(html)).toContainEqual({ href: newMatchesHref, label: "timesheets.rules.openNewMatches" });
     state.matchDates = null;
     const failed = await render();
-    expect(failed).toContain("rules.matchHistoryUnavailable");
-    expect(failed).not.toContain("rules.recentMatchNotices");
-    expect(failed).toContain("Welding");
+    expect(failed).toContain("timesheets.rules.matchHistoryUnavailable");
+    expect(failed).not.toContain("timesheets.rules.recentMatchNotices");
+    expect(failed).not.toContain("timesheets.rules.openNewMatches");
+    expect(failed).not.toContain(`href="${newMatchesHref}"`);
+    expect(opportunityLinks(failed)).toContainEqual(filteredLink);
   });
 
   it("claims no last run or result before the first run", async () => {

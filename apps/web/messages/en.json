@@ -17684,7 +17684,7 @@
     "rules": {
       "title": "Automations",
       "recentMatchNotices": "Recent match notifications",
-      "openCurrentResults": "View current results",
+      "openNewMatches": "View new matches since your last visit",
       "matchHistoryUnavailable": "The saved search notification history could not be loaded.",
       "openTimesheet": "Open timesheet",
       "lastRun": "Last run: {date} ({zone})",

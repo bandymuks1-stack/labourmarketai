@@ -17687,7 +17687,7 @@
     "rules": {
       "title": "Automatiseringer",
       "recentMatchNotices": "Seneste notifikationer om søgeresultater",
-      "openCurrentResults": "Vis aktuelle resultater",
+      "openNewMatches": "Se nye match siden sidst",
       "matchHistoryUnavailable": "Notifikationshistorikken for gemte søgninger kunne ikke indlæses.",
       "openTimesheet": "Åbn timesedlen",
       "lastRun": "Seneste kørsel: {date} ({zone})",

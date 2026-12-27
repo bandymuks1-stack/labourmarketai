@@ -17684,7 +17684,7 @@
     "rules": {
       "title": "Automatiseringar",
       "recentMatchNotices": "Senaste aviseringar om träffar",
-      "openCurrentResults": "Visa aktuella resultat",
+      "openNewMatches": "Visa nya träffar sedan sist",
       "matchHistoryUnavailable": "Det gick inte att läsa in aviseringshistoriken för sparade sökningar.",
       "openTimesheet": "Öppna tidrapporten",
       "lastRun": "Senaste körning: {date} ({zone})",

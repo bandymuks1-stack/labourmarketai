@@ -143,7 +143,7 @@ export function AutomationsList({
                     prefetch={false}
                     className="inline-flex min-h-11 items-center text-brand-blue underline"
                   >
-                    {t("rules.openCurrentResults")}
+                    {t("rules.openNewMatches")}
                   </Link>
                 </details>
               )}

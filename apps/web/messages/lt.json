@@ -17684,7 +17684,7 @@
     "rules": {
       "title": "Automatizacijos",
       "recentMatchNotices": "Naujausi pranešimai apie atitikmenis",
-      "openCurrentResults": "Atverti dabartinius rezultatus",
+      "openNewMatches": "Rodyti naujus atitikmenis nuo paskutinės peržiūros",
       "matchHistoryUnavailable": "Nepavyko įkelti paieškų pranešimų istorijos.",
       "openTimesheet": "Atverti darbo laiko ataskaitą",
       "lastRun": "Paskutinis vykdymas: {date} ({zone})",

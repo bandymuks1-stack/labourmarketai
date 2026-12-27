@@ -17684,7 +17684,7 @@
     "rules": {
       "title": "Automatisierungen",
       "recentMatchNotices": "Letzte Benachrichtigungen zu Treffern",
-      "openCurrentResults": "Aktuelle Ergebnisse ansehen",
+      "openNewMatches": "Neue Treffer seit dem letzten Aufruf ansehen",
       "matchHistoryUnavailable": "Der Benachrichtigungsverlauf für gespeicherte Suchen konnte nicht geladen werden.",
       "openTimesheet": "Stundenzettel öffnen",
       "lastRun": "Zuletzt ausgeführt: {date} ({zone})",
