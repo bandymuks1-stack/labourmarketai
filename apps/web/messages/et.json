@@ -9385,6 +9385,7 @@
         "failed": "Tunde ei õnnestunud lugeda. Proovige uuesti.",
         "act": {
           "download": "Laadi alla tööde vastuvõtmise akt",
+          "prepareInvoice": "Valmista arve mustand käsitsi ette",
           "empty": "Teie organisatsioonil ei ole sellel perioodil kinnitatud tunde, mida saaks akti lisada.",
           "title": "Tööde vastuvõtmise akt",
           "contractor": "Töövõtja",

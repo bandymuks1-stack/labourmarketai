@@ -9385,6 +9385,7 @@
         "failed": "Stundas neizdevās nolasīt. Mēģiniet vēlreiz.",
         "act": {
           "download": "Lejupielādēt darbu pieņemšanas aktu",
+          "prepareInvoice": "Manuāli sagatavot rēķina melnrakstu",
           "empty": "Jūsu organizācijai šajā periodā nav apstiprinātu stundu, ko varētu iekļaut aktā.",
           "title": "Darbu pieņemšanas akts",
           "contractor": "Izpildītājs",

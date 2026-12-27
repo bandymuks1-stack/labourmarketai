@@ -18,6 +18,7 @@ export async function CrewHoursForm({
   locale,
   organizationId,
   projectId = null,
+  canPrepareInvoice = false,
   from,
   to,
   failed,
@@ -25,6 +26,7 @@ export async function CrewHoursForm({
   locale: string;
   organizationId: string;
   projectId?: string | null;
+  canPrepareInvoice?: boolean;
   from: string;
   to: string;
   /** `"empty"` = the period holds no confirmed hours to put in an act. */
@@ -68,15 +70,29 @@ export async function CrewHoursForm({
         ))}
       </div>
       {projectId !== null ? (
-        <button
-          type="submit"
-          name="format"
-          value="act"
-          className={`${BUTTON_CLASS} self-start border border-brand-blue/50 text-brand-blue`}
-          data-testid="crew-hours-act"
-        >
-          {t("act.download")}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="submit"
+            name="format"
+            value="act"
+            className={`${BUTTON_CLASS} self-start border border-brand-blue/50 text-brand-blue`}
+            data-testid="crew-hours-act"
+          >
+            {t("act.download")}
+          </button>
+          {canPrepareInvoice ? (
+            <button
+              type="submit"
+              formAction={`/${locale}/dashboard/finance#finance-create`}
+              name="actProject"
+              value={projectId}
+              className={`${BUTTON_CLASS} border border-brand-blue/50 text-brand-blue`}
+              data-testid="crew-hours-prepare-invoice"
+            >
+              {t("act.prepareInvoice")}
+            </button>
+          ) : null}
+        </div>
       ) : (
         <div className="flex flex-wrap gap-3">
           <button

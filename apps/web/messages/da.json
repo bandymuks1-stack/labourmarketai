@@ -1149,6 +1149,7 @@
         "failed": "Timerne kunne ikke læses. Prøv igen.",
         "act": {
           "download": "Hent godkendelsesprotokol",
+          "prepareInvoice": "Forbered et fakturaudkast manuelt",
           "empty": "Din organisation har ingen bekræftede timer i perioden, som kan medtages i protokollen.",
           "title": "Godkendelsesprotokol for udført arbejde",
           "contractor": "Udførende",

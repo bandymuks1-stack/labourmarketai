@@ -1149,6 +1149,7 @@
         "failed": "De uren konden niet worden gelezen. Probeer het opnieuw.",
         "act": {
           "download": "Acceptatieformulier downloaden",
+          "prepareInvoice": "Handmatig een conceptfactuur voorbereiden",
           "empty": "Uw organisatie heeft in deze periode geen bevestigde uren die in het formulier kunnen worden opgenomen.",
           "title": "Acceptatieformulier uitgevoerd werk",
           "contractor": "Opdrachtnemer",

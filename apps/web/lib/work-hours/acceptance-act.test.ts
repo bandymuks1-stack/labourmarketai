@@ -56,6 +56,7 @@ import { GET } from "@/app/[locale]/dashboard/projects/[id]/operations/report/ro
 import { deriveEntryWorkTime } from "@/lib/journal/work-time";
 import type { ReviewResult } from "@/lib/journal/review-status";
 import { getProjectHoursSideBySide } from "@/lib/projects/project-hours";
+import { readAcceptanceAct } from "@/lib/work-hours/acceptance-act-read";
 import { buildAcceptanceAct, type TeamActEntry } from "@/lib/work-hours/acceptance-act";
 import type { CrewHoursRow } from "@/lib/work-hours/crew-hours";
 
@@ -311,6 +312,12 @@ describe("GET operations/report?format=act", () => {
     expect(readCrewHours).not.toHaveBeenCalled();
     manages = true;
     expect((await get("")).headers.get("content-type")).toContain("text/csv");
+    expect(readCrewHours).not.toHaveBeenCalled();
+  });
+
+  it("refuses a prepared draft for another project workspace before reading any hours", async () => {
+    const result = await readAcceptanceAct("p1", { start: "2026-12-01", end: "2026-12-31" }, "other-org");
+    expect(result.status).toBe("other-workspace");
     expect(readCrewHours).not.toHaveBeenCalled();
   });
 

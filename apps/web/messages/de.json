@@ -1149,6 +1149,7 @@
         "failed": "Die Stunden konnten nicht gelesen werden. Bitte versuchen Sie es erneut.",
         "act": {
           "download": "Abnahmeprotokoll herunterladen",
+          "prepareInvoice": "Rechnungsentwurf manuell vorbereiten",
           "empty": "Ihre Organisation hat in diesem Zeitraum keine bestätigten Stunden, die in das Protokoll aufgenommen werden können.",
           "title": "Abnahmeprotokoll",
           "contractor": "Auftragnehmer",

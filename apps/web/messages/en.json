@@ -1149,6 +1149,7 @@
         "failed": "The hours could not be read. Try again.",
         "act": {
           "download": "Download work acceptance act",
+          "prepareInvoice": "Prepare a manual invoice draft",
           "empty": "Your organization has no confirmed hours in this period that can be added to the act.",
           "title": "Work acceptance act",
           "contractor": "Contractor",

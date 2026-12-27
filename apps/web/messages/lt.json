@@ -1149,6 +1149,7 @@
         "failed": "Nepavyko nuskaityti valandų. Bandykite dar kartą.",
         "act": {
           "download": "Atsisiųsti darbų priėmimo aktą",
+          "prepareInvoice": "Parengti sąskaitos juodraštį rankiniu būdu",
           "empty": "Jūsų organizacija šiuo laikotarpiu neturi patvirtintų valandų, kurias būtų galima įtraukti į aktą.",
           "title": "Darbų priėmimo aktas",
           "contractor": "Vykdytojas",

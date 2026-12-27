@@ -1149,6 +1149,7 @@
         "failed": "Timmarna kunde inte läsas in. Försök igen.",
         "act": {
           "download": "Ladda ner godkännandeprotokoll",
+          "prepareInvoice": "Förbered ett fakturautkast manuellt",
           "empty": "Din organisation har inga bekräftade timmar under perioden som kan tas med i protokollet.",
           "title": "Godkännandeprotokoll för utfört arbete",
           "contractor": "Utförare",

@@ -20,6 +20,8 @@ import {
   isValidFinanceRecordType,
   parseAmountInputToCents,
 } from "@/lib/finance/finance-model";
+import { readActDraftPreparation, type ActDraftContext } from "@/lib/finance/act-draft-preparation";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { getFinanceRecordForApproval } from "@/lib/finance/finance";
 import { emitWorkflowStepPendingNotifications } from "@/lib/notifications/event-emitters";
 
@@ -116,6 +118,7 @@ function financeUrl(
 }
 
 type FormContext = {
+  preparation?: ActDraftContext;
   locale: string;
   type: string | null;
   status: string | null;
@@ -165,7 +168,16 @@ function finish(ctx: FormContext, notice: Notice): never {
   if ((SUCCESS_NOTICES as readonly string[]).includes(notice)) {
     revalidatePath("/", "layout");
   }
-  redirect(financeUrl(ctx.locale, notice, ctx.type, ctx.status, ctx.project));
+  const href = financeUrl(ctx.locale, notice, ctx.type, ctx.status, ctx.project);
+  if (!ctx.preparation) redirect(href);
+  const scope = ctx.preparation;
+  const target = new URLSearchParams({ actProject: scope.projectId, from: scope.from, to: scope.to });
+  // Keep the prepared form on validation failure. Success opens the project's
+  // records, with the original workspace pinned across the redirect.
+  const destination = notice === "created" || notice === "created_possible_duplicate"
+    ? href
+    : `${href}&${target}#finance-create`;
+  redirect(workspaceHref(destination, scope.organizationId));
 }
 
 /** Shared bounded-field validation for create + update forms. Returns the
@@ -224,11 +236,29 @@ function readBoundedFields(formData: FormData): {
 }
 
 /** Record an invoice/expense through create_finance_record_v1 (RPC-only). */
-export async function createFinanceRecordAction(
+export async function createFinanceRecordAction(formData: FormData): Promise<void> {
+  return createManualRecord(formData, readContext(formData));
+}
+
+/** The prepared form always creates a manual draft for the verified project
+ * and company. Never accept a posted replacement for those bound values. */
+export async function createPreparedFinanceDraftAction(
+  source: ActDraftContext,
+  expectedCompanyId: string,
   formData: FormData,
 ): Promise<void> {
-  const ctx = readContext(formData);
+  const ctx = { ...readContext(formData), preparation: source, project: source.projectId };
+  const prepared = await readActDraftPreparation(source);
+  if (prepared.status !== "ok" || prepared.companyId !== expectedCompanyId) finish(ctx, "not_authorized");
+  formData.set("recordType", "invoice_issued");
+  formData.set("initialStatus", "draft");
+  formData.set("projectId", prepared.context.projectId);
+  formData.set("companyId", prepared.companyId);
+  formData.set("linkCompany", "on");
+  return createManualRecord(formData, ctx);
+}
 
+async function createManualRecord(formData: FormData, ctx: FormContext): Promise<void> {
   const supabase = await createClient();
   const {
     data: { user },
