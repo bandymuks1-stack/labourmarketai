@@ -188,6 +188,7 @@ export async function listMyListingPurchases(): Promise<ListingPurchaseListResul
       listingId: text(r.listing_id),
       side: who.side,
       viaOrganization: who.viaOrganization,
+      actingOrganizationId: who.viaOrganization && who.mayAct ? viewer.activeOrganizationId : null,
       organizationName: who.viaOrganization && who.mayAct ? viewer.activeOrganizationName : null,
       mayAct: who.mayAct,
       counterpartLeft: who.counterpartLeft,

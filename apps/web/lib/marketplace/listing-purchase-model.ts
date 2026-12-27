@@ -19,6 +19,7 @@
  */
 
 import { domainOfSubject } from "@/lib/marketplace/market-model";
+import { isValidIsoDate } from "@/lib/journal/work-date";
 import { LAST_DATE } from "@/lib/time/last-date";
 
 export const PURCHASE_STATUSES = [
@@ -72,6 +73,18 @@ export function availablePurchaseActions(row: {
   if (row.status === "accepted" && !row.handedOverByMe) return ["handed_over", "cancel"];
   if (row.status === "fulfilled" && row.rental?.running) return ["end_rental"];
   return [];
+}
+
+/** Notes a seller may send with this specific transition. Used for both the
+ * visible inputs and the payload, so a draft cannot travel with another step. */
+export function sellerNoteFields(
+  row: Pick<ListingPurchaseRow, "side" | "fulfilmentMethod" | "carrierNote">,
+  action: PurchaseAction,
+) {
+  const answer = row.side === "seller" && (action === "accept" || action === "decline");
+  const carrier = row.side === "seller" && row.fulfilmentMethod === "delivery" && row.carrierNote === null
+    && (answer || action === "handed_over");
+  return { answer, carrier };
 }
 
 /** One of the renting organization's people in the rented place. */
@@ -216,7 +229,6 @@ export type PurchaseInputField =
   | "rentalPeriod";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Client + server pre-check, mirroring the RPC bounds. `today` is YYYY-MM-DD. */
 export function validatePurchaseInput(
@@ -237,7 +249,7 @@ export function validatePurchaseInput(
   if (country && !/^[A-Za-z]{2}$/.test(country)) return { ok: false, field: "deliveryCountry" };
   const date = (input.requestedDate ?? "").trim();
   if (date) {
-    if (!DATE_RE.test(date) || Number.isNaN(Date.parse(date))) return { ok: false, field: "requestedDate" };
+    if (!isValidIsoDate(date)) return { ok: false, field: "requestedDate" };
     if (date < opts.today || date > LAST_DATE) return { ok: false, field: "requestedDate" };
   }
   return { ok: true };
@@ -260,8 +272,7 @@ export function validateRentalInput(
   );
   if (!shared.ok) return shared;
   const { startsOn, endsOn } = input;
-  const day = (d: string) => DATE_RE.test(d ?? "") && !Number.isNaN(Date.parse(d));
-  if (!day(startsOn) || !day(endsOn) || startsOn < opts.today || endsOn > LAST_DATE) {
+  if (!isValidIsoDate(startsOn) || !isValidIsoDate(endsOn) || startsOn < opts.today || endsOn > LAST_DATE) {
     return { ok: false, field: "rentalPeriod" };
   }
   if (endsOn < startsOn || (opts.property && endsOn === startsOn)) return { ok: false, field: "rentalPeriod" };
@@ -360,6 +371,8 @@ export interface ListingPurchaseRow {
   readonly viaOrganization: boolean;
   /** Its name, when it is the organization the caller works for now. */
   readonly organizationName: string | null;
+  /** Organization this actionable side was rendered for. */
+  readonly actingOrganizationId: string | null;
   /** False for a buyer who left the organization they asked for: they read
    *  their own past purchase and act no more for it. */
   readonly mayAct: boolean;

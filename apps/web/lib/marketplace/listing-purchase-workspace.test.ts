@@ -1,0 +1,42 @@
+import { beforeEach, expect, it, vi } from "vitest";
+
+const rpc = vi.hoisted(() => vi.fn());
+const context = vi.hoisted(() => vi.fn());
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("stale workspace"); } }));
+vi.mock("next-intl/server", () => ({ getLocale: () => "en" }));
+vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: context }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: () => ({ rpc, auth: { getUser: () => ({ data: { user: { id: "buyer" } } }) } }),
+}));
+
+import { requestListingPurchaseAction, requestListingRentalAction, transitionListingPurchaseAction } from "./listing-purchases";
+
+const listingId = "11111111-2222-3333-4444-555555555555";
+const orgA = "66666666-7777-4888-8999-aaaaaaaaaaaa";
+const input = { listingId, quantity: 1, fulfilmentMethod: "pickup", buyerOrganizationId: orgA } as const;
+const rent = { ...input, startsOn: "2090-02-28", endsOn: "2090-03-01" };
+beforeEach(() => {
+  rpc.mockReset().mockResolvedValue({ data: "ok", error: null });
+  context.mockReset().mockResolvedValue({ activeWorkspaceId: "other-org" });
+});
+
+it("an org switch refuses a displayed company's order, rental and seller decision before RPC", async () => {
+  await expect(requestListingPurchaseAction(input)).rejects.toThrow("stale workspace");
+  await expect(requestListingRentalAction(rent)).rejects.toThrow("stale workspace");
+  await expect(transitionListingPurchaseAction(listingId, "accept", { note: "Answer" }, orgA)).rejects.toThrow("stale workspace");
+  expect(rpc).not.toHaveBeenCalled();
+});
+
+it("the displayed organization can act, and an explicit personal pickup remains personal", async () => {
+  context.mockResolvedValue({ activeWorkspaceId: orgA });
+  expect(await requestListingRentalAction(rent)).toEqual({ kind: "ok" });
+  expect(await transitionListingPurchaseAction(listingId, "handed_over", {}, orgA)).toEqual({ kind: "ok" });
+  context.mockResolvedValue({ activeWorkspaceId: "other-org" });
+  expect(await requestListingPurchaseAction({ ...input, buyerOrganizationId: null, deliveryLocationLabel: "Unused" }))
+    .toEqual({ kind: "ok" });
+  expect(rpc).toHaveBeenLastCalledWith("request_listing_purchase_v1", expect.objectContaining({
+    p_buyer_organization_id: null, p_delivery_location_label: null, p_delivery_country: null,
+  }));
+});

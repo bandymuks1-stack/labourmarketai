@@ -5,6 +5,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 
+import { refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 import { createClient } from "@/lib/supabase/server";
 import { utcTodayKey } from "@/lib/time/display";
 import { addCalendarDays } from "@/lib/time/local-day";
@@ -49,6 +50,7 @@ function clean(v: unknown, max: number): string | null {
 export async function requestListingPurchaseAction(
   input: ListingPurchaseInput,
 ): Promise<ListingPurchaseMutateResult> {
+  await refuseStaleWorkspace(input.buyerOrganizationId);
   const supabase = await createClient();
   const {
     data: { user },
@@ -82,6 +84,7 @@ export async function requestListingPurchaseAction(
 
 /** The renter's door: ask for places, premises or a machine from a day to a day. */
 export async function requestListingRentalAction(input: ListingRentalInput): Promise<ListingPurchaseMutateResult> {
+  await refuseStaleWorkspace(input.buyerOrganizationId);
   const supabase = await createClient();
   const {
     data: { user },
@@ -142,7 +145,9 @@ export async function transitionListingPurchaseAction(
   id: string,
   action: PurchaseAction,
   notes?: { note?: string | null; carrierNote?: string | null },
+  expectedWorkspaceId?: string | null,
 ): Promise<ListingPurchaseMutateResult> {
+  await refuseStaleWorkspace(expectedWorkspaceId);
   const supabase = await createClient();
   const {
     data: { user },

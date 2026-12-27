@@ -14,6 +14,7 @@ import { openListingPurchaseConversationAction } from "@/lib/marketplace/listing
 import {
   PURCHASE_LIMITS,
   availablePurchaseActions,
+  sellerNoteFields,
   canNameRentalPeople,
   canOpenPurchaseConversation,
   purchaseMessageKey,
@@ -140,14 +141,17 @@ function PurchaseCard({
   const [error, setError] = useState<string | null>(null);
   const actions = availablePurchaseActions(row);
   const { rental } = row;
-  const answering = actions.includes("accept");
-  const delivering =
-    row.side === "seller" && row.fulfilmentMethod === "delivery" && row.carrierNote === null && actions.length > 0;
+  const answering = actions.some((action) => sellerNoteFields(row, action).answer);
+  const delivering = actions.some((action) => sellerNoteFields(row, action).carrier);
 
   function act(action: PurchaseAction) {
     setError(null);
     startTransition(async () => {
-      const res = await transitionListingPurchaseAction(row.id, action, { note, carrierNote: carrier });
+      const fields = sellerNoteFields(row, action);
+      const res = await transitionListingPurchaseAction(row.id, action, {
+        ...(fields.answer ? { note } : {}),
+        ...(fields.carrier ? { carrierNote: carrier } : {}),
+      }, row.actingOrganizationId);
       if (res.kind !== "ok") setError(t(purchaseMessageKey(res)));
       else {
         setNote("");

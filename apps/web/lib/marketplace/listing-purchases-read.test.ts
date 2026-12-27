@@ -129,6 +129,10 @@ describe("goods purchases, read", () => {
       row("mine", {}),
       row("sale", { seller_id: "p-other", seller_organization_id: "A", status: "accepted", buyer_handed_over_at: "2026-12-02T00:00:00Z" }),
     ];
+    const list = await listMyListingPurchases();
+    if (list.kind !== "ok") throw new Error(list.kind);
+    expect(list.selling.find((item) => item.id === "sale")?.actingOrganizationId).toBe("A");
+    expect(list.selling.find((item) => item.id === "mine")?.actingOrganizationId).toBeNull();
     expect(await getListingPurchaseAttention()).toEqual({
       toAnswer: 1,
       toMark: 1,

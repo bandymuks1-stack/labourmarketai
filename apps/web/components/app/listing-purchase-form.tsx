@@ -101,23 +101,24 @@ export function ListingPurchaseForm({
     );
   }
 
+  const delivery = !rental?.property && method === "delivery";
+
   function submit() {
     setError(null);
     const shared = {
       listingId,
       quantity: Number(parseTypedNumber(quantity, 3) ?? Number.NaN),
       note,
-      deliveryLocationLabel: place,
-      deliveryCountry: country,
+      ...(delivery ? { deliveryLocationLabel: place, deliveryCountry: country } : {}),
       buyerOrganizationId: buyerOrganization && asOrg ? buyerOrganization.id : null,
     };
     const purchase = { ...shared, fulfilmentMethod: method as FulfilmentMethod, requestedDate: date || null };
     const rent = {
       ...shared,
-      fulfilmentMethod: method || null,
+      fulfilmentMethod: rental?.property ? null : method || null,
       startsOn: date,
       endsOn,
-      projectId: shared.buyerOrganizationId ? projectId || null : null,
+      projectId: shared.buyerOrganizationId && projects.some((project) => project.id === projectId) ? projectId : null,
     };
     const today = personCalendarDay();
     const valid = rental
@@ -172,7 +173,7 @@ export function ListingPurchaseForm({
           </select>
         </label>
       )}
-      {method === "delivery" && (
+      {delivery && (
         <>
           <label className={labelCls}>
             <span className="text-text-secondary">{t("deliveryPlaceLabel")}</span>

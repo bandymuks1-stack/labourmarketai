@@ -24,6 +24,7 @@ const purchase: ListingPurchaseRow = {
   side: "seller",
   viaOrganization: false,
   organizationName: null,
+  actingOrganizationId: null,
   mayAct: true,
   counterpartLeft: false,
   listingTitle: "Chair",
