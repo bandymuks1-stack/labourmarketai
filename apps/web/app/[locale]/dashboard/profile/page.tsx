@@ -265,8 +265,8 @@ export default async function ProfilePage({
     tJournal,
     tCapability,
     tRetry,
-    tMilestones,
     tPages,
+    tMilestones,
   ] = await Promise.all([
     getTranslations("skills"),
     getTranslations("spaces"),
@@ -306,9 +306,9 @@ export default async function ProfilePage({
     // The ONE "read again" pair (`homeRegions.retry*`): an unread trust count
     // offers it instead of a sentence explaining the dash.
     getTranslations("homeRegions"),
+    getTranslations("publicServices"),
     // Work milestones inside the achievements block (FN-2.8) — the ONE batch.
     getTranslations("cvSections.workMilestones"),
-    getTranslations("publicServices"),
   ]);
 
   /**

@@ -17,7 +17,7 @@ export async function OrganizationHistoryPage({ caller, after }: { caller: Domai
       <h1 id="history-page-title" className="font-display text-xl font-bold">{t("title")}</h1>
       <Link href="/dashboard/profile#organization-history" prefetch={false} className="ui-link min-h-11 self-start">{page("page", { page: 1 })}</Link>
       {history.kind !== "ok" ? (
-        <p role="status">{history.kind === "needs-migration" ? t("notEnabled") : skills("profileReadUnavailable")}</p>
+        <p role="status">{skills("profileReadUnavailable")}</p>
       ) : (
         <>
           {history.records.length > 0 ? (

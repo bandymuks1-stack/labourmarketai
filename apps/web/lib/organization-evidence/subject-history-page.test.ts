@@ -38,7 +38,7 @@ function fixture(rows: ReturnType<typeof row>[], people = [link(person)], former
   const pagePeople: URLSearchParams[] = [];
   const historicalNames: unknown[] = [];
   let linked = true;
-  let fail = false;
+  let failureCode: string | null = null;
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const q = url.searchParams;
@@ -68,7 +68,7 @@ function fixture(rows: ReturnType<typeof row>[], people = [link(person)], former
     expect(q.get("order")).toBe("activity_date.desc,id.asc");
     expect(q.get("limit")).toBe("101");
     calls.push(q);
-    if (fail) return Response.json({ code: "42501" }, { status: 403 });
+    if (failureCode) return Response.json({ code: failureCode }, { status: failureCode === "42501" ? 403 : 404 });
     const or = q.get("or");
     const id = or?.match(/id\.gt\.([a-f0-9-]{36})/)?.[1];
     const previousDay = or?.match(/activity_date\.lt\.(\d{4}-\d{2}-\d{2})/)?.[1];
@@ -81,11 +81,13 @@ function fixture(rows: ReturnType<typeof row>[], people = [link(person)], former
     userId: user,
     supabase: createClient("https://example.invalid", "synthetic-only", {
       global: { fetch }, auth: { autoRefreshToken: false, persistSession: false },
+      // This fixture exercises PostgREST only. It must never open a realtime connection.
+      realtime: { transport: class { constructor() { throw new Error("Unexpected realtime connection"); } } as never },
     }),
   };
   return {
     read: (after: SubjectHistoryPosition | null) => listMyOrganizationEvidence(caller, { page: { after } }),
-    caller, calls, pagePeople, historicalNames, revoke: () => { linked = false; }, fail: () => { fail = true; },
+    caller, calls, pagePeople, historicalNames, revoke: () => { linked = false; }, fail: (code = "42501") => { failureCode = code; },
   };
 }
 
@@ -197,10 +199,12 @@ describe("the subject's paged organization history", () => {
     expect(withdrawn).toContain("Recorded work 105");
     expect(withdrawn).toContain('data-testid="evidence-dispute-withdrawn-history"');
     expect(withdrawn).toContain('data-testid="evidence-dispute-open"');
-    db.fail();
-    const unavailable = await render();
-    expect(unavailable).toContain("profileReadUnavailable");
-    expect(unavailable).not.toContain("summaryRecords");
+    for (const code of ["42501", "42P01"]) {
+      db.fail(code);
+      const unavailable = await render();
+      expect(unavailable).toContain("profileReadUnavailable");
+      expect(unavailable).not.toContain("summaryRecords");
+    }
   });
 
   it("an inaccessible page remains an error; an exact full page has no further link", async () => {
