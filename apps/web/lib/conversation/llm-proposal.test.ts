@@ -223,8 +223,11 @@ describe("the chat: deterministic first, the proposer only for unknown, the same
     // MULTI-STEP (2026-10-14): a plan runs its FIRST step through the same
     // dispatchIntent and offers the rest as ordered taps — never all at once.
     expect(flow).toContain('case "plan":');
-    expect(flow).toContain("dispatchIntent(res.steps[0].intent, handlers, withTyping, fallback)");
-    expect(flow).toContain("run: (step) => dispatchIntent(step, handlers, withTyping, fallback)");
+    expect(flow).toContain("plan.answer(turn, proposeUnderstandingAction(");
+    expect(flow).toContain("plan.start(turn, res.steps, {");
+    expect(CHAT).toContain("plan.handlersFor(turn, step, handlersFor(words, step))");
+    expect(CHAT).toContain("const withTyping = plan.typing(setTyping, turn)");
+    expect(flow).toContain("run: (step, words) => dispatchIntent(step, modelHandlersFor(words ?? text, step), withTyping, fallback)");
     // Anything else still lands on the honest existing fallback.
     expect(flow).toContain('dispatchIntent("unknown", handlers, withTyping, fallback)');
     // never a second router, never a model call from the client

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { ChatMessageView, TypingIndicator, type MessageHandlers } from "./messages";
-import type { ChatMessage } from "./types";
+import { ChatMessageView, Chips, TypingIndicator, type MessageHandlers } from "./messages";
+import type { ChatMessage, ChoiceChip } from "./types";
 
 /** A thread item is either a data message or a live-embedded real component
  *  (e.g. the real CV flow / inline form / booking action rendered in-stream). */
@@ -39,6 +39,7 @@ function spacingFor(item: ThreadItem, index: number): string {
  */
 export function ConversationThread({
   items,
+  planChoice,
   typing,
   handlers,
   emptyState,
@@ -47,6 +48,7 @@ export function ConversationThread({
   introWide = false,
 }: {
   items: ThreadItem[];
+  planChoice?: ChoiceChip | null;
   typing: boolean;
   handlers: MessageHandlers;
   emptyState?: ReactNode;
@@ -112,7 +114,7 @@ export function ConversationThread({
       behavior: reduceMotion ? "auto" : "smooth",
       block: "end",
     });
-  }, [items.length, typing, holdOpeningTop]);
+  }, [items.length, typing, holdOpeningTop, planChoice]);
 
   return (
     <div
@@ -172,6 +174,9 @@ export function ConversationThread({
                 // attention, so the thread never accumulates a button wall.
                 isLast={i === items.length - 1}
               />
+            )}
+            {i === items.length - 1 && !typing && planChoice && (
+              <Chips chips={[planChoice]} onChip={handlers.onChip} />
             )}
           </div>
         ))}

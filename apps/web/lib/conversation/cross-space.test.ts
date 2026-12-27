@@ -9,9 +9,29 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { answerEmployerContact, createPlanContinuation, createTypingCue } from "@/components/app/conversation/chat/plan-continuation";
+import { ConversationThread, type ThreadItem } from "@/components/app/conversation/chat/conversation-thread";
+import type { ChoiceChip } from "@/components/app/conversation/chat/types";
+import type { PlanStep } from "./intent-plan";
+import type { WorkflowResult } from "@/lib/ai-workspace/workflow-contract";
+import { dispatchIntent, INTENT_REGISTRY, type IntentHandlers } from "./intent-registry";
+import { singleMatchNeedsChip, type TurnOrigin } from "./voice-turn-policy";
+import type { WriteEmployerChatResult } from "./write-employer-chat-contract";
 import { classifyIntent } from "./intent-router";
 import { crossSpaceRequest, ORGANIZATION_HISTORY_PATH, PERSONAL_TARGET_PATH } from "./cross-space";
+
+// The thread renders in Node. These plan choices are local buttons.
+vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+
+function testIntentHandlers(overrides: Partial<IntentHandlers> = {}): IntentHandlers {
+  const handlers = Object.fromEntries(Object.values(INTENT_REGISTRY).map(({ handler }) => [
+    handler, overrides[handler] ?? (() => { throw new Error(`Unexpected handler: ${handler}`); }),
+  ] as const));
+  return handlers as IntentHandlers;
+}
 
 const WEB = join(__dirname, "..", "..");
 const decide = (text: string, identity: "person" | "company", hasOrganization = true) =>
@@ -93,11 +113,28 @@ describe("the chat wires it at the one dispatch, through the existing switch", (
   const src = readFileSync(join(WEB, "components", "app", "conversation", "chat", "conversation-chat.tsx"), "utf8");
 
   it("every routed request passes the space check before a handler", () => {
-    expect(src).toContain("const cross = crossSpaceRequest({ intent: routed, text, identity, hasOrganization });");
+    expect(src).toContain("const cross = crossSpaceRequest({ intent: routed, text: words, identity, hasOrganization });");
     // The deterministic route and the model's proposal both check first.
     expect(src).toMatch(/if \(crossSpaceAnswered\(intent\)\) return;\s*lastRoutedRef\.current = \{ intent, text \};\s*routedTextRef\.current = text;\s*dispatchIntent\(intent, handlers, withTyping, fallback\);/);
     expect(src).toMatch(/if \(crossSpaceAnswered\(res\.intent\)\) return;\s*dispatchIntent\(res\.intent, handlers, withTyping, fallback\);/);
-    expect(src).toMatch(/trackResolution\(res\.steps\[0\]\.intent, "llm"\);\s*if \(crossSpaceAnswered\(res\.steps\[0\]\.intent\)\) return;/);
+    expect(src).toContain("crossSpaceAnswered: (step) => crossSpaceAnswered(step.intent, step.label ?? text)");
+    expect(src).toMatch(/\(sent: string, originArg\?: unknown\) => \{\s*const turn = plan\.reset\(\);/);
+    expect(src).toContain("useLayoutEffect(() => () => { plan.reset(); }, [plan, goalOwnerKey])");
+    for (const [first, next, reads] of [["startAgenda", "startAgencyBridge", 1], ["startProjects", "startAssignWorker", 2]] as const) {
+      const body = src.slice(src.indexOf(`const ${first} = useCallback(`), src.indexOf(`const ${next} = useCallback(`));
+      expect(body.match(/\.then\(plan\.bindRead\(/g)).toHaveLength(reads);
+      expect(body.match(/\.catch\(plan\.bindRead\(/g)).toHaveLength(reads);
+    }
+  });
+
+  it("binds all three single-match tap requirements to the originating sentence", () => {
+    const snapshot = src.slice(src.indexOf("turnOriginRef.current = origin;"), src.indexOf('if (origin === "typed") voiceProvenanceRef.current = null;'));
+    for (const handler of ["switchContext", "openConversation", "writeEmployer"]) {
+      expect(snapshot).toContain(`${handler}: singleMatchNeedsChip(turnOriginRef.current, "${handler}")`);
+    }
+    expect(src).toContain("needsTap: needsTap.writeEmployer");
+    expect(src).toContain("startOpenConversation(text, turn, needsTap.openConversation)");
+    expect(src).toContain("startSwitchContext(text, turn, needsTap.switchContext)");
   });
 
   it("the answer is one line and one switch, never the generic menu", () => {
@@ -112,6 +149,308 @@ describe("the chat wires it at the one dispatch, through the existing switch", (
     expect(chip).toContain("PERSONAL_TARGET_PATH[target]");
     expect(chip).toContain("performContextSwitch(personal, undefined, path);");
     expect(src).toContain("if (accepted && thenOpen) router.push(thenOpen);");
+  });
+});
+
+describe("reviewing the next step of the same plan", () => {
+  const steps: PlanStep[] = [
+    { intent: "figures", label: "mūsų savaitės skaičius" },
+    { intent: "journal-recent", label: "mano žurnalą" },
+    { intent: "log-work", label: null },
+  ];
+
+  function setup(identity: "person" | "company") {
+    const show = vi.fn<(chip: ChoiceChip | null) => void>();
+    const plan = createPlanContinuation(show);
+    const actions = {
+      label: (n: number) => `Step ${n}`,
+      announce: vi.fn(),
+      selected: vi.fn(),
+      run: vi.fn(),
+      clarify: vi.fn(),
+      crossSpaceAnswered: (step: PlanStep) => Boolean(crossSpaceRequest({
+        intent: step.intent, text: step.label ?? "", identity, hasOrganization: true,
+      })),
+    };
+    return { plan, actions, show };
+  }
+
+  it("keeps the offered step beside the latest answer and consumes it only once", () => {
+    const { plan, actions, show } = setup("person");
+    plan.start(plan.reset(), steps, actions);
+    const choice = show.mock.lastCall![0]!;
+    const items: ThreadItem[] = [
+      { id: "intro", message: { id: "intro", role: "assistant", kind: "text", text: "Intro", chips: [{ id: "old", label: "Old" }] } },
+      { id: "answer", message: { id: "answer", role: "assistant", kind: "text", text: "Figures", chips: [{ id: "source", label: "Source" }] } },
+    ];
+    const render = (typing: boolean) => renderToStaticMarkup(createElement(ConversationThread, {
+      items, typing, planChoice: choice,
+      handlers: { onChip: vi.fn(), onConfirm: vi.fn(), onCancel: vi.fn(), speakers: { assistant: "A", user: "U" } },
+    }));
+    expect(render(true)).not.toContain(choice.label);
+    const html = render(false);
+    expect(html).toContain("chat-chip-source");
+    expect(html).not.toContain("chat-chip-old");
+    expect(html.split(`data-testid="chat-chip-${choice.id}"`)).toHaveLength(2);
+    expect(html.indexOf("Figures")).toBeLessThan(html.indexOf(choice.label));
+    expect(actions.run.mock.calls).toEqual([["figures", steps[0].label]]);
+
+    plan.choose(choice.id);
+    plan.choose(choice.id);
+    expect(actions.selected.mock.calls).toEqual([[choice.label]]);
+    expect(actions.run.mock.calls).toEqual([["figures", steps[0].label], ["journal-recent", steps[1].label]]);
+    const last = show.mock.lastCall![0]!;
+    expect(last.label).toBe("Step 3");
+    plan.choose(last.id);
+    expect(actions.run).toHaveBeenCalledTimes(2);
+    expect(actions.clarify).toHaveBeenCalledOnce();
+    expect(show).toHaveBeenLastCalledWith(null);
+  });
+
+  it("dispatches the selected project's own words when two projects were mentioned", () => {
+    const { plan, actions, show } = setup("person");
+    const openProject = vi.fn();
+    const figures = vi.fn();
+    plan.start(plan.reset(), [
+      { intent: "figures", label: "Report on project Alfa" },
+      { intent: "open-project", label: "Open project Beta" },
+    ], {
+      ...actions,
+      run: (intent, words) => dispatchIntent(intent, testIntentHandlers({
+        figures, openProject: () => openProject(words),
+      }), vi.fn(), vi.fn()),
+    });
+    expect(figures).toHaveBeenCalledOnce();
+    expect(openProject).not.toHaveBeenCalled();
+    plan.choose(show.mock.lastCall![0]!.id);
+    expect(openProject.mock.calls).toEqual([["Open project Beta"]]);
+  });
+
+  it("ignores an old typing delay and proposal rejection without clearing a newer cue", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", { setTimeout });
+    try {
+      const { plan } = setup("person");
+      const old = plan.reset();
+      const typing = vi.fn();
+      const logWork = vi.fn();
+      const cue = createTypingCue(typing, () => plan.isCurrent(old));
+      dispatchIntent("log-work", testIntentHandlers({ logWork }), cue, vi.fn());
+
+      let reject!: () => void;
+      const proposal = new Promise<void>((_, fail) => { reject = fail; });
+      const failure = vi.fn(() => typing(false));
+      const settled = plan.answer(old, proposal, vi.fn(), failure);
+      vi.advanceTimersByTime(100);
+      const current = plan.reset();
+      const fallback = vi.fn();
+      dispatchIntent("unknown", testIntentHandlers(), createTypingCue(typing, () => plan.isCurrent(current)), fallback);
+      reject();
+      await settled;
+      vi.advanceTimersByTime(250);
+      expect(logWork).not.toHaveBeenCalled();
+      expect(failure).not.toHaveBeenCalled();
+      expect(typing.mock.calls).toEqual([[true], [true]]);
+      vi.advanceTimersByTime(100);
+      expect(fallback).toHaveBeenCalledOnce();
+      expect(typing).toHaveBeenLastCalledWith(false);
+
+      await plan.answer(current, Promise.reject(new Error("offline")), vi.fn(), failure);
+      expect(failure).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops a company plan at the person's own journal, before opening it or offering a write", () => {
+    const { plan, actions, show } = setup("company");
+    plan.start(plan.reset(), steps, actions);
+    plan.choose(show.mock.lastCall![0]!.id);
+    expect(actions.run.mock.calls).toEqual([["figures", steps[0].label]]);
+    expect(show).toHaveBeenLastCalledWith(null);
+  });
+
+  it.each([
+    ["figures", false], ["open-project", true], ["log-work", true],
+  ] as const)("a neutral %s step requires clarification only when the handler needs words", (intent, clarify) => {
+    const { plan, actions, show } = setup("person");
+    const scope = vi.fn(actions.crossSpaceAnswered);
+    plan.start(plan.reset(), [steps[1], { intent, label: null }], { ...actions, crossSpaceAnswered: scope });
+    const chip = show.mock.lastCall![0]!;
+    expect(chip.label).toBe("Step 2");
+    plan.choose(chip.id);
+    expect(actions.clarify).toHaveBeenCalledTimes(clarify ? 1 : 0);
+    if (clarify) expect(actions.run).toHaveBeenCalledTimes(1);
+    else {
+      expect(scope).toHaveBeenLastCalledWith({ intent, label: null });
+      expect(actions.run).toHaveBeenLastCalledWith(intent, null);
+    }
+  });
+
+  it.each(["resolved", "rejected"] as const)("a late %s project read cannot open a panel or end the newer cue", async (outcome) => {
+    const { plan, actions, show } = setup("person");
+    const turn = plan.reset();
+    let resolve!: (value: WorkflowResult) => void;
+    let reject!: () => void;
+    const read = new Promise<WorkflowResult>((yes, no) => { resolve = yes; reject = no; });
+    const result: WorkflowResult = { kind: "open-entity", ref: { type: "project", id: "B" }, text: "B", explanation: { why: "Named" } };
+    const openEntity = vi.fn();
+    const typing = vi.fn();
+    const failed = vi.fn(() => {});
+    const render = (answer: WorkflowResult) => {
+      typing(false);
+      if (answer.kind === "open-entity") openEntity(answer.ref);
+    };
+    let settled!: Promise<void>;
+    plan.start(turn, [steps[0], { intent: "open-project", label: "Open B" }], {
+      ...actions,
+      run: (intent) => dispatchIntent(intent, plan.handlersFor(turn, intent, testIntentHandlers({
+        figures: vi.fn(),
+        openProject: () => { settled = read.then(plan.bindRead(render)).catch(plan.bindRead(failed)); },
+      })), vi.fn(), vi.fn()),
+    });
+    plan.choose(show.mock.lastCall![0]!.id);
+    const current = plan.reset();
+    typing(true);
+    if (outcome === "resolved") resolve(result);
+    else reject();
+    await settled;
+    expect(openEntity).not.toHaveBeenCalled();
+    expect(failed).not.toHaveBeenCalled();
+    expect(typing.mock.calls).toEqual([[true]]);
+
+    await plan.answer(current, Promise.resolve(result), render, failed);
+    expect(openEntity).toHaveBeenCalledExactlyOnceWith(result.ref);
+    await plan.answer(current, Promise.reject(new Error("offline")), render, failed);
+    expect(failed).toHaveBeenCalledOnce();
+    const saved = vi.fn();
+    let confirmedWrite!: Promise<unknown>;
+    const write = plan.handlersFor(current, "log-work", testIntentHandlers({
+      logWork: () => { confirmedWrite = Promise.resolve("saved").then(plan.bindRead(saved)); },
+    }));
+    dispatchIntent("log-work", write, (fn) => fn(), vi.fn());
+    plan.reset();
+    await confirmedWrite;
+    expect(saved).toHaveBeenCalledExactlyOnceWith("saved");
+  });
+
+  it.each([
+    ["calendar-view", "resolve"], ["calendar-view", "reject"],
+    ["projects", "resolve"], ["projects", "reject"],
+  ] as const)("a delayed %s %s stays in its turn, including nested reads", async (intent, outcome) => {
+    const { plan } = setup("person");
+    const turn = plan.reset();
+    const open = vi.fn();
+    const failed = vi.fn();
+    const typing = vi.fn();
+    let settle!: () => void;
+    let reject!: () => void;
+    const delayed = new Promise<void>((yes, no) => { settle = yes; reject = no; });
+    const nestedStarted = vi.fn();
+    const read = () => delayed.then(plan.bindRead(() => { typing(false); open(); })).catch(plan.bindRead(failed));
+    let finished!: Promise<unknown>;
+    const handlers = plan.handlersFor(turn, intent, testIntentHandlers({
+      agenda: () => { finished = read(); },
+      projectsList: () => {
+        finished = Promise.resolve().then(plan.bindRead(() => { nestedStarted(); return read(); }));
+      },
+    }));
+    dispatchIntent(intent, handlers, vi.fn(), vi.fn());
+    await Promise.resolve();
+    if (intent === "projects") expect(nestedStarted).toHaveBeenCalledOnce();
+    plan.reset();
+    typing(true);
+    if (outcome === "reject") reject();
+    else settle();
+    await finished;
+    expect(typing.mock.calls).toEqual([[true]]);
+    expect(open).not.toHaveBeenCalled();
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it("retires the old choice and late proposal even when a new request has the same second intent", () => {
+    const { plan, actions, show } = setup("person");
+    const previous = plan.reset();
+    plan.start(previous, steps, actions);
+    const old = show.mock.lastCall![0]!;
+    const current = plan.reset();
+    expect(show).toHaveBeenLastCalledWith(null);
+    plan.start(previous, steps, actions);
+    expect(actions.run).toHaveBeenCalledTimes(1);
+    plan.start(current, steps, actions);
+    const fresh = show.mock.lastCall![0]!;
+    expect(fresh.id).not.toBe(old.id);
+    plan.choose(old.id);
+    expect(actions.selected).not.toHaveBeenCalled();
+    plan.choose(fresh.id);
+    expect(actions.selected.mock.calls).toEqual([["mano žurnalą"]]);
+  });
+});
+
+describe("contacting a single employer from a sentence", () => {
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((yes) => { resolve = yes; });
+    return { resolve, promise };
+  }
+
+  function setup(origin: TurnOrigin, plan = createPlanContinuation(vi.fn())) {
+    const turn = plan.reset();
+    const lookup = deferred<WriteEmployerChatResult>();
+    const contact = vi.fn<(requestId: string) => Promise<{ ok: true; conversationId: string }>>()
+      .mockResolvedValue({ ok: true, conversationId: "thread" });
+    const events = { open: vi.fn(), board: vi.fn(), failed: vi.fn() };
+    const input = {
+      current: () => plan.isCurrent(turn),
+      needsTap: singleMatchNeedsChip(origin, "writeEmployer"),
+      lookup: () => lookup.promise, contact, ...events,
+    };
+    return { plan, lookup, contact, ...events, start: () => answerEmployerContact(input) };
+  }
+
+  it("a new typed sentence retires the outstanding voice lookup before it can contact or navigate", async () => {
+    const voice = setup("voice");
+    const done = voice.start();
+    setup("typed", voice.plan);
+    voice.lookup.resolve({ kind: "one", requestId: "B" });
+    await done;
+    expect(voice.contact).not.toHaveBeenCalled();
+    expect(voice.open).not.toHaveBeenCalled();
+    expect(voice.board).not.toHaveBeenCalled();
+    expect(voice.failed).not.toHaveBeenCalled();
+  });
+
+  it.each(["voice", "typed"] as const)("a current %s single match keeps its own tap policy", async (origin) => {
+    const request = setup(origin);
+    const done = request.start();
+    request.lookup.resolve({ kind: "one", requestId: "B" });
+    await done;
+    if (origin === "voice") {
+      expect(request.board).toHaveBeenCalledExactlyOnceWith(true);
+      expect(request.contact).not.toHaveBeenCalled();
+      expect(request.open).not.toHaveBeenCalled();
+    } else {
+      expect(request.contact).toHaveBeenCalledExactlyOnceWith("B");
+      expect(request.open).toHaveBeenCalledExactlyOnceWith("thread");
+      expect(request.board).not.toHaveBeenCalled();
+    }
+  });
+
+  it("a contact already started completes once without navigating away from a newer sentence", async () => {
+    const request = setup("typed");
+    const reply = deferred<{ ok: true; conversationId: string }>();
+    request.contact.mockImplementationOnce(() => reply.promise);
+    const done = request.start();
+    request.lookup.resolve({ kind: "one", requestId: "B" });
+    await Promise.resolve();
+    expect(request.contact).toHaveBeenCalledExactlyOnceWith("B");
+    request.plan.reset();
+    reply.resolve({ ok: true, conversationId: "thread" });
+    await done;
+    expect(request.open).not.toHaveBeenCalled();
+    expect(request.failed).not.toHaveBeenCalled();
+    expect(request.contact).toHaveBeenCalledOnce();
   });
 });
 
