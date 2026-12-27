@@ -105,11 +105,13 @@ function OpenRentalForm({ unit }: { unit: string | null }) {
 }
 
 describe("requests on listings, rendered", () => {
-  it.each(["lovos", "kambariai", "m² / pamaina", null, " "])("puts the stated unit %j in the rental quantity field's label", (unit) => {
+  it.each(["lovos", "kambariai", "m² / pamaina", "A & B <2>", null, " "])("puts the stated unit %j in the rental quantity field's label", (unit) => {
     const html = renderWithCatalog("lt", createElement(OpenRentalForm, { unit }));
     const field = html.match(/<label\b[^>]*>[\s\S]*?<\/label>/g)?.find((label) => label.includes('data-testid="listing-purchase-quantity"'));
     expect(field).toContain('value="1"');
-    expect(field?.replace(/<[^>]+>/g, "")).toBe(wordsOf("lt").quantityLabel + (unit?.trim() ? " (" + unit + ")" : ""));
+    const caption = field?.match(/<span\b[^>]*>([\s\S]*?)<\/span>/)?.[1];
+    const suffix = unit?.trim() ? " (" + renderToStaticMarkup(createElement("bdi", null, unit)) + ")" : "";
+    expect(caption).toBe(wordsOf("lt").quantityLabel + suffix);
   });
 
   it("a waiting rental shows its days and project, and speaks of an owner and a renter", () => {
