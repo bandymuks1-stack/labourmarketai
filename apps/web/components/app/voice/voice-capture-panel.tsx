@@ -90,10 +90,10 @@ function isPageHidden(): boolean {
 }
 
 function releaseStream(stream: MediaStream) {
-  for (const track of stream.getTracks()) {
-    track.onended = null;
-    track.stop();
-  }
+  stream.getTracks().forEach((tr) => {
+    tr.onended = null;
+    tr.stop();
+  });
 }
 
 function mimeBase(type: string): string {
