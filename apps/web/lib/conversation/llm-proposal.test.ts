@@ -43,6 +43,16 @@ describe("the proposer is confined to the product's existing intents", () => {
     expect(widened.success).toBe(false);
   });
 
+  it("the prompt shows a complete single-action envelope when no information is missing", () => {
+    const exampleLine = conversationIntentEntry.system.split("\n").at(-1)!;
+    const example = conversationIntentOutputSchema.parse(JSON.parse(exampleLine));
+    expect(example.data).toEqual({ kind: "action", intent: "documents" });
+    expect(INTENT_REGISTRY).toHaveProperty("documents");
+    const { missing_information, ...incomplete } = example;
+    expect(missing_information).toEqual([]);
+    expect(conversationIntentOutputSchema.safeParse(incomplete).success).toBe(false);
+  });
+
   it("the output carries a KIND, an optional catalogue id and nothing else", () => {
     const base = { suggestion: true, agent: "conversation_intent", confidence: "high", evidence_refs: [], missing_information: ["project"], needs_human_review: false, blocked_claims: [] };
     const ok = (data: unknown) => conversationIntentOutputSchema.safeParse({ ...base, data }).success;
