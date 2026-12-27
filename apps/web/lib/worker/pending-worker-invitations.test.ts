@@ -45,6 +45,13 @@ describe("the pending roster invitations addressed to the signed-in person", () 
     expect(agency.select).toHaveBeenCalledWith("agency_id, note, created_at");
   });
 
+  it.each([null, {}, { email: "  " }])("requires a session address before asking for proof or reading a roster", async (user) => {
+    getUser.mockResolvedValue({ data: { user } });
+    expect(await listMyPendingWorkerInvitationsResult()).toEqual({ status: "error", items: [] });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalled();
+  });
+
   it("uses literal equality for PostgREST's wildcard alias", async () => {
     const email = "worker*@example.test";
     getUser.mockResolvedValue({ data: { user: { email } } });

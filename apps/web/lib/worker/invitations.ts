@@ -82,7 +82,8 @@ function sourceRows<T>(
 /** One request-cached read shared by the invitation destination and list consumers. */
 export const listMyPendingWorkerInvitationsResult = cache(async (): Promise<PendingWorkerInvitationsRead> => {
   const supabase = await createClient();
-  const proof = await readVerifiedSessionEmail(supabase).catch(() => ({ status: "error" } as const));
+  const proof = await readVerifiedSessionEmail(supabase, { requireSessionAddress: true })
+    .catch(() => ({ status: "error" } as const));
   if (proof.status !== "verified") {
     if (proof.status === "error") console.error("[invitations] pending-invitation mailbox read failed");
     return { status: "error", items: [] };
