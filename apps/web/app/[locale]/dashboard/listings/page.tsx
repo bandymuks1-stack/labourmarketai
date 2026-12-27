@@ -9,10 +9,11 @@ import {
   discoverMarketplaceListings,
 } from "@/lib/marketplace/listings";
 import { MarketplaceListingsSection } from "@/components/app/marketplace-listings-section";
+import { ProjectRentalAssignment } from "@/components/app/projects/project-rental-places";
 import { ListingPurchasesSection } from "@/components/app/listing-purchases-section";
 import { listMyListingPurchases } from "@/lib/marketplace/listing-purchases-read";
 import { canNameRentalPeople } from "@/lib/marketplace/listing-purchase-model";
-import { listPlannableWorkers } from "@/lib/planning/work-plan";
+import { listRentalWorkerOptions } from "@/lib/planning/work-plan";
 import { listManagedProjects } from "@/lib/projects/projects";
 import {
   getActiveOrganizationContext,
@@ -48,7 +49,7 @@ export default async function ListingsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ tab?: string | string[]; focus?: string | string[]; category?: string | string[] }>;
+  searchParams?: Promise<{ tab?: string | string[]; focus?: string | string[]; category?: string | string[]; purchase?: string | string[]; project?: string | string[]; assignment?: string | string[]; org?: string | string[] }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
@@ -62,6 +63,13 @@ export default async function ListingsPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login?next=/${locale}/dashboard/listings`);
+
+  if (query?.purchase !== undefined || query?.assignment !== undefined) {
+    const original = query.assignment !== undefined;
+    const target = original && query.purchase !== undefined ? undefined : (query.assignment ?? query.purchase);
+    return <ProjectRentalAssignment locale={locale} tab={query.tab} purchase={target} project={query.project} org={query.org}
+      surface={original ? "purchases" : "project"} />;
+  }
 
   const t = await getTranslations("marketplaceListings");
   // `?category=accommodation`: the search narrowed to one registered subject,
@@ -119,10 +127,10 @@ export default async function ListingsPage({
       : [];
 
   // Its own people, for the places it rents; read only when there is such a place.
-  const people =
+  const roster =
     tab === "purchases" && publisher && purchases.kind === "ok" && purchases.buying.some(canNameRentalPeople)
-      ? await listPlannableWorkers(publisher.id)
-      : [];
+      ? await listRentalWorkerOptions(publisher.id, "purchases")
+      : { people: [], incomplete: false };
 
   return (
     <div className="flex flex-col gap-4" data-testid="listings-page">
@@ -149,7 +157,7 @@ export default async function ListingsPage({
       </nav>
 
       {tab === "purchases" ? (
-        <ListingPurchasesSection result={purchases} people={people} locale={locale} />
+        <ListingPurchasesSection result={purchases} people={roster.people} rosterIncomplete={roster.incomplete} locale={locale} />
       ) : (
         <MarketplaceListingsSection
           myRows={myRows}

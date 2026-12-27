@@ -66,6 +66,7 @@ function render(
   locale: string,
   row: ListingPurchaseRow,
   people: readonly { workerId: string; name: string | null }[] = [],
+  rosterIncomplete = false,
 ): string {
   const missing: string[] = [];
   const html = renderToStaticMarkup(
@@ -81,6 +82,7 @@ function render(
       createElement(ListingPurchasesSection, {
         result: { kind: "ok", buying: row.side === "buyer" ? [row] : [], selling: row.side === "seller" ? [row] : [] },
         people,
+        rosterIncomplete,
         locale,
       }),
     ),
@@ -133,6 +135,15 @@ describe("requests on listings, rendered", () => {
     }
   });
 
+  it("keeps a current resident editable on the purchases tab when the roster is partial", () => {
+    const active: ListingPurchaseRow = { ...rental, side: "buyer", viaOrganization: true, status: "accepted",
+      rental: { ...period, people: [{ workerId: "assigned", name: "Current", startsOn: period.startsOn, endsOn: period.endsOn }] } };
+    const html = render("lt", active, [{ workerId: "shared-ab", name: "Shared" }], true);
+    expect(html).toContain('data-testid="rental-roster-incomplete"');
+    for (const id of ["assigned", "shared-ab"]) expect(html).toContain(`<option value="${id}"`);
+    expect(html).not.toContain('value="only-b"');
+    expect(html).toContain('data-testid="listing-rental-person-remove"');
+  });
   it("a purchase keeps the words of a purchase", () => {
     const html = render("en", purchase);
     expect(html).toContain("Note to the buyer (optional)");
