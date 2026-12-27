@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DomainCaller } from "@/lib/domain/caller";
+import { SUBJECT_HISTORY_PAGE_SIZE, type SubjectHistoryPosition } from "./subject-history-page";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import {
   normalizeLabel,
@@ -3603,6 +3604,8 @@ export async function listEvidenceRecords(
     readonly organizationId?: string | null;
     /** Records tied to these work objects (a place / project). A narrowing only. */
     readonly workObjectIds?: readonly string[] | null;
+    /** Page the signed-in subject's own worker-confirmed history, under the same RLS. */
+    readonly subjectPage?: { readonly after: SubjectHistoryPosition | null };
     /** Exactly these records (e.g. the ones attributed to an organization). */
     readonly recordIds?: readonly string[] | null;
     readonly limit?: number;
@@ -3629,15 +3632,29 @@ export async function listEvidenceRecords(
   // a different relationship. Regression-pinned in organization-evidence-core.test.ts.
   const pageSize = Math.min(Math.max(filter.limit ?? 200, 1), 1000);
   const pageFrom = Math.max(Math.floor(filter.offset ?? 0), 0);
+  const personEmbed = filter.subjectPage ? "organization_people!inner" : "organization_people";
   let q = db(caller.supabase)
     .from("organization_evidence_records")
     .select(
-      "id, organization_person_id, activity_kind, activity_date, period_start, period_end, hours, original_text, original_language, context_label, work_object_id, project_id, supplied_by_organization_id, row_origin, supplier_role, source_kind, source_filename, imported_at, imported_by_profile_id, evidence_state, correction_of, source_fact, derived, organization_id, organization_people(display_name, linked_profile_id, relationship_kind), organization_evidence_events!organization_evidence_events_record_fk(event_type, actor_role, actor_profile_id, created_at), organization_evidence_parties!organization_evidence_parties_record_fk(party_role, party_organization_id, party_label)",
+      `id, organization_person_id, activity_kind, activity_date, period_start, period_end, hours, original_text, original_language, context_label, work_object_id, project_id, supplied_by_organization_id, row_origin, supplier_role, source_kind, source_filename, imported_at, imported_by_profile_id, evidence_state, correction_of, source_fact, derived, organization_id, ${personEmbed}(display_name, linked_profile_id, relationship_kind), organization_evidence_events!organization_evidence_events_record_fk(event_type, actor_role, actor_profile_id, created_at), organization_evidence_parties!organization_evidence_parties_record_fk(party_role, party_organization_id, party_label)`,
     )
     .order("activity_date", { ascending: false })
     // A TOTAL order: pages over a non-unique sort key repeat or skip rows.
     .order("id", { ascending: true })
     .range(pageFrom, pageFrom + pageSize - 1);
+  if (filter.subjectPage) {
+    q = q.eq("organization_people.linked_profile_id", caller.userId)
+      .eq("organization_people.link_state", "linked")
+      .eq("organization_people.link_method", "worker_confirmed");
+    const after = filter.subjectPage.after;
+    // The existing descending date order puts undated period rows first.
+    // The unique ID ascends within a date, including the NULL group.
+    if (after) {
+      q = q.or(after.activityDate === null
+        ? `activity_date.not.is.null,and(activity_date.is.null,id.gt.${after.id})`
+        : `activity_date.lt.${after.activityDate},and(activity_date.eq.${after.activityDate},id.gt.${after.id})`);
+    }
+  }
   if (filter.sessionId) q = q.eq("session_id", filter.sessionId);
   if (filter.organizationId) q = q.eq("organization_id", filter.organizationId);
   if (filter.recordIds) {
@@ -3866,6 +3883,9 @@ export interface SubjectRosterLink {
 }
 
 export interface MyOrganizationEvidence {
+  /** Authorized source names, including roster people found only on this page. */
+  readonly organizationNames: Readonly<Record<string, string>>;
+  readonly nextPage?: SubjectHistoryPosition | null;
   /** Committed evidence about the caller, from every organization that
    *  supplied any — the Living CV side of an import. */
   readonly records: readonly EvidenceRecordView[];
@@ -3878,6 +3898,8 @@ export interface MyOrganizationEvidence {
    *  needs a further serial stage. Absent entries = nothing to show. */
   readonly contexts: Readonly<Record<string, HistoryContext>>;
 }
+
+const HISTORICAL_NAME_BATCH = 100;
 
 /**
  * WHAT ORGANIZATIONS HAVE RECORDED ABOUT ME.
@@ -3892,9 +3914,18 @@ export interface MyOrganizationEvidence {
  * A person who merely appeared in the same file sees nothing.
  */
 export async function listSubjectRosterLinks(
-  caller: DomainCaller, personId?: string,
-): Promise<EvidenceImportResult<{ links: readonly SubjectRosterLink[] }>> {
+  caller: DomainCaller, selection?: string | { readonly confirmedIds: readonly string[] },
+): Promise<EvidenceImportResult<{
+  links: readonly SubjectRosterLink[];
+  /** A page may need a former organization outside the initial name lookup. */
+  remainingNameIds?: readonly string[];
+}>> {
+  const personId = typeof selection === "string" ? selection : undefined;
+  const confirmedIds = typeof selection === "object" ? selection.confirmedIds : undefined;
   if (personId !== undefined && !isUuid(personId)) return { kind: "ok", links: [] };
+  if (confirmedIds && (!confirmedIds.length || confirmedIds.length > SUBJECT_HISTORY_PAGE_SIZE || !confirmedIds.every(isUuid))) {
+    return { kind: "ok", links: [] };
+  }
   let query = db(caller.supabase)
     .from("organization_people")
     .select(
@@ -3902,7 +3933,10 @@ export async function listSubjectRosterLinks(
     )
     .eq("linked_profile_id", caller.userId);
   if (personId) query = query.eq("id", personId);
-  const peopleRes = await query.limit(personId ? 1 : 200);
+  if (confirmedIds) {
+    query = query.in("id", confirmedIds).eq("link_state", "linked").eq("link_method", "worker_confirmed");
+  }
+  const peopleRes = await query.limit(personId ? 1 : confirmedIds?.length ?? 200);
   if (peopleRes.error) return classify(peopleRes.error);
 
   const joined: SubjectRosterLink[] = (
@@ -3936,7 +3970,7 @@ export async function listSubjectRosterLinks(
   ];
   if (unnamed.length > 0) {
     const namesRes = await db(caller.supabase).rpc("my_historical_organization_names_v2", {
-      p_org_ids: unnamed.slice(0, 100),
+      p_org_ids: unnamed.slice(0, HISTORICAL_NAME_BATCH),
     });
     if (!namesRes.error) {
       const names = new Map(
@@ -3950,12 +3984,12 @@ export async function listSubjectRosterLinks(
     }
   }
 
-  return { kind: "ok", links };
+  return { kind: "ok", links, remainingNameIds: unnamed.slice(HISTORICAL_NAME_BATCH) };
 }
 
 export async function listMyOrganizationEvidence(
   caller: DomainCaller,
-  opts: { readonly limit?: number } = {},
+  opts: { readonly limit?: number; readonly page?: { readonly after: SubjectHistoryPosition | null } } = {},
 ): Promise<EvidenceImportResult<MyOrganizationEvidence>> {
   const roster = await listSubjectRosterLinks(caller);
   if (roster.kind !== "ok") return roster;
@@ -3968,23 +4002,51 @@ export async function listMyOrganizationEvidence(
     .filter((l) => l.linkState === "linked" && l.linkMethod === "worker_confirmed")
     .map((l) => l.id);
   const recordsRes = await listEvidenceRecords(caller, {
-    organizationPersonIds: confirmed,
+    // The profile page filters the actual embedded roster row, including when
+    // the roster summary (capped at 200) does not contain every linked person.
+    organizationPersonIds: opts.page && (confirmed.length > 0 || links.length >= 200) ? undefined : confirmed,
+    subjectPage: opts.page,
+    includeSuperseded: Boolean(opts.page),
     // On the SUBJECT's own page the reader is the subject, so their own
     // dispute can be named as theirs. The organisation-side read deliberately
     // does not pass this.
     viewerProfileId: caller.userId,
-    limit: opts.limit,
+    limit: opts.page ? SUBJECT_HISTORY_PAGE_SIZE + 1 : opts.limit,
   });
   if (recordsRes.kind !== "ok") return recordsRes;
 
+  // Advance over raw rows: a superseded original can fill even an entire
+  // page, but cannot hide the effective records on subsequent pages.
+  const rawPage = opts.page ? recordsRes.records.slice(0, SUBJECT_HISTORY_PAGE_SIZE) : recordsRes.records;
+  const last = rawPage[rawPage.length - 1];
+  const nextPage = opts.page && last && recordsRes.records.length > rawPage.length
+    ? { activityDate: last.activityDate, id: last.id } : null;
+  const records = opts.page ? rawPage.filter(record => !record.superseded) : rawPage;
+  const remainingNames = new Set(roster.remainingNameIds);
+  const knownPeople = new Set(links.filter(link =>
+    link.organizationName || !remainingNames.has(link.organizationId),
+  ).map(link => link.id));
+  const missingPeople = opts.page
+    ? [...new Set(records.map(record => record.personId).filter(id => !knownPeople.has(id)))]
+    : [];
+  const [contexts, extra] = await Promise.all([
+    readRecordHistoryContexts(caller.supabase, records),
+    missingPeople.length ? listSubjectRosterLinks(caller, { confirmedIds: missingPeople }) : null,
+  ]);
+  // Only provenance is supplemented. The roster summary, offers and consent
+  // controls continue to describe the original roster read.
+  const sourceLinks = extra?.kind === "ok" ? [...links, ...extra.links] : links;
+  const organizationNames = Object.fromEntries(sourceLinks.flatMap(link =>
+    link.organizationName ? [[link.id, link.organizationName] as const] : [],
+  ));
   return {
     kind: "ok",
-    records: recordsRes.records,
+    records,
+    nextPage,
     links,
     pendingOffers: links.filter((l) => l.linkState === "link_proposed"),
-    contexts: Object.fromEntries(
-      await readRecordHistoryContexts(caller.supabase, recordsRes.records),
-    ),
+    contexts: Object.fromEntries(contexts),
+    organizationNames,
   };
 }
 
