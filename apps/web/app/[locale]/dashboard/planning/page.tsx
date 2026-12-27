@@ -350,8 +350,10 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
     return `${days} ${t("meta.unit.days")}`;
   }
 
-  function ItemRow({ item, focused = false }: { item: PlanningItem; focused?: boolean }) {
-    const event = planningEventOnDay(item, anchor);
+  function ItemRow({ item, focused = false }: {
+    item: ReturnType<typeof planningEventOnDay<PlanningItem>>;
+    focused?: boolean;
+  }) {
     const conflict = conflictIds.has(item.id);
     // Non-empty only when the filter is hiding every partner of this conflict.
     const hiddenSources = hiddenConflicts.get(item.id) ?? [];
@@ -366,7 +368,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         {/* The whole row links the REAL source object — planning duplicates
             no record and owns no detail page. */}
         <Link
-          href={event.href as "/dashboard"}
+          href={item.href as "/dashboard"}
           id={focused ? PLANNING_FOCUS_ANCHOR : undefined}
           aria-current={focused ? "true" : undefined}
           data-testid={`planning-item-${item.id}`}
@@ -377,7 +379,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
             <span
               className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${SOURCE_TONE[item.sourceType]}`}
             >
-              {t(event.sourceKey)}
+              {t(item.sourceKey)}
             </span>
             <span className="min-w-0 break-words text-sm font-semibold text-text-primary">
               {item.label ?? t(`fallback.${item.sourceType}`)}
@@ -508,17 +510,19 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
 
   function ItemList({
     items,
+    day = anchor,
     testid,
     focusedId = null,
   }: {
     items: readonly PlanningItem[];
+    day?: string;
     testid: string;
     focusedId?: string | null;
   }) {
     return (
       <ul className="flex flex-col gap-2" data-testid={testid}>
         {items.map((item) => (
-          <ItemRow key={item.id} item={item} focused={item.id === focusedId} />
+          <ItemRow key={item.id} item={planningEventOnDay(item, day)} focused={item.id === focusedId} />
         ))}
       </ul>
     );
@@ -1153,6 +1157,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
                   </h2>
                   <ItemList
                     items={group.items}
+                    day={group.day}
                     testid={`planning-day-${group.day}`}
                   />
                 </div>
