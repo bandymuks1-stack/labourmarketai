@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   searches: [] as unknown[],
   matchDates: null as Map<string, string[]> | null,
   reportId: null as string | null,
+  olderOwnReports: new Map<string, string>(),
   mine: [] as unknown[],
   options: [
     { organizationId: "org-a", name: "Organization A", canGovern: false },
@@ -61,7 +62,7 @@ vi.mock("@/lib/timesheets/timesheet-schedule-actions", () => ({ saveTimesheetSch
 vi.mock("@/lib/timesheets/timesheet-schedules", () => ({
   getTimesheetSchedules: (...args: unknown[]) => {
     reads.schedules(...args);
-    return { available: state.schedulesAvailable,
+    return { available: state.schedulesAvailable, olderOwnReports: state.olderOwnReports,
     schedules: [{ id:'schedule-b',organization_id:state.scheduleOrganization,definition_id:'template-b',frequency:'weekly',local_time:'09:15:00',time_zone:'Europe/Vilnius',weekday:2,enabled:state.scheduleEnabled,next_run_at:'2026-12-01T07:15:00Z',last_outcome:state.lastRun?'submitted':null,last_run_at:state.lastRun,last_timesheet_id:state.reportId }],
     templates: [{ id:'template-a',organization_id:'org-a',name:'Approvers A' },{ id:'template-b',organization_id:'org-b',name:'Approvers B' }],
     };
@@ -102,6 +103,7 @@ beforeEach(() => {
   state.searches = [];
   state.matchDates = new Map();
   state.reportId = null;
+  state.olderOwnReports.clear();
   state.mine = [];
   reads.calendar.mockResolvedValue({
     status: "ok", items: [], journalConfirmedIds: null,
@@ -171,6 +173,22 @@ describe("the person's own rules in one list", () => {
     const html = renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
     expect(html).toContain('href="#timesheet-sheet-one"');
     expect(html).toContain('id="timesheet-sheet-one"');
+  });
+
+  it("downloads a verified older own report for exactly this rule's organization", async () => {
+    const id = "3e640d83-fed5-4ac2-a239-e5ef76d0c693";
+    state.lastRun = "2026-11-24T07:15:00Z";
+    state.reportId = id;
+    const href = `/en/dashboard/planning/timesheets/${id}/export`;
+    expect(await rules()).not.toContain(href);
+    state.olderOwnReports.set(id, "org-a");
+    expect(await rules()).not.toContain(href);
+    state.olderOwnReports.set(id, "org-b");
+    const html = renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
+    expect(html).toContain(`href="${href}"`);
+    expect(html).toContain("timesheets.actions.exportCsv");
+    expect(html).not.toContain(`id="timesheet-${id}"`);
+    expect(reads.schedules).toHaveBeenLastCalledWith(["org-a", "org-b"], new Map());
   });
 
   it("displays only recorded notification dates and links to this rule's current results", async () => {

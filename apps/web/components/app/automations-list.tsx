@@ -8,7 +8,7 @@ import { notificationEventHref } from "@/lib/notifications/events";
 import { formatScheduledDelivery, formatUtcDate } from "@/lib/time/display";
 import { saveTimesheetScheduleAction } from "@/lib/timesheets/timesheet-schedule-actions";
 import type { TimesheetSchedule } from "@/lib/timesheets/timesheet-schedules";
-import { scheduleSettingLine } from "@/lib/timesheets/timesheets-model";
+import { lastSubmittedTimesheetId, scheduleSettingLine } from "@/lib/timesheets/timesheets-model";
 
 /**
  * THE PERSON'S OWN RULES in one list: report schedules and saved searches.
@@ -30,6 +30,7 @@ export function AutomationsList({
   searches,
   matchDates,
   ownReportOrganizations,
+  olderOwnReports,
 }: {
   t: Awaited<ReturnType<typeof getTranslations<"timesheets">>>;
   locale: string;
@@ -43,6 +44,7 @@ export function AutomationsList({
   searches: readonly SavedSearch[];
   matchDates?: ReadonlyMap<string, readonly string[]> | null;
   ownReportOrganizations: ReadonlyMap<string, string>;
+  olderOwnReports: ReadonlyMap<string, string>;
 }) {
   if (schedules.length === 0 && searches.length === 0) return null;
 
@@ -75,9 +77,9 @@ export function AutomationsList({
           const ended = !listed && organizationsComplete;
           const next = s.enabled && !ended ? formatScheduledDelivery(s.next_run_at, locale, s.time_zone) : null;
           const last = s.last_run_at ? formatScheduledDelivery(s.last_run_at, locale, s.time_zone) : null;
-          const reportId = last && (s.last_outcome === "submitted" || s.last_outcome === "already_submitted")
-            && s.last_timesheet_id && ownReportOrganizations.get(s.last_timesheet_id) === s.organization_id
-            ? s.last_timesheet_id : null;
+          const reportId = lastSubmittedTimesheetId(s);
+          const onPage = reportId && ownReportOrganizations.get(reportId) === s.organization_id;
+          const canDownload = reportId && olderOwnReports.get(reportId) === s.organization_id;
           return (
             <li key={s.id} className={row} data-testid="automation-schedule">
               <div className="flex flex-wrap items-center gap-2">
@@ -95,9 +97,10 @@ export function AutomationsList({
               {s.last_outcome && !(ended && s.last_outcome === "not_allowed") ? (
                 <span>{t(`schedule.outcome.${s.last_outcome}`)}</span>
               ) : null}
-              {reportId && (
-                <a href={`#timesheet-${reportId}`} className="inline-flex min-h-11 items-center text-brand-blue underline">
-                  {t("rules.openTimesheet")}
+              {(onPage || canDownload) && (
+                <a href={onPage ? `#timesheet-${reportId}` : `/${locale}/dashboard/planning/timesheets/${reportId}/export`}
+                  className="inline-flex min-h-11 items-center text-brand-blue underline">
+                  {t(onPage ? "rules.openTimesheet" : "actions.exportCsv")}
                 </a>
               )}
               {s.enabled && !listed ? (

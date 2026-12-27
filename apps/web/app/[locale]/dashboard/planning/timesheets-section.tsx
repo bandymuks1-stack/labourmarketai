@@ -138,10 +138,11 @@ export async function TimesheetsSection({
     );
   }
 
+  const ownReportOrganizations = new Map(overview.mine.map(sheet => [sheet.id, sheet.organizationId]));
   const [workDay, workspace, scheduling, savedSearches] = await Promise.all([
     viewerWorkToday(),
     getWorkspaceContext(),
-    getTimesheetSchedules(overview.orgOptions.map((o) => o.organizationId)),
+    getTimesheetSchedules(overview.orgOptions.map((o) => o.organizationId), ownReportOrganizations),
     getMySavedSearches({ withMatchHistory: true }),
   ]);
   const defaultPeriod = currentMonthPeriod(workDay.todayIso);
@@ -346,7 +347,8 @@ export async function TimesheetsSection({
           calendarOriginField={calendarOriginField}
           searches={savedSearches.searches}
           matchDates={savedSearches.matchDates}
-          ownReportOrganizations={new Map(overview.mine.map(sheet => [sheet.id, sheet.organizationId]))}
+          ownReportOrganizations={ownReportOrganizations}
+          olderOwnReports={scheduling.olderOwnReports}
         />
 
         <details

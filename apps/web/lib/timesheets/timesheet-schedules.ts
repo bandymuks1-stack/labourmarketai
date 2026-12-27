@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { lastSubmittedTimesheetId } from "./timesheets-model";
 
 export type TimesheetSchedule = {
   id: string;
@@ -25,12 +26,14 @@ export type TimesheetScheduleTemplate = {
 /** Own opt-ins and existing published templates; the request-scoped client keeps RLS. */
 export async function getTimesheetSchedules(
   organizationIds: readonly string[],
+  visibleOwnReports?: ReadonlyMap<string, string>,
 ) {
   const client = await createClient();
   const {
     data: { user },
   } = await client.auth.getUser();
-  if (!user) return { available: false, schedules: [], templates: [] };
+  const olderOwnReports = new Map<string, string>();
+  if (!user) return { available: false, schedules: [], templates: [], olderOwnReports };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = client as any;
   const [settings, templates] = await Promise.all([
@@ -56,11 +59,37 @@ export async function getTimesheetSchedules(
           .limit(100)
       : Promise.resolve({ data: [], error: null }),
   ]);
+  const schedules = (settings.error ? [] : (settings.data ?? [])) as TimesheetSchedule[];
+  if (visibleOwnReports) {
+    const ids = new Set<string>();
+    const orgs = new Set<string>();
+    for (const schedule of schedules) {
+      const id = lastSubmittedTimesheetId(schedule);
+      if (id && !visibleOwnReports.has(id)) {
+        ids.add(id);
+        orgs.add(schedule.organization_id);
+      }
+    }
+    if (ids.size) {
+      // The overview also lists other workers' documents for managers. Check
+      // the authenticated worker explicitly under RLS, even for an admin.
+      try {
+        const { data, error } = await db.from("timesheets")
+          .select("id,organization_id,workers!inner(profile_id)")
+          .eq("workers.profile_id", user.id)
+          .in("id", [...ids]).in("organization_id", [...orgs]).limit(ids.size);
+        if (!error && Array.isArray(data)) {
+          for (const row of data) olderOwnReports.set(row.id, row.organization_id);
+        }
+      } catch {
+        // A failed supplementary read withholds these links only.
+      }
+    }
+  }
   return {
     available: !settings.error && !templates.error,
-    schedules: (settings.error
-      ? []
-      : (settings.data ?? [])) as TimesheetSchedule[],
+    schedules,
+    olderOwnReports,
     templates: (templates.error
       ? []
       : (templates.data ?? [])) as TimesheetScheduleTemplate[],
