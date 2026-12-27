@@ -20692,6 +20692,8 @@
       "message": "Skicka meddelande till teamet",
       "messageCompany": "Skicka meddelande till företaget",
       "kindOrganization": "Företagserbjudande",
+      "supplierRepresentative": "Du företräder leverantören i det här erbjudandet. En annan behörig företrädare kan svara för beställaren.",
+      "sideUnavailable": "Vi kunde inte bekräfta vilken part du företräder. Ladda om sidan och försök igen.",
       "orgNext": "Godkänt i princip (inget avtal). Nästa steg: kom överens om villkoren nedan och bekräfta dem båda; företaget anger sitt arbetslag; sedan börjar arbetet i ett projekt."
     },
     "orgHeading": "Erbjud vårt företag till ett öppet behov",

@@ -13,6 +13,7 @@ import {
   resolveTeamOfferCounterpart,
 } from "@/lib/notifications/event-emitters";
 
+import { readOfferSupplierOrganizations } from "./managed-organizations";
 import { announceOfferChange } from "./offer-change-notice";
 import type { MatchNeed } from "@/lib/market/match-v1";
 import { matchTeamToNeed } from "@/lib/market/match-team-v1";
@@ -166,12 +167,32 @@ const readReceivedOffersOnce = cache(
   async (requestId: string): Promise<ReadResult<ReceivedTeamOffer>> => readReceivedOffers(requestId),
 );
 
+// Every demand on the page shares the signed-in person's three authority reads.
+const offerSupplierOrganizations = cache(async () => {
+  try {
+    const ctx = await authed();
+    return ctx ? await readOfferSupplierOrganizations(ctx.supabase, ctx.userId) : null;
+  } catch {
+    return null;
+  }
+});
+
 async function readReceivedOffers(requestId: string): Promise<ReadResult<ReceivedTeamOffer>> {
   // v2 = v1 + offer_kind (20261011200000). Until it is applied, v1 answers and
   // every offer is a brigade, which is exactly what v1 could hold.
   const v2 = await readRows("list_team_offers_for_request_v2", { p_request_id: requestId }, parseReceivedOffer);
-  if (v2.status !== "needs_migration") return v2;
-  return readRows("list_team_offers_for_request_v1", { p_request_id: requestId }, parseReceivedOffer);
+  const result = v2.status === "needs_migration"
+    ? await readRows("list_team_offers_for_request_v1", { p_request_id: requestId }, parseReceivedOffer)
+    : v2;
+  if (result.status !== "ok" || !result.rows.length) return result;
+  const authority = await offerSupplierOrganizations();
+  return {
+    status: "ok",
+    rows: result.rows.map((offer) => ({
+      ...offer,
+      mySide: authority?.ids.has(offer.teamId) ? "supplier" : authority?.complete ? "receiver" : null,
+    })),
+  };
 }
 
 /** Every terms version of one offer, for either party; zero rows for anyone else. */

@@ -20695,6 +20695,8 @@
       "message": "Send besked til teamet",
       "messageCompany": "Send besked til virksomheden",
       "kindOrganization": "Virksomhedstilbud",
+      "supplierRepresentative": "Du repræsenterer leverandøren i dette tilbud. En anden bemyndiget person kan svare på kundens vegne.",
+      "sideUnavailable": "Vi kunne ikke bekræfte, hvilken part du repræsenterer. Genindlæs siden, og prøv igen.",
       "orgNext": "Aftalt i princippet (ikke en kontrakt). Næste trin: aftal vilkårene nedenfor, som begge parter bekræfter; virksomheden udpeger sit sjak; derefter starter arbejdet på et projekt."
     },
     "orgHeading": "Tilbyd vores virksomhed til et åbent behov",

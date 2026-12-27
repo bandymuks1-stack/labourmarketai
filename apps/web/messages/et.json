@@ -9203,6 +9203,10 @@
     "seeWork": "Avatud töö: {profession}"
   },
   "teamDemandOffer": {
+    "received": {
+      "supplierRepresentative": "Selle pakkumise puhul esindate teenusepakkujat. Tellija nimel saab vastata tema teine volitatud esindaja.",
+      "sideUnavailable": "Ei õnnestunud kontrollida, kumba poolt te esindate. Värskendage lehte ja proovige uuesti."
+    },
     "refusal": {
       "crew_not_available": "See brigaad ei ole selle vajaduse jaoks saadaval. Midagi ei muudetud."
     }

@@ -44,6 +44,7 @@ export function TeamOfferTerms({
   offerId,
   offerStatus,
   canAgree,
+  readOnly = false,
   workCountry,
   openSignal = 0,
   onShown,
@@ -55,6 +56,7 @@ export function TeamOfferTerms({
   offerStatus: TeamOfferStatus;
   /** This reader may agree to the OTHER side's open version. */
   canAgree: boolean;
+  readOnly?: boolean;
   /** The need's work country (ISO-2): what that country requires opens beside
    *  the terms, where its page exists (/labour-market/[country]). Required:
    *  a caller that does not know the country says null. */
@@ -91,7 +93,7 @@ export function TeamOfferTerms({
     const read = ++newestRead.current;
     const [next, progress] = await Promise.all([
       loadOfferTermsAction({ offerId }),
-      offerStatus === "accepted" ? loadOfferProgressAction({ offerId }) : null,
+      !readOnly && offerStatus === "accepted" ? loadOfferProgressAction({ offerId }) : null,
     ]);
     if (read !== newestRead.current) return;
     setCrew(progress?.status === "ok" ? progress.progress : null);
@@ -285,7 +287,7 @@ export function TeamOfferTerms({
               </div>
             ) : null}
 
-            {offerStatus === "accepted" ? (
+            {!readOnly && offerStatus === "accepted" ? (
               <div className="flex flex-col gap-1" data-testid={`team-offer-terms-confirm-${offerId}`}>
                 {confirmable === null ? (
                   <p className="text-meta text-text-muted">{t("confirmNeedsTerms")}</p>
@@ -324,7 +326,7 @@ export function TeamOfferTerms({
               </div>
             ) : null}
 
-            {canPropose ? (
+            {canPropose && !readOnly ? (
               <fieldset className="flex flex-col gap-2" data-testid={`team-offer-terms-form-${offerId}`}>
                 <legend className="text-xs font-medium text-text-secondary">
                   {versions.length === 0 ? t("proposeFirst") : t("proposeNext")}

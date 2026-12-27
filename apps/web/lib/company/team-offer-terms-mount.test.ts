@@ -46,13 +46,14 @@ vi.mock("@/lib/company/team-offer-actions", () => ({
   respondToTeamOfferAction: answer,
 }));
 
+import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
 import { OfferAnswerStatus } from "@/components/app/offer-answers-kept";
 
 type El = { props?: Record<string, unknown> & { children?: unknown } };
-const render = (offerStatus: "offered" | "accepted") => {
+const render = (offerStatus: "offered" | "accepted", readOnly = false) => {
   hooks.at = 0;
-  const el = TeamOfferTerms({ offerId: "o1", offerStatus, canAgree: true, workCountry: null }) as unknown as El;
+  const el = TeamOfferTerms({ offerId: "o1", offerStatus, canAgree: !readOnly, readOnly, workCountry: null }) as unknown as El;
   for (const f of hooks.effects.splice(0)) f();
   return el;
 };
@@ -248,4 +249,34 @@ it("the answer's status line takes the focus once per answer, and none while not
   line("Offer declined.", {});
   expect(focus).toHaveBeenCalledTimes(2);
   vi.unstubAllGlobals();
+});
+
+it("a supplier on the receiver card can read the open terms history without answering or confirming", async () => {
+  toggle(render("accepted", true), true);
+  await settle();
+  const el = render("accepted", true);
+  expect(find(el, "team-offer-terms-history-o1")).not.toBeNull();
+  for (const id of [CONFIRM, "team-offer-terms-form-o1", "team-offer-terms-agree-o1"])
+    expect(find(el, id)).toBeNull();
+  expect(progress).not.toHaveBeenCalled();
+});
+
+it.each([false, true])("project hand-off on the receiver card follows agreement, independently of negotiation side (%s)", async (agreed) => {
+  progress.mockResolvedValue({
+    status: "ok", crews: [], projects: [],
+    progress: { status: "accepted", offerKind: "organization", mySide: "supplier", unitNamed: true, agreed, latestVersion: 1 },
+  });
+  const panel = () => {
+    hooks.at = 0;
+    const el = OfferProgressPanel({ offerId: "o1", side: "receiver", requestId: "r1" });
+    for (const f of hooks.effects.splice(0)) f();
+    return el;
+  };
+  panel();
+  await settle();
+  const el = panel();
+  expect(Boolean(find(el, "offer-progress-start-submit-o1"))).toBe(agreed);
+  expect(Boolean(find(el, "offer-progress-blocked-o1"))).toBe(!agreed);
+  expect(Boolean(find(el, "offer-progress-terms-o1"))).toBe(agreed);
+  expect(find(el, "offer-progress-crew-submit-o1")).toBeNull();
 });

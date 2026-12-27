@@ -9203,6 +9203,10 @@
     "seeWork": "Åpent arbeid for {profession}"
   },
   "teamDemandOffer": {
+    "received": {
+      "supplierRepresentative": "Du representerer leverandøren i dette tilbudet. En annen med fullmakt kan svare på vegne av oppdragsgiveren.",
+      "sideUnavailable": "Vi kunne ikke bekrefte hvilken part du representerer. Last inn siden på nytt og prøv igjen."
+    },
     "refusal": {
       "crew_not_available": "Dette arbeidslaget er ikke tilgjengelig for dette behovet. Ingenting ble endret."
     }

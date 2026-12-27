@@ -111,7 +111,9 @@ export function OfferProgressPanel({
         </p>
       ) : (
         <>
-          <p className="text-text-primary" data-testid={`offer-progress-terms-${offerId}`}>{agreedLine}</p>
+          {side === p.mySide || p.agreed ? (
+            <p className="text-text-primary" data-testid={`offer-progress-terms-${offerId}`}>{agreedLine}</p>
+          ) : null}
           <p className="text-text-primary" data-testid={`offer-progress-crew-${offerId}`}>
             {p.unitNamed
               ? t("crew", { name: p.unitName ?? "-", count: p.unitMemberCount })
