@@ -73,6 +73,23 @@ describe("a language code we do not route is not a page name", () => {
 
 describe("regional launch-market entry links", () => {
   it.each([
+    ["lt-LT", "lt"], ["de-DE", "de"], ["nl-NL", "nl"],
+    ["pl-PL", "pl"], ["sv-SE", "sv"], ["da-DK", "da"],
+    ["en-GB", "en"], ["ru-RU", "ru"],
+  ])("keeps the active language and signup destination for %s", async (tag, locale) => {
+    const origin = "https://entry.example";
+    const query = "?next=%2Fda%2Fdashboard%2Fjournal&ref=company&ref=partner";
+    const request = new NextRequest(`${origin}/${tag}/auth/signup${query}`, {
+      headers: { "accept-language": "da-DK,da;q=0.9" },
+    });
+    const response = await middleware(request);
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`${origin}/${locale}/auth/signup${query}`);
+    expect(unsupportedLanguageRedirectPath(`/${tag.toUpperCase()}`)).toBe(`/${locale}`);
+    expect(unsupportedLanguageRedirectPath(`/${locale}/auth/signup`)).toBeNull();
+  });
+
+  it.each([
     ["nb-NO", "jobs"], ["NB", "jobs"], ["no-NO", "jobs"], ["nn-NO", "for-workers"],
     ["nn", "for-workers"], ["et-EE", "auth/signup"], ["lv-LV", "jobs"],
   ])("redirects /%s/%s on the same origin with the search and return parameters intact", async (tag, path) => {
@@ -98,7 +115,7 @@ describe("regional launch-market entry links", () => {
   });
 
   it("only recognizes the exact entry segments and keeps missing pages missing", () => {
-    for (const path of ["/nb-news/jobs", "/et-XX/jobs", "/lv-LV-extra/jobs", "/en/nb-NO/jobs", "/constructor/jobs"]) {
+    for (const path of ["/de-XX/jobs", "/da-DK-extra/jobs", "/en/sv-SE/jobs", "/nb-news/jobs", "/et-XX/jobs", "/lv-LV-extra/jobs", "/en/nb-NO/jobs", "/constructor/jobs"]) {
       expect(unsupportedLanguageRedirectPath(path)).toBeNull();
     }
     expect(unsupportedLanguageRedirectPath("/et-EE/missing-page")).toBe("/en/missing-page");

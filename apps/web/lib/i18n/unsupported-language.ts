@@ -1,4 +1,4 @@
-import { activeLocales, isActiveLocale, locales, type Locale } from "./config";
+import { activeLocales, isActiveLocale, locales, regionalLocaleTags, type Locale } from "./config";
 import { NON_UI_TAXONOMY_LOCALES } from "./launch-language-scope";
 
 /**
@@ -126,6 +126,10 @@ export const UNROUTED_LANGUAGE_CODES: readonly string[] = [
 /** Entry links may name the region or one of Norway's two written languages.
  * The product catalog uses one canonical code per market. */
 const REGIONAL_ENTRY_LOCALES: ReadonlyMap<string, Locale> = new Map([
+  ...activeLocales.map((locale) => [
+    regionalLocaleTags[locale].replace("_", "-").toLowerCase(),
+    locale,
+  ] as const),
   ["nb", "no"], ["nn", "no"], ["no-no", "no"], ["nb-no", "no"], ["nn-no", "no"],
   ["et-ee", "et"], ["lv-lv", "lv"],
 ]);

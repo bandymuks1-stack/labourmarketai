@@ -20,7 +20,7 @@
  */
 import type { Metadata } from "next";
 import { MARKETING_ORIGIN } from "@/lib/domain/canonical";
-import { activeLocales, defaultLocale, type ActiveLocale } from "@/lib/i18n/config";
+import { activeLocales, defaultLocale, regionalLocaleTags as OG_LOCALE, type ActiveLocale } from "@/lib/i18n/config";
 
 /** Brand name as it must appear in public SEO signals. */
 export const BRAND_NAME = "LabourMarket.ai";
@@ -96,18 +96,6 @@ export const BRAND_SEO: Readonly<Record<ActiveLocale, BrandCopy>> = {
  * (`app/[locale]/opengraph-image.tsx`, reused by `twitter-image.tsx`).
  */
 export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
-
-/** OpenGraph locale tag per active locale (BCP-47-ish region form). */
-const OG_LOCALE: Readonly<Record<ActiveLocale, string>> = {
-  en: "en_GB",
-  lt: "lt_LT",
-  ru: "ru_RU",
-  nl: "nl_NL",
-  de: "de_DE",
-  pl: "pl_PL",
-  sv: "sv_SE",
-  da: "da_DK",
-};
 
 function isActiveLocale(locale: string): locale is ActiveLocale {
   return (activeLocales as readonly string[]).includes(locale);
