@@ -724,7 +724,7 @@ export function MarketplaceListingsSection({
                     listingId={row.id}
                     stock={row.quantity}
                     buyerOrganization={publisher}
-                    rental={{ property: isPropertySubject(row.subject) }}
+                    rental={{ property: isPropertySubject(row.subject), unit: row.unit }}
                     projects={projects}
                   />
                 )}

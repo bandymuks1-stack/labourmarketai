@@ -32,6 +32,7 @@
  */
 
 import { PILOT_PASS_PURPOSE } from "@/lib/billing/pilot-pass-core";
+import { currencyExponent, minorToDecimalString } from "@/lib/finance/invoice-currency";
 import { dateLocale } from "@/lib/time/display";
 
 export type OrgInvoiceStatus = "paid" | "open" | "void" | "uncollectible";
@@ -167,6 +168,18 @@ function servicePeriod(raw: Record<string, unknown>): { start: number | null; en
   return { start, end };
 }
 
+/** Sum the reported minor units exactly, including credits. Only safe integers cross the view boundary. */
+function sumReportedTax(taxes: unknown[] | null): number | null {
+  if (!taxes) return null;
+  let total = BigInt(0);
+  for (const tax of taxes) {
+    const amount = int(rec(tax)?.amount);
+    if (amount === null) return null;
+    total += BigInt(amount);
+  }
+  return int(Number(total));
+}
+
 /**
  * Stripe invoice → display view. Null for a draft (no number, not issued), an
  * unknown status, a missing amount/currency, or an object from the other
@@ -190,18 +203,7 @@ export function normalizeInvoice(
   // array is a real 0. Each figure is shown exactly as Stripe reports it: a
   // missing one is UNKNOWN (null), never 0 and never derived from the others.
   const taxes = Array.isArray(raw.total_taxes) ? raw.total_taxes : null;
-  let tax: number | null = null;
-  if (taxes) {
-    tax = 0;
-    for (const t of taxes) {
-      const a = int(rec(t)?.amount);
-      if (a === null) {
-        tax = null;
-        break;
-      }
-      tax += a;
-    }
-  }
+  const tax = sumReportedTax(taxes);
   const amountExcludingTax = int(raw.total_excluding_tax);
   const period = servicePeriod(raw);
 
@@ -257,20 +259,27 @@ export function buildOrgInvoiceList(input: {
   return { state: "list", invoices, incomplete };
 }
 
-/** Stripe's zero-decimal currencies: the minor unit IS the major unit. */
-const ZERO_DECIMAL = new Set([
-  "bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga", "pyg", "rwf", "ugx", "vnd", "vuv", "xaf", "xof", "xpf",
-]);
-
 /** Minor units → a localized money string; null amount stays null (shown as unknown). */
 export function formatInvoiceAmount(minor: number | null, currency: string, locale: string): string | null {
   if (minor === null) return null;
-  const cur = currency.toLowerCase();
-  const major = ZERO_DECIMAL.has(cur) ? minor : minor / 100;
+  if (!Number.isSafeInteger(minor)) return null;
+  const code = currency.toUpperCase();
+  // Provider invoice amounts use hundredths for ISK/UGX and whole units for MGA.
+  // Other currencies use the same minor unit as the platform's finance records.
+  const legacyHundredths = code === "ISK" || code === "UGX";
+  let exponent = currencyExponent(code);
+  if (legacyHundredths) exponent = 2;
+  if (code === "MGA") exponent = 0;
+  const decimal = minorToDecimalString(minor, code, exponent);
   try {
-    return new Intl.NumberFormat(locale, { style: "currency", currency: cur.toUpperCase() }).format(major);
+    // Intl accepts a decimal string without a floating-point round trip.
+    return new Intl.NumberFormat(locale, {
+      style: "currency", currency: code,
+      minimumFractionDigits: legacyHundredths ? 0 : exponent,
+      maximumFractionDigits: exponent,
+    }).format(decimal as Intl.StringNumericLiteral);
   } catch {
-    return `${major.toFixed(ZERO_DECIMAL.has(cur) ? 0 : 2)} ${cur.toUpperCase()}`;
+    return `${decimal} ${code}`;
   }
 }
 

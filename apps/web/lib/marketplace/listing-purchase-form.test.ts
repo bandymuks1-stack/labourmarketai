@@ -22,7 +22,7 @@ vi.mock("@/lib/marketplace/listing-purchases", () => ({
 }));
 
 type Control = {
-  children?: unknown; "data-testid"?: string; testId?: string; value?: string;
+  children?: unknown; "data-testid"?: string; testId?: string; value?: string; disabled?: boolean;
   onClick?: () => void; onChange?: (arg: unknown) => void;
 };
 function control(node: unknown, id: string): Control | undefined {
@@ -87,4 +87,35 @@ it("a property request excludes the hidden delivery method, address, country and
   expect(payload).toMatchObject({ fulfilmentMethod: null, projectId: null });
   expect(payload).not.toHaveProperty("deliveryLocationLabel");
   expect(payload).not.toHaveProperty("deliveryCountry");
+});
+
+it.each([true, false])("never silently drops the selected project after a list refresh (property=%s)", (property) => {
+  const prior = { id: "33333333-4444-4555-8666-777777777777", title: "Prior" };
+  const next = { id: "66666666-7777-4888-8999-aaaaaaaaaaaa", title: "Next" };
+  const submit = `listing-purchase-submit-${listingId}`;
+  control(form(property, [prior]), `listing-purchase-open-${listingId}`)!.onClick!();
+  const enter = (id: string, value: string) =>
+    control(form(property, [prior]), id)!.onChange!({ target: { value } });
+  if (!property) enter("listing-purchase-method", "pickup");
+  enter("listing-purchase-date", "2028-02-29");
+  enter("listing-rental-until", "2028-03-01");
+  enter("listing-rental-project", prior.id);
+  for (const list of [[], [next]]) {
+    const refreshed = form(property, list);
+    control(refreshed, submit)!.onClick!();
+    expect(calls.rent).not.toHaveBeenCalled();
+    expect(control(refreshed, submit)!.disabled).toBe(true);
+    expect(control(refreshed, "listing-rental-project")!.value).toBe(prior.id);
+  }
+  expect(control(form(property, [prior]), "listing-rental-project")!.value).toBe(prior.id);
+  const projects = property ? [] : [next];
+  const selection = property ? "" : next.id;
+  control(form(property, projects), "listing-rental-project")!.onChange!({ target: { value: selection } });
+  const corrected = form(property, projects);
+  expect(control(corrected, submit)!.disabled).toBe(false);
+  control(corrected, submit)!.onClick!();
+  expect(calls.rent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    projectId: selection || null, buyerOrganizationId: "org-a",
+    startsOn: "2028-02-29", endsOn: "2028-03-01",
+  }));
 });
