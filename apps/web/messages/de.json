@@ -10943,6 +10943,12 @@
         "vacancy": "Öffentliche Stellenanzeige",
         "demand": "Anfrage auf LabourMarket.ai"
       },
+      "inferred": {
+        "skills_confirmed": "Potenziell passende Fähigkeiten aus von der Führungskraft bestätigter Arbeit – {count}.",
+        "skills_journal": "Potenziell passende Fähigkeiten aus Ihrem Arbeitsjournal – {count}.",
+        "skills_history": "Potenziell passende Fähigkeiten aus Ihrer Berufserfahrung – {count}.",
+        "skill_fit": "Sie haben {matched} von {total} Fähigkeiten, die passen könnten."
+      },
       "why": {
         "profession_match": "Passt zu Ihrem Beruf.",
         "skills_confirmed": "{count, plural, one {Nutzt eine Fähigkeit} other {Nutzt # Fähigkeiten}}, die Ihre bestätigte Arbeit zeigt.",

@@ -10943,6 +10943,12 @@
         "vacancy": "Openbare vacature",
         "demand": "Aanvraag op LabourMarket.ai"
       },
+      "inferred": {
+        "skills_confirmed": "Mogelijk relevante vaardigheden uit werk dat je leidinggevende heeft bevestigd – {count}.",
+        "skills_journal": "Mogelijk relevante vaardigheden uit je werkjournaal – {count}.",
+        "skills_history": "Mogelijk relevante vaardigheden uit je werkervaring – {count}.",
+        "skill_fit": "Je hebt {matched} van de {total} vaardigheden die van pas kunnen komen."
+      },
       "why": {
         "profession_match": "Past bij uw beroep.",
         "skills_confirmed": "{count, plural, one {Gebruikt een vaardigheid} other {Gebruikt # vaardigheden}} die uw bevestigde werk laat zien.",

@@ -10943,6 +10943,12 @@
         "vacancy": "Offentlig jobannonce",
         "demand": "Forespørgsel på LabourMarket.ai"
       },
+      "inferred": {
+        "skills_confirmed": "Mulige match fra arbejde bekræftet af en leder – {count}.",
+        "skills_journal": "Mulige match fra din arbejdsjournal – {count}.",
+        "skills_history": "Mulige match fra din erhvervserfaring – {count}.",
+        "skill_fit": "Du har {matched} af {total} færdigheder, der kan være relevante."
+      },
       "why": {
         "profession_match": "Matcher dit erhverv.",
         "skills_confirmed": "Bruger {count, plural, one {én færdighed} other {# færdigheder}}, som dit bekræftede arbejde viser.",
