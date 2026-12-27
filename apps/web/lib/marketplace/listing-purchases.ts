@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 
 import { refuseStaleWorkspace } from "@/lib/company/stale-workspace";
+import { isUuid } from "@/lib/organization-evidence/evidence-media-model";
 import { createClient } from "@/lib/supabase/server";
 import { utcTodayKey } from "@/lib/time/display";
 import { addCalendarDays } from "@/lib/time/local-day";
@@ -123,8 +124,27 @@ export async function setListingRentalPersonAction(
   rentalId: string,
   workerId: string,
   days: { startsOn: string; endsOn: string } | null,
+  scope?: { organizationId: string | null },
 ): Promise<RentalPersonResult | "error"> {
+  const organizationId = scope?.organizationId;
+  if (!isUuid(organizationId)) return "not_found";
+  await refuseStaleWorkspace(organizationId);
+
   const supabase = await createClient();
+  // A person may govern both sides of a workspace switch. Bind the actual
+  // housing rental to its displayed buyer before changing any resident.
+  try {
+    const { data: target, error } = await asAny(supabase).from("listing_purchases")
+      .select("starts_on, fulfilment_method")
+      .eq("id", rentalId)
+      .eq("buyer_organization_id", organizationId)
+      .maybeSingle();
+    if (error) return "error";
+    if (!target?.starts_on || target.fulfilment_method !== null) return "not_found";
+  } catch {
+    return "error";
+  }
+
   const { data, error } = await asAny(supabase).rpc("set_listing_rental_person_v1", {
     p_rental_id: rentalId,
     p_worker_id: workerId,

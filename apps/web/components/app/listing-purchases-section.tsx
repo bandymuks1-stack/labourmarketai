@@ -333,13 +333,15 @@ function RentalPeople({
   const [from, setFrom] = useState(rental.startsOn);
   const [to, setTo] = useState(rental.endsOn);
   const [error, setError] = useState<string | null>(null);
-  const editable = canNameRentalPeople(row);
+  const editable = canNameRentalPeople(row) && Boolean(row.actingOrganizationId);
   const day = (d: string) => formatUtcDate(d, locale) ?? d;
 
   function set(workerId: string, days: { startsOn: string; endsOn: string } | null) {
     setError(null);
     startTransition(async () => {
-      const answer = await setListingRentalPersonAction(row.id, workerId, days);
+      const answer = await setListingRentalPersonAction(row.id, workerId, days, {
+        organizationId: row.actingOrganizationId,
+      });
       if (answer === "ok") setWorker("");
       else setError(t(rentalPersonMessageKey(answer)));
       if (answer !== "error") router.refresh();

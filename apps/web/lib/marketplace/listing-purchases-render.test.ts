@@ -117,7 +117,8 @@ describe("requests on listings, rendered", () => {
   it("the renting organization names who stays there; the owner of the place gets no such block", () => {
     const people = [{ workerId: "w1", name: "Ona" }, { workerId: "w2", name: null }];
     const stay = { ...period, people: [{ workerId: "w1", name: "Ona", startsOn: "2026-12-06", endsOn: "2026-12-20" }] };
-    const mine: ListingPurchaseRow = { ...rental, side: "buyer", viaOrganization: true, status: "accepted", rental: stay };
+    const mine: ListingPurchaseRow = { ...rental, side: "buyer", viaOrganization: true,
+      actingOrganizationId: "66666666-7777-4888-8999-aaaaaaaaaaaa", status: "accepted", rental: stay };
     for (const l of locales) {
       const words = wordsOf(l).rental;
       const html = render(l, mine, people);
@@ -126,6 +127,10 @@ describe("requests on listings, rendered", () => {
       }
       expect(html, l).toContain('data-worker="w1"');
     }
+    const missingOrg = render("en", { ...mine, actingOrganizationId: null }, people);
+    expect(missingOrg).toContain('data-worker="w1"');
+    expect(missingOrg).not.toContain("listing-rental-person-save");
+    expect(missingOrg).not.toContain("listing-rental-person-remove");
     const closed = render("en", { ...mine, status: "fulfilled", rental: { ...stay, running: false } }, people);
     expect(closed).toContain('data-worker="w1"');
     expect(closed).not.toContain("listing-rental-person-save");
