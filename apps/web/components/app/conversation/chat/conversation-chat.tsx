@@ -1404,10 +1404,14 @@ export function ConversationChat({
    *  sat under the open project sheet and could not be tapped. */
   const [chipsPostedAt, setChipsPostedAt] = useState<number | null>(null);
   const [planChoice, setPlanChoice] = useState<ChoiceChip | null>(null);
-  const [plan] = useState(() => createPlanContinuation((choice) => {
-    setPlanChoice(choice);
-    if (choice) setChipsPostedAt(Date.now());
-  }));
+  const planRef = useRef<ReturnType<typeof createPlanContinuation> | null>(null);
+  if (!planRef.current) {
+    planRef.current = createPlanContinuation((choice) => {
+      setPlanChoice(choice);
+      if (choice) setChipsPostedAt(Date.now());
+    });
+  }
+  const plan = planRef.current;
   /** The moment the OPENING BRIEF posted its chips. Kept apart from
    *  `chipsPostedAt`: the brief is not an answer about what the sheet shows,
    *  so it may close a sheet that opened on its own (a pending invitation) but
@@ -1684,7 +1688,7 @@ export function ConversationChat({
             role_context: "company",
           });
         }
-        const render = (values?: Record<string, string | boolean>) => pushEmbed(
+        const render = plan.bindRead((values?: Record<string, string | boolean>) => pushEmbed(
           <InlineActionForm
             spec={spec}
             locale={locale}
@@ -1707,7 +1711,7 @@ export function ConversationChat({
             // (not "add another row"), the button says so.
             continueLabel={continueLabel}
           />,
-        );
+        ));
         // W6: the work card ALWAYS opens showing what it already holds —
         // whichever chip or sentence opened it — read through the ONE
         // canonical worker snapshot; what the caller stated (a parsed date,
@@ -1717,8 +1721,8 @@ export function ConversationChat({
         // the form blank: a blank field is "keep", so nothing is lost.
         if (actionId === "worker.save-work-card") {
           loadWorkCardPrefillForChat()
-            .then(plan.bindRead((r) => render({ ...(r.kind === "prefill" ? r.values : {}), ...(initialValues ?? {}) })))
-            .catch(plan.bindRead(() => render(initialValues)));
+            .then((r) => render({ ...(r.kind === "prefill" ? r.values : {}), ...(initialValues ?? {}) }))
+            .catch(() => render(initialValues));
           return;
         }
         render(initialValues);
@@ -5133,8 +5137,9 @@ export function ConversationChat({
       return;
     }
     setTyping(true);
+    const { bindRead } = planRef.current!;
     loadClientOffersForChat()
-      .then(plan.bindRead((res) => {
+      .then(bindRead((res) => {
         setTyping(false);
         if (res.kind !== "ok") {
           assistant(labels.agencyUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
@@ -5187,11 +5192,11 @@ export function ConversationChat({
           ]),
         ]);
       }))
-      .catch(plan.bindRead(() => {
+      .catch(bindRead(() => {
         setTyping(false);
         assistant(labels.agencyUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
       }));
-  }, [plan, identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, answerNeedsOrganization]);
+  }, [identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, answerNeedsOrganization]);
 
   /** "Turiu naują A1 iki 2027-03" — a document RECORDED by sentence (owner
    *  contract §12/§14). The form is built from the canonical catalogues per
@@ -6371,7 +6376,17 @@ export function ConversationChat({
   const handleChipRef = useRef<(chip: ChoiceChip) => void>(() => {});
 
   const handleChip = useCallback(
-    (chip: ChoiceChip) => {
+    (chip: ChoiceChip, source: "input" | "intent" = "input") => {
+      if (chip.id.startsWith("plan-step:")) {
+        plan.choose(chip.id);
+        return;
+      }
+      // A person chose a new action. An intent reusing this dispatcher is
+      // still answering the same sentence and must retain its next step.
+      if (source === "input") {
+        plan.reset();
+        setTyping(false);
+      }
       if (runPinChip(chip.id)) return;
       noteUsage(chip.id, chip.label);
       // A "describe a need" door was tapped — the starter chip, the follow-up
@@ -6951,9 +6966,9 @@ export function ConversationChat({
           }
       }
     },
-    [identity, t, labels, user, assistant, withTyping, pushEmbed, openForm, bookingOffers, bookingLabels, renderOfferCards, locale, starterChips,runEducationProgrammes, runPinChip, noteUsage, startPlayerCard, startAddDocument, startInvitations, startFindWork, startProfileSummary, startWorkLog, startAgenda, startEmployerCandidates, startProjects, startEngagements, runAssignWorker, runKeepAssignment, runMoveWhatIf, runMoveCommit, startMoveWorker, router, auth, performContextSwitch, goalContinuation, openConversationTarget, runAgencyRead, openProposeForm, startCapabilities, startCapabilityDoor],
+    [plan, identity, t, labels, user, assistant, withTyping, pushEmbed, openForm, bookingOffers, bookingLabels, renderOfferCards, locale, starterChips,runEducationProgrammes, runPinChip, noteUsage, startPlayerCard, startAddDocument, startInvitations, startFindWork, startProfileSummary, startWorkLog, startAgenda, startEmployerCandidates, startProjects, startEngagements, runAssignWorker, runKeepAssignment, runMoveWhatIf, runMoveCommit, startMoveWorker, router, auth, performContextSwitch, goalContinuation, openConversationTarget, runAgencyRead, openProposeForm, startCapabilities, startCapabilityDoor],
   );
-  handleChipRef.current = handleChip;
+  handleChipRef.current = (chip) => handleChip(chip, "intent");
 
   /**
    * THE PAPERCLIP ATTACHES A FILE (owner P0 2026-09-23, CASE 5/6/7).
@@ -8281,8 +8296,8 @@ export function ConversationChat({
         // Real agenda readback from the canonical Time Engine (async, own
         // typing cue) — no longer a bare navigation hint.
         agenda: () => startAgenda(),
-        cvChip: () => handleChip({ id: "cv", label: "" }),
-        offersChip: () => handleChip({ id: "offers", label: "" }),
+        cvChip: () => handleChip({ id: "cv", label: "" }, "intent"),
+        offersChip: () => handleChip({ id: "offers", label: "" }, "intent"),
         // A sentence that NAMES the journal is a request, not a vague
         // mention: open the flow instead of answering with the clarify
         // question the user cannot escape by rephrasing.
@@ -8749,7 +8764,7 @@ export function ConversationChat({
         // (person) — routed by the ACTIVE identity, never guessed.
         proposalStatus: () => {
           if (identity === "person" && !canActAsEmployer) {
-            handleChip({ id: "offers", label: "" });
+            handleChip({ id: "offers", label: "" }, "intent");
             return;
           }
           runAgencyRead("progress");
@@ -9173,18 +9188,9 @@ export function ConversationChat({
    * SAME `handleChip` a chip in the thread enters, so there is one dispatcher
    * and one set of flows no matter which part of the workspace was touched.
    */
-  const chooseChip = useCallback((chip: ChoiceChip) => {
-    if (chip.id.startsWith("plan-step:")) {
-      plan.choose(chip.id);
-      return;
-    }
-    plan.reset();
-    setTyping(false);
-    handleChip(chip);
-  }, [plan, handleChip]);
   const handlePanelChip = useCallback(
-    (chipId: string) => chooseChip({ id: chipId, label: "" }),
-    [chooseChip],
+    (chipId: string) => handleChip({ id: chipId, label: "" }),
+    [handleChip],
   );
 
   /**
@@ -9371,8 +9377,8 @@ export function ConversationChat({
           pins={pinned.map((p) => ({ ref: p.ref, label: p.label ?? pinLabelFor(p.ref) }))}
           title={labels.mySpaceTitle}
           manageLabel={labels.chipManagePins}
-          onPin={(ref) => chooseChip({ id: ref, label: pinLabelFor(ref) })}
-          onManage={() => chooseChip({ id: "pins:manage", label: labels.chipManagePins })}
+          onPin={(ref) => handleChip({ id: ref, label: pinLabelFor(ref) })}
+          onManage={() => handleChip({ id: "pins:manage", label: labels.chipManagePins })}
         />
         {/* Column on phones (panel docks under the composer, collapsed until
             something is selected), row from `lg` (panel is the right column
@@ -9418,7 +9424,7 @@ export function ConversationChat({
                 ) : undefined
               }
               handlers={{
-                onChip: chooseChip,
+                onChip: handleChip,
                 onConfirm: confirmDoorCard,
                 onCancel: cancelDoorCard,
                 speakers: { assistant: labels.assistantName, user: labels.speakerYou },

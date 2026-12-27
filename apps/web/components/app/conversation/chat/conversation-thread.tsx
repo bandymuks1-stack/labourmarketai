@@ -114,7 +114,7 @@ export function ConversationThread({
       behavior: reduceMotion ? "auto" : "smooth",
       block: "end",
     });
-  }, [items.length, typing, holdOpeningTop, planChoice]);
+  }, [items.length, typing, holdOpeningTop]);
 
   return (
     <div
