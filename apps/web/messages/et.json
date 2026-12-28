@@ -9543,6 +9543,7 @@
       "forLabel": "Üürin",
       "projectLabel": "Projekt",
       "projectNone": "Projektita",
+      "projectMissing": "Valitud projekti pole enam loendis. Valige teine projekt või jätkake ilma projektita.",
       "submit": "Saada üürisoov",
       "sent": "Üürisoov saadetud.",
       "paymentHonest": "Tasumises lepivad üürnik ja omanik kokku otse. LabourMarket.ai ei võta makseid vastu ega hoia neid.",

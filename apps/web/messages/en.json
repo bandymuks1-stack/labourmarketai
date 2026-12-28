@@ -498,6 +498,7 @@
       "forLabel": "Renting for",
       "projectLabel": "Project",
       "projectNone": "No project",
+      "projectMissing": "The selected project is no longer listed. Choose another project or continue without one.",
       "submit": "Send rental request",
       "sent": "Rental request sent.",
       "paymentHonest": "Payment is arranged directly between renter and owner. LabourMarket.ai does not take or hold any payment.",

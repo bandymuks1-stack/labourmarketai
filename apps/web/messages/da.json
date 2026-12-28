@@ -498,6 +498,7 @@
       "forLabel": "Lejer for",
       "projectLabel": "Projekt",
       "projectNone": "Intet projekt",
+      "projectMissing": "Det valgte projekt er ikke længere på listen. Vælg et andet projekt, eller fortsæt uden et projekt.",
       "submit": "Send lejeforespørgsel",
       "sent": "Lejeforespørgsel sendt.",
       "paymentHonest": "Betalingen aftales direkte mellem lejer og ejer. LabourMarket.ai modtager eller opbevarer ingen betaling.",

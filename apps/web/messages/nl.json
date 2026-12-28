@@ -498,6 +498,7 @@
       "forLabel": "Huren voor",
       "projectLabel": "Voor project",
       "projectNone": "Geen project",
+      "projectMissing": "Het gekozen project staat niet meer in de lijst. Kies een ander project of ga verder zonder project.",
       "submit": "Huurverzoek versturen",
       "sent": "Huurverzoek verstuurd.",
       "paymentHonest": "Huurder en eigenaar regelen de betaling rechtstreeks met elkaar. LabourMarket.ai ontvangt of bewaart geen betalingen.",

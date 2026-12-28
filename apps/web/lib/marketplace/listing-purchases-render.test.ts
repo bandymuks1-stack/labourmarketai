@@ -26,6 +26,7 @@ const purchase: ListingPurchaseRow = {
   side: "seller",
   viaOrganization: false,
   organizationName: null,
+  actingOrganizationId: null,
   mayAct: true,
   counterpartLeft: false,
   listingTitle: "Chair",
@@ -140,7 +141,8 @@ describe("requests on listings, rendered", () => {
   it("the renting organization names who stays there; the owner of the place gets no such block", () => {
     const people = [{ workerId: "w1", name: "Ona" }, { workerId: "w2", name: null }];
     const stay = { ...period, people: [{ workerId: "w1", name: "Ona", startsOn: "2026-12-06", endsOn: "2026-12-20" }] };
-    const mine: ListingPurchaseRow = { ...rental, side: "buyer", viaOrganization: true, status: "accepted", rental: stay };
+    const mine: ListingPurchaseRow = { ...rental, side: "buyer", viaOrganization: true,
+      actingOrganizationId: "66666666-7777-4888-8999-aaaaaaaaaaaa", status: "accepted", rental: stay };
     for (const l of locales) {
       const words = wordsOf(l).rental;
       const html = render(l, mine, people);
@@ -149,6 +151,13 @@ describe("requests on listings, rendered", () => {
       }
       expect(html, l).toContain('data-worker="w1"');
     }
+    const overnight = render("en", { ...mine, rental: { ...period, startsOn: "2028-02-29", endsOn: "2028-03-01" } }, people);
+    expect(overnight).toMatch(/<input [^>]*min="2028-02-29" max="2028-02-29"[^>]*data-testid="listing-rental-person-from"/);
+    expect(overnight).toMatch(/<input [^>]*min="2028-03-01" max="2028-03-01"[^>]*data-testid="listing-rental-person-to"/);
+    const missingOrg = render("en", { ...mine, actingOrganizationId: null }, people);
+    expect(missingOrg).toContain('data-worker="w1"');
+    expect(missingOrg).not.toContain("listing-rental-person-save");
+    expect(missingOrg).not.toContain("listing-rental-person-remove");
     const closed = render("en", { ...mine, status: "fulfilled", rental: { ...stay, running: false } }, people);
     expect(closed).toContain('data-worker="w1"');
     expect(closed).not.toContain("listing-rental-person-save");
@@ -159,6 +168,7 @@ describe("requests on listings, rendered", () => {
 
   it("keeps a current resident editable on the purchases tab when the roster is partial", () => {
     const active: ListingPurchaseRow = { ...rental, side: "buyer", viaOrganization: true, status: "accepted",
+      actingOrganizationId: "66666666-7777-4888-8999-aaaaaaaaaaaa",
       rental: { ...period, people: [{ workerId: "assigned", name: "Current", startsOn: period.startsOn, endsOn: period.endsOn }] } };
     const html = render("lt", active, [{ workerId: "shared-ab", name: "Shared" }], true);
     expect(html).toContain('data-testid="rental-roster-incomplete"');

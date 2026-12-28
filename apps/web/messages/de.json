@@ -498,6 +498,7 @@
       "forLabel": "Miete für",
       "projectLabel": "Projekt",
       "projectNone": "Kein Projekt",
+      "projectMissing": "Das ausgewählte Projekt steht nicht mehr auf der Liste. Wählen Sie ein anderes Projekt oder fahren Sie ohne Projekt fort.",
       "submit": "Mietanfrage senden",
       "sent": "Mietanfrage gesendet.",
       "paymentHonest": "Die Zahlung vereinbaren Mieter und Eigentümer direkt miteinander. LabourMarket.ai nimmt keine Zahlungen an und verwahrt keine.",

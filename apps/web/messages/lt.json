@@ -498,6 +498,7 @@
       "forLabel": "Nuomojuosi",
       "projectLabel": "Projektas",
       "projectNone": "Be projekto",
+      "projectMissing": "Pasirinkto projekto sąraše nebėra. Pasirinkite kitą projektą arba tęskite be projekto.",
       "submit": "Siųsti nuomos užklausą",
       "sent": "Nuomos užklausa išsiųsta.",
       "paymentHonest": "Dėl apmokėjimo nuomininkas ir savininkas susitaria tiesiogiai. LabourMarket.ai jokių mokėjimų nepriima ir nelaiko.",

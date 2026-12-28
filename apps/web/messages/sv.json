@@ -498,6 +498,7 @@
       "forLabel": "Hyr för",
       "projectLabel": "Projekt",
       "projectNone": "Inget projekt",
+      "projectMissing": "Det valda projektet finns inte längre i listan. Välj ett annat projekt eller fortsätt utan projekt.",
       "submit": "Skicka hyresförfrågan",
       "sent": "Hyresförfrågan skickad.",
       "paymentHonest": "Betalningen ordnas direkt mellan hyrestagare och ägare. LabourMarket.ai tar inte emot och håller inte någon betalning.",

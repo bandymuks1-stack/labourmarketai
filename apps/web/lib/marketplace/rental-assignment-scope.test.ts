@@ -51,8 +51,12 @@ it("limits the legacy roster to the rental organization even when both companies
   expect((await listPlannableWorkers()).map(p => p.workerId)).toEqual(["a", "ab", "b"]);
 });
 it("rechecks the project and renter on both save and removal, before calling the existing RPC", async () => {
-  const scope = { projectId: "P", organizationId: "A" };
+  const scope = { projectId: "12afc6ff-fecc-4295-b167-1294e34ec5ad", organizationId: "e4c63511-0e91-42e5-b64e-cb34cea8d327" };
   const days = { startsOn: "2090-02-01", endsOn: "2090-02-04" };
+  for (const change of [days, null]) {
+    expect(await setListingRentalPersonAction("r", "worker", change, { ...scope, projectId: "" })).toBe("not_found");
+  }
+  expect(boundary.focused).not.toHaveBeenCalled();
   boundary.focused.mockResolvedValue(null);
   for (const change of [days, null]) expect(await setListingRentalPersonAction("r", "worker", change, scope)).toBe("not_found");
   expect(boundary.rpc).not.toHaveBeenCalled();
