@@ -17,8 +17,9 @@ and a production walk has read the stored result (§5).
     - **daily**: once a day;
     - **hourly**: once an hour;
     - **live**: after a recorded signal.
-- **Writes:** one new versioned row per due project in `project_forecasts`, plus
-  `project_forecast_state`, through the service-role-only `forecast_record_v1`.
+- **Writes:** Each successful recompute updates `project_forecast_state` through the
+  service-role-only `forecast_record_v1`. It adds a version to `project_forecasts` only
+  for the first forecast or when the inputs or forecast change.
   - That call also clears the project's consumed `project_forecast_signals`, the "live" mode
     triggers that the recompute has used.
   - Nothing else is written.
