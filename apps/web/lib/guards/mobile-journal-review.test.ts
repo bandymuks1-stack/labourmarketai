@@ -9,6 +9,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { REVIEW_DECISIONS } from "@/lib/journal/review-status";
+import { correctionEntryId } from "../../../mobile/src/journal-correction-link";
 
 const REPO = resolve(__dirname, "../../../..");
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf8");
@@ -65,5 +66,36 @@ describe("mobile work review", () => {
       ];
       for (const [k, v] of pairs) expect(block, `${locale} ${k}`).toContain(`"${k}": ${JSON.stringify(v)}`);
     }
+  });
+});
+
+describe("mobile journal history navigation", () => {
+  const journal = read("apps/mobile/app/(shell)/journal.tsx");
+  const correction = read("apps/mobile/app/(shell)/correct-entry.tsx");
+
+  it("reads just the selected record, even from a legacy, stale or absent page cursor", () => {
+    const id = "00000000-0000-4000-8000-00000000010a";
+    for (const cursor of [undefined, "", "previous-page", "another-page"]) {
+      expect(correctionEntryId({ entryId: id.toUpperCase(), cursor })).toBe(id);
+    }
+    for (const params of [{}, { entryId: "" }, { entryId: "malformed" }, { entryId: [id, id] },
+      { entryId: id, cursor: ["first", "second"] }]) {
+      expect(correctionEntryId(params)).toBeNull();
+    }
+    expect(journal).toContain("params: { entryId: entry.entryId }");
+    expect(correction).toContain('useCapability<JournalListData>("journal.list", { entryId })');
+    expect(correction).toContain("JSON.stringify([state.session.userId, epoch, entryId])");
+    expect(correction).toContain("return () => setFocused(false)");
+    expect(correction).toContain('data.entries.find((e) => e.entryId === entryId)');
+    expect(correction).toContain('testID="journal-correct-missing"');
+  });
+
+  it("keeps the focus callback stable while loading an older page", () => {
+    // useFocusEffect treats a different callback as a new focus.
+    expect(journal).toContain("const onReturn = React.useCallback(");
+    expect(journal).toContain("[cursor, changePage, reload]");
+    expect(journal).toContain("useReloadOnReturn(onReturn)");
+    expect(journal).toContain('testID="journal-newer"');
+    expect(journal).toContain('testID="journal-older"');
   });
 });

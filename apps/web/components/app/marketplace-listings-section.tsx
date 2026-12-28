@@ -712,6 +712,7 @@ export function MarketplaceListingsSection({
                 )}
                 {purchasesAvailable && row.purchasable && !row.isMine && (
                   <ListingPurchaseForm
+                    key={publisher?.id ?? "personal"}
                     listingId={row.id}
                     stock={row.quantity}
                     buyerOrganization={publisher}
@@ -719,10 +720,11 @@ export function MarketplaceListingsSection({
                 )}
                 {purchasesAvailable && row.rentable && !row.isMine && (
                   <ListingPurchaseForm
+                    key={publisher?.id ?? "personal"}
                     listingId={row.id}
                     stock={row.quantity}
                     buyerOrganization={publisher}
-                    rental={{ property: isPropertySubject(row.subject) }}
+                    rental={{ property: isPropertySubject(row.subject), unit: row.unit }}
                     projects={projects}
                   />
                 )}

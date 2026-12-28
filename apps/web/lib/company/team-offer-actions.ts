@@ -301,28 +301,39 @@ export type OfferProgressData =
 
 /** Where the offer stands; for the supplier also the crews it may name, for
  *  the client its own open projects the work could start on. */
-export async function loadOfferProgressAction(input: { offerId: string }): Promise<OfferProgressData> {
-  if (!UUID.test(input.offerId)) return { status: "error" };
+export async function loadOfferProgressAction(input: {
+  offerId: string;
+  requestId?: string | null;
+  expectedWorkspaceId?: string;
+}): Promise<OfferProgressData> {
+  if (input.requestId) await refuseStaleWorkspace(input.expectedWorkspaceId);
+  if (!UUID.test(input.offerId) || !optionalId(input.requestId)) return { status: "error" };
   const r = await loadOfferProgress(input.offerId);
   if (r.status !== "ok") return { status: r.status };
   const progress = r.rows[0];
   if (!progress) return { status: "unavailable" };
   const crews =
-    progress.mySide === "supplier" && progress.offerKind === "organization"
+    !input.requestId && progress.mySide === "supplier" && progress.offerKind === "organization"
       ? await listOfferCrewOptions(input.offerId).then((c) => (c.status === "ok" ? c.rows : []))
       : [];
   const projects =
-    progress.mySide === "receiver" && progress.offerKind === "organization" && progress.status === "accepted"
-      ? await ownOpenProjects()
+    (progress.mySide === "receiver" || input.requestId) && progress.offerKind === "organization" && progress.status === "accepted"
+      ? await ownOpenProjects(input.offerId, input.requestId)
       : [];
   return { status: "ok", progress, crews, projects };
 }
 
 /** The acting company's own unfinished projects (the projects page's read). */
-async function ownOpenProjects(): Promise<{ id: string; title: string }[] | null> {
+async function ownOpenProjects(offerId: string, requestId?: string | null): Promise<{ id: string; title: string }[] | null> {
   const company = await requireEmployerCompany();
   if (!company.ok) return isEmployerContextFailure(company.reason) ? null : [];
   if (!hasOrganizationCapability(company.role, "manage-projects")) return [];
+  // A dual representative negotiates as supplier. A buyer card can still
+  // start work, but only after the same server-side need check as the write.
+  if (requestId) {
+    const refusal = await projectRefusalOf(company.organizationId, offerId, null, requestId);
+    if (refusal) return refusal === "need_unreadable" ? null : [];
+  }
   const projects = await listManagedProjectsResult({ organizationId: company.organizationId });
   if (projects.status !== "ok") return null;
   return projects.rows
@@ -361,7 +372,11 @@ export async function startWorkFromOfferAction(input: {
   projectId?: string;
   /** The need the screen shows this offer under (proven before it is used). */
   requestId?: string | null;
+  expectedWorkspaceId?: string;
 }): Promise<StartWorkResult> {
+  // A new project uses the active company. Existing project IDs are instead
+  // checked against the actual need, including authorized cross-workspace handoffs.
+  if (!input.projectId) await refuseStaleWorkspace(input.expectedWorkspaceId);
   if (!UUID.test(input.offerId) || !optionalId(input.projectId) || !optionalId(input.requestId)) return BAD;
   const title = String(input.title ?? "").trim();
   const before = await loadOfferProgress(input.offerId);

@@ -5,7 +5,10 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 
+import { refuseStaleWorkspace } from "@/lib/company/stale-workspace";
+import { isUuid } from "@/lib/organization-evidence/evidence-media-model";
 import { createClient } from "@/lib/supabase/server";
+import { readProjectRentalPurchase, type ProjectRentalScope } from "@/lib/marketplace/listing-purchases-read";
 import { utcTodayKey } from "@/lib/time/display";
 import { addCalendarDays } from "@/lib/time/local-day";
 import {
@@ -49,6 +52,7 @@ function clean(v: unknown, max: number): string | null {
 export async function requestListingPurchaseAction(
   input: ListingPurchaseInput,
 ): Promise<ListingPurchaseMutateResult> {
+  await refuseStaleWorkspace(input.buyerOrganizationId);
   const supabase = await createClient();
   const {
     data: { user },
@@ -82,6 +86,7 @@ export async function requestListingPurchaseAction(
 
 /** The renter's door: ask for places, premises or a machine from a day to a day. */
 export async function requestListingRentalAction(input: ListingRentalInput): Promise<ListingPurchaseMutateResult> {
+  await refuseStaleWorkspace(input.buyerOrganizationId);
   const supabase = await createClient();
   const {
     data: { user },
@@ -120,8 +125,33 @@ export async function setListingRentalPersonAction(
   rentalId: string,
   workerId: string,
   days: { startsOn: string; endsOn: string } | null,
+  scope?: ProjectRentalScope | { organizationId: string | null },
 ): Promise<RentalPersonResult | "error"> {
+  const organizationId = scope?.organizationId;
+  if (!scope || !isUuid(organizationId)) return "not_found";
+  if ("projectId" in scope) {
+    if (!isUuid(scope.projectId) || !(await readProjectRentalPurchase(scope, rentalId))) return "not_found";
+  } else {
+    await refuseStaleWorkspace(organizationId);
+  }
+
   const supabase = await createClient();
+  if (!("projectId" in scope)) {
+    // A person may govern both sides of a workspace switch. Bind the actual
+    // housing rental to its displayed buyer before changing any resident.
+    try {
+      const { data: target, error } = await asAny(supabase).from("listing_purchases")
+        .select("starts_on, fulfilment_method")
+        .eq("id", rentalId)
+        .eq("buyer_organization_id", organizationId)
+        .maybeSingle();
+      if (error) return "error";
+      if (!target?.starts_on || target.fulfilment_method !== null) return "not_found";
+    } catch {
+      return "error";
+    }
+  }
+
   const { data, error } = await asAny(supabase).rpc("set_listing_rental_person_v1", {
     p_rental_id: rentalId,
     p_worker_id: workerId,
@@ -142,7 +172,9 @@ export async function transitionListingPurchaseAction(
   id: string,
   action: PurchaseAction,
   notes?: { note?: string | null; carrierNote?: string | null },
+  expectedWorkspaceId?: string | null,
 ): Promise<ListingPurchaseMutateResult> {
+  await refuseStaleWorkspace(expectedWorkspaceId);
   const supabase = await createClient();
   const {
     data: { user },
