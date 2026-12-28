@@ -15,12 +15,61 @@ const readsWithoutStepWords: ReadonlySet<IntentHandlerId> = new Set([
   "resumeSummary", "savedOpportunities", "whatChanged", "whoVerifiesWork",
 ]);
 
+// A copied label can be only a noun ("journal"). Carry the complete local
+// clause to both the space check and the handler. A clause must line up with
+// its step in the original order; a repeated/cross-clause label cannot anchor it.
+// Locale-specific separators avoid treating the English "I" or "of" as a
+// conjunction. Alternatives do not define a sequence.
+const planConnectors: Readonly<Record<string, readonly [sequence: string, alternative: string]>> = {
+  en: ["and|then", "or"], lt: ["ir|bei|tada|tuomet|paskui", "arba"], de: ["und|dann|danach", "oder"],
+  nl: ["en|dan|daarna", "of"], pl: ["i|następnie|potem", "lub|albo"], ru: ["и|затем|потом", "или"],
+  uk: ["і|та|потім|далі", "або"], lv: ["un|tad|pēc tam", "vai"], et: ["ja|siis|seejärel", "või"],
+  sv: ["och|sedan|sen", "eller"], da: ["og|så|derefter", "eller"], no: ["og|så|deretter", "eller"],
+};
+
+function wholeWords(pattern: string) {
+  return "(?<![\\p{L}\\p{M}\\p{N}])(?:" + pattern + ")(?![\\p{L}\\p{M}\\p{N}])";
+}
+
+function planClauses(sentence: string, locale: string, steps: readonly PlanStep[]): string[] | null {
+  // A quoted project name can contain a conjunction or punctuation. Mask it
+  // only while finding boundaries; dispatch slices the original sentence.
+  const quoted = /"[^"\n]*"|„[^“”\n]*[“”]|“[^”\n]*”|«[^»\n]*»|(?<![\p{L}\p{N}])'[^'\n]+'(?![\p{L}\p{N}])/gu;
+  const masked = sentence.replace(quoted, (name) => "_".repeat(name.length));
+  const connectors = planConnectors[locale];
+  if (connectors && new RegExp(wholeWords(connectors[1]), "iu").test(masked)) return null;
+  const punctuation = "[,;\\n]|[.!?](?=\\s|$)";
+  const boundary = connectors ? punctuation + "|" + wholeWords(connectors[0]) : punctuation;
+  const parts: string[] = [];
+  let start = 0;
+  for (const match of masked.matchAll(new RegExp(boundary, "giu"))) {
+    parts.push(sentence.slice(start, match.index).trim());
+    start = match.index + match[0].length;
+  }
+  parts.push(sentence.slice(start).trim());
+  const clauses = parts.filter(Boolean);
+  if (clauses.length !== steps.length || steps.every((step) => !step.label)) return null;
+
+  for (const [index, { label }] of steps.entries()) {
+    if (!label) continue;
+    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const anchor = new RegExp(wholeWords(escaped), "gu");
+    for (const [i, clause] of clauses.entries()) {
+      const matches = Array.from(clause.matchAll(anchor));
+      if (matches.length !== (i === index ? 1 : 0)) return null;
+    }
+  }
+  return clauses;
+}
+
 type PlanActions = {
+  sentence: string;
+  locale: string;
   label: (n: number) => string;
   announce: (first: boolean) => void;
   selected: (label: string) => void;
-  crossSpaceAnswered: (step: PlanStep) => boolean;
-  run: (intent: RoutedIntent, words: string | null) => void;
+  crossSpaceAnswered: (intent: RoutedIntent, words: string) => boolean;
+  run: (intent: RoutedIntent, words: string) => void;
   clarify: () => void;
 };
 
@@ -128,23 +177,25 @@ export function createPlanContinuation(show: (choice: ChoiceChip | null) => void
       );
     },
     start(id: number, steps: readonly PlanStep[], actions: PlanActions) {
+      const clauses = planClauses(actions.sentence, actions.locale, steps);
       function runAt(index: number) {
         const step = steps[index];
         if (id !== turn || !step) return;
         const descriptor = INTENT_REGISTRY[step.intent];
-        if (index > 0 && step.label === null &&
-            (descriptor.access !== "read" || !readsWithoutStepWords.has(descriptor.handler))) {
+        if (!clauses || (step.label === null &&
+            (descriptor.access !== "read" || !readsWithoutStepWords.has(descriptor.handler)))) {
           actions.clarify();
           return;
         }
-        if (actions.crossSpaceAnswered(step)) return;
+        const words = clauses[index];
+        if (actions.crossSpaceAnswered(step.intent, words)) return;
         const following = steps[index + 1];
         if (index === 0 || following) actions.announce(index === 0);
-        actions.run(step.intent, step.label);
+        actions.run(step.intent, words);
         if (!following || id !== turn) return;
 
         const n = index + 2;
-        const chip = { id: `plan-step:${id}:${n}`, label: following.label ?? actions.label(n) };
+        const chip = { id: `plan-step:${id}:${n}`, label: following.label === null ? actions.label(n) : clauses[index + 1] };
         next = {
           chip,
           choose: () => {

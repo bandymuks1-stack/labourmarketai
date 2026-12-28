@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vitest";
 import { answerEmployerContact, createPlanContinuation, createTypingCue } from "@/components/app/conversation/chat/plan-continuation";
 import { ConversationThread, type ThreadItem } from "@/components/app/conversation/chat/conversation-thread";
 import type { ChoiceChip } from "@/components/app/conversation/chat/types";
-import type { PlanStep } from "./intent-plan";
+import { validatePlan, type PlanStep } from "./intent-plan";
 import type { WorkflowResult } from "@/lib/ai-workspace/workflow-contract";
 import { dispatchIntent, INTENT_REGISTRY, type IntentHandlers } from "./intent-registry";
 import { singleMatchNeedsChip, type TurnOrigin } from "./voice-turn-policy";
@@ -117,7 +117,7 @@ describe("the chat wires it at the one dispatch, through the existing switch", (
     // The deterministic route and the model's proposal both check first.
     expect(src).toMatch(/if \(crossSpaceAnswered\(intent\)\) return;\s*lastRoutedRef\.current = \{ intent, text \};\s*routedTextRef\.current = text;\s*dispatchIntent\(intent, handlers, withTyping, fallback\);/);
     expect(src).toMatch(/if \(crossSpaceAnswered\(res\.intent\)\) return;\s*dispatchIntent\(res\.intent, handlers, withTyping, fallback\);/);
-    expect(src).toContain("crossSpaceAnswered: (step) => crossSpaceAnswered(step.intent, step.label ?? text)");
+    expect(src).toMatch(/plan\.start\(turn, res\.steps, \{\s*sentence: text,\s*locale,[\s\S]*?selected: user,\s*crossSpaceAnswered,/);
     expect(src).toMatch(/\(sent: string, originArg\?: unknown\) => \{\s*const turn = plan\.reset\(\);/);
     expect(src).toContain("useLayoutEffect(() => () => { plan.reset(); }, [plan, goalOwnerKey])");
     for (const [first, next, reads] of [["startAgenda", "startAgencyBridge", 1], ["startProjects", "startAssignWorker", 2]] as const) {
@@ -163,13 +163,15 @@ describe("reviewing the next step of the same plan", () => {
     const show = vi.fn<(chip: ChoiceChip | null) => void>();
     const plan = createPlanContinuation(show);
     const actions = {
+      sentence: "mūsų savaitės skaičius, tada mano žurnalą, tada registruok darbą",
+      locale: "lt",
       label: (n: number) => `Step ${n}`,
       announce: vi.fn(),
       selected: vi.fn(),
       run: vi.fn(),
       clarify: vi.fn(),
-      crossSpaceAnswered: (step: PlanStep) => Boolean(crossSpaceRequest({
-        intent: step.intent, text: step.label ?? "", identity, hasOrganization: true,
+      crossSpaceAnswered: (intent: PlanStep["intent"], text: string) => Boolean(crossSpaceRequest({
+        intent, text, identity, hasOrganization: true,
       })),
     };
     return { plan, actions, show };
@@ -215,7 +217,7 @@ describe("reviewing the next step of the same plan", () => {
       { intent: "figures", label: "Report on project Alfa" },
       { intent: "open-project", label: "Open project Beta" },
     ], {
-      ...actions,
+      ...actions, sentence: "Report on project Alfa, then Open project Beta", locale: "en",
       run: (intent, words) => dispatchIntent(intent, testIntentHandlers({
         figures, openProject: () => openProject(words),
       }), vi.fn(), vi.fn()),
@@ -263,6 +265,77 @@ describe("reviewing the next step of the same plan", () => {
     }
   });
 
+  it.each([
+    ["Show my journal, then show company figures", true],
+    ["Show team figures, then show my journal", false],
+  ] as const)("uses the original owner when the model copies only 'journal': %s", (sentence, journalFirst) => {
+    const { plan, actions, show } = setup("company");
+    const journal = { intent: "journal-recent", words: "journal" };
+    const figures = { intent: "figures", words: "figures" };
+    const proposed = validatePlan(journalFirst ? [journal, figures] : [figures, journal], sentence)!;
+    const decisions: ReturnType<typeof crossSpaceRequest>[] = [];
+    plan.start(plan.reset(), proposed, {
+      ...actions, sentence, locale: "en",
+      crossSpaceAnswered: (intent, text) => {
+        const answer = crossSpaceRequest({ intent, text, identity: "company", hasOrganization: true });
+        decisions.push(answer);
+        return Boolean(answer);
+      },
+    });
+    if (!journalFirst) {
+      const next = show.mock.lastCall![0]!;
+      expect(next.label).toBe("show my journal");
+      plan.choose(next.id);
+    }
+    expect(decisions.at(-1)).toEqual({ kind: "to-personal", target: "journal" });
+    expect(actions.run.mock.calls).toEqual(journalFirst ? [] : [["figures", "Show team figures"]]);
+    expect(show.mock.lastCall?.[0] ?? null).toBeNull();
+  });
+
+  it("keeps a personal qualifier on the figures step out of the organization's journal", () => {
+    const { plan, actions, show } = setup("company");
+    const sentence = "Show my figures, then show journal";
+    const proposed = validatePlan([{ intent: "figures", words: "figures" }, { intent: "journal-recent", words: "journal" }], sentence)!;
+    plan.start(plan.reset(), proposed, { ...actions, sentence, locale: "en" });
+    plan.choose(show.mock.lastCall![0]!.id);
+    expect(actions.run.mock.calls).toEqual([["figures", "Show my figures"], ["journal-recent", "show journal"]]);
+  });
+
+  it.each([
+    "Show my journal figures",
+    "Show my journal, then show journal figures",
+    "Compare my journal with our journal, then show figures",
+    "Show my journalist, then show figures",
+    "Show figures, then show my journal",
+    "Show my journal or figures",
+  ])("asks before running a plan whose labels do not identify ordered clauses: %s", (sentence) => {
+    const { plan, actions, show } = setup("company");
+    const proposed = validatePlan([{ intent: "journal-recent", words: "journal" }, { intent: "figures", words: "figures" }], sentence)!;
+    plan.start(plan.reset(), proposed, { ...actions, sentence, locale: "en" });
+    expect(actions.clarify).toHaveBeenCalledOnce();
+    expect(actions.run).not.toHaveBeenCalled();
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it("preserves a quoted project's full name while recovering a shortened label", () => {
+    const { plan, actions, show } = setup("person");
+    const sentence = "Show figures, then open project “Rock or Ice, North”";
+    const proposed = validatePlan([{ intent: "figures", words: "figures" }, { intent: "open-project", words: "project" }], sentence)!;
+    plan.start(plan.reset(), proposed, { ...actions, sentence, locale: "en" });
+    plan.choose(show.mock.lastCall![0]!.id);
+    expect(actions.run).toHaveBeenLastCalledWith("open-project", "open project “Rock or Ice, North”");
+  });
+
+  it("asks on a first step whose named object has no grounded label", () => {
+    const { plan, actions, show } = setup("person");
+    const sentence = "Open project Delta, then show figures";
+    const proposed = validatePlan([{ intent: "open-project", words: "Epsilon" }, { intent: "figures", words: "figures" }], sentence)!;
+    plan.start(plan.reset(), proposed, { ...actions, sentence, locale: "en" });
+    expect(actions.clarify).toHaveBeenCalledOnce();
+    expect(actions.run).not.toHaveBeenCalled();
+    expect(show).not.toHaveBeenCalled();
+  });
+
   it("stops a company plan at the person's own journal, before opening it or offering a write", () => {
     const { plan, actions, show } = setup("company");
     plan.start(plan.reset(), steps, actions);
@@ -276,15 +349,15 @@ describe("reviewing the next step of the same plan", () => {
   ] as const)("a neutral %s step requires clarification only when the handler needs words", (intent, clarify) => {
     const { plan, actions, show } = setup("person");
     const scope = vi.fn(actions.crossSpaceAnswered);
-    plan.start(plan.reset(), [steps[1], { intent, label: null }], { ...actions, crossSpaceAnswered: scope });
+    plan.start(plan.reset(), [steps[1], { intent, label: null }], { ...actions, sentence: "mano žurnalą, tada parodyk", crossSpaceAnswered: scope });
     const chip = show.mock.lastCall![0]!;
     expect(chip.label).toBe("Step 2");
     plan.choose(chip.id);
     expect(actions.clarify).toHaveBeenCalledTimes(clarify ? 1 : 0);
     if (clarify) expect(actions.run).toHaveBeenCalledTimes(1);
     else {
-      expect(scope).toHaveBeenLastCalledWith({ intent, label: null });
-      expect(actions.run).toHaveBeenLastCalledWith(intent, null);
+      expect(scope).toHaveBeenLastCalledWith(intent, "parodyk");
+      expect(actions.run).toHaveBeenLastCalledWith(intent, "parodyk");
     }
   });
 
@@ -304,7 +377,7 @@ describe("reviewing the next step of the same plan", () => {
     };
     let settled!: Promise<void>;
     plan.start(turn, [steps[0], { intent: "open-project", label: "Open B" }], {
-      ...actions,
+      ...actions, sentence: "mūsų savaitės skaičius, tada Open B",
       run: (intent) => dispatchIntent(intent, plan.handlersFor(turn, intent, testIntentHandlers({
         figures: vi.fn(),
         openProject: () => { settled = read.then(plan.bindRead(render)).catch(plan.bindRead(failed)); },

@@ -237,7 +237,7 @@ describe("the chat: deterministic first, the proposer only for unknown, the same
     expect(flow).toContain("plan.start(turn, res.steps, {");
     expect(CHAT).toContain("plan.handlersFor(turn, step, handlersFor(words, step))");
     expect(CHAT).toContain("const withTyping = plan.typing(setTyping, turn)");
-    expect(flow).toContain("run: (step, words) => dispatchIntent(step, modelHandlersFor(words ?? text, step), withTyping, fallback)");
+    expect(flow).toContain("run: (step, words) => dispatchIntent(step, modelHandlersFor(words, step), withTyping, fallback)");
     // Anything else still lands on the honest existing fallback.
     expect(flow).toContain('dispatchIntent("unknown", handlers, withTyping, fallback)');
     // never a second router, never a model call from the client

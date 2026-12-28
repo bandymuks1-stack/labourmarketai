@@ -9013,11 +9013,13 @@ export function ConversationChat({
                 trackResolution(res.steps[0].intent, "llm");
                 const count = res.steps.length;
                 plan.start(turn, res.steps, {
+                  sentence: text,
+                  locale,
                   label: (n) => t("planStep", { n, count }),
                   announce: (first) => assistant(first ? t("planIntro", { count }) : t("planNextOffer")),
                   selected: user,
-                  crossSpaceAnswered: (step) => crossSpaceAnswered(step.intent, step.label ?? text),
-                  run: (step, words) => dispatchIntent(step, modelHandlersFor(words ?? text, step), withTyping, fallback),
+                  crossSpaceAnswered,
+                  run: (step, words) => dispatchIntent(step, modelHandlersFor(words, step), withTyping, fallback),
                   clarify: fallback,
                 });
                 return;
