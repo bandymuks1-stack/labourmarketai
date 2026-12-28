@@ -343,12 +343,11 @@ const journalList: CapabilityDescriptor = {
     const parsed = journalListInput.parse(input);
     // G4 bridge: THE canonical journal-list core — the exact read the web
     // journal page performs (v3 lifecycle select + legacy fallback).
-    const read = await listJournalEntries(
-      caller,
+    const options =
       parsed.entryId !== undefined
         ? { entryId: parsed.entryId }
-        : { limit: parsed.limit ?? 20, cursor: parsed.cursor ?? null },
-    );
+        : { limit: parsed.limit ?? 20, cursor: parsed.cursor ?? null };
+    const read = await listJournalEntries(caller, options);
     if (!read.ok) {
       return read.code === "no_worker"
         ? {
