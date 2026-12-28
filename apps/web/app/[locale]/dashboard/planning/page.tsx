@@ -1328,7 +1328,7 @@ function SourceNotes({
       testid: "planning-source-note-plan-error",
     });
   }
-  if (sources.stay.status === "error") {
+  if (sources.stay.status === "error" || sources.stay.mayBeCut === true) {
     notes.push({
       key: "sourceNotes.stayError",
       testid: "planning-source-note-stay-error",

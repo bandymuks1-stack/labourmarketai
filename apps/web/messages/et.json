@@ -4924,6 +4924,7 @@
       "sent": "[EN] Reply sent."
     },
     "results": {
+      "calendarPartial": "Loendist võivad puududa kirjed järgmistest allikatest: {sources}.",
       "actionPlanLimit": "Broneerimine ei sisaldu teie plaanis. Vaadake oma plaani konto seadetes.",
       "candidatesStatesUnreadable": "Osa kandidaatide andmeid (huviavaldused, eelvalik, broneeringud ja vestlused) ei õnnestunud praegu laadida. Kui allpool mõni märge puudub, võib vastav toiming siiski olla tehtud.",
       "candidateContactPaused": "Ühenduse võtmine on ajutiselt peatatud. Praegu ei õnnestunud huviavaldusi laadida ja keegi võis oma huviavalduse tagasi võtta.",
@@ -9022,7 +9023,7 @@
     "sourceNotes": {
       "bookingError": "Broneeringuid ei õnnestunud praegu laadida. Plaan võib olla puudulik.",
       "planError": "Planeeritud tööd ei õnnestunud praegu laadida. Plaan võib olla puudulik.",
-      "stayError": "Majutust ei õnnestunud praegu laadida. Plaan võib olla puudulik."
+      "stayError": "Kalendrist võivad puududa mõned majutuskirjed."
     }
   },
   "telemetry": {

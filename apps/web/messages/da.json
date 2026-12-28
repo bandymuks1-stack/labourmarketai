@@ -12119,7 +12119,7 @@
       "invitationError": "Invitationer kunne ikke indlæses lige nu. Resten af planen vises som normalt.",
       "absenceError": "Fraværsregistreringer kunne ikke læses — planen vises uden dem.",
       "stageError": "Projektetaper kunne ikke læses — planen vises uden dem.",
-      "stayError": "Indkvarteringen kunne ikke indlæses lige nu. Planen kan være ufuldstændig."
+      "stayError": "Der kan mangle oplysninger om ophold i kalenderen."
     },
     "week": {
       "label": "Næste 7 dage"
@@ -16120,7 +16120,7 @@
       "calendarUndated": "{count, plural, one {# punkt har ingen dato.} other {# punkter har ingen dato.}}",
       "calendarLater": "{count, plural, one {# punkt ligger senere.} other {# punkter ligger senere.}}",
       "calendarConflicts": "⚠ {count, plural, one {# overlappende forpligtelse} other {# overlappende forpligtelser}} — denne plan er fysisk umulig.",
-      "calendarPartial": "Nogle kilder kunne ikke læses: {sources}. Listen kan være ufuldstændig.",
+      "calendarPartial": "Listen kan mangle poster fra disse kilder: {sources}.",
       "calendarMoreItems": "(+{count})",
       "calendarMoreDays": "{count, plural, one {… og # dag mere med punkter.} other {… og # dage mere med punkter.}}",
       "calendarToday": "i dag",

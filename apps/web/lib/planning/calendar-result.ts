@@ -110,11 +110,11 @@ export interface CalendarResultWeek {
   readonly scaleMinutes: number;
 }
 
-/** Sources whose read state is an ERROR (not an owner-gated absence — an
+/** Failed sources and incomplete stay reads (not an owner-gated absence — an
  *  unapplied migration is an honest 0, not a failed read). */
 function degradedSourceKeys(sources: PlanningSources): string[] {
   return (Object.keys(sources) as Array<keyof PlanningSources>).filter(
-    (k) => sources[k].status === "error",
+    (k) => sources[k].status === "error" || (k === "stay" && sources[k].mayBeCut === true),
   );
 }
 
