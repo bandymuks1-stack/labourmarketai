@@ -34,6 +34,9 @@ import type { LearningPolicyRow } from "@/lib/learning/learning-shared";
 const labels: LearningLabels = {
   notAvailable: "NOT_AVAILABLE",
   empty: "EMPTY",
+  readFailed: "READ_FAILED",
+  retry: "RETRY",
+  retrying: "RETRYING",
   workerHeading: "WORKER_HEADING",
   workerIntro: "WORKER_INTRO",
   kind: { confirm_skill: "K_CONFIRM", review_skill: "K_REVIEW", dismiss: "K_DISMISS" },
@@ -81,14 +84,16 @@ const render = (props: {
   isManager: boolean;
   policies?: LearningPolicyRow[];
   policiesUnreadable?: boolean;
+  queueUnreadable?: boolean;
+  needsMigration?: boolean;
 }) =>
   renderToStaticMarkup(
     createElement(LearningReviewSection, {
-      initialItems: [],
+      initialItems: props.queueUnreadable ? null : [],
       policies: props.policies ?? [],
       policiesUnreadable: props.policiesUnreadable,
       isManager: props.isManager,
-      needsMigration: false,
+      needsMigration: props.needsMigration ?? false,
       labels,
       viewerWorkerId: null,
     }),
@@ -125,6 +130,21 @@ describe("learning section: manager authority, not policy rows", () => {
     expect(html).not.toContain("POLICY_OFF");
     expect(html).not.toContain("POLICY_ON");
     expect(emptyAction(html)).toContain('href="/dashboard/inbox"');
+  });
+
+  it("an unreadable queue offers a retry and keeps the independently known policy", () => {
+    const html = render({ isManager: true, policies: [enabledPolicy], queueUnreadable: true });
+    expect(html).toContain("READ_FAILED");
+    expect(html).toContain('data-testid="learning-queue-retry"');
+    expect(html).toContain("POLICY_ON");
+    expect(html).not.toContain('data-testid="learning-empty"');
+    expect(html).not.toContain("learning-item-actions-");
+  });
+
+  it("an unapplied migration keeps the not-available state", () => {
+    const html = render({ isManager: true, needsMigration: true, queueUnreadable: true });
+    expect(html).toContain("NOT_AVAILABLE");
+    expect(html).not.toContain("learning-queue-retry");
   });
 
   it("a non-manager sees no policy panel and is sent to their own journal", () => {
