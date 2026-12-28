@@ -82,7 +82,7 @@ describe("places rented for the managed project", () => {
   });
   it("only shows the renter's actionable current project places and opens the exact assigned people", async () => {
     rows = [
-      row("place", { ...stay, people: [{ worker_id: "worker", starts_on: "2090-01-01", ends_on: "2090-01-10", workers: null }] }),
+      row("place", { ...stay, quantity: "2", unit: "rooms", people: [{ worker_id: "worker", starts_on: "2090-01-01", ends_on: "2090-01-10", workers: null }] }),
       row("fulfilled", { ...stay, status: "fulfilled" }), row("wrong-project", { ...stay, project_id: "Q" }),
       row("transferred-project", { ...stay, project: { organization_id: "B" } }),
       row("another-buyer", { ...stay, buyer_organization_id: "B" }), row("personal", { ...stay, buyer_organization_id: null }),
@@ -96,7 +96,9 @@ describe("places rented for the managed project", () => {
     })));
     const focused = await readProjectRentalPurchase(scope, "place");
     expect(focused?.rental?.people.map(p => p.workerId)).toEqual(["worker"]);
+    expect(focused).toMatchObject({ quantity: 2, unit: "rooms" });
     expect(focused).not.toHaveProperty("buyerNote");
+    expect(focused).not.toHaveProperty("priceAmount");
     for (const bad of rows.slice(2)) expect(await readProjectRentalPurchase(scope, String(bad.id))).toBeNull();
   });
   it("refuses a stale link, a non-manager, incomplete memberships and an unreadable reservation", async () => {
@@ -189,6 +191,10 @@ describe("goods purchases, read", () => {
       row("mine", {}),
       row("sale", { seller_id: "p-other", seller_organization_id: "A", status: "accepted", buyer_handed_over_at: "2026-12-02T00:00:00Z" }),
     ];
+    const list = await listMyListingPurchases();
+    if (list.kind !== "ok") throw new Error(list.kind);
+    expect(list.selling.find((item) => item.id === "sale")?.actingOrganizationId).toBe("A");
+    expect(list.selling.find((item) => item.id === "mine")?.actingOrganizationId).toBeNull();
     expect(await getListingPurchaseAttention()).toEqual({
       toAnswer: 1,
       toMark: 1,

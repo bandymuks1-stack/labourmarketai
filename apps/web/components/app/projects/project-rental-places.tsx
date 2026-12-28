@@ -58,6 +58,12 @@ export async function ProjectRentalAssignment({ tab, purchase, project, org, loc
   return (
     <div className="flex min-w-0 flex-col gap-3 break-words" data-testid="project-rental-assignment">
       <PageTitle>{row.listingTitle}</PageTitle>
+      {row.quantity > 0 && (
+        <dl className="flex flex-wrap gap-x-2 text-sm text-text-secondary" data-testid="project-rental-quantity">
+          <dt>{t("quantityLabel")}</dt>
+          <dd className="min-w-0 break-words text-text-primary">{new Intl.NumberFormat(locale).format(row.quantity)}{row.unit && <> {row.unit}</>}</dd>
+        </dl>
+      )}
       <p className="text-sm text-text-secondary">{formatUtcDateRange(row.rental.startsOn, row.rental.endsOn, locale)}</p>
       <RentalPeople row={row} rental={row.rental} options={roster.people} rosterIncomplete={roster.incomplete} locale={locale} scope={scope} />
       {!roster.incomplete && roster.people.length === 0 && row.rental.people.length === 0 && <p className="text-sm text-text-secondary">{t("rental.noPeopleOptions")}</p>}

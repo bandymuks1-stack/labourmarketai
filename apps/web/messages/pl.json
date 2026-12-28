@@ -498,6 +498,7 @@
       "forLabel": "Wynajmuję dla",
       "projectLabel": "Projekt",
       "projectNone": "Bez projektu",
+      "projectMissing": "Wybranego projektu nie ma już na liście. Wybierz inny projekt lub kontynuuj bez projektu.",
       "submit": "Wyślij prośbę o wynajem",
       "sent": "Prośba o wynajem wysłana.",
       "paymentHonest": "Płatność najemca i właściciel ustalają bezpośrednio. LabourMarket.ai nie przyjmuje ani nie przechowuje żadnych płatności.",

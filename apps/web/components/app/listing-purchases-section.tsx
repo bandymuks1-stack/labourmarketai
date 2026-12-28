@@ -14,6 +14,7 @@ import { openListingPurchaseConversationAction } from "@/lib/marketplace/listing
 import {
   PURCHASE_LIMITS,
   availablePurchaseActions,
+  sellerNoteFields,
   canNameRentalPeople,
   canOpenPurchaseConversation,
   purchaseMessageKey,
@@ -24,6 +25,7 @@ import {
   type PurchaseAction,
   type PurchaseSide,
 } from "@/lib/marketplace/listing-purchase-model";
+import { addIsoDays } from "@/lib/timesheets/timesheets-model";
 import type { ProjectRentalScope } from "@/lib/marketplace/listing-purchases-read";
 import type { RentalAssignmentRow } from "@/lib/marketplace/listing-purchase-model";
 import { formatUtcDate } from "@/lib/time/display";
@@ -148,14 +150,17 @@ function PurchaseCard({
   const [error, setError] = useState<string | null>(null);
   const actions = availablePurchaseActions(row);
   const { rental } = row;
-  const answering = actions.includes("accept");
-  const delivering =
-    row.side === "seller" && row.fulfilmentMethod === "delivery" && row.carrierNote === null && actions.length > 0;
+  const answering = actions.some((action) => sellerNoteFields(row, action).answer);
+  const delivering = actions.some((action) => sellerNoteFields(row, action).carrier);
 
   function act(action: PurchaseAction) {
     setError(null);
     startTransition(async () => {
-      const res = await transitionListingPurchaseAction(row.id, action, { note, carrierNote: carrier });
+      const fields = sellerNoteFields(row, action);
+      const res = await transitionListingPurchaseAction(row.id, action, {
+        ...(fields.answer ? { note } : {}),
+        ...(fields.carrier ? { carrierNote: carrier } : {}),
+      }, row.actingOrganizationId);
       if (res.kind !== "ok") setError(t(purchaseMessageKey(res)));
       else {
         setNote("");
@@ -241,7 +246,7 @@ function PurchaseCard({
         </p>
       )}
       {rental && (rental.people.length > 0 || (canNameRentalPeople(row) && (people.length > 0 || rosterIncomplete))) && (
-        <RentalPeople row={row} rental={rental} rosterIncomplete={rosterIncomplete} options={people} locale={locale} />
+        <RentalPeople row={row} rental={rental} scope={{ organizationId: row.actingOrganizationId }} rosterIncomplete={rosterIncomplete} options={people} locale={locale} />
       )}
       {row.listingId === null && <p className="text-xs text-text-muted">{t("listingRemoved")}</p>}
       {!row.mayAct && <p className="text-xs text-text-muted">{t("formerOrganization")}</p>}
@@ -328,7 +333,7 @@ export function RentalPeople({
   scope,
 }: {
   row: RentalAssignmentRow;
-  scope?: ProjectRentalScope;
+  scope?: ProjectRentalScope | { organizationId: string | null };
   rosterIncomplete?: boolean;
   rental: ListingRental;
   options: readonly PersonOption[];
@@ -340,8 +345,11 @@ export function RentalPeople({
   const [worker, setWorker] = useState("");
   const [from, setFrom] = useState(rental.startsOn);
   const [to, setTo] = useState(rental.endsOn);
+  // Housing reservations exclude the day of departure, including one-night stays.
+  const latestArrival = addIsoDays(rental.endsOn, -1) ?? rental.startsOn;
+  const earliestExit = addIsoDays(from >= rental.startsOn && from < rental.endsOn ? from : rental.startsOn, 1) ?? rental.endsOn;
   const [error, setError] = useState<string | null>(null);
-  const editable = canNameRentalPeople(row);
+  const editable = canNameRentalPeople(row) && Boolean(scope?.organizationId);
   // Current residents are already visible for this place. Keep their dates editable even if
   // a roster source is incomplete; the write RPC checks current eligibility again.
   const offered = new Map(options.map(person => [person.workerId, person]));
@@ -436,7 +444,7 @@ export function RentalPeople({
               className={`${inputCls} min-h-11`}
               required
               min={rental.startsOn}
-              max={rental.endsOn}
+              max={latestArrival}
               value={from}
               data-testid="listing-rental-person-from"
               onChange={(e) => setFrom(e.target.value)}
@@ -448,7 +456,7 @@ export function RentalPeople({
               type="date"
               className={`${inputCls} min-h-11`}
               required
-              min={from || rental.startsOn}
+              min={earliestExit}
               max={rental.endsOn}
               value={to}
               data-testid="listing-rental-person-to"

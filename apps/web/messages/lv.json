@@ -9539,6 +9539,7 @@
       "forLabel": "Īrēju",
       "projectLabel": "Projekts",
       "projectNone": "Bez projekta",
+      "projectMissing": "Izvēlētā projekta vairs nav sarakstā. Izvēlieties citu projektu vai turpiniet bez projekta.",
       "submit": "Nosūtīt īres pieprasījumu",
       "sent": "Īres pieprasījums nosūtīts.",
       "paymentHonest": "Par samaksu īrnieks un īpašnieks vienojas tieši. LabourMarket.ai nepieņem un neglabā maksājumus.",

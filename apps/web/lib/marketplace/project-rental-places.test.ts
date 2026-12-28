@@ -27,7 +27,7 @@ const project = "12340000-0000-4000-8000-000000000001";
 const org = "12340000-0000-4000-8000-000000000002";
 const purchase = "12340000-0000-4000-8000-000000000003";
 const request = { tab: "purchases", project, org, purchase, locale };
-const row = { id: purchase, listingTitle: "Beržų namas", side: "buyer", mayAct: true, viaOrganization: true,
+const row = { id: purchase, quantity: 2, unit: "rooms", listingTitle: "Beržų namas", side: "buyer", mayAct: true, viaOrganization: true,
   status: "accepted", fulfilmentMethod: null, rental: { startsOn: "2090-02-01", endsOn: "2090-03-01", running: true,
     people: [{ workerId: "w", name: "Test", startsOn: "2090-02-03", endsOn: "2090-02-08" }] } };
 beforeEach(() => {
@@ -50,6 +50,8 @@ it("links to the specific project rental and renders the existing occupants and 
     const element = await ProjectRentalAssignment(opts);
     const Provider = NextIntlClientProvider as FunctionComponent<Omit<ComponentProps<typeof NextIntlClientProvider>, "children">>;
     const html = renderToStaticMarkup(createElement(Provider, { locale, messages, timeZone: "UTC" }, element));
+    expect(html).toContain(messages.listingPurchases.quantityLabel);
+    expect(html).toContain("2 rooms");
     expect(html).toContain('data-testid="listing-rental-person-save"');
     expect(html).toContain('data-worker="w"');
     expect(html).toContain(messages.listingPurchases.rental.backToProject);

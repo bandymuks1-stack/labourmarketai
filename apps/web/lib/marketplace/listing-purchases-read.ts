@@ -199,13 +199,14 @@ export async function readProjectRentalPurchase(scope: ProjectRentalScope, purch
   const viewer = await purchaseViewer();
   if (!viewer || !viewer.complete || viewer.activeOrganizationId !== scope.organizationId ||
       !(await callerManagesProject(scope.projectId))) return null;
-  const { data, error } = await projectPlaceQuery(viewer, scope, `${PLACE_COLS}, status, ${PEOPLE_COLS}`)
+  const { data, error } = await projectPlaceQuery(viewer, scope, `${PLACE_COLS}, quantity, unit, status, ${PEOPLE_COLS}`)
     .eq("id", purchaseId).limit(1);
   if (error || !Array.isArray(data) || data.length !== 1) return null;
   const raw = data[0];
   const who = sideOf(parties(raw), viewer);
   if (!who || !isPurchaseStatus(raw.status)) return null;
   const row: RentalAssignmentRow = { id: raw.id, listingTitle: raw.listing_title, side: who.side,
+    quantity: num(raw.quantity) ?? 0, unit: text(raw.unit),
     viaOrganization: who.viaOrganization, mayAct: who.mayAct, status: raw.status,
     fulfilmentMethod: null, rental: rentalOf(raw) };
   return canNameRentalPeople(row) ? row : null;
@@ -254,6 +255,7 @@ export async function listMyListingPurchases(): Promise<ListingPurchaseListResul
       listingId: text(r.listing_id),
       side: who.side,
       viaOrganization: who.viaOrganization,
+      actingOrganizationId: who.viaOrganization && who.mayAct ? viewer.activeOrganizationId : null,
       organizationName: who.viaOrganization && who.mayAct ? viewer.activeOrganizationName : null,
       mayAct: who.mayAct,
       counterpartLeft: who.counterpartLeft,
