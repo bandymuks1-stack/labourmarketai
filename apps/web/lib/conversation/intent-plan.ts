@@ -1,3 +1,4 @@
+import { restoreIntentTokens, type RedactedSentence } from "./intent-sentence-redaction";
 import { INTENT_REGISTRY, type RoutedIntent } from "@/lib/conversation/intent-registry";
 
 /**
@@ -41,15 +42,28 @@ function isRouted(v: unknown): v is RoutedIntent {
   return typeof v === "string" && v !== "unknown" && Object.prototype.hasOwnProperty.call(INTENT_REGISTRY, v);
 }
 
-function ownWords(words: unknown, sentence: string): string | null {
+function ownWords(words: unknown, sentence: string, redacted?: RedactedSentence): string | null {
   if (typeof words !== "string") return null;
-  const w = words.trim().slice(0, PLAN_LABEL_MAX);
-  if (w.length < 2) return null;
-  return sentence.toLocaleLowerCase().includes(w.toLocaleLowerCase()) ? w : null;
+  const span = words.trim();
+  if (span.length < 2 || span.length > PLAN_LABEL_MAX) return null;
+  // The model only saw the redacted sentence. Restore each copied span here,
+  // beside the caller, before comparing it with the original. Never turn
+  // an invented span or a truncated project name into a step label.
+  if (redacted && !redacted.text.toLowerCase().includes(span.toLowerCase())) return null;
+  const label = redacted ? restoreIntentTokens(span, redacted.tokens) : span;
+  if (label.length < 2 || label.length > PLAN_LABEL_MAX) return null;
+  if (sentence.includes(label)) return label;
+  // A change in casing by the provider must not rewrite the person's words.
+  // Case conversion can alter Unicode length. Never return an unchecked slice.
+  const key = label.toLowerCase();
+  const start = sentence.toLowerCase().indexOf(key);
+  if (start < 0) return null;
+  const original = sentence.slice(start, start + label.length);
+  return original.toLowerCase() === key ? original : null;
 }
 
 /** A valid ordered plan, or null when the proposal is not one. */
-export function validatePlan(raw: unknown, sentence: string): PlanStep[] | null {
+export function validatePlan(raw: unknown, sentence: string, redacted?: RedactedSentence): PlanStep[] | null {
   if (!Array.isArray(raw) || raw.length < 2 || raw.length > PLAN_MAX_STEPS) return null;
   const steps: PlanStep[] = [];
   const seen = new Set<string>();
@@ -60,7 +74,7 @@ export function validatePlan(raw: unknown, sentence: string): PlanStep[] | null 
     const access = INTENT_REGISTRY[intent].access;
     const last = i === raw.length - 1;
     if (access === "read" || (access === "write" && last)) {
-      steps.push({ intent, label: ownWords((item as { words?: unknown }).words, sentence) });
+      steps.push({ intent, label: ownWords((item as { words?: unknown }).words, sentence, redacted) });
       continue;
     }
     return null;
