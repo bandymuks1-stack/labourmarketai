@@ -26,8 +26,20 @@ describe("profile reads overlap", () => {
     expect(PAGE).toMatch(/^\s+(?:workerProfessionsRead|reads\.time\("professions", workerProfessionsRead\)),$/m);
   });
 
+  it("keeps the background empty state hidden while another history page is available", () => {
+    expect(PAGE).toContain('myOrgEvidence.kind === "ok" && (myOrgEvidence.records.length > 0 || myOrgEvidence.nextPage) ? null');
+  });
+
+  it("requests slow reads only on tabs that show them", () => {
+    expect(PAGE).toContain('reads.time("compass", tab === "overview" || tab === "direction"');
+    expect(PAGE).toContain('reads.time("workIntelligence", tab === "overview" || tab === "skills" || tab === "background"');
+    expect(PAGE).toContain('reads.time("experienceRelationships", tab === "overview" || tab === "background"');
+    expect(PAGE).toContain('reads.time("externalProfiles", tab === "background"');
+    expect(PAGE).toContain('reads.time("trust", tab === "about"');
+  });
+
   it("the overview's reads start as soon as the worker is known", () => {
-    const start = PAGE.indexOf("const hubReads = startProfileHubReads({ workerId, hasWorker: workerId !== null });");
+    const start = PAGE.indexOf("const hubReads = tab === \"overview\" ? startProfileHubReads({ workerId, hasWorker: workerId !== null }) : undefined;");
     expect(start).toBeGreaterThan(PAGE.indexOf("const workerId = worker?.id ?? null;"));
     expect(start).toBeLessThan(PAGE.indexOf("if (workerId) {"));
     expect(PAGE).toMatch(/<ProfileHubOverview\s+reads=\{hubReads\}/);

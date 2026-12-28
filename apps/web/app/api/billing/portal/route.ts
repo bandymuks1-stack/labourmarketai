@@ -15,9 +15,11 @@ import { requestPublicOrigin } from "@/lib/mcp/public-origin";
  * caller can never supply a customer id — it is resolved on the server:
  *   - explicit ?subject=profile: only the signed-in person's add-on customer
  *     in their personal workspace, never the legacy payer or an organization;
- *   - acting for an ORGANIZATION: the customer behind that organization's own
- *     subscription, for any member holding `manage-billing`, whoever paid;
- *   - otherwise: the caller's OWN stored customer. What they started on an
+ *   - explicit organization: a billing manager of the same workspace the UI
+ *     displayed can open the customer behind its subscription, whoever paid;
+ *   - explicit payer: the caller's own stored customer, in any workspace;
+ *   - legacy (no subject): the managed organization or the caller's own
+ *     stored customer, as before. What the caller started on an
  *     organization's customer they can only cancel (/api/billing/cancel).
  * Either way the customer is opened only when every subscription on it is the
  * caller's to manage, or it is the caller's own customer
@@ -36,11 +38,17 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
 
   // Only an intent may be selected. All identities come from the server.
-  const subjects = new URL(req.url).searchParams.getAll("subject");
-  if (subjects.length > 1 || (subjects.length === 1 && subjects[0] !== "profile")) {
+  const params = new URL(req.url).searchParams;
+  const subjects = params.getAll("subject");
+  const subject = subjects[0];
+  const expectedOrganizations = params.getAll("expectedOrganizationId");
+  if (subjects.length > 1 || (subject !== undefined && !["organization", "payer", "profile"].includes(subject)) ||
+      (subject === "organization"
+        ? expectedOrganizations.length !== 1 || !expectedOrganizations[0]
+        : expectedOrganizations.length !== 0)) {
     return NextResponse.json({ ok: false, reason: "invalid_subject" }, { status: 400 });
   }
-  const profileOnly = subjects[0] === "profile";
+  const profileOnly = subject === "profile";
   const config = profileOnly ? getPersonBillingConfig() : getBillingConfig();
   const workspace = user ? await resolveBillingSubject() : null;
   const organizationId = workspace?.subject?.type === "organization" ? workspace.subject.id : null;
@@ -48,17 +56,27 @@ export async function POST(req: Request) {
   // A member without billing authority reaches at most their OWN customer (the
   // payer who lost the role can still cancel what they pay for).
   const manages = organizationId !== null && Boolean(workspace?.billingAuthority);
+  if (subject === "organization" && billingOn && user) {
+    // The displayed ID can only veto an action. Lookups always use the ID resolved from the session.
+    if (expectedOrganizations[0] !== organizationId) {
+      return NextResponse.json({ ok: false, reason: "workspace_changed", testMode: config.testMode }, { status: 409 });
+    }
+    if (!manages || workspace?.payerProfileId !== user.id) {
+      return NextResponse.json({ ok: false, reason: "not_billing_manager", testMode: config.testMode }, { status: 403 });
+    }
+  }
   if (profileOnly && billingOn && user && (
     workspace?.subject?.type !== "profile" || workspace.subject.id !== user.id ||
     workspace.payerProfileId !== user.id || !workspace.billingAuthority
   )) {
     return NextResponse.json({ ok: false, reason: "not_billing_manager", testMode: config.testMode }, { status: 403 });
   }
+  const organizationPortal = (subject === "organization" || subject === undefined) && manages;
   const lookup = !user || !billingOn
     ? ({ status: "absent" } as const)
     : profileOnly
       ? await findSubjectBillingCustomer({ subject: { type: "profile", id: user.id }, testMode: config.testMode })
-      : organizationId && manages
+      : organizationId && organizationPortal
         ? await findOrganizationPortalCustomer(organizationId, config.testMode)
         : await findBillingCustomer(user.id);
   if (billingOn && lookup.status === "error") {
@@ -113,7 +131,7 @@ export async function POST(req: Request) {
     );
   }
 
-  if (manages) await syncOrganizationCustomerEmail({ customerId: lookup.customerId, actorId: user.id });
+  if (organizationPortal) await syncOrganizationCustomerEmail({ customerId: lookup.customerId, actorId: user.id });
   const provider = await getBillingProvider();
   const result = await provider.createPortalSession({
     scope: profileOnly ? "profile" : "organization_or_legacy",

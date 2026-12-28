@@ -498,6 +498,7 @@
       "forLabel": "Hyr för",
       "projectLabel": "Projekt",
       "projectNone": "Inget projekt",
+      "projectMissing": "Det valda projektet finns inte längre i listan. Välj ett annat projekt eller fortsätt utan projekt.",
       "submit": "Skicka hyresförfrågan",
       "sent": "Hyresförfrågan skickad.",
       "paymentHonest": "Betalningen ordnas direkt mellan hyrestagare och ägare. LabourMarket.ai tar inte emot och håller inte någon betalning.",
@@ -512,6 +513,13 @@
       "endedByRenter": "Hyrestagaren har noterat att hyran upphörde {date}.",
       "endedByOwner": "Ägaren har noterat att hyran upphörde {date}.",
       "confirmCancel": "Avbryta hyran? Det går inte att ångra.",
+      "projectPlaces": "Platser som hyrts för projektet",
+      "managePeople": "Tilldela boende",
+      "placeUnavailable": "Projektets bokning är inte tillgänglig.",
+      "rosterIncomplete": "Hela personlistan för organisationen är inte tillgänglig.",
+      "openPurchase": "Öppna hyran under köp",
+      "noPeopleOptions": "Det finns inga personer att välja just nu.",
+      "backToProject": "Tillbaka till projektet",
       "peopleTitle": "Vem bor här",
       "personLabel": "Namn på personen",
       "personSave": "Spara",
@@ -12080,6 +12088,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Utcheckning",
+    "stayNights": "Nätter · {count}",
     "eyebrow": "KALENDER",
     "title": "Kalender",
     "notAuthed": "Logga in för att se din plan.",
@@ -12109,7 +12119,7 @@
       "invitationError": "Inbjudningar kunde inte läsas in just nu. Resten av planen visas som vanligt.",
       "absenceError": "Ledighetsposter kunde inte läsas – planen visas utan dem.",
       "stageError": "Projektetapper kunde inte läsas – planen visas utan dem.",
-      "stayError": "Boendet kunde inte läsas in just nu. Planen kan vara ofullständig."
+      "stayError": "Vissa boenden kan saknas i kalendern."
     },
     "week": {
       "label": "Kommande 7 dagar"
@@ -13889,6 +13899,7 @@
     "error": "Det gick inte att spara. Försök igen.",
     "invalid": "Ogiltigt värde.",
     "aiHint": "AI-förslag – granska innan du sparar",
+    "chooseWorkPeriod": "Datumen skiljer sig åt. Välj rätt arbetsperiod.",
     "chooseLevel": "Välj nivå",
     "perMonth": "€/månad",
     "availabilityKeys": {
@@ -16107,7 +16118,7 @@
       "calendarUndated": "{count, plural, one {# post har inget datum.} other {# poster har inget datum.}}",
       "calendarLater": "{count, plural, one {# post ligger senare.} other {# poster ligger senare.}}",
       "calendarConflicts": "⚠ {count, plural, one {# överlappande åtagande} other {# överlappande åtaganden}} – den här planen är fysiskt omöjlig.",
-      "calendarPartial": "Vissa källor kunde inte läsas: {sources}. Listan kan vara ofullständig.",
+      "calendarPartial": "Listan kan sakna uppgifter från följande källor: {sources}.",
       "calendarMoreItems": "(+{count})",
       "calendarMoreDays": "{count, plural, one {… och # dag till med poster.} other {… och # dagar till med poster.}}",
       "calendarToday": "i dag",
@@ -20692,6 +20703,8 @@
       "message": "Skicka meddelande till teamet",
       "messageCompany": "Skicka meddelande till företaget",
       "kindOrganization": "Företagserbjudande",
+      "supplierRepresentative": "Du företräder leverantören i det här erbjudandet. En annan behörig företrädare kan svara för beställaren.",
+      "sideUnavailable": "Vi kunde inte bekräfta vilken part du företräder. Ladda om sidan och försök igen.",
       "orgNext": "Godkänt i princip (inget avtal). Nästa steg: kom överens om villkoren nedan och bekräfta dem båda; företaget anger sitt arbetslag; sedan börjar arbetet i ett projekt."
     },
     "orgHeading": "Erbjud vårt företag till ett öppet behov",

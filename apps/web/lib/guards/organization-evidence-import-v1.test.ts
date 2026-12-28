@@ -512,7 +512,10 @@ describe("the person the evidence is about can see it, and consented to it", () 
     expect(cards, "the record cards live inside the disclosure").toBeGreaterThan(-1);
     expect(inside.slice(cards)).toContain("records={myOrgEvidence.records}");
     expect(inside.slice(cards)).toContain("organizationNames={orgNamesByPerson}");
-    expect(page).toMatch(/l\.organizationName \? \[\[l\.id, l\.organizationName\] as const\] : \[\]/);
+    expect(page).toContain('myOrgEvidence.kind === "ok" ? myOrgEvidence.organizationNames : {}');
+    expect(read(CORE)).toContain("link.organizationName ? [[link.id, link.organizationName] as const] : []");
+    const continuation = read("app/[locale]/dashboard/profile/organization-history-page.tsx");
+    expect(continuation).toContain("organizationNames={history.organizationNames}");
     // …and the bar is opened by a hash to it OR to a section inside it.
     expect(page).toContain('<DetailsHashOpener targetId="organization-history" />');
     const card = read(SUBJECT_CARD);

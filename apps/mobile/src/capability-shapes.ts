@@ -60,6 +60,8 @@ export type JournalEntry = {
 };
 
 export type JournalListData = {
+  /** Opaque continuation from journal.list, absent on earlier servers. */
+  readonly nextCursor?: string | null;
   readonly workerId: string;
   readonly entries: readonly JournalEntry[];
 };

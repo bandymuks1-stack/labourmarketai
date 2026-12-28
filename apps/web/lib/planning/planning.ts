@@ -17,7 +17,7 @@ import {
   listMySentInvitations,
 } from "@/lib/invitations/network";
 import { getMyAbsences } from "@/lib/leave/absences";
-import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
+import { getOwnWorkerId, getOwnWorkerIdResult } from "@/lib/projects/worker-project-access";
 import { answeredBySamePartner } from "@/lib/invitations/model";
 import { correctedOriginalIds } from "@/lib/journal/counted-once";
 import {
@@ -605,22 +605,27 @@ async function readTripItems(
  * person read their own rows and a manager their organization's; the filter
  * keeps this to the caller's own.
  */
-async function readStayItems(rangeStart: string, rangeEnd: string): Promise<{
+export async function readStayItems(rangeStart: string, rangeEnd: string, organizationId: string | null): Promise<{
   state: PlanningSourceState;
   items: PlanningItem[];
 }> {
   const supabase = await createClient();
-  const own = await getOwnWorkerId();
-  if (!own) return { state: { status: "ok", count: 0 }, items: [] };
-  const { data, error } = await asAny(supabase)
+  const own = await getOwnWorkerIdResult();
+  if (own.status === "unavailable") return { state: { status: "error", count: 0 }, items: [] };
+  if (!own.workerId) return { state: { status: "ok", count: 0 }, items: [] };
+  const query = asAny(supabase)
     .from("listing_rental_people")
     .select("rental_id, place, location_label, organization_id, starts_on, ends_on, organizations(display_name)")
-    .eq("worker_id", own)
+    .eq("worker_id", own.workerId)
     .lte("starts_on", rangeEnd)
-    .gte("ends_on", rangeStart)
+    .gte("ends_on", rangeStart);
+  // Apply the workspace before the cap so other employers cannot crowd out this stay.
+  const scoped = organizationId ? query.eq("organization_id", organizationId) : query;
+  const { data, error } = await scoped
     .order("starts_on", { ascending: true })
-    .limit(PLANNING_TRIP_READ_LIMIT);
-  if (error) return { state: { status: "error", count: 0 }, items: [] };
+    .order("rental_id", { ascending: true })
+    .limit(PLANNING_TRIP_READ_LIMIT + 1);
+  if (error || !Array.isArray(data)) return { state: { status: "error", count: 0 }, items: [] };
   type Row = {
     rental_id: string;
     place: string;
@@ -630,7 +635,8 @@ async function readStayItems(rangeStart: string, rangeEnd: string): Promise<{
     ends_on: string;
     organizations: { display_name: string | null } | null;
   };
-  const items = ((data ?? []) as Row[])
+  const items = (data as Row[])
+    .slice(0, PLANNING_TRIP_READ_LIMIT)
     .map((r) =>
       projectStayItem({
         rentalId: r.rental_id,
@@ -643,7 +649,8 @@ async function readStayItems(rangeStart: string, rangeEnd: string): Promise<{
       }),
     )
     .filter((i): i is PlanningItem => i !== null);
-  return { state: { status: "ok", count: items.length }, items };
+  const partial = items.length < data.length;
+  return { state: { status: "ok", count: items.length, ...(partial ? { mayBeCut: true } : {}) }, items };
 }
 
 /** Bounded stage read across the visible projects (managed + assigned). */
@@ -1254,7 +1261,7 @@ export async function getPlanning(
       // Scoped: the plans are read for that organization in the query, so
       // the read cap counts its plans only (round 12).
       readWorkPlanItems(rangeStart, rangeEnd, range?.organizationId ?? null),
-      readStayItems(rangeStart, rangeEnd),
+      readStayItems(rangeStart, rangeEnd, scopedOrganization),
     ]);
 
   // Merge project directions — assigned (personal commitment) wins on id
