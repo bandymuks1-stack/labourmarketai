@@ -12119,7 +12119,7 @@
       "invitationError": "Kvietimų šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
       "absenceError": "Atostogų įrašų nepavyko perskaityti — planas rodomas be jų.",
       "stageError": "Projektų etapų nepavyko perskaityti — planas rodomas be jų.",
-      "stayError": "Apgyvendinimo šiuo metu nepavyko įkelti. Planas gali būti neišsamus."
+      "stayError": "Kalendoriuje gali trūkti apgyvendinimo įrašų."
     },
     "week": {
       "label": "Artimiausios 7 dienos"
@@ -16117,7 +16117,7 @@
       "calendarUndated": "{count, plural, one {# įrašas be datos.} few {# įrašai be datos.} other {# įrašų be datos.}}",
       "calendarLater": "{count, plural, one {# įrašas vėliau.} few {# įrašai vėliau.} other {# įrašų vėliau.}}",
       "calendarConflicts": "⚠ {count, plural, one {# persidengiantis įsipareigojimas} few {# persidengiantys įsipareigojimai} other {# persidengiančių įsipareigojimų}} — to fiziškai suplanuoti neįmanoma.",
-      "calendarPartial": "Dalies šaltinių nepavyko nuskaityti: {sources}. Sąrašas gali būti nepilnas.",
+      "calendarPartial": "Sąraše gali trūkti šių šaltinių įrašų: {sources}.",
       "calendarMoreItems": "(+{count})",
       "calendarMoreDays": "{count, plural, one {… ir dar # diena su įrašais.} few {… ir dar # dienos su įrašais.} other {… ir dar # dienų su įrašais.}}",
       "calendarToday": "šiandien",
