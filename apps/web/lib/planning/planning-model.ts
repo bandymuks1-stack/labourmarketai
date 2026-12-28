@@ -1405,11 +1405,29 @@ export interface StayPlanningInput {
   readonly endDate: string;
 }
 
+/** Stays include the departure in the diary but never count it as another
+ * night. The last day can also be the first night at a different address.
+ * Keep the existing calendar link, including the selected workspace. */
+export function planningEventOnDay<T extends Pick<PlanningItem, "sourceType" | "startDate" | "endDate" | "href">>(
+  item: T,
+  day: string,
+) {
+  if (item.sourceType === "stay" && item.startDate && item.endDate && day >= item.startDate && day <= item.endDate) {
+    return {
+      ...item,
+      sourceKey: item.endDate === day ? ("stayDeparture" as const) : ("source.stay" as const),
+      href: item.href.replace(/([?&]date=)\d{4}-\d{2}-\d{2}(?=&|#|$)/, (_, key) => key + day),
+    };
+  }
+  return { ...item, sourceKey: `source.${item.sourceType}` as const };
+}
+
 /** ONE calendar item per place, over the days the person stays there. */
 export function projectStayItem(row: StayPlanningInput): PlanningItem | null {
   const start = toIsoDay(row.startDate);
   const end = toIsoDay(row.endDate);
-  if (!start || !end) return null;
+  if (!start || !end || end <= start) return null;
+  const nights = Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(start + "T00:00:00Z")) / 86_400_000);
   return {
     id: `stay:${row.rentalId}`,
     sourceType: "stay",
@@ -1424,7 +1442,7 @@ export function projectStayItem(row: StayPlanningInput): PlanningItem | null {
     roleContext: "mine",
     organizationId: row.organizationId,
     ...planningMeta({
-      duration: daySpanDays(start, end),
+      duration: `${nights}|nights`,
       place: row.town,
       counterpart: row.organizationName,
     }),

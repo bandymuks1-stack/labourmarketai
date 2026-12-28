@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { readVerifiedSessionEmail } from "@/lib/auth/verified-email-gate";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -47,85 +48,98 @@ export type AcceptInvitationResult =
   | { kind: "needs-migration" }
   | { kind: "error"; message: string };
 
-/** Pending invitations addressed to the current user's email (company + agency).
- *  Request-cached (P0 latency audit): the spine count and the dashboard
- *  invitation card read this in the same SSR pass — one read, not two. The
- *  company and agency invitation reads are independent, so they run in
- *  parallel. */
-export const listMyPendingWorkerInvitations = cache(
-  async (): Promise<readonly PendingWorkerInvitation[]> => {
+export interface PendingWorkerInvitationsRead {
+  readonly status: "ok" | "partial" | "error";
+  readonly items: readonly PendingWorkerInvitation[];
+}
+
+interface RosterRow {
+  note: string | null;
+  created_at: string;
+}
+
+interface CompanyInvitationRow extends RosterRow {
+  company_id: string;
+  companies: { display_name: string | null; legal_name: string | null } | null;
+}
+
+interface AgencyInvitationRow extends RosterRow {
+  agency_id: string;
+}
+
+function sourceRows<T>(
+  source: "company" | "agency",
+  result: PromiseSettledResult<{ data: T[] | null; error: { code?: string } | null }>,
+): T[] | null {
+  if (result.status === "fulfilled" && !result.value.error && Array.isArray(result.value.data)) {
+    return result.value.data;
+  }
+  const code = result.status === "fulfilled" ? result.value.error?.code : undefined;
+  console.error(`[invitations] ${source} pending-invitation read failed: ${code || "unknown"}`);
+  return null;
+}
+
+/** One request-cached read shared by the invitation destination and list consumers. */
+export const listMyPendingWorkerInvitationsResult = cache(async (): Promise<PendingWorkerInvitationsRead> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const email = user?.email;
-  if (!email) return [];
+  const proof = await readVerifiedSessionEmail(supabase, { requireSessionAddress: true })
+    .catch(() => ({ status: "error" } as const));
+  if (proof.status !== "verified") {
+    if (proof.status === "error") console.error("[invitations] pending-invitation mailbox read failed");
+    return { status: "error", items: [] };
+  }
 
-  const out: PendingWorkerInvitation[] = [];
-
-  // NO `agencies(legal_name)` embed on the agency read (Lane H, 2026-09-06).
-  // `public.agencies` grants NOTHING to `authenticated` in production (only
-  // the postgres owner), and its `agencies_select` policy is owner-only
-  // anyway (`profile_id = auth.uid()`), so an INVITEE could never read the
-  // agency's name through it. With the embed the whole statement failed —
-  // measured 524 `permission denied for table agencies` lines in 24 h of
-  // Postgres logs, one per dashboard render — and `{ data: ag }` silently
-  // became null: "no agency invitations" as a false claim. Read the
-  // invitation rows themselves (SELECT is granted; RLS scopes to the
-  // invitee); the agency name stays the honest "—" until the canonical
-  // organisation path replaces this legacy key space (agencies vs
-  // staffing_agency companies, memory 2026-09-01).
-  const [coRes, agRes] = await Promise.all([
+  // Keep the historical case-insensitive match but treat '%' and '_' literally.
+  // PostgREST translates '*' to a wildcard, so use equality for that address.
+  const mailboxFilter = proof.email.includes("*")
+    ? ["eq", proof.email] as const
+    : ["ilike", proof.email.replace(/[\\_%]/g, "\\$&")] as const;
+  const [company, agency] = await Promise.allSettled([
     asAny(supabase)
       .from("company_worker_invitations")
       .select("company_id, note, created_at, companies(display_name, legal_name)")
-      .ilike("invited_email", email)
+      .filter("invited_email", ...mailboxFilter)
       .eq("status", "pending")
       .order("created_at", { ascending: false })
       .limit(50),
+    // Invitees can read the invitation itself. The agencies relation is owner-only.
     asAny(supabase)
       .from("agency_worker_invitations")
       .select("agency_id, note, created_at")
-      .ilike("invited_email", email)
+      .filter("invited_email", ...mailboxFilter)
       .eq("status", "pending")
       .order("created_at", { ascending: false })
       .limit(50),
   ]);
-  // A failed read is reported, not rendered as "none" (`data ?? []` without
-  // an error check is the swallowed-read-error class, 2026-08-28).
-  for (const [name, res] of [["company", coRes], ["agency", agRes]] as const) {
-    if (res?.error && res.error.code !== RELATION_NOT_FOUND_CODE) {
-      console.error(
-        `[invitations] ${name} pending-invitation read failed: ${res.error.code ?? "unknown"}`,
-      );
-    }
-  }
-  const co = coRes?.data ?? null;
-  const ag = agRes?.data ?? null;
-  for (const r of co ?? []) {
-    const c = r.companies as { display_name: string | null; legal_name: string | null } | null;
-    out.push({
-      kind: "company",
-      orgId: r.company_id as string,
-      orgName: c?.display_name ?? c?.legal_name ?? "—",
-      note: (r.note as string | null) ?? null,
-      invitedAt: r.created_at as string,
-    });
-  }
-  for (const r of ag ?? []) {
-    const a = r.agencies as { legal_name: string | null } | null;
-    out.push({
-      kind: "agency",
-      orgId: r.agency_id as string,
-      orgName: a?.legal_name ?? "—",
-      note: (r.note as string | null) ?? null,
-      invitedAt: r.created_at as string,
-    });
-  }
 
-  return out;
-  },
-);
+  const companyRows = sourceRows<CompanyInvitationRow>("company", company);
+  const agencyRows = sourceRows<AgencyInvitationRow>("agency", agency);
+  if (!companyRows && !agencyRows) return { status: "error", items: [] };
+  const items: PendingWorkerInvitation[] = [];
+  for (const row of companyRows ?? []) {
+    items.push({
+      kind: "company",
+      orgId: row.company_id,
+      orgName: row.companies?.display_name ?? row.companies?.legal_name ?? "—",
+      note: row.note,
+      invitedAt: row.created_at,
+    });
+  }
+  for (const row of agencyRows ?? []) {
+    items.push({
+      kind: "agency",
+      orgId: row.agency_id,
+      orgName: "—",
+      note: row.note,
+      invitedAt: row.created_at,
+    });
+  }
+  return { status: companyRows && agencyRows ? "ok" : "partial", items };
+});
+
+export async function listMyPendingWorkerInvitations(): Promise<readonly PendingWorkerInvitation[]> {
+  return (await listMyPendingWorkerInvitationsResult()).items;
+}
 
 async function acceptViaRpc(
   rpcName:

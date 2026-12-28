@@ -8,6 +8,7 @@ import { getPlanning } from "@/lib/planning/planning";
 import {
   PLANNING_WINDOW_DAYS,
   buildAgenda,
+  planningEventOnDay,
   visibleRange,
 } from "@/lib/planning/planning-model";
 import {
@@ -16,6 +17,7 @@ import {
   deriveNextBestActions,
   type NextBestAction,
 } from "@/lib/conversation/context-intelligence";
+import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { dateLocale } from "@/lib/time/display";
@@ -77,7 +79,7 @@ const CHAT_AGENDA_ITEMS_PER_DAY = 3;
 export async function loadContextBrief(
   locale: string,
 ): Promise<AgendaChatResult> {
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = (await viewerWorkToday()).todayIso;
   const range = visibleRange("agenda", todayIso);
   const planning = await getPlanning({
     rangeStart: range.start,
@@ -91,7 +93,7 @@ export async function loadContextBrief(
     getTranslations({ locale }),
   ]);
 
-  const agenda = buildAgenda(planning.items, new Date(), PLANNING_WINDOW_DAYS);
+  const agenda = buildAgenda(planning.items, new Date(`${todayIso}T00:00:00Z`), PLANNING_WINDOW_DAYS);
   // The chip binds only an organization that is one of the viewer's own
   // workspaces (round 10): a client organization the worker is not a
   // member of stays unbound.
@@ -141,7 +143,7 @@ export async function loadContextBrief(
   for (const group of agenda.days.slice(0, CHAT_AGENDA_DAY_LIMIT)) {
     const dayLabel = dayFmt.format(new Date(`${group.day}T00:00:00Z`));
     const parts = group.items.slice(0, CHAT_AGENDA_ITEMS_PER_DAY).map((item) => {
-      const source = tPlanning(`source.${item.sourceType}`);
+      const source = tPlanning(planningEventOnDay(item, group.day).sourceKey);
       const name = item.label ?? tPlanning(`fallback.${item.sourceType}`);
       const status = tAll(item.statusKey);
       const conflictMark = agenda.conflictIds.has(item.id) ? " ⚠" : "";
