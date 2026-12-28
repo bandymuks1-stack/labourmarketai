@@ -9539,6 +9539,7 @@
       "forLabel": "Leier for",
       "projectLabel": "Prosjekt",
       "projectNone": "Uten prosjekt",
+      "projectMissing": "Det valgte prosjektet er ikke lenger på listen. Velg et annet prosjekt eller fortsett uten et prosjekt.",
       "submit": "Send leieforespørsel",
       "sent": "Leieforespørsel sendt.",
       "paymentHonest": "Betalingen avtales direkte mellom leietaker og eier. LabourMarket.ai tar ikke imot og oppbevarer ingen betaling.",
