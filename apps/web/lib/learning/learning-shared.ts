@@ -73,6 +73,7 @@ export interface LearningPolicyRow {
 
 export type ReviewQueueListResult =
   | { kind: "ok"; rows: ReviewItemRow[] }
+  | { kind: "unreadable" }
   | { kind: "needs-migration" }
   | { kind: "not-authed" };
 

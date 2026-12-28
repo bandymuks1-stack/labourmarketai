@@ -17,7 +17,7 @@ import { readOrganizationCapabilities } from "@/lib/organizations/capability-rea
 import { listManagedProjects } from "@/lib/projects/projects";
 import { WorkerInvitations } from "@/components/app/worker-invitations";
 import { resolveWorkerInvitations } from "@/lib/worker/invitation-view";
-import { listMyPendingWorkerInvitations } from "@/lib/worker/invitations";
+import { listMyPendingWorkerInvitationsResult } from "@/lib/worker/invitations";
 import {
   listInvitationsForMe,
   readIncomingInvitationById,
@@ -274,9 +274,15 @@ export default async function NetworkPage({
     // focused row is neither shown nor called gone, and the page says so.
     const focusedUnread = focused.unread;
     // The same mailbox proof as the bell gates both sources together.
-    const roster = incoming.status === "ok"
-      ? await resolveWorkerInvitations(locale, await listMyPendingWorkerInvitations())
-      : null;
+    const rosterRead = incoming.status === "ok" ? await listMyPendingWorkerInvitationsResult() : null;
+    const roster = rosterRead ? await resolveWorkerInvitations(locale, rosterRead.items) : null;
+    const readFailed = incoming.status !== "email_unverified" &&
+      (incoming.status !== "ok" || rosterRead?.status !== "ok");
+    const emptyLabel = rosterRead?.status === "ok" && !roster && !focusedId && focused.items.length === 0
+      ? tChat("invitationsEmpty")
+      : undefined;
+    const retry = readFailed ? await getTranslations("homeRegions") : null;
+    const notice = readFailed ? await getTranslations("auth.notifications") : null;
     return (
       <div className="flex flex-col gap-4" data-testid="network-pending-invitations">
         <PageTitle>{t("incoming.title")}</PageTitle>
@@ -286,9 +292,7 @@ export default async function NetworkPage({
             next={incomingInvitationsReturnPath(focusedId)}
             result={email_verify ?? null}
           />
-        ) : incoming.status !== "ok" ? (
-          <p role="status" className="text-sm text-text-secondary">{t("incoming.notices.error")}</p>
-        ) : (
+        ) : incoming.status === "ok" ? (
           <>
             {/* Always in this one place, so a decision's notice survives the
                 refresh that empties the list, and "not found" is not said
@@ -299,12 +303,15 @@ export default async function NetworkPage({
               focusedId={focusedId}
               focusedGone={focusedGone}
               focusedUnread={focusedUnread}
+              emptyLabel={emptyLabel}
             />
-            {focused.items.length === 0 && !roster && (
-              <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
-            )}
             {roster && <WorkerInvitations invitations={roster.rows} labels={roster.labels} />}
           </>
+        ) : null}
+        {retry && notice && (
+          <Notice tone="warning" action={<HomeRetry label={retry("retry")} pendingLabel={retry("retrying")} testid="incoming-invitations-retry" />}>
+            {notice("recordReadFailed")}
+          </Notice>
         )}
       </div>
     );

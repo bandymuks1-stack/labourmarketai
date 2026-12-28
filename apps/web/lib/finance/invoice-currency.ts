@@ -43,8 +43,7 @@ export function currencyExponent(code: string): 0 | 2 | 3 {
 }
 
 /** Integer minor units -> exact decimal string ("12.500" for KWD, "15000" for JPY). */
-export function minorToDecimalString(minor: number, currency: string): string {
-  const exp = currencyExponent(currency);
+export function minorToDecimalString(minor: number, currency: string, exp = currencyExponent(currency)): string {
   const sign = minor < 0 ? "-" : "";
   const abs = BigInt(Math.abs(Math.trunc(minor)));
   if (exp === 0) return `${sign}${abs}`;

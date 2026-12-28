@@ -58,7 +58,7 @@ import { addDays, daysBetween, dayWithin, isIsoDay } from "./forecast-days";
  *                    high, a failed correction, or ≥ 4) · low (any) · none
  */
 
-export const FORECAST_ENGINE_VERSION = "forecast-engine-v1" as const;
+export const FORECAST_ENGINE_VERSION = "forecast-engine-v1.1" as const;
 
 export const TRAILING_WINDOW_DAYS = 28;
 /** Below this many finished units there is no hours-per-unit reading. */
@@ -187,7 +187,7 @@ export interface ForecastAction {
 
 export interface ProjectForecast {
   readonly kind: "forecast";
-  readonly engineVersion: typeof FORECAST_ENGINE_VERSION;
+  readonly engineVersion: "forecast-engine-v1" | typeof FORECAST_ENGINE_VERSION;
   readonly projectId: string;
   readonly asOf: string;
   readonly status: "ok" | "insufficient_data" | "not_applicable";
@@ -254,6 +254,7 @@ export interface ProjectForecast {
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
+const roundedRate = (rate: number | null): number | null => (rate === null ? null : round2(rate));
 const nonNeg = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 
 function pickUnit(facts: ForecastFacts): { unit: "tasks" | "stages"; f: ForecastUnitFacts } | null {
@@ -368,11 +369,12 @@ export function computeProjectForecast(facts: ForecastFacts): ProjectForecast {
     totalHours = 0;
   }
 
+  // Carry the observed rates through the calculation; round the published figures at the end.
   const hoursPerUnit =
     unitDone !== null && unitDone >= MIN_DONE_UNITS && totalHours !== null && totalHours > 0
-      ? round2(totalHours / unitDone)
+      ? totalHours / unitDone
       : null;
-  const recentHoursPerUnit = doneInWindow >= MIN_DONE_UNITS && windowHours > 0 ? round2(windowHours / doneInWindow) : null;
+  const recentHoursPerUnit = doneInWindow >= MIN_DONE_UNITS && windowHours > 0 ? windowHours / doneInWindow : null;
   const trend: ProductivityTrend | null =
     hoursPerUnit !== null && recentHoursPerUnit !== null
       ? recentHoursPerUnit < hoursPerUnit * 0.9
@@ -381,9 +383,9 @@ export function computeProjectForecast(facts: ForecastFacts): ProjectForecast {
           ? "declining"
           : "steady"
       : null;
-  const dailyHours = activeDays >= MIN_ACTIVE_DAYS ? round2(windowHours / TRAILING_WINDOW_DAYS) : null;
+  const dailyHours = activeDays >= MIN_ACTIVE_DAYS ? windowHours / TRAILING_WINDOW_DAYS : null;
   if (dailyHours !== null) assumptions.push({ key: "calendar_day_rate" });
-  const unitsPerDay = doneInWindow >= MIN_DONE_UNITS ? round2(doneInWindow / TRAILING_WINDOW_DAYS) : null;
+  const unitsPerDay = doneInWindow >= MIN_DONE_UNITS ? doneInWindow / TRAILING_WINDOW_DAYS : null;
 
   // ── team ─────────────────────────────────────────────────────────────────
   const team = facts.team;
@@ -397,7 +399,7 @@ export function computeProjectForecast(facts: ForecastFacts): ProjectForecast {
   const contributors = hours?.contributorsInWindow ?? null;
   const rateDivisor = contributors !== null && contributors > 0 ? contributors : activePeople;
   const perPersonDailyHours =
-    dailyHours !== null && rateDivisor !== null && rateDivisor > 0 ? round2(dailyHours / rateDivisor) : null;
+    dailyHours !== null && rateDivisor !== null && rateDivisor > 0 ? dailyHours / rateDivisor : null;
 
   // ── required hours + completion ──────────────────────────────────────────
   let requiredHours: number | null = null;
@@ -410,15 +412,14 @@ export function computeProjectForecast(facts: ForecastFacts): ProjectForecast {
     completionDate = today;
     method = "done";
   } else if (remainingUnits !== null && remainingUnits > 0 && hoursPerUnit !== null && perPersonDailyHours !== null && activePeople !== null) {
-    requiredHours = round1(remainingUnits * hoursPerUnit);
+    requiredHours = remainingUnits * hoursPerUnit;
     method = "hours";
     assumptions.push({ key: "team_stays_as_is", value: activePeople });
-    let covered = 0;
+    let presentPersonDays = 0;
     for (let i = 1; i <= MAX_HORIZON_DAYS; i++) {
       const day = addDays(today, i);
-      const present = Math.max(0, activePeople - (absentOn.get(day) ?? 0));
-      covered += perPersonDailyHours * present;
-      if (covered + 1e-9 >= requiredHours) {
+      presentPersonDays += Math.max(0, activePeople - (absentOn.get(day) ?? 0));
+      if (presentPersonDays * perPersonDailyHours + 1e-9 >= requiredHours) {
         completionDate = day;
         break;
       }
@@ -428,12 +429,12 @@ export function computeProjectForecast(facts: ForecastFacts): ProjectForecast {
     // Hours per unit are known but there is no current daily rate (or no team):
     // the hours needed are a reading; the date is not. With NOBODY on the team
     // the work cannot finish as things stand — beyond any horizon.
-    requiredHours = round1(remainingUnits * hoursPerUnit);
+    requiredHours = remainingUnits * hoursPerUnit;
     if (activePeople === 0) beyondHorizon = true;
   } else if (remainingUnits !== null && remainingUnits > 0 && unitsPerDay !== null && unitsPerDay > 0) {
     method = "throughput";
     assumptions.push({ key: "throughput_without_hours" });
-    const days = Math.ceil(remainingUnits / unitsPerDay);
+    const days = Math.ceil((remainingUnits * TRAILING_WINDOW_DAYS) / doneInWindow);
     if (days <= MAX_HORIZON_DAYS) completionDate = addDays(today, days);
     else beyondHorizon = true;
   }
@@ -455,7 +456,7 @@ export function computeProjectForecast(facts: ForecastFacts): ProjectForecast {
   }
 
   // ── workforce need to hold the deadline ──────────────────────────────────
-  let workforce: ProjectForecast["workforce"] = { ...EMPTY_WORKFORCE, activePeople, perPersonDailyHours };
+  let workforce: ProjectForecast["workforce"] = { ...EMPTY_WORKFORCE, activePeople, perPersonDailyHours: roundedRate(perPersonDailyHours) };
   if (plannedEnd && plannedEnd > today && requiredHours !== null && perPersonDailyHours !== null && activePeople !== null) {
     const daysLeft = daysBetween(today, plannedEnd);
     let absencePersonDays = 0;
@@ -463,17 +464,16 @@ export function computeProjectForecast(facts: ForecastFacts): ProjectForecast {
     const personDaysNeeded = requiredHours / perPersonDailyHours;
     const workersNeeded = requiredHours === 0 ? 0 : Math.ceil((personDaysNeeded + absencePersonDays) / daysLeft - 1e-9);
     const workerGap = workersNeeded - activePeople;
-    const capacityHours = round1(perPersonDailyHours * Math.max(0, activePeople * daysLeft - absencePersonDays));
+    const capacityHours = perPersonDailyHours * Math.max(0, activePeople * daysLeft - absencePersonDays);
     const free = team?.freeInternalPeople ?? null;
     if (free === null) assumptions.push({ key: "free_internal_people_unknown" });
     workforce = {
-      activePeople,
-      perPersonDailyHours,
+      ...workforce,
       workersNeeded,
       workerGap,
       partnerNeed: free === null ? null : Math.max(0, workerGap - Math.max(0, free)),
       absencePersonDaysBeforeDeadline: absencePersonDays,
-      capacityHoursBeforeDeadline: capacityHours,
+      capacityHoursBeforeDeadline: round1(capacityHours),
       capacityGapHours: round1(requiredHours - capacityHours),
     };
   }
@@ -540,14 +540,14 @@ export function computeProjectForecast(facts: ForecastFacts): ProjectForecast {
     status,
     remaining: { unit: picked?.unit ?? null, total: unitTotal, done: unitDone, remaining: remainingUnits },
     productivity: {
-      hoursPerUnit,
-      recentHoursPerUnit,
+      hoursPerUnit: roundedRate(hoursPerUnit),
+      recentHoursPerUnit: roundedRate(recentHoursPerUnit),
       trend,
-      dailyHours,
-      unitsPerDay,
+      dailyHours: roundedRate(dailyHours),
+      unitsPerDay: roundedRate(unitsPerDay),
       activeDaysInWindow: hours && hours.basis !== "none" && !hoursTruncated ? activeDays : null,
     },
-    requiredHours,
+    requiredHours: requiredHours === null ? null : round1(requiredHours),
     completion: { date: completionDate, method, daysFromToday, beyondHorizon },
     deadline: { plannedEnd, slackDays, risk },
     workforce,
