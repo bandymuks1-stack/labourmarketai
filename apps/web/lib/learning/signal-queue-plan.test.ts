@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { produceReviewQueueFromSignals } from "./signal-queue-producer";
 
 import {
   entrySkillKey,
@@ -81,6 +82,132 @@ describe("EDU-5 planReviewQueueInserts — signal to pending suggestion, nothing
     expect(plan([signal()], { [E1]: entry() }, [entrySkillKey(E1, SK)])).toEqual([]);
     const dup = [signal(), signal({ id: "66666666-6666-4666-8666-666666666662" })];
     expect(plan(dup, { [E1]: entry() })).toHaveLength(1);
+  });
+});
+
+describe("EDU-5 manager queue reads before insert", () => {
+  const otherSkill = "55555555-5555-4555-8555-555555555556";
+  const queueId = (n: number) => "77777777-7777-4777-8777-" + String(n).padStart(12, "0");
+  const known = { id: queueId(1001), journal_entry_id: E1, subject_skill_id: SK };
+  const existing = { data: [known], count: 1, error: null };
+  const empty = { data: [], count: 0, error: null };
+  const failed = { data: null, count: null, error: { code: "timeout" } };
+
+  async function produce(...reads: unknown[]) {
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    type PageRequest = { columns: string; count?: string; order?: string; ascending?: boolean; after?: string };
+    const readQueue = vi.fn(async (page: PageRequest) => {
+      const result = reads.shift() as { count?: number } | undefined;
+      return page.count === "exact" ? result : { ...result, count: null };
+    });
+    const signals = {
+      select: () => signals, eq: () => signals, not: () => signals, order: () => signals,
+      limit: async () => ({ data: [signal(), signal({ id: "other", subject_skill_id: otherSkill })] }),
+    };
+    const tables = {
+      learning_signals: signals,
+      journal_entries: { select: () => ({ in: async () => ({ data: [{
+        id: E1, worker_id: W, engagement_contexts: { organization_id: ORG, journal_review_enabled: true },
+      }] }) }) },
+      learning_review_queue: {
+        select: (columns: string, opts?: { count: string }) => {
+          const page: PageRequest = { columns, count: opts?.count };
+          const query = {
+            in(field: string, ids: string[]) {
+              expect([field, ids]).toEqual(["journal_entry_id", [E1]]);
+              return query;
+            },
+            order(field: string, { ascending }: { ascending: boolean }) {
+              page.order = field;
+              page.ascending = ascending;
+              return query;
+            },
+            gt(field: string, value: string) {
+              expect(field).toBe("id");
+              page.after = value;
+              return query;
+            },
+            then(resolve: (result: unknown) => void, reject: (error: unknown) => void) {
+              return readQueue(page).then(resolve, reject);
+            },
+          };
+          return query;
+        },
+        insert,
+      },
+    };
+    const client = { from: (name: keyof typeof tables) => tables[name] };
+    const result = await produceReviewQueueFromSignals(
+      client as unknown as Parameters<typeof produceReviewQueueFromSignals>[0],
+    );
+    return { insert, readQueue, result };
+  }
+
+  it("does not requeue an earlier decision when either read fails or the result is incomplete", async () => {
+    for (const pair of [
+      [existing, failed], [failed, empty], [existing, { ...empty, data: null }],
+      [existing, { ...empty, count: 1 }], [existing, { ...empty, count: null }],
+    ]) {
+      const { result, insert } = await produce(...pair);
+      expect(insert).not.toHaveBeenCalled();
+      expect(result.inserted).toBe(0);
+    }
+  });
+
+  const firstPage = {
+    data: Array.from({ length: 1000 }, (_, i) => ({
+      id: queueId(i + 1), journal_entry_id: E1, subject_skill_id: queueId(i + 1),
+    })),
+    count: 1001,
+    error: null,
+  };
+  const lastPage = { data: [{ ...known, status: "rejected" }], count: 1, error: null };
+
+  it("follows the ordered id cursor on both reads and remembers a rejection on page two of either", async () => {
+    const paged = [firstPage, lastPage];
+    for (const [first, second] of [[paged, [empty]], [[empty], paged], [paged, paged]] as const) {
+      const { result, insert, readQueue } = await produce(...first, ...second);
+      expect(insert).toHaveBeenCalledWith([expect.objectContaining({ subject_skill_id: otherSkill })]);
+      expect(result.inserted).toBe(1);
+      const pages = readQueue.mock.calls.map(([page]) => page);
+      expect(pages.map((page) => page.after)).toEqual([
+        undefined, ...(first.length === 2 ? [queueId(1000)] : []),
+        undefined, ...(second.length === 2 ? [queueId(1000)] : []),
+      ]);
+      for (const page of pages) {
+        expect(page).toMatchObject({ count: "exact", order: "id", ascending: true });
+        expect(page.columns.split(/,\s*/)).toContain("id");
+      }
+    }
+  });
+
+  it("does not fetch an extra page when the exact total equals the service limit", async () => {
+    const full = { ...firstPage, count: firstPage.data.length };
+    const { result, readQueue } = await produce(full, full);
+    expect(result.inserted).toBe(2);
+    expect(readQueue).toHaveBeenCalledTimes(2);
+  });
+
+  it("inserts nothing after an unreadable or non-advancing continuation on either read", async () => {
+    const repeated = { ...lastPage, data: [{ ...known, id: queueId(1000) }] };
+    for (const incomplete of [failed, repeated, { ...lastPage, data: [] }, { ...lastPage, count: 2 }]) {
+      for (const prefix of [[], [empty]]) {
+        const { result, insert, readQueue } = await produce(...prefix, firstPage, incomplete);
+        expect(result.inserted).toBe(0);
+        expect(insert).not.toHaveBeenCalled();
+        expect(readQueue).toHaveBeenCalledTimes(prefix.length + 2);
+      }
+    }
+  });
+
+  it("preserves decisions from either snapshot while allowing a genuinely new skill", async () => {
+    for (const pair of [[empty, existing], [existing, empty]]) {
+      const { result, insert, readQueue } = await produce(...pair);
+      expect(readQueue).toHaveBeenCalledTimes(2);
+      expect(insert).toHaveBeenCalledWith([expect.objectContaining({ subject_skill_id: otherSkill })]);
+      expect(result.inserted).toBe(1);
+    }
+    expect((await produce(empty, empty)).result.inserted).toBe(2);
   });
 });
 

@@ -1,6 +1,7 @@
 import "server-only";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { cache } from "react";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 import { isEmailVerifiedRead } from "@/lib/auth/email-verification";
 
@@ -29,11 +30,19 @@ export type VerifiedSessionEmail =
 export async function readVerifiedSessionEmail(
   // The caller's own, user-scoped client (never the admin client).
   supabase: SupabaseClient,
+  options?: { requireSessionAddress: true },
 ): Promise<VerifiedSessionEmail> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { status: "unauthenticated" };
+  if (options?.requireSessionAddress && !user.email?.trim()) return { status: "unverified" };
+  return readProofForUser(supabase, user);
+}
+
+// Both the cookie and bearer clients return the same validated User within a
+// render. A different session or client must obtain its own database proof.
+const readProofForUser = cache(async (supabase: SupabaseClient, user: User): Promise<VerifiedSessionEmail> => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase as any).rpc("my_email_verification_v1");
   if (error) return { status: "error" };
@@ -47,4 +56,4 @@ export async function readVerifiedSessionEmail(
     return { status: "unverified" };
   }
   return { status: "verified", email: email.trim().toLowerCase() };
-}
+});

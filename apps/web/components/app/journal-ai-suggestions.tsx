@@ -6,13 +6,14 @@ import {
   aiJournalEntrySuggestions,
   type JournalAiSuggestionsResult,
 } from "@/lib/journal/journal-ai-suggestions-actions";
-import { matchProjectNameToEngagement } from "@/lib/journal/journal-ai-suggestions-model";
+import { resolveProjectEngagement } from "@/lib/journal/journal-ai-suggestions-model";
 import { saveProfileSkillClaimsAction } from "@/lib/profile/profile-skill-claims-actions";
 import {
   confirmCvAchievementAction,
   confirmCvWorkHistoryAction,
 } from "@/lib/profile/cv-section-import-actions";
 import { recordEvent } from "@/lib/telemetry/task";
+import { oneAtATime } from "@/lib/hooks/one-at-a-time";
 import { cn } from "@/lib/utils";
 
 /**
@@ -43,18 +44,20 @@ type ItemStatus = "idle" | "saving" | "saved" | "discarded" | "needs_migration" 
 export function JournalAiSuggestions({
   text,
   engagements,
+  selectedEngagementId,
   onPickEngagement,
 }: {
   text: string;
+  selectedEngagementId: string;
   engagements: { id: string; label: string }[];
   onPickEngagement: (engagementId: string) => void;
 }) {
   const t = useTranslations("journal.aiSuggest");
   const locale = useLocale();
+  const [guard] = useState(oneAtATime);
   const [phase, setPhase] = useState<"idle" | "loading" | "done">("idle");
   const [result, setResult] = useState<JournalAiSuggestionsResult | null>(null);
   const [statuses, setStatuses] = useState<Record<string, ItemStatus>>({});
-  const [usedEngagement, setUsedEngagement] = useState<string | null>(null);
   // "Correct" affordance (Journal skill recognition: Confirm / Correct /
   // Reject): a suggested skill is shown in an editable field so the worker can
   // fix the wording before saving. What they save is what they typed — never
@@ -80,7 +83,11 @@ export function JournalAiSuggestions({
     }
   }
 
-  async function confirmItem(key: string, persist: () => Promise<unknown>) {
+  function confirmItem(key: string, persist: () => Promise<unknown>) {
+    return guard(key, () => saveItem(key, persist));
+  }
+
+  async function saveItem(key: string, persist: () => Promise<unknown>) {
     setStatus(key, "saving");
     try {
       const res = await persist();
@@ -101,6 +108,17 @@ export function JournalAiSuggestions({
       setStatus(key, "error");
     }
   }
+
+  // Match against the person's current choices. Never carry the previous
+  // suggestion's acceptance across a manual change in the journal.
+  const projects = result?.status === "ok"
+    ? result.projectNames
+        .map((name) => ({ name, target: resolveProjectEngagement(name, engagements) }))
+        .filter(({ target }) => target.kind !== "none")
+    : [];
+  const hasSuggestions = result?.status === "ok" && (
+    projects.length + result.skillLabels.length + result.achievements.length + result.experiencePeriods.length > 0
+  );
 
   const itemClass = (status: ItemStatus) =>
     cn(
@@ -142,6 +160,7 @@ export function JournalAiSuggestions({
         <button
           type="button"
           onClick={() => setStatus(key, "discarded")}
+          disabled={status === "saving"}
           className="rounded-md border border-ink-500 px-3 py-1 text-xs text-text-secondary transition-colors hover:border-ink-500"
         >
           {t("discard")}
@@ -169,10 +188,10 @@ export function JournalAiSuggestions({
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("title")}
         </p>
-        {phase !== "done" || result?.status !== "ok" ? (
+        {phase !== "done" || !hasSuggestions ? (
           <button
             type="button"
-            onClick={() => void run()}
+            onClick={() => void guard("suggest", run)}
             disabled={phase === "loading" || text.trim().length < 20}
             data-testid="journal-ai-suggest-cta"
             className="rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue/10 disabled:opacity-50"
@@ -185,7 +204,7 @@ export function JournalAiSuggestions({
         {t("disclaimer")}
       </p>
 
-      {phase === "done" && result?.status === "off" && (
+      {phase === "done" && !hasSuggestions && (
         // Honest off/empty state — the runtime is not enabled here or the
         // model found nothing plainly stated. Never an error wall.
         <p
@@ -196,7 +215,7 @@ export function JournalAiSuggestions({
         </p>
       )}
 
-      {phase === "done" && result?.status === "ok" && (
+      {phase === "done" && hasSuggestions && result?.status === "ok" && (
         <div className="flex flex-col gap-3">
           {result.skillLabels.length > 0 && (
             <section className="flex flex-col gap-1.5">
@@ -275,7 +294,7 @@ export function JournalAiSuggestions({
                         status,
                         () =>
                           void confirmItem(key, () =>
-                            confirmCvAchievementAction({ title: a.title }),
+                            confirmCvAchievementAction({ title: a.title, year: a.year }),
                           ),
                         t("addAchievement"),
                       )}
@@ -328,67 +347,57 @@ export function JournalAiSuggestions({
             </section>
           )}
 
-          {(() => {
-            // Project link — ONLY names that match one of the worker's OWN
-            // engagement contexts render; an unmatched name shows nothing.
-            const matches = result.projectNames
-              .map((name) => ({
-                name,
-                engagementId: matchProjectNameToEngagement(name, engagements),
-              }))
-              .filter(
-                (m): m is { name: string; engagementId: string } =>
-                  m.engagementId !== null,
-              );
-            if (matches.length === 0) return null;
-            return (
-              <section className="flex flex-col gap-1.5">
-                <p className="text-meta font-medium text-text-secondary">
-                  {t("projectTitle")}
-                </p>
-                <ul className="flex flex-col gap-1.5">
-                  {matches.map((m, i) => {
-                    const key = `project-${i}`;
-                    const status = statuses[key] ?? "idle";
-                    const used = usedEngagement === m.engagementId;
-                    return (
-                      <li key={key} className={itemClass(used ? "saved" : status)}>
-                        <span className="text-sm font-semibold text-text-primary">
-                          {m.name}
+          {projects.length > 0 && (
+            <section className="flex flex-col gap-1.5">
+              <p className="text-meta font-medium text-text-secondary">
+                {t("projectTitle")}
+              </p>
+              <ul className="flex flex-col gap-1.5">
+                {projects.map(({ name, target }, i) => {
+                  const key = `project-${i}`;
+                  const status = statuses[key] ?? "idle";
+                  const used = target.kind === "match" && target.id === selectedEngagementId;
+                  return (
+                    <li key={key} className={itemClass(used ? "saved" : status)}>
+                      <span className="break-words text-sm font-semibold text-text-primary">
+                        {name}
+                      </span>
+                      {target.kind === "match" && target.label !== name && (
+                        <span className="break-words text-sm text-text-secondary">{target.label}</span>
+                      )}
+                      {used ? (
+                        <span className="text-xs font-semibold text-state-success" role="status">
+                          ✓ {t("projectUsed")}
                         </span>
-                        {used ? (
-                          <span className="text-xs font-semibold text-state-success">
-                            ✓ {t("projectUsed")}
-                          </span>
-                        ) : status === "discarded" ? null : (
-                          <span className="flex flex-wrap items-center gap-2">
+                      ) : status === "discarded" ? null : (
+                        <span className="flex flex-wrap items-center gap-2">
+                          {target.kind === "match" ? (
                             <button
                               type="button"
-                              onClick={() => {
-                                onPickEngagement(m.engagementId);
-                                setUsedEngagement(m.engagementId);
-                              }}
+                              onClick={() => onPickEngagement(target.id)}
                               data-testid={`journal-ai-confirm-${key}`}
-                              className="rounded-md border border-brand-blue/50 px-3 py-1 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue/10"
+                              className="min-h-11 rounded-md border border-brand-blue/50 px-3 py-1 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue/10"
                             >
                               {t("useProject")}
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setStatus(key, "discarded")}
-                              className="rounded-md border border-ink-500 px-3 py-1 text-xs text-text-secondary transition-colors hover:border-ink-500"
-                            >
-                              {t("discard")}
-                            </button>
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })()}
+                          ) : (
+                            <span className="text-sm text-text-secondary">{t("chooseContext")}</span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setStatus(key, "discarded")}
+                            className="min-h-11 rounded-md border border-ink-500 px-3 py-1 text-xs text-text-secondary transition-colors hover:border-ink-500"
+                          >
+                            {t("discard")}
+                          </button>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
         </div>
       )}
     </div>

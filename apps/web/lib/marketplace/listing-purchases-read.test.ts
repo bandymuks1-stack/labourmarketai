@@ -12,6 +12,8 @@ type Row = Record<string, unknown>;
 let rows: Row[] = [];
 let failure: { code: string } | null = null;
 let workspace: Record<string, unknown> = {};
+let managesProject = true;
+vi.mock("@/lib/projects/project-manage-authority", () => ({ callerManagesProject: async () => managesProject }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: async () => workspace }));
@@ -25,6 +27,10 @@ vi.mock("@/lib/supabase/server", () => ({
       const query = {
         select: () => query,
         or: () => query,
+        eq: (c: string, value: unknown) => {
+          and.push((r) => c === "project.organization_id" ? (r.project as Row)?.organization_id === value : r[c] === value);
+          return query;
+        },
         in: (_: string, values: string[]) => ((statuses = values), query),
         order: () => query,
         gt: (c: string, v: string) => (and.push((r) => r[c] != null && String(r[c]) > v), query),
@@ -42,7 +48,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { getListingPurchaseAttention, listMyListingPurchases } from "./listing-purchases-read";
+import { getListingPurchaseAttention, listMyListingPurchases, listProjectRentalPlaces, readProjectRentalPurchase } from "./listing-purchases-read";
 
 const org = (id: string, relationship: string) => ({ id, name: `Org ${id}`, kind: "organization", relationship });
 const row = (id: string, over: Row): Row => ({
@@ -62,7 +68,63 @@ const row = (id: string, over: Row): Row => ({
 beforeEach(() => {
   rows = [];
   failure = null;
+  managesProject = true;
   workspace = { workspaces: [], activeWorkspaceId: "personal", membershipsComplete: true };
+});
+
+describe("places rented for the managed project", () => {
+  const scope = { projectId: "P", organizationId: "A" };
+  const stay = { buyer_id: ME, seller_id: "owner", buyer_organization_id: "A", project_id: "P",
+    project: { organization_id: "A" }, status: "accepted", starts_on: "2090-01-01",
+    ends_on: "2090-04-01", ended_on: null, fulfilment_method: null };
+  beforeEach(() => {
+    workspace = { workspaces: [org("A", "manager"), org("B", "owner")], activeWorkspaceId: "A", membershipsComplete: true };
+  });
+  it("only shows the renter's actionable current project places and opens the exact assigned people", async () => {
+    rows = [
+      row("place", { ...stay, quantity: "2", unit: "rooms", people: [{ worker_id: "worker", starts_on: "2090-01-01", ends_on: "2090-01-10", workers: null }] }),
+      row("fulfilled", { ...stay, status: "fulfilled" }), row("wrong-project", { ...stay, project_id: "Q" }),
+      row("transferred-project", { ...stay, project: { organization_id: "B" } }),
+      row("another-buyer", { ...stay, buyer_organization_id: "B" }), row("personal", { ...stay, buyer_organization_id: null }),
+      row("equipment", { ...stay, fulfilment_method: "pickup" }), row("returned", { ...stay, ended_on: "2090-01-03" }),
+      row("waiting", { ...stay, status: "requested" }), row("past", { ...stay, ends_on: "2000-01-01" }),
+      row("seller-first", { ...stay, seller_id: ME }),
+    ];
+    const places = await listProjectRentalPlaces(scope);
+    expect(places).toEqual(["fulfilled", "place"].map(id => ({
+      id, title: "Chair", startsOn: stay.starts_on, endsOn: stay.ends_on,
+    })));
+    const focused = await readProjectRentalPurchase(scope, "place");
+    expect(focused?.rental?.people.map(p => p.workerId)).toEqual(["worker"]);
+    expect(focused).toMatchObject({ quantity: 2, unit: "rooms" });
+    expect(focused).not.toHaveProperty("buyerNote");
+    expect(focused).not.toHaveProperty("priceAmount");
+    for (const bad of rows.slice(2)) expect(await readProjectRentalPurchase(scope, String(bad.id))).toBeNull();
+  });
+  it("refuses a stale link, a non-manager, incomplete memberships and an unreadable reservation", async () => {
+    rows = [row("place", stay)];
+    for (const denied of [
+      { activeWorkspaceId: "B" }, { activeWorkspaceId: "personal" }, { workspaces: [org("A", "employee")] },
+      { membershipsComplete: false },
+    ]) {
+      const current = workspace;
+      workspace = { ...current, ...denied };
+      expect(await readProjectRentalPurchase(scope, "place")).toBeNull();
+      expect(await listProjectRentalPlaces(scope)).not.toContainEqual(expect.objectContaining({ id: "place" }));
+      workspace = current;
+    }
+    const current = workspace;
+    workspace = { workspaces: [], activeWorkspaceId: null, membershipsComplete: false };
+    expect(await listProjectRentalPlaces(scope)).toBe("unavailable");
+    workspace = current;
+    managesProject = false;
+    expect(await listProjectRentalPlaces(scope)).toEqual([]);
+    expect(await readProjectRentalPurchase(scope, "place")).toBeNull();
+    managesProject = true;
+    failure = { code: "unreadable" };
+    expect(await listProjectRentalPlaces(scope)).toBe("unavailable");
+    expect(await readProjectRentalPurchase(scope, "place")).toBeNull();
+  });
 });
 
 describe("goods purchases, read", () => {
@@ -129,6 +191,10 @@ describe("goods purchases, read", () => {
       row("mine", {}),
       row("sale", { seller_id: "p-other", seller_organization_id: "A", status: "accepted", buyer_handed_over_at: "2026-12-02T00:00:00Z" }),
     ];
+    const list = await listMyListingPurchases();
+    if (list.kind !== "ok") throw new Error(list.kind);
+    expect(list.selling.find((item) => item.id === "sale")?.actingOrganizationId).toBe("A");
+    expect(list.selling.find((item) => item.id === "mine")?.actingOrganizationId).toBeNull();
     expect(await getListingPurchaseAttention()).toEqual({
       toAnswer: 1,
       toMark: 1,

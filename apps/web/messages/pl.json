@@ -498,6 +498,7 @@
       "forLabel": "Wynajmuję dla",
       "projectLabel": "Projekt",
       "projectNone": "Bez projektu",
+      "projectMissing": "Wybranego projektu nie ma już na liście. Wybierz inny projekt lub kontynuuj bez projektu.",
       "submit": "Wyślij prośbę o wynajem",
       "sent": "Prośba o wynajem wysłana.",
       "paymentHonest": "Płatność najemca i właściciel ustalają bezpośrednio. LabourMarket.ai nie przyjmuje ani nie przechowuje żadnych płatności.",
@@ -512,6 +513,13 @@
       "endedByRenter": "Najemca zaznaczył, że najem zakończył się {date}.",
       "endedByOwner": "Właściciel zaznaczył, że najem zakończył się {date}.",
       "confirmCancel": "Anulować ten najem? Tego nie można cofnąć.",
+      "projectPlaces": "Miejsca wynajęte na potrzeby projektu",
+      "managePeople": "Przypisz osoby",
+      "placeUnavailable": "Ta rezerwacja projektu jest niedostępna.",
+      "rosterIncomplete": "Pełna lista osób w tej organizacji jest niedostępna.",
+      "openPurchase": "Otwórz rezerwację w sekcji zakupów",
+      "noPeopleOptions": "Obecnie nie ma osób do wyboru.",
+      "backToProject": "Wróć do projektu",
       "peopleTitle": "Kto tu mieszka",
       "personLabel": "Osoba",
       "personSave": "Zapisz",
@@ -12080,6 +12088,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Wymeldowanie",
+    "stayNights": "Liczba nocy · {count}",
     "eyebrow": "KALENDARZ",
     "title": "Kalendarz",
     "notAuthed": "Proszę się zalogować, aby zobaczyć swój plan.",
@@ -12109,7 +12119,7 @@
       "invitationError": "Nie udało się teraz wczytać zaproszeń. Reszta planu wyświetla się normalnie.",
       "absenceError": "Nie udało się odczytać zapisów urlopowych — plan jest pokazany bez nich.",
       "stageError": "Nie udało się odczytać etapów projektu — plan jest pokazany bez nich.",
-      "stayError": "Nie udało się teraz wczytać zakwaterowania. Plan może być niekompletny."
+      "stayError": "W kalendarzu może brakować niektórych wpisów o zakwaterowaniu."
     },
     "week": {
       "label": "Najbliższe 7 dni"
@@ -13889,6 +13899,7 @@
     "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
     "invalid": "Nieprawidłowa wartość.",
     "aiHint": "Sugestia AI — proszę sprawdzić przed zapisaniem",
+    "chooseWorkPeriod": "Daty się różnią. Proszę wybrać właściwy okres zatrudnienia.",
     "chooseLevel": "Wybierz poziom",
     "perMonth": "€/mies.",
     "availabilityKeys": {
@@ -16107,7 +16118,7 @@
       "calendarUndated": "{count, plural, one {# pozycja nie ma daty.} few {# pozycje nie mają daty.} many {# pozycji nie ma daty.} other {# pozycji nie ma daty.}}",
       "calendarLater": "{count, plural, one {# pozycja jest później.} few {# pozycje są później.} many {# pozycji jest później.} other {# pozycji jest później.}}",
       "calendarConflicts": "⚠ {count, plural, one {# nakładające się zobowiązanie} few {# nakładające się zobowiązania} many {# nakładających się zobowiązań} other {# nakładającego się zobowiązania}} — taki plan jest fizycznie niemożliwy.",
-      "calendarPartial": "Nie udało się odczytać niektórych źródeł: {sources}. Lista może być niepełna.",
+      "calendarPartial": "Na liście może brakować wpisów z następujących źródeł: {sources}.",
       "calendarMoreItems": "(+{count})",
       "calendarMoreDays": "{count, plural, one {… i jeszcze # dzień z pozycjami.} few {… i jeszcze # dni z pozycjami.} many {… i jeszcze # dni z pozycjami.} other {… i jeszcze # dnia z pozycjami.}}",
       "calendarToday": "dziś",
@@ -20692,6 +20703,8 @@
       "message": "Napisz do zespołu",
       "messageCompany": "Napisz do firmy",
       "kindOrganization": "Oferta firmy",
+      "supplierRepresentative": "W tej ofercie reprezentujesz dostawcę. W imieniu zamawiającego może odpowiedzieć inna upoważniona osoba.",
+      "sideUnavailable": "Nie udało się potwierdzić, którą stronę reprezentujesz. Odśwież stronę i spróbuj ponownie.",
       "orgNext": "Wstępna zgoda (to nie umowa). Dalej: proszę uzgodnić warunki poniżej i oboje je potwierdzić; firma wskazuje swoją brygadę; następnie praca rozpoczyna się w projekcie."
     },
     "orgHeading": "Zaoferuj naszą firmę do otwartej potrzeby",
