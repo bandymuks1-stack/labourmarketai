@@ -2894,6 +2894,10 @@ export function JournalEntryComposer({
           the button AND the AI runtime is live — otherwise one honest line.
           Every candidate is confirm/discard (§7.1). */}
       <JournalAiSuggestions
+        // A late answer belongs only to the draft and available contexts
+        // that prompted it. The selected context itself can change in place.
+        key={JSON.stringify([text, engagements.map((e) => [e.id, e.label])])}
+        selectedEngagementId={engagementId}
         text={text}
         engagements={engagements.map((e) => ({ id: e.id, label: e.label }))}
         onPickEngagement={pickEngagement}
