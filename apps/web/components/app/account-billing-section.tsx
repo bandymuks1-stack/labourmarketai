@@ -218,11 +218,12 @@ export async function AccountBillingSection({
       {portalAvailable && !readOnly ? (
         <>
           <BillingPortalButton
-            subject={organizationId ? "organization" : undefined}
+            subject={organizationId ? { organizationId } : undefined}
             labels={{
               open: t("manage.open"),
               opening: t("manage.opening"),
               error: t("manage.error"),
+              workspaceChanged: organizationId ? (await getTranslations("conversation.chat"))("staleContext") : undefined,
             }}
           />
           <p className="text-meta text-text-muted">{t("manage.hint")}</p>
