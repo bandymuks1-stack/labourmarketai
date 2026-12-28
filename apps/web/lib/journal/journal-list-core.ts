@@ -2,6 +2,8 @@ import "server-only";
 
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import type { DomainCaller } from "@/lib/domain/caller";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { isValidIsoDate } from "@/lib/journal/work-date";
 import { countedOnce, correctedOriginalIds } from "@/lib/journal/counted-once";
 import {
   deriveCorrectionProvenance,
@@ -112,6 +114,8 @@ export type JournalListResult =
        *  path. */
       correctionProvenance: Readonly<Record<string, readonly CorrectionProvenanceStep[]>>;
       coverage: JournalListCoverage;
+      /** Present for cursor pages. A null cursor means the end was observed. */
+      nextCursor?: string | null;
     }
   | { ok: false; code: "no_worker" | "unavailable" };
 
@@ -121,6 +125,12 @@ export const JOURNAL_LIST_PAGE_SIZE = 1000;
 /** Hard ceiling on pages per read (20 000 rows) — a bound, stated as such
  *  through `coverage.truncated`, never a silent cap. */
 export const JOURNAL_LIST_MAX_PAGES = 20;
+
+const MISSING_ROW_SET = { message: "The query returned no row array." };
+
+function rowSetError(response: { data?: unknown; error?: unknown } | null | undefined): unknown {
+  return response?.error ?? (Array.isArray(response?.data) ? null : MISSING_ROW_SET);
+}
 
 /**
  * Read every page of a query until a short page or the ceiling. `build`
@@ -140,8 +150,9 @@ export async function readAllPages<T>(
   for (let page = 0; page < maxPages; page += 1) {
     const from = page * pageSize;
     const res = await build().range(from, from + pageSize - 1);
-    if (res.error) return { rows: [], truncated: false, error: res.error };
-    const batch = (res.data ?? []) as T[];
+    const error = rowSetError(res);
+    if (error) return { rows: [], truncated: false, error };
+    const batch = res.data as T[];
     rows.push(...batch);
     if (batch.length < pageSize) return { rows, truncated: false, error: null };
   }
@@ -218,6 +229,37 @@ function ownJournalQuery(caller: DomainCaller, workerId: string, select: string)
   return (caller.supabase.from("journal_entries") as any).select(select).eq("worker_id", workerId);
 }
 
+type JournalPosition = Pick<JournalEntryListRow, "created_at" | "id">;
+
+// PostgreSQL emits up to six fractional digits. Keep the original value:
+// Date.toISOString() would discard microseconds at a page boundary.
+function encodeJournalCursor(row: JournalPosition): string {
+  return Buffer.from(`${row.created_at}|${row.id}`, "utf8").toString("base64url");
+}
+
+export function decodeJournalCursor(raw: string): JournalPosition | null {
+  if (raw.length > 128 || !/^[A-Za-z0-9_-]+$/.test(raw)) return null;
+  const decoded = Buffer.from(raw, "base64url").toString("utf8");
+  const [created_at, id, ...extra] = decoded.split("|");
+  if (!created_at || !id || extra.length || !isUuid(id) || id.length !== 36) return null;
+  const timestamp = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:0\d|1[0-5]):[0-5]\d)$/;
+  if (!timestamp.test(created_at) || !isValidIsoDate(created_at.slice(0, 10))) return null;
+  const position = { created_at, id };
+  return encodeJournalCursor(position) === raw ? position : null;
+}
+
+/** One bounded group of candidate ids. Corrections can live on either side
+ * of a page boundary; the candidate's worker scope still applies to them. */
+async function readReplacedIds(caller: DomainCaller, workerId: string, ids: readonly string[]) {
+  if (!ids.length) return new Set<string>();
+  const corrections = await readAllPages<Pick<JournalEntryListRow, "id" | "correction_of">>(() =>
+    liveJournalEntriesOnly(ownJournalQuery(caller, workerId, "id, correction_of"))
+      .in("correction_of", ids)
+      .order("id"),
+  );
+  return corrections.error || corrections.truncated ? null : correctedOriginalIds(corrections.rows);
+}
+
 /** A bounded diary may omit an older, live notice target. The worker was
  * already resolved from the caller's session before requesting these IDs. */
 export async function listOwnJournalEntriesByIds(
@@ -231,17 +273,10 @@ export async function listOwnJournalEntriesByIds(
     const ids = entryIds.slice(offset, offset + 75);
     const [targetRows, corrections] = await Promise.all([
       liveJournalEntriesOnly(ownJournalQuery(caller, workerId, V3_SELECT)).in("id", ids),
-      // A live correction may replace an original outside the bounded diary.
-      // Only its reference is needed and both reads have the same worker scope.
-      readAllPages<Pick<JournalEntryListRow, "id" | "correction_of">>(() =>
-        liveJournalEntriesOnly(ownJournalQuery(caller, workerId, "id, correction_of"))
-          .in("correction_of", ids)
-          .order("id"),
-      ),
+      readReplacedIds(caller, workerId, ids),
     ]);
-    if (targetRows.error || corrections.error || corrections.truncated) return null;
-    const replaced = correctedOriginalIds(corrections.rows);
-    entries.push(...((targetRows.data ?? []) as JournalEntryListRow[]).filter((row) => !replaced.has(row.id)));
+    if (targetRows.error || !Array.isArray(targetRows.data) || !corrections) return null;
+    entries.push(...(targetRows.data as JournalEntryListRow[]).filter((row) => !corrections.has(row.id)));
   }
   return entries;
 }
@@ -257,17 +292,30 @@ export async function listJournalEntries(
      *  AFTER the limit, so a bounded page can carry fewer live rows than the
      *  limit even when more exist — honest pagination, never padded. */
     limit?: number;
+    /** null starts keyset pagination. Omitted keeps the original read, used
+     * by full-diary, totals and bounded context callers. */
+    cursor?: string | null;
     /** Only the entries attributed to this project (`journal_entries.project_id`).
      *  Narrows the caller's own rows; it never widens what RLS returns. */
     projectId?: string;
-  } = {},
+  } | { entryId: string } = {},
 ): Promise<JournalListResult> {
-  let workerId = opts.workerId ?? null;
+  let workerId = "entryId" in opts ? null : opts.workerId ?? null;
   if (!workerId) {
     const workerRead = await readWorkerCoreRow(caller);
     if (!workerRead.ok) return { ok: false, code: "unavailable" };
     if (!workerRead.value) return { ok: false, code: "no_worker" };
     workerId = workerRead.value.id;
+  }
+
+  if ("entryId" in opts) {
+    if (!isUuid(opts.entryId)) return { ok: false, code: "unavailable" };
+    const entries = await listOwnJournalEntriesByIds(caller, workerId, [opts.entryId]);
+    if (!entries) return { ok: false, code: "unavailable" };
+    return {
+      ok: true, workerId, entries, correctedOriginals: [], correctionProvenance: {},
+      coverage: { entriesRead: entries.length, truncated: false }, nextCursor: null,
+    };
   }
 
   // The v3 columns exist after migration 0018; cast through `any` because
@@ -279,6 +327,44 @@ export async function listJournalEntries(
     if (opts.projectId) q = q.eq("project_id", opts.projectId);
     return q.order("created_at", { ascending: false }).order("id", { ascending: false });
   };
+  if (opts.cursor !== undefined) {
+    const after = opts.cursor === null ? null : decodeJournalCursor(opts.cursor);
+    const limit = opts.limit ?? 20;
+    if ((opts.cursor !== null && !after) || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+      return { ok: false, code: "unavailable" };
+    }
+    const page = (select: string) => {
+      let q = build(select)();
+      if (select === V3_SELECT) q = liveJournalEntriesOnly(q);
+      if (after) {
+        const at = `"${after.created_at}"`;
+        q = q.or(`created_at.lt.${at},and(created_at.eq.${at},id.lt.${after.id})`);
+      }
+      return q.limit(limit + 1);
+    };
+    let res = await page(V3_SELECT);
+    // Preserve the actual pre-0018 fallback only when the lifecycle column
+    // is absent. A timeout or denied read must not retry without live filters.
+    const legacy = (res.error?.code === "42703" || res.error?.code === "PGRST204")
+      && /\bdeleted_at\b/i.test(res.error.message);
+    if (legacy) res = await page(LEGACY_SELECT);
+    if (res.error || !Array.isArray(res.data)) return { ok: false, code: "unavailable" };
+    const rows = res.data as JournalEntryListRow[];
+    const batch = rows.slice(0, limit);
+    const live = legacy ? batch : batch.filter(isLiveJournalEntry);
+    const replaced = legacy ? new Set<string>() : await readReplacedIds(caller, workerId, live.map((row) => row.id));
+    if (!replaced) return { ok: false, code: "unavailable" };
+    const entries = live.filter((row) => !replaced.has(row.id));
+    const correctedOriginals = live.filter((row) => replaced.has(row.id));
+    // Advance past every scanned candidate, including corrected originals.
+    // Even an entirely replaced batch can lead to older, counted entries.
+    return {
+      ok: true, workerId, entries, correctedOriginals,
+      correctionProvenance: deriveCorrectionProvenance(entries, correctedOriginals),
+      coverage: { entriesRead: entries.length, truncated: rows.length > limit },
+      nextCursor: rows.length > limit ? encodeJournalCursor(batch[limit - 1]!) : null,
+    };
+  }
   // A caller-bounded read is ONE page of `limit`; an unbounded one pages to
   // the end (or the ceiling) and says which.
   const read = async (
@@ -286,8 +372,9 @@ export async function listJournalEntries(
   ): Promise<{ rows: JournalEntryListRow[]; truncated: boolean; error: unknown | null }> => {
     if (opts.limit) {
       const res = await build(select)().limit(opts.limit);
-      if (res.error) return { rows: [], truncated: false, error: res.error };
-      const rows = (res.data ?? []) as JournalEntryListRow[];
+      const error = rowSetError(res);
+      if (error) return { rows: [], truncated: false, error };
+      const rows = res.data as JournalEntryListRow[];
       return { rows, truncated: rows.length >= opts.limit, error: null };
     }
     return readAllPages<JournalEntryListRow>(build(select));
@@ -310,6 +397,9 @@ export async function listJournalEntries(
       coverage: { entriesRead: entries.length, truncated: v3.truncated },
     };
   }
+
+  // A missing result does not establish that the lifecycle columns are absent.
+  if (v3.error === MISSING_ROW_SET) return { ok: false, code: "unavailable" };
 
   // Pre-migration fallback — the legacy projection keeps the page renderable
   // on older DBs, exactly as the inline query did.

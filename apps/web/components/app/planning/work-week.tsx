@@ -12,7 +12,7 @@ import {
   type RhythmPlan,
   type WorkRhythm,
 } from "@/lib/planning/work-rhythm";
-import type { PlanningSourceType } from "@/lib/planning/planning-model";
+import { planningEventOnDay, type PlanningSourceType } from "@/lib/planning/planning-model";
 
 /**
  * THE WORK WEEK — the calendar's week as the RHYTHM of a person's working
@@ -329,11 +329,12 @@ function PlanBand({
   t: Awaited<ReturnType<typeof getTranslations>>;
   fmtShort: (iso: string) => string;
 }) {
+  const event = planningEventOnDay(p, day);
   const continuesBefore = p.startDate !== null && p.startDate < day;
   const continuesAfter = p.endDate !== null && p.endDate > day;
   return (
     <Link
-      href={p.href as "/dashboard"}
+      href={event.href as "/dashboard"}
       data-testid={`planning-week-plan-${p.id}`}
       className={`flex min-w-0 flex-col gap-0.5 border px-2.5 py-1.5 transition-colors hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
         PLAN_TONE[p.sourceType]
@@ -341,8 +342,8 @@ function PlanBand({
         continuesAfter ? "rounded-r-none border-r-0" : "rounded-r-md"
       } ${p.conflict ? "ring-1 ring-inset ring-state-danger/60" : ""}`}
     >
-      <span className="flex items-center gap-1.5 font-mono text-meta uppercase tracking-label">
-        {t(`source.${p.sourceType}`)}
+      <span className="flex flex-wrap items-center gap-1.5 break-words font-mono text-meta uppercase tracking-label [overflow-wrap:anywhere]">
+        {t(event.sourceKey)}
         {p.startTime ? <span className="text-text-muted">{p.startTime}</span> : null}
         {p.conflict ? (
           <span className="text-state-danger" data-testid={`planning-conflict-${p.id}`}>

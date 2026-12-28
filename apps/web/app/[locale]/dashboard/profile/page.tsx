@@ -110,6 +110,8 @@ import { buildRequirementLedgerLabels } from "@/lib/player-card/requirement-ledg
 import { countryDisplayName } from "@/lib/location/country-model";
 import { WorkerPublicSummaryEditor } from "@/components/app/worker-public-summary-editor";
 import { listMyOrganizationEvidence } from "@/lib/organization-evidence/import-core";
+import { parseSubjectHistoryPosition, subjectHistoryHref } from "@/lib/organization-evidence/subject-history-page";
+import { OrganizationHistoryPage } from "./organization-history-page";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { RosterHistoryNotice } from "./roster-history-notice";
 import { OrganizationHistorySkillSuggestionsSection } from "@/components/app/organization-history-skill-suggestions-section";
@@ -216,7 +218,7 @@ export default async function ProfilePage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ tab?: string | string[]; historyOffer?: string | string[]; history_claim?: string | string[]; joinCohort?: string | string[] }>;
+  searchParams?: Promise<{ tab?: string | string[]; historyOffer?: string | string[]; historyAfter?: string | string[]; history_claim?: string | string[]; joinCohort?: string | string[] }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   // A former employer's one-time history link lands here (`?history_claim=`):
@@ -263,6 +265,7 @@ export default async function ProfilePage({
     tJournal,
     tCapability,
     tRetry,
+    tPages,
     tMilestones,
   ] = await Promise.all([
     getTranslations("skills"),
@@ -303,6 +306,7 @@ export default async function ProfilePage({
     // The ONE "read again" pair (`homeRegions.retry*`): an unread trust count
     // offers it instead of a sentence explaining the dash.
     getTranslations("homeRegions"),
+    getTranslations("publicServices"),
     // Work milestones inside the achievements block (FN-2.8) — the ONE batch.
     getTranslations("cvSections.workMilestones"),
   ]);
@@ -329,6 +333,13 @@ export default async function ProfilePage({
     return <RosterHistoryNotice caller={{ supabase, userId: user.id, locale }} offerId={offerId}
       offersTitle={tEvidenceMine("offersTitle")} linksTitle={tEvidenceMine("linksTitle")} />;
   }
+
+  const historyAfter = parseSubjectHistoryPosition(query?.historyAfter);
+  if (requestedTab === "overview" && historyAfter && !historyClaimToken && !query?.joinCohort) {
+    return <OrganizationHistoryPage caller={{ supabase, userId: user.id, locale }} after={historyAfter} />;
+  }
+  // Direction falls back to overview when there is no worker row.
+  const needsHistory = requestedTab === "overview" || requestedTab === "direction" || requestedTab === "background";
 
   /**
    * ── W7-S3 STAGE 4 — everything that needs only `user`, ONE stage ────────
@@ -402,7 +413,9 @@ export default async function ProfilePage({
      * page. The migration ships owner-gated, so `needs-migration` renders the
      * card's honest note rather than a silently empty list.
      */
-    listMyOrganizationEvidence({ supabase, userId: user.id, locale }, { limit: 100 }),
+    needsHistory
+      ? listMyOrganizationEvidence({ supabase, userId: user.id, locale }, { page: { after: null } })
+      : Promise.resolve({ kind: "not-requested" as const }),
     // R-9: the person's own active roster links (the relationship they
     // accepted), so the withdrawal can stand beside the history withdrawal.
     // Same parallel stage — no new serial stage.
@@ -434,8 +447,8 @@ export default async function ProfilePage({
   const profileTabs = PROFILE_TABS.filter((id) => id !== "direction" || workerId !== null);
   // The overview's own reads need only the worker: started here, beside every
   // later stage, instead of after them (see `startProfileHubReads`).
-  const hubReads = startProfileHubReads({ workerId, hasWorker: workerId !== null });
-  hubReads.catch(() => {}); // awaited (and so thrown) by the overview
+  const hubReads = tab === "overview" ? startProfileHubReads({ workerId, hasWorker: workerId !== null }) : undefined;
+  hubReads?.catch(() => {}); // awaited (and so thrown) by the overview
 
   // W7-S5b: derived from data already read above — no new request stage.
   const identityNotice = deriveNonWorkerIdentityNotice({ workerId, roles });
@@ -621,6 +634,7 @@ export default async function ProfilePage({
     // Which of these reads holds the page (counts and ms only, slow batches
     // only): lib/ops/read-timing.ts.
     const reads = readTimer("profile.worker");
+    const educationRead = getOwnWorkerEducation();
     const [
       prefsRes,
       compassRes,
@@ -648,10 +662,12 @@ export default async function ProfilePage({
       reads.time("prefs", getOwnAvailabilityPrefs()),
       // Learning Compass (Track C): own records + the board's match results;
       // any failure is `null` → the section simply does not render.
-      reads.time("compass", readLearningCompass().catch((): LearningCompassRead | null => null)),
+      reads.time("compass", tab === "overview" || tab === "direction"
+        ? readLearningCompass({ studentsOnly: tab === "overview", education: educationRead }).catch((): LearningCompassRead | null => null)
+        : Promise.resolve(null)),
       reads.time("languages", getOwnWorkerLanguages()),
-      reads.time("externalProfiles", getOwnExternalProfiles()),
-      reads.time("education", getOwnWorkerEducation()),
+      reads.time("externalProfiles", tab === "background" ? getOwnExternalProfiles() : Promise.resolve(null)),
+      reads.time("education", educationRead),
       reads.time("achievements", getOwnWorkerAchievements()),
       reads.time("projectEntryCount", liveJournalEntriesOnly(
         supabase
@@ -706,14 +722,13 @@ export default async function ProfilePage({
         )),
       // Was awaited INSIDE the JSX (`signals={await getOwnTrustSignals(…)}`),
       // so it could not overlap anything at all.
-      reads.time("trust", getOwnTrustSignals(workerId)),
+      reads.time("trust", tab === "about" ? getOwnTrustSignals(workerId) : Promise.resolve(null)),
       // The journal's per-skill figures (attributed / confirmed hours, share,
       // entries) through the ONE reader the journal section and the Living
       // CV use — so the profile's skills carry their magnitude. Best-effort:
       // an unreadable journal yields null (UNKNOWN), never zeros.
-      reads.time("workIntelligence", loadOwnWorkIntelligence().catch(
-        () => null,
-      )),
+      reads.time("workIntelligence", tab === "overview" || tab === "skills" || tab === "background"
+        ? loadOwnWorkIntelligence().catch(() => null) : Promise.resolve(null)),
       // The work-card editor's reads, in the SAME parallel stage (the render
       // path is stage-budgeted by profile-render-stages guards).
       // Only the details tab renders the work-card editor, so only that tab
@@ -724,7 +739,8 @@ export default async function ProfilePage({
         : Promise.resolve<PlayerCardResult | null>(null)),
       // Every relationship to an organization (jobs, ownership, management)
       // for the one professional-experience reading (decision 0025).
-      reads.time("experienceRelationships", readOwnExperienceRelationships(supabase, user.id).catch(() => null)),
+      reads.time("experienceRelationships", tab === "overview" || tab === "background"
+        ? readOwnExperienceRelationships(supabase, user.id).catch(() => null) : Promise.resolve(null)),
       // Whether each recorded skill confirmation still STANDS
       // (lib/evidence/skill-confirmation-standing.ts) — request-cached, the
       // player card above shares the same read.
@@ -1118,7 +1134,7 @@ export default async function ProfilePage({
    */
   const orgHistoryVisible =
     (myOrgEvidence.kind === "ok" &&
-      (myOrgEvidence.records.length > 0 ||
+      (myOrgEvidence.nextPage != null || myOrgEvidence.records.length > 0 ||
         myOrgEvidence.links.some((l) => l.linkState === "linked"))) ||
     myTeamLinks.kind === "error" ||
     (myTeamLinks.kind === "ok" && myTeamLinks.rows.length > 0);
@@ -1127,14 +1143,7 @@ export default async function ProfilePage({
   // resolves it on the roster link (the ONE org-name rule). Built once, handed
   // to both the summary line and the cards so they cannot name a record's
   // origin differently.
-  const orgNamesByPerson: Record<string, string> =
-    myOrgEvidence.kind === "ok"
-      ? Object.fromEntries(
-          myOrgEvidence.links.flatMap((l) =>
-            l.organizationName ? [[l.id, l.organizationName] as const] : [],
-          ),
-        )
-      : {};
+  const orgNamesByPerson = myOrgEvidence.kind === "ok" ? myOrgEvidence.organizationNames : {};
   // The work behind each record (project, client, capacity, source, proof
   // facts) is composed INSIDE the evidence read already in the page's one
   // batch (`listMyOrganizationEvidence`), so it adds no serial stage here.
@@ -1386,10 +1395,11 @@ export default async function ProfilePage({
                 <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
                 {tEvidenceMine("title")}
               </span>
-              <OrganizationEvidenceSummary
+              {myOrgEvidence.kind === "ok" && myOrgEvidence.nextPage ? <span>{tPages("page", { page: 1 })}</span> : null}
+              {myOrgEvidence.kind === "ok" && myOrgEvidence.nextPage && !myOrgEvidence.records.length ? null : <OrganizationEvidenceSummary
                 records={myOrgEvidence.kind === "ok" ? myOrgEvidence.records : []}
                 organizationNames={orgNamesByPerson}
-              />
+              />}
             </summary>
             <div className="flex flex-col gap-6 px-4 pb-4">
               {myOrgEvidence.kind === "ok" && myOrgEvidence.records.length > 0 ? (
@@ -1400,6 +1410,12 @@ export default async function ProfilePage({
                   contexts={historyContexts}
                   showTitle={false}
                 />
+              ) : null}
+
+              {myOrgEvidence.kind === "ok" && myOrgEvidence.nextPage ? (
+                <Link href={subjectHistoryHref(myOrgEvidence.nextPage)} prefetch={false} className="ui-link min-h-11 self-start" data-testid="organization-history-next">
+                  {tPages("next")} →
+                </Link>
               ) : null}
 
               {/* SKILLS THOSE RECORDS NAMED (2026-09-20). The competency
@@ -1862,7 +1878,7 @@ export default async function ProfilePage({
           side of the evidence import. It sits beside education because it is
           the same question from the other direction: what is on record, who
           put it there, and in what capacity. Never shown as verified. */}
-      {myOrgEvidence.kind === "ok" && myOrgEvidence.records.length > 0 ? null : (
+      {myOrgEvidence.kind === "ok" && (myOrgEvidence.records.length > 0 || myOrgEvidence.nextPage) ? null : (
         <OrganizationEvidenceSection
           records={[]}
           needsMigration={myOrgEvidence.kind === "needs-migration"}

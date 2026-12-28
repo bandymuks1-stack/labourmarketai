@@ -17,6 +17,8 @@ import { chipLinkClassName } from "@/components/ui/Chip";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { Notice } from "@/components/ui/Notice";
+import { readLearningJournalSource } from "@/lib/learning/review-journal-source";
+import { formatUtcDate } from "@/lib/time/display";
 import { inboxFocusOf, inboxKeepsEntry, REVIEW_ACCESS_HELP, reviewOrganizationAccess } from "@/lib/journal/review-scope";
 import { readReviewableJournalEntryIds } from "@/lib/journal/reviewable-count";
 import { readCounterpartyQueue } from "@/lib/journal/counterparty-review";
@@ -54,7 +56,7 @@ export default async function InboxPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ org?: string | string[]; outside?: string | string[]; coverage?: string }>;
+  searchParams?: Promise<{ org?: string | string[]; outside?: string | string[]; coverage?: string; learningReview?: string | string[] }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -80,7 +82,19 @@ export default async function InboxPage({
   // organizations OTHER than X. Both were made while X was active, so both
   // say so when it no longer is; `outside` and `org` both narrow the list
   // (other organizations / this one: inboxKeepsEntry).
-  const { bound, unassignedOnly, focused } = inboxFocusOf(filters);
+  const { bound: namedWorkspace, unassignedOnly, focused } = inboxFocusOf(filters);
+  const source = filters?.learningReview === undefined ? null
+    : await readLearningJournalSource(supabase, filters.learningReview, user.id);
+  if (source && (source.kind !== "ok" || focused || !inboxKeepsEntry(filters, source.organizationId))) {
+    const [notices, learning] = await Promise.all([getTranslations("auth.notifications"), getTranslations("learning")]);
+    return <Notice tone="warning" title={<h1>{t("inbox.title")}</h1>} testId="learning-journal-unavailable"
+      destination={{ href: "/dashboard/learning", label: learning("pageTitle") }}>
+      {notices(source.kind === "read-failed" ? "recordReadFailed" : "recordUnavailable")}
+    </Notice>;
+  }
+
+  // An exact learning source belongs to one organization even when a saved link omits org.
+  const bound = namedWorkspace ?? source?.organizationId;
   const workspace = focused || bound !== undefined ? await getWorkspaceContext() : null;
   const review = focused || bound !== undefined ? await getTranslations("companyModel.today") : null;
   if (bound !== undefined && workspace && review) {
@@ -128,12 +142,17 @@ export default async function InboxPage({
       .filter((v: unknown): v is string => typeof v === "string");
   }
 
+  // Learning review can still refer to a decided entry. Only the canonical
+  // reviewable set may give its exact source the journal decision controls.
+  const sourceSetIncomplete = source && reviewableIds.length >= INBOX_READ_CAP && !reviewableIds.includes(source.entryId);
+  if (source) reviewableIds = reviewableIds.filter((id) => id === source.entryId);
+
   // CLIENT REVIEW is its own surface (/dashboard/inbox/counterparty): entries
   // submitted to this caller as a client / customer / contracting party are
   // decided there (accept / request correction / dispute), never as an
   // employer confirmation with skill verification. The employer set above is
   // employer-only (20261003150550); this only counts what waits over there.
-  const counterpartyQueue = focused ? null : await readCounterpartyQueue(supabase);
+  const counterpartyQueue = focused || source ? null : await readCounterpartyQueue(supabase);
   const counterpartyToDecide = (counterpartyQueue ?? []).filter(
     (r) => queueBucket(r) === "to_decide",
   ).length;
@@ -187,7 +206,9 @@ export default async function InboxPage({
     // shown an empty queue over rows that exist.
     if (rowsError) loadFailed = true;
 
-    const visible = rowsError ? [] : (rows ?? []);
+    const visible = rowsError ? [] : (rows ?? []).filter((row) => !source || (
+      row.worker_id === source.workerId && row.engagement_contexts?.organization_id === source.organizationId
+    ));
     if (!rowsError && visible.length >= INBOX_READ_CAP) pendingCapped = true;
     partial = visible.length < reviewableIds.length;
     // `?org=X` keeps only X's entries (the inverse of `outside`); the
@@ -212,6 +233,7 @@ export default async function InboxPage({
       .eq("profile_id", user.id)
       .eq("status", "active")
       .in("relationship_slug", ["manager", "owner", "external_manager"]);
+    if (source && engError) loadFailed = true;
     const reviewerOrgs = new Set(
       (engRows ?? []).map((e) => e.organization_id).filter(Boolean) as string[],
     );
@@ -326,6 +348,24 @@ export default async function InboxPage({
         needsClarification: depth.needsClarification,
       };
     });
+  }
+
+  if (source) {
+    const learning = await getTranslations("learning");
+    return (
+      <section className="flex flex-col gap-4" data-testid="learning-journal-context" data-review-id={source.reviewId}>
+        <PageTitle>{t("inbox.title")}</PageTitle>
+        {loadFailed || partial ? <Notice tone="warning">{t("inbox.loadFailed")}</Notice>
+          : sourceSetIncomplete ? <Notice tone="warning">{t("inbox.mayBeIncomplete")}</Notice> : null}
+        {!loadFailed && !partial && pending.length > 0 ? <ul><JournalInboxEntry entry={pending[0]} /></ul> : (
+          <article id={`inbox-entry-${source.entryId}`} data-testid={`inbox-entry-${source.entryId}`} className="card-border flex scroll-mt-20 flex-col gap-2 p-4">
+            <time dateTime={source.createdAt} className="text-meta text-text-muted">{formatUtcDate(source.createdAt, locale)}</time>
+            <p className="whitespace-pre-wrap break-words text-sm text-text-primary">{source.text}</p>
+          </article>
+        )}
+        <Link href="/dashboard/learning" className="ui-link min-h-11 w-fit">{learning("pageTitle")}</Link>
+      </section>
+    );
   }
 
   if (focused && workspace && review) {

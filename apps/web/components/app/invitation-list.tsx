@@ -241,6 +241,7 @@ export function IncomingInvitationList({
   focusedId = null,
   focusedGone = false,
   focusedUnread = false,
+  emptyLabel,
 }: {
   items: IncomingInvitationRow[];
   locale: string;
@@ -251,6 +252,8 @@ export function IncomingInvitationList({
   /** The list was full and that invitation's own read did not answer
    *  (review round 28): the read-failed note, never silence. */
   focusedUnread?: boolean;
+  /** Only the destination that has checked every invitation source can declare it empty. */
+  emptyLabel?: string;
 }) {
   const t = useTranslations("network.incoming");
   const tTypes = useTranslations("network.invite.types");
@@ -313,7 +316,9 @@ export function IncomingInvitationList({
 
   const goneNote = focusedInvitationGoneNoteShown(focusedGone, focusedId, answeredIds);
   const unreadNote = focusedUnread && Boolean(focusedId) && !goneNote;
-  if (items.length === 0 && !notice && !goneNote && !unreadNote) return null;
+  if (items.length === 0 && !notice && !goneNote && !unreadNote) {
+    return emptyLabel ? <p role="status" className="text-sm text-text-secondary">{emptyLabel}</p> : null;
+  }
 
   return (
     <div className="flex flex-col gap-2">

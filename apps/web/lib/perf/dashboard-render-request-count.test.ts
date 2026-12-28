@@ -503,6 +503,29 @@ describe("the session facts every dashboard request shares are ONE read each", (
   const count = (table: string, opIncludes?: string) =>
     log.filter((c) => c.name === table && (!opIncludes || c.ops.join(".").includes(opIncludes))).length;
 
+  it("shares one verified-mailbox read for the same render and rechecks a changed user", async () => {
+    const { readVerifiedSessionEmail } = await import("@/lib/auth/verified-email-gate");
+    let user = { id: USER, email: "worker@example.test" };
+    const rpc = vi.fn(async () => ({ data: { email: user.email, verified: true }, error: null }));
+    const client = {
+      auth: { getUser: async () => ({ data: { user } }) },
+      rpc,
+    } as unknown as Parameters<typeof readVerifiedSessionEmail>[0];
+
+    const proof = { status: "verified", email: user.email };
+    expect(await Promise.all([
+      readVerifiedSessionEmail(client),
+      readVerifiedSessionEmail(client, { requireSessionAddress: true }),
+    ])).toEqual([proof, proof]);
+    expect(rpc.mock.calls).toHaveLength(1);
+
+    user = { id: ORG, email: "another@example.test" };
+    expect(await readVerifiedSessionEmail(client, { requireSessionAddress: true })).toEqual({
+      status: "verified", email: user.email,
+    });
+    expect(rpc.mock.calls).toHaveLength(2);
+  });
+
   it.each(Object.keys(PAGES) as PagePath[])("%s", async (path) => {
     await renderRequest(path);
     // The role rows: the shell and the page gate share one read.

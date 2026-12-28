@@ -97,15 +97,22 @@ describe("an answer posted by the form", () => {
   });
 });
 
-it("the server's HTML answers by itself: one form, two submits, no version filled in", () => {
+function renderCard(
+  mySide: ReceivedTeamOffer["mySide"], status: ReceivedTeamOffer["status"] = "offered",
+  offerKind: ReceivedTeamOffer["offerKind"] = "organization",
+) {
   const offer = {
-    offerId: OFFER, teamName: "North crew", status: "offered", offerKind: "team", memberCount: 4, deployableMin: null, deployableMax: null,
+    offerId: OFFER, teamName: "North crew", status, mySide, offerKind, memberCount: 4, deployableMin: null, deployableMax: null,
     availabilityStatus: null, availableFrom: null, consentedMembers: 4, skills: [], languages: [], note: null, assignmentId: null,
   } as unknown as ReceivedTeamOffer;
-  const html = renderToStaticMarkup(
+  return renderToStaticMarkup(
     createElement(NextIntlClientProvider, { locale: "en", messages: en, timeZone: "UTC" } as never,
-      createElement(TeamOffersReceived, { requestId: "r", offers: [{ offer, match: null }], projects: [], needOpen: true, workCountry: "LT" })),
+      createElement(TeamOffersReceived, { requestId: "r", offers: [{ offer, match: null }], projects: [{ id: "p1", title: "Buyer project" }], needOpen: true, workCountry: "LT" })),
   );
+}
+
+it("the server's HTML answers by itself: one form, two submits, no version filled in", () => {
+  const html = renderCard("receiver");
   // 6.12: the need's work country reaches the terms box of the receiving side.
   expect(html).toMatch(new RegExp(`<a(?=[^>]*data-testid="team-offer-terms-country-${OFFER}")(?=[^>]*href="/en/labour-market/lt")`));
   const form = html.split("<form").find((f) => f.includes("team-offer-accept-"))!;
@@ -113,4 +120,27 @@ it("the server's HTML answers by itself: one form, two submits, no version fille
   expect(form).toMatch(/name="expectedVersion"[^>]*value=""/);
   for (const decision of ["accept", "decline"])
     expect(form).toMatch(new RegExp(`<button(?=[^>]*type="submit")(?=[^>]*name="decision")(?=[^>]*value="${decision}")`));
+});
+
+it.each(["offered", "accepted"] as const)("a dual representative sees the next step on the %s receiver card", (status) => {
+  const html = renderCard("supplier", status);
+  expect(html).toContain(en.teamDemandOffer.received.supplierRepresentative);
+  expect(html).toContain("North crew");
+  expect(html).toContain(`team-offer-terms-${OFFER}`);
+  for (const id of ["team-offer-accept", "team-offer-decline", "team-offer-message", "offer-candidates"])
+    expect(html).not.toContain(`data-testid="${id}-${OFFER}"`);
+});
+
+it("an incomplete side read never identifies a person as the supplier or offers a receiver action", () => {
+  const html = renderCard(null);
+  expect(html).toContain(en.teamDemandOffer.received.sideUnavailable);
+  expect(html).not.toContain(en.teamDemandOffer.received.supplierRepresentative);
+  expect(html).not.toMatch(/data-testid="team-offer-(accept|decline)-/);
+});
+
+it("a dual representative can assign an accepted brigade to the buyer’s project", () => {
+  const html = renderCard("supplier", "accepted", "team");
+  expect(html).toContain(`team-offer-assign-submit-${OFFER}`);
+  expect(html).toContain("Buyer project");
+  expect(html).not.toMatch(/data-testid="team-offer-(accept|decline)-/);
 });

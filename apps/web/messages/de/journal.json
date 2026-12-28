@@ -666,6 +666,7 @@
     "addAchievement": "Erfolg hinzufügen",
     "addExperience": "Erfahrung hinzufügen",
     "useProject": "Diesen Kontext verwenden",
+    "chooseContext": "Dieser Name passt zu mehreren Arbeitskontexten. Wählen Sie den passenden aus der Liste unten.",
     "projectUsed": "Kontext ausgewählt",
     "adding": "Wird gespeichert…",
     "added": "Gespeichert",

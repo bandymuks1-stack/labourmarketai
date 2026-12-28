@@ -52,8 +52,12 @@ describe("invitations are read where they are rendered (W3 row 6)", () => {
     expect((panel.match(/<WorkerInvitations\b/g) ?? []).length, "one mount").toBe(1);
     // The helper is request-cached, so the spine's count and this read are
     // still the same single query in one SSR pass.
-    expect(read("lib/worker/invitations.ts")).toMatch(
-      /export const listMyPendingWorkerInvitations = cache\(/,
-    );
+    const reader = read("lib/worker/invitations.ts");
+    expectOrder(reader, [
+      "export const listMyPendingWorkerInvitationsResult = cache(",
+      "export async function listMyPendingWorkerInvitations()",
+    ], "one cached source behind the list");
+    expect(reader).toMatch(/listMyPendingWorkerInvitations\(\)[^{]+\{\s*return \(await listMyPendingWorkerInvitationsResult\(\)\)\.items;/);
+    expect(reader.match(/= cache\(/g)).toHaveLength(1);
   });
 });
