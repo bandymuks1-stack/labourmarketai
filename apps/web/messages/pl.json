@@ -20702,6 +20702,8 @@
       "message": "Napisz do zespołu",
       "messageCompany": "Napisz do firmy",
       "kindOrganization": "Oferta firmy",
+      "supplierRepresentative": "W tej ofercie reprezentujesz dostawcę. W imieniu zamawiającego może odpowiedzieć inna upoważniona osoba.",
+      "sideUnavailable": "Nie udało się potwierdzić, którą stronę reprezentujesz. Odśwież stronę i spróbuj ponownie.",
       "orgNext": "Wstępna zgoda (to nie umowa). Dalej: proszę uzgodnić warunki poniżej i oboje je potwierdzić; firma wskazuje swoją brygadę; następnie praca rozpoczyna się w projekcie."
     },
     "orgHeading": "Zaoferuj naszą firmę do otwartej potrzeby",

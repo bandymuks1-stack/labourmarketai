@@ -20702,6 +20702,8 @@
       "message": "Bericht aan het team",
       "messageCompany": "Bericht aan het bedrijf",
       "kindOrganization": "Bedrijfsaanbod",
+      "supplierRepresentative": "Bij dit aanbod vertegenwoordigt u de leverancier. Een andere bevoegde vertegenwoordiger kan namens de opdrachtgever antwoorden.",
+      "sideUnavailable": "We konden niet vaststellen welke partij u vertegenwoordigt. Vernieuw de pagina en probeer het opnieuw.",
       "orgNext": "In principe akkoord (geen contract). Volgende stap: spreek hieronder de voorwaarden af en bevestig ze allebei; het bedrijf noemt zijn ploeg; daarna begint het werk in een project."
     },
     "orgHeading": "Ons bedrijf aanbieden voor een open behoefte",

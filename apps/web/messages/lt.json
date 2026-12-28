@@ -20702,6 +20702,8 @@
       "message": "Rašyti komandai",
       "messageCompany": "Rašyti įmonei",
       "kindOrganization": "Įmonės pasiūlymas",
+      "supplierRepresentative": "Šiame pasiūlyme atstovaujate tiekėjui. Užsakovo vardu gali atsakyti kitas jo įgaliotas atstovas.",
+      "sideUnavailable": "Nepavyko patikrinti, kuriai šaliai atstovaujate. Atnaujinkite puslapį ir bandykite dar kartą.",
       "orgNext": "Preliminariai sutarta (tai ne sutartis). Toliau: suderinkite sąlygas žemiau ir abu jas patvirtinkite; įmonė nurodo savo brigadą; tada darbai pradedami projekte."
     },
     "orgHeading": "Pasiūlyti savo įmonę atviram poreikiui",
