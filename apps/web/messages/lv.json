@@ -9205,6 +9205,10 @@
     "seeWork": "Atvērts darbs: {profession}"
   },
   "teamDemandOffer": {
+    "received": {
+      "supplierRepresentative": "Šajā piedāvājumā jūs pārstāvat piegādātāju. Pasūtītāja vārdā var atbildēt cits tā pilnvarots pārstāvis.",
+      "sideUnavailable": "Neizdevās pārbaudīt, kuru pusi jūs pārstāvat. Atsvaidziniet lapu un mēģiniet vēlreiz."
+    },
     "refusal": {
       "crew_not_available": "Šī brigāde šai vajadzībai nav pieejama. Nekas netika mainīts."
     }

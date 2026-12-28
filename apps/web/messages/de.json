@@ -20702,6 +20702,8 @@
       "message": "Dem Team schreiben",
       "messageCompany": "Dem Unternehmen schreiben",
       "kindOrganization": "Unternehmensangebot",
+      "supplierRepresentative": "Bei diesem Angebot vertreten Sie den Anbieter. Eine andere bevollmächtigte Person kann für den Auftraggeber antworten.",
+      "sideUnavailable": "Wir konnten nicht prüfen, welche Seite Sie vertreten. Laden Sie die Seite erneut.",
       "orgNext": "Grundsätzlich zugestimmt (kein Vertrag). Als Nächstes: Bedingungen unten vereinbaren und beidseitig bestätigen; das Unternehmen benennt seine Kolonne; dann beginnt die Arbeit in einem Projekt."
     },
     "orgHeading": "Unser Unternehmen für einen offenen Bedarf anbieten",

@@ -20702,6 +20702,8 @@
       "message": "Message the team",
       "messageCompany": "Message the company",
       "kindOrganization": "Company offer",
+      "supplierRepresentative": "You represent the supplier on this offer. Another authorized representative of the customer can respond on its behalf.",
+      "sideUnavailable": "We couldn’t verify which party you represent. Refresh the page to try again.",
       "orgNext": "Agreed in principle (not a contract). Next: agree the terms below and both confirm them; the company names its crew; then the work starts on a project."
     },
     "orgHeading": "Offer our company to an open need",
