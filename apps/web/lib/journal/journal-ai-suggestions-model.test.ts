@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   mapWorkJournalSuggestions,
   matchProjectNameToEngagement,
+  resolveProjectEngagement,
 } from "./journal-ai-suggestions-model";
 
 describe("work_journal envelope → journal AI suggestions", () => {
@@ -93,5 +94,42 @@ describe("project name → engagement matching (worker's OWN contexts only)", ()
   it("an unmatched or too-short name yields null (nothing to render)", () => {
     expect(matchProjectNameToEngagement("Kauno aikštelė", engagements)).toBeNull();
     expect(matchProjectNameToEngagement("x", engagements)).toBeNull();
+  });
+});
+
+describe("resolveProjectEngagement", () => {
+  const north = { id: "north", label: "Oak Yard North" };
+  const south = { id: "south", label: "Oak Yard South" };
+  const exact = { id: "oak", label: "Oak Yard" };
+
+  it("reports distinct partial or exact choices as ambiguous regardless of order", () => {
+    for (const choices of [[north, south], [south, north], [exact, { ...exact, id: "other" }]]) {
+      expect(resolveProjectEngagement("Oak Yard", choices)).toEqual({ kind: "ambiguous" });
+      expect(matchProjectNameToEngagement("Oak Yard", choices)).toBeNull();
+    }
+  });
+
+  it("prefers an exact normalized label even if other labels include it", () => {
+    const cafe = { id: "cafe", label: "Café Yard" };
+    expect(resolveProjectEngagement(" CAFE\u0301   YARD ", [
+      { id: "longer", label: "Café Yard North" }, cafe, { ...cafe },
+    ])).toEqual({ kind: "match", ...cafe });
+  });
+
+  it("returns the worker's full label for one distinct id, in both containment directions", () => {
+    expect(resolveProjectEngagement("Oak Yard", [north, { ...north }])).toEqual({ kind: "match", ...north });
+    expect(resolveProjectEngagement("Works at Oak Yard North", [north])).toEqual({ kind: "match", ...north });
+  });
+
+  it("rejects mid-word and number fragments in either direction and treats punctuation literally", () => {
+    for (const [name, label] of [
+      ["Oak", "Oakley Yard"], ["Oakley Yard", "Oak"], ["Site 12", "Site 120"],
+      ["álaga", "Málaga"], ["Ža", "Žalias parkas"], ["..", "Site .. North"],
+      ["A.B", "AXB north"],
+    ] as const) {
+      expect(resolveProjectEngagement(name, [{ id: "site", label }])).toEqual({ kind: "none" });
+    }
+    const dotted = { id: "dot", label: "A.B · Operator" };
+    expect(resolveProjectEngagement("A.B", [dotted])).toEqual({ kind: "match", ...dotted });
   });
 });
