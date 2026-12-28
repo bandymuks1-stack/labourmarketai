@@ -1,4 +1,7 @@
 {
+  "cvImport": {
+    "chooseWorkPeriod": "Datumi atšķiras. Izvēlieties pareizo darba periodu."
+  },
   "communicationLocale": {
     "title": "[EN] Message language",
     "label": "Darba ziņu tulkošanas valoda",
@@ -4924,6 +4927,7 @@
       "sent": "[EN] Reply sent."
     },
     "results": {
+      "calendarPartial": "Sarakstā var trūkt ierakstu no šiem avotiem: {sources}.",
       "actionPlanLimit": "Rezervēšana nav iekļauta jūsu plānā. Skatiet savu plānu konta iestatījumos.",
       "candidatesStatesUnreadable": "Pašlaik neizdevās ielādēt daļu informācijas par kandidātiem (intereses pieteikumus, atlasīto kandidātu sarakstu, rezervācijas un sarunas). Ja tālāk nav kādas atzīmes, attiecīgā darbība tomēr var būt veikta.",
       "candidateContactPaused": "Saziņa uz laiku ir apturēta. Pašlaik neizdevās ielādēt intereses pieteikumus, un kāds var būt atsaucis savu pieteikumu.",
@@ -9013,6 +9017,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Izrakstīšanās",
+    "stayNights": "Nakšu skaits · {count}",
     "day": {
       "focusMissing": "Atvērtā rezervācija vairs neaizņem šo dienu.",
       "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."
@@ -9020,7 +9026,7 @@
     "sourceNotes": {
       "bookingError": "Rezervācijas pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
       "planError": "Plānoto darbu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
-      "stayError": "Izmitināšanu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
+      "stayError": "Kalendārā var trūkt dažu izmitināšanas ierakstu."
     }
   },
   "telemetry": {
@@ -9203,6 +9209,10 @@
     "seeWork": "Atvērts darbs: {profession}"
   },
   "teamDemandOffer": {
+    "received": {
+      "supplierRepresentative": "Šajā piedāvājumā jūs pārstāvat piegādātāju. Pasūtītāja vārdā var atbildēt cits tā pilnvarots pārstāvis.",
+      "sideUnavailable": "Neizdevās pārbaudīt, kuru pusi jūs pārstāvat. Atsvaidziniet lapu un mēģiniet vēlreiz."
+    },
     "refusal": {
       "crew_not_available": "Šī brigāde šai vajadzībai nav pieejama. Nekas netika mainīts."
     }
@@ -9537,6 +9547,7 @@
       "forLabel": "Īrēju",
       "projectLabel": "Projekts",
       "projectNone": "Bez projekta",
+      "projectMissing": "Izvēlētā projekta vairs nav sarakstā. Izvēlieties citu projektu vai turpiniet bez projekta.",
       "submit": "Nosūtīt īres pieprasījumu",
       "sent": "Īres pieprasījums nosūtīts.",
       "paymentHonest": "Par samaksu īrnieks un īpašnieks vienojas tieši. LabourMarket.ai nepieņem un neglabā maksājumus.",
@@ -9551,6 +9562,13 @@
       "endedByRenter": "Īrnieks atzīmēja, ka īre beidzās {date}.",
       "endedByOwner": "Īpašnieks atzīmēja, ka īre beidzās {date}.",
       "confirmCancel": "Atcelt šo īri? To nevarēs atsaukt.",
+      "projectPlaces": "Projektam izīrētās vietas",
+      "managePeople": "Piešķirt vietas cilvēkiem",
+      "placeUnavailable": "Šī projekta rezervācija nav pieejama.",
+      "rosterIncomplete": "Pilns šīs organizācijas cilvēku saraksts nav pieejams.",
+      "openPurchase": "Atvērt nomu pirkumu sadaļā",
+      "noPeopleOptions": "Pašlaik nav neviena, ko varētu izvēlēties.",
+      "backToProject": "Atpakaļ uz projektu",
       "peopleTitle": "Kas šeit dzīvo",
       "personLabel": "Persona",
       "personSave": "Saglabāt",

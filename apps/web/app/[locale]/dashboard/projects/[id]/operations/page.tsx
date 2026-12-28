@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
+import { ProjectRentalPlaces } from "@/components/app/projects/project-rental-places";
 import { PersonName } from "@/components/app/identity/person-name";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -574,6 +575,8 @@ export default async function ProjectOperationsPage({
           </span>
         </div>
       </section>
+
+      {projectOrgId && <ProjectRentalPlaces projectId={id} organizationId={projectOrgId} locale={locale} />}
 
       {/* ── Hours on this project, two ledgers side by side: what the
             organization allocated (its own hour records on the project's

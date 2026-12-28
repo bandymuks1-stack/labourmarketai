@@ -80,14 +80,19 @@ vi.mock("@/lib/projects/create-project-core", () => ({
 }));
 vi.mock("@/lib/company/company-workers", () => ({ listActiveCompanyWorkers: vi.fn() }));
 vi.mock("@/lib/company/agency-capability-read", () => ({ readActsAsAgency: vi.fn() }));
-// The offer action's workspace checks (PR #4077) are not exercised here.
-vi.mock("@/lib/company/stale-workspace", () => ({ refuseStaleWorkspace: async () => undefined, redirectStaleWorkspace: vi.fn() }));
+vi.mock("@/lib/company/stale-workspace", () => ({
+  refuseStaleWorkspace: async (expected?: string) => {
+    if (expected && expected !== world.active) throw new Error("stale workspace redirect");
+  },
+  redirectStaleWorkspace: vi.fn(),
+}));
 vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: vi.fn() }));
 const handOff = vi.fn();
 const progress = vi.fn();
 const confirm = vi.fn();
 vi.mock("@/lib/company/team-offer", () => ({
   RECEIVER_TEAM_OFFER_LIMIT: 50,
+  listOfferCrewOptions: async () => ({ status: "ok", rows: [] }),
   handOffTeamOffer: (...a: unknown[]) => handOff(...a),
   loadOfferProgress: (...a: unknown[]) => progress(...a),
   confirmOfferTerms: (...a: unknown[]) => confirm(...a),
@@ -196,6 +201,18 @@ describe("finding the need an offer is for", () => {
     ).toEqual({ status: "project_not_of_demand_owner" });
   });
 
+  it("a personal need cannot silently start a new project in a company selected in another tab", async () => {
+    world.needs = [{ id: NEED, organization_id: null, profile_id: ME }];
+    world.active = B;
+    const input = { offerId: OFFER, requestId: NEED, title: "Buyer project", expectedWorkspaceId: A };
+    await expect(startWorkFromOfferAction(input)).rejects.toThrow("stale workspace redirect");
+    expect(progress).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+    expect(handOff).not.toHaveBeenCalled();
+    world.active = A;
+    expect(await startWorkFromOfferAction(input)).toMatchObject({ status: "ok", projectId: P_A });
+  });
+
   it("the need's own project works from another workspace, without a switch", async () => {
     world.active = B;
     expect(await handOffTeamOfferAction({ offerId: OFFER, projectId: P_A })).toMatchObject({ status: "ok" });
@@ -223,6 +240,39 @@ describe("finding the need an offer is for", () => {
 });
 
 describe("the client's project list", () => {
+  it("a manager of both parties can select the need's existing project without switching negotiating sides", async () => {
+    progress.mockResolvedValue({ status: "ok", rows: [row({ mySide: "supplier" })] });
+    world.projectList = { status: "ok", rows: [
+      { id: P_A, title: "Buyer", status: "active" },
+      { id: "done", title: "Finished", status: "completed" },
+    ] };
+    const screen = { offerId: OFFER, requestId: NEED };
+    expect(await loadOfferProgressAction(screen)).toMatchObject({
+      status: "ok", progress: { mySide: "supplier" }, projects: [{ id: P_A, title: "Buyer" }],
+    });
+    expect(world.reads).toEqual([NEED]);
+    expect(await loadOfferProgressAction({ offerId: OFFER })).toMatchObject({ projects: [] });
+    world.active = B;
+    world.projectList = { status: "ok", rows: [{ id: P_B, title: "Supplier", status: "active" }] };
+    expect(await loadOfferProgressAction(screen)).toMatchObject({ projects: [] });
+    expect(await loadOfferProgressAction({ ...screen, requestId: "invalid" })).toEqual({ status: "error" });
+    world.active = A;
+    world.offersRead = "unavailable";
+    expect(await loadOfferProgressAction(screen)).toMatchObject({ projects: null });
+    expect(handOff).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("a previously displayed A card never lists company B projects for a personal need", async () => {
+    world.needs = [{ id: NEED, organization_id: null, profile_id: ME }];
+    world.active = B;
+    world.projectList = { status: "ok", rows: [{ id: P_B, title: "Not on A", status: "active" }] };
+    const screen = { offerId: OFFER, requestId: NEED, expectedWorkspaceId: A };
+    await expect(loadOfferProgressAction(screen)).rejects.toThrow("stale workspace redirect");
+    expect(progress).not.toHaveBeenCalled();
+    expect(world.reads).toEqual([]);
+  });
+
   it("unreadable is null, none is empty", async () => {
     world.projectList = { status: "unavailable" };
     expect(await loadOfferProgressAction({ offerId: OFFER })).toMatchObject({ status: "ok", projects: null });

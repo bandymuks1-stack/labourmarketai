@@ -65,6 +65,7 @@ export function TeamOffersReceived({
   const router = useRouter();
   const uid = useId();
   const [pending, startTransition] = useTransition();
+  const [revisions, setRevisions] = useState<Record<string, number>>({});
   const [projectByOffer, setProjectByOffer] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<Record<string, { ok: boolean; text: string }>>({});
 
@@ -121,6 +122,7 @@ export function TeamOffersReceived({
           // One that left was answered: its facts and its answer stay, what it
           // was waiting for does not.
           const live = !left && (offer.status === "offered" || offer.status === "accepted" || offer.status === "assigned");
+          const receiver = offer.mySide === "receiver";
           const size =
             offer.deployableMin !== null || offer.deployableMax !== null
               ? t("received.deployable", { min: offer.deployableMin ?? "?", max: offer.deployableMax ?? "?" })
@@ -248,7 +250,13 @@ export function TeamOffersReceived({
                 </p>
               ) : null}
 
-              {live ? (
+              {live && !receiver && offer.status !== "assigned" ? (
+                <p className="text-sm text-text-secondary" data-testid={`team-offer-receiver-guidance-${offer.offerId}`}>
+                  {t(offer.mySide === "supplier" ? "received.supplierRepresentative" : "received.sideUnavailable")}
+                </p>
+              ) : null}
+
+              {live && receiver ? (
                 // The negotiation thread with the person who made the offer — the
                 // action re-proves this caller is the need's receiver server-side.
                 <form action={openTeamOfferConversationAction}>
@@ -272,15 +280,17 @@ export function TeamOffersReceived({
                   offerId={offer.offerId}
                   offerStatus={offer.status}
                   workCountry={workCountry}
-                  canAgree
+                  canAgree={receiver}
+                  readOnly={!receiver}
                   openSignal={openTerms[offer.offerId] ?? 0}
+                  onProgressChange={() => setRevisions((s) => ({ ...s, [offer.offerId]: (s[offer.offerId] ?? 0) + 1 }))}
                   onShown={(version) => setShownVersion((s) => ({ ...s, [offer.offerId]: version }))}
                 />
               ) : null}
 
               <OfferAnswer
                 offerId={offer.offerId}
-                open={live && offer.status === "offered"}
+                open={live && receiver && offer.status === "offered"}
                 needOpen={needOpen}
                 shownVersion={shownVersion[offer.offerId] ?? null}
                 onReadTerms={() => showTerms(offer.offerId)}
@@ -288,22 +298,24 @@ export function TeamOffersReceived({
                 left={left}
               />
 
-              {live && offer.offerKind === "organization" && (offer.status === "offered" || offer.status === "accepted") ? (
+              {live && receiver && offer.offerKind === "organization" && (offer.status === "offered" || offer.status === "accepted") ? (
                 // Candidates the agency named: a pseudonym and facts; the
                 // client's choice proposes a booking to the worker.
                 <OfferCandidatesPanel offerId={offer.offerId} side="receiver" />
               ) : null}
 
               {(offer.status === "accepted" || offer.status === "assigned") && offer.offerKind === "organization" ? (
-                // After the preliminary yes: confirm the terms together, the
-                // company names its crew, then the work starts on a project.
+                // Project hand-off uses authority over this need and its project,
+                // separately from the negotiating side that confirms the terms.
                 <div className="flex flex-col gap-2">
-                  {offer.status === "accepted" ? (
+                  {receiver && offer.status === "accepted" ? (
                     <p className="text-xs text-text-secondary" data-testid={`team-offer-org-next-${offer.offerId}`}>
                       {t("received.orgNext")}
                     </p>
                   ) : null}
-                  <OfferProgressPanel offerId={offer.offerId} side="receiver" requestId={requestId} needTitle={needTitle} />
+                  <OfferProgressPanel offerId={offer.offerId} side="receiver" requestId={requestId} needTitle={needTitle}
+                    key={`${workspaceId}:${requestId}:${offer.offerId}`} revision={revisions[offer.offerId] ?? 0}
+                    expectedWorkspaceId={workspaceId ?? undefined} />
                 </div>
               ) : offer.status === "accepted" ? (
                 projects.length === 0 ? (

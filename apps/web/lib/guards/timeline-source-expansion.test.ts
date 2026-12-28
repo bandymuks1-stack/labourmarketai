@@ -392,7 +392,7 @@ describe("invitation status/date semantics", () => {
     expect(page).toMatch(/const focusedGone = focused\.gone;/);
     // The list renders the note (review round 27), from the server's answer.
     expect(page).toMatch(
-      /<IncomingInvitationList\s+items=\{focused\.items\}\s+locale=\{locale\}\s+focusedId=\{focusedId\}\s+focusedGone=\{focusedGone\}\s+focusedUnread=\{focusedUnread\}\s+\/>/,
+      /<IncomingInvitationList\s+items=\{focused\.items\}\s+locale=\{locale\}\s+focusedId=\{focusedId\}\s+focusedGone=\{focusedGone\}\s+focusedUnread=\{focusedUnread\}\s+emptyLabel=\{emptyLabel\}\s+\/>/,
     );
     // An unanswered by-id read on a full list says so (review round 28).
     expect(page).toMatch(/const focusedUnread = focused\.unread;/);
@@ -421,8 +421,8 @@ describe("invitation status/date semantics", () => {
     const list = readFileSync(join(ROOT, "components", "app", "invitation-list.tsx"), "utf8");
     // Every successful decision (accept AND decline) records the row.
     expect(list.match(/if \(r\.status === "ok"\) setAnsweredIds\(/g)?.length).toBe(2);
-    // The notice survives the refresh that empties the list.
-    expect(list).toMatch(/if \(items\.length === 0 && !notice && !goneNote && !unreadNote\) return null;/);
+    // A verified empty label, like the default null, cannot replace a decision's notice.
+    expect(list).toMatch(/if \(items\.length === 0 && !notice && !goneNote && !unreadNote\) \{\s*return emptyLabel \? <p [^>]+>\{emptyLabel\}<\/p> : null;/);
     const page = readFileSync(
       join(ROOT, "app", "[locale]", "dashboard", "network", "page.tsx"),
       "utf8",

@@ -33,6 +33,7 @@ export type TeamOfferStatus = "offered" | "accepted" | "declined" | "withdrawn" 
 
 /** One offer as the RECEIVING organisation may read it: team-level facts only. */
 export interface ReceivedTeamOffer {
+  readonly mySide: "receiver" | "supplier" | null;
   readonly offerId: string;
   readonly teamId: string;
   readonly teamName: string;
@@ -124,6 +125,7 @@ export function parseReceivedOffer(raw: unknown): ReceivedTeamOffer | null {
   const languages = Array.isArray(raw.languages) ? raw.languages : [];
   return {
     offerId,
+    mySide: null, // Filled only after reading the caller’s supplier authority.
     teamId,
     teamName: str(raw.team_name) ?? "",
     status: raw.status,
