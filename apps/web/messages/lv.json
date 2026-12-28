@@ -4924,6 +4924,7 @@
       "sent": "[EN] Reply sent."
     },
     "results": {
+      "calendarPartial": "Sarakstā var trūkt ierakstu no šiem avotiem: {sources}.",
       "actionPlanLimit": "Rezervēšana nav iekļauta jūsu plānā. Skatiet savu plānu konta iestatījumos.",
       "candidatesStatesUnreadable": "Pašlaik neizdevās ielādēt daļu informācijas par kandidātiem (intereses pieteikumus, atlasīto kandidātu sarakstu, rezervācijas un sarunas). Ja tālāk nav kādas atzīmes, attiecīgā darbība tomēr var būt veikta.",
       "candidateContactPaused": "Saziņa uz laiku ir apturēta. Pašlaik neizdevās ielādēt intereses pieteikumus, un kāds var būt atsaucis savu pieteikumu.",
@@ -9022,7 +9023,7 @@
     "sourceNotes": {
       "bookingError": "Rezervācijas pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
       "planError": "Plānoto darbu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
-      "stayError": "Izmitināšanu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
+      "stayError": "Kalendārā var trūkt dažu izmitināšanas ierakstu."
     }
   },
   "telemetry": {

@@ -4924,6 +4924,7 @@
       "sent": "[EN] Reply sent."
     },
     "results": {
+      "calendarPartial": "Listen kan mangle oppføringer fra disse kildene: {sources}.",
       "actionPlanLimit": "Booking er ikke inkludert i planen din. Se planen din i kontoinnstillingene.",
       "candidatesStatesUnreadable": "Noe av informasjonen om kandidatene (interessemeldinger, kortlisten, bookinger og samtaler) kunne ikke lastes inn akkurat nå. Selv om en markering mangler nedenfor, kan den aktuelle handlingen ha funnet sted.",
       "candidateContactPaused": "Du kan midlertidig ikke ta kontakt. Interessemeldingene kunne ikke lastes inn akkurat nå, og noen kan ha trukket seg.",
@@ -9022,7 +9023,7 @@
     "sourceNotes": {
       "bookingError": "Bookingene kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
       "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
-      "stayError": "Innkvarteringen kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
+      "stayError": "Enkelte opphold kan mangle i kalenderen."
     }
   },
   "telemetry": {
