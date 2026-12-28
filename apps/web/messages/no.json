@@ -1,4 +1,7 @@
 {
+  "cvImport": {
+    "chooseWorkPeriod": "Datoene er forskjellige. Velg riktig arbeidsperiode."
+  },
   "communicationLocale": {
     "title": "[EN] Message language",
     "label": "Oversett arbeidsmeldinger til",

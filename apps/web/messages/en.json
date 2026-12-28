@@ -13899,6 +13899,7 @@
     "error": "Could not save. Try again.",
     "invalid": "Invalid value.",
     "aiHint": "AI suggestion — review before saving",
+    "chooseWorkPeriod": "The dates differ. Choose the correct work period.",
     "chooseLevel": "Choose level",
     "perMonth": "€/month",
     "availabilityKeys": {

@@ -13899,6 +13899,7 @@
     "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
     "invalid": "Nieprawidłowa wartość.",
     "aiHint": "Sugestia AI — proszę sprawdzić przed zapisaniem",
+    "chooseWorkPeriod": "Daty się różnią. Proszę wybrać właściwy okres zatrudnienia.",
     "chooseLevel": "Wybierz poziom",
     "perMonth": "€/mies.",
     "availabilityKeys": {

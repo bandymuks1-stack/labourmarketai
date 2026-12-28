@@ -1,4 +1,7 @@
 {
+  "cvImport": {
+    "chooseWorkPeriod": "Datumi atšķiras. Izvēlieties pareizo darba periodu."
+  },
   "communicationLocale": {
     "title": "[EN] Message language",
     "label": "Darba ziņu tulkošanas valoda",

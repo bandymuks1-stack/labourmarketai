@@ -13899,6 +13899,7 @@
     "error": "Opslaan mislukt. Probeer opnieuw.",
     "invalid": "Ongeldige waarde.",
     "aiHint": "AI-suggestie — controleer vóór het opslaan",
+    "chooseWorkPeriod": "De datums verschillen. Kies de juiste werkperiode.",
     "chooseLevel": "Kies niveau",
     "perMonth": "€/maand",
     "availabilityKeys": {

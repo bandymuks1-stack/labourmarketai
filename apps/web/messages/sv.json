@@ -13899,6 +13899,7 @@
     "error": "Det gick inte att spara. Försök igen.",
     "invalid": "Ogiltigt värde.",
     "aiHint": "AI-förslag – granska innan du sparar",
+    "chooseWorkPeriod": "Datumen skiljer sig åt. Välj rätt arbetsperiod.",
     "chooseLevel": "Välj nivå",
     "perMonth": "€/månad",
     "availabilityKeys": {

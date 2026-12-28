@@ -13899,6 +13899,7 @@
     "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
     "invalid": "Ungültiger Wert.",
     "aiHint": "KI-Vorschlag — vor dem Speichern prüfen",
+    "chooseWorkPeriod": "Die Datumsangaben unterscheiden sich. Wählen Sie den richtigen Beschäftigungszeitraum.",
     "chooseLevel": "Niveau wählen",
     "perMonth": "€/Monat",
     "availabilityKeys": {
