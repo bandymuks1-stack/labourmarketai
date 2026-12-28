@@ -9,6 +9,7 @@ import {
   PLANNING_WINDOW_DAYS,
   addDays,
   buildAgenda,
+  planningEventOnDay,
   conflictItemIds,
   detectConflicts,
   itemsForDay,
@@ -139,7 +140,7 @@ export async function loadCalendarResult(): Promise<CalendarResultView> {
   const agendaItems = planning.items.filter(
     (it) => it.startDate === null || (it.endDate ?? it.startDate) >= range.start,
   );
-  const agenda = buildAgenda(agendaItems, new Date(), PLANNING_WINDOW_DAYS);
+  const agenda = buildAgenda(agendaItems, new Date(`${todayIso}T00:00:00Z`), PLANNING_WINDOW_DAYS);
 
   const rhythm = buildWorkRhythm({
     days: [...Array(7).keys()].map((i) => {
@@ -180,8 +181,9 @@ export async function loadCalendarResult(): Promise<CalendarResultView> {
       day: group.day,
       dayLabel: dayFmt.format(new Date(`${group.day}T00:00:00Z`)),
       isToday: group.isToday,
-      items: group.items.slice(0, PANEL_ITEMS_PER_DAY).map((item) => {
-        const source = tPlanning(`source.${item.sourceType}`);
+      items: group.items.slice(0, PANEL_ITEMS_PER_DAY).map((entry) => {
+        const item = planningEventOnDay(entry, group.day);
+        const source = tPlanning(item.sourceKey);
         const name = item.label ?? tPlanning(`fallback.${item.sourceType}`);
         const status = tAll(item.statusKey);
         return {

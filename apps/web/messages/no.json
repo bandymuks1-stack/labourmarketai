@@ -9013,6 +9013,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Utsjekking",
+    "stayNights": "Netter · {count}",
     "day": {
       "focusMissing": "Bookingen du åpnet, opptar ikke lenger denne dagen.",
       "focusUnread": "Bookingene kunne ikke lastes inn akkurat nå, så bookingen du åpnet kan ikke vises."
@@ -9551,6 +9553,13 @@
       "endedByRenter": "Leietakeren har registrert at leien ble avsluttet {date}.",
       "endedByOwner": "Eieren har registrert at leien ble avsluttet {date}.",
       "confirmCancel": "Avbryte leien? Det kan ikke angres.",
+      "projectPlaces": "Steder leid til prosjektet",
+      "managePeople": "Tildel plasser",
+      "placeUnavailable": "Denne prosjektreservasjonen er ikke tilgjengelig.",
+      "rosterIncomplete": "Hele personlisten for denne organisasjonen er ikke tilgjengelig.",
+      "openPurchase": "Åpne leieforholdet under kjøp",
+      "noPeopleOptions": "Det er ingen personer å velge akkurat nå.",
+      "backToProject": "Tilbake til prosjektet",
       "peopleTitle": "Hvem bor her",
       "personLabel": "Navn på personen",
       "personSave": "Lagre",

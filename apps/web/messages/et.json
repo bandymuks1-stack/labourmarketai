@@ -9013,6 +9013,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Lahkumine",
+    "stayNights": "Öid · {count}",
     "day": {
       "focusMissing": "Avatud broneering ei hõiva enam seda päeva.",
       "focusUnread": "Broneeringuid ei õnnestunud praegu laadida, seega avatud broneeringut ei saa näidata."
@@ -9551,6 +9553,13 @@
       "endedByRenter": "Üürnik märkis, et üür lõppes {date}.",
       "endedByOwner": "Omanik märkis, et üür lõppes {date}.",
       "confirmCancel": "Kas tühistada üür? Seda ei saa tagasi võtta.",
+      "projectPlaces": "Projektile üüritud kohad",
+      "managePeople": "Määra elanikud",
+      "placeUnavailable": "See projekti broneering pole saadaval.",
+      "rosterIncomplete": "Selle organisatsiooni inimeste täielik nimekiri pole saadaval.",
+      "openPurchase": "Ava rendibroneering ostude all",
+      "noPeopleOptions": "Praegu pole võimalik kedagi valida.",
+      "backToProject": "Tagasi projekti juurde",
       "peopleTitle": "Kes siin elab",
       "personLabel": "Inimene",
       "personSave": "Salvesta",
