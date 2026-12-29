@@ -8,6 +8,7 @@ import {
   canNameRentalPeople,
   rentalPersonMessageKey,
   availablePurchaseActions,
+  sellerNoteFields,
   orderPurchases,
   purchaseWaitsFor,
   canOpenPurchaseConversation,
@@ -26,6 +27,25 @@ import {
 
 const ID = "11111111-2222-3333-4444-555555555555";
 const TODAY = "2026-10-23";
+
+describe("the seller’s notes follow the action being taken", () => {
+  const seller = { side: "seller", fulfilmentMethod: "delivery", carrierNote: null } as const;
+  const neither = { answer: false, carrier: false };
+  it("allows an answer and delivery note on accept or decline, and just the carrier at handover", () => {
+    for (const action of ["accept", "decline"] as const) {
+      expect(sellerNoteFields(seller, action)).toEqual({ answer: true, carrier: true });
+      expect(sellerNoteFields({ ...seller, fulfilmentMethod: null }, action)).toEqual({ answer: true, carrier: false });
+    }
+    expect(sellerNoteFields(seller, "handed_over")).toEqual({ answer: false, carrier: true });
+    expect(sellerNoteFields({ ...seller, carrierNote: "recorded" }, "handed_over")).toEqual(neither);
+    expect(sellerNoteFields({ ...seller, fulfilmentMethod: "pickup" }, "handed_over")).toEqual(neither);
+  });
+  it("sends no draft when cancelling, ending, or handing over as the buyer", () => {
+    expect(sellerNoteFields(seller, "cancel")).toEqual(neither);
+    expect(sellerNoteFields(seller, "end_rental")).toEqual(neither);
+    expect(sellerNoteFields({ ...seller, side: "buyer" }, "handed_over")).toEqual(neither);
+  });
+});
 
 describe("the buttons mirror transition_listing_purchase_v1", () => {
   const actions = (status: PurchaseStatus, side: PurchaseSide, handedOverByMe = false) =>
@@ -102,6 +122,14 @@ describe("input validation mirrors the RPC bounds", () => {
     expect(validatePurchaseInput({ ...base, requestedDate: "infinity" }, { today: TODAY }).ok).toBe(false);
     expect(validatePurchaseInput({ ...base, requestedDate: TODAY }, { today: TODAY })).toEqual({ ok: true });
   });
+  it.each(["2027-02-29", "2028-02-30", "2027-04-31"])("refuses the nonexistent requested day %s", (date) => {
+    expect(validatePurchaseInput({ ...base, requestedDate: date }, { today: TODAY })).toEqual({ ok: false, field: "requestedDate" });
+  });
+  it("allows a real leap day at the viewer's date boundary", () => {
+    const input = { ...base, requestedDate: "2028-02-29" };
+    expect(validatePurchaseInput(input, { today: "2028-02-29" }).ok).toBe(true);
+    expect(validatePurchaseInput(input, { today: "2028-03-01" }).ok).toBe(false);
+  });
   it("refuses an unknown handover method", () => {
     expect(validatePurchaseInput({ ...base, fulfilmentMethod: "drone" as never }, { today: TODAY })).toEqual({
       ok: false,
@@ -160,6 +188,18 @@ describe("rentals: housing, premises, equipment (mirrors request_listing_rental_
         { today: TODAY, property: false, stock: null },
       ),
     ).toEqual({ ok: true });
+  });
+
+  it.each([true, false])("validates both ends of a rental as real days (property = %s)", (property) => {
+    const check = (startsOn: string, endsOn: string) => validateRentalInput(
+      { listingId: ID, quantity: 1, fulfilmentMethod: property ? null : "pickup", startsOn, endsOn },
+      { today: "2028-02-29", property },
+    );
+    expect(check("2028-02-30", "2028-03-02")).toEqual({ ok: false, field: "rentalPeriod" });
+    expect(check("2028-04-29", "2028-04-31")).toEqual({ ok: false, field: "rentalPeriod" });
+    expect(check("2028-02-29", "2028-03-01").ok).toBe(true);
+    expect(check("2028-02-29", "2028-02-29").ok).toBe(!property);
+    expect(check("2028-02-28", "2028-03-01").ok).toBe(false);
   });
 
   it("its refusals have their own words", () => {

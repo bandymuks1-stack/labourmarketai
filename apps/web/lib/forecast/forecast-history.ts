@@ -25,10 +25,16 @@ function stable(v: unknown): string {
     .join(",")}}`;
 }
 
+/** JSONB may return object keys in a different order. Only the time of reading is metadata. */
+export function forecastStatement(forecast: ProjectForecast): string {
+  return stable({ ...forecast, asOf: undefined });
+}
+
 /** 64-bit FNV-1a over the canonical JSON of the facts — a fingerprint for
- *  "were these the same inputs?", not a security hash. */
-export function factsFingerprint(facts: ForecastFacts): string {
-  const s = stable(facts);
+ *  "were these the same inputs?", not a security hash. New fingerprints exclude
+ *  the evaluation day. Supplying the stored day reproduces a legacy fingerprint. */
+export function factsFingerprint(facts: ForecastFacts, legacyAsOf?: string): string {
+  const s = stable({ ...facts, today: legacyAsOf });
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193 ^ 0x5bd1e995;
   for (let i = 0; i < s.length; i++) {

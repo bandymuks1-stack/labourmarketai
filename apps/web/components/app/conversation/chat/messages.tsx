@@ -24,7 +24,7 @@ function Avatar() {
   return <AssistantMark className="mt-0.5" />;
 }
 
-function Chips({ chips, onChip }: { chips: ChoiceChip[]; onChip: (c: ChoiceChip) => void }) {
+export function Chips({ chips, onChip }: { chips: ChoiceChip[]; onChip: (c: ChoiceChip) => void }) {
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {chips.map((c) => (

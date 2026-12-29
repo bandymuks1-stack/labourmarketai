@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { activeLocales, locales } from "@/lib/i18n/config";
+import * as config from "@/lib/i18n/config";
+import { middleware } from "@/middleware";
+
 import { NON_UI_TAXONOMY_LOCALES } from "@/lib/i18n/launch-language-scope";
 import {
   ACQUISITION_ONLY_LANGUAGES,
@@ -11,6 +14,13 @@ import {
   UNSUPPORTED_LANGUAGE_FALLBACK,
   unsupportedLanguageRedirectPath,
 } from "@/lib/i18n/unsupported-language";
+
+// These URLs must redirect before locale negotiation or any session read.
+vi.mock("next-intl/middleware", () => ({
+  default: () => () => { throw new Error("Regional link reached next-intl"); },
+}));
+vi.mock("@/lib/env", () => ({ env: {} }));
+const { activeLocales, locales } = config;
 
 /**
  * THE DEFECT THIS GUARDS, STATED AS A FACT ABOUT PRODUCTION.
@@ -58,6 +68,57 @@ describe("a language code we do not route is not a page name", () => {
 
   it("is case-insensitive on the language segment", () => {
     expect(unsupportedLanguageRedirectPath("/NO")).toBe("/en");
+  });
+});
+
+describe("regional launch-market entry links", () => {
+  it.each([
+    ["lt-LT", "lt"], ["de-DE", "de"], ["nl-NL", "nl"],
+    ["pl-PL", "pl"], ["sv-SE", "sv"], ["da-DK", "da"],
+    ["en-GB", "en"], ["ru-RU", "ru"],
+  ])("keeps the active language and signup destination for %s", async (tag, locale) => {
+    const origin = "https://entry.example";
+    const query = "?next=%2Fda%2Fdashboard%2Fjournal&ref=company&ref=partner";
+    const request = new NextRequest(`${origin}/${tag}/auth/signup${query}`, {
+      headers: { "accept-language": "da-DK,da;q=0.9" },
+    });
+    const response = await middleware(request);
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`${origin}/${locale}/auth/signup${query}`);
+    expect(unsupportedLanguageRedirectPath(`/${tag.toUpperCase()}`)).toBe(`/${locale}`);
+    expect(unsupportedLanguageRedirectPath(`/${locale}/auth/signup`)).toBeNull();
+  });
+
+  it.each([
+    ["nb-NO", "jobs"], ["NB", "jobs"], ["no-NO", "jobs"], ["nn-NO", "for-workers"],
+    ["nn", "for-workers"], ["et-EE", "auth/signup"], ["lv-LV", "jobs"],
+  ])("redirects /%s/%s on the same origin with the search and return parameters intact", async (tag, path) => {
+    const query = "?next=%2Fen%2Fjobs&ref=worker&ref=partner";
+    const origin = "https://entry.example";
+    const request = new NextRequest(`${origin}/${tag}/${path}${query}`);
+    const response = await middleware(request);
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`${origin}/en/${path}${query}`);
+  });
+
+  it.each([
+    ["/nb-NO/jobs", "no", "/no/jobs"], ["/nn/for-workers", "no", "/no/for-workers"],
+    ["/et-EE/auth/signup", "et", "/et/auth/signup"], ["/lv-LV/jobs", "lv", "/lv/jobs"],
+  ])("opens the canonical locale after activation for %s", (path, canonical, expected) => {
+    const active = vi.spyOn(config, "isActiveLocale").mockReturnValueOnce(true);
+    try {
+      expect(unsupportedLanguageRedirectPath(path)).toBe(expected);
+      expect(active).toHaveBeenCalledWith(canonical);
+    } finally {
+      active.mockRestore();
+    }
+  });
+
+  it("only recognizes the exact entry segments and keeps missing pages missing", () => {
+    for (const path of ["/de-XX/jobs", "/da-DK-extra/jobs", "/en/sv-SE/jobs", "/nb-news/jobs", "/et-XX/jobs", "/lv-LV-extra/jobs", "/en/nb-NO/jobs", "/constructor/jobs"]) {
+      expect(unsupportedLanguageRedirectPath(path)).toBeNull();
+    }
+    expect(unsupportedLanguageRedirectPath("/et-EE/missing-page")).toBe("/en/missing-page");
   });
 });
 

@@ -9,6 +9,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -178,7 +179,7 @@ import {
   type IntentHandlers,
   type RoutedIntent,
 } from "@/lib/conversation/intent-registry";
-import type { PlanStep } from "@/lib/conversation/intent-plan";
+import { answerEmployerContact, createPlanContinuation } from "./plan-continuation";
 import { workspaceDisplayLabels, type WorkspaceInfo } from "@/lib/company/organization-switch";
 import { extractWorkLog, journalDraftReadiness } from "@/lib/conversation/worklog-extract";
 import { VOICE_TRANSCRIPT_DRAFT_KEY } from "@/lib/voice/constants";
@@ -1309,14 +1310,6 @@ export function ConversationChat({
     enabled: false,
     chain: Promise.resolve(),
   });
-  // MULTI-STEP PLAN (owner 2026-10-14 §4): the steps still to run, in order,
-  // with the handlers of the sentence that produced them. Each next step runs
-  // only when the person taps it — a human in the loop for every step.
-  const planRef = useRef<{
-    steps: readonly PlanStep[];
-    total: number;
-    run: (intent: RoutedIntent) => void;
-  } | null>(null);
   // The router compiles its patterns on first use; build them in idle slices
   // once the conversation is on screen so the first sentence finds them ready.
   useEffect(() => prewarmIntentRouter(), []);
@@ -1410,6 +1403,15 @@ export function ConversationChat({
    *  thing — prod walk 2026-09-04: "Kas turėtų jame dirbti?" and its chips
    *  sat under the open project sheet and could not be tapped. */
   const [chipsPostedAt, setChipsPostedAt] = useState<number | null>(null);
+  const [planChoice, setPlanChoice] = useState<ChoiceChip | null>(null);
+  const planRef = useRef<ReturnType<typeof createPlanContinuation> | null>(null);
+  if (!planRef.current) {
+    planRef.current = createPlanContinuation((choice) => {
+      setPlanChoice(choice);
+      if (choice) setChipsPostedAt(Date.now());
+    });
+  }
+  const plan = planRef.current;
   /** The moment the OPENING BRIEF posted its chips. Kept apart from
    *  `chipsPostedAt`: the brief is not an answer about what the sheet shows,
    *  so it may close a sheet that opened on its own (a pending invitation) but
@@ -1442,6 +1444,7 @@ export function ConversationChat({
    * person, workspace or a stale entry is dropped, never replayed.
    */
   const goalOwnerKey = `${auth0?.user?.id ?? ""}:${auth0?.activeWorkspaceId ?? ""}`;
+  useLayoutEffect(() => () => { plan.reset(); }, [plan, goalOwnerKey]);
   useEffect(() => {
     if (!auth0?.user?.id) return;
     try {
@@ -1534,13 +1537,7 @@ export function ConversationChat({
     [pushMessage, persistTurn],
   );
 
-  const withTyping = useCallback((fn: () => void) => {
-    setTyping(true);
-    window.setTimeout(() => {
-      setTyping(false);
-      fn();
-    }, 350);
-  }, []);
+  const withTyping = useMemo(() => plan.typing(setTyping), [plan]);
 
   /**
    * THE WORKSPACE THIS CONVERSATION WAS OPENED FOR, sent with every write
@@ -1691,7 +1688,7 @@ export function ConversationChat({
             role_context: "company",
           });
         }
-        const render = (values?: Record<string, string | boolean>) => pushEmbed(
+        const render = plan.bindRead((values?: Record<string, string | boolean>) => pushEmbed(
           <InlineActionForm
             spec={spec}
             locale={locale}
@@ -1714,7 +1711,7 @@ export function ConversationChat({
             // (not "add another row"), the button says so.
             continueLabel={continueLabel}
           />,
-        );
+        ));
         // W6: the work card ALWAYS opens showing what it already holds —
         // whichever chip or sentence opened it — read through the ONE
         // canonical worker snapshot; what the caller stated (a parsed date,
@@ -1731,7 +1728,7 @@ export function ConversationChat({
         render(initialValues);
       }
     },
-    [locale, pushEmbed, companyFollowup],
+    [plan, locale, pushEmbed, companyFollowup],
   );
   /** Late-bound ref so openForm (declared earlier) can call the summary
    *  (declared later) without a dependency cycle. */
@@ -1761,7 +1758,7 @@ export function ConversationChat({
     (workflow: () => Promise<WorkflowResult>) => {
       setTyping(true);
       workflow()
-        .then((res) => {
+        .then(plan.bindRead((res) => {
           setTyping(false);
           // The WHY is part of the answer, never a footnote the caller may
           // forget: the contract makes it required and this renders it.
@@ -1808,13 +1805,13 @@ export function ConversationChat({
               ? res.chips.map((c) => ({ id: c.id, label: c.label }))
               : undefined,
           );
-        })
-        .catch(() => {
+        }))
+        .catch(plan.bindRead(() => {
           setTyping(false);
           assistant(t("readFailed"));
-        });
+        }));
     },
-    [assistant, pushMessage, locale, searchChips, tAi, t],
+    [assistant, plan, searchChips, tAi, t],
   );
 
   /**
@@ -1928,7 +1925,7 @@ export function ConversationChat({
     (variant: ProfileSummaryVariant, opts?: { quiet?: boolean }) => {
       setTyping(true);
       loadProfileSummaryForChat(variant)
-        .then((res) => {
+        .then(plan.bindRead((res) => {
           setTyping(false);
           if (res.kind === "summary") {
             // The recommended chip is the one that closes the FIRST gap the
@@ -1975,13 +1972,13 @@ export function ConversationChat({
           } else if (!opts?.quiet) {
             assistant(res.message, starterChips);
           }
-        })
-        .catch(() => {
+        }))
+        .catch(plan.bindRead(() => {
           setTyping(false);
           if (!opts?.quiet) assistant(t("readFailed"));
-        });
+        }));
     },
-    [pushMessage, assistant, starterChips, profileChips, tSummary, t],
+    [plan, pushMessage, assistant, starterChips, profileChips, tSummary, t],
   );
   startProfileSummaryRef.current = startProfileSummary;
 
@@ -2002,16 +1999,16 @@ export function ConversationChat({
         { id: "link:/dashboard/company", label: labels.chipCompanyHub },
       ]);
     loadEmployerOpeningBrief()
-      .then((brief) => {
+      .then(plan.bindRead((brief) => {
         setTyping(false);
         if (brief.kind === "brief") assistant(brief.lines.join("\n"), brief.chips);
         else hub();
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         hub();
-      });
-  }, [assistant, labels.adminRouteHint, labels.chipCompanyHub]);
+      }));
+  }, [plan, assistant, labels.adminRouteHint, labels.chipCompanyHub]);
 
   /**
    * State-aware opening (owner ruling 2026-07-29, W2): the first paint must
@@ -2073,7 +2070,7 @@ export function ConversationChat({
   const startCriteria = useCallback(() => {
     setTyping(true);
     loadCriteriaSummaryForChat()
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind === "criteria") {
           const lines = res.lines.map((l) => `${l.label}: ${l.value}`);
@@ -2091,12 +2088,12 @@ export function ConversationChat({
         } else {
           assistant(res.message, starterChips);
         }
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(t("readFailed"));
-      });
-  }, [assistant, starterChips, labels.chipPrefs, labels.chipJobs, t]);
+      }));
+  }, [plan, assistant, starterChips, labels.chipPrefs, labels.chipJobs, t]);
 
   /**
    * THE PLAYER CARD OPENS IN THE PANEL (W3 row 1).
@@ -2137,7 +2134,7 @@ export function ConversationChat({
   const startCapabilities = useCallback(() => {
     setTyping(true);
     readCapabilityAnswer()
-      .then((answer) => {
+      .then(plan.bindRead((answer) => {
         setTyping(false);
         if (answer.kind !== "outcomes" || answer.outcomes.length === 0) {
           // OUR failure, said plainly. "You have nothing available" is a
@@ -2163,12 +2160,12 @@ export function ConversationChat({
         // The answer is a starting point for a conversation, not a menu.
         lines.push(t("capContinue"));
         assistant(lines.join("\n"));
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(t("capUnreadable"));
-      });
-  }, [assistant, t]);
+      }));
+  }, [plan, assistant, t]);
 
   /**
    * "Noriu pamatyti savo CV" — ANSWERED FROM THE REAL RECORD.
@@ -2304,7 +2301,7 @@ export function ConversationChat({
       if (items.length === 0) return false;
       setTyping(true);
       readMyProfessions()
-        .then((state) => {
+        .then(plan.bindRead((state) => {
           setTyping(false);
           if (state.kind !== "ok") {
             assistant(t(state.kind === "no-worker" ? "professionSave.noWorker" : "professionSave.unreadable"));
@@ -2335,14 +2332,14 @@ export function ConversationChat({
           lines.push(professionSummary(state));
           if (chips.length > 0) lines.push(t("professionSave.ask"));
           assistant(lines.join("\n"), chips.length > 0 ? chips : undefined);
-        })
-        .catch(() => {
+        }))
+        .catch(plan.bindRead(() => {
           setTyping(false);
           assistant(t("professionSave.unreadable"));
-        });
+        }));
       return true;
     },
-    [assistant, t, tProfessions, professionLabelOf, professionSummary],
+    [plan, assistant, t, tProfessions, professionLabelOf, professionSummary],
   );
   const offerProfessionSaveRef = useRef(offerProfessionSave);
   offerProfessionSaveRef.current = offerProfessionSave;
@@ -2403,7 +2400,7 @@ export function ConversationChat({
   const startExperiences = useCallback(() => {
     setTyping(true);
     loadExperienceInvitationsAction()
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.state !== "list") {
           // Unavailable / not authenticated / read failure are NOT rendered as
@@ -2431,13 +2428,14 @@ export function ConversationChat({
           assistant(labels.experiencesNothingYet);
         }
         openResultRef.current("experiences");
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(labels.experiencesUnavailable);
-      });
+      }));
   }, [
-    assistant,
+    plan,
+      assistant,
     labels.experiencesUnavailable,
     labels.experiencesEligible,
     labels.experiencesAllSubmitted,
@@ -2470,7 +2468,7 @@ export function ConversationChat({
   const startEmployerCandidates = useCallback(() => {
     setTyping(true);
     loadEmployerDemandsForChat()
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind === "no-company-context") {
           // The organisations as `ws:` chips: picking one switches and the
@@ -2504,13 +2502,14 @@ export function ConversationChat({
           })),
         );
         openResultRef.current("candidates");
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(labels.candidatesUnavailable);
-      });
+      }));
   }, [
-    assistant,
+    plan,
+      assistant,
     labels.candidatesNoCompany,
     labels.candidatesUnavailable,
     labels.candidatesNoDemands,
@@ -2539,7 +2538,7 @@ export function ConversationChat({
   const startEngagements = useCallback(() => {
     setTyping(true);
     loadEngagementsForResult(identity === "company" ? "organization" : "personal")
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind === "needs-migration") {
           // The source is not available here. NOT "you work with nobody".
@@ -2563,13 +2562,14 @@ export function ConversationChat({
         }
         assistant(labels.engagementsOpened);
         openResultRef.current("engagements");
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(labels.engagementsUnavailable);
-      });
+      }));
   }, [
-    assistant,
+    plan,
+      assistant,
     identity,
     labels.engagementsNone,
     labels.engagementsNoCompany,
@@ -2611,6 +2611,7 @@ export function ConversationChat({
       // the other context is therefore handed to the NEW instance through
       // session storage (one-shot, short-lived, bound to the target workspace)
       // and re-run there through the one router.
+      plan.reset();
       if (continueSentence) {
         try {
           window.sessionStorage.setItem(
@@ -2649,7 +2650,7 @@ export function ConversationChat({
           assistant(t("switchContextFailed"));
         });
     },
-    [assistant, auth, router, t, workspaceLabelOf],
+    [assistant, auth, router, t, workspaceLabelOf, plan],
   );
 
   /**
@@ -2813,7 +2814,7 @@ export function ConversationChat({
     const country = readMapRequest(sentence, todayIso()).place?.country ?? null;
     setTyping(true);
     discoverMarketplaceListings({ category: "accommodation" })
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind !== "ok") {
           assistant(tListings("readUnavailable"), [door]);
@@ -2845,12 +2846,12 @@ export function ConversationChat({
           ].join("\n"),
           [door],
         );
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(tListings("readUnavailable"), [door]);
-      });
-  }, [assistant, t, tListings]);
+      }));
+  }, [plan, assistant, t, tListings]);
 
   /**
    * "PARAŠYK JONUI" / "ATIDARYK POKALBĮ SU JONU" (owner 2026-10-01). The chat
@@ -2861,7 +2862,8 @@ export function ConversationChat({
    * here; the person writes in the conversation's own composer.
    */
   const openConversationTarget = useCallback(
-    (target: { conversationId?: string; profileId?: string; label: string }) => {
+    (target: { conversationId?: string; profileId?: string; label: string }, turn = plan.currentTurn()) => {
+      if (!plan.isCurrent(turn)) return;
       setTyping(true);
       openConversationWith({
         locale,
@@ -2869,6 +2871,7 @@ export function ConversationChat({
         profileId: target.profileId ?? null,
       })
         .then((res) => {
+          if (!plan.isCurrent(turn)) return;
           setTyping(false);
           if (res.ok) {
             assistant(t("openConversationOpening", { name: target.label }));
@@ -2883,20 +2886,23 @@ export function ConversationChat({
           );
         })
         .catch(() => {
+          if (!plan.isCurrent(turn)) return;
           setTyping(false);
           assistant(t("openConversationFailed"));
         });
     },
-    [assistant, locale, router, t],
+    [assistant, locale, plan, router, t],
   );
 
   const startOpenConversation = useCallback(
-    (sentence: string) => {
+    (sentence: string, turn: number, needsTap: boolean) => {
+      if (!plan.isCurrent(turn)) return;
       setTyping(true);
       // Nobody named ("Padėk susisiekti"): ASK which of the person's own
       // counterparts they mean — never open or send anything on a guess.
       findConversationPeople(sentence, { listWhenUnnamed: isBareContactRequest(sentence) })
         .then((res) => {
+          if (!plan.isCurrent(turn)) return;
           setTyping(false);
           if (res.status === "none") {
             assistant(t("openConversationNone"), [
@@ -2907,7 +2913,7 @@ export function ConversationChat({
           if (res.status === "one") {
             const p = res.person;
             // Voice: the single phonetic match is a chip the person presses.
-            if (singleMatchNeedsChip(turnOriginRef.current, "openConversation")) {
+            if (needsTap) {
               assistant(t("openConversationWhich"), [
                 {
                   id: p.kind === "conversation" ? `oc:c:${p.conversationId}` : `oc:p:${p.profileId}`,
@@ -2920,6 +2926,7 @@ export function ConversationChat({
               p.kind === "conversation"
                 ? { conversationId: p.conversationId, label: p.label }
                 : { profileId: p.profileId, label: p.label },
+              turn,
             );
             return;
           }
@@ -2932,20 +2939,22 @@ export function ConversationChat({
           );
         })
         .catch(() => {
+          if (!plan.isCurrent(turn)) return;
           setTyping(false);
           assistant(t("openConversationFailed"));
         });
     },
-    [assistant, openConversationTarget, t],
+    [assistant, openConversationTarget, plan, t],
   );
 
   const startSwitchContext = useCallback(
-    (text: string) => {
+    (text: string, turn: number, needsTap: boolean) => {
+      if (!plan.isCurrent(turn)) return;
       const workspaces = auth?.workspaces ?? [];
       if (!auth || workspaces.length === 0 || auth.workspacePointerAvailable === false) {
         // The pointer is honestly unavailable (owner-gated migration) or the
         // list did not resolve — say so, never a silent no-op.
-        withTyping(() => assistant(t("switchContextUnavailable")));
+        plan.typing(setTyping, turn)(() => assistant(t("switchContextUnavailable")));
         return;
       }
       const organizations = workspaces.filter(
@@ -2987,7 +2996,7 @@ export function ConversationChat({
       }
       // Voice: one fuzzy name match is offered as a chip, not acted on - a
       // misheard organisation would silently re-attribute everything after it.
-      if (singleMatchNeedsChip(turnOriginRef.current, "switchContext")) {
+      if (needsTap) {
         assistant(t("switchContextPick"), [
           {
             id: `ws:${target.id}`,
@@ -2998,7 +3007,7 @@ export function ConversationChat({
       }
       performContextSwitch(target);
     },
-    [assistant, auth, performContextSwitch, t, withTyping, workspaceLabelOf],
+    [assistant, auth, performContextSwitch, plan, t, workspaceLabelOf],
   );
 
   /**
@@ -3331,7 +3340,7 @@ export function ConversationChat({
   const startProjects = useCallback(() => {
     setTyping(true);
     loadProjectsForResult()
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind === "no-company-context") {
           // A PERSON asking for "my projects" means the projects they are
@@ -3340,7 +3349,7 @@ export function ConversationChat({
           // all does the honest workspace line remain.
           setTyping(true);
           loadWorkerProjectsForChat()
-            .then((mine) => {
+            .then(plan.bindRead((mine) => {
               setTyping(false);
               if (mine.kind !== "ok") {
                 assistant(labels.projectsNoCompany);
@@ -3384,11 +3393,11 @@ export function ConversationChat({
                 [labels.workerProjectsIntro.replace("{count}", String(mine.activeCount)), ...lines].join("\n"),
                 chips,
               );
-            })
-            .catch(() => {
+            }))
+            .catch(plan.bindRead(() => {
               setTyping(false);
               assistant(labels.projectsNoCompany);
-            });
+            }));
           return;
         }
         if (res.kind === "blocked") {
@@ -3423,13 +3432,14 @@ export function ConversationChat({
           })),
         );
         openResultRef.current("project");
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(labels.projectsUnavailable);
-      });
+      }));
   }, [
-    assistant,
+    plan,
+      assistant,
     labels.chipEngagements,
     labels.projectsNoCompany,
     labels.projectsUnavailable,
@@ -4038,6 +4048,7 @@ export function ConversationChat({
       if (!pending) return;
       // One press, one confirm: a second press finds nothing to send.
       doorCardsRef.current.delete(messageId);
+      plan.reset();
       setTyping(true);
       confirmCapabilityDoorAction({
         doorId: pending.request.doorId,
@@ -4070,17 +4081,18 @@ export function ConversationChat({
           answerDoorRefusal(pending.request.doorId, { code: "failed" }, pending.request.sentence);
         });
     },
-    [locale, expectedWorkspaceId, doorWords, router, answerDoorRefusal],
+    [locale, expectedWorkspaceId, doorWords, router, answerDoorRefusal, plan],
   );
 
   /** The card's other button: nothing is sent, and the card goes. */
   const cancelDoorCard = useCallback(
     (messageId: string) => {
       if (!doorCardsRef.current.delete(messageId)) return;
+      plan.reset();
       setItems((prev) => prev.filter((it) => it.id !== messageId));
       assistant(t("capabilityDoor.dismissed"));
     },
-    [assistant, t],
+    [assistant, t, plan],
   );
 
   /**
@@ -4169,7 +4181,7 @@ export function ConversationChat({
   const startInvitations = useCallback(() => {
     setTyping(true);
     loadInvitationsForChat()
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind !== "ok") {
           assistant(res.kind === "empty" ? labels.invitationsEmpty : labels.invitationsUnavailable, [{ id: "link:/dashboard/network", label: labels.chipNetwork }]);
@@ -4177,12 +4189,12 @@ export function ConversationChat({
         }
         assistant(labels.invitationsIntro.replace("{count}", String(res.total)), [{ id: "link:/dashboard/network", label: labels.chipNetwork }]);
         for (const inv of res.items) renderInvitationCard(inv);
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(labels.invitationsUnavailable, [{ id: "link:/dashboard/network", label: labels.chipNetwork }]);
-      });
-  }, [assistant, labels, renderInvitationCard]);
+      }));
+  }, [plan, assistant, labels, renderInvitationCard]);
 
   /**
    * ACCEPT BY SENTENCE (launch completion 2026-09-20, GREEN_COMPLETE).
@@ -4254,7 +4266,7 @@ export function ConversationChat({
       { id: "link:/dashboard/journal#journal-entries", label: labels.navJournal },
     ];
     readRecentPhotosForChat({ limit: 3 })
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind === "no-worker") {
           assistant(t("photosNoWorker"), chips);
@@ -4268,13 +4280,13 @@ export function ConversationChat({
         pushEmbed(
           <ChatPhotoStrip photos={res.photos} locale={locale} previewsUnavailable={res.previewsUnavailable} />,
         );
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         // A failed read says it could not check — never that nothing is stored.
         assistant(t("photosUnavailable"), chips);
-      });
-  }, [assistant, pushEmbed, locale, labels.navJournal, t]);
+      }));
+  }, [plan, assistant, pushEmbed, locale, labels.navJournal, t]);
   /**
    * "KAS PASIKEITĖ?" (Future Experience A, owner 2026-10-14) — the ONE
    * consequence trace read back in the thread: what the person did → what
@@ -4286,7 +4298,7 @@ export function ConversationChat({
     setTyping(true);
     const chips = [{ id: "link:/dashboard/journal#journal-entries", label: labels.navJournal }];
     readWhatChangedForChat({ locale })
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind === "unknown") {
           assistant(t("whatChangedUnavailable"), chips);
@@ -4298,12 +4310,12 @@ export function ConversationChat({
         }
         assistant(t("whatChangedIntro", { count: res.items.length }), chips);
         pushEmbed(<ChatTraceStrip items={res.items} partial={res.partial} />);
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(t("whatChangedUnavailable"), chips);
-      });
-  }, [assistant, pushEmbed, locale, labels.navJournal, t]);
+      }));
+  }, [plan, assistant, pushEmbed, locale, labels.navJournal, t]);
   /**
    * "KAS MATO MANO PROFILĮ?" (capability matrix P0, 2026-09-23) — the state,
    * read and said first (on / off / unknown), then the EXISTING consent
@@ -4330,7 +4342,7 @@ export function ConversationChat({
   const startMessages = useCallback(() => {
     setTyping(true);
     loadMessagesForChat()
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind === "threads") {
           assistant(res.intro);
@@ -4340,14 +4352,14 @@ export function ConversationChat({
             { id: "link:/dashboard/communication", label: labels.navMessages },
           ]);
         }
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(labels.navMessages, [
           { id: "link:/dashboard/communication", label: labels.navMessages, line: 0 },
         ]);
-      });
-  }, [assistant, pushEmbed, locale, labels.navMessages]);
+      }));
+  }, [plan, assistant, pushEmbed, locale, labels.navMessages]);
 
   /**
    * THE OPEN ATTACH TARGETS (owner P0 2026-09-23, CASE 6). This used to be a
@@ -4556,7 +4568,7 @@ export function ConversationChat({
   const startAgenda = useCallback(() => {
     setTyping(true);
     loadContextBrief(locale)
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind === "summary") {
           const chips: ChoiceChip[] = res.suggestions.map((s) =>
@@ -4580,12 +4592,12 @@ export function ConversationChat({
         } else {
           assistant(labels.calendarHint);
         }
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(labels.calendarHint);
-      });
-  }, [assistant, locale, labels.calendarHint, labels.chipTasks, labels.chipLogWork, labels.navCalendar]);
+      }));
+  }, [plan, assistant, locale, labels.calendarHint, labels.chipTasks, labels.chipLogWork, labels.navCalendar]);
 
   /** Late-bound self-reference so one chip case can reuse another's behaviour
    *  without a second copy of it (same pattern as `startProfileSummaryRef`). */
@@ -4661,7 +4673,7 @@ export function ConversationChat({
     (mode: "demand" | "progress" | "propose") => {
       setTyping(true);
       loadAgencyBridgeForChat()
-        .then((res) => {
+        .then(plan.bindRead((res) => {
           setTyping(false);
           if (res.kind === "not-agency") {
             assistant(labels.agencyNotAgencyWorkspace, [
@@ -4725,15 +4737,15 @@ export function ConversationChat({
               label: `${labels.chipProposeFor}: ${r.title}`,
             })),
           );
-        })
-        .catch(() => {
+        }))
+        .catch(plan.bindRead(() => {
           setTyping(false);
           assistant(labels.agencyUnavailable, [
             { id: "link:/dashboard/company", label: labels.chipCompanyHub },
           ]);
-        });
+        }));
     },
-    [assistant, labels, openProposeForm],
+    [plan, assistant, labels, openProposeForm],
   );
 
   /** Identity gate shared by the agency reads: the company identity asks the
@@ -5075,7 +5087,7 @@ export function ConversationChat({
     }
     setTyping(true);
     loadClientBridgeForChat()
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind !== "ok") {
           assistant(labels.agencyUnavailable, [
@@ -5105,14 +5117,14 @@ export function ConversationChat({
           }
         }
         assistant(lines.join("\n"), chips);
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(labels.agencyUnavailable, [
           { id: "link:/dashboard/company/partners", label: labels.chipCompanyHub },
         ]);
-      });
-  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
+      }));
+  }, [plan, identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
 
   const startClientOffers = useCallback(() => {
     if (identity !== "company") {
@@ -5125,8 +5137,9 @@ export function ConversationChat({
       return;
     }
     setTyping(true);
+    const { bindRead } = planRef.current!;
     loadClientOffersForChat()
-      .then((res) => {
+      .then(bindRead((res) => {
         setTyping(false);
         if (res.kind !== "ok") {
           assistant(labels.agencyUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
@@ -5178,11 +5191,11 @@ export function ConversationChat({
             { id: `team-offer-thread:${o.offerId}:${o.requestId}`, label: `${labels.chipTeamOfferThread}: ${o.teamName}` },
           ]),
         ]);
-      })
-      .catch(() => {
+      }))
+      .catch(bindRead(() => {
         setTyping(false);
         assistant(labels.agencyUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
-      });
+      }));
   }, [identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, answerNeedsOrganization]);
 
   /** "Turiu naują A1 iki 2027-03" — a document RECORDED by sentence (owner
@@ -5546,7 +5559,7 @@ export function ConversationChat({
     (projectId: string | null, sentence: string) => {
       setTyping(true);
       loadProjectReadinessForChat({ projectId, sentence })
-        .then((res) => {
+        .then(plan.bindRead((res) => {
           setTyping(false);
           if (res.kind === "no-company") {
             assistant(labels.projectsNoCompany);
@@ -5616,13 +5629,13 @@ export function ConversationChat({
           chips.push({ id: `link:/dashboard/projects/${res.projectId}/operations`, label: labels.chipOpenOperations });
           if (res.workerTotal === 0) chips.push({ id: "f:company.invite-worker", label: labels.chipInviteCandidate });
           assistant([head, ...lines, ...tail].join("\n"), chips);
-        })
-        .catch(() => {
+        }))
+        .catch(plan.bindRead(() => {
           setTyping(false);
           assistant(labels.readinessUnavailable, [{ id: "projects", label: labels.chipProjects }]);
-        });
+        }));
     },
-    [assistant, labels, readinessCodeLabel],
+    [plan, assistant, labels, readinessCodeLabel],
   );
 
   /** The corrective action a readiness chip names, over the ONE dispatcher
@@ -5789,7 +5802,7 @@ export function ConversationChat({
     }
     setTyping(true);
     loadProjectRiskForChat()
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind === "no-company") {
           assistant(labels.projectsNoCompany);
@@ -5824,12 +5837,12 @@ export function ConversationChat({
         }));
         if (res.rows.some((r) => r.nobodyOnLiveProject)) chips.push({ id: "f:company.invite-worker", label: labels.chipInviteCandidate });
         assistant([labels.riskIntro.replace("{count}", String(res.total)), ...lines].join("\n"), chips);
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(labels.riskUnavailable, [{ id: "projects", label: labels.chipProjects }]);
-      });
-  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
+      }));
+  }, [plan, identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
 
   const startWhoAvailable = useCallback((sentence = "") => {
     if (identity !== "company") {
@@ -5842,7 +5855,7 @@ export function ConversationChat({
     // ONE availability read to that day; no day named keeps the default window.
     const day = readAvailabilityDay(sentence, todayIso());
     loadWhoIsAvailableForChat(undefined, day)
-      .then((res) => {
+      .then(plan.bindRead((res) => {
         setTyping(false);
         if (res.kind === "empty") {
           assistant(labels.capacityEmpty, [{ id: "f:company.invite-worker", label: labels.chipInviteCandidate }]);
@@ -5893,12 +5906,12 @@ export function ConversationChat({
           { id: "projects", label: labels.chipProjects },
           { id: "f:company.create-task", label: labels.chipAddTask },
         ]);
-      })
-      .catch(() => {
+      }))
+      .catch(plan.bindRead(() => {
         setTyping(false);
         assistant(labels.capacityUnavailable, [{ id: "projects", label: labels.chipProjects }]);
-      });
-  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
+      }));
+  }, [plan, identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
 
   /** "Etapas pamatai baigtas" — the status the sentence names, resolved
    *  against the company's REAL stages: one match runs it, several ask with
@@ -6363,7 +6376,17 @@ export function ConversationChat({
   const handleChipRef = useRef<(chip: ChoiceChip) => void>(() => {});
 
   const handleChip = useCallback(
-    (chip: ChoiceChip) => {
+    (chip: ChoiceChip, source: "input" | "intent" = "input") => {
+      if (chip.id.startsWith("plan-step:")) {
+        plan.choose(chip.id);
+        return;
+      }
+      // A person chose a new action. An intent reusing this dispatcher is
+      // still answering the same sentence and must retain its next step.
+      if (source === "input") {
+        plan.reset();
+        setTyping(false);
+      }
       if (runPinChip(chip.id)) return;
       noteUsage(chip.id, chip.label);
       // A "describe a need" door was tapped — the starter chip, the follow-up
@@ -6395,25 +6418,6 @@ export function ConversationChat({
       // pinnable ref, so noteUsage above records nothing for it).
       if (chip.id.startsWith("attach-file:")) {
         attachChoiceRef.current(chip);
-        return;
-      }
-      // The next step of a plan the person's own sentence asked for. Runs the
-      // SAME handler that sentence would have run; a write step only opens
-      // its confirm card.
-      if (chip.id.startsWith("plan-step:")) {
-        const plan = planRef.current;
-        const next = plan?.steps[0];
-        if (!plan || !next || `plan-step:${next.intent}` !== chip.id) return;
-        user(chip.label);
-        const rest = plan.steps.slice(1);
-        planRef.current = rest.length > 0 ? { ...plan, steps: rest } : null;
-        plan.run(next.intent);
-        if (rest.length > 0) {
-          const n = plan.total - rest.length + 1;
-          assistant(t("planNextOffer"), [
-            { id: `plan-step:${rest[0].intent}`, label: rest[0].label ?? t("planStep", { n, count: plan.total }) },
-          ]);
-        }
         return;
       }
       switch (chip.id) {
@@ -6962,9 +6966,9 @@ export function ConversationChat({
           }
       }
     },
-    [identity, t, labels, user, assistant, withTyping, pushEmbed, openForm, bookingOffers, bookingLabels, renderOfferCards, locale, starterChips,runEducationProgrammes, runPinChip, noteUsage, startPlayerCard, startAddDocument, startInvitations, startFindWork, startProfileSummary, startWorkLog, startAgenda, startEmployerCandidates, startProjects, startEngagements, runAssignWorker, runKeepAssignment, runMoveWhatIf, runMoveCommit, startMoveWorker, router, auth, performContextSwitch, goalContinuation, openConversationTarget, runAgencyRead, openProposeForm, startCapabilities, startCapabilityDoor],
+    [plan, identity, t, labels, user, assistant, withTyping, pushEmbed, openForm, bookingOffers, bookingLabels, renderOfferCards, locale, starterChips,runEducationProgrammes, runPinChip, noteUsage, startPlayerCard, startAddDocument, startInvitations, startFindWork, startProfileSummary, startWorkLog, startAgenda, startEmployerCandidates, startProjects, startEngagements, runAssignWorker, runKeepAssignment, runMoveWhatIf, runMoveCommit, startMoveWorker, router, auth, performContextSwitch, goalContinuation, openConversationTarget, runAgencyRead, openProposeForm, startCapabilities, startCapabilityDoor],
   );
-  handleChipRef.current = handleChip;
+  handleChipRef.current = (chip) => handleChip(chip, "intent");
 
   /**
    * THE PAPERCLIP ATTACHES A FILE (owner P0 2026-09-23, CASE 5/6/7).
@@ -7441,6 +7445,9 @@ export function ConversationChat({
      * continuation (see the comment where it is derived).
      */
     (sent: string, originArg?: unknown) => {
+      const turn = plan.reset();
+      const withTyping = plan.typing(setTyping, turn);
+      setTyping(false);
       user(sent);
       // QA Q-4: whatever is sent, a pending hand-off is consumed — the composer
       // that mounts after the first turn must not offer the sentence again.
@@ -7449,6 +7456,12 @@ export function ConversationChat({
       // hand this function a second, unrelated argument).
       const origin: TurnOrigin = originArg === "voice" ? "voice" : "typed";
       turnOriginRef.current = origin;
+      // A lookup belongs to this sentence even if a later turn is typed.
+      const needsTap = {
+        switchContext: singleMatchNeedsChip(turnOriginRef.current, "switchContext"),
+        openConversation: singleMatchNeedsChip(turnOriginRef.current, "openConversation"),
+        writeEmployer: singleMatchNeedsChip(turnOriginRef.current, "writeEmployer"),
+      };
       if (origin === "typed") voiceProvenanceRef.current = null;
       // A bare "yes" from speech is noise, never an acceptance: the person is
       // pointed at the button on the card (a spoken "yes" is NOT the
@@ -7699,7 +7712,7 @@ export function ConversationChat({
        * naming a handler missing here, refuses to build — never a silent
        * fallthrough to the generic fallback.
        */
-      const handlers: IntentHandlers = {
+      const handlersFor = (text: string, handlerIntent: ConversationIntent): IntentHandlers => ({
         /**
          * AI-workspace goals (W4). Each one is a real workflow over canonical
          * reads; "find-work" goes through it too, because the sentence may
@@ -7930,7 +7943,7 @@ export function ConversationChat({
         openTasks: () => {
           setTyping(true);
           loadOpenTasksForChat()
-            .then((res) => {
+            .then(plan.bindRead((res) => {
               setTyping(false);
               if (res.kind !== "ok") {
                 assistant(t("openTasks.unavailable"));
@@ -7964,11 +7977,11 @@ export function ConversationChat({
                 ].join("\n"),
                 [{ id: "link:/dashboard/tasks", label: labels.chipTasks }],
               );
-            })
-            .catch(() => {
+            }))
+            .catch(plan.bindRead(() => {
               setTyping(false);
               assistant(t("openTasks.unavailable"));
-            });
+            }));
         },
         savedOpportunities: () => {
           if (identity === "company") {
@@ -7977,7 +7990,7 @@ export function ConversationChat({
           }
           setTyping(true);
           loadSavedOpportunitiesForChat()
-            .then((res) => {
+            .then(plan.bindRead((res) => {
               setTyping(false);
               if (res.kind !== "ok") {
                 assistant(t("savedOpportunities.unavailable"));
@@ -8010,11 +8023,11 @@ export function ConversationChat({
                     .filter((c): c is { readonly id: string; readonly label: string } => c !== null),
                 ],
               );
-            })
-            .catch(() => {
+            }))
+            .catch(plan.bindRead(() => {
               setTyping(false);
               assistant(t("savedOpportunities.unavailable"));
-            });
+            }));
         },
         skillStatement: () => {
           if (identity === "company") {
@@ -8164,7 +8177,7 @@ export function ConversationChat({
           }
           setTyping(true);
           listWorkLogEngagements()
-            .then((res) => {
+            .then(plan.bindRead((res) => {
               setTyping(false);
               // A read that did not answer is not "no work relationship".
               if (res.kind === "unavailable") {
@@ -8184,11 +8197,11 @@ export function ConversationChat({
                 { id: "logwork", label: t("chipLogWork") },
                 { id: "engagements", label: labels.chipEngagements },
               ]);
-            })
-            .catch(() => {
+            }))
+            .catch(plan.bindRead(() => {
               setTyping(false);
               assistant(t("currentWork.unreadable"));
-            });
+            }));
         },
         skillGap: () => runWorkflow(() => runSkillGap(text)),
         // A company space asks about the TEAM's work — the organization's
@@ -8201,7 +8214,7 @@ export function ConversationChat({
         }),
         // Work intelligence by sentence (issue #1689, owner lines 2–7): the
         // intent names the facet, ONE workflow reads the ONE model.
-        workIntelligence: () => runWorkflow(() => runWorkIntelligenceQuestion(text, routedIntent)),
+        workIntelligence: () => runWorkflow(() => runWorkIntelligenceQuestion(text, handlerIntent)),
         figures: () => runWorkflow(() => runFigures()),
         openProject: () => runWorkflow(() => runOpenProject(text)),
         // G8: the typed sentence runs the SAME functions the `projects` and
@@ -8240,7 +8253,7 @@ export function ConversationChat({
         },
         // ONE ACTIVE CONTEXT by sentence (gap G1) — resolves the target
         // against the caller's real workspace list, asks when ambiguous.
-        switchContext: () => startSwitchContext(text),
+        switchContext: () => startSwitchContext(text, turn, needsTap.switchContext),
         // RENAME THE ACTIVE ORGANIZATION (owner program 2026-09-23): the
         // server says whether it can be renamed here, then the ONE confirm
         // form opens prefilled — see `startRenameOrganization`.
@@ -8283,8 +8296,8 @@ export function ConversationChat({
         // Real agenda readback from the canonical Time Engine (async, own
         // typing cue) — no longer a bare navigation hint.
         agenda: () => startAgenda(),
-        cvChip: () => handleChip({ id: "cv", label: "" }),
-        offersChip: () => handleChip({ id: "offers", label: "" }),
+        cvChip: () => handleChip({ id: "cv", label: "" }, "intent"),
+        offersChip: () => handleChip({ id: "offers", label: "" }, "intent"),
         // A sentence that NAMES the journal is a request, not a vague
         // mention: open the flow instead of answering with the clarify
         // question the user cannot escape by rephrasing.
@@ -8427,7 +8440,7 @@ export function ConversationChat({
         // "Kaip pridėti žmogų?" / "Kur mano valandos?" - HOW to use the product,
         // in plain words WITH the way to do it (chips to the existing surfaces).
         // The topic is read from the same sources the router rule is built from.
-        openConversation: () => startOpenConversation(text),
+        openConversation: () => startOpenConversation(text, turn, needsTap.openConversation),
         // "Kokių naujų darbų man atsirado?" - the person's own preferences over
         // the ONE job-alert matching (same as the notification bell). A company
         // workspace has no such act; a failed read is never "no new jobs".
@@ -8442,7 +8455,7 @@ export function ConversationChat({
           }
           setTyping(true);
           loadNewJobsForChat()
-            .then((res) => {
+            .then(plan.bindRead((res) => {
               setTyping(false);
               if (res.kind === "ok") {
                 assistant(
@@ -8471,11 +8484,11 @@ export function ConversationChat({
               } else {
                 assistant(t("newJobsUnavailable"));
               }
-            })
-            .catch(() => {
+            }))
+            .catch(plan.bindRead(() => {
               setTyping(false);
               assistant(t("newJobsUnavailable"));
-            });
+            }));
         },
         productHelp: () => {
           const topic = readHelpTopic(text);
@@ -8751,7 +8764,7 @@ export function ConversationChat({
         // (person) — routed by the ACTIVE identity, never guessed.
         proposalStatus: () => {
           if (identity === "person" && !canActAsEmployer) {
-            handleChip({ id: "offers", label: "" });
+            handleChip({ id: "offers", label: "" }, "intent");
             return;
           }
           runAgencyRead("progress");
@@ -8871,42 +8884,30 @@ export function ConversationChat({
             withTyping(answerPersonalOnly);
             return;
           }
-          const failed = () =>
-            assistant(labels.writeEmployerFailed, [{ id: "jobs", label: labels.chipJobs }]);
           setTyping(true);
-          resolveWriteEmployerTarget()
-            .then(async (res) => {
-              // Voice: never open a counterparty-visible thread from one
-              // recognised sentence - take the "several" path (the card with
-              // its own button).
-              if (res.kind === "one" && !singleMatchNeedsChip(turnOriginRef.current, "writeEmployer")) {
-                const r = await contactEmployerAction({ locale, requestId: res.requestId });
-                setTyping(false);
-                if (r.ok) {
-                  router.push(`/dashboard/communication/${r.conversationId}` as "/dashboard");
-                  return;
-                }
-                failed();
-                return;
-              }
+          void answerEmployerContact({
+            needsTap: needsTap.writeEmployer,
+            current: () => plan.isCurrent(turn),
+            lookup: resolveWriteEmployerTarget,
+            contact: (requestId) => contactEmployerAction({ locale, requestId }),
+            open: (conversationId) => {
               setTyping(false);
-              if (res.kind === "unavailable") {
-                failed();
-                return;
-              }
-              // several: name it once; none / no-worker: the board itself is
-              // the door — each need carries its own "Domina" action.
-              if (res.kind === "many" || res.kind === "one") {
-                assistant(labels.writeEmployerMany);
-              }
-              runWorkflow(() => runFindWork(text));
-            })
-            .catch(() => {
+              router.push(`/dashboard/communication/${conversationId}` as "/dashboard");
+            },
+            board: (hasCandidates) => {
               setTyping(false);
-              failed();
-            });
+              if (hasCandidates) assistant(labels.writeEmployerMany);
+              plan.runRead(turn, () => runWorkflow(() => runFindWork(text)));
+            },
+            failed: () => {
+              setTyping(false);
+              assistant(labels.writeEmployerFailed, [{ id: "jobs", label: labels.chipJobs }]);
+            },
+          });
         },
-      };
+      });
+      const handlers = handlersFor(text, routedIntent);
+      const modelHandlersFor = (words: string, step: RoutedIntent) => plan.handlersFor(turn, step, handlersFor(words, step));
       // NOT UNDERSTOOD → one clarifying question + the ONE context-derived
       // door, never the greeting's starter row (see `askToClarify`).
       const fallback = () => askToClarify(t("notUnderstood"));
@@ -8914,10 +8915,12 @@ export function ConversationChat({
       // 3): a request for the OTHER space is said as such, never answered
       // with this space's menu or a different object.
       const hasOrganization = (auth?.workspaces ?? []).some((w) => w.kind !== "personal");
-      const crossSpaceAnswered = (routed: Parameters<typeof dispatchIntent>[0]): boolean => {
-        const cross = crossSpaceRequest({ intent: routed, text, identity, hasOrganization });
+      const crossSpaceAnswered = (
+        routed: Parameters<typeof dispatchIntent>[0], words = text,
+      ): boolean => {
+        const cross = crossSpaceRequest({ intent: routed, text: words, identity, hasOrganization });
         if (!cross) return false;
-        withTyping(() => presentCrossSpace(cross, text));
+        withTyping(() => presentCrossSpace(cross, words));
         return true;
       };
       // The model half could not answer because of ITS state (not switched
@@ -8990,35 +8993,35 @@ export function ConversationChat({
       // The client never calls a model — a guard in llm-proposal.test.ts
       // pins that this file contains no runtime AI import at all.
       setTyping(true);
-      proposeUnderstandingAction({ sentence: text, locale, identity })
-        .then(
+      plan.answer(turn, proposeUnderstandingAction({ sentence: text, locale, identity }),
           (res) => {
             setTyping(false);
             proposedByModel = true;
             switch (res.kind) {
-              case "intent":
+              case "intent": {
+                const handlers = modelHandlersFor(text, res.intent);
                 trackResolution(res.intent, "llm");
                 if (crossSpaceAnswered(res.intent)) return;
                 dispatchIntent(res.intent, handlers, withTyping, fallback);
                 return;
+              }
               case "plan": {
                 // ONE SENTENCE, SEVERAL STEPS, IN ORDER (owner 2026-10-14 §4).
                 // The first step runs now; each next one is offered and runs
                 // when tapped. Every step is an existing handler; a write is
                 // only ever the last step and only opens its confirm card.
                 trackResolution(res.steps[0].intent, "llm");
-                if (crossSpaceAnswered(res.steps[0].intent)) return;
-                const total = res.steps.length;
-                const rest = res.steps.slice(1);
-                planRef.current = {
-                  steps: rest,
-                  total,
-                  run: (step) => dispatchIntent(step, handlers, withTyping, fallback),
-                };
-                assistant(t("planIntro", { count: total }), [
-                  { id: `plan-step:${rest[0].intent}`, label: rest[0].label ?? t("planStep", { n: 2, count: total }) },
-                ]);
-                dispatchIntent(res.steps[0].intent, handlers, withTyping, fallback);
+                const count = res.steps.length;
+                plan.start(turn, res.steps, {
+                  sentence: text,
+                  locale,
+                  label: (n) => t("planStep", { n, count }),
+                  announce: (first) => assistant(first ? t("planIntro", { count }) : t("planNextOffer")),
+                  selected: user,
+                  crossSpaceAnswered,
+                  run: (step, words) => dispatchIntent(step, modelHandlersFor(words, step), withTyping, fallback),
+                  clarify: fallback,
+                });
                 return;
               }
               case "reference":
@@ -9059,11 +9062,12 @@ export function ConversationChat({
         // and the fault is in answering it. The resolution was already tracked
         // by the branch that threw, so it is not counted twice.
         .catch(() => {
+          if (!plan.isCurrent(turn)) return;
           setTyping(false);
           askToClarify(t("answerFailed"));
         });
     },
-    [startLeaveRequest, startHoursReportSchedule, startCapabilityDoor, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startFindHousing, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
+    [plan, startLeaveRequest, startHoursReportSchedule, startCapabilityDoor, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startFindHousing, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
   );
 
   /**
@@ -9395,6 +9399,7 @@ export function ConversationChat({
           >
             <ConversationThread
               items={items}
+              planChoice={planChoice}
               typing={typing}
               introWide={(Boolean(openingNavigation) || (Boolean(openingContext) && openingContextWide)) && !script}
               /* "Mano erdvė" (S2). It sits INSIDE the opening composition, so

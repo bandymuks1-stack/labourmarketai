@@ -498,6 +498,7 @@
       "forLabel": "Huren voor",
       "projectLabel": "Voor project",
       "projectNone": "Geen project",
+      "projectMissing": "Het gekozen project staat niet meer in de lijst. Kies een ander project of ga verder zonder project.",
       "submit": "Huurverzoek versturen",
       "sent": "Huurverzoek verstuurd.",
       "paymentHonest": "Huurder en eigenaar regelen de betaling rechtstreeks met elkaar. LabourMarket.ai ontvangt of bewaart geen betalingen.",
@@ -512,6 +513,13 @@
       "endedByRenter": "De huurder heeft vastgelegd dat de huur op {date} eindigde.",
       "endedByOwner": "De eigenaar heeft vastgelegd dat de huur op {date} eindigde.",
       "confirmCancel": "Deze huur annuleren? Dit kan niet ongedaan worden gemaakt.",
+      "projectPlaces": "Voor dit project gehuurde locaties",
+      "managePeople": "Bewoners toewijzen",
+      "placeUnavailable": "Deze projectreservering is niet beschikbaar.",
+      "rosterIncomplete": "De volledige lijst van personen in deze organisatie is niet beschikbaar.",
+      "openPurchase": "Huur openen bij aankopen",
+      "noPeopleOptions": "Er zijn momenteel geen personen om te kiezen.",
+      "backToProject": "Terug naar het project",
       "peopleTitle": "Wie hier verblijft",
       "personLabel": "Persoon",
       "personSave": "Opslaan",
@@ -10943,6 +10951,12 @@
         "vacancy": "Openbare vacature",
         "demand": "Aanvraag op LabourMarket.ai"
       },
+      "inferred": {
+        "skills_confirmed": "Mogelijk relevante vaardigheden uit werk dat uw leidinggevende heeft bevestigd – {count}.",
+        "skills_journal": "Mogelijk relevante vaardigheden uit uw werkjournaal – {count}.",
+        "skills_history": "Mogelijk relevante vaardigheden uit uw werkervaring – {count}.",
+        "skill_fit": "U hebt {matched} van de {total} vaardigheden die van pas kunnen komen."
+      },
       "why": {
         "profession_match": "Past bij uw beroep.",
         "skills_confirmed": "{count, plural, one {Gebruikt een vaardigheid} other {Gebruikt # vaardigheden}} die uw bevestigde werk laat zien.",
@@ -12080,6 +12094,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Uitchecken",
+    "stayNights": "Overnachtingen · {count}",
     "eyebrow": "KALENDER",
     "title": "Kalender",
     "notAuthed": "Log in om uw planning te zien.",
@@ -12109,7 +12125,7 @@
       "invitationError": "Uitnodigingen konden nu niet worden geladen. De rest van het plan wordt normaal weergegeven.",
       "absenceError": "Verlofrecords konden niet worden gelezen — het plan wordt zonder deze getoond.",
       "stageError": "Projectfasen konden niet worden gelezen — het plan wordt zonder deze getoond.",
-      "stayError": "De huisvesting kon nu niet worden geladen. Het plan is mogelijk onvolledig."
+      "stayError": "Sommige verblijven ontbreken mogelijk in de agenda."
     },
     "week": {
       "label": "Komende 7 dagen"
@@ -13889,6 +13905,7 @@
     "error": "Opslaan mislukt. Probeer opnieuw.",
     "invalid": "Ongeldige waarde.",
     "aiHint": "AI-suggestie — controleer vóór het opslaan",
+    "chooseWorkPeriod": "De datums verschillen. Kies de juiste werkperiode.",
     "chooseLevel": "Kies niveau",
     "perMonth": "€/maand",
     "availabilityKeys": {
@@ -16107,7 +16124,7 @@
       "calendarUndated": "{count, plural, one {# item zonder datum.} other {# items zonder datum.}}",
       "calendarLater": "{count, plural, one {# item later.} other {# items later.}}",
       "calendarConflicts": "⚠ {count, plural, one {# overlappende verplichting} other {# overlappende verplichtingen}} — dit plan is fysiek onmogelijk.",
-      "calendarPartial": "Sommige bronnen konden niet worden gelezen: {sources}. De lijst kan onvolledig zijn.",
+      "calendarPartial": "In de lijst ontbreken mogelijk gegevens uit deze bronnen: {sources}.",
       "calendarMoreItems": "(+{count})",
       "calendarMoreDays": "{count, plural, one {… en nog # dag met items.} other {… en nog # dagen met items.}}",
       "calendarToday": "vandaag",
@@ -17683,6 +17700,10 @@
     "taskAmbiguous": "{count} taken gekoppeld — uren niet aan één toegewezen",
     "rules": {
       "title": "Automatiseringen",
+      "recentMatchNotices": "Recente meldingen over zoekresultaten",
+      "openNewMatches": "Nieuwe resultaten sinds uw laatste bezoek bekijken",
+      "matchHistoryUnavailable": "De meldingsgeschiedenis van opgeslagen zoekopdrachten kon niet worden geladen.",
+      "openTimesheet": "Urenstaat openen",
       "lastRun": "Laatst uitgevoerd: {date} ({zone})",
       "disabled": "Uitgeschakeld",
       "savedSearch": "Opgeslagen zoekopdracht",
@@ -20692,6 +20713,8 @@
       "message": "Bericht aan het team",
       "messageCompany": "Bericht aan het bedrijf",
       "kindOrganization": "Bedrijfsaanbod",
+      "supplierRepresentative": "Bij dit aanbod vertegenwoordigt u de leverancier. Een andere bevoegde vertegenwoordiger kan namens de opdrachtgever antwoorden.",
+      "sideUnavailable": "We konden niet vaststellen welke partij u vertegenwoordigt. Vernieuw de pagina en probeer het opnieuw.",
       "orgNext": "In principe akkoord (geen contract). Volgende stap: spreek hieronder de voorwaarden af en bevestig ze allebei; het bedrijf noemt zijn ploeg; daarna begint het werk in een project."
     },
     "orgHeading": "Ons bedrijf aanbieden voor een open behoefte",

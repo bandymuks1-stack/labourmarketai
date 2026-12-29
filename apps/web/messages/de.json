@@ -498,6 +498,7 @@
       "forLabel": "Miete für",
       "projectLabel": "Projekt",
       "projectNone": "Kein Projekt",
+      "projectMissing": "Das ausgewählte Projekt steht nicht mehr auf der Liste. Wählen Sie ein anderes Projekt oder fahren Sie ohne Projekt fort.",
       "submit": "Mietanfrage senden",
       "sent": "Mietanfrage gesendet.",
       "paymentHonest": "Die Zahlung vereinbaren Mieter und Eigentümer direkt miteinander. LabourMarket.ai nimmt keine Zahlungen an und verwahrt keine.",
@@ -512,6 +513,13 @@
       "endedByRenter": "Der Mieter hat eingetragen, dass die Miete am {date} endete.",
       "endedByOwner": "Der Eigentümer hat eingetragen, dass die Miete am {date} endete.",
       "confirmCancel": "Diese Miete stornieren? Das lässt sich nicht rückgängig machen.",
+      "projectPlaces": "Für das Projekt gemietete Unterkünfte und Räume",
+      "managePeople": "Personen zuweisen",
+      "placeUnavailable": "Diese Projektreservierung ist nicht verfügbar.",
+      "rosterIncomplete": "Die vollständige Personenliste dieser Organisation ist nicht verfügbar.",
+      "openPurchase": "Miete unter Einkäufe öffnen",
+      "noPeopleOptions": "Derzeit stehen keine Personen zur Auswahl.",
+      "backToProject": "Zurück zum Projekt",
       "peopleTitle": "Wer hier wohnt",
       "personLabel": "Name der Person",
       "personSave": "Speichern",
@@ -10943,6 +10951,12 @@
         "vacancy": "Öffentliche Stellenanzeige",
         "demand": "Anfrage auf LabourMarket.ai"
       },
+      "inferred": {
+        "skills_confirmed": "Potenziell passende Fähigkeiten aus von der Führungskraft bestätigter Arbeit – {count}.",
+        "skills_journal": "Potenziell passende Fähigkeiten aus Ihrem Arbeitsjournal – {count}.",
+        "skills_history": "Potenziell passende Fähigkeiten aus Ihrer Berufserfahrung – {count}.",
+        "skill_fit": "Sie haben {matched} von {total} Fähigkeiten, die passen könnten."
+      },
       "why": {
         "profession_match": "Passt zu Ihrem Beruf.",
         "skills_confirmed": "{count, plural, one {Nutzt eine Fähigkeit} other {Nutzt # Fähigkeiten}}, die Ihre bestätigte Arbeit zeigt.",
@@ -12080,6 +12094,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Abreise",
+    "stayNights": "Übernachtungen · {count}",
     "eyebrow": "KALENDER",
     "title": "Kalender",
     "notAuthed": "Melden Sie sich an, um Ihren Plan zu sehen.",
@@ -12109,7 +12125,7 @@
       "invitationError": "Einladungen konnten gerade nicht geladen werden. Der Rest des Plans wird wie gewohnt angezeigt.",
       "absenceError": "Urlaubseinträge konnten nicht gelesen werden — der Plan wird ohne sie angezeigt.",
       "stageError": "Projektphasen konnten nicht gelesen werden — der Plan wird ohne sie angezeigt.",
-      "stayError": "Die Unterkunft konnte gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig."
+      "stayError": "Im Kalender fehlen möglicherweise Angaben zu Unterkünften."
     },
     "week": {
       "label": "Nächste 7 Tage"
@@ -13889,6 +13905,7 @@
     "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
     "invalid": "Ungültiger Wert.",
     "aiHint": "KI-Vorschlag — vor dem Speichern prüfen",
+    "chooseWorkPeriod": "Die Datumsangaben unterscheiden sich. Wählen Sie den richtigen Beschäftigungszeitraum.",
     "chooseLevel": "Niveau wählen",
     "perMonth": "€/Monat",
     "availabilityKeys": {
@@ -16107,7 +16124,7 @@
       "calendarUndated": "{count, plural, one {# Eintrag ohne Datum.} other {# Einträge ohne Datum.}}",
       "calendarLater": "{count, plural, one {# Eintrag später.} other {# Einträge später.}}",
       "calendarConflicts": "⚠ {count, plural, one {# überlappende Verpflichtung} other {# überlappende Verpflichtungen}} — dieser Plan ist physisch unmöglich.",
-      "calendarPartial": "Einige Quellen konnten nicht gelesen werden: {sources}. Die Liste kann unvollständig sein.",
+      "calendarPartial": "In der Liste fehlen möglicherweise Einträge aus diesen Quellen: {sources}.",
       "calendarMoreItems": "(+{count})",
       "calendarMoreDays": "{count, plural, one {… und # weiterer Tag mit Einträgen.} other {… und # weitere Tage mit Einträgen.}}",
       "calendarToday": "heute",
@@ -17683,6 +17700,10 @@
     "taskAmbiguous": "{count} Aufgaben verknüpft — Stunden keiner einzelnen zugeordnet",
     "rules": {
       "title": "Automatisierungen",
+      "recentMatchNotices": "Letzte Benachrichtigungen zu Treffern",
+      "openNewMatches": "Neue Treffer seit dem letzten Aufruf ansehen",
+      "matchHistoryUnavailable": "Der Benachrichtigungsverlauf für gespeicherte Suchen konnte nicht geladen werden.",
+      "openTimesheet": "Stundenzettel öffnen",
       "lastRun": "Zuletzt ausgeführt: {date} ({zone})",
       "disabled": "Deaktiviert",
       "savedSearch": "Gespeicherte Suche",
@@ -20692,6 +20713,8 @@
       "message": "Dem Team schreiben",
       "messageCompany": "Dem Unternehmen schreiben",
       "kindOrganization": "Unternehmensangebot",
+      "supplierRepresentative": "Bei diesem Angebot vertreten Sie den Anbieter. Eine andere bevollmächtigte Person kann für den Auftraggeber antworten.",
+      "sideUnavailable": "Wir konnten nicht prüfen, welche Seite Sie vertreten. Laden Sie die Seite erneut.",
       "orgNext": "Grundsätzlich zugestimmt (kein Vertrag). Als Nächstes: Bedingungen unten vereinbaren und beidseitig bestätigen; das Unternehmen benennt seine Kolonne; dann beginnt die Arbeit in einem Projekt."
     },
     "orgHeading": "Unser Unternehmen für einen offenen Bedarf anbieten",

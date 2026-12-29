@@ -19,12 +19,16 @@ import type { OpportunityCard } from "@/lib/opportunities/load-worker-opportunit
  *     percentage, never a reason the data does not support.
  */
 
+// An employer may not have confirmed a requirement even when the worker
+// has confirmed evidence of the matching skill. Keep those facts separate.
+type SkillRequirement = { readonly requirementsUnconfirmed?: true };
+
 export type PersonalWhy =
   | { readonly code: "profession_match" }
-  | { readonly code: "skills_confirmed"; readonly count: number }
-  | { readonly code: "skills_journal"; readonly count: number }
-  | { readonly code: "skills_history"; readonly count: number }
-  | { readonly code: "skill_fit"; readonly matched: number; readonly total: number }
+  | ({ readonly code: "skills_confirmed"; readonly count: number } & SkillRequirement)
+  | ({ readonly code: "skills_journal"; readonly count: number } & SkillRequirement)
+  | ({ readonly code: "skills_history"; readonly count: number } & SkillRequirement)
+  | ({ readonly code: "skill_fit"; readonly matched: number; readonly total: number } & SkillRequirement)
   | { readonly code: "profession_related" }
   | { readonly code: "city_match" }
   | { readonly code: "country_match" };
@@ -71,15 +75,18 @@ const has = (reasons: readonly MatchReason[], code: MatchReason["code"]) => reas
 /** The ONE reason shown — the strongest the engine actually found, in a fixed order. */
 export function strongestWhy(match: MatchResultV1): PersonalWhy | null {
   const r = match.reasons;
+  const source: SkillRequirement = match.missingData?.includes("need_recognized_not_confirmed")
+    ? { requirementsUnconfirmed: true }
+    : {};
   const confirmed = reasonCount(r, "skills_manager_confirmed");
-  if (confirmed > 0) return { code: "skills_confirmed", count: confirmed };
+  if (confirmed > 0) return { code: "skills_confirmed", count: confirmed, ...source };
   if (has(r, "profession_match")) return { code: "profession_match" };
   const journal = reasonCount(r, "skills_journal_supported");
-  if (journal > 0) return { code: "skills_journal", count: journal };
+  if (journal > 0) return { code: "skills_journal", count: journal, ...source };
   const history = reasonCount(r, "skills_history_reported");
-  if (history > 0) return { code: "skills_history", count: history };
+  if (history > 0) return { code: "skills_history", count: history, ...source };
   const fit = r.find((x) => x.code === "skill_fit") as { matched: number; total: number } | undefined;
-  if (fit && fit.matched > 0) return { code: "skill_fit", matched: fit.matched, total: fit.total };
+  if (fit && fit.matched > 0) return { code: "skill_fit", matched: fit.matched, total: fit.total, ...source };
   if (has(r, "profession_related")) return { code: "profession_related" };
   if (has(r, "city_match")) return { code: "city_match" };
   if (has(r, "country_match")) return { code: "country_match" };

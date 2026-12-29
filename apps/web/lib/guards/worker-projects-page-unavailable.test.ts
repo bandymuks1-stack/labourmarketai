@@ -13,7 +13,7 @@ const LOCALES = ["en", "lt", "ru", "nl", "de", "pl", "sv", "da", "et", "lv", "no
 
 describe("worker projects page keeps a failed read apart from none", () => {
   it("reads the failure-keeping result, not the lossy list", () => {
-    expect(PAGE).toContain("await listWorkerProjectsResult()");
+    expect(PAGE).toMatch(/const \[myProjectsRead, responsibilities, labels\] = await Promise\.all\(\[\s*listWorkerProjectsResult\(\),/);
     expect(PAGE).not.toMatch(/\blistWorkerProjects\(\)/);
   });
 

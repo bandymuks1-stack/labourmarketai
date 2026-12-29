@@ -39,6 +39,51 @@ function asAny(supabase: SupabaseClient): any {
   return supabase;
 }
 
+// The same two management predicates serve both workspace listings and offer
+// roles. A received offer also checks direct ownership before choosing its side.
+function managingRelations(supabase: SupabaseClient, userId: string, count?: "exact") {
+  return [
+    asAny(supabase).from("engagement_contexts").select("organization_id", { count })
+      .eq("profile_id", userId).eq("status", "active")
+      .in("relationship_slug", ["manager", "owner", "external_manager"]),
+    asAny(supabase).from("company_memberships").select("organization_id", { count })
+      .eq("profile_id", userId).eq("status", "active")
+      .in("role", ["owner", "admin", "manager", "external_manager"]),
+  ];
+}
+
+/** The supplier-first test in team_offer_party_side_v1, for an entire list.
+ * Keep a proved match even if another relation could not be read. An absent
+ * match means receiver only when all three reads completed. */
+export async function readOfferSupplierOrganizations(supabase: SupabaseClient, userId: string) {
+  const ids = new Set<string>();
+  const pageSize = 200;
+  const relations = [
+    ...managingRelations(supabase, userId, "exact").map((query) => ({ query, column: "organization_id" })),
+    { query: asAny(supabase).from("organizations").select("id", { count: "exact" }).eq("owner_profile_id", userId), column: "id" },
+  ];
+  const complete = await Promise.all(relations.map(async ({ query, column }) => {
+    try {
+      const ordered = query.order("id");
+      let offset = 0;
+      for (;;) {
+        const { data, error, count } = await ordered.range(offset, offset + pageSize - 1);
+        if (error || !Array.isArray(data)) return false;
+        for (const row of data) {
+          if (typeof row?.[column] === "string") ids.add(row[column]);
+        }
+        offset += data.length;
+        if (typeof count !== "number") return false;
+        if (offset >= count) return true;
+        if (!data.length) return false;
+      }
+    } catch {
+      return false;
+    }
+  }));
+  return { ids, complete: complete.every(Boolean) };
+}
+
 /** Distinct organization ids the current user may act for (SQL-truth mirror).
  *  Empty array = manages nothing (or not signed in). */
 export async function getManagedOrganizationIds(): Promise<string[]> {
@@ -50,22 +95,9 @@ export async function getManagedOrganizationIds(): Promise<string[]> {
 
   const ids = new Set<string>();
 
-  const [engagements, memberships] = await Promise.all([
-    asAny(supabase)
-      .from("engagement_contexts")
-      .select("organization_id")
-      .eq("profile_id", user.id)
-      .eq("status", "active")
-      .in("relationship_slug", ["manager", "owner", "external_manager"])
-      .limit(200),
-    asAny(supabase)
-      .from("company_memberships")
-      .select("organization_id")
-      .eq("profile_id", user.id)
-      .eq("status", "active")
-      .in("role", ["owner", "admin", "manager", "external_manager"])
-      .limit(200),
-  ]);
+  const [engagements, memberships] = await Promise.all(
+    managingRelations(supabase, user.id).map((query) => query.limit(200)),
+  );
 
   for (const arm of [engagements, memberships]) {
     if (arm.error) {

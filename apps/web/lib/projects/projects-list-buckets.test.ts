@@ -18,7 +18,8 @@ let failCount = false;
 let authErrorName: string | null = null;
 
 /** Minimal PostgREST-like builder over `rows` for the filters the list uses. */
-function builder() {
+let extraRows: Row[] = [];
+function builder(supplement = false) {
   let completed: boolean | null = null;
   let view: ((status: string | null) => boolean) | null = null;
   let limit = Infinity;
@@ -33,7 +34,7 @@ function builder() {
   const result = () => {
     if (failWorking && completed === false && !head) return { data: null, error: { code: "XX000" } };
     if (failFinished && completed === true && !head) return { data: null, error: { code: "XX000" } };
-    let r = none ? [] : rows.filter((x) =>
+    let r = none ? [] : (supplement ? extraRows : rows).filter((x) =>
       completed === null ? true : completed ? x.status === "completed" : x.status !== "completed",
     );
     if (view) r = r.filter((x) => view!(x.status));
@@ -50,6 +51,7 @@ function builder() {
     if (head && failCount) return { data: null, count: null, error: { code: "XX000" } };
     if (head) return { count: r.length, data: null, error: null };
     return {
+      count: r.length,
       data: r.slice(offset, offset + limit).map((x) => ({
         id: x.id,
         title: x.title,
@@ -115,7 +117,7 @@ vi.mock("@/lib/supabase/server", () => ({
           ? { data: { user: null }, error: { name: authErrorName } }
           : { data: { user: { id: "u1" } }, error: null },
     },
-    from: () => builder(),
+    from: (name: string) => builder(name === "my_responsible_projects_v1"),
   }),
 }));
 vi.mock("@/lib/company/employer-company-context", () => ({
@@ -339,8 +341,8 @@ vi.mock("@/components/app/projects/project-square", () => ({ ProjectSquare: () =
 vi.mock("@/components/app/work-objects-section", () => ({ WorkObjectsSection: () => null }));
 vi.mock("@/components/app/company-gallery-section", () => ({ CompanyGallerySection: () => null }));
 
-async function renderDirectory(page: string, status?: string) {
-  const searchParams = Promise.resolve({ org: "o1", page, status });
+async function renderDirectory(page: string, status?: string, org = "o1") {
+  const searchParams = Promise.resolve({ org: org || null, page, status });
   return renderToStaticMarkup(await ProjectsPage({ params: Promise.resolve({ locale: "en" }), searchParams }));
 }
 
@@ -395,6 +397,22 @@ describe("the project directory's assignment form", () => {
     expect(html).toContain('href="/dashboard/projects?status=live&amp;page=1&amp;org=o1"');
     expect(html).not.toContain("projects-active-next");
     expect(await renderDirectory("1", "all")).toContain("Showing 1–100 of 270.");
+  });
+
+  it("counts a responsibility outside the managed roster without an empty-map message", async () => {
+    seed(0, 0);
+    extraRows = [{ id: "p2", title: "Second site", created_at: "2026-02-01", status: "paused", organization_id: "o2" }];
+    try {
+      const both = await renderDirectory("1", "responsible", "");
+      expect(both).toContain("Second site");
+      expect(both).toMatch(/data-testid="projects-view-responsible"[^>]*>[^<]*<[^>]*>[\s\S]{0,180}?<span[^>]*>1<\/span>/);
+      expect(both).not.toContain("There are no projects on this page.");
+      const scoped = await renderDirectory("1", "responsible");
+      expect(scoped).not.toContain("Second site");
+      expect(scoped).toContain("There are no projects on this page.");
+    } finally {
+      extraRows = [];
+    }
   });
 
   it("the projects that name the caller responsible are one view, active and finished together (3.41)", async () => {

@@ -156,7 +156,7 @@ export async function proposeUnderstandingAction(input: {
         // same grant; accepted only inside lib/conversation/intent-plan.ts's
         // rule (reads, at most one write as the last step). Anything else is
         // the single intent, exactly as before.
-        const plan = validatePlan(envelope.data?.steps, sentence);
+        const plan = validatePlan(envelope.data?.steps, sentence, redacted);
         if (plan && plan[0].intent === proposed) return { kind: "plan", steps: plan, source: "model" };
         return { kind: "intent", intent: proposed, score: 0, source: "model" };
       }

@@ -8,6 +8,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * delegating to `listWorkerProjectsResult`.
  */
 
+// Project lists do not load instruction details or their server-side translations.
+vi.mock("@/lib/instructions/instructions", () => ({ listWorkerInstructions: vi.fn() }));
+
 type Res = { data?: unknown; error?: unknown };
 
 function fakeClient(opts: {
@@ -121,6 +124,32 @@ describe("listWorkerProjectsResult", () => {
         // The project's own organization: its link names it (PR #4014 round 9).
         organizationId: "o1",
       },
+    ]);
+  });
+
+  it("keeps the project organization for a team assignment whose project row is unreadable", async () => {
+    const m = await load(
+      fakeClient({
+        assignments: { data: [] },
+        projects: { data: [] },
+        teams: {
+          data: [{
+            assignment_id: "a1",
+            team_org_id: "team-org",
+            team_name: "Crew",
+            project_id: "p1",
+            project_title: "Site",
+            project_org_id: "project-org",
+            work_object_id: null,
+            task_id: null,
+            assigned_at: "2026-10-01T00:00:00Z",
+          }],
+        },
+      }),
+    );
+    const r = await m.listWorkerProjectsResult();
+    expect(r.status === "ok" && r.rows).toEqual([
+      expect.objectContaining({ projectId: "p1", viaTeam: "Crew", organizationId: "project-org" }),
     ]);
   });
 
