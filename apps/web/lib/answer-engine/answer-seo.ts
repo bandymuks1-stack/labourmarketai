@@ -21,7 +21,7 @@ import {
   localizedUrl,
   resolveActiveLocale,
 } from "@/lib/seo/metadata";
-import { defaultLocale, type ActiveLocale } from "@/lib/i18n/config";
+import { defaultLocale, regionalLocaleTags as OG_LOCALE, type ActiveLocale } from "@/lib/i18n/config";
 import {
   getAnswer,
   isIndexable,
@@ -29,10 +29,6 @@ import {
   publishedParams,
   type LocalizedAnswer,
 } from "@/lib/answer-engine/publishing";
-
-const OG_LOCALE: Record<ActiveLocale, string> = {
-  en: "en_GB", lt: "lt_LT", ru: "ru_RU", nl: "nl_NL", de: "de_DE", pl: "pl_PL", sv: "sv_SE", da: "da_DK",
-};
 
 const url = (locale: ActiveLocale, path: string) => `${MARKETING_ORIGIN}/${locale}${path}`;
 const questionPath = (slug: string) => `/questions/${slug}`;

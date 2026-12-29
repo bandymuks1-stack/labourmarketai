@@ -118,7 +118,8 @@ describe("4. the activity page shows the durable feed", () => {
   const page = read("app", "[locale]", "dashboard", "activity", "page.tsx");
 
   it("reads the same durable source as the bell, with the page-sized limit", () => {
-    expect(page).toContain("getDurableNotifications(100)");
+    expect(page.match(/readDurableNotifications\(100\)/g)).toHaveLength(1);
+    expect(page).not.toContain("getDurableNotifications(");
     expect(page).toContain("activity-stored-events");
     expect(page).toContain("activity-stored-empty");
   });

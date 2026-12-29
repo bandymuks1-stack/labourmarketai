@@ -282,7 +282,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
       assignedAt: t.assignedAt ?? "",
       viaTeam: viaTeamLabel(t.teamNames),
       ...projectDates(p),
-      organizationId: (p?.organization_id as string | null) ?? null,
+      organizationId: (p?.organization_id as string | null) ?? t.projectOrgId,
     };
   });
   return { status: "ok", rows: [...fromPerson, ...fromTeam] };

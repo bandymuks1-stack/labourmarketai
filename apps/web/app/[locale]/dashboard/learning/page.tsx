@@ -19,6 +19,17 @@ import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 export const generateMetadata = dashboardPageMetadata("/dashboard/learning", "learning.pageTitle");
 
 
+/** A successful lookup with no worker is distinct from an unknown identity. */
+async function readViewerWorkerId(supabase: Awaited<ReturnType<typeof createClient>>, profileId: string) {
+  try {
+    const { data, error } = await supabase.from("workers").select("id").eq("profile_id", profileId).maybeSingle();
+    if (error) return undefined;
+    return data === null ? null : data?.id;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Learning — human-in-loop learning review surface (W6 Phase 1). Authenticated
  * dashboard surface: a worker sees suggestions about their own work
@@ -52,17 +63,12 @@ export default async function LearningPage({
 
   // The caller's own workers.id — rows about the viewer render as read-only
   // transparency rows (a subject never reviews suggestions about themselves).
-  const { data: ownWorker } = await supabase
-    .from("workers")
-    .select("id")
-    .eq("profile_id", user.id)
-    .maybeSingle();
-  const viewerWorkerId = ownWorker?.id ?? null;
+  const items = itemsResult.kind === "ok" ? itemsResult.rows : null;
+  const viewerWorkerId = items?.length ? await readViewerWorkerId(supabase, user.id) : null;
   const needsMigration =
     itemsResult.kind === "needs-migration" || policiesResult.kind === "needs-migration";
-  const items = itemsResult.kind === "ok" ? itemsResult.rows : [];
   const policies = policiesResult.kind === "ok" ? policiesResult.rows : [];
-  const policiesUnreadable = policiesResult.kind === "unreadable";
+  const policiesUnreadable = policiesResult.kind !== "ok";
 
   // Manager authority comes from the app-side mirror of manages_organization()
   // — the same rule the learning_policy_settings RLS applies — NOT from the
@@ -70,12 +76,19 @@ export default async function LearningPage({
   // a manager of an organization with the untouched default (Off) has none.
   // A visible policy row also proves authority (RLS shows it only to a
   // manager or admin), so either signal counts.
-  const managedOrganizationIds = await getManagedOrganizationIds();
-  const isManager = managedOrganizationIds.length > 0 || policies.length > 0;
+  const isManager = policies.length > 0 || await getManagedOrganizationIds().then(
+    (ids) => ids.length > 0,
+    () => false,
+  );
+  const tNotice = await getTranslations("auth.notifications");
+  const tRetry = await getTranslations("homeRegions");
 
   const labels: LearningLabels = {
     notAvailable: t("notAvailable"),
     empty: t("empty"),
+    readFailed: tNotice("recordReadFailed"),
+    retry: tRetry("retry"),
+    retrying: tRetry("retrying"),
     workerHeading: t("worker.heading"),
     workerIntro: t("worker.intro"),
     kind: {
@@ -120,13 +133,13 @@ export default async function LearningPage({
         </Explain>
       </header>
       <LearningReviewSection
-        initialItems={items}
+        initialItems={viewerWorkerId === undefined ? null : items}
         policies={policies}
         policiesUnreadable={policiesUnreadable}
         isManager={isManager}
         needsMigration={needsMigration}
         labels={labels}
-        viewerWorkerId={viewerWorkerId}
+        viewerWorkerId={viewerWorkerId ?? null}
       />
     </div>
   );

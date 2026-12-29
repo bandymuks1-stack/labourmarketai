@@ -36,6 +36,12 @@ export async function ConnectedAppsSection({
   const supabase = await createClient();
   const { data, error } = await supabase.auth.oauth.listGrants();
   const apps = error ? null : presentConnectedApps(data);
+  const nameKey = (name: string) => name.normalize("NFKC").replace(/\s+/gu, " ").trim().toLowerCase();
+  const names = new Map<string, number>();
+  for (const app of apps ?? []) {
+    const key = nameKey(app.name ?? t("unnamed"));
+    names.set(key, (names.get(key) ?? 0) + 1);
+  }
 
   return (
     <section id="connected-apps" data-testid="account-connected-apps">
@@ -79,7 +85,12 @@ export async function ConnectedAppsSection({
       ) : (
         <ul className="mt-4 flex flex-col divide-y divide-ink-600" data-testid="connected-apps-list">
           {apps.map((app) => {
-            const name = app.name ?? t("unnamed");
+            const displayName = app.name ?? t("unnamed");
+            // A registered name is not an identifier. Show the client ID for
+            // ambiguous names in both the list and the confirmation.
+            const ambiguous = (names.get(nameKey(displayName)) ?? 0) > 1;
+            const identifiedName = `${displayName} (${app.clientId})`;
+            const name = ambiguous ? identifiedName : displayName;
             return (
               <li
                 key={app.clientId}
@@ -88,7 +99,7 @@ export async function ConnectedAppsSection({
                 data-client-id={app.clientId}
               >
                 <div className="flex min-w-0 flex-col gap-1">
-                  <p className="text-sm font-medium text-text-primary" data-testid="connected-app-name">
+                  <p dir="auto" className="break-words text-sm font-medium text-text-primary [overflow-wrap:anywhere]" data-testid="connected-app-name">
                     {name}
                   </p>
                   {app.website && (
@@ -111,7 +122,7 @@ export async function ConnectedAppsSection({
                   {app.scopes.length > 0 && (
                     <p className="text-xs text-text-secondary">
                       <span className="text-text-muted">{t("scopesLabel")}: </span>
-                      <span className="font-mono" data-testid="connected-app-scopes">
+                      <span className="break-all font-mono" data-testid="connected-app-scopes">
                         {app.scopes.join(" · ")}
                       </span>
                     </p>
@@ -123,7 +134,7 @@ export async function ConnectedAppsSection({
                   locale={locale}
                   labels={{
                     disconnect: t("disconnect"),
-                    confirmTitle: t("confirmTitle", { name }),
+                    confirmTitle: t("confirmTitle", { name: identifiedName }),
                     confirmBody: t("confirmBody"),
                     confirmYes: t("confirmYes"),
                     pending: t("pending"),

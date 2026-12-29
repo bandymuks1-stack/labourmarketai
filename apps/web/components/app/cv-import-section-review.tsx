@@ -7,6 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { oneAtATime, refreshWhenSettled } from "@/lib/hooks/one-at-a-time";
 
 import {
+  mergeWorkHistoryForReview,
+  mergeEducationForReview,
   hasAnyProposal,
   TRAINING_TYPE_SLUG,
   type CvDatePart,
@@ -21,6 +23,7 @@ import {
   editedText,
   educationInput,
   learningKind,
+  reviewedWorkPeriod,
   workHistoryInput,
   type CvFieldEdits,
 } from "@/lib/cv/cv-proposal-edit";
@@ -115,19 +118,8 @@ function mergeProposals(
   }
   const norm = (s: string) => s.trim().toLowerCase();
   const merged: CvSectionProposals = {
-    workHistory: [
-      ...det.workHistory,
-      ...ai.workHistory.filter(
-        (w) => !det.workHistory.some((d) => norm(d.title) === norm(w.title)),
-      ),
-    ],
-    education: [
-      ...det.education,
-      ...ai.education.filter(
-        (e) =>
-          !det.education.some((d) => norm(d.institution) === norm(e.institution)),
-      ),
-    ],
+    workHistory: mergeWorkHistoryForReview(det.workHistory, ai.workHistory),
+    education: mergeEducationForReview(det.education, ai.education),
     languages: [
       ...det.languages,
       ...ai.languages.filter(
@@ -282,30 +274,64 @@ export function CvImportSectionReview({
       </header>
 
       <ReviewGroup nameKey="workHistory" count={merged.workHistory.length}>
-        {merged.workHistory.map((w, i) => (
-          <ItemRow
-            key={`wh-${i}`}
-            ctx={rowCtx}
-            itemKey={`wh-${i}`}
-            label={editsOf(`wh-${i}`).title ?? w.title}
-            sub={
-              editsOf(`wh-${i}`).start !== undefined || editsOf(`wh-${i}`).end !== undefined
-                ? `${editsOf(`wh-${i}`).start ?? cvDateText(w.start)}–${editsOf(`wh-${i}`).end ?? cvDateText(w.end)}`
-                : periodLabel(w)
-            }
-            confidence={w.confidence}
-            fields={[
-              { name: "title", label: t("fieldTitle"), value: w.title },
-              { name: "start", label: t("fieldStart"), value: cvDateText(w.start ?? (w.startYear ? { year: w.startYear, month: null, day: null } : null)), hint: t("dateHint") },
-              { name: "end", label: t("fieldEnd"), value: cvDateText(w.end ?? (w.endYear ? { year: w.endYear, month: null, day: null } : null)), hint: t("dateHint") },
-            ]}
-            aiOrigin={i >= merged.aiStart.workHistory}
-            onConfirm={() => {
-              const input = workHistoryInput(w, editsOf(`wh-${i}`));
-              return input ? confirmCvWorkHistoryAction({ ...input, refreshLater: true }) : notSaved();
-            }}
-          />
-        ))}
+        {merged.workHistory.map((w, i) => {
+          const key = `wh-${i}`;
+          const edits = editsOf(key);
+          const choices = w.periodAlternatives?.length ? [w, ...w.periodAlternatives] : null;
+          const period = reviewedWorkPeriod(w, edits.period);
+          const startText = cvDateText(period?.start ?? (period?.startYear ? { year: period.startYear, month: null, day: null } : null));
+          const endText = cvDateText(period?.end ?? (period?.endYear ? { year: period.endYear, month: null, day: null } : null));
+          return (
+            <ItemRow
+              key={key}
+              ctx={rowCtx}
+              itemKey={key}
+              label={edits.title ?? w.title}
+              sub={period ? (edits.start !== undefined || edits.end !== undefined
+                ? `${edits.start ?? startText}–${edits.end ?? endText}` : periodLabel(period)) : null}
+              confidence={w.confidence}
+              fields={period ? [
+                { name: "title", label: t("fieldTitle"), value: w.title },
+                { name: "start", label: t("fieldStart"), value: startText, hint: t("dateHint") },
+                { name: "end", label: t("fieldEnd"), value: endText, hint: t("dateHint") },
+              ] : undefined}
+              aiOrigin={i >= merged.aiStart.workHistory}
+              confirmDisabled={!period}
+              onConfirm={() => {
+                const input = workHistoryInput(w, edits);
+                return input ? confirmCvWorkHistoryAction({ ...input, refreshLater: true }) : notSaved();
+              }}
+            >
+              {choices ? (
+                <label className="flex flex-col gap-1 text-xs text-text-secondary">
+                  {t("chooseWorkPeriod")}
+                  <select
+                    value={edits.period ?? ""}
+                    disabled={statusOf(key).state !== "pending" && statusOf(key).state !== "error"}
+                    data-testid={`cv-import-period-${key}`}
+                    onChange={(event) => {
+                      const choice = event.target.value;
+                      setEditsByKey((prev) => {
+                        const next: Record<string, string> = { ...prev[key], period: choice };
+                        delete next.start;
+                        delete next.end;
+                        return { ...prev, [key]: next };
+                      });
+                    }}
+                    className="rounded-md border border-ink-500 bg-ink-700 px-2 py-1.5 text-sm text-text-primary"
+                  >
+                    <option value="">—</option>
+                    {choices.map((option, index) => (
+                      <option key={index} value={index}>
+                        {periodLabel(option)}{("aiOrigin" in option && option.aiOrigin) ? ` · ${t("aiHint")}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+            </ItemRow>
+          );
+        })}
       </ReviewGroup>
 
       {([

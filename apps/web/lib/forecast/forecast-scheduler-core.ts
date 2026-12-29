@@ -1,6 +1,6 @@
 import { computeProjectForecast, FORECAST_ENGINE_VERSION, type ProjectForecast } from "./forecast-engine";
 import { buildForecastFacts, type ForecastFactRows } from "./forecast-facts";
-import { compareForecasts, factsFingerprint } from "./forecast-history";
+import { compareForecasts, factsFingerprint, forecastStatement } from "./forecast-history";
 import { isForecastMode, recomputeDecision, type ForecastMode } from "./forecast-modes";
 
 /**
@@ -73,13 +73,6 @@ export interface RecomputePassResult {
 
 export const RECOMPUTE_PASS_LIMIT = 25;
 export const RECOMPUTE_PASS_BUDGET_MS = 60_000;
-
-/** The forecast without its "as of" day — two forecasts that differ only in
- *  the day they were read are the same statement. */
-function statement(f: ProjectForecast | null): string {
-  if (!f) return "";
-  return JSON.stringify({ ...f, asOf: null });
-}
 
 type Facts = ReturnType<typeof buildForecastFacts>;
 
@@ -162,10 +155,17 @@ export async function runRecomputePass(
       const facts = buildForecastFacts(c.projectId, today, rows);
       const forecast = computeProjectForecast(facts);
       const inputsHash = factsFingerprint(facts);
-      const changed = c.lastForecast === null || c.lastInputsHash !== inputsHash || statement(c.lastForecast) !== statement(forecast);
+      let previousInputsHash = c.lastInputsHash;
+      // A stored dated hash is equivalent only if the current evidence reproduces it exactly.
+      if (c.lastForecast && previousInputsHash && previousInputsHash !== inputsHash &&
+          previousInputsHash === factsFingerprint(facts, c.lastForecast.asOf)) {
+        previousInputsHash = inputsHash;
+      }
+      const changed = c.lastForecast === null || previousInputsHash !== inputsHash ||
+        forecastStatement(c.lastForecast) !== forecastStatement(forecast);
       const comparison =
-        c.lastForecast && c.lastVersion !== null && c.lastInputsHash
-          ? compareForecasts({ version: c.lastVersion, forecast: c.lastForecast, inputsHash: c.lastInputsHash }, { forecast, inputsHash })
+        c.lastForecast && c.lastVersion !== null && previousInputsHash
+          ? compareForecasts({ version: c.lastVersion, forecast: c.lastForecast, inputsHash: previousInputsHash }, { forecast, inputsHash })
           : null;
       const version = await store.record({
         projectId: c.projectId,
