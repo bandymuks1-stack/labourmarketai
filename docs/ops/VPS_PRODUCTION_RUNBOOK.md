@@ -249,9 +249,10 @@ with it (PostgreSQL 17 `CREATE ROLE` docs). Then the Session-pooler URI of
 `lm_backup.<project-ref>` goes into `gh secret set SUPABASE_BACKUP_DB_URL`
 (hidden prompt). When that secret exists it wins over the token.
 
-**Accounts (auth.users) — the former gap:** the job dumps `public`, `auth`,
+**Accounts (auth.users) — the former gap:** the job dumps `public`, `private`, `auth`,
 `storage` and `supabase_migrations` together (§9.1.0); if that cannot be read it
-falls back to `public` only and says so (warning + summary line `scope=public`).
+falls back to `public` and `private` and says so (warning + summary line `scope=public,private`).
+Only a full restore can pass. The limited path still requires the Storage inventory and cron reads. A partial dump cannot restore accounts. Earlier archives labelled `scope=public` contain only public objects.
 The restore drill proves every dumped schema came back (§9.1.0).
 
 **Second line of defence:** on a paid Supabase plan, Dashboard → Database →
@@ -277,7 +278,7 @@ it no backup can be decrypted.
 **What it does not prove:**
 - that a stored file decrypts: the drill runs on the plaintext before encryption, and the receiver never holds the key at that step. Decryption is a manual check, last done 2026-11-03 over root SSH on the VPS with the VPS's key. The owner's offline copy of the key has not been shown to decrypt;
 - a restore into a real Supabase project;
-- that the scope is complete on every run: if `auth` and the other schemas cannot be read, the job falls back to `public` only and stays green, with a warning;
+- that the scope is complete on every run: if `auth` and the other schemas cannot be read, the job falls back to `public` and `private` for diagnosis only. A partial dump can lack dependencies such as `auth.uid()`. It fails the drill and is never shipped;
 - anything older than the retention (§9.1.0c): at most 20 sets and 14 days.
 - role memberships and role attributes: `pg_dump` does not hold them, so the drill creates every source role as a plain role. The grants are exact; what each role can inherit is not in the backup;
 - that grants apply on a real Supabase target: the drill restores as a superuser and keeps owners, which the project's `postgres` role cannot do there (§9.1.1 step 5).
@@ -507,6 +508,7 @@ same drill DID lose objects — see *Restore errors* below.)
 | Schema | In the backup | Why |
 |---|---|---|
 | `public` | pg_dump | product data |
+| `private` | pg_dump | dependencies of product views, including the responsible project reader (#4242) |
 | `auth` | pg_dump | accounts, identities, sessions |
 | `storage` | pg_dump (metadata) + **files bundle** | buckets and object rows; the FILES themselves are in no database dump (nor in Supabase's own DB backups) |
 | `supabase_migrations` | pg_dump | the applied-migration ledger: what a restored database already contains |
@@ -585,8 +587,8 @@ readable data but leaves out owners and grants, so its result cannot be compared
    then `pg_restore -h 127.0.0.1 -p 55433 -U postgres -d postgres --no-owner --no-privileges /root/lm-restore/lm.dump`.
    pg_restore orders the work itself (schemas → types and functions → tables →
    data → indexes and constraints → triggers → policies); one invocation restores
-   all four schemas (`public`, `auth`, `storage`, `supabase_migrations` — or
-   `public` only when the run's summary said `scope=public`). Expected error:
+   all five schemas (`public`, `private`, `auth`, `storage`, `supabase_migrations` — or
+   `public` and `private` only when the run's summary said `scope=public,private`). Expected error:
    `schema "public" already exists`, nothing else. Any other error is a missing
    object — stop and look before going further.
 4. **Check what came back** (counts only, nothing printed from rows) against the
@@ -610,7 +612,7 @@ readable data but leaves out owners and grants, so its result cannot be compared
       real Supabase project:** a grant made by another role can fail there. Compare the
       result with the run's `grants equal the source` line and fix any difference before
       the database serves anyone. For
-      `public`, `storage` and `supabase_migrations` (`-n` each); `auth` is created
+      `public`, `private`, `storage` and `supabase_migrations` (`-n` each); `auth` is created
       by the platform, so restore it with `--data-only -n auth` afterwards;
    3. **Storage files** go back through the Storage API with the service-role
       key, one upload per manifest line, same bucket and name
