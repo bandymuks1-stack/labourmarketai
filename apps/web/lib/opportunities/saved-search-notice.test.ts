@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deterministicEntityId } from "@/lib/notifications/deterministic-entity-id";
-import { readMySavedSearchNotice } from "./saved-searches";
+import { getMySavedSearches, readMySavedSearchNotice } from "./saved-searches";
 import { savedSearchMatchEntityId } from "./saved-search-alert-id";
 
 const db = vi.hoisted(() => ({
-  worker: vi.fn(), from: vi.fn(), event: vi.fn(), candidates: vi.fn(), search: vi.fn(),
+  worker: vi.fn(), from: vi.fn(), event: vi.fn(), candidates: vi.fn(), search: vi.fn(), history: vi.fn(),
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: db.from }) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
+  auth: { getUser: async () => ({ data: { user: { id: userId } } }) }, from: db.from,
+}) }));
 vi.mock("@/lib/data/worker-core", () => ({ readWorkerCoreRow: db.worker }));
 vi.mock("@/lib/notifications/event-emitters", () => ({ emitSavedSearchMatchNotification: vi.fn() }));
 
@@ -33,14 +35,49 @@ beforeEach(() => {
           return query;
         },
         order() { return query; },
-        limit(limit: number) { return db.candidates(columns, filters, limit); },
+        limit(limit: number) {
+          return table === "notification_events" ? db.history(columns, filters, limit) : db.candidates(columns, filters, limit);
+        },
         maybeSingle() {
+          if (table === "workers") return Promise.resolve({ data: { id: workerId }, error: null });
           return table === "notification_events" ? db.event(columns, filters) : db.search(columns, filters);
         },
       };
       return query;
     },
   }));
+});
+
+describe("saved search notifications on the person's rules list", () => {
+  it("reads one bounded recipient-only window and associates current and historical events with owned rules", async () => {
+    db.candidates.mockResolvedValue({ data: [search], error: null });
+    const recorded = "2027-01-11T09:00:00Z";
+    const monday = "2027-01-04T00:00:01.000Z";
+    db.history.mockResolvedValue({ error: null, data: [
+      { entity_id: savedSearchMatchEntityId(searchId, "2027-01-11"), created_at: recorded, search_id: searchId.toUpperCase() },
+      { entity_id: savedSearchMatchEntityId(searchId, "2027-01-03"), created_at: monday, search_id: null },
+      { entity_id: differentSearch, created_at: monday, search_id: differentSearch },
+      { entity_id: savedSearchMatchEntityId(differentSearch, "2027-01-03"), created_at: monday, search_id: null },
+    ] });
+    const result = await getMySavedSearches({ withMatchHistory: true });
+    expect(result.matchDates).toEqual(new Map([[searchId, [recorded, monday]]]));
+    expect(db.candidates).toHaveBeenCalledWith(expect.any(String), [["worker_id", workerId]], 50);
+    expect(db.history).toHaveBeenCalledExactlyOnceWith("entity_id,created_at,search_id:metadata->>savedSearchId", [
+      ["recipient_profile_id", userId], ["event_type", "saved_search_match"], ["entity_type", "saved_search"],
+    ], 50);
+  });
+
+  it("keeps an unreadable history distinct from an empty one and skips it outside the rules list", async () => {
+    db.candidates.mockResolvedValue({ data: [search], error: null });
+    expect((await getMySavedSearches()).matchDates).toBeUndefined();
+    db.candidates.mockResolvedValueOnce({ data: [], error: null });
+    expect((await getMySavedSearches({ withMatchHistory: true })).matchDates).toEqual(new Map());
+    expect(db.history).not.toHaveBeenCalled();
+    db.history.mockResolvedValue(error);
+    const failed = await getMySavedSearches({ withMatchHistory: true });
+    expect(failed.searches.map(s => s.id)).toEqual([searchId]);
+    expect(failed.matchDates).toBeNull();
+  });
 });
 
 describe("saved search notice recovery", () => {

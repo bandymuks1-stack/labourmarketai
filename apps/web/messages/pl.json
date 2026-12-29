@@ -17700,6 +17700,10 @@
     "taskAmbiguous": "powiązane zadania: {count} — godziny nieprzypisane do jednego",
     "rules": {
       "title": "Automatyzacje",
+      "recentMatchNotices": "Ostatnie powiadomienia o dopasowaniach",
+      "openNewMatches": "Zobacz nowe wyniki od ostatniego sprawdzenia",
+      "matchHistoryUnavailable": "Nie udało się wczytać historii powiadomień o zapisanych wyszukiwaniach.",
+      "openTimesheet": "Otwórz ewidencję czasu pracy",
       "lastRun": "Ostatnie uruchomienie: {date} ({zone})",
       "disabled": "Wyłączone",
       "savedSearch": "Zapisane wyszukiwanie",
