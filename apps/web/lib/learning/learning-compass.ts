@@ -37,6 +37,7 @@ import {
 
 export type LearningCompassRead =
   | { readonly status: "ok"; readonly student: boolean; readonly compass: LearningCompass }
+  | { readonly status: "not-student" }
   | { readonly status: "no-worker" }
   | { readonly status: "unavailable" };
 
@@ -143,20 +144,43 @@ async function readOwnCohorts(
   });
 }
 
-export async function readLearningCompass(): Promise<LearningCompassRead> {
+export async function readLearningCompass(options: {
+  readonly studentsOnly?: boolean;
+  readonly education?: ReturnType<typeof getOwnWorkerEducation>;
+} = {}): Promise<LearningCompassRead> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { status: "unavailable" };
 
+  async function readPath() {
+    const [educationRead, engagements] = await Promise.all([
+      options.education ?? getOwnWorkerEducation(),
+      listMyEngagements().catch(() => []),
+    ]);
+    const education: CompassEducation[] = educationRead.kind === "ok"
+      ? educationRead.entries.map(e => ({
+          institutionName: e.institutionName,
+          programOrField: e.programOrField,
+          educationTypeSlug: e.educationTypeSlug,
+          isCurrent: e.isCurrent,
+        }))
+      : [];
+    const hasLearnerLink = engagements.some(e => e.relationshipSlug === "student");
+    return { education, engagements, hasLearnerLink, student: isStudentPath({ education, hasLearnerLink }) };
+  }
+
+  // The overview renders this component only for learners. Other callers
+  // use the full compass even without a current education or learner link.
+  const overviewPath = options.studentsOnly ? await readPath() : undefined;
+  if (overviewPath && !overviewPath.student) return { status: "not-student" };
   const ctx = await buildOwnWorkerContext(supabase, user.id);
   if (!ctx) return { status: "no-worker" };
 
-  const [educationRead, recs, engagements, journalCount] = await Promise.all([
-    getOwnWorkerEducation(),
+  const [{ education, engagements, hasLearnerLink, student }, recs, journalCount] = await Promise.all([
+    overviewPath ?? readPath(),
     getWorkerJobRecommendations({ limit: 5 }).catch(() => ({ kind: "no-worker" as const })),
-    listMyEngagements().catch(() => []),
     liveJournalEntriesOnly(
       asAny(supabase)
         .from("journal_entries")
@@ -168,16 +192,6 @@ export async function readLearningCompass(): Promise<LearningCompassRead> {
       .then((r: { count: number | null; error: unknown }) => (r.error ? null : (r.count ?? 0)))
       .catch(() => null),
   ]);
-
-  const education: CompassEducation[] =
-    educationRead.kind === "ok"
-      ? educationRead.entries.map((e) => ({
-          institutionName: e.institutionName,
-          programOrField: e.programOrField,
-          educationTypeSlug: e.educationTypeSlug,
-          isCurrent: e.isCurrent,
-        }))
-      : [];
 
   const opportunities: CompassOpportunity[] =
     recs.kind === "ready"
@@ -193,7 +207,6 @@ export async function readLearningCompass(): Promise<LearningCompassRead> {
         }))
       : [];
 
-  const hasLearnerLink = engagements.some((e) => e.relationshipSlug === "student");
   const availabilityKnown =
     ctx.worker.availability_status !== null && ctx.worker.availability_status !== "unknown";
 
@@ -239,7 +252,7 @@ export async function readLearningCompass(): Promise<LearningCompassRead> {
 
   return {
     status: "ok",
-    student: isStudentPath({ education, hasLearnerLink }),
+    student,
     compass,
   };
 }

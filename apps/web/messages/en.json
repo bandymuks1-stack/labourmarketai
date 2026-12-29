@@ -498,6 +498,7 @@
       "forLabel": "Renting for",
       "projectLabel": "Project",
       "projectNone": "No project",
+      "projectMissing": "The selected project is no longer listed. Choose another project or continue without one.",
       "submit": "Send rental request",
       "sent": "Rental request sent.",
       "paymentHonest": "Payment is arranged directly between renter and owner. LabourMarket.ai does not take or hold any payment.",
@@ -512,6 +513,13 @@
       "endedByRenter": "The renter recorded that the rental ended on {date}.",
       "endedByOwner": "The owner recorded that the rental ended on {date}.",
       "confirmCancel": "Cancel this rental? This cannot be undone.",
+      "projectPlaces": "Places rented for this project",
+      "managePeople": "Manage occupants",
+      "placeUnavailable": "This project reservation is unavailable.",
+      "rosterIncomplete": "The full list of people in this organization is unavailable.",
+      "openPurchase": "Open rental in purchases",
+      "noPeopleOptions": "No people are available to select right now.",
+      "backToProject": "Back to project",
       "peopleTitle": "Who stays here",
       "personLabel": "Person",
       "personSave": "Save",
@@ -10943,6 +10951,12 @@
         "vacancy": "Public job ad",
         "demand": "Request on LabourMarket.ai"
       },
+      "inferred": {
+        "skills_confirmed": "Potentially relevant skills from manager-confirmed work – {count}.",
+        "skills_journal": "Potentially relevant skills from your work journal – {count}.",
+        "skills_history": "Potentially relevant skills from your work history – {count}.",
+        "skill_fit": "You have {matched} of {total} skills that may be relevant."
+      },
       "why": {
         "profession_match": "Matches your profession.",
         "skills_confirmed": "{count, plural, one {Uses a skill} other {Uses # skills}} your confirmed work shows.",
@@ -12080,6 +12094,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Check-out",
+    "stayNights": "Nights · {count}",
     "eyebrow": "CALENDAR",
     "title": "Calendar",
     "notAuthed": "Sign in to see your plan.",
@@ -12109,7 +12125,7 @@
       "invitationError": "Invitations could not be loaded right now. The rest of the plan renders as usual.",
       "absenceError": "Leave records couldn't be read — the plan is shown without them.",
       "stageError": "Project stages couldn't be read — the plan is shown without them.",
-      "stayError": "Accommodation could not be loaded right now. The plan may be incomplete."
+      "stayError": "Some accommodation records may be missing from the calendar."
     },
     "week": {
       "label": "Next 7 days"
@@ -13889,6 +13905,7 @@
     "error": "Could not save. Try again.",
     "invalid": "Invalid value.",
     "aiHint": "AI suggestion — review before saving",
+    "chooseWorkPeriod": "The dates differ. Choose the correct work period.",
     "chooseLevel": "Choose level",
     "perMonth": "€/month",
     "availabilityKeys": {
@@ -16107,7 +16124,7 @@
       "calendarUndated": "{count, plural, one {# item has no date.} other {# items have no date.}}",
       "calendarLater": "{count, plural, one {# item is later.} other {# items are later.}}",
       "calendarConflicts": "⚠ {count, plural, one {# overlapping commitment} other {# overlapping commitments}} — this plan is physically impossible.",
-      "calendarPartial": "Some sources could not be read: {sources}. The list may be incomplete.",
+      "calendarPartial": "The list may be missing records from these sources: {sources}.",
       "calendarMoreItems": "(+{count})",
       "calendarMoreDays": "{count, plural, one {… and # more day with items.} other {… and # more days with items.}}",
       "calendarToday": "today",
@@ -20696,6 +20713,8 @@
       "message": "Message the team",
       "messageCompany": "Message the company",
       "kindOrganization": "Company offer",
+      "supplierRepresentative": "You represent the supplier on this offer. Another authorized representative of the customer can respond on its behalf.",
+      "sideUnavailable": "We couldn’t verify which party you represent. Refresh the page to try again.",
       "orgNext": "Agreed in principle (not a contract). Next: agree the terms below and both confirm them; the company names its crew; then the work starts on a project."
     },
     "orgHeading": "Offer our company to an open need",

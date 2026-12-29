@@ -38,21 +38,23 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
 const terms = vi.hoisted(() => vi.fn());
 const progress = vi.hoisted(() => vi.fn());
+const confirmShown = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/company/team-offer-actions", () => ({
   loadOfferTermsAction: terms,
   loadOfferProgressAction: progress,
-  confirmShownOfferTermsAction: vi.fn(),
+  confirmShownOfferTermsAction: confirmShown,
   proposeOfferTermsAction: vi.fn(),
   respondToTeamOfferAction: answer,
 }));
 
+import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
 import { OfferAnswerStatus } from "@/components/app/offer-answers-kept";
 
 type El = { props?: Record<string, unknown> & { children?: unknown } };
-const render = (offerStatus: "offered" | "accepted") => {
+const render = (offerStatus: "offered" | "accepted", readOnly = false) => {
   hooks.at = 0;
-  const el = TeamOfferTerms({ offerId: "o1", offerStatus, canAgree: true, workCountry: null }) as unknown as El;
+  const el = TeamOfferTerms({ offerId: "o1", offerStatus, canAgree: !readOnly, readOnly, workCountry: null }) as unknown as El;
   for (const f of hooks.effects.splice(0)) f();
   return el;
 };
@@ -248,4 +250,109 @@ it("the answer's status line takes the focus once per answer, and none while not
   line("Offer declined.", {});
   expect(focus).toHaveBeenCalledTimes(2);
   vi.unstubAllGlobals();
+});
+
+it("a supplier on the receiver card can read the open terms history without answering or confirming", async () => {
+  toggle(render("accepted", true), true);
+  await settle();
+  const el = render("accepted", true);
+  expect(find(el, "team-offer-terms-history-o1")).not.toBeNull();
+  for (const id of [CONFIRM, "team-offer-terms-form-o1", "team-offer-terms-agree-o1"])
+    expect(find(el, id)).toBeNull();
+  expect(progress).not.toHaveBeenCalled();
+});
+
+it("the last confirmation unlocks the existing project picker on the same screen", async () => {
+  let revision = 0;
+  let agreed = false;
+  confirmShown.mockImplementationOnce(async () => {
+    agreed = true;
+    return { status: "ok", outcome: "agreed", version: 1 };
+  });
+  progress.mockImplementation(async ({ requestId }: { requestId?: string }) => ({
+    status: "ok", crews: [], projects: requestId === "r1" ? [{ id: "a1", title: "Buyer" }] : [],
+    progress: { status: "accepted", offerKind: "organization", mySide: "receiver", unitNamed: true,
+      unitName: "North crew", unitMemberCount: 5, agreed, supplierConfirmed: true, receiverConfirmed: agreed,
+      latestVersion: 1, crewToken: "a".repeat(64) },
+  }));
+  const screen = () => {
+    hooks.at = 0;
+    const box = TeamOfferTerms({ offerId: "o1", offerStatus: "accepted", workCountry: null,
+      canAgree: true, onProgressChange: () => { revision++; } });
+    const panel = OfferProgressPanel({ offerId: "o1", side: "receiver", requestId: "r1", revision });
+    for (const f of hooks.effects.splice(0)) f();
+    return { box, panel };
+  };
+  toggle(screen().box, true);
+  await settle();
+  const before = screen();
+  expect(find(before.panel, "offer-progress-blocked-o1")).not.toBeNull();
+  (find(before.box, CONFIRM)!.props!.onClick as () => void)();
+  await settle();
+  screen();
+  await settle();
+  const after = screen();
+  expect(confirmShown).toHaveBeenCalledTimes(1);
+  expect(find(after.panel, "offer-progress-blocked-o1")).toBeNull();
+  expect(find(after.panel, "offer-progress-project-o1")).not.toBeNull();
+});
+
+it.each([{ updated: null }, { updated: [] }])("a project that cannot be reread never turns into a new one (%j)", async ({ updated }) => {
+  let revision = 0;
+  let projects: { id: string; title: string }[] | null = [{ id: "buyer1", title: "Buyer" }];
+  progress.mockImplementation(async () => ({
+    status: "ok", crews: [], projects,
+    progress: { status: "accepted", offerKind: "organization", mySide: "receiver", unitNamed: true, agreed: true, latestVersion: 1 },
+  }));
+  const renderPanel = () => {
+    hooks.at = 0;
+    const el = OfferProgressPanel({ offerId: "o1", side: "receiver", requestId: "r1", expectedWorkspaceId: "workspace1",
+      needTitle: "Do not create a duplicate", revision });
+    for (const f of hooks.effects.splice(0)) f();
+    return el;
+  };
+  const pick = (value: string) => {
+    const field = find(renderPanel(), "offer-progress-project-o1")!;
+    (field.props!.onChange as (e: unknown) => void)({ target: { value } });
+  };
+  renderPanel();
+  await settle();
+  pick("buyer1");
+  projects = updated;
+  revision++;
+  renderPanel();
+  await settle();
+  const stale = renderPanel();
+  expect(find(stale, "offer-progress-title-o1")).toBeNull();
+  expect(find(stale, "offer-progress-start-submit-o1")!.props!.disabled).toBe(true);
+  expect(find(stale, "offer-progress-project-o1")!.props!.value).toBe("buyer1");
+  expect(progress).toHaveBeenLastCalledWith({ offerId: "o1", requestId: "r1", expectedWorkspaceId: "workspace1" });
+  projects = [{ id: "buyer1", title: "Buyer" }];
+  revision++;
+  renderPanel();
+  await settle();
+  expect(find(renderPanel(), "offer-progress-project-o1")!.props!.value).toBe("buyer1");
+  expect(find(renderPanel(), "offer-progress-start-submit-o1")!.props!.disabled).toBe(false);
+  pick("");
+  expect(find(renderPanel(), "offer-progress-title-o1")).not.toBeNull();
+});
+
+it.each([false, true])("project hand-off on the receiver card follows agreement, independently of negotiation side (%s)", async (agreed) => {
+  progress.mockResolvedValue({
+    status: "ok", crews: [], projects: [],
+    progress: { status: "accepted", offerKind: "organization", mySide: "supplier", unitNamed: true, agreed, latestVersion: 1 },
+  });
+  const panel = () => {
+    hooks.at = 0;
+    const el = OfferProgressPanel({ offerId: "o1", side: "receiver", requestId: "r1" });
+    for (const f of hooks.effects.splice(0)) f();
+    return el;
+  };
+  panel();
+  await settle();
+  const el = panel();
+  expect(Boolean(find(el, "offer-progress-start-submit-o1"))).toBe(agreed);
+  expect(Boolean(find(el, "offer-progress-blocked-o1"))).toBe(!agreed);
+  expect(Boolean(find(el, "offer-progress-terms-o1"))).toBe(agreed);
+  expect(find(el, "offer-progress-crew-submit-o1")).toBeNull();
 });

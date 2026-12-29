@@ -1,10 +1,11 @@
-import { createElement, type FunctionComponent } from "react";
+import { createElement, type FunctionComponent, type ReactElement } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 vi.mock("@/lib/marketplace/listing-purchases", () => ({ transitionListingPurchaseAction: async () => ({ kind: "ok" }) }));
 vi.mock("@/lib/marketplace/listing-purchase-conversation", () => ({
@@ -12,6 +13,7 @@ vi.mock("@/lib/marketplace/listing-purchase-conversation", () => ({
 }));
 
 import { ListingPurchasesSection } from "@/components/app/listing-purchases-section";
+import { ListingPurchaseForm } from "@/components/app/listing-purchase-form";
 import { locales } from "@/lib/i18n/config";
 import type { ListingPurchaseRow } from "@/lib/marketplace/listing-purchase-model";
 
@@ -24,6 +26,7 @@ const purchase: ListingPurchaseRow = {
   side: "seller",
   viaOrganization: false,
   organizationName: null,
+  actingOrganizationId: null,
   mayAct: true,
   counterpartLeft: false,
   listingTitle: "Chair",
@@ -62,11 +65,7 @@ const catalog = (l: string) =>
   JSON.parse(readFileSync(join(__dirname, "..", "..", "messages", `${l}.json`), "utf8")) as AbstractIntlMessages;
 const wordsOf = (l: string) => catalog(l).listingPurchases as unknown as Words;
 
-function render(
-  locale: string,
-  row: ListingPurchaseRow,
-  people: readonly { workerId: string; name: string | null }[] = [],
-): string {
+function renderWithCatalog(locale: string, child: ReactElement): string {
   const missing: string[] = [];
   const html = renderToStaticMarkup(
     createElement(
@@ -78,18 +77,44 @@ function render(
         onError: (e: Error) => void;
       }>,
       { locale, timeZone: "UTC", messages: catalog(locale), onError: (e) => void missing.push(e.message) },
-      createElement(ListingPurchasesSection, {
-        result: { kind: "ok", buying: row.side === "buyer" ? [row] : [], selling: row.side === "seller" ? [row] : [] },
-        people,
-        locale,
-      }),
+      child,
     ),
   );
   expect(missing, locale).toEqual([]);
   return html;
 }
 
+function render(
+  locale: string,
+  row: ListingPurchaseRow,
+  people: readonly { workerId: string; name: string | null }[] = [],
+  rosterIncomplete = false,
+): string {
+  return renderWithCatalog(locale, createElement(ListingPurchasesSection, {
+    result: { kind: "ok", buying: row.side === "buyer" ? [row] : [], selling: row.side === "seller" ? [row] : [] },
+    people, rosterIncomplete, locale,
+  }));
+}
+
+// Open through the form's own button during the static render.
+function OpenRentalForm({ unit }: { unit: string | null }) {
+  const view = ListingPurchaseForm({
+    listingId: "r1", stock: 5, buyerOrganization: null, rental: { property: true, unit },
+  });
+  if (view.props["data-testid"] === "listing-purchase-open-r1") view.props.onClick();
+  return view;
+}
+
 describe("requests on listings, rendered", () => {
+  it.each(["lovos", "kambariai", "m² / pamaina", "A & B <2>", null, " "])("puts the stated unit %j in the rental quantity field's label", (unit) => {
+    const html = renderWithCatalog("lt", createElement(OpenRentalForm, { unit }));
+    const field = html.match(/<label\b[^>]*>[\s\S]*?<\/label>/g)?.find((label) => label.includes('data-testid="listing-purchase-quantity"'));
+    expect(field).toContain('value="1"');
+    const caption = field?.match(/<span\b[^>]*>([\s\S]*?)<\/span>/)?.[1];
+    const suffix = unit?.trim() ? " (" + renderToStaticMarkup(createElement("bdi", null, unit)) + ")" : "";
+    expect(caption).toBe(wordsOf("lt").quantityLabel + suffix);
+  });
+
   it("a waiting rental shows its days and project, and speaks of an owner and a renter", () => {
     for (const l of locales) {
       const words = wordsOf(l);
@@ -116,7 +141,8 @@ describe("requests on listings, rendered", () => {
   it("the renting organization names who stays there; the owner of the place gets no such block", () => {
     const people = [{ workerId: "w1", name: "Ona" }, { workerId: "w2", name: null }];
     const stay = { ...period, people: [{ workerId: "w1", name: "Ona", startsOn: "2026-12-06", endsOn: "2026-12-20" }] };
-    const mine: ListingPurchaseRow = { ...rental, side: "buyer", viaOrganization: true, status: "accepted", rental: stay };
+    const mine: ListingPurchaseRow = { ...rental, side: "buyer", viaOrganization: true,
+      actingOrganizationId: "66666666-7777-4888-8999-aaaaaaaaaaaa", status: "accepted", rental: stay };
     for (const l of locales) {
       const words = wordsOf(l).rental;
       const html = render(l, mine, people);
@@ -125,6 +151,13 @@ describe("requests on listings, rendered", () => {
       }
       expect(html, l).toContain('data-worker="w1"');
     }
+    const overnight = render("en", { ...mine, rental: { ...period, startsOn: "2028-02-29", endsOn: "2028-03-01" } }, people);
+    expect(overnight).toMatch(/<input [^>]*min="2028-02-29" max="2028-02-29"[^>]*data-testid="listing-rental-person-from"/);
+    expect(overnight).toMatch(/<input [^>]*min="2028-03-01" max="2028-03-01"[^>]*data-testid="listing-rental-person-to"/);
+    const missingOrg = render("en", { ...mine, actingOrganizationId: null }, people);
+    expect(missingOrg).toContain('data-worker="w1"');
+    expect(missingOrg).not.toContain("listing-rental-person-save");
+    expect(missingOrg).not.toContain("listing-rental-person-remove");
     const closed = render("en", { ...mine, status: "fulfilled", rental: { ...stay, running: false } }, people);
     expect(closed).toContain('data-worker="w1"');
     expect(closed).not.toContain("listing-rental-person-save");
@@ -133,6 +166,16 @@ describe("requests on listings, rendered", () => {
     }
   });
 
+  it("keeps a current resident editable on the purchases tab when the roster is partial", () => {
+    const active: ListingPurchaseRow = { ...rental, side: "buyer", viaOrganization: true, status: "accepted",
+      actingOrganizationId: "66666666-7777-4888-8999-aaaaaaaaaaaa",
+      rental: { ...period, people: [{ workerId: "assigned", name: "Current", startsOn: period.startsOn, endsOn: period.endsOn }] } };
+    const html = render("lt", active, [{ workerId: "shared-ab", name: "Shared" }], true);
+    expect(html).toContain('data-testid="rental-roster-incomplete"');
+    for (const id of ["assigned", "shared-ab"]) expect(html).toContain(`<option value="${id}"`);
+    expect(html).not.toContain('value="only-b"');
+    expect(html).toContain('data-testid="listing-rental-person-remove"');
+  });
   it("a purchase keeps the words of a purchase", () => {
     const html = render("en", purchase);
     expect(html).toContain("Note to the buyer (optional)");

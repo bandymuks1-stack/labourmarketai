@@ -28,7 +28,7 @@ import type { ReceivedTeamOffer } from "@/lib/market/team-offer-model";
 
 const offer = (offerId: string, teamName: string) =>
   ({
-    offerId, teamName, status: "offered", offerKind: "team", memberCount: 4, deployableMin: null, deployableMax: null,
+    offerId, teamName, status: "offered", mySide: "receiver", offerKind: "team", memberCount: 4, deployableMin: null, deployableMax: null,
     availabilityStatus: null, availableFrom: null, consentedMembers: 4, skills: [], languages: [], note: null, assignmentId: null,
   }) as unknown as ReceivedTeamOffer;
 const NORTH = offer("a1", "North crew");

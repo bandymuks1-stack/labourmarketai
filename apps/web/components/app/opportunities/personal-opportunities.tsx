@@ -25,9 +25,9 @@ function whyText(t: Labels, why: PersonalWhy): string {
     case "skills_confirmed":
     case "skills_journal":
     case "skills_history":
-      return t(`why.${why.code}`, { count: why.count });
+      return t(`${why.requirementsUnconfirmed ? "inferred" : "why"}.${why.code}`, { count: why.count });
     case "skill_fit":
-      return t("why.skill_fit", { matched: why.matched, total: why.total });
+      return t(why.requirementsUnconfirmed ? "inferred.skill_fit" : "why.skill_fit", { matched: why.matched, total: why.total });
     default:
       return t(`why.${why.code}`);
   }
@@ -65,7 +65,10 @@ export async function PersonalOpportunities({
   /** True when the discovery set holds more than the first view shows. */
   readonly canShowMore: boolean;
 }) {
-  const t = await getTranslations("opportunities.personal");
+  const [t, skillMatch] = await Promise.all([
+    getTranslations("opportunities.personal"),
+    getTranslations("opportunities.skillMatch"),
+  ]);
   const base = `/${locale}/dashboard/opportunities`;
 
   const detailHref = (o: PersonalOpportunity) =>
@@ -159,6 +162,11 @@ export async function PersonalOpportunities({
                   {facts.length > 0 ? <p className="text-meta text-text-muted">{facts.join(" · ")}</p> : null}
                   <p id={`why-${i}`} className="text-sm text-text-primary" data-testid="personal-opportunity-why">
                     {whyText(t, o.why)}
+                    {"requirementsUnconfirmed" in o.why && o.why.requirementsUnconfirmed ? (
+                      <span className="block text-sm text-text-secondary" data-testid="personal-requirements-unconfirmed">
+                        {skillMatch("unconfirmed")}
+                      </span>
+                    ) : null}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-3">

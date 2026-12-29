@@ -1,4 +1,7 @@
 {
+  "cvImport": {
+    "chooseWorkPeriod": "Datoene er forskjellige. Velg riktig arbeidsperiode."
+  },
   "communicationLocale": {
     "title": "[EN] Message language",
     "label": "Oversett arbeidsmeldinger til",
@@ -2302,6 +2305,14 @@
     "cta": "Tilbake til start"
   },
   "opportunities": {
+    "personal": {
+      "inferred": {
+        "skills_confirmed": "Mulig relevante ferdigheter fra arbeid godkjent av lederen – {count}.",
+        "skills_journal": "Mulig relevante ferdigheter fra arbeidsloggen din – {count}.",
+        "skills_history": "Mulig relevante ferdigheter fra arbeidserfaringen din – {count}.",
+        "skill_fit": "Du har {matched} av {total} ferdigheter som kan være relevante."
+      }
+    },
     "weekly": {
       "title": "Din uke",
       "journalActive": "Arbeidsregistreringer denne uken: {entries} · bekreftet av leder: {confirmed}.",
@@ -4924,6 +4935,7 @@
       "sent": "[EN] Reply sent."
     },
     "results": {
+      "calendarPartial": "Listen kan mangle oppføringer fra disse kildene: {sources}.",
       "actionPlanLimit": "Booking er ikke inkludert i planen din. Se planen din i kontoinnstillingene.",
       "candidatesStatesUnreadable": "Noe av informasjonen om kandidatene (interessemeldinger, kortlisten, bookinger og samtaler) kunne ikke lastes inn akkurat nå. Selv om en markering mangler nedenfor, kan den aktuelle handlingen ha funnet sted.",
       "candidateContactPaused": "Du kan midlertidig ikke ta kontakt. Interessemeldingene kunne ikke lastes inn akkurat nå, og noen kan ha trukket seg.",
@@ -9017,6 +9029,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Utsjekking",
+    "stayNights": "Netter · {count}",
     "day": {
       "focusMissing": "Bookingen du åpnet, opptar ikke lenger denne dagen.",
       "focusUnread": "Bookingene kunne ikke lastes inn akkurat nå, så bookingen du åpnet kan ikke vises."
@@ -9024,7 +9038,7 @@
     "sourceNotes": {
       "bookingError": "Bookingene kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
       "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
-      "stayError": "Innkvarteringen kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
+      "stayError": "Enkelte opphold kan mangle i kalenderen."
     }
   },
   "telemetry": {
@@ -9207,6 +9221,10 @@
     "seeWork": "Åpent arbeid for {profession}"
   },
   "teamDemandOffer": {
+    "received": {
+      "supplierRepresentative": "Du representerer leverandøren i dette tilbudet. En annen med fullmakt kan svare på vegne av oppdragsgiveren.",
+      "sideUnavailable": "Vi kunne ikke bekrefte hvilken part du representerer. Last inn siden på nytt og prøv igjen."
+    },
     "refusal": {
       "crew_not_available": "Dette arbeidslaget er ikke tilgjengelig for dette behovet. Ingenting ble endret."
     }
@@ -9541,6 +9559,7 @@
       "forLabel": "Leier for",
       "projectLabel": "Prosjekt",
       "projectNone": "Uten prosjekt",
+      "projectMissing": "Det valgte prosjektet er ikke lenger på listen. Velg et annet prosjekt eller fortsett uten et prosjekt.",
       "submit": "Send leieforespørsel",
       "sent": "Leieforespørsel sendt.",
       "paymentHonest": "Betalingen avtales direkte mellom leietaker og eier. LabourMarket.ai tar ikke imot og oppbevarer ingen betaling.",
@@ -9555,6 +9574,13 @@
       "endedByRenter": "Leietakeren har registrert at leien ble avsluttet {date}.",
       "endedByOwner": "Eieren har registrert at leien ble avsluttet {date}.",
       "confirmCancel": "Avbryte leien? Det kan ikke angres.",
+      "projectPlaces": "Steder leid til prosjektet",
+      "managePeople": "Tildel plasser",
+      "placeUnavailable": "Denne prosjektreservasjonen er ikke tilgjengelig.",
+      "rosterIncomplete": "Hele personlisten for denne organisasjonen er ikke tilgjengelig.",
+      "openPurchase": "Åpne leieforholdet under kjøp",
+      "noPeopleOptions": "Det er ingen personer å velge akkurat nå.",
+      "backToProject": "Tilbake til prosjektet",
       "peopleTitle": "Hvem bor her",
       "personLabel": "Navn på personen",
       "personSave": "Lagre",

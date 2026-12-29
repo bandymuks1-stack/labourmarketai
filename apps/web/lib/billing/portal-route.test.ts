@@ -23,6 +23,9 @@ const s = vi.hoisted(() => ({
   ownCustomer: { status: "absent" } as unknown,
   personEnabled: false,
   profileLookup: vi.fn(),
+  payerLookup: vi.fn(),
+  ledgerRead: vi.fn(),
+  syncEmail: vi.fn(),
   rows: [] as unknown[],
   readError: null as { code: string } | null,
   roles: {} as Record<string, string>,
@@ -37,6 +40,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from() {
+      s.ledgerRead();
       const f: Record<string, unknown> = {};
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const b: any = {
@@ -58,9 +62,9 @@ vi.mock("@/lib/billing/config", () => ({
 }));
 vi.mock("@/lib/billing/billing-subject", () => ({ resolveBillingSubject: async () => s.subject }));
 vi.mock("@/lib/billing/customer-store", () => ({
-  findBillingCustomer: async () => s.ownCustomer,
+  findBillingCustomer: s.payerLookup,
   findSubjectBillingCustomer: s.profileLookup,
-  syncOrganizationCustomerEmail: async () => null,
+  syncOrganizationCustomerEmail: s.syncEmail,
 }));
 vi.mock("@/lib/company/active-organization", () => ({
   getWorkspaceContext: async () => ({ activeWorkspaceId: "personal", workspaces: [] }),
@@ -108,6 +112,9 @@ beforeEach(() => {
   s.subject = acting("org-1");
   s.ownCustomer = { status: "absent" };
   s.personEnabled = false;
+  s.ledgerRead.mockClear();
+  s.syncEmail.mockReset().mockResolvedValue(null);
+  s.payerLookup.mockReset().mockImplementation(async () => s.ownCustomer);
   s.profileLookup.mockReset().mockResolvedValue({ status: "found", customerId: "cus_profile" });
   s.rows = [row()];
   s.readError = null;
@@ -188,6 +195,63 @@ describe("explicit personal add-on portal", () => {
     s.readError = { code: "57014" };
     expect((await post(intent)).status).toBe(503);
     expect(s.opened).toEqual([]);
+  });
+});
+
+describe("portal intent from the displayed workspace", () => {
+  const orgIntent = "?subject=organization&expectedOrganizationId=org-1";
+
+  function expectNoCustomerAccess() {
+    expect(s.ledgerRead).not.toHaveBeenCalled();
+    expect(s.payerLookup).not.toHaveBeenCalled();
+    expect(s.profileLookup).not.toHaveBeenCalled();
+    expect(s.syncEmail).not.toHaveBeenCalled();
+    expect(s.opened).toEqual([]);
+  }
+
+  it("opens only the server-resolved customer for the displayed organization", async () => {
+    expect((await post(orgIntent)).status).toBe(200);
+    expect(s.opened).toEqual(["cus_payer"]);
+    expect(s.syncEmail).toHaveBeenCalledWith({ customerId: "cus_payer", actorId: "u-manager" });
+  });
+
+  it("refuses a stale tab before reading customers even if the caller manages both organizations", async () => {
+    s.roles = { "org-1": "owner", "org-2": "owner" };
+    s.subject = acting("org-2");
+    s.rows.push(row({ organization_id: "org-2", provider_customer_id: "cus_second" }));
+    expect(await post(orgIntent)).toMatchObject({ status: 409, body: { reason: "workspace_changed" } });
+    expectNoCustomerAccess();
+  });
+
+  it("refuses a personal workspace, lost authority or a different authenticated payer before lookup", async () => {
+    s.ownCustomer = { status: "found", customerId: "cus_mine" };
+    s.subject = personal();
+    expect((await post(orgIntent)).status).toBe(409);
+    for (const workspace of [acting("org-1", false), { ...acting("org-1"), payerProfileId: "other" }]) {
+      s.subject = workspace;
+      expect((await post(orgIntent)).status).toBe(403);
+    }
+    expectNoCustomerAccess();
+  });
+
+  it("refuses a missing, repeated or conflicting organization assertion", async () => {
+    for (const query of [
+      "?subject=organization", "?subject=organization&expectedOrganizationId=",
+      orgIntent + "&expectedOrganizationId=org-2", orgIntent + "&subject=payer",
+      "?expectedOrganizationId=org-1", "?subject=profile&expectedOrganizationId=org-1",
+      "?subject=payer&expectedOrganizationId=org-1",
+    ]) {
+      expect((await post(query)).status).toBe(400);
+    }
+    expectNoCustomerAccess();
+  });
+
+  it("keeps the payer button on the caller's own customer after a switch to an organization", async () => {
+    s.ownCustomer = { status: "found", customerId: "cus_mine" };
+    s.rows.push(row({ organization_id: null, owner_id: "u-manager", provider_customer_id: "cus_mine" }));
+    expect((await post("?subject=payer")).status).toBe(200);
+    expect(s.opened).toEqual(["cus_mine"]);
+    expect(s.syncEmail).not.toHaveBeenCalled();
   });
 });
 

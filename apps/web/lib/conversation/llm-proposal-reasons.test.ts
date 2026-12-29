@@ -104,6 +104,52 @@ describe("the runtime outcome → the reason the person hears", () => {
   });
 });
 
+describe("a plan keeps the speaker's own project and period on this side of the provider", () => {
+  const request = { ...ASK, sentence: "noriu savaitės ir projekto „Ąžuolas 2024“" };
+
+  function suggest(words: string) {
+    runAiAgentMock.mockResolvedValueOnce({
+      status: "suggestion",
+      value: {
+        confidence: "high",
+        data: {
+          kind: "action",
+          intent: "calendar-view",
+          steps: [
+            { intent: "calendar-view", words: "noriu savaitės" },
+            { intent: "open-project", words },
+          ],
+        },
+      },
+    });
+    return proposeUnderstandingAction(request);
+  }
+
+  it("restores both project tokens locally for the next button, without sending the name or year", async () => {
+    const plan = await suggest("PROJEKTO [[0]] [[1]]");
+    expect(runAiAgentMock).toHaveBeenCalledTimes(1);
+    expect(runAiAgentMock.mock.calls[0][1].sentence).toBe("noriu savaitės ir projekto [[0]] [[1]]");
+    expect(plan).toEqual({
+      kind: "plan",
+      source: "model",
+      steps: [
+        { intent: "calendar-view", label: "noriu savaitės" },
+        { intent: "open-project", label: "projekto „Ąžuolas 2024“" },
+      ],
+    });
+  });
+
+  it.each(["projekto [[1]] [[0]]", "projekto [[9]]", "kito projekto [[0]]", "projekto [[0]] [[1"])(
+    "leaves an ungrounded or incomplete label neutral (%s)",
+    async (words) => {
+      expect(await suggest(words)).toMatchObject({
+        kind: "plan",
+        steps: [{ intent: "calendar-view" }, { intent: "open-project", label: null }],
+      });
+    },
+  );
+});
+
 describe("the pure mapping and the line the chat says", () => {
   it("unknown runtime shapes are OUR fault, never the sentence's", () => {
     expect(unsupportedReasonForAiOutcome({ status: "something_new" })).toBe("ai_temporarily_unavailable");

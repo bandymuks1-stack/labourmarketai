@@ -136,7 +136,7 @@ describe("plan limits link to the plan of the organization that refused", () => 
     // LMC is per person (profile_id), never per organization.
     expect(read("lib/lmc/lmc-account.ts")).toContain('.eq("profile_id", user.id)');
     const page = read("app/[locale]/dashboard/account/page.tsx");
-    expect(page).toContain("{org ? null : <LmcBalanceSection locale={locale} />}");
+    expect(page).toContain("{org ? null : <LmcBalanceSection locale={locale} history={lmcHistory} />}");
     expect(page.match(/<LmcBalanceSection /g)?.length).toBe(1);
   });
 

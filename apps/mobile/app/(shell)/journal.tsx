@@ -3,12 +3,14 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
+import { useAuth } from "../../src/auth-context";
+import { useWorkspaceEpoch } from "../../src/workspace-epoch";
 import type { JournalListData } from "../../src/capability-shapes";
 import { useLocale } from "../../src/i18n/locale-context";
 import { traceTestId, useRequestTrace } from "../../src/request-trace";
 import { CapabilityGate } from "../../src/screens/capability-gate";
 import { JournalEntryList } from "../../src/screens/journal-entries";
-import { Button, Title } from "../../src/ui/primitives";
+import { Body, Button, Title } from "../../src/ui/primitives";
 import { theme } from "../../src/ui/theme";
 import { useCapability } from "../../src/use-capability";
 import { useReloadOnReturn } from "../../src/use-reload-on-return";
@@ -25,11 +27,44 @@ const PAGE = { limit: 20 } as const;
  * minute is no reason to stop someone recording the work they just did.
  */
 export default function Screen() {
+  const { state } = useAuth();
+  const { epoch } = useWorkspaceEpoch();
+  const subject = state.status === "signed_in" ? state.session.userId : state.status;
+  return <JournalHistory key={JSON.stringify([subject, epoch])} />;
+}
+
+function JournalHistory() {
+  // Retain only the server's page boundaries. Always re-read the entries
+  // with the current session, including on Back and after a correction.
+  const [history, setHistory] = React.useState<string[]>([]);
+  return (
+    <JournalPage
+      key={history.length}
+      history={history}
+      changePage={setHistory}
+    />
+  );
+}
+
+function JournalPage({
+  history,
+  changePage,
+}: {
+  history: string[];
+  changePage: (next: string[]) => void;
+}) {
   const { t } = useLocale();
   const router = useRouter();
-  const journal = useCapability<JournalListData>("journal.list", PAGE);
-  // Back from logging or correcting: the corrected version replaces the old.
-  useReloadOnReturn(journal.reload);
+  const cursor = history[history.length - 1];
+  const journal = useCapability<JournalListData>("journal.list", cursor ? { ...PAGE, cursor } : PAGE);
+  // A new entry or correction lives at the front. Remounting the page
+  // resets its scroll position, cancels stale reads and starts at the top.
+  const reload = journal.reload;
+  const onReturn = React.useCallback(() => {
+    if (cursor) changePage([]);
+    else reload();
+  }, [cursor, changePage, reload]);
+  useReloadOnReturn(onReturn);
   // State words only, for the CI journeys (src/request-trace.ts).
   const trace = useRequestTrace();
   const readState =
@@ -50,6 +85,22 @@ export default function Screen() {
           label={t("journal.logWork")}
           onPress={() => router.push("/(shell)/log-work")}
         />
+        {cursor ? (
+          <Button
+            variant="quiet"
+            label={t("journal.newer")}
+            testID="journal-newer"
+            onPress={() => changePage(history.slice(0, -1))}
+          />
+        ) : null}
+        {history.length > 1 ? (
+          <Button
+            variant="quiet"
+            label={t("journal.latest")}
+            testID="journal-latest"
+            onPress={() => changePage([])}
+          />
+        ) : null}
         <CapabilityGate
           state={journal.state}
           reload={journal.reload}
@@ -57,17 +108,34 @@ export default function Screen() {
             code === "no_worker_profile" ? t("profile.noWorkerProfile") : null
           }
         >
-          {(data) => (
-            <JournalEntryList
-              entries={data.entries}
-              onCorrect={(entry) =>
-                router.push({
-                  pathname: "/(shell)/correct-entry",
-                  params: { entryId: entry.entryId },
-                })
-              }
-            />
-          )}
+          {(data) => {
+            const older = data.nextCursor;
+            return (
+              <>
+                {data.entries.length === 0 && (cursor || older) ? (
+                  <Body muted>{t("journal.pageEmpty")}</Body>
+                ) : (
+                  <JournalEntryList
+                    entries={data.entries}
+                    onCorrect={(entry) =>
+                      router.push({
+                        pathname: "/(shell)/correct-entry",
+                        params: { entryId: entry.entryId },
+                      })
+                    }
+                  />
+                )}
+                {older && !history.includes(older) ? (
+                  <Button
+                    variant="quiet"
+                    label={t("journal.older")}
+                    testID="journal-older"
+                    onPress={() => changePage([...history, older])}
+                  />
+                ) : null}
+              </>
+            );
+          }}
         </CapabilityGate>
         {/* The station the web journal links to: what these entries add up
             to lives on the profile (hours · share · entries per skill). */}
