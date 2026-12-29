@@ -1,3 +1,4 @@
+import { PROJECT_LIST_BACK_PARAM, carryProjectListBack, readProjectListBack } from "@/lib/projects/project-list-address";
 import { readProjectResponsibilities } from "@/lib/projects/responsible-projects";
 import { ResponsibilityBadge, ResponsibilityFacts, ResponsibilityUnavailable, responsibilityLabels } from "@/components/app/projects/responsibility-cards";
 import { Suspense } from "react";
@@ -132,10 +133,10 @@ export default async function ProjectStadiumPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ area?: string; [WORLD_BACK_PARAM]?: string | string[] }>;
+  searchParams: Promise<{ area?: string; [WORLD_BACK_PARAM]?: string | string[]; [PROJECT_LIST_BACK_PARAM]?: string | string[] }>;
 }) {
   const { locale, id } = await params;
-  const { area: rawArea, [WORLD_BACK_PARAM]: cameFromMap } = await searchParams;
+  const { area: rawArea, [WORLD_BACK_PARAM]: cameFromMap, [PROJECT_LIST_BACK_PARAM]: fromProjects } = await searchParams;
   setRequestLocale(locale);
   // A `?org=` link naming another workspace: the switch (or "unavailable")
   // INSTEAD of the page, decided in this request before any read
@@ -144,6 +145,12 @@ export default async function ProjectStadiumPage({
   if (linkGate) return linkGate;
   // In-page links keep the `org` this page was opened with (round 7).
   const currentOrg = workspaceParamOf(await searchParams);
+  const listBack = readProjectListBack(fromProjects, currentOrg);
+  const listLink = listBack ? (
+    <Link href={`/${locale}${listBack}`} className="inline-flex min-h-11 w-fit items-center gap-2 underline" data-testid="project-list-back">
+      {(await getTranslations("projects"))("myProjectsTitle")}
+    </Link>
+  ) : null;
   const t = await getTranslations("projectOps.stadium");
   const tOps = await getTranslations("projectOps");
   const tProf = await getTranslations("professions");
@@ -193,6 +200,7 @@ export default async function ProjectStadiumPage({
       const view = !workerView.project && card ? { ...workerView, project: card } : workerView;
       return (
         <>
+          {listLink}
           {card ? <ResponsibilityBadge label={labels.heading} /> : null}
           <WorkerProjectPanel locale={locale} projectId={id} view={view} mapLink={mapLink} />
         </>
@@ -201,10 +209,12 @@ export default async function ProjectStadiumPage({
     if (card || responsibilities.status === "unavailable") {
       return (
         <div className="mx-auto flex w-full max-w-content flex-col gap-4">
-          <Link className="inline-flex min-h-11 items-center gap-2 underline"
-            href={keepWorkspaceParam(`/${locale}/dashboard/projects`, currentOrg)}>
-            {labels.back}
-          </Link>
+          {listLink ?? (
+            <Link className="inline-flex min-h-11 items-center gap-2 underline"
+              href={keepWorkspaceParam(`/${locale}/dashboard/projects`, currentOrg)}>
+              {labels.back}
+            </Link>
+          )}
           {card ? (
             <section className="card-border flex flex-col gap-3 p-5 [overflow-wrap:anywhere]" data-testid="responsible-project">
               <ResponsibilityBadge label={labels.heading} />
@@ -218,6 +228,7 @@ export default async function ProjectStadiumPage({
     }
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-4">
+        {listLink}
         <PageTitle>{t("eyebrow")}</PageTitle>
         <p
           className="card-border p-4 text-sm text-text-secondary"
@@ -288,12 +299,15 @@ export default async function ProjectStadiumPage({
   const selectedArea = areas.some((a) => a.key === rawArea) ? rawArea! : null;
   const shownAreas = selectedArea ? areas.filter((a) => a.key === selectedArea) : areas;
   const areaHref = (key: string | null) =>
-    keepWorkspaceParam(
-      carryWorldBack(
-        `/${locale}/dashboard/projects/${id}${key ? `?area=${encodeURIComponent(key)}` : ""}#stadium-field`,
-        cameFrom,
+    carryProjectListBack(
+      keepWorkspaceParam(
+        carryWorldBack(
+          `/${locale}/dashboard/projects/${id}${key ? `?area=${encodeURIComponent(key)}` : ""}#stadium-field`,
+          cameFrom,
+        ),
+        currentOrg,
       ),
-      currentOrg,
+      listBack,
     );
   const AREA_TONES = [
     "bg-brand-cyan/70",
@@ -392,6 +406,7 @@ export default async function ProjectStadiumPage({
     <div className="mx-auto flex w-full max-w-content flex-col gap-6" data-testid="project-stadium">
       {/* ── Arena header: real project facts only ── */}
       <header className="flex flex-col gap-2">
+        {listLink}
         {mapLink ? (
           <Link
             href={mapLink.href}

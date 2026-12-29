@@ -3156,3 +3156,9 @@ Applied in production through Supabase MCP before each merge. The owner approved
 
 - Read-back: rental row security forced, no direct client write. Leadership index and grants checked; an ended role appears only in its subject's read and confers no management authority.
 - Rollbacks not run. Production browser coverage and remaining gaps are in the function register, rows 6.25, 2.26 and 3.27.
+
+## 2026-12-29 — designated project reader (#4242)
+
+Applied once with owner approval. Production ledger version `20261229092047` corresponds to `20261227013634_responsible_project_read_v1.sql` (SHA-256 `38b28af89643e154cf7c6bfc47d4213e6416013280e8bd3a8f24cbbf3b7c3765`). Do not reapply under the repository timestamp.
+
+The view uses invoker rights and a security barrier. Authenticated users have SELECT only. Anonymous access is denied. See FN-3.41 for the assignment and revocation check. The migration rollback `20261227013634_responsible_project_read_v1.down.sql` (SHA-256 `7035a8d5b9d5573de74f0939bf6e3fd67049c12884ff66b72cd967f13d794d0f`) was not applied.

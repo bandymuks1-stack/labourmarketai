@@ -1,3 +1,4 @@
+import { carryProjectListBack, projectListHref, projectListPage } from "@/lib/projects/project-list-address";
 import { readProjectResponsibilities, workerResponsibilityCards } from "@/lib/projects/responsible-projects";
 import { ResponsibilityBadge, ResponsibilityCards, ResponsibilityUnavailable, responsibilityLabels } from "@/components/app/projects/responsibility-cards";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
@@ -38,7 +39,6 @@ import {
   countManagedProjects,
   countManagedProjectView,
   MANAGED_PROJECT_VIEWS,
-  MANAGED_PROJECTS_BUCKET_LIMIT,
   managedProjectPageWindow,
   listManagedProjects,
 } from "@/lib/projects/projects";
@@ -110,9 +110,8 @@ export default async function ProjectsPage({
   const showArchived = sp.archived === "1";
   // The projects one report figure counts ("completed" is the archived list).
   const statusFilter = showArchived ? null : (MANAGED_PROJECT_VIEWS.find((v) => v === sp.status) ?? null);
-  const requestedPage = Number(sp.page ?? "1");
-  const pageIndex = Number.isSafeInteger(requestedPage) && requestedPage > 0 && Number.isSafeInteger(requestedPage * MANAGED_PROJECTS_BUCKET_LIMIT)
-    ? requestedPage - 1 : 0;
+  const pageIndex = (projectListPage(sp.page) ?? 1) - 1;
+  const listBack = projectListHref(sp, readScope);
   const activePage = showArchived || statusFilter !== null ? 0 : pageIndex;
   const finishedPage = showArchived ? pageIndex : 0;
   const t = await getTranslations("projects");
@@ -245,7 +244,7 @@ export default async function ProjectsPage({
                 <Link
                   // The list spans organizations: each card names ITS
                   // project's organization, never the active one (round 9).
-                  href={workspaceHref(`/dashboard/projects/${p.projectId}`, rowWorkspaceOf(p.organizationId, workspace.workspaces)) as "/dashboard"}
+                  href={carryProjectListBack(workspaceHref(`/dashboard/projects/${p.projectId}`, rowWorkspaceOf(p.organizationId, workspace.workspaces)), p.responsible ? listBack : null) as "/dashboard"}
                   data-testid="worker-project-card"
                   className="card-border flex flex-col gap-2 p-4 transition-colors hover:border-brand-blue"
                 >
@@ -421,9 +420,7 @@ export default async function ProjectsPage({
       ? archivedWindow
       : activeWindow;
   const hasPrevPage = pageIndex > 0;
-  const pageHref = (number: number) => keepWorkspaceParam(
-    `/dashboard/projects?${showArchived ? "archived=1&" : statusFilter ? `status=${statusFilter}&` : ""}page=${number}` as "/dashboard", readScope,
-  );
+  const pageHref = (page: number) => projectListHref({ ...sp, page }, readScope) as "/dashboard";
 
   // Wave D — ONE avatar decision per distinct worker (a worker on five
   // projects was asked five times). Same data, same RLS, same photo rule.
@@ -774,6 +771,7 @@ export default async function ProjectsPage({
         locale={locale}
         progress={progressById}
         workspace={readScope}
+        listBack={showResponsible ? listBack : null}
       />
 
       <ProjectSquare columns={squareColumns} mayMove={squareMoves} workspaceId={workspace.activeWorkspaceId} />

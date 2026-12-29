@@ -3,6 +3,7 @@ import "server-only";
 import type { WorkerProjectListItem } from "@/lib/projects/worker-project-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { projectListPage } from "./project-list-address";
 import { MANAGED_PROJECTS_BUCKET_LIMIT } from "@/lib/projects/projects";
 
 export type ResponsibleCard = {
@@ -34,9 +35,7 @@ type Options = {
  */
 export async function readProjectResponsibilities(opts: Options): Promise<ResponsibilityRead> {
   const size = MANAGED_PROJECTS_BUCKET_LIMIT;
-  const requested = Number(opts.page);
-  const page = !opts.projectId && requested > 0 && Number.isSafeInteger(requested)
-    && Number.isSafeInteger(requested * size) ? requested : 1;
+  const page = opts.projectId ? 1 : projectListPage(opts.page) ?? 1;
   const first = (page - 1) * size;
   const client: SupabaseClient = await createClient();
   let query = client.from("my_responsible_projects_v1")

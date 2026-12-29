@@ -27,11 +27,11 @@ a security/permission row says only that an item is open.
 | `OPTIONAL_TEST` | an extra test scenario that does not block launch |
 | `DUPLICATE` | the same function as another row (named in the evidence); kept for history, never counted in the totals |
 
-## Current totals (296 functions, 2026-12-27)
+## Current totals (296 functions, 2026-12-29)
 
 | LIVE_VERIFIED | PASS_CI_ONLY | FAIL | BLOCKED | NOT_VERIFIED | NOT_IMPLEMENTED | OPTIONAL_TEST |
 |---|---|---|---|---|---|---|
-| 225 | 3 | 2 | 29 | 23 | 13 | 1 |
+| 225 | 3 | 2 | 29 | 24 | 12 | 1 |
 
 Production evidence covers 225 of 296 functions (76.0%). The other 71 include both incomplete work and checks still due.
 Each numbered function counts once. The dated tables below preserve earlier snapshots. The individual rows give the scope of each check.
@@ -1072,7 +1072,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 3.38 | Roles inside a team | LIVE_VERIFIED | 2026-12-27 | #4202 merged as `ec7f665d` and deployed; migration `20261223080000_team_roles_project_role_v1` applied 2026-12-23 12:47 UTC and read back. The team owner saw the selected lead and a different member on the same roster after reloading. The lead badge was absent before assignment and again after restoration. Neither label grants permissions. | Production 0bcee4f8, 02:15 UTC. Synthetic owner and worker, Chromium phone viewport 390 and desktop 1440, no sideways scroll. Original roles restored, sessions revoked. | Recheck on role or visibility changes. |
 | 3.39 | Remove one member from a team | NOT_VERIFIED | 2026-12-23 | Built (#3289, merged 2026-12-07 as `c4134199`), walk steps in #4198, not walked | no | Coordinator: walk |
 | 3.40 | A person's role on a project | LIVE_VERIFIED | 2026-12-27 | #4202 merged as `ec7f665d` and deployed; migration `20261223080000_team_roles_project_role_v1` applied 2026-12-23 12:47 UTC and read back. The manager saved a project role for one assigned worker on a draft project. The saved value survived reload. The worker saw the exact role on their own project page and it disappeared after restoration. | Production 0bcee4f8, 02:15 UTC. Synthetic owner and worker, Chromium phone viewport 390 and desktop 1440, no sideways scroll. Original roles restored, sessions revoked. | Recheck on role or visibility changes. |
-| 3.41 | Project-manager view | NOT_IMPLEMENTED | 2026-12-23 | First part live, not walked: a manager can show only the projects they are responsible for (#4199, `2fc5bf8e`). The view for a responsible person who is not an organization manager is not built | no | Coordinator: prepare the access rule as its own owner-gated change (owner mandate 2026-12-10) |
+| 3.41 | Project-manager view | NOT_VERIFIED | 2026-12-29 | #4199 (2fc5bf8e) filters projects by responsibility. #4242 (b02f44e8, deployment 52493546097) adds a read-only card for a designated person without management rights. Production transaction rolled back after verifying card visibility before assignment, during assignment and after removal (0, 1, 0). Full project access stayed denied. | Database proof only | Walk the manager filter and the designated person's list, detail, return and revocation on desktop and phone. |
 | 3.42 | Which company a person or team on a project belongs to | NOT_VERIFIED | 2026-12-27 | #4199, production 0bcee4f8. Both directly assigned people showed the project company. The team without a supplying organization had no false supplier. | partial | The company-supplied crew case in brigade-formation B2B-14 remains. Decision 0033 applies. |
 | 3.43 | Team and project structure view | LIVE_VERIFIED | 2026-12-27 | #3289 and #4198. Production 0bcee4f8 at 02:57 UTC, phone and desktop. The company linked a controlled team to its project; both members appeared and no supplier was invented. The company ended the assignment; the active view and saved history agreed. | yes | The supplier-specific case remains in 3.42. |
 
