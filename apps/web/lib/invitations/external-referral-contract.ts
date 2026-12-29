@@ -76,15 +76,23 @@ export function splitResidence(raw: string | undefined): { country?: string; cit
       if (countryAtDash(part.slice(0, dash))) prefixEnd = dash;
       if (suffixStart === undefined && countryAtDash(part.slice(dash + 1))) suffixStart = dash;
     }
-    const boundary = prefixEnd ?? suffixStart;
-    if (boundary === undefined) return [part];
-    if (prefixEnd === undefined || suffixStart === undefined) {
-      // A single named edge on an unspaced en dash can be part of a place
-      // name. An ISO code, em dash or adjacent space identifies a field;
-      // two country edges must always be compared for conflicting declarations.
-      const edge = (prefixEnd === undefined ? part.slice(boundary + 1) : part.slice(0, boundary)).trim();
-      const tightEnDash = part[boundary] === "–" && !/\s/.test(part[boundary - 1] + part[boundary + 1]);
-      if (tightEnDash && !/^[A-Z]{2}$/.test(edge)) return [part];
+    if (prefixEnd === undefined && suffixStart === undefined) return [part];
+    if (prefixEnd !== suffixStart) {
+      // A single named edge on a compact en dash can belong to the city.
+      // Split the clearer field first; the recursion preserves a compound
+      // like Mexico–Beach on the other side of a declared country.
+      const clearEdge = (dash: number, name: string) =>
+        part[dash] === "—" || /\s/.test(part.slice(dash - 1, dash + 2)) || /^[A-Z]{2}$/.test(name.trim());
+      const prefix = part.slice(0, prefixEnd);
+      const suffix = suffixStart === undefined ? "" : part.slice(suffixStart + 1);
+      const clearPrefix = prefixEnd !== undefined && clearEdge(prefixEnd, prefix);
+      const clearSuffix = suffixStart !== undefined && clearEdge(suffixStart, suffix);
+      if (clearPrefix || clearSuffix) {
+        if (!clearPrefix) prefixEnd = undefined;
+        if (!clearSuffix) suffixStart = undefined;
+      } else if (prefixEnd === undefined || suffixStart === undefined || countryAtDash(prefix) === countryAtDash(suffix)) {
+        return [part];
+      }
     }
 
     // Retain both matches, even when they overlap. Distinct countries are
