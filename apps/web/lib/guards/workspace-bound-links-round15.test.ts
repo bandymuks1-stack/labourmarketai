@@ -117,7 +117,9 @@ describe("3. `/dashboard/projects?org=A` lists and counts A's projects only", ()
     expect(src).toContain('keepWorkspaceParam("/dashboard/projects?archived=1" as "/dashboard", readScope)');
     expect(src).toContain("const activePage = showArchived || statusFilter !== null ? 0 : pageIndex");
     expect(src).toContain("const finishedPage = showArchived ? pageIndex : 0");
-    expect(src).toMatch(/const pageHref = \(number: number\) => keepWorkspaceParam\(\s*`\/dashboard\/projects\?\$\{showArchived \? "archived=1&" : statusFilter \? `status=\$\{statusFilter\}&` : ""\}page=\$\{number\}` as "\/dashboard", readScope,/);
+    expect(src).toContain("const pageHref = (page: number) => projectListHref({ ...sp, page }, readScope)");
+    const address = read("lib", "projects", "project-list-address.ts");
+    expect(address).toMatch(/return keepWorkspaceParam\(`\/dashboard\/projects[^\n]+`, scope\);/);
     expect(src).toContain("href={pageHref(pageIndex)}");
     expect(src).toContain("href={pageHref(pageIndex + 2)}");
     expect(src).not.toMatch(/keepWorkspaceParam\([^)]*\/dashboard\/projects[?"`][^)]*currentOrg\)/);
@@ -132,7 +134,7 @@ describe("3. `/dashboard/projects?org=A` lists and counts A's projects only", ()
     const page = read("app", "[locale]", "dashboard", "projects", "page.tsx");
     expect(page).toMatch(/<ProjectMap[\s\S]{0,200}workspace=\{readScope\}/);
     const map = read("components", "app", "arena", "project-map.tsx");
-    expect(map).toContain("href={keepWorkspaceParam(`/${locale}/dashboard/projects/${p.id}`, workspace)}");
+    expect(map).toContain("href={carryProjectListBack(keepWorkspaceParam(`/${locale}/dashboard/projects/${p.id}`, workspace), listBack)}");
     expect(map).toContain("href={keepWorkspaceParam(`/${locale}/dashboard/projects/${p.id}/operations`, workspace)}");
     expect(map).toMatch(/workspace = null,/);
     // Explicit A → both destinations name A, whatever is active later

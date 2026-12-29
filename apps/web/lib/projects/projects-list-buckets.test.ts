@@ -341,8 +341,8 @@ vi.mock("@/components/app/projects/project-square", () => ({ ProjectSquare: () =
 vi.mock("@/components/app/work-objects-section", () => ({ WorkObjectsSection: () => null }));
 vi.mock("@/components/app/company-gallery-section", () => ({ CompanyGallerySection: () => null }));
 
-async function renderDirectory(page: string, status?: string, org = "o1") {
-  const searchParams = Promise.resolve({ org: org || null, page, status });
+async function renderDirectory(page: string, status?: string, org = "o1", responsibilityPage?: string) {
+  const searchParams = Promise.resolve({ org: org || null, page, status, responsibilityPage });
   return renderToStaticMarkup(await ProjectsPage({ params: Promise.resolve({ locale: "en" }), searchParams }));
 }
 
@@ -396,6 +396,8 @@ describe("the project directory's assignment form", () => {
     expect(html).toContain("Showing 101–120 of 120.");
     expect(html).toContain('href="/dashboard/projects?status=live&amp;page=1&amp;org=o1"');
     expect(html).not.toContain("projects-active-next");
+    const withResponsibilities = await renderDirectory("2", "live", "o1", "3");
+    expect(withResponsibilities).toContain('href="/dashboard/projects?status=live&amp;page=1&amp;responsibilityPage=3&amp;org=o1"');
     expect(await renderDirectory("1", "all")).toContain("Showing 1–100 of 270.");
   });
 

@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { CalendarDays, MapPin, UserCheck } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
-import { keepWorkspaceParam, rowWorkspaceOf, workspaceHref } from "@/lib/navigation/workspace-href";
+import { carryProjectListBack, projectListHref, type ProjectListFilters } from "@/lib/projects/project-list-address";
+import { rowWorkspaceOf, workspaceHref } from "@/lib/navigation/workspace-href";
 import { formatUtcDate } from "@/lib/time/display";
 import { isProjectStatus } from "@/lib/projects/project-lifecycle-model";
 import type { ResponsibleCard, ResponsibilityRead } from "@/lib/projects/responsible-projects";
@@ -80,21 +81,15 @@ export function ResponsibilityCards({ read, scope, workspaces, labels, locale, a
   labels: Labels;
   locale: string;
   assigned?: ReadonlySet<string>;
-  filters: { archived?: string; status?: string; page?: string };
+  filters: ProjectListFilters;
 }) {
   if (read.status !== "ok") return <ResponsibilityUnavailable labels={labels} />;
   // A worker who is also responsible keeps the original card and all of
   // its actions. That card carries the badge instead of a second copy.
   const cards = read.rows.filter((p) => !assigned?.has(p.id));
   if (!cards.length && read.page === 1 && !read.more) return null;
-  function pageHref(page: number) {
-    const params = new URLSearchParams({ responsibilityPage: String(page) });
-    for (const key of ["archived", "status", "page"] as const) {
-      const value = filters[key];
-      if (typeof value === "string" && value) params.set(key, value);
-    }
-    return keepWorkspaceParam(`/dashboard/projects?${params}#responsibilities` as "/dashboard", scope);
-  }
+  const pageHref = (responsibilityPage: number) => projectListHref({ ...filters, responsibilityPage }, scope, true) as "/dashboard";
+  const listBack = pageHref(read.page);
   return (
     <section id="responsibilities" className="flex flex-col gap-3" data-testid="project-responsibilities">
       <h2><ResponsibilityBadge label={labels.heading} /></h2>
@@ -102,7 +97,7 @@ export function ResponsibilityCards({ read, scope, workspaces, labels, locale, a
         {cards.map((project) => (
           <li key={project.id} className="min-w-0">
             <Link
-              href={workspaceHref(`/dashboard/projects/${project.id}`, rowWorkspaceOf(project.organizationId, workspaces)) as "/dashboard"}
+              href={carryProjectListBack(workspaceHref(`/dashboard/projects/${project.id}`, rowWorkspaceOf(project.organizationId, workspaces)), listBack) as "/dashboard"}
               className="card-border flex h-full flex-col gap-2 p-4 [overflow-wrap:anywhere] hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-cyan"
             >
               <span className="font-display text-base font-semibold text-text-primary">

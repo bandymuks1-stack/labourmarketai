@@ -11,6 +11,7 @@ import {
   WORKSPACE_PERSONAL_DOT,
 } from "@/components/app/conversation/chat/workspace-chip";
 import { workspaceAccentIndex } from "@/lib/company/organization-switch";
+import { carryProjectListBack } from "@/lib/projects/project-list-address";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { dateLocale } from "@/lib/time/display";
 
@@ -26,6 +27,7 @@ export async function ProjectMap({
   locale,
   progress,
   workspace = null,
+  listBack,
 }: {
   projects: ProjectMapCard[];
   locale: string;
@@ -34,6 +36,7 @@ export async function ProjectMap({
    *  tab cannot open A's project for B. `null` (an account-wide list, an
    *  agency- or team-only result) leaves the links unbound (PR #4014). */
   workspace?: string | null;
+  listBack?: string | null;
   /** Train D: per-project DERIVED progress (tasks + stages). Optional —
    *  surfaces without the read simply render no progress row. */
   progress?: Readonly<Record<string, ProjectProgress>>;
@@ -65,7 +68,7 @@ export async function ProjectMap({
           >
             {/* Card body → STADIONAS (the live project view, T07.3). */}
             <Link
-              href={keepWorkspaceParam(`/${locale}/dashboard/projects/${p.id}`, workspace)}
+              href={carryProjectListBack(keepWorkspaceParam(`/${locale}/dashboard/projects/${p.id}`, workspace), listBack)}
               data-testid="project-stadium-link"
               className="flex flex-1 flex-col gap-3"
             >
