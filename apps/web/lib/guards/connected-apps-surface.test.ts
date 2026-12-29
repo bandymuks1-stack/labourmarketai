@@ -73,9 +73,18 @@ describe("Guard: Connected Apps — the one write", () => {
 
   it("disconnect is two-step and never window.confirm", () => {
     expect(code(button)).not.toMatch(/window\.confirm|\bconfirm\(/);
-    expect(button).toMatch(/setConfirming\(true\)/);
-    expect(button).toMatch(/data-testid="connected-app-confirm-yes"/);
-    expect(button).toMatch(/name="client_id"/);
+    const submit = read("components/app/connected-app-revoke-submit.tsx");
+    expect(code(submit)).not.toMatch(/window\.confirm|\bconfirm\(/);
+    expect(code(button)).not.toMatch(/["']use client["']|onClick=|<details[^>]*\bopen\b/);
+    const disclosure = code(button).match(/<details\b[^>]*>\s*<summary\b([^]*?)<\/summary>\s*<form\b([^]*?)<\/form>\s*<\/details>/);
+    expect(disclosure).not.toBeNull();
+    expect(disclosure![1]).toContain("labels.disconnect");
+    expect(disclosure![1]).toContain("labels.cancel");
+    expect(disclosure![1]).not.toMatch(/<button|type="submit"|action=/);
+    expect(disclosure![2]).toContain("action={revokeConnectedApp}");
+    expect(disclosure![2]).toContain('name="client_id" value={clientId}');
+    expect(disclosure![2]).toContain("<ConfirmSubmit");
+    expect(submit).toMatch(/type="submit"[^>]*disabled=\{pending\}[^>]*data-testid="connected-app-confirm-yes"/);
   });
 });
 

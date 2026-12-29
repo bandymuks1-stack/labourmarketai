@@ -138,11 +138,12 @@ export async function TimesheetsSection({
     );
   }
 
+  const ownReportOrganizations = new Map(overview.mine.map(sheet => [sheet.id, sheet.organizationId]));
   const [workDay, workspace, scheduling, savedSearches] = await Promise.all([
     viewerWorkToday(),
     getWorkspaceContext(),
-    getTimesheetSchedules(overview.orgOptions.map((o) => o.organizationId)),
-    getMySavedSearches(),
+    getTimesheetSchedules(overview.orgOptions.map((o) => o.organizationId), ownReportOrganizations),
+    getMySavedSearches({ withMatchHistory: true }),
   ]);
   const defaultPeriod = currentMonthPeriod(workDay.todayIso);
   // Prefer the displayed organization only if the existing reader allows it.
@@ -345,6 +346,9 @@ export async function TimesheetsSection({
           organizationsComplete={overview.orgOptionsComplete}
           calendarOriginField={calendarOriginField}
           searches={savedSearches.searches}
+          matchDates={savedSearches.matchDates}
+          ownReportOrganizations={ownReportOrganizations}
+          olderOwnReports={scheduling.olderOwnReports}
         />
 
         <details
@@ -518,6 +522,7 @@ export async function TimesheetsSection({
                 <li
                   key={sheet.id}
                   className="flex flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/30 p-3"
+                  id={`timesheet-${sheet.id}`}
                   data-testid={`timesheet-${sheet.id}`}
                 >
                   <div className="flex flex-wrap items-center gap-2">

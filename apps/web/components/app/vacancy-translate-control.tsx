@@ -60,15 +60,19 @@ export function fillTemplate(template: string, values: Readonly<Record<string, n
   );
 }
 
-export function VacancyTranslateControl({
-  vacancyId,
-  labels,
-  descriptionHeading,
-}: {
+type VacancyTranslateProps = {
   readonly vacancyId: string;
   readonly labels: VacancyTranslateLabels;
   readonly descriptionHeading: string;
-}) {
+};
+
+export function VacancyTranslateControl(props: VacancyTranslateProps) {
+  // A reply (or an allowance) for the previous advertisement must never
+  // appear beside the next one, even if a request is still in flight.
+  return <VacancyTranslation key={props.vacancyId} {...props} />;
+}
+
+function VacancyTranslation({ vacancyId, labels, descriptionHeading }: VacancyTranslateProps) {
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<TranslateVacancyActionResultV1 | null>(null);
 
@@ -80,19 +84,25 @@ export function VacancyTranslateControl({
       .then((answer) => {
         if (live) setAvailability(answer);
       })
-      // No answer offers nothing: the original language line and the
-      // publisher's words stay on the page either way.
-      .catch(() => undefined);
+      .catch(() => {
+        if (live) setAvailability({ on: false, note: labels.unavailable });
+      });
     return () => {
       live = false;
     };
-  }, [vacancyId]);
+  }, [vacancyId, labels.unavailable]);
 
   const rendering = result?.kind === "ready" ? result : null;
 
   function request() {
     startTransition(async () => {
-      setResult(await translateVacancyAction(vacancyId));
+      try {
+        setResult(await translateVacancyAction(vacancyId));
+      } catch {
+        // A lost response says nothing about the remaining allowance.
+        // Leave the original readable. Only another explicit click retries.
+        setResult({ kind: "unavailable" });
+      }
     });
   }
 
@@ -100,7 +110,7 @@ export function VacancyTranslateControl({
   if (!availability.on) {
     if (availability.note === null) return null;
     return (
-      <p className="mt-2 text-meta text-text-muted" data-testid="vacancy-translate-off">
+      <p role="status" className="mt-2 text-meta text-text-muted" data-testid="vacancy-translate-off">
         {availability.note}
       </p>
     );
@@ -122,7 +132,7 @@ export function VacancyTranslateControl({
 
       {/* WHY NOT, in words. Each branch keeps the advertisement readable. */}
       {result && result.kind !== "ready" && (
-        <p className="mt-2 text-meta text-text-muted" data-testid="vacancy-translate-note">
+        <p role="status" className="mt-2 text-meta text-text-muted" data-testid="vacancy-translate-note">
           {result.kind === "signed_out"
             ? labels.signedOut
             : result.kind === "over_allowance" && typeof result.limit === "number"

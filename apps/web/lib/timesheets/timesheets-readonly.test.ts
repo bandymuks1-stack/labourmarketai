@@ -7,6 +7,8 @@ vi.mock("@/lib/projects/worker-project-access", () => ({
 }));
 
 import { createClient } from "@/lib/supabase/server";
+import { GET as exportTimesheet } from "@/app/[locale]/dashboard/planning/timesheets/[id]/export/route";
+import { getTimesheetSchedules } from "./timesheet-schedules";
 import { getTimesheetsOverview } from "./timesheets";
 
 const SHEET = "00000000-0000-4000-8000-000000000001";
@@ -67,6 +69,87 @@ beforeEach(() => {
   vi.mocked(createClient).mockResolvedValue(
     client as unknown as Awaited<ReturnType<typeof createClient>>,
   );
+});
+
+describe("older documents linked from the person's own schedules", () => {
+  const onPage = "on-page";
+  const foreign = "other-person";
+  const wrongOrg = "other-organization";
+  const profile = "profile-1";
+  function schedule(report: string, outcome = "submitted", owner = profile) {
+    return { profile_id: owner, organization_id: ORG, last_run_at: "2026-01-08", last_outcome: outcome, last_timesheet_id: report };
+  }
+
+  function fixture(settings: ReturnType<typeof schedule>[], failRead = false) {
+    const data: Record<string, Record<string, unknown>[]> = {
+      timesheet_schedules: settings,
+      timesheets: [
+        { ...rows("timesheets")[0], "workers.profile_id": profile },
+        { id: foreign, organization_id: ORG, "workers.profile_id": "someone-else" },
+        { id: wrongOrg, organization_id: "another-org", "workers.profile_id": profile },
+      ],
+    };
+    const from = vi.fn((table: string) => {
+      let matches = data[table] ?? [];
+      const query = {
+        select: vi.fn(() => query),
+        eq: vi.fn((field: string, value: string) => {
+          matches = matches.filter(row => row[field] === value);
+          return query;
+        }),
+        in: vi.fn((field: string, values: string[]) => {
+          matches = matches.filter(row => values.includes(String(row[field])));
+          return query;
+        }),
+        order: () => query,
+        limit: vi.fn(async (n: number) => failRead && table === "timesheets"
+          ? { data: null, error: { code: "read-failed" } }
+          : { data: matches.slice(0, n), error: null }),
+        maybeSingle: async () => ({ data: matches[0] ?? null, error: null }),
+      };
+      return query;
+    });
+    vi.mocked(createClient).mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: { id: profile } } }) }, from,
+    } as unknown as Awaited<ReturnType<typeof createClient>>);
+    return from;
+  }
+
+  it("makes one bounded read for only missing submitted IDs, scoped to worker and organization", async () => {
+    const from = fixture([schedule(onPage), schedule(SHEET, "already_submitted"), schedule(foreign),
+      schedule(wrongOrg), schedule("unsent", "not_allowed"), schedule("someone-elses-rule", "submitted", "someone-else")]);
+    const result = await getTimesheetSchedules([], new Map([[onPage, ORG]]));
+    expect(result.olderOwnReports).toEqual(new Map([[SHEET, ORG]]));
+    expect(from.mock.calls.map(([table]) => table)).toEqual(["timesheet_schedules", "timesheets"]);
+    const query = from.mock.results[1].value;
+    expect(query.select).toHaveBeenCalledWith("id,organization_id,workers!inner(profile_id)");
+    expect(query.in.mock.calls).toEqual([["id", [SHEET, foreign, wrongOrg]], ["organization_id", [ORG]]]);
+    expect(query.limit).toHaveBeenCalledWith(3);
+
+    const response = await exportTimesheet(new Request(`https://example.test/en/dashboard/planning/timesheets/${SHEET}/export`), {
+      params: Promise.resolve({ id: SHEET }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/csv");
+    expect(response.headers.get("content-disposition")).toContain(".csv");
+    expect(await response.text()).toContain("2026-01-01");
+  });
+
+  it("preserves the rules and existing outcomes if the extra evidence cannot be read", async () => {
+    const own = schedule(SHEET);
+    fixture([own], true);
+    const result = await getTimesheetSchedules([], new Map());
+    expect(result.available).toBe(true);
+    expect(result.schedules).toEqual([own]);
+    expect(result.olderOwnReports.size).toBe(0);
+  });
+
+  it("skips the report query when documents are on page or the caller only requested settings", async () => {
+    const from = fixture([schedule(onPage)]);
+    await getTimesheetSchedules([], new Map([[onPage, ORG]]));
+    await getTimesheetSchedules([]);
+    expect(from.mock.calls).toEqual([["timesheet_schedules"], ["timesheet_schedules"]]);
+  });
 });
 
 describe("the same timesheet reader can serve a strictly read-only consumer", () => {

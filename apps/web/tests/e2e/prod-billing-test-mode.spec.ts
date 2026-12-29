@@ -404,7 +404,7 @@ async function cancelInPortal(page: Page): Promise<"immediately" | "at_period_en
   const managerView = await openTestManager(page);
   await expect(managerView.section.getByTestId("account-billing-plan")).toHaveAttribute("data-plan-key", ORGANIZATION_PLAN_KEY);
   let entry: string | undefined;
-  await page.route("**/api/billing/portal", async route => {
+  await page.route(url => url.pathname === "/api/billing/portal", async route => {
     const response = await route.fetch({ maxRedirects: 0 });
     const body = await response.json().catch(() => null);
     if (!response.ok() || body?.ok !== true || body.testMode !== true || !isTestPortalEntry(body.url)) {

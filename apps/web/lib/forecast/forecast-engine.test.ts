@@ -139,6 +139,29 @@ describe("forecast engine — sparse evidence stays sparse, unknown stays unknow
     expect(f.actions).toContainEqual({ key: "record_hours" });
   });
 
+  it.each(["throughput", "hours"] as const)("uses the full 28-day rate to forecast completion by %s", (method) => {
+    const days = [TODAY, addDays(TODAY, -7), addDays(TODAY, -14)];
+    const plannedEnd = addDays(TODAY, 275);
+    const forecast = computeProjectForecast(baseFacts({
+      project: { status: "live", startDate: null, plannedEnd },
+      tasks: { total: 33, done: 3, blocked: 0, completedOn: days },
+      hours: method === "throughput"
+        ? { basis: "none", totalHours: 0, byDay: [], confirmedHours: null, otherLedgerHours: null, complete: true, contributorsInWindow: null }
+        : {
+            basis: "journal",
+            byDay: days.map((day, i) => ({ day, hours: i === 0 ? 0.5 : 0.25 })),
+            totalHours: 1, confirmedHours: 1, otherLedgerHours: null, complete: true, contributorsInWindow: 2,
+          },
+    }));
+
+    // At 3 tasks per 28 days, the remaining 30 take ten full windows.
+    expect(forecast.completion).toEqual({ date: addDays(TODAY, 280), method, daysFromToday: 280, beyondHorizon: false });
+    expect(forecast.deadline).toEqual({ plannedEnd, slackDays: -5, risk: "likely_miss" });
+    expect(forecast.productivity.unitsPerDay).toBe(0.11);
+    expect(forecast.requiredHours).toBe(method === "hours" ? 10 : null);
+    expect(forecast.workforce.workersNeeded).toBe(method === "hours" ? 3 : null);
+  });
+
   it("nobody on the team: no completion date and a request for people", () => {
     const f = computeProjectForecast(baseFacts({ team: { activePeople: 0, absences: [], freeInternalPeople: null } }));
     expect(f.completion.date).toBeNull();

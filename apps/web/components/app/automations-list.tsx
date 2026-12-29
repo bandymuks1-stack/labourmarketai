@@ -4,16 +4,17 @@ import type { getTranslations } from "next-intl/server";
 import { PendingButton } from "@/components/app/pending-submit";
 import { Link } from "@/lib/i18n/navigation";
 import { savedSearchHref, type SavedSearch } from "@/lib/opportunities/saved-search-model";
-import { formatScheduledDelivery } from "@/lib/time/display";
+import { notificationEventHref } from "@/lib/notifications/events";
+import { formatScheduledDelivery, formatUtcDate } from "@/lib/time/display";
 import { saveTimesheetScheduleAction } from "@/lib/timesheets/timesheet-schedule-actions";
 import type { TimesheetSchedule } from "@/lib/timesheets/timesheet-schedules";
-import { scheduleSettingLine } from "@/lib/timesheets/timesheets-model";
+import { lastSubmittedTimesheetId, scheduleSettingLine } from "@/lib/timesheets/timesheets-model";
 
 /**
  * THE PERSON'S OWN RULES in one list: report schedules and saved searches.
  *
  * Only what each store records is said. A report schedule keeps its next run,
- * last run and last result; a saved search keeps only whether it notifies.
+ * last run and last result; saved search alerts are recorded on the notification feed.
  * Each rule is changed where it always was: the schedule in the form below,
  * the search on the opportunities page. The form lists only the person's
  * active organizations, so a schedule for any other is switched off here.
@@ -27,6 +28,9 @@ export function AutomationsList({
   organizationsComplete,
   calendarOriginField,
   searches,
+  matchDates,
+  ownReportOrganizations,
+  olderOwnReports,
 }: {
   t: Awaited<ReturnType<typeof getTranslations<"timesheets">>>;
   locale: string;
@@ -38,6 +42,9 @@ export function AutomationsList({
   organizationsComplete: boolean;
   calendarOriginField: ReactNode;
   searches: readonly SavedSearch[];
+  matchDates?: ReadonlyMap<string, readonly string[]> | null;
+  ownReportOrganizations: ReadonlyMap<string, string>;
+  olderOwnReports: ReadonlyMap<string, string>;
 }) {
   if (schedules.length === 0 && searches.length === 0) return null;
 
@@ -60,6 +67,9 @@ export function AutomationsList({
           {t("readError")}
         </p>
       )}
+      {matchDates === null && searches.length > 0 && (
+        <p role="status" className="text-xs text-text-muted">{t("rules.matchHistoryUnavailable")}</p>
+      )}
       <ul className="flex flex-col gap-2">
         {schedules.map((s) => {
           const listed = organizationNames.has(s.organization_id);
@@ -67,6 +77,9 @@ export function AutomationsList({
           const ended = !listed && organizationsComplete;
           const next = s.enabled && !ended ? formatScheduledDelivery(s.next_run_at, locale, s.time_zone) : null;
           const last = s.last_run_at ? formatScheduledDelivery(s.last_run_at, locale, s.time_zone) : null;
+          const reportId = lastSubmittedTimesheetId(s);
+          const onPage = reportId && ownReportOrganizations.get(reportId) === s.organization_id;
+          const canDownload = reportId && olderOwnReports.get(reportId) === s.organization_id;
           return (
             <li key={s.id} className={row} data-testid="automation-schedule">
               <div className="flex flex-wrap items-center gap-2">
@@ -84,6 +97,12 @@ export function AutomationsList({
               {s.last_outcome && !(ended && s.last_outcome === "not_allowed") ? (
                 <span>{t(`schedule.outcome.${s.last_outcome}`)}</span>
               ) : null}
+              {(onPage || canDownload) && (
+                <a href={onPage ? `#timesheet-${reportId}` : `/${locale}/dashboard/planning/timesheets/${reportId}/export`}
+                  className="inline-flex min-h-11 items-center text-brand-blue underline">
+                  {t(onPage ? "rules.openTimesheet" : "actions.exportCsv")}
+                </a>
+              )}
               {s.enabled && !listed ? (
                 <form action={saveTimesheetScheduleAction}>
                   <input type="hidden" name="locale" value={locale} />
@@ -97,20 +116,40 @@ export function AutomationsList({
             </li>
           );
         })}
-        {searches.map((s) => (
-          <li key={s.id} className={row} data-testid="automation-search">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-text-primary">{t("rules.savedSearch")}</span>
-              <Link
-                href={savedSearchHref("/dashboard/opportunities", s.criteria) as "/dashboard"}
-                className="inline-flex min-h-11 min-w-0 items-center break-words text-sm text-brand-blue underline-offset-2 hover:underline"
-              >
-                {s.label}
-              </Link>
-              {state(s.notify)}
-            </div>
-          </li>
-        ))}
+        {searches.map((s) => {
+          const dates = matchDates?.get(s.id);
+          return (
+            <li key={s.id} className={row} data-testid="automation-search">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-text-primary">{t("rules.savedSearch")}</span>
+                <Link
+                  href={savedSearchHref("/dashboard/opportunities", s.criteria) as "/dashboard"}
+                  className="inline-flex min-h-11 min-w-0 items-center break-words text-sm text-brand-blue underline-offset-2 hover:underline"
+                >
+                  {s.label}
+                </Link>
+                {state(s.notify)}
+              </div>
+              {dates && dates.length > 0 && (
+                <details className="mt-1">
+                  <summary className="min-h-11 cursor-pointer py-3">{t("rules.recentMatchNotices")}</summary>
+                  <ul className="flex flex-col gap-1">
+                    {dates.map((date, index) => (
+                      <li key={`${date}-${index}`}><time dateTime={date}>{formatUtcDate(date, locale)}</time></li>
+                    ))}
+                  </ul>
+                  <Link
+                    href={notificationEventHref("saved_search", { savedSearchId: s.id }) as "/dashboard"}
+                    prefetch={false}
+                    className="inline-flex min-h-11 items-center text-brand-blue underline"
+                  >
+                    {t("rules.openNewMatches")}
+                  </Link>
+                </details>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

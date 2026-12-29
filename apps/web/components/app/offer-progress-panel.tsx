@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
@@ -29,17 +29,22 @@ export function OfferProgressPanel({
   offerId,
   side,
   requestId = null,
+  revision = 0,
+  expectedWorkspaceId,
   needTitle,
 }: {
   offerId: string;
   side: "supplier" | "receiver";
   /** The need this offer is shown under (client side). */
   requestId?: string | null;
+  revision?: number;
+  expectedWorkspaceId?: string;
   /** The need's title, prefilled as the new project's name (client side). */
   needTitle?: string | null;
 }) {
   const t = useTranslations("teamDemandOffer.progress");
   const tRefusal = useTranslations("teamDemandOffer.refusal");
+  const tRead = useTranslations("workspace.readFailed");
   const locale = useLocale();
   const router = useRouter();
   const uid = useId();
@@ -51,12 +56,18 @@ export function OfferProgressPanel({
   const [title, setTitle] = useState((needTitle ?? "").slice(0, 120));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const reload = async () => setData(await loadOfferProgressAction({ offerId }));
+  const latestRead = useRef(0);
+  const reload = async () => {
+    const read = ++latestRead.current;
+    const next = await loadOfferProgressAction({ offerId, requestId, expectedWorkspaceId });
+    if (read !== latestRead.current) return;
+    setData(next);
+  };
   useEffect(() => {
     startTransition(reload);
-    // Once per offer on mount; actions reload it explicitly.
+    // A server refresh preserves the mounted sibling when only the terms change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offerId]);
+  }, [offerId, requestId, revision, expectedWorkspaceId]);
 
   const refusal = (s: string) => (tRefusal.has(s) ? tRefusal(s) : tRefusal("error"));
 
@@ -81,10 +92,14 @@ export function OfferProgressPanel({
     });
   }
 
+  // Losing a read must never turn a chosen project into consent to create one.
+  const choiceUnavailable = Boolean(projectChoice) && !data.projects?.some((project) => project.id === projectChoice);
+
   function startWork() {
+    if (choiceUnavailable) return;
     setMsg(null);
     startTransition(async () => {
-      const r = await startWorkFromOfferAction(projectChoice ? { offerId, requestId, projectId: projectChoice } : { offerId, requestId, title });
+      const r = await startWorkFromOfferAction(projectChoice ? { offerId, requestId, projectId: projectChoice } : { offerId, requestId, title, expectedWorkspaceId });
       if (r.status === "ok") {
         router.push(`/${locale}/dashboard/projects/${r.projectId}`);
       } else {
@@ -111,7 +126,9 @@ export function OfferProgressPanel({
         </p>
       ) : (
         <>
-          <p className="text-text-primary" data-testid={`offer-progress-terms-${offerId}`}>{agreedLine}</p>
+          {side === p.mySide || p.agreed ? (
+            <p className="text-text-primary" data-testid={`offer-progress-terms-${offerId}`}>{agreedLine}</p>
+          ) : null}
           <p className="text-text-primary" data-testid={`offer-progress-crew-${offerId}`}>
             {p.unitNamed
               ? t("crew", { name: p.unitName ?? "-", count: p.unitMemberCount })
@@ -153,15 +170,23 @@ export function OfferProgressPanel({
               <p className="text-text-muted" data-testid={`offer-progress-blocked-${offerId}`}>{t("startNeeds")}</p>
             ) : (
               <div className="flex flex-col gap-2" data-testid={`offer-progress-start-${offerId}`}>
-                {data.projects === null ? (
-                  <p className="text-state-danger" role="status">{t("projectsUnread")}</p>
-                ) : data.projects.length > 0 ? (
+                {data.projects === null || choiceUnavailable ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-state-danger" role="status">
+                      {data.projects === null ? t("projectsUnread") : tRefusal("project_not_of_demand_owner")}
+                    </p>
+                    <Button className="min-h-11" type="button" size="sm" disabled={pending}
+                      onClick={() => startTransition(reload)}>{tRead("retry")}</Button>
+                  </div>
+                ) : null}
+                {choiceUnavailable || (data.projects?.length ?? 0) > 0 ? (
                   <label className="flex flex-col gap-1 text-text-secondary" htmlFor={`${uid}-project`}>
                     {t("projectLabel")}
                     <Select id={`${uid}-project`} value={projectChoice} onChange={(e) => setProjectChoice(e.target.value)}
                       className="min-h-11 sm:min-h-9 max-sm:text-base" data-testid={`offer-progress-project-${offerId}`}>
+                      {choiceUnavailable ? <option value={projectChoice} disabled>{t("projectLabel")}</option> : null}
                       <option value="">{t("projectNew")}</option>
-                      {data.projects.map((pr) => (
+                      {data.projects?.map((pr) => (
                         <option key={pr.id} value={pr.id}>{pr.title}</option>
                       ))}
                     </Select>
@@ -175,7 +200,7 @@ export function OfferProgressPanel({
                 </label>
                 )}
                 <div>
-                  <Button className="min-h-11" type="button" size="sm" disabled={pending || (!projectChoice && title.trim().length < 2)}
+                  <Button className="min-h-11" type="button" size="sm" disabled={pending || choiceUnavailable || (!projectChoice && title.trim().length < 2)}
                     onClick={startWork} data-testid={`offer-progress-start-submit-${offerId}`}>
                     {projectChoice ? t("startSubmitExisting") : t("startSubmit")}
                   </Button>

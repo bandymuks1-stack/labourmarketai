@@ -56,7 +56,8 @@ describe("2. an org-scoped worker project list shows that organization only", ()
   });
   it("the worker branch filters by the page's linked read scope", () => {
     const src = read("app", "[locale]", "dashboard", "projects", "page.tsx");
-    expect(src).toMatch(/const myProjects = rowsInLinkedWorkspace\(myProjectsRead\.rows, readScope\);/);
+    expect(src).toContain("const enriched = await workerResponsibilityCards(myProjectsRead.rows, readScope, responsibilities);");
+    expect(src).toContain("const myProjects = rowsInLinkedWorkspace(enriched.rows, readScope);");
   });
 });
 

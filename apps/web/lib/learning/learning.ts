@@ -43,8 +43,9 @@ function asAny(c: SupabaseClient): any {
   return c;
 }
 
-function isAbsent(error: { code?: string } | null): boolean {
-  return !!error?.code && ABSENT.has(error.code);
+function isAbsent(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error &&
+    typeof error.code === "string" && ABSENT.has(error.code);
 }
 
 function mapReviewRow(r: Record<string, unknown>): ReviewItemRow {
@@ -126,31 +127,33 @@ async function closeStaleReviewItems(
  *  or admin). Newest first. Stale items are closed server-side first, so the
  *  list never renders a permanently-unactionable pending badge. */
 export async function listVisibleReviewItems(): Promise<ReviewQueueListResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { kind: "not-authed" };
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { kind: "not-authed" };
 
-  // P2-1: close stale rows BEFORE reading, so the snapshot the UI renders is
-  // already truthful (no pending badge on an unactionable item). If the RPC is
-  // absent the lifecycle is not deployed yet — degrade to the honest
-  // "not available yet" state rather than rendering controls that cannot work.
-  const { absent } = await closeStaleReviewItems(supabase);
-  if (absent) return { kind: "needs-migration" };
+    // P2-1: close stale rows BEFORE reading, so the snapshot the UI renders is
+    // already truthful (no pending badge on an unactionable item). If the RPC is
+    // absent the lifecycle is not deployed yet — degrade to the honest
+    // "not available yet" state rather than rendering controls that cannot work.
+    const { absent } = await closeStaleReviewItems(supabase);
+    if (absent) return { kind: "needs-migration" };
 
-  const { data, error } = await asAny(supabase)
-    .from("learning_review_queue")
-    .select(
-      "id, subject_worker_id, subject_skill_id, organization_id, journal_entry_id, suggestion_kind, status, reviewed_by, reviewed_at, review_note, produced_confirmation_id, policy_id, created_at, workers(profiles(full_name, email)), skills(slug), journal_entries(superseded_by, deleted_at)",
-    )
-    .order("created_at", { ascending: false });
-  if (error) {
+    const { data, error } = await asAny(supabase)
+      .from("learning_review_queue")
+      .select(
+        "id, subject_worker_id, subject_skill_id, organization_id, journal_entry_id, suggestion_kind, status, reviewed_by, reviewed_at, review_note, produced_confirmation_id, policy_id, created_at, workers(profiles(full_name, email)), skills(slug), journal_entries(superseded_by, deleted_at)",
+      )
+      .order("created_at", { ascending: false });
     if (isAbsent(error)) return { kind: "needs-migration" };
-    // Any other read failure degrades to an empty list — never a fabricated row.
-    return { kind: "ok", rows: [] };
+    if (error || !Array.isArray(data)) return { kind: "unreadable" };
+    return { kind: "ok", rows: data.map(mapReviewRow) };
+  } catch (error) {
+    if (isAbsent(error)) return { kind: "needs-migration" };
+    return { kind: "unreadable" };
   }
-  return { kind: "ok", rows: ((data ?? []) as Record<string, unknown>[]).map(mapReviewRow) };
 }
 
 /**
@@ -233,25 +236,26 @@ function mapPolicyRow(r: Record<string, unknown>): LearningPolicyRow {
 
 /** Policies the caller can see (RLS: org-manager or admin only). */
 export async function listManagedLearningPolicies(): Promise<LearningPolicyListResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { kind: "not-authed" };
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { kind: "not-authed" };
 
-  const { data, error } = await asAny(supabase)
-    .from("learning_policy_settings")
-    .select(
-      "id, organization_id, policy_kind, enabled, scope, rule, enabled_by, enabled_at, disabled_by, disabled_at",
-    )
-    .order("created_at", { ascending: false });
-  if (error) {
+    const { data, error } = await asAny(supabase)
+      .from("learning_policy_settings")
+      .select(
+        "id, organization_id, policy_kind, enabled, scope, rule, enabled_by, enabled_at, disabled_by, disabled_at",
+      )
+      .order("created_at", { ascending: false });
     if (isAbsent(error)) return { kind: "needs-migration" };
-    // Not "no policy": a policy may exist that we could not read. The page
-    // shows the panel without a state rather than a false "Off".
+    if (error || !Array.isArray(data)) return { kind: "unreadable" };
+    return { kind: "ok", rows: data.map(mapPolicyRow) };
+  } catch (error) {
+    if (isAbsent(error)) return { kind: "needs-migration" };
     return { kind: "unreadable" };
   }
-  return { kind: "ok", rows: ((data ?? []) as Record<string, unknown>[]).map(mapPolicyRow) };
 }
 
 /**

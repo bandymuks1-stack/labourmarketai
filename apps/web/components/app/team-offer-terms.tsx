@@ -44,8 +44,10 @@ export function TeamOfferTerms({
   offerId,
   offerStatus,
   canAgree,
+  readOnly = false,
   workCountry,
   openSignal = 0,
+  onProgressChange,
   onShown,
 }: {
   offerId: string;
@@ -55,12 +57,15 @@ export function TeamOfferTerms({
   offerStatus: TeamOfferStatus;
   /** This reader may agree to the OTHER side's open version. */
   canAgree: boolean;
+  readOnly?: boolean;
   /** The need's work country (ISO-2): what that country requires opens beside
    *  the terms, where its page exists (/labour-market/[country]). Required:
    *  a caller that does not know the country says null. */
   workCountry: string | null;
   /** Raised by the caller to unfold the box and read the versions again. */
   openSignal?: number;
+  /** Refresh the project choices for this offer after a terms change. */
+  onProgressChange?: () => void;
   /** The OTHER side's open version now on screen (null = none). */
   onShown?: (version: number | null) => void;
 }) {
@@ -91,7 +96,7 @@ export function TeamOfferTerms({
     const read = ++newestRead.current;
     const [next, progress] = await Promise.all([
       loadOfferTermsAction({ offerId }),
-      offerStatus === "accepted" ? loadOfferProgressAction({ offerId }) : null,
+      !readOnly && offerStatus === "accepted" ? loadOfferProgressAction({ offerId }) : null,
     ]);
     if (read !== newestRead.current) return;
     setCrew(progress?.status === "ok" ? progress.progress : null);
@@ -139,6 +144,7 @@ export function TeamOfferTerms({
       if (r.status === "ok") {
         setMsg({ ok: true, text: t("proposed", { version: r.version }) });
         setForm(EMPTY);
+        onProgressChange?.();
         await reload();
         router.refresh();
       } else {
@@ -185,12 +191,14 @@ export function TeamOfferTerms({
         crewToken,
       });
       if (r.status === "ok") {
+        onProgressChange?.();
         setMsg({ ok: true, text: r.outcome === "agreed" ? t("agreedBoth", { version: r.version }) : t("confirmedMine") });
         await reload();
         router.refresh();
       } else if (r.status === "crew_changed") {
         setMsg({ ok: false, text: tRefusal("crew_changed") });
         await reload();
+        onProgressChange?.();
       } else {
         setMsg({ ok: false, text: refusal(r.status) });
         if (r.status === "terms_changed") await reload();
@@ -285,7 +293,7 @@ export function TeamOfferTerms({
               </div>
             ) : null}
 
-            {offerStatus === "accepted" ? (
+            {!readOnly && offerStatus === "accepted" ? (
               <div className="flex flex-col gap-1" data-testid={`team-offer-terms-confirm-${offerId}`}>
                 {confirmable === null ? (
                   <p className="text-meta text-text-muted">{t("confirmNeedsTerms")}</p>
@@ -324,7 +332,7 @@ export function TeamOfferTerms({
               </div>
             ) : null}
 
-            {canPropose ? (
+            {canPropose && !readOnly ? (
               <fieldset className="flex flex-col gap-2" data-testid={`team-offer-terms-form-${offerId}`}>
                 <legend className="text-xs font-medium text-text-secondary">
                   {versions.length === 0 ? t("proposeFirst") : t("proposeNext")}

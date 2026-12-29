@@ -1,4 +1,4 @@
-import { activeLocales, locales } from "./config";
+import { activeLocales, isActiveLocale, locales, regionalLocaleTags, type Locale } from "./config";
 import { NON_UI_TAXONOMY_LOCALES } from "./launch-language-scope";
 
 /**
@@ -123,11 +123,22 @@ export const UNROUTED_LANGUAGE_CODES: readonly string[] = [
   ...ACQUISITION_ONLY_LANGUAGES,
 ];
 
+/** Entry links may name the region or one of Norway's two written languages.
+ * The product catalog uses one canonical code per market. */
+const REGIONAL_ENTRY_LOCALES: ReadonlyMap<string, Locale> = new Map([
+  ...activeLocales.map((locale) => [
+    regionalLocaleTags[locale].replace("_", "-").toLowerCase(),
+    locale,
+  ] as const),
+  ["nb", "no"], ["nn", "no"], ["no-no", "no"], ["nb-no", "no"], ["nn-no", "no"],
+  ["et-ee", "et"], ["lv-lv", "lv"],
+]);
+
 /**
- * The path an unrouted-language URL should be sent to, or `null` to leave the
- * request alone.
+ * The path a regional or unrouted language URL should be sent to, or `null`
+ * to leave the request alone.
  *
- * Only the FIRST segment is examined, and only against the derived list. This
+ * Only the FIRST segment is examined, against the known codes and aliases. This
  * is deliberately narrow: `/lt/sv-tools` and `/en/da` are ordinary pages inside
  * an active locale and must not be touched, and an unknown first segment that
  * is not a language (`/pricing`) keeps its existing behaviour — next-intl
@@ -140,7 +151,8 @@ export function unsupportedLanguageRedirectPath(
   const segments = pathname.split("/").filter((s) => s !== "");
   const first = segments[0]?.toLowerCase();
   if (first === undefined) return null;
-  if (!UNROUTED_LANGUAGE_CODES.includes(first)) return null;
-  const rest = segments.slice(1);
-  return `/${[UNSUPPORTED_LANGUAGE_FALLBACK, ...rest].join("/")}`;
+  const canonical = REGIONAL_ENTRY_LOCALES.get(first);
+  if (!canonical && !UNROUTED_LANGUAGE_CODES.includes(first)) return null;
+  const destination = canonical && isActiveLocale(canonical) ? canonical : UNSUPPORTED_LANGUAGE_FALLBACK;
+  return `/${[destination, ...segments.slice(1)].join("/")}`;
 }

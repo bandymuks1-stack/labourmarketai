@@ -134,6 +134,8 @@ function stubSupabase(script: TableScript) {
         select: () => chain,
         eq: () => chain,
         in: () => chain,
+        is: () => chain,
+        range: () => chain,
         not: () => chain,
         order: () => chain,
         limit: () => chain,
@@ -1155,6 +1157,7 @@ describe("journal.list", () => {
     );
     expect(r.ok).toBe(true);
     if (r.ok) {
+      expect(r.data?.nextCursor).toBeNull();
       // The soft-deleted row is filtered — live projection only.
       expect(r.data?.entries).toEqual([
         {
@@ -1190,6 +1193,39 @@ describe("journal.list", () => {
       {},
     );
     expect(r).toMatchObject({ ok: false, code: "unavailable" });
+  });
+
+  it("reads a single selected entry with the existing diary fields", async () => {
+    const entryId = "00000000-0000-4000-8000-000000000101";
+    const result = await runCapability("journal.list", caller({
+      workers: { data: { id: "worker-1" }, error: null },
+      journal_entries: { data: [{ ...ENTRY_ROW, id: entryId }], error: null },
+    }), { entryId });
+    expect(result).toMatchObject({
+      ok: true, data: { workerId: "worker-1", nextCursor: null, entries: [{ entryId, text: ENTRY_ROW.original_text }] },
+    });
+    for (const error of [{ message: "unavailable" }, null]) {
+      const ctx = caller({
+        workers: { data: { id: "worker-1" }, error: null },
+        journal_entries: { data: null, error },
+      });
+      expect(await runCapability("journal.list", ctx, { entryId })).toMatchObject({ ok: false, code: "unavailable" });
+    }
+  });
+
+  it("refuses mixed selectors, malformed or repeated IDs without returning a diary page", async () => {
+    const entryId = "00000000-0000-4000-8000-000000000101";
+    const cursor = Buffer.from(`2026-02-01T10:00:00Z|${entryId}`).toString("base64url");
+    for (const input of [{ entryId, cursor }, { entryId, limit: 20 }, { entryId: [entryId, entryId] },
+      { entryId: "" }, { entryId: "not-an-id" }, { entryId, workerId: "another-worker" }]) {
+      expect(await runCapability("journal.list", caller({}), input)).toMatchObject({ ok: false, code: "invalid" });
+    }
+  });
+
+  it("refuses a malformed continuation and a caller-selected worker", async () => {
+    for (const input of [{ cursor: "bad" }, { workerId: "another-worker" }]) {
+      expect(await runCapability("journal.list", caller({}), input)).toMatchObject({ ok: false, code: "invalid" });
+    }
   });
 
   it("rejects an out-of-bounds limit at the schema", async () => {

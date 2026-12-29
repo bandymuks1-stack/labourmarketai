@@ -408,6 +408,7 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261225100000_leadership_history_v1.sql",
       // #2996: stable jobs sitemap reads (RED draft, not applied).
       "20261226020000_public_vacancy_sitemap_keyset_v1.sql",
+      "20261227013634_responsible_project_read_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||
