@@ -338,11 +338,47 @@ describe("browser dictation visibility without a voice panel", () => {
     old.onstart?.();
     old.hears("late search");
     old.onend?.();
-    expect(old.told).toEqual(["start", "abort"]);
+    expect(old.told).toEqual(["start", "abort", "abort"]);
     expect(onStart).not.toHaveBeenCalled();
     expect(onTranscript).not.toHaveBeenCalled();
     expect(onEnd).toHaveBeenCalledTimes(1);
     expect(render()).toMatchObject({ listening: false, failed: false, consented: true });
+  });
+
+  it.each(["abort", "stop"] as const)("releases a late grant with %s without stopping its replacement", (release) => {
+    const { render, onStart, onTranscript, onEnd } = finder();
+    const old = recogniser();
+    let oldListening = false;
+    const endOld = () => {
+      if (!oldListening) throw new DOMException("Permission is pending", "InvalidStateError");
+      oldListening = false;
+      old.hears("discarded text");
+      old.onend?.();
+    };
+    vi.spyOn(old, "abort").mockImplementation(() => {
+      if (release === "stop") throw new DOMException("Abort unavailable", "InvalidStateError");
+      endOld();
+    });
+    vi.spyOn(old, "stop").mockImplementation(endOld);
+
+    setVisibility(true);
+    setVisibility(false);
+    render().start({ language: "en" });
+    const current = recogniser();
+    current.onstart?.();
+    oldListening = true;
+    old.onstart?.();
+
+    expect(oldListening).toBe(false);
+    expect(current.told).toEqual(["start"]);
+    expect(render()).toMatchObject({ listening: true, failed: false });
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onTranscript).not.toHaveBeenCalled();
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith({ text: "", error: "aborted" });
+    current.hears("new search");
+    current.onend?.();
+    expect(onTranscript).toHaveBeenCalledExactlyOnceWith("new search");
+    expect(onEnd).toHaveBeenLastCalledWith({ text: "new search", error: null });
   });
 
   it("stops an active command search on hide and delivers the final text", () => {

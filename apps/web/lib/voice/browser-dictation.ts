@@ -239,7 +239,13 @@ export function useBrowserDictation(handlers: {
           try {
             recognition.abort();
           } catch {
-            // Some browsers reject abort after ending recognition themselves.
+            // A recognizer can reject abort while permission is pending or
+            // after it starts. Stop that same instance if the browser allows it.
+            try {
+              recognition.stop();
+            } catch {
+              // Already ended or not started yet; a late start retries cleanup.
+            }
           }
         },
         stop() {
@@ -255,7 +261,10 @@ export function useBrowserDictation(handlers: {
         },
       };
       recognition.onstart = () => {
-        if (!isCurrent() || stopping || started) return;
+        // An early abort can fail or race the permission grant. If the browser
+        // nevertheless starts this old instance, close it without touching its successor.
+        if (!isCurrent()) return session.abort();
+        if (stopping || started) return;
         if (document.visibilityState === "hidden") return finish("aborted", true);
         started = true;
         handlersRef.current.onStart?.();
