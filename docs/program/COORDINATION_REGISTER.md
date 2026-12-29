@@ -1224,6 +1224,7 @@ active session and window works from THIS file. No second coordination register,
 
 | Session | Owns (single executor) | Open PRs | Depends on | State |
 |---|---|---|---|---|
+| Codex FN-6.25 | Match the rental date picker to overnight stays and same-day equipment | fix/codex/rental-dates-1229 | #4267 | Review and CI, production proof pending |
 | Codex FN-9.25 | Refresh the existing mobile dependency override | fix/codex/dependency-alerts-1229 | #4197 | Review and CI, production proof pending |
 | Codex FN-3.41 | Preserve the project list context when returning from a responsibility card | `fix/codex/responsible-project-return` | #4199, #4242 deployed | Read access verified in production. Browser verification pending. |
 | Codex FN-4.3 | Keep the journal, conversation and jobs board usable if an impression request fails | `fix/codex/shown-marker-connection-loss` | #868 | Reproduced on the journal with a blocked request. Verify the shared marker and the next visible set. |
