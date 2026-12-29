@@ -2305,6 +2305,14 @@
     "cta": "Tilbake til start"
   },
   "opportunities": {
+    "personal": {
+      "inferred": {
+        "skills_confirmed": "Mulig relevante ferdigheter fra arbeid godkjent av lederen – {count}.",
+        "skills_journal": "Mulig relevante ferdigheter fra arbeidsloggen din – {count}.",
+        "skills_history": "Mulig relevante ferdigheter fra arbeidserfaringen din – {count}.",
+        "skill_fit": "Du har {matched} av {total} ferdigheter som kan være relevante."
+      }
+    },
     "weekly": {
       "title": "Din uke",
       "journalActive": "Arbeidsregistreringer denne uken: {entries} · bekreftet av leder: {confirmed}.",

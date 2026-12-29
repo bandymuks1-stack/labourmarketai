@@ -2305,6 +2305,14 @@
     "cta": "Tagasi algusesse"
   },
   "opportunities": {
+    "personal": {
+      "inferred": {
+        "skills_confirmed": "Võimalikud sobivad oskused juhi kinnitatud tööde põhjal – {count}.",
+        "skills_journal": "Võimalikud sobivad oskused sinu tööpäeviku põhjal – {count}.",
+        "skills_history": "Võimalikud sobivad oskused sinu töökogemuse põhjal – {count}.",
+        "skill_fit": "Sul on {matched} oskust {total} võimalikust sobivast oskusest."
+      }
+    },
     "weekly": {
       "title": "Sinu nädal",
       "journalActive": "Töökirjeid sel nädalal: {entries} · juhi kinnitatud: {confirmed}.",

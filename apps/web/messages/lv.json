@@ -2305,6 +2305,14 @@
     "cta": "Atpakaļ uz sākumu"
   },
   "opportunities": {
+    "personal": {
+      "inferred": {
+        "skills_confirmed": "Potenciāli noderīgas prasmes no vadītāja apstiprinātajiem darbiem – {count}.",
+        "skills_journal": "Potenciāli noderīgas prasmes no tava darba žurnāla – {count}.",
+        "skills_history": "Potenciāli noderīgas prasmes no tavas darba pieredzes – {count}.",
+        "skill_fit": "Tev ir {matched} no {total} prasmēm, kas varētu būt noderīgas."
+      }
+    },
     "weekly": {
       "title": "Jūsu nedēļa",
       "journalActive": "Darba ieraksti šonedēļ: {entries} · vadītāja apstiprināti: {confirmed}.",
