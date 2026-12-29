@@ -22,6 +22,7 @@ vi.mock("@/lib/marketplace/listing-purchases", () => ({
 }));
 
 type Control = {
+  min?: string; max?: string;
   children?: unknown; "data-testid"?: string; testId?: string; value?: string; disabled?: boolean;
   onClick?: () => void; onChange?: (arg: unknown) => void;
 };
@@ -43,6 +44,23 @@ beforeEach(() => {
   hooks.cells = [];
   calls.buy.mockReset().mockResolvedValue({ kind: "error" });
   calls.rent.mockReset().mockResolvedValue({ kind: "error" });
+});
+
+it.each([
+  [true, "2028-02-29", "2028-03-01", "9999-12-30"],
+  [true, "2028-12-31", "2029-01-01", "9999-12-30"],
+  [true, "9999-12-30", "9999-12-31", "9999-12-30"],
+  [false, "2028-02-29", "2028-02-29", "9999-12-31"],
+] as const)("limits the date picker to valid rental days (property=%s, start=%s)", (property, from, until, max) => {
+  const view = () => form(property);
+  control(view(), `listing-purchase-open-${listingId}`)!.onClick!();
+  const arrival = control(view(), "listing-purchase-date")!;
+  expect(arrival.min).toBe("2028-02-29");
+  expect(arrival.max).toBe(max);
+  arrival.onChange!({ target: { value: from } });
+  expect(control(view(), "listing-rental-until")!.min).toBe(until);
+  arrival.onChange!({ target: { value: "" } });
+  expect(control(view(), "listing-rental-until")!.min).toBe(property ? "2028-03-01" : "2028-02-29");
 });
 
 it.each([undefined, false])("keeps the unsubmitted delivery draft locally and sends only the selected handover (rental=%s)", (property) => {

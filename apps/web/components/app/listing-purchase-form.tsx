@@ -8,6 +8,7 @@ import { CalendarDays, ShoppingBag } from "lucide-react";
 import { CountrySelect } from "@/components/app/country-select";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { Link } from "@/lib/i18n/navigation";
+import { isValidIsoDate } from "@/lib/journal/work-date";
 import { requestListingPurchaseAction, requestListingRentalAction } from "@/lib/marketplace/listing-purchases";
 import {
   PURCHASE_LIMITS,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/marketplace/listing-purchase-model";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { parseTypedNumber } from "@/lib/numbers/number-text";
+import { addCalendarDays } from "@/lib/time/local-day";
 import { LAST_DATE } from "@/lib/time/last-date";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
 
@@ -106,6 +108,10 @@ export function ListingPurchaseForm({
     );
   }
 
+  // The form opens on the client. A property needs one night; equipment can return the same day.
+  const earliest = personCalendarDay();
+  const lastStart = rental?.property ? addCalendarDays(LAST_DATE, -1) : LAST_DATE;
+  const start = date >= earliest && date <= lastStart && isValidIsoDate(date) ? date : earliest;
   const delivery = !rental?.property && method === "delivery";
 
   // A refresh may temporarily omit a project. Only the buyer can unlink it.
@@ -215,7 +221,8 @@ export function ListingPurchaseForm({
         <span className="text-text-secondary">{t(rental ? "rental.fromLabel" : "requestedDateLabel")}</span>
         <input
           type="date"
-          max={LAST_DATE}
+          min={earliest}
+          max={lastStart}
           className={inputCls}
           value={date}
           onChange={(e) => setDate(e.target.value)}
@@ -227,7 +234,7 @@ export function ListingPurchaseForm({
           <span className="text-text-secondary">{t("rental.toLabel")}</span>
           <input
             type="date"
-            min={date || undefined}
+            min={rental.property ? addCalendarDays(start, 1) : start}
             max={LAST_DATE}
             className={inputCls}
             value={endsOn}
