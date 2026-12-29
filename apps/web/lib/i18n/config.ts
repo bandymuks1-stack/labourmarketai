@@ -67,6 +67,18 @@ export type Locale = (typeof locales)[number];
 export const activeLocales = ["lt", "en", "ru", "nl", "de", "pl", "sv", "da"] as const;
 export type ActiveLocale = (typeof activeLocales)[number];
 
+/** Region tags used for shared links and Open Graph. The router uses the short locale. */
+export const regionalLocaleTags: Readonly<Record<ActiveLocale, string>> = {
+  en: "en_GB",
+  lt: "lt_LT",
+  ru: "ru_RU",
+  nl: "nl_NL",
+  de: "de_DE",
+  pl: "pl_PL",
+  sv: "sv_SE",
+  da: "da_DK",
+};
+
 export const defaultLocale: ActiveLocale = "lt";
 
 /**
