@@ -53,6 +53,7 @@ export async function loadDemandHistory(requestId: string): Promise<DemandHistor
       .eq("id", requestId)
       .maybeSingle();
     if (!withOutcome.error) return withOutcome.data;
+    if (withOutcome.error.code !== "42703") return null;
     // The lifecycle migration (closed_outcome) is not applied here.
     const plain = await asAny(supabase)
       .from("customer_requests")
@@ -111,7 +112,7 @@ export async function loadDemandHistory(requestId: string): Promise<DemandHistor
 
   return buildDemandHistory({
     readerId: user.id,
-    need: { createdAt: need.created_at, status: need.status, closedOutcome: need.closed_outcome ?? null },
+    need: { createdAt: need.created_at, status: need.status, closedOutcome: need.closed_outcome },
     events,
   });
 }

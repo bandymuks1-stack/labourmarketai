@@ -81,7 +81,7 @@ describe("the app: RPC-first with the owner-only fallback; confirm stays the cre
   });
 
   it("the read is the SELECT policy pinned to the active workspace, never a raw org-wide read", () => {
-    expect(src).toMatch(/row\.profile_id === user\.id \|\| row\.organization_id === employer\.organizationId/);
+    expect(src).toMatch(/row\.organization_id === employer\.organizationId \|\|\s*\(row\.organization_id === null && row\.profile_id === user\.id\)/);
   });
 
   it("the §19 confirm act refuses a non-creator before touching payload", () => {
@@ -109,6 +109,6 @@ describe("the surface: the organization's needs are listed; only the creator see
 
   it("the scouting page offers confirm only to the creator", () => {
     const page = read(WEB, "app", "[locale]", "dashboard", "company", "scouting", "page.tsx");
-    expect(page).toMatch(/showConfirm=\{\s*result\.demand\.ownedByCaller &&/);
+    expect(page).toMatch(/showConfirm=\{\s*lifecycleDemand\.ownedByCaller &&/);
   });
 });

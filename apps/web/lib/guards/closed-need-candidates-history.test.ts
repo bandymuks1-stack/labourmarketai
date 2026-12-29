@@ -26,7 +26,8 @@ describe("a closed need's candidates are history, not decisions", () => {
 
   it("the scouting surface gates every candidate control on the need being open", () => {
     const page = read("app/[locale]/dashboard/company/scouting/page.tsx");
-    expect(page).toMatch(/const needOpen = result\?\.kind === "ok" \? result\.demand\.status !== "closed" : true;/);
+    expect(page).toContain('const needOpen = need?.demand.status !== "closed";');
+    expect(page).toMatch(/\{!needOpen \? \(\s*<p[\s\S]{0,160}data-testid="scouting-closed-history"/);
     // Contact / booking block and the shortlist buttons are both gated.
     expect(page).toMatch(/\{c\.canContact && needOpen \? \(/);
     expect(page).toMatch(/\{needOpen \? \(\s*<ScoutingShortlistButtons/);

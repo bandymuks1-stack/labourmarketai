@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { isOperatorRequestPayload, marketDirection } from "./market-direction";
 import { gateOpenNeeds } from "@/lib/billing/open-needs-gate";
 import { deriveNeedSkills } from "@/lib/market/need-skills";
 import { demandAdapter } from "@/lib/market-lifecycle/adapters";
@@ -82,7 +83,7 @@ async function visibleRequest(requestId: string, caller?: DemandLifecycleCaller)
   // organization's need must not resolve from this context even when the
   // caller could read it elsewhere.
   const COLUMNS =
-    "id, status, title, need_summary, role_or_work_type, notes, payload, profile_id, organization_id";
+    "id, status, title, need_summary, role_or_work_type, notes, payload, profile_id, organization_id, kind";
   let outcomeStored = true;
   let res = await asAny(supabase)
     .from("customer_requests")
@@ -96,7 +97,10 @@ async function visibleRequest(requestId: string, caller?: DemandLifecycleCaller)
   }
   const row = res.data;
   const req =
-    row && (row.profile_id === user.id || row.organization_id === employer.organizationId)
+    !res.error && row && marketDirection(row.kind) !== "other" && !isOperatorRequestPayload(row.payload) && (
+      row.organization_id === employer.organizationId ||
+      (row.organization_id === null && row.profile_id === user.id)
+    )
       ? row
       : null;
   return { supabase, user, req, organizationId: employer.organizationId, outcomeStored };

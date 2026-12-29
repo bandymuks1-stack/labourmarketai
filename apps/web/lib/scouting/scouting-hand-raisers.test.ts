@@ -283,16 +283,25 @@ describe("hand-raisers on a need that names no trade (owner decision 2026-10-22)
     expect(r.handRaisers).toEqual([]);
   });
 
-  it("a closed need offers nobody", async () => {
+  it("a closed employer need keeps only visible standing hands as history and offers nobody", async () => {
     const r = await scout(
       client({
         need: { ...UNSTRUCTURED_NEED, status: "closed" },
-        interest: [{ worker_id: W_FOUND, status: "interested" }],
-        discoverableRows: [discoverable(W_FOUND)],
+        interest: [
+          { worker_id: W_FOUND, status: "interested" },
+          { worker_id: W_ZED, status: "withdrawn" },
+          { worker_id: W_HIDDEN, status: "interested" },
+        ],
+        shortlist: [{ worker_id: W_FOUND, status: "reviewed" }],
+        discoverableRows: [discoverable(W_FOUND), discoverable(W_ZED)],
       }),
     );
     if (r.kind !== "not-structured") throw new Error(r.kind);
     expect(r.handRaisers).toEqual([]);
+    expect(r.closedHandRaisers).toEqual([expect.objectContaining({
+      workerId: W_FOUND, interestStatus: "interested", shortlistStatus: "reviewed",
+      matchAssessed: false, canContact: false,
+    })]);
   });
 
   it("shortlist state and note ride along; order is the worker id, never a ranking", async () => {
@@ -335,6 +344,7 @@ describe("hand-raisers on a need that names no trade (owner decision 2026-10-22)
       kind: "not-structured",
       demand: expect.objectContaining({ id: REQ, needSource: null }),
       handRaisers: [],
+      inEmployerWorkspace: true,
       statesUnreadable: ["interest"],
     });
     expect(c.fake.queries.some((q) => q.table === "demand_interest_signals")).toBe(true);
@@ -349,6 +359,7 @@ describe("hand-raisers on a need that names no trade (owner decision 2026-10-22)
       kind: "not-structured",
       demand: expect.objectContaining({ id: REQ, needSource: null }),
       handRaisers: [],
+      inEmployerWorkspace: true,
     });
     // Nobody was looked up: no worker read and no discovery read.
     expect(c.fake.queries.some((q) => q.table === "workers")).toBe(false);

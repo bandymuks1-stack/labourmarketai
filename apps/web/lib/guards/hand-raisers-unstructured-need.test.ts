@@ -48,7 +48,7 @@ describe("the scouting core looks at hand-raisers before giving up on structure"
     expect(read).toBeGreaterThan(-1);
     expect(giveUp).toBeGreaterThan(read);
     expect(CORE).toMatch(/const raised = await readUnassessedHandRaisers\(/);
-    expect(CORE).toMatch(/kind: "not-structured",\s*demand,\s*handRaisers: raised\.handRaisers,/);
+    expect(CORE).toMatch(/kind: "not-structured",\s*demand,\s*handRaisers: req\.status === "closed" \? \[\] : raised\.handRaisers,/);
     // The result type forces every consumer to see the field.
     expect(CORE).toMatch(/kind: "not-structured";\s*demand: CompanyDemand;\s*handRaisers: UnassessedHandRaiser\[\];/);
   });
@@ -135,7 +135,8 @@ describe("the scouting page shows them, labelled, with no match field", () => {
     // the deliberate shortlist before a conversation.
     expect(block).toMatch(/h\.canContact \? \(/);
     expect(block).toMatch(/isShortlistedForContact\(h\.shortlistStatus\)/);
-    expect(block).toMatch(/actsForClient \? \(/);
+    expect(block).toMatch(/actions=\{\s*<div[^>]*>\s*\{!needOpen \? \(\s*h\.shortlistStatus \? \([\s\S]{1,250}\) : null\s*\) : actsForClient \? \(/);
+    expect(block.indexOf(") : actsForClient ? (")).toBeLessThan(block.indexOf("<RequestCommunicationButton"));
     // No country fit was computed, so none is handed to the booking form.
     expect(block).toMatch(/countryCode=\{null\}/);
   });

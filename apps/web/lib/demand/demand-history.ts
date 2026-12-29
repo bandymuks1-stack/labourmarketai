@@ -51,6 +51,8 @@ export interface DemandHistory {
   readonly hired: readonly string[];
   /** The need is closed as filled and someone accepted: the hire decision stands. */
   readonly decided: boolean;
+  /** A missing closure fact is distinct from a recorded NULL on a legacy need. */
+  readonly closedOutcome: "completed" | "withdrawn" | "discarded" | null | undefined;
 }
 
 const EVENT_TYPES: ReadonlySet<string> = new Set(["proposed", "accepted", "declined", "withdrawn", "expired"]);
@@ -75,7 +77,7 @@ export function buildDemandHistory({
   readonly need: {
     readonly createdAt: string;
     readonly status: string;
-    readonly closedOutcome: string | null;
+    readonly closedOutcome: string | null | undefined;
   };
   readonly events: readonly DemandHistoryBookingEvent[];
 }): DemandHistory {
@@ -103,5 +105,13 @@ export function buildDemandHistory({
   ];
   if (closed) entries.push({ kind: "closed", outcome });
 
-  return { entries, hired, decided: closed && outcome === "completed" && hired.length > 0 };
+  return {
+    entries,
+    hired,
+    decided: closed && outcome === "completed" && hired.length > 0,
+    closedOutcome: closed && (
+      need.closedOutcome === null || need.closedOutcome === "completed" ||
+      need.closedOutcome === "withdrawn" || need.closedOutcome === "discarded"
+    ) ? need.closedOutcome : undefined,
+  };
 }
