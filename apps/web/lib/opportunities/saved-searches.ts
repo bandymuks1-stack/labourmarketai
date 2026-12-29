@@ -14,7 +14,7 @@ import {
 } from "@/lib/opportunities/saved-search-model";
 import { emitSavedSearchMatchNotification } from "@/lib/notifications/event-emitters";
 import { resolveOwnWorkerId } from "@/lib/opportunities/saved-opportunities";
-import { savedSearchMatchEntityId } from "@/lib/opportunities/saved-search-alert-id";
+import { historicalMatchSearchId } from "@/lib/opportunities/saved-search-alert-id";
 
 /**
  * The worker's own saved searches (DEM-8).
@@ -52,6 +52,8 @@ function asAny(c: SupabaseClient): any {
 
 export interface MySavedSearches {
   readonly searches: readonly SavedSearch[];
+  /** Loaded only for the person's rules list. Null means the events read failed. */
+  readonly matchDates?: ReadonlyMap<string, readonly string[]> | null;
   /** False until the owner applies the migration — the UI must not render a
    *  control that cannot work. */
   readonly available: boolean;
@@ -78,7 +80,42 @@ function toSavedSearch(row: SavedSearchRow): SavedSearch {
   };
 }
 
-export async function getMySavedSearches(): Promise<MySavedSearches> {
+async function readRecentMatchDates(
+  client: SupabaseClient, recipientId: string, searches: readonly SavedSearch[],
+): Promise<ReadonlyMap<string, readonly string[]> | null> {
+  const dates = new Map<string, string[]>();
+  if (searches.length === 0) return dates;
+  const ids = searches.map(search => search.id);
+  // One recent window across the recipient's rules, including old notifications
+  // written before savedSearchId was stored. An omitted date says nothing about a run.
+  try {
+    const { data, error } = await asAny(client).from("notification_events")
+      .select("entity_id,created_at,search_id:metadata->>savedSearchId")
+      .eq("recipient_profile_id", recipientId)
+      .eq("event_type", "saved_search_match")
+      .eq("entity_type", "saved_search")
+      .order("created_at", { ascending: false }).order("id", { ascending: false })
+      .limit(READ_LIMIT);
+    if (error || !Array.isArray(data)) return null;
+    for (const row of data) {
+      if (typeof row.created_at !== "string" || !isUuid(row.entity_id)) continue;
+      const at = new Date(row.created_at);
+      if (!Number.isFinite(at.getTime())) continue;
+      const searchId = row.search_id == null
+        ? historicalMatchSearchId(row.entity_id, at, ids)
+        : isUuid(row.search_id) ? row.search_id.toLowerCase() : undefined;
+      if (!searchId || !ids.includes(searchId)) continue;
+      const previous = dates.get(searchId);
+      if (previous) previous.push(row.created_at);
+      else dates.set(searchId, [row.created_at]);
+    }
+    return dates;
+  } catch {
+    return null;
+  }
+}
+
+export async function getMySavedSearches({ withMatchHistory = false } = {}): Promise<MySavedSearches> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -107,7 +144,12 @@ export async function getMySavedSearches(): Promise<MySavedSearches> {
     return { searches: [], available: false };
   }
 
-  return { searches: ((res.data ?? []) as SavedSearchRow[]).map(toSavedSearch), available: true };
+  const searches = ((res.data ?? []) as SavedSearchRow[]).map(toSavedSearch);
+  return {
+    searches,
+    available: true,
+    ...(withMatchHistory ? { matchDates: await readRecentMatchDates(supabase, user.id, searches) } : {}),
+  };
 }
 
 type SavedSearchNoticeRead =
@@ -144,21 +186,14 @@ export async function readMySavedSearchNotice(input: {
       if (typeof event.created_at !== "string") return { kind: "unavailable" };
       const createdAt = new Date(event.created_at);
       if (!Number.isFinite(createdAt.getTime())) return { kind: "unavailable" };
-      const possibleDays = [createdAt.toISOString().slice(0, 10)];
-      // A render that started late Sunday UTC can write just after Monday starts.
-      if (createdAt.getUTCDay() === 1) {
-        createdAt.setUTCDate(createdAt.getUTCDate() - 1);
-        possibleDays.push(createdAt.toISOString().slice(0, 10));
-      }
       const { data, error: searchError } = await searches().select("id")
         .eq("worker_id", worker.value.id)
         .order("id", { ascending: true })
         .limit(READ_LIMIT + 1);
       if (searchError || !Array.isArray(data) || data.length > READ_LIMIT) return { kind: "unavailable" };
-      const recovered = (data as { id: string }[]).find((row) =>
-        possibleDays.some((day) => savedSearchMatchEntityId(row.id, day) === searchId));
+      const recovered = historicalMatchSearchId(searchId, createdAt, (data as { id: string }[]).map(row => row.id));
       if (!recovered) return { kind: "missing" };
-      searchId = recovered.id;
+      searchId = recovered;
     }
     const { data, error } = await searches().select(SAVED_SEARCH_COLUMNS)
       .eq("worker_id", worker.value.id)

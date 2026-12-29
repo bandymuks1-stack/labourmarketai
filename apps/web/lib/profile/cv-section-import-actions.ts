@@ -310,18 +310,23 @@ export async function confirmCvLanguageAction(input: {
 
 async function insertAchievement(
   kindSlug: "declared_certificate" | "achievement",
-  input: { title: string; year: number | null; refreshLater?: boolean },
+  input: { title: string; year?: number | null; refreshLater?: boolean },
 ): Promise<CvImportConfirmResult> {
   const ctx = await requireUser();
   if (!ctx) return { ok: false, code: "unauthenticated" };
 
+  const year = input.year ?? null;
+  const inRange = year !== null && year >= 1900 && year <= 2100;
+  if (kindSlug === "achievement" && year !== null && (!Number.isInteger(year) || !inRange)) {
+    return { ok: false, code: "invalid" };
+  }
+
   const validated = validateAchievementInput({
     title: input.title,
-    description: null,
-    achievedAt:
-      input.year && input.year >= 1900 && input.year <= 2100
-        ? `${input.year}-01-01`
-        : null,
+    // A year-only achievement belongs in the description. The date column
+    // represents a calendar day. Existing certificates retain their date format.
+    description: kindSlug === "achievement" && year !== null ? String(year) : null,
+    achievedAt: kindSlug === "declared_certificate" && inRange ? `${year}-01-01` : null,
     achievementTypeSlug: kindSlug,
   });
   if (!validated) return { ok: false, code: "invalid" };
@@ -369,9 +374,10 @@ export async function confirmCvCertificateAction(input: {
 
 export async function confirmCvAchievementAction(input: {
   title: string;
+  year?: number | null;
   refreshLater?: boolean;
 }): Promise<CvImportConfirmResult> {
-  return insertAchievement("achievement", { title: input.title, year: null, refreshLater: input.refreshLater });
+  return insertAchievement("achievement", input);
 }
 
 // ── Salary expectation (conflict-aware partial save) ─────────────────────────

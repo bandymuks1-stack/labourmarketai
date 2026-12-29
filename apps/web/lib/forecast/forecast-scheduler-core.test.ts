@@ -60,7 +60,7 @@ describe("the recompute pass", () => {
       reason: "first",
       computedAt: NOW,
       asOf: "2026-10-21",
-      engineVersion: "forecast-engine-v1",
+      engineVersion: "forecast-engine-v1.1",
       storeVersion: true,
       consumedSignalId: 7,
       comparison: null,
@@ -80,6 +80,84 @@ describe("the recompute pass", () => {
     expect(r).toMatchObject({ computed: 1, newVersions: 0, unchanged: 1 });
     expect(again.records[0].storeVersion).toBe(false);
     expect(again.records[0].comparison).toMatchObject({ previousVersion: 1, sameInputs: true });
+  });
+
+  const tomorrow = "2026-10-22T10:00:00.000Z";
+  const progressRows: ForecastFactRows = {
+    ...ROWS,
+    tasks: {
+      truncated: false,
+      rows: ["done", "done", "done", "todo"].map((status, i) => ({
+        key: String(i), parent_key: null, status, resolved_at: status === "done" ? "2026-10-19" : null,
+      })),
+    },
+  };
+
+  it.each([true, false])("a new UTC day keeps only real forecast changes (recorded hours: %s)", async (withHours) => {
+    const rows: ForecastFactRows = withHours ? {
+      ...progressRows,
+      allocations: { truncated: false, rows: [{ worker_key: "worker", work_date: "2026-10-19", hours: 6, status: "approved" }] },
+    } : progressRows;
+    const first = fakeStore([candidate({})], rows);
+    await runRecomputePass(first.store, { nowIso: NOW });
+    const prev = first.records[0];
+    // JSONB can return fields in a different order at every nesting level.
+    const { completion, ...rest } = prev.forecast;
+    const { method, ...details } = completion;
+    const storedForecast = { ...rest, completion: { method, ...details } };
+    const again = fakeStore([candidate({
+      lastComputedAt: NOW, lastVersion: 1, lastInputsHash: prev.inputsHash, lastForecast: storedForecast,
+    })], rows);
+    const result = await runRecomputePass(again.store, { nowIso: tomorrow });
+
+    expect(again.records[0]).toMatchObject({
+      computedAt: tomorrow, inputsHash: prev.inputsHash, storeVersion: !withHours,
+      forecast: { status: "ok", requiredHours: withHours ? 2 : null },
+      comparison: { previousVersion: 1, sameInputs: true, completionShiftDays: withHours ? null : 1 },
+    });
+    if (withHours) {
+      expect(again.records[0].forecast).toEqual({ ...prev.forecast, asOf: "2026-10-22" });
+      expect(result).toMatchObject({ computed: 1, newVersions: 0, unchanged: 1 });
+    } else {
+      expect(prev.forecast.completion.date).toBe("2026-10-31");
+      expect(again.records[0].forecast.completion.date).toBe("2026-11-01");
+      expect(result).toMatchObject({ computed: 1, newVersions: 1, unchanged: 0 });
+    }
+  });
+
+  it.each([true, false])("compares the old dated fingerprint to the recorded facts (unchanged: %s)", async (unchanged) => {
+    const first = fakeStore([candidate({})]);
+    await runRecomputePass(first.store, { nowIso: NOW });
+    const rows = unchanged ? ROWS : { ...ROWS, project: { ...ROWS.project, start_date: "2026-09-02" } };
+    // Persisted by the original algorithm for ROWS on October 21.
+    const again = fakeStore([candidate({
+      lastComputedAt: NOW, lastVersion: 1, lastInputsHash: "6faef1c75f9a3746", lastForecast: first.records[0].forecast,
+    })], rows);
+    await runRecomputePass(again.store, { nowIso: tomorrow });
+    expect(again.records[0].forecast).toEqual({ ...first.records[0].forecast, asOf: "2026-10-22" });
+    expect(again.records[0]).toMatchObject({
+      storeVersion: !unchanged, comparison: { previousVersion: 1, sameInputs: unchanged },
+    });
+  });
+
+  it("compares a stored v1 forecast and records the new engine version on the next due pass", async () => {
+    const first = fakeStore([candidate({})]);
+    await runRecomputePass(first.store, { nowIso: NOW });
+    const previous = first.records[0];
+    const next = fakeStore([candidate({
+      lastVersion: 1,
+      lastComputedAt: "2026-10-20T06:00:00.000Z",
+      lastInputsHash: previous.inputsHash,
+      lastForecast: { ...previous.forecast, engineVersion: "forecast-engine-v1" },
+    })]);
+
+    const result = await runRecomputePass(next.store, { nowIso: NOW });
+    expect(result).toMatchObject({ computed: 1, newVersions: 1 });
+    expect(next.records[0]).toMatchObject({
+      engineVersion: "forecast-engine-v1.1",
+      forecast: { engineVersion: "forecast-engine-v1.1" },
+      comparison: { previousVersion: 1, sameInputs: true },
+    });
   });
 
   it("a weekly project on a Wednesday, and a live project still debouncing, are left alone", async () => {

@@ -1,4 +1,4 @@
-import { parseCvDate, TRAINING_TYPE_SLUG, type CvDatePart } from "./structured-parse";
+import { parseCvDate, TRAINING_TYPE_SLUG, type CvDatePart, type CvWorkHistoryProposal, type CvWorkPeriodReading } from "./structured-parse";
 
 /**
  * THE PERSON'S CORRECTIONS BEFORE A CV PROPOSAL IS SAVED (owner 2026-11-04, UF-3).
@@ -40,18 +40,17 @@ function typedText(text: string, max: number): string | null {
   return t.length >= 3 && t.length <= max ? t : null;
 }
 
-export function workHistoryInput(
-  w: {
-    readonly title: string;
-    readonly startYear: number | null;
-    readonly endYear: number | null;
-    readonly start?: CvDatePart | null;
-    readonly end?: CvDatePart | null;
-    readonly isCurrent: boolean;
-  },
-  edits: CvFieldEdits,
-) {
-  const title = typedText(edits.title ?? w.title, 200);
+type EditableWork = CvWorkPeriodReading & Pick<CvWorkHistoryProposal, "title" | "periodAlternatives">;
+
+export function reviewedWorkPeriod(w: EditableWork, choice: string | undefined) {
+  if (!w.periodAlternatives?.length) return w;
+  return [w, ...w.periodAlternatives].find((_, i) => String(i) === choice) ?? null;
+}
+
+export function workHistoryInput(row: EditableWork, edits: CvFieldEdits) {
+  const w = reviewedWorkPeriod(row, edits.period);
+  if (!w) return null;
+  const title = typedText(edits.title ?? row.title, 200);
   const start = typedDate(edits.start ?? cvDateText(w.start ?? (w.startYear ? { year: w.startYear, month: null, day: null } : null)));
   const end = typedDate(edits.end ?? cvDateText(w.end ?? (w.endYear ? { year: w.endYear, month: null, day: null } : null)));
   if (!title || !start || !end) return null;

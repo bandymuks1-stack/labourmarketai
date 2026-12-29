@@ -44,7 +44,7 @@ export function ListingPurchaseForm({
   /** The organization the person acts for now and may buy for. */
   buyerOrganization: { id: string; name: string } | null;
   /** Set on a rental listing; property has no pickup or delivery. */
-  rental?: { property: boolean } | null;
+  rental?: { property: boolean; unit?: string | null } | null;
   /** That organization's projects, for a rental made for one of them. */
   projects?: readonly { id: string; title: string }[];
 }) {
@@ -59,7 +59,12 @@ export function ListingPurchaseForm({
   const [country, setCountry] = useState("");
   const [date, setDate] = useState("");
   const [endsOn, setEndsOn] = useState("");
-  const [projectId, setProjectId] = useState("");
+  const [project, setProject] = useState<{
+    id: string;
+    listing: string;
+    organization: string;
+    property: boolean;
+  } | null>(null);
   const [note, setNote] = useState("");
   const [asOrg, setAsOrg] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -101,23 +106,31 @@ export function ListingPurchaseForm({
     );
   }
 
+  const delivery = !rental?.property && method === "delivery";
+
+  // A refresh may temporarily omit a project. Only the buyer can unlink it.
+  const projectId = rental && buyerOrganization && asOrg && project &&
+    project.organization === buyerOrganization.id && project.listing === listingId &&
+    project.property === rental.property ? project.id : "";
+  const missingProject = projectId !== "" && !projects.some((entry) => entry.id === projectId);
+
   function submit() {
+    if (missingProject || pending) return;
     setError(null);
     const shared = {
       listingId,
       quantity: Number(parseTypedNumber(quantity, 3) ?? Number.NaN),
       note,
-      deliveryLocationLabel: place,
-      deliveryCountry: country,
+      ...(delivery ? { deliveryLocationLabel: place, deliveryCountry: country } : {}),
       buyerOrganizationId: buyerOrganization && asOrg ? buyerOrganization.id : null,
     };
     const purchase = { ...shared, fulfilmentMethod: method as FulfilmentMethod, requestedDate: date || null };
     const rent = {
       ...shared,
-      fulfilmentMethod: method || null,
+      fulfilmentMethod: rental?.property ? null : method || null,
       startsOn: date,
       endsOn,
-      projectId: shared.buyerOrganizationId ? projectId || null : null,
+      projectId: projectId || null,
     };
     const today = personCalendarDay();
     const valid = rental
@@ -142,7 +155,9 @@ export function ListingPurchaseForm({
       data-testid={`listing-purchase-form-${listingId}`}
     >
       <label className={labelCls}>
-        <span className="text-text-secondary">{t("quantityLabel")}</span>
+        <span className="break-words text-text-secondary">
+          {t("quantityLabel")}{rental?.unit?.trim() && <> (<bdi>{rental.unit}</bdi>)</>}
+        </span>
         <NumberInput
           bare
           decimals={3}
@@ -172,7 +187,7 @@ export function ListingPurchaseForm({
           </select>
         </label>
       )}
-      {method === "delivery" && (
+      {delivery && (
         <>
           <label className={labelCls}>
             <span className="text-text-secondary">{t("deliveryPlaceLabel")}</span>
@@ -245,15 +260,22 @@ export function ListingPurchaseForm({
           </select>
         </label>
       )}
-      {rental && buyerOrganization && asOrg && projects.length > 0 && (
+      {rental && buyerOrganization && asOrg && (projects.length > 0 || missingProject) && (
         <label className={labelCls}>
           <span className="text-text-secondary">{t("rental.projectLabel")}</span>
           <select
             className={inputCls}
             value={projectId}
-            onChange={(e) => setProjectId(e.target.value)}
+            aria-invalid={missingProject}
+            onChange={(e) => {
+              setError(null);
+              setProject(e.target.value ? {
+                id: e.target.value, listing: listingId, organization: buyerOrganization.id, property: rental.property,
+              } : null);
+            }}
             data-testid="listing-rental-project"
           >
+            {missingProject && <option value={projectId} disabled>{t("rental.projectLabel")} —</option>}
             <option value="">{t("rental.projectNone")}</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -261,6 +283,9 @@ export function ListingPurchaseForm({
               </option>
             ))}
           </select>
+          {missingProject && (
+            <span role="alert" className="text-sm text-state-danger">{t("rental.projectMissing")}</span>
+          )}
         </label>
       )}
       <p className="text-xs text-text-muted" data-testid="listing-purchase-payment-honest">
@@ -275,7 +300,7 @@ export function ListingPurchaseForm({
         <button
           type="button"
           onClick={submit}
-          disabled={pending}
+          disabled={pending || missingProject}
           data-testid={`listing-purchase-submit-${listingId}`}
           className="inline-flex min-h-11 items-center rounded-md border border-brand-blue bg-brand-blue px-3 py-2 text-sm font-semibold text-text-on-brand transition-colors hover:bg-brand-champagne disabled:opacity-60"
         >

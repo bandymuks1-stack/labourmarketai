@@ -561,6 +561,14 @@ export function timesheetNoticeForOutcome(outcome: string): TimesheetNotice {
   }
 }
 
+/** Only these recorded outcomes refer to a submitted report. */
+export function lastSubmittedTimesheetId(schedule: {
+  last_run_at: string | null; last_outcome: string | null; last_timesheet_id: string | null;
+}): string | null {
+  return schedule.last_run_at && (schedule.last_outcome === "submitted" || schedule.last_outcome === "already_submitted")
+    ? schedule.last_timesheet_id : null;
+}
+
 /** One report schedule's setting in words: "Weekly · Friday · 17:00". */
 export function scheduleSettingLine(
   t: (key: `schedule.${"daily" | "weekly" | "monthly"}`) => string,

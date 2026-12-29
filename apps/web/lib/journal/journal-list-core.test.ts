@@ -19,7 +19,7 @@ vi.mock("@/lib/data/worker-core", () => ({
   readWorkerCoreRow: async () => ({ ok: true, value: { id: "w-1" } }),
 }));
 
-const { JOURNAL_LIST_MAX_PAGES, JOURNAL_LIST_PAGE_SIZE, listJournalEntries, listOwnJournalEntriesByIds, readAllPages } = await import(
+const { JOURNAL_LIST_MAX_PAGES, JOURNAL_LIST_PAGE_SIZE, decodeJournalCursor, listJournalEntries, listOwnJournalEntriesByIds, readAllPages } = await import(
   "./journal-list-core"
 );
 
@@ -58,11 +58,12 @@ function rows(n: number, patch: (i: number) => Partial<Row> = () => ({})): Row[]
  */
 function pagedClient(
   data: Row[],
-  opts: { failFrom?: number; failSelectContaining?: string } = {},
+  opts: { failFrom?: number; failSelectContaining?: string; columnMissing?: boolean; missingRowsFor?: string } = {},
 ) {
   const ranges: [number, number][] = [];
   const limits: number[] = [];
   const selects: string[] = [];
+  const orders: string[] = [];
   const client = {
     from: () => {
       let select = "";
@@ -83,13 +84,24 @@ function pagedClient(
         predicates.push((row) => values.includes(row[column]));
         return b;
       };
-      b.order = () => b;
+      b.order = (column: string, opts?: { ascending?: boolean }) => {
+        orders.push(`${column}:${opts?.ascending ?? true}`);
+        return b;
+      };
+      b.or = (filter: string) => {
+        const match = /^created_at\.lt\."([^"]+)",and\(created_at\.eq\."\1",id\.lt\.([a-f0-9-]+)\)$/.exec(filter);
+        if (!match) throw new Error("Unexpected journal keyset filter");
+        const [, at, id] = match;
+        predicates.push((row) => row.created_at < at! || (row.created_at === at && row.id < id!));
+        return b;
+      };
       const matching = () => data.filter((row) => predicates.every((predicate) => predicate(row)));
       b.then = (resolve: (value: { data: Row[]; error: null }) => unknown) => resolve({ data: matching(), error: null });
       b.range = async (from: number, to: number) => {
         ranges.push([from, to]);
+        if (opts.missingRowsFor && select.includes(opts.missingRowsFor)) return { data: null, error: null };
         if (opts.failSelectContaining && select.includes(opts.failSelectContaining)) {
-          return { data: null, error: { message: "undefined_column" } };
+          return { data: null, error: { code: opts.columnMissing ? "42703" : "42501", message: "column journal_entries.deleted_at is missing" } };
         }
         // fails EVERY read of the page starting at `failFrom` — whichever
         // projection asks for it
@@ -100,8 +112,9 @@ function pagedClient(
       };
       b.limit = async (n: number) => {
         limits.push(n);
+        if (opts.missingRowsFor && select.includes(opts.missingRowsFor)) return { data: null, error: null };
         if (opts.failSelectContaining && select.includes(opts.failSelectContaining)) {
-          return { data: null, error: { message: "undefined_column" } };
+          return { data: null, error: { code: opts.columnMissing ? "42703" : "42501", message: "column journal_entries.deleted_at is missing" } };
         }
         return { data: matching().slice(0, n), error: null };
       };
@@ -109,7 +122,7 @@ function pagedClient(
     },
   };
   const caller = { supabase: client, userId: "u-1" } as unknown as DomainCaller;
-  return { caller, ranges, limits, selects };
+  return { caller, ranges, limits, selects, orders };
 }
 
 describe("exact Journal notice targets outside the diary cap", () => {
@@ -307,5 +320,118 @@ describe("listJournalEntries — every live row, in 1000-row pages, with coverag
     const r = await listJournalEntries(caller, { workerId: "w-1" });
     // the v3 read failed on page 2; the legacy fallback then fails the same way
     expect(r).toEqual({ ok: false, code: "unavailable" });
+  });
+});
+
+
+describe("the worker's cursor pages", () => {
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const at = "2026-02-28T10:11:12.123456+00:00";
+  const token = (text: string) => Buffer.from(text).toString("base64url");
+  const history = (n: number) => rows(n, (i) => ({ id: uuid(n - i), created_at: at }));
+
+  it("opens only the selected live own entry beyond page five, even with identical timestamps", async () => {
+    const data = history(106);
+    data[101]!.worker_id = "another-worker";
+    data[102]!.deleted_at = at;
+    data[103]!.superseded_by = data[0]!.id;
+    data[0]!.correction_of = data[104]!.id;
+    const { caller, limits } = pagedClient(data);
+    const target = data[100]!;
+    const selected = await listJournalEntries(caller, { entryId: target.id });
+    expect(selected.ok && selected.entries.map((entry) => entry.id)).toEqual([target.id]);
+    expect(selected.ok && selected.nextCursor).toBeNull();
+    for (const id of [...data.slice(101, 105).map((entry) => entry.id), uuid(999)]) {
+      const missing = await listJournalEntries(caller, { entryId: id });
+      expect(missing).toEqual({ ...selected, entries: [], coverage: { entriesRead: 0, truncated: false } });
+    }
+    expect(limits).toEqual([]);
+  });
+
+  it("distinguishes no live corrections from an unreadable correction lookup for the exact entry", async () => {
+    const [original, replacement] = history(2) as [Row, Row];
+    replacement.correction_of = original.id;
+    const input = { entryId: original.id };
+
+    const unchanged = await listJournalEntries(pagedClient([original]).caller, input);
+    expect(unchanged.ok && unchanged.entries.map((row) => row.id)).toEqual([original.id]);
+
+    const corrected = await listJournalEntries(pagedClient([original, replacement]).caller, input);
+    expect(corrected.ok && corrected.entries).toEqual([]);
+
+    const { caller } = pagedClient([original, replacement], { missingRowsFor: "id, correction_of" });
+    expect(await listJournalEntries(caller, input)).toEqual({ ok: false, code: "unavailable" });
+    expect(await listJournalEntries(caller, { limit: 20, cursor: null })).toEqual({ ok: false, code: "unavailable" });
+  });
+
+  it("keeps an unreadable row set distinct from an empty diary in bounded and complete reads", async () => {
+    for (const options of [{ limit: 20 }, {}]) {
+      const empty = await listJournalEntries(pagedClient([]).caller, options);
+      expect(empty.ok && empty.entries).toEqual([]);
+      const { caller, selects } = pagedClient(history(2), { missingRowsFor: "deleted_at" });
+      expect(await listJournalEntries(caller, options)).toEqual({ ok: false, code: "unavailable" });
+      expect(selects).toHaveLength(1);
+    }
+  });
+
+  it("keeps microseconds and the descending UUID tie-breaker, including after a new insert", async () => {
+    const data = history(4);
+    data[3]!.created_at = "2026-02-28T10:11:12.123455+00:00";
+    const { caller, orders } = pagedClient(data);
+    const first = await listJournalEntries(caller, { limit: 2, cursor: null });
+    expect(first.ok && first.entries.map((row) => row.id)).toEqual([uuid(4), uuid(3)]);
+    if (!first.ok || !first.nextCursor) throw new Error("Missing continuation");
+    expect(decodeJournalCursor(first.nextCursor)).toEqual({ created_at: at, id: uuid(3) });
+    expect(orders.slice(0, 2)).toEqual(["created_at:false", "id:false"]);
+    data.unshift({ ...data[0]!, id: uuid(5) });
+    const last = await listJournalEntries(caller, { limit: 2, cursor: first.nextCursor });
+    expect(last.ok && last.entries.map((row) => row.id)).toEqual([uuid(2), uuid(1)]);
+    expect(last.ok && last.nextCursor).toBe(null);
+  });
+
+  it("skips corrected originals across pages and advances across a completely replaced page", async () => {
+    const data = history(10);
+    data[0]!.correction_of = uuid(8);
+    data[1]!.correction_of = uuid(7);
+    data[4]!.worker_id = "other";
+    data[4]!.correction_of = uuid(3);
+    data[5]!.deleted_at = at;
+    data[5]!.correction_of = uuid(3);
+    data[6]!.superseded_by = uuid(10);
+    data[6]!.correction_of = uuid(3);
+    const { caller } = pagedClient(data);
+    const pages: string[][] = [];
+    let cursor: string | null = null;
+    do {
+      const page = await listJournalEntries(caller, { cursor, limit: 2 });
+      if (!page.ok || page.nextCursor === undefined) throw new Error("Missing page");
+      pages.push(page.entries.map((row) => row.id));
+      expect(pages.length).toBeLessThanOrEqual(4);
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(pages).toEqual([[uuid(10), uuid(9)], [], [uuid(3), uuid(2)], [uuid(1)]]);
+  });
+
+  it("only falls back when the lifecycle column is missing and fails closed on a correction error", async () => {
+    const legacy = pagedClient(history(3), { failSelectContaining: "deleted_at", columnMissing: true });
+    const first = await listJournalEntries(legacy.caller, { limit: 2, cursor: null });
+    if (!first.ok || !first.nextCursor) throw new Error("Missing legacy page");
+    const last = await listJournalEntries(legacy.caller, { limit: 2, cursor: first.nextCursor });
+    expect(last.ok && last.entries.map((row) => row.id)).toEqual([uuid(1)]);
+    for (const failSelectContaining of ["deleted_at", "id, correction_of"]) {
+      const { caller } = pagedClient(history(1), { failSelectContaining });
+      expect(await listJournalEntries(caller, { cursor: null })).toEqual({ ok: false, code: "unavailable" });
+    }
+  });
+
+  it("accepts only a bounded canonical token with a real timestamp and UUID", () => {
+    for (const bad of [
+      "", "a".repeat(150), token(at + "|" + uuid(1)) + "=", token(at + "|" + uuid(1) + "|extra"),
+      token(at + "|" + uuid(1) + ",id.gt.0"), token(at.replace("02-28", "02-30") + "|" + uuid(1)),
+      token(at.replace("10:11", "25:11") + "|" + uuid(1)),
+      token(at.replace("+00:00", 'Z",id.gt.0') + "|" + uuid(1)),
+    ]) {
+      expect(decodeJournalCursor(bad)).toBeNull();
+    }
   });
 });

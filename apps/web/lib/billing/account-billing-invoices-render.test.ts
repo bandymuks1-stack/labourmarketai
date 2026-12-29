@@ -110,6 +110,12 @@ describe("states, in every catalog locale", () => {
     expect(en).toContain("€0.00");
     expect(en).toContain("23 October 2025");
   });
+  it("shows net, VAT and total in a three-decimal invoice currency inside the account", () => {
+    const html = render({ state: "list", incomplete: false, invoices: [{
+      ...PASS, currency: "kwd", amountExcludingTax: 12_500, tax: 630, total: 13_130,
+    }] }).replace(/\s/g, "");
+    for (const figure of ["KWD12.500", "KWD0.630", "KWD13.130"]) expect(html).toContain(figure);
+  });
   it("an unreported VAT reads 'not reported', never 0; a partial list says it may be incomplete", () => {
     const html = render({ state: "list", invoices: [{ ...PASS, tax: null, amountExcludingTax: null }], incomplete: true });
     expect(html).toContain("not reported");

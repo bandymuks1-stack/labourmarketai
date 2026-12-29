@@ -890,32 +890,34 @@ function rowConversationId(row: {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Upper bound on the threads one person was removed from that the filter
- *  carries (it travels in the request URL). Beyond it the oldest removals
- *  simply stay visible as before — never a wrong hide. */
+ *  carries (it travels in the request URL). */
 const LOST_THREADS_MAX = 200;
 
 /**
  * The threads the READER was removed from (P0 chat privacy, owner
  * 2026-11-11): their OWN participant rows with `revoked_at` set, read under
  * their own session (`conversation_participants_select` always shows a
- * person their own row). Exact and small — one row per removal, never the
- * co-participants of live threads, so no API row cap can truncate it into a
- * wrong answer. Null when it cannot be read: the caller then hides nothing
- * (the thread itself stays closed by RLS). Exported for tests.
+ * person their own row). Only a complete removal list can authorize the feed.
+ * Null means the read failed. A truncated list requires a check scoped to the page.
  */
 export async function lostConversationIds(
   client: DbClient,
   readerProfileId: string,
-): Promise<readonly string[] | null> {
+  conversationIds?: readonly string[],
+): Promise<readonly string[] | "truncated" | null> {
   try {
-    const { data, error } = await client
+    if (conversationIds?.length === 0) return [];
+    if (conversationIds?.some(id => !UUID_RE.test(id))) return null;
+    const grants = client
       .from("conversation_participants")
-      .select("conversation_id")
+      .select("conversation_id", { count: "exact" })
       .eq("profile_id", readerProfileId)
-      .not("revoked_at", "is", null)
-      .limit(LOST_THREADS_MAX);
-    if (error) return null;
-    return ((data ?? []) as { conversation_id?: string | null }[])
+      .not("revoked_at", "is", null);
+    const query = conversationIds ? grants.in("conversation_id", conversationIds) : grants;
+    const { data, error, count } = await query.limit(LOST_THREADS_MAX);
+    if (error || !Array.isArray(data) || typeof count !== "number") return null;
+    if (count > data.length) return "truncated";
+    return (data as { conversation_id?: string | null }[])
       .map((r) => r.conversation_id)
       .filter((id): id is string => typeof id === "string" && UUID_RE.test(id));
   } catch {
@@ -968,7 +970,7 @@ export async function readMyNotificationEvents(
   { unreadTotal = true }: { readonly unreadTotal?: boolean } = {},
 ): Promise<NotificationFeedResult> {
   const rowLimit = Math.max(1, Math.min(Math.floor(limit), FEED_LIMIT_MAX));
-  const read = (filter: string | null) => {
+  const read = (filter: string | null, withCount = unreadTotal) => {
     const feed = client
       .from("notification_events")
       .select("id, recipient_profile_id, event_type, entity_type, entity_id, created_at, read_at, metadata");
@@ -983,7 +985,7 @@ export async function readMyNotificationEvents(
     };
     return Promise.all([
       (filter ? feed.or(filter) : feed).order("created_at", { ascending: false }).limit(rowLimit),
-      unreadTotal ? readCount() : { error: null, count: null },
+      withCount ? readCount() : { error: null, count: null },
     ]);
   };
   try {
@@ -1006,13 +1008,33 @@ export async function readMyNotificationEvents(
     const mayHoldChat =
       rows.some((r) => rowConversationId(r) !== null) || (exact !== null && exact > loadedUnread);
     if (reader && mayHoldChat) {
-      const filter = lostThreadsFilter((await lostConversationIds(client, reader)) ?? []);
+      const unavailable = { kind: "unexpected_error", code: "conversation_visibility_unavailable" } as const;
+      const windowRemovals = (page: NotificationEventRow[]) => {
+        const ids = [...new Set(page.map(rowConversationId).filter(id => id !== null))];
+        return lostConversationIds(client, reader, ids);
+      };
+      const allLost = await lostConversationIds(client, reader);
+      const windowOnly = allLost === "truncated";
+      const lost = windowOnly ? await windowRemovals(rows) : allLost;
+      if (lost === null || lost === "truncated") return unavailable;
+      if (windowOnly) exact = null;
+      const filter = lostThreadsFilter(lost);
       if (filter) {
-        const [again, againUnread] = await read(filter);
-        if (!again.error) {
-          rows = ((again.data ?? []) as RawFeedRow[]).map(toEventRow);
-          exact =
-            !againUnread.error && typeof againUnread.count === "number" ? againUnread.count : null;
+        const [again, againUnread] = await read(filter, unreadTotal && !windowOnly);
+        if (again.error) return { kind: "unexpected_error", code: again.error.code ?? "unknown" };
+        rows = ((again.data ?? []) as RawFeedRow[]).map(toEventRow);
+        exact =
+          !againUnread.error && typeof againUnread.count === "number" ? againUnread.count : null;
+        if (windowOnly) {
+          // The refill can introduce other threads. If a full refill still contains
+          // removals, more permitted rows may lie behind it: the page is unknown.
+          const remaining = await windowRemovals(rows);
+          if (remaining === null || remaining === "truncated") return unavailable;
+          if (remaining.length > 0) {
+            if (rows.length === rowLimit) return unavailable;
+            const hidden = new Set(remaining);
+            rows = rows.filter(row => !hidden.has(rowConversationId(row) ?? ""));
+          }
         }
       }
     }

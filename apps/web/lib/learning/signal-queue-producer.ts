@@ -58,29 +58,47 @@ export async function produceReviewQueueFromSignals(
     ];
     if (entryIds.length === 0) return { inserted: 0 };
 
-    const readQueuedKeys = async (): Promise<Set<string>> => {
-      const { data: queued } = await asAny(supabase)
-        .from("learning_review_queue")
-        .select("journal_entry_id, subject_skill_id")
-        .in("journal_entry_id", entryIds);
-      const keys = new Set<string>();
-      for (const q of (queued ?? []) as Array<Record<string, unknown>>) {
-        if (q.journal_entry_id && q.subject_skill_id) {
-          keys.add(entrySkillKey(String(q.journal_entry_id), String(q.subject_skill_id)));
+    // Never forget a decision seen on either read. The exact count travels
+    // with the rows, so a capped response cannot look like the complete set.
+    const queuedKeys = new Set<string>();
+    const readQueuedKeys = async (): Promise<boolean> => {
+      let cursor: string | null = null;
+      let remaining: number | null = null;
+      do {
+        let query = asAny(supabase)
+          .from("learning_review_queue")
+          .select("id, journal_entry_id, subject_skill_id", { count: "exact" })
+          .in("journal_entry_id", entryIds)
+          .order("id", { ascending: true });
+        if (cursor !== null) query = query.gt("id", cursor);
+        const { data: queued, error, count } = await query;
+        if (error || !Array.isArray(queued) || !Number.isSafeInteger(count) || count < queued.length) return false;
+        // Count is for the suffix after the cursor. If it changed while paging,
+        // leave this run for the next brief rather than insert from a partial read.
+        if (remaining !== null && count !== remaining) return false;
+        remaining = count - queued.length;
+        if (remaining > 0 && queued.length === 0) return false;
+        for (const q of queued as Array<Record<string, unknown>>) {
+          if (typeof q.id !== "string" || !q.id || (cursor !== null && q.id <= cursor)) return false;
+          cursor = q.id;
+          if (q.journal_entry_id && q.subject_skill_id) {
+            queuedKeys.add(entrySkillKey(String(q.journal_entry_id), String(q.subject_skill_id)));
+          }
         }
-      }
-      return keys;
+      } while (remaining > 0);
+      return true;
     };
 
-    const { data: entryRows } = await asAny(supabase)
+    const { data: entryRows, error: entryError } = await asAny(supabase)
       .from("journal_entries")
       .select(
         "id, worker_id, superseded_by, deleted_at, engagement_contexts(organization_id, journal_review_enabled)",
       )
       .in("id", entryIds);
 
+    if (entryError || !Array.isArray(entryRows)) return { inserted: 0 };
     const entries = new Map<string, QueueEntryFacts>();
-    for (const e of (entryRows ?? []) as Array<Record<string, unknown>>) {
+    for (const e of entryRows as Array<Record<string, unknown>>) {
       const ec = e.engagement_contexts as {
         organization_id?: string | null;
         journal_review_enabled?: boolean | null;
@@ -96,10 +114,11 @@ export async function produceReviewQueueFromSignals(
     // insert: a concurrent session that queued the same (entry, skill) in
     // between is seen and skipped. This narrows the window to a few
     // milliseconds; only a unique index closes it entirely (follow-up).
-    if (planReviewQueueInserts(signals, entries, await readQueuedKeys()).length === 0) {
+    if (!(await readQueuedKeys()) || planReviewQueueInserts(signals, entries, queuedKeys).length === 0) {
       return { inserted: 0 };
     }
-    const rows = planReviewQueueInserts(signals, entries, await readQueuedKeys());
+    if (!(await readQueuedKeys())) return { inserted: 0 };
+    const rows = planReviewQueueInserts(signals, entries, queuedKeys);
     if (rows.length === 0) return { inserted: 0 };
     const { error } = await asAny(supabase).from("learning_review_queue").insert(rows);
     if (error) {

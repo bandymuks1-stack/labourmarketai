@@ -43,6 +43,16 @@ describe("the proposer is confined to the product's existing intents", () => {
     expect(widened.success).toBe(false);
   });
 
+  it("the prompt shows a complete single-action envelope when no information is missing", () => {
+    const exampleLine = conversationIntentEntry.system.split("\n").at(-1)!;
+    const example = conversationIntentOutputSchema.parse(JSON.parse(exampleLine));
+    expect(example.data).toEqual({ kind: "action", intent: "documents" });
+    expect(INTENT_REGISTRY).toHaveProperty("documents");
+    const { missing_information, ...incomplete } = example;
+    expect(missing_information).toEqual([]);
+    expect(conversationIntentOutputSchema.safeParse(incomplete).success).toBe(false);
+  });
+
   it("the output carries a KIND, an optional catalogue id and nothing else", () => {
     const base = { suggestion: true, agent: "conversation_intent", confidence: "high", evidence_refs: [], missing_information: ["project"], needs_human_review: false, blocked_claims: [] };
     const ok = (data: unknown) => conversationIntentOutputSchema.safeParse({ ...base, data }).success;
@@ -223,8 +233,11 @@ describe("the chat: deterministic first, the proposer only for unknown, the same
     // MULTI-STEP (2026-10-14): a plan runs its FIRST step through the same
     // dispatchIntent and offers the rest as ordered taps — never all at once.
     expect(flow).toContain('case "plan":');
-    expect(flow).toContain("dispatchIntent(res.steps[0].intent, handlers, withTyping, fallback)");
-    expect(flow).toContain("run: (step) => dispatchIntent(step, handlers, withTyping, fallback)");
+    expect(flow).toContain("plan.answer(turn, proposeUnderstandingAction(");
+    expect(flow).toContain("plan.start(turn, res.steps, {");
+    expect(CHAT).toContain("plan.handlersFor(turn, step, handlersFor(words, step))");
+    expect(CHAT).toContain("const withTyping = plan.typing(setTyping, turn)");
+    expect(flow).toContain("run: (step, words) => dispatchIntent(step, modelHandlersFor(words, step), withTyping, fallback)");
     // Anything else still lands on the honest existing fallback.
     expect(flow).toContain('dispatchIntent("unknown", handlers, withTyping, fallback)');
     // never a second router, never a model call from the client
