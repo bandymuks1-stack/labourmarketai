@@ -46,6 +46,35 @@ groupadd -r lmseo; useradd -r -g lmseo -d /nonexistent -M -s /usr/sbin/nologin l
 ok "lmwatch is in one group" "$(id -nG lmwatch)" "lmwatch"
 ok "lmseo is not in lmwatch" "$(id -nG lmseo)" "lmseo"
 
+echo "== installer state handoff and reinstallation"
+# Exercise only the two installed-file helpers against synthetic state.
+source <(sed -n '/^prepare_watch_state() {/,/^}/p; /^write_watch_address() {/,/^}/p' "$HERE/install-backup-watchdog.sh")
+fixture=$(mktemp -d)
+chmod 711 "$fixture"
+sentinel="$fixture/outside-state"
+printf 'unrelated file\n' > "$sentinel"
+chmod 600 "$sentinel"
+before_sentinel="$(mode "$sentinel") $(sha256sum "$sentinel")"
+for account in lmwatch lmseo; do
+  dir="$fixture/$account"
+  install -d -m 700 "$dir"
+  printf 'invented credential\n' > "$dir/env"
+  ok "$account initial handoff" "$(prepare_watch_state "$dir" "$account"; echo $?)" 0
+  ok "$account environment permissions" "$(mode "$dir/env")" "600 $account $account"
+  ok "$account state permissions" "$(mode "$dir")" "700 $account $account"
+  ok "$account repeat handoff" "$(prepare_watch_state "$dir" "$account"; echo $?)" 0
+
+  runuser -u "$account" -- ln -s "$sentinel" "$dir/backup-watchdog.conf"
+  ok "$account atomic address installation" "$(write_watch_address "$dir" "$account" nobody@example.invalid; echo $?)" 0
+  ok "$account config is a plain private file" "$([ ! -L "$dir/backup-watchdog.conf" ] && mode "$dir/backup-watchdog.conf")" "600 $account $account"
+  ok "$account config content" "$(cat "$dir/backup-watchdog.conf")" "ALERT_TO=nobody@example.invalid"
+  runuser -u "$account" -- mv "$dir/env" "$dir/saved-env"
+  runuser -u "$account" -- ln -s "$sentinel" "$dir/env"
+  ok "$account refuses a linked credential on reinstall" "$(prepare_watch_state "$dir" "$account"; echo $?)" 1
+  ok "$account preserves the unrelated file" "$(mode "$sentinel") $(sha256sum "$sentinel")" "$before_sentinel"
+done
+rm -rf -- "$fixture"
+
 echo "== the receiver with the group"
 chmod g+s $BK
 A=$(st)
@@ -268,7 +297,11 @@ ok "and at 600" "$(mode $BK/lm-db-$D2.dump.age)" "600 root root"
 kill $HTTP 2>/dev/null
 
 echo "== the installer's real steps, pinned to this checkout, on a clean machine state"
-ok "unpinned, it stops" "$(sh "$HERE/install-backup-watchdog.sh" a@example.test | head -1 | cut -c1-17)" "STOP: not pinned:"
+# Exercise the refusal even once the checked-in installer carries approved pins.
+unpinned=$(mktemp)
+sed 's/^PIN=.*/PIN=UNSET/' "$HERE/install-backup-watchdog.sh" > "$unpinned"
+ok "unpinned, it stops" "$(sh "$unpinned" a@example.test | head -1 | cut -c1-17)" "STOP: not pinned:"
+rm -f -- "$unpinned"
 rm -rf $S $Q $OPT
 umask 077; mkdir -p $S $Q; chmod 700 $S $Q; echo "LM_SMTP_HOST=invalid.test" > $S/env; cp $S/env $Q/env; umask 022
 printf '#!/bin/sh\necho old receiver\n' > $D/bin/lm-deploy-receive.sh; chmod 700 $D/bin/lm-deploy-receive.sh
@@ -282,16 +315,16 @@ umask 022
 X=/tmp/installer; rm -rf $X; mkdir -p $X/bin $X/src; cp "$HERE"/* $X/src/
 sum() { sha256sum "$1" | cut -d' ' -f1; }
 pinned() { # the seo unit's pin
-  sed -e "s/^PIN=UNSET/PIN=testpin/" \
-    -e "s/^RECEIVER_BEFORE=UNSET/RECEIVER_BEFORE=$OLDSUM/" \
-    -e "s/^RECEIVER_AFTER=UNSET/RECEIVER_AFTER=$(sum "$HERE/lm-deploy-receive.sh")/" \
-    -e "s/^WATCHDOG=UNSET/WATCHDOG=$(sum "$HERE/lm-backup-watchdog.sh")/" \
-    -e "s/^WATCHDOG_TEST=UNSET/WATCHDOG_TEST=$(sum "$HERE/lm-backup-watchdog.test.sh")/" \
-    -e "s/^SEO=UNSET/SEO=$(sum "$HERE/lm-seo-watch.sh")/" \
-    -e "s/^WATCHDOG_UNIT=UNSET/WATCHDOG_UNIT=$(sum "$HERE/lm-backup-watchdog.service")/" \
-    -e "s/^WATCHDOG_TIMER=UNSET/WATCHDOG_TIMER=$(sum "$HERE/lm-backup-watchdog.timer")/" \
-    -e "s/^SEO_UNIT=UNSET/SEO_UNIT=$1/" \
-    -e "s/^SEO_TIMER=UNSET/SEO_TIMER=$(sum "$HERE/lm-seo-watch.timer")/" \
+  sed -e "s/^PIN=[0-9a-f]*$/PIN=testpin/" \
+    -e "s/^RECEIVER_BEFORE=[0-9a-f]*$/RECEIVER_BEFORE=$OLDSUM/" \
+    -e "s/^RECEIVER_AFTER=[0-9a-f]*$/RECEIVER_AFTER=$(sum "$HERE/lm-deploy-receive.sh")/" \
+    -e "s/^WATCHDOG=[0-9a-f]*$/WATCHDOG=$(sum "$HERE/lm-backup-watchdog.sh")/" \
+    -e "s/^WATCHDOG_TEST=[0-9a-f]*$/WATCHDOG_TEST=$(sum "$HERE/lm-backup-watchdog.test.sh")/" \
+    -e "s/^SEO=[0-9a-f]*$/SEO=$(sum "$HERE/lm-seo-watch.sh")/" \
+    -e "s/^WATCHDOG_UNIT=[0-9a-f]*$/WATCHDOG_UNIT=$(sum "$HERE/lm-backup-watchdog.service")/" \
+    -e "s/^WATCHDOG_TIMER=[0-9a-f]*$/WATCHDOG_TIMER=$(sum "$HERE/lm-backup-watchdog.timer")/" \
+    -e "s/^SEO_UNIT=[0-9a-f]*$/SEO_UNIT=$1/" \
+    -e "s/^SEO_TIMER=[0-9a-f]*$/SEO_TIMER=$(sum "$HERE/lm-seo-watch.timer")/" \
     "$HERE/install-backup-watchdog.sh"
 }
 OLDSUM=$(sum $D/bin/lm-deploy-receive.sh)
