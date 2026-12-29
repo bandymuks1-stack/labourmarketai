@@ -498,6 +498,7 @@
       "forLabel": "Nuomojuosi",
       "projectLabel": "Projektas",
       "projectNone": "Be projekto",
+      "projectMissing": "Pasirinkto projekto sąraše nebėra. Pasirinkite kitą projektą arba tęskite be projekto.",
       "submit": "Siųsti nuomos užklausą",
       "sent": "Nuomos užklausa išsiųsta.",
       "paymentHonest": "Dėl apmokėjimo nuomininkas ir savininkas susitaria tiesiogiai. LabourMarket.ai jokių mokėjimų nepriima ir nelaiko.",
@@ -512,6 +513,13 @@
       "endedByRenter": "Nuomininkas pažymėjo, kad nuoma baigėsi {date}.",
       "endedByOwner": "Savininkas pažymėjo, kad nuoma baigėsi {date}.",
       "confirmCancel": "Atšaukti šią nuomą? Grąžinti jos nebus galima.",
+      "projectPlaces": "Projektui išnuomotos vietos",
+      "managePeople": "Priskirti žmones",
+      "placeUnavailable": "Šios projekto rezervacijos atverti nepavyko.",
+      "rosterIncomplete": "Nepavyko parodyti visų šios organizacijos žmonių.",
+      "openPurchase": "Atverti nuomą pirkinių skiltyje",
+      "noPeopleOptions": "Šiuo metu nėra žmonių, kuriuos galima pasirinkti.",
+      "backToProject": "Grįžti į projektą",
       "peopleTitle": "Kas čia gyvena",
       "personLabel": "Žmogus",
       "personSave": "Išsaugoti",
@@ -12086,6 +12094,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Išvykimas",
+    "stayNights": "Nakvynių skaičius · {count}",
     "eyebrow": "KALENDORIUS",
     "title": "Kalendorius",
     "notAuthed": "Prisijunkite, kad matytumėte savo planą.",
@@ -12115,7 +12125,7 @@
       "invitationError": "Kvietimų šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
       "absenceError": "Atostogų įrašų nepavyko perskaityti — planas rodomas be jų.",
       "stageError": "Projektų etapų nepavyko perskaityti — planas rodomas be jų.",
-      "stayError": "Apgyvendinimo šiuo metu nepavyko įkelti. Planas gali būti neišsamus."
+      "stayError": "Kalendoriuje gali trūkti apgyvendinimo įrašų."
     },
     "week": {
       "label": "Artimiausios 7 dienos"
@@ -13895,6 +13905,7 @@
     "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
     "invalid": "Netinkama reikšmė.",
     "aiHint": "Pasiūlymas — patikrinkite prieš išsaugant",
+    "chooseWorkPeriod": "Datos skiriasi. Pasirinkite teisingą darbo laikotarpį.",
     "chooseLevel": "Pasirinkite lygį",
     "perMonth": "€/mėn.",
     "availabilityKeys": {
@@ -16113,7 +16124,7 @@
       "calendarUndated": "{count, plural, one {# įrašas be datos.} few {# įrašai be datos.} other {# įrašų be datos.}}",
       "calendarLater": "{count, plural, one {# įrašas vėliau.} few {# įrašai vėliau.} other {# įrašų vėliau.}}",
       "calendarConflicts": "⚠ {count, plural, one {# persidengiantis įsipareigojimas} few {# persidengiantys įsipareigojimai} other {# persidengiančių įsipareigojimų}} — to fiziškai suplanuoti neįmanoma.",
-      "calendarPartial": "Dalies šaltinių nepavyko nuskaityti: {sources}. Sąrašas gali būti nepilnas.",
+      "calendarPartial": "Sąraše gali trūkti šių šaltinių įrašų: {sources}.",
       "calendarMoreItems": "(+{count})",
       "calendarMoreDays": "{count, plural, one {… ir dar # diena su įrašais.} few {… ir dar # dienos su įrašais.} other {… ir dar # dienų su įrašais.}}",
       "calendarToday": "šiandien",
@@ -20698,6 +20709,8 @@
       "message": "Rašyti komandai",
       "messageCompany": "Rašyti įmonei",
       "kindOrganization": "Įmonės pasiūlymas",
+      "supplierRepresentative": "Šiame pasiūlyme atstovaujate tiekėjui. Užsakovo vardu gali atsakyti kitas jo įgaliotas atstovas.",
+      "sideUnavailable": "Nepavyko patikrinti, kuriai šaliai atstovaujate. Atnaujinkite puslapį ir bandykite dar kartą.",
       "orgNext": "Preliminariai sutarta (tai ne sutartis). Toliau: suderinkite sąlygas žemiau ir abu jas patvirtinkite; įmonė nurodo savo brigadą; tada darbai pradedami projekte."
     },
     "orgHeading": "Pasiūlyti savo įmonę atviram poreikiui",

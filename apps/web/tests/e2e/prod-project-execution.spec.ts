@@ -5,6 +5,7 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
 import { proveActionTiles } from "./action-tile-proof";
 
 import { bearerOf, qaApi, qaMcp } from "./prod-qa-api";
+import { readForecastProof, type ForecastProofSnapshot } from "../../lib/testing/prod-qa-forecast-proof";
 import { expandShiftRuns, parseShiftPattern } from "../../lib/planning/shift-pattern";
 
 /**
@@ -952,32 +953,36 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
     // Read through the app's own MCP door as the owner. Until the VPS cron
     // runs the pass there is no stored row: that is logged, not failed, so
     // this step reports the gap instead of hiding it or going red over an
-    // ops step. Once a row exists it must be well-formed and fresh.
-    const res = await qaMcp(bearerOf("owner"), {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name: "project_forecast_get", arguments: { projectId: projectA } },
+    // ops step. Once a row exists, its version and the last recompute must be verifiable.
+    const proof = await readForecastProof(async () => {
+      const res = await qaMcp(bearerOf("owner"), {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "project_forecast_get", arguments: { projectId: projectA } },
+      });
+      const reply = (await res.json()) as {
+        result?: { structuredContent?: { ok?: boolean; data?: { latest?: ForecastProofSnapshot["latest"]; cadence?: { mode?: string } | null } } };
+      };
+      const out = reply.result?.structuredContent;
+      expect(out?.ok, `the stored-forecast read answers (HTTP ${res.status})`).toBe(true);
+      // An unchanged reading keeps its version and advances the manager-readable recompute state.
+      const stateRes = await qaApi(
+        `/rest/v1/project_forecast_state?project_id=eq.${projectA}&select=last_version,last_computed_at`,
+        bearerOf("owner"),
+      );
+      expect(stateRes.status, "the owner can read this project's recompute state").toBe(200);
+      const states = (await stateRes.json()) as NonNullable<ForecastProofSnapshot["state"]>[];
+      expect(states.length, "at most one recompute state for this project").toBeLessThanOrEqual(1);
+      return { latest: out?.data?.latest ?? null, state: states[0] ?? null, cadence: out?.data?.cadence?.mode };
     });
-    const text = await res.text();
-    let out: { ok?: boolean; data?: { latest?: { version?: number; computedAt?: string; mode?: string } | null; cadence?: { mode?: string } | null } } | undefined;
-    try {
-      out = (JSON.parse(text) as { result?: { structuredContent?: typeof out } }).result?.structuredContent;
-    } catch {
-      out = undefined;
-    }
-    expect(out?.ok, `the stored-forecast read answers (HTTP ${res.status}) ${text.slice(0, 200)}`).toBe(true);
-    const latest = out?.data?.latest ?? null;
-    if (!latest) {
+    if (!proof) {
       console.log("[forecast] project A has no stored forecast yet: the recompute pass has not run (VPS cron not installed, or not yet due)");
       test.info().annotations.push({ type: "3.34", description: "stored forecast: none yet" });
     } else {
-      const ageDays = (Date.now() - Date.parse(latest.computedAt ?? "")) / 86_400_000;
-      console.log(`[forecast] stored v${latest.version} (${latest.mode}), ${ageDays.toFixed(1)} days old; cadence ${out?.data?.cadence?.mode ?? "?"}`);
-      expect(latest.version ?? 0, "a stored forecast has a version").toBeGreaterThanOrEqual(1);
+      const { latest, ageDays, cadence } = proof;
+      console.log(`[forecast] stored v${latest.version} (${latest.mode}), recomputed ${ageDays.toFixed(1)} days ago; cadence ${cadence ?? "?"}`);
       expect(["weekly", "daily", "hourly", "live"], "stored under a known cadence").toContain(latest.mode);
-      // Weekly is the slowest cadence: older than 8 days means the pass stopped.
-      expect(ageDays, "recomputed within its weekly cadence").toBeLessThan(8);
       test.info().annotations.push({ type: "3.34", description: `stored forecast v${latest.version}, ${latest.mode}` });
     }
   }

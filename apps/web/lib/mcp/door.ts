@@ -499,6 +499,7 @@ async function post(req: Request, profile: McpProfile): Promise<Response> {
               capabilityId,
               result.data ?? {},
               caller.locale,
+              args,
             )) ?? undefined;
         } catch {
           humanText = undefined;

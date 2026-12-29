@@ -498,6 +498,7 @@
       "forLabel": "Lejer for",
       "projectLabel": "Projekt",
       "projectNone": "Intet projekt",
+      "projectMissing": "Det valgte projekt er ikke længere på listen. Vælg et andet projekt, eller fortsæt uden et projekt.",
       "submit": "Send lejeforespørgsel",
       "sent": "Lejeforespørgsel sendt.",
       "paymentHonest": "Betalingen aftales direkte mellem lejer og ejer. LabourMarket.ai modtager eller opbevarer ingen betaling.",
@@ -512,6 +513,13 @@
       "endedByRenter": "Lejeren har registreret, at lejen sluttede {date}.",
       "endedByOwner": "Ejeren har registreret, at lejen sluttede {date}.",
       "confirmCancel": "Annullere lejen? Det kan ikke fortrydes.",
+      "projectPlaces": "Steder lejet til projektet",
+      "managePeople": "Administrer beboere",
+      "placeUnavailable": "Projektets reservation er ikke tilgængelig.",
+      "rosterIncomplete": "Hele listen over personer i organisationen er ikke tilgængelig.",
+      "openPurchase": "Åbn lejemålet under køb",
+      "noPeopleOptions": "Ingen personer kan vælges lige nu.",
+      "backToProject": "Tilbage til projektet",
       "peopleTitle": "Hvem bor her",
       "personLabel": "Navn på personen",
       "personSave": "Gem",
@@ -12086,6 +12094,8 @@
     }
   },
   "planning": {
+    "stayDeparture": "Afrejse",
+    "stayNights": "Overnatninger · {count}",
     "eyebrow": "KALENDER",
     "title": "Kalender",
     "notAuthed": "Log ind for at se din plan.",
@@ -12115,7 +12125,7 @@
       "invitationError": "Invitationer kunne ikke indlæses lige nu. Resten af planen vises som normalt.",
       "absenceError": "Fraværsregistreringer kunne ikke læses — planen vises uden dem.",
       "stageError": "Projektetaper kunne ikke læses — planen vises uden dem.",
-      "stayError": "Indkvarteringen kunne ikke indlæses lige nu. Planen kan være ufuldstændig."
+      "stayError": "Der kan mangle oplysninger om ophold i kalenderen."
     },
     "week": {
       "label": "Næste 7 dage"
@@ -13898,6 +13908,7 @@
     "error": "Kunne ikke gemme. Prøv igen.",
     "invalid": "Ugyldig værdi.",
     "aiHint": "AI-forslag — gennemgå før du gemmer",
+    "chooseWorkPeriod": "Datoerne er forskellige. Vælg den korrekte arbejdsperiode.",
     "chooseLevel": "Vælg niveau",
     "perMonth": "€/måned",
     "availabilityKeys": {
@@ -16116,7 +16127,7 @@
       "calendarUndated": "{count, plural, one {# punkt har ingen dato.} other {# punkter har ingen dato.}}",
       "calendarLater": "{count, plural, one {# punkt ligger senere.} other {# punkter ligger senere.}}",
       "calendarConflicts": "⚠ {count, plural, one {# overlappende forpligtelse} other {# overlappende forpligtelser}} — denne plan er fysisk umulig.",
-      "calendarPartial": "Nogle kilder kunne ikke læses: {sources}. Listen kan være ufuldstændig.",
+      "calendarPartial": "Listen kan mangle poster fra disse kilder: {sources}.",
       "calendarMoreItems": "(+{count})",
       "calendarMoreDays": "{count, plural, one {… og # dag mere med punkter.} other {… og # dage mere med punkter.}}",
       "calendarToday": "i dag",
@@ -20701,6 +20712,8 @@
       "message": "Send besked til teamet",
       "messageCompany": "Send besked til virksomheden",
       "kindOrganization": "Virksomhedstilbud",
+      "supplierRepresentative": "Du repræsenterer leverandøren i dette tilbud. En anden bemyndiget person kan svare på kundens vegne.",
+      "sideUnavailable": "Vi kunne ikke bekræfte, hvilken part du repræsenterer. Genindlæs siden, og prøv igen.",
       "orgNext": "Aftalt i princippet (ikke en kontrakt). Næste trin: aftal vilkårene nedenfor, som begge parter bekræfter; virksomheden udpeger sit sjak; derefter starter arbejdet på et projekt."
     },
     "orgHeading": "Tilbyd vores virksomhed til et åbent behov",

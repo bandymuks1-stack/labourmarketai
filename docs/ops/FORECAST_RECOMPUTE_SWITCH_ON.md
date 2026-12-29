@@ -17,8 +17,9 @@ and a production walk has read the stored result (§5).
     - **daily**: once a day;
     - **hourly**: once an hour;
     - **live**: after a recorded signal.
-- **Writes:** one new versioned row per due project in `project_forecasts`, plus
-  `project_forecast_state`, through the service-role-only `forecast_record_v1`.
+- **Writes:** Each successful recompute updates `project_forecast_state` through the
+  service-role-only `forecast_record_v1`. It adds a version to `project_forecasts` only
+  for the first forecast or when the inputs or forecast change.
   - That call also clears the project's consumed `project_forecast_signals`, the "live" mode
     triggers that the recompute has used.
   - Nothing else is written.
@@ -94,8 +95,10 @@ Only when **all** of these hold, by register number 3.34:
 1. `cron.log` shows `forecast-recompute http=200` runs in production.
 2. `project_forecasts` holds at least one row written by the pass.
 3. The production walk project-execution **E-12b** reads project A's stored forecast through
-   `project_forecast_get` and passes the stored-row checks: version ≥ 1, a known cadence, less
-   than 8 days old (#3449).
+   `project_forecast_get` and confirms a version ≥ 1 and a known cadence. The owner reads the same
+   project's scheduler state under RLS. Its `last_version` must match the MCP version and
+   `last_computed_at` must be within the past 8 days. If a newer version appeared between the
+   reads, the walk reads the pair once more. An unchanged forecast keeps its original version date.
 
 Until then E-12b logs "no stored forecast yet" and the register keeps 3.34 at NOT VERIFIED.
 Green CI does not count.

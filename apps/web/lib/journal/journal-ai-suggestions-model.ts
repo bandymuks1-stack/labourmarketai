@@ -125,20 +125,54 @@ export function mapWorkJournalSuggestions(
   return any ? { skillLabels, achievements, experiencePeriods, projectNames } : null;
 }
 
-/**
- * Match an AI-suggested project NAME against the worker's OWN engagement
- * labels (case-insensitive containment either way). Returns the first
- * matching engagement id or null — an unmatched name must render nothing.
- */
+type EngagementChoice = { id: string; label: string };
+type ProjectEngagementResolution =
+  | { kind: "none" }
+  | { kind: "ambiguous" }
+  | { kind: "match"; id: string; label: string };
+
+function normalizedLabel(value: string): string {
+  return value.trim().replace(/\s+/gu, " ").toLowerCase().normalize("NFC");
+}
+
+/** Treat a site name literally and keep matches at whole-word boundaries,
+ * including scripts whose letters JavaScript's ASCII word boundary misses. */
+function containsWholeName(label: string, name: string): boolean {
+  if (!label.includes(name) || !/[\p{L}\p{N}]/u.test(name)) return false;
+  const literal = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const edge = "[^\\p{L}\\p{M}\\p{N}]";
+  return new RegExp("(^|" + edge + ")" + literal + "($|" + edge + ")", "u").test(label);
+}
+
+/** Resolve only among the worker's own choices. Rank exact labels first and
+ * let the worker disambiguate distinct engagements at the winning rank. */
+export function resolveProjectEngagement(
+  name: string,
+  engagements: readonly EngagementChoice[],
+): ProjectEngagementResolution {
+  const suggested = normalizedLabel(name);
+  if (suggested.length < 2) return { kind: "none" };
+  const exact = new Map<string, EngagementChoice>();
+  const partial = new Map<string, EngagementChoice>();
+  for (const engagement of engagements) {
+    const label = normalizedLabel(engagement.label);
+    if (!engagement.id || label.length < 2) continue;
+    if (label === suggested) {
+      exact.set(engagement.id, engagement);
+    } else if (containsWholeName(label, suggested) || containsWholeName(suggested, label)) {
+      partial.set(engagement.id, engagement);
+    }
+  }
+  const matches = exact.size > 0 ? exact : partial;
+  if (matches.size > 1) return { kind: "ambiguous" };
+  const [match] = matches.values();
+  return match ? { kind: "match", id: match.id, label: match.label } : { kind: "none" };
+}
+
 export function matchProjectNameToEngagement(
   name: string,
-  engagements: readonly { id: string; label: string }[],
+  engagements: readonly EngagementChoice[],
 ): string | null {
-  const n = name.trim().toLocaleLowerCase();
-  if (n.length < 2) return null;
-  for (const e of engagements) {
-    const l = e.label.trim().toLocaleLowerCase();
-    if (l.length >= 2 && (l.includes(n) || n.includes(l))) return e.id;
-  }
-  return null;
+  const match = resolveProjectEngagement(name, engagements);
+  return match.kind === "match" ? match.id : null;
 }

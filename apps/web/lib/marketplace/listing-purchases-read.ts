@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import {
+  canNameRentalPeople,
   OPEN_PURCHASE_STATUSES,
   PURCHASE_STATUSES,
   isFulfilmentMethod,
@@ -22,8 +23,10 @@ import {
   type PurchaseStatus,
   type PurchaseViewer,
   type RentalPerson,
+  type RentalAssignmentRow,
 } from "@/lib/marketplace/listing-purchase-model";
 import type { MarketplaceDiscoveryRow } from "@/lib/marketplace/listings-model";
+import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 import { utcTodayKey } from "@/lib/time/display";
 
 /**
@@ -31,8 +34,10 @@ import { utcTodayKey } from "@/lib/time/display";
  * The writes are the two actions in listing-purchases.ts.
  */
 
-const COLS =
-  "id, listing_id, seller_id, seller_organization_id, buyer_id, buyer_organization_id, listing_title, unit, price_amount, currency, price_text, quantity, buyer_note, fulfilment_method, delivery_location_label, delivery_country, requested_date, carrier_note, status, seller_note, seller_handed_over_at, buyer_handed_over_at, cancelled_by, created_at, starts_on, ends_on, ended_on, ended_by, project:projects(title), people:listing_rental_people(worker_id, starts_on, ends_on, workers(display_name, profiles(full_name)))";
+const PURCHASE_COLS =
+  "id, listing_id, seller_id, seller_organization_id, buyer_id, buyer_organization_id, listing_title, unit, price_amount, currency, price_text, quantity, buyer_note, fulfilment_method, delivery_location_label, delivery_country, requested_date, carrier_note, status, seller_note, seller_handed_over_at, buyer_handed_over_at, cancelled_by, created_at, starts_on, ends_on, ended_on, ended_by";
+const PEOPLE_COLS = "people:listing_rental_people(worker_id, starts_on, ends_on, workers(display_name, profiles(full_name)))";
+const COLS = `${PURCHASE_COLS}, project:projects(title), ${PEOPLE_COLS}`;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(c: SupabaseClient): any {
@@ -145,6 +150,68 @@ function handoverMarks(r: Record<string, unknown>, side: PurchaseSide) {
     : { handedOverByMe: buyer, handedOverByOther: seller };
 }
 
+export interface ProjectRentalScope {
+  projectId: string;
+  organizationId: string;
+}
+
+type RentalViewer = NonNullable<Awaited<ReturnType<typeof purchaseViewer>>>;
+
+// The project relation must still belong to the renter, even if a project has moved since booking.
+function projectPlaceQuery(viewer: RentalViewer, scope: ProjectRentalScope, columns: string) {
+  return asAny(viewer.supabase).from("listing_purchases").select(columns)
+    .eq("project_id", scope.projectId).eq("project.organization_id", scope.organizationId)
+    .eq("buyer_organization_id", scope.organizationId)
+    .in("status", ["accepted", "fulfilled"]).is("fulfilment_method", null)
+    .is("ended_on", null).gt("ends_on", utcTodayKey());
+}
+
+const PLACE_COLS = "id, listing_title, starts_on, ends_on, buyer_id, seller_id, buyer_organization_id, seller_organization_id, project:projects!inner(organization_id)";
+
+export type ProjectPlace = { id: string; title: string; startsOn: string; endsOn: string };
+
+/** No prices, notes or resident records are read on the project board. */
+export async function listProjectRentalPlaces(scope: ProjectRentalScope): Promise<ProjectPlace[] | "unavailable"> {
+  const viewer = await purchaseViewer();
+  if (!viewer) return [];
+  if (!viewer.complete) return "unavailable";
+  if (viewer.activeOrganizationId !== scope.organizationId) return [];
+  if (!(await callerManagesProject(scope.projectId))) return [];
+  const places: ProjectPlace[] = [];
+  let after: string | null = null;
+  do {
+    let query = projectPlaceQuery(viewer, scope, PLACE_COLS).order("id").limit(100);
+    if (after) query = query.gt("id", after);
+    const { data, error } = await query;
+    if (error || !Array.isArray(data)) return "unavailable";
+    for (const row of data) {
+      const who = sideOf(parties(row), viewer);
+      if (who?.side === "buyer" && who.viaOrganization && who.mayAct && row.starts_on && row.ends_on) {
+        places.push({ id: row.id, title: row.listing_title, startsOn: row.starts_on, endsOn: row.ends_on });
+      }
+    }
+    after = data.length === 100 ? data[data.length - 1].id : null;
+  } while (after);
+  return places.sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.id.localeCompare(b.id));
+}
+
+export async function readProjectRentalPurchase(scope: ProjectRentalScope, purchaseId: string): Promise<RentalAssignmentRow | null> {
+  const viewer = await purchaseViewer();
+  if (!viewer || !viewer.complete || viewer.activeOrganizationId !== scope.organizationId ||
+      !(await callerManagesProject(scope.projectId))) return null;
+  const { data, error } = await projectPlaceQuery(viewer, scope, `${PLACE_COLS}, quantity, unit, status, ${PEOPLE_COLS}`)
+    .eq("id", purchaseId).limit(1);
+  if (error || !Array.isArray(data) || data.length !== 1) return null;
+  const raw = data[0];
+  const who = sideOf(parties(raw), viewer);
+  if (!who || !isPurchaseStatus(raw.status)) return null;
+  const row: RentalAssignmentRow = { id: raw.id, listingTitle: raw.listing_title, side: who.side,
+    quantity: num(raw.quantity) ?? 0, unit: text(raw.unit),
+    viaOrganization: who.viaOrganization, mayAct: who.mayAct, status: raw.status,
+    fulfilmentMethod: null, rental: rentalOf(raw) };
+  return canNameRentalPeople(row) ? row : null;
+}
+
 /** The caller's purchases, and those of the organization they work for now:
  *  what waits on them first. Open ones, rentals that still run and closed ones
  *  are read apart, so closed ones never crowd out what can still be acted on. */
@@ -188,6 +255,7 @@ export async function listMyListingPurchases(): Promise<ListingPurchaseListResul
       listingId: text(r.listing_id),
       side: who.side,
       viaOrganization: who.viaOrganization,
+      actingOrganizationId: who.viaOrganization && who.mayAct ? viewer.activeOrganizationId : null,
       organizationName: who.viaOrganization && who.mayAct ? viewer.activeOrganizationName : null,
       mayAct: who.mayAct,
       counterpartLeft: who.counterpartLeft,

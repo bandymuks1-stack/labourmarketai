@@ -222,8 +222,8 @@ export async function getDurableNotifications(limit?: number): Promise<readonly 
  * The same read with its failure KEPT, for callers that must not render a
  * failed read as "no notifications" (#1314): the `notification.list`
  * capability, whose clients (the native app, MCP) cannot tell an empty list
- * from a read that never happened. The bell and the activity page keep the
- * quiet `[]` above and render exactly what they rendered before.
+ * from a read that never happened, and the activity page, which shows the
+ * state of its stored history. The bell uses the items-only reader above.
  */
 export async function readDurableNotifications(
   limit?: number,

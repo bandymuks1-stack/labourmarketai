@@ -90,6 +90,45 @@ describe("a repeat CV import stores nothing new", () => {
     expect(inserted).toHaveLength(0);
   });
 
+  it.each([1900, 2100])("keeps the confirmed year %i without inventing a day", async (year) => {
+    expect(await confirmCvAchievementAction({ title: "Annual award", year })).toEqual({ ok: true });
+    expect(inserted).toEqual([{ table: "worker_achievements", row: {
+      profile_id: "u1", title: "Annual award", description: String(year), achieved_at: null,
+      achievement_type_slug: "achievement",
+    } }]);
+  });
+
+  it("recognises the same achievement and year while keeping another year separate", async () => {
+    stored.worker_achievements = [{
+      id: "a1", title: "Annual award", description: "2022", achieved_at: null,
+      achievement_type_slug: "achievement", confirmed_by_manager: false,
+    }];
+    expect(await confirmCvAchievementAction({ title: "ANNUAL AWARD", year: 2022 })).toEqual({ ok: true });
+    expect(inserted).toHaveLength(0);
+    expect(await confirmCvAchievementAction({ title: "Annual award", year: 2023 })).toEqual({ ok: true });
+    expect(inserted).toHaveLength(1);
+    expect(inserted[0].row).toMatchObject({ description: "2023", achieved_at: null });
+  });
+
+  it("keeps an existing undated achievement separate from a newly confirmed year", async () => {
+    stored.worker_achievements = [{
+      id: "a1", title: "Annual award", description: null, achieved_at: null,
+      achievement_type_slug: "achievement", confirmed_by_manager: false,
+    }];
+    expect(await confirmCvAchievementAction({ title: "Annual award" })).toEqual({ ok: true });
+    expect(await confirmCvAchievementAction({ title: "Annual award", year: null })).toEqual({ ok: true });
+    expect(inserted).toHaveLength(0);
+    expect(await confirmCvAchievementAction({ title: "Annual award", year: 2022 })).toEqual({ ok: true });
+    expect(inserted).toHaveLength(1);
+    expect(inserted[0].row).toMatchObject({ description: "2022", achieved_at: null });
+  });
+
+  it.each([1899, 2101, 2022.5, NaN])("rejects an invalid achievement year %s before saving", async (year) => {
+    expect(await confirmCvAchievementAction({ title: "Annual award", year })).toEqual({ ok: false, code: "invalid" });
+    expect(inserted).toHaveLength(0);
+    expect(revalidated).toHaveLength(0);
+  });
+
   it("the same words as a certificate and as an achievement are two statements", async () => {
     stored.worker_achievements = [
       { id: "a1", title: "Saugos kursai", description: null, achieved_at: null, achievement_type_slug: "declared_certificate", confirmed_by_manager: false },

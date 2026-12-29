@@ -82,7 +82,7 @@ describe("FN-11.2 institution taps (S5–S7, S13)", () => {
 describe("FN-11.2 reading, paths and structure (S8–S12)", () => {
   it("S8: review context links are 44 px and land on the entry", () => {
     expect(REVIEW).toMatch(/journalRecordHref\(item\.journalEntryId\)/);
-    expect(REVIEW).toMatch(/`\/dashboard\/inbox#inbox-entry-\$\{item\.journalEntryId\}`/);
+    expect(REVIEW).toMatch(/workspaceHref\(`\/dashboard\/inbox\?learningReview=\$\{item\.id\}#inbox-entry-\$\{item\.journalEntryId\}`, item\.organizationId\)/);
     expect(INBOX_ENTRY).toMatch(/<li id=\{`inbox-entry-\$\{entry\.id\}`\}/);
     expect(tagWith(REVIEW, "learning-own-context-link")).toMatch(/\bmin-h-11\b/);
     expect(tagWith(REVIEW, "learning-review-context-link")).toMatch(/\bmin-h-11\b/);
