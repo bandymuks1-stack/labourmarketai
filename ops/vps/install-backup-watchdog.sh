@@ -80,8 +80,12 @@ flock -n 9 || stop "another watch installer is running"
 busy=$(systemctl list-units --plain --no-legend --state=active,activating,reloading,deactivating \
   lm-backup-watchdog.timer lm-seo-watch.timer lm-backup-watchdog.service lm-seo-watch.service) ||
   stop "cannot check whether watch units are running"
-enabled=$(systemctl list-unit-files --no-legend --state=enabled,enabled-runtime lm-backup-watchdog.timer lm-seo-watch.timer) ||
+# A named list-unit-files query fails when the timers do not exist on a fresh host.
+timer_files=$(systemctl list-unit-files --type=timer --no-legend --no-pager) ||
   stop "cannot check whether watch timers are enabled"
+enabled=$(printf '%s\n' "$timer_files" | awk '
+  ($1 == "lm-backup-watchdog.timer" || $1 == "lm-seo-watch.timer") &&
+    ($2 == "enabled" || $2 == "enabled-runtime") { print $1 }')
 [ -z "$busy$enabled" ] || stop "watch units are running or timers are enabled; leave them in place"
 
 D=/root/lm-prod; BIN="$D/bin"; BK="$D/backups"; REC="$BK/verified.log"; OPT=/opt/lm-watch

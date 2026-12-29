@@ -275,11 +275,11 @@ chmod 600 $BK/verified.log; scenario "record no longer readable" unreadable; chm
 echo "== a wrong account is reported, not trusted"
 usermod -a -G adm lmwatch
 run; ok "in group adm: access_too_wide" "$(last | grep -c 'status=access_too_wide ')" 1
-rm -f $M $S/backup-watchdog.state; gpasswd -q -d lmwatch adm
+rm -f $M $S/backup-watchdog.state; gpasswd -d lmwatch adm >/dev/null
 usermod -a -G lmwatch lmseo
 ok "lmseo in lmwatch: reported" "$(with lm-seo-watch.service "/bin/sh $OPT/lm-seo-watch.sh --root $Q --mail-file $Q/mail")" 0
 ok "reported as access_too_wide" "$(logs lm-seo-watch.service | tail -n 1 | grep -c 'access_too_wide')" 1
-gpasswd -q -d lmseo lmwatch; clean lm-seo-watch.service
+gpasswd -d lmseo lmwatch >/dev/null; clean lm-seo-watch.service
 
 echo "== rollback as in the runbook"
 clean lm-backup-watchdog.service
@@ -340,6 +340,7 @@ chmod 755 $X/bin/curl
 PATH=$X/bin:$PATH command sh $X/install.sh a@example.test > $X/out 2>&1; rc=$?
 cat $X/out | tail -n 25
 ok "the installer finishes" "$rc" 0
+[ "$rc" = 0 ] || exit 1 # Later checks require the accounts and units this creates.
 ok "lmwatch: no login, one group" "$(id -nG lmwatch) $(getent passwd lmwatch | cut -d: -f7)" "lmwatch /usr/sbin/nologin"
 ok "lmseo: no login, one group" "$(id -nG lmseo) $(getent passwd lmseo | cut -d: -f7)" "lmseo /usr/sbin/nologin"
 ok "env handed to its user, 600" "$(mode $S/env)" "600 lmwatch lmwatch"
@@ -360,6 +361,14 @@ ok "reinstall with active timers refuses before replacing units" "$rc" 1
 ok "reinstall explains the refusal" "$(grep -c 'watch units are running or timers are enabled' "$X/busy")" 1
 for timer in lm-backup-watchdog.timer lm-seo-watch.timer; do
   ok "refusing to reinstall preserves $timer" "$(systemctl is-active "$timer") $(systemctl is-enabled "$timer")" "active enabled"
+done
+# An enabled timer still matters when it is inactive: it can start on the next boot.
+systemctl stop lm-backup-watchdog.timer lm-seo-watch.timer lm-backup-watchdog.service lm-seo-watch.service
+PATH=$X/bin:$PATH command sh $X/install.sh a@example.test > $X/enabled 2>&1; rc=$?
+ok "reinstall with enabled but inactive timers refuses" "$rc" 1
+ok "enabled timer guard explains the refusal" "$(grep -c 'watch units are running or timers are enabled' "$X/enabled")" 1
+for timer in lm-backup-watchdog.timer lm-seo-watch.timer; do
+  ok "refusing to reinstall preserves inactive $timer" "$(systemctl is-active "$timer") $(systemctl is-enabled "$timer")" "inactive enabled"
 done
 quiesce() {
   systemctl disable --now lm-backup-watchdog.timer lm-seo-watch.timer
