@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
@@ -28,6 +29,10 @@ export const dynamic = "force-dynamic";
  * page is exactly the default profile.
  */
 
+// Metadata and the body must see the same opt-in and offerings. React only
+// shares this read within one server render, never between visitors.
+const readProfile = cache(getPublicBusinessProfile);
+
 type BusinessProfilePageProps = {
   params: Promise<{ locale: string; slug: string }>;
   searchParams: Promise<{ view?: string | string[] }>;
@@ -38,7 +43,7 @@ export async function generateMetadata({
   searchParams,
 }: BusinessProfilePageProps): Promise<Metadata> {
   const { locale, slug } = await params;
-  const view = await getPublicBusinessProfile(slug);
+  const view = await readProfile(slug);
   // No title of its own: the not-found title applies (UX-9), as on a missing job.
   if (!view) return { robots: { index: false, follow: false } };
   const { profile } = view;
@@ -67,7 +72,7 @@ export default async function BusinessProfilePage({
     getTranslations("publicServices"),
   ]);
 
-  const view = await getPublicBusinessProfile(slug);
+  const view = await readProfile(slug);
   if (!view) notFound();
 
   if (isCompanyTeamView((await searchParams).view)) {
