@@ -1,6 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
+import { toActiveLocale } from "@/lib/i18n/config";
+import { Notice } from "@/components/ui/Notice";
 import {
   ACTIVITY_SOURCE_MODULE_IDS,
   buildActivityRows,
@@ -11,7 +13,7 @@ import {
 } from "@/lib/dashboard/activity-centre";
 import { getDashboardModule } from "@/lib/dashboard/dashboard-module-registry";
 import {
-  getDurableNotifications,
+  readDurableNotifications,
   getSpineCounts,
 } from "@/lib/notifications/spine";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -84,7 +86,7 @@ export default async function ActivityCentrePage({
   // limit so events older than the bell's 20-row window stay reachable here
   // (completion v1: the "view all" landing finally shows all).
   const counts = await getSpineCounts();
-  const durable = await getDurableNotifications(100);
+  const durable = await readDurableNotifications(100);
   const rows = buildActivityRows(counts);
   const visible = filterActivityRows(rows, { moduleId: moduleFilter, state });
   const sourceChips = activitySourceChips(rows, ACTIVITY_SOURCE_MODULE_IDS, { moduleId: moduleFilter, state });
@@ -197,8 +199,7 @@ export default async function ActivityCentrePage({
           the derived signals above. Same source as the bell, higher limit.
           Links only (a stored row carries its entity's canonical surface);
           the persisted read state is managed from the bell — this page keeps
-          its no-control read model. While the store is unapplied or empty
-          the section shows its honest empty line. */}
+          its links-only read model. */}
       <section
         className="flex flex-col gap-2"
         data-testid="activity-stored-events"
@@ -206,7 +207,26 @@ export default async function ActivityCentrePage({
         <h2 className="font-display text-xl font-bold tracking-tightest text-text-primary">
           {tA("storedTitle")}
         </h2>
-        {durable.length === 0 ? (
+        {durable.kind === "feature_unavailable" ? (
+          <Notice testId="activity-stored-unavailable">{t("landing.conv.comingLabel")}</Notice>
+        ) : durable.kind === "error" ? (
+          <Notice
+            tone="warning"
+            testId="activity-stored-error"
+            action={
+              /* A full GET retries the read even when the current route is cached. */
+              <a
+                href={`/${toActiveLocale(locale)}${activityHref(state, moduleFilter)}`}
+                data-testid="activity-stored-retry"
+                className="ui-link inline-flex min-h-11 items-center"
+              >
+                {t("homeRegions.retry")}
+              </a>
+            }
+          >
+            {t("homeRegions.because.unknown")}
+          </Notice>
+        ) : durable.items.length === 0 ? (
           <p
             className="rounded-md border border-dashed border-ink-500 p-5 text-sm text-text-secondary"
             data-testid="activity-stored-empty"
@@ -215,7 +235,7 @@ export default async function ActivityCentrePage({
           </p>
         ) : (
           <ul className="flex flex-col gap-2" data-testid="activity-stored-list">
-            {durable.map((e) => {
+            {durable.items.map((e) => {
               const body = (
                 <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
                   <span className="flex min-w-0 flex-col gap-0.5">

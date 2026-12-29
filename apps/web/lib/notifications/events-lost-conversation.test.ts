@@ -58,20 +58,34 @@ function passes(row: Row, filter: string | null): boolean {
   return row.entity_type !== "conversation" || conv == null || !ids.includes(conv);
 }
 
-function store(rows: Row[], ownRevoked: string[] | "error") {
+function store(rows: Row[], ownRevoked: string[] | "error", failedFilteredRead?: "rows" | "count" | "grants") {
   const calls: string[] = [];
   const client = {
     from(table: string) {
       calls.push(table);
       if (table === "conversation_participants") {
+        let exactCount = false;
+        let scope: readonly string[] | undefined;
         const chain = {
-          select: () => chain,
+          select: (_cols: string, options?: { count?: string }) => {
+            exactCount = options?.count === "exact";
+            return chain;
+          },
           eq: () => chain,
           not: () => chain,
-          limit: async () =>
-            ownRevoked === "error"
-              ? { data: null, error: { code: "XX000" } }
-              : { data: ownRevoked.map((conversation_id) => ({ conversation_id })), error: null },
+          in: (column: string, ids: readonly string[]) => {
+            expect(column).toBe("conversation_id");
+            scope = ids;
+            return chain;
+          },
+          limit: async (n: number) => {
+            if (ownRevoked === "error" || (scope && failedFilteredRead === "grants")) {
+              return { data: null, error: { code: "XX000" } };
+            }
+            const matches = scope ? ownRevoked.filter(id => scope!.includes(id)) : ownRevoked;
+            return { data: matches.slice(0, n).map(conversation_id => ({ conversation_id })),
+              count: exactCount ? matches.length : null, error: null };
+          },
         };
         return chain;
       }
@@ -80,18 +94,17 @@ function store(rows: Row[], ownRevoked: string[] | "error") {
         select: (_cols: string, o?: { head?: boolean }) => {
           const q = {
             or: (f: string) => ((filter = f), q),
-            is: async () => ({
-              count: rows.filter((r) => r.read_at === null && passes(r, filter)).length,
-              error: null,
-            }),
+            is: async () => {
+              if (filter && failedFilteredRead === "count") return { count: null, error: { code: "XX000" } };
+              return { count: rows.filter((r) => r.read_at === null && passes(r, filter)).length, error: null };
+            },
             order: () => ({
-              limit: async (n: number) => ({
-                data: rows
-                  .filter((r) => passes(r, filter))
-                  .sort((a, b) => b.created_at.localeCompare(a.created_at))
-                  .slice(0, n),
-                error: null,
-              }),
+              limit: async (n: number) => {
+                if (filter && failedFilteredRead === "rows") return { data: null, error: { code: "XX000" } };
+                const data = rows.filter((r) => passes(r, filter))
+                  .sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, n);
+                return { data, error: null };
+              },
             }),
           };
           void o;
@@ -159,12 +172,65 @@ describe("old bells of a thread the reader was removed from", () => {
     expect(r.unreadCount).toBe(3);
   });
 
-  it("a failed own-grants read hides nothing (the thread itself stays closed by RLS)", async () => {
-    const rows = [chat("n1", LOST, null, 50), booking("b1", 20)];
-    const { client } = store(rows, "error");
-    const r = await readMyNotificationEvents(client as never);
-    if (r.kind !== "ready") throw new Error(r.kind);
-    expect(r.events).toHaveLength(2);
+  it.each([true, false])("withholds the initial feed when removals cannot be read (unreadTotal=%s)", async unreadTotal => {
+    const { client } = store([chat("n1", LOST, null, 50), booking("b1", 20)], "error");
+    expect(await readMyNotificationEvents(client as never, 20, { unreadTotal })).toEqual({
+      kind: "unexpected_error", code: "conversation_visibility_unavailable",
+    });
+  });
+
+  it.each([true, false])("withholds the initial feed when the filtered read fails (unreadTotal=%s)", async unreadTotal => {
+    const { client } = store([chat("n1", LOST, null, 50), booking("b1", 20)], [LOST], "rows");
+    expect(await readMyNotificationEvents(client as never, 20, { unreadTotal })).toEqual({
+      kind: "unexpected_error", code: "XX000",
+    });
+  });
+
+  it("uses only the verified window when its filtered count is unavailable", async () => {
+    const { client } = store([chat("n1", LOST, null, 50), booking("b1", 20)], [LOST], "count");
+    const feed = await readMyNotificationEvents(client as never);
+    if (feed.kind !== "ready") throw new Error(feed.kind);
+    expect(feed.events.map(e => e.id)).toEqual(["b1"]);
+    expect(feed.unreadCount).toBe(1);
+    expect(feed.unreadCountIsWindowOnly).toBe(true);
+  });
+
+  describe("the removal list exceeds the filter limit", () => {
+    const revoked = Array.from({ length: 200 }, (_, i) => `d0000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+    const removals = [...revoked, LOST];
+    const rows = [chat("hidden", LOST, null, 50), chat("open", OPEN, null, 40), booking("b1", 20), booking("b2", 10)];
+
+    it("refills the window with the permitted conversation and counts only verified unread rows", async () => {
+      const { client } = store(rows, removals);
+      const feed = await readMyNotificationEvents(client as never, 2);
+      if (feed.kind !== "ready") throw new Error(feed.kind);
+      expect(feed.events.map(e => e.id)).toEqual(["open", "b1"]);
+      expect(feed.unreadCount).toBe(2);
+      expect(feed.unreadCountIsWindowOnly).toBe(true);
+    });
+
+    it("refuses an unverified window when its own grant lookup fails", async () => {
+      const { client } = store(rows, removals, "grants");
+      expect(await readMyNotificationEvents(client as never, 2)).toEqual({
+        kind: "unexpected_error", code: "conversation_visibility_unavailable",
+      });
+    });
+
+    it("refuses an incomplete full refill containing another removed thread", async () => {
+      const { client } = store([chat("hidden", LOST, null, 50), chat("also-hidden", revoked[0]!, null, 45), ...rows.slice(1)], removals);
+      expect(await readMyNotificationEvents(client as never, 1)).toEqual({
+        kind: "unexpected_error", code: "conversation_visibility_unavailable",
+      });
+    });
+
+    it("keeps permitted rows from a short refill when another removal is discovered", async () => {
+      const { client } = store([chat("1", LOST, null, 50), chat("2", LOST, null, 48), chat("3", LOST, null, 45),
+        chat("also-hidden", revoked[0]!, null, 40), chat("open", OPEN, null, 35)], removals);
+      const feed = await readMyNotificationEvents(client as never, 3);
+      if (feed.kind !== "ready") throw new Error(feed.kind);
+      expect(feed.events.map(e => e.id)).toEqual(["open"]);
+      expect(feed.unreadCountIsWindowOnly).toBe(true);
+    });
   });
 
   it("a feed with no chat rows costs no extra request", async () => {
