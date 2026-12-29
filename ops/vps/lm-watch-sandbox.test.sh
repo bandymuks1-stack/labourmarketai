@@ -349,12 +349,28 @@ ok "folder 750" "$(mode $BK)" "750 root lmwatch"
 ok "the network rule was proven inside the watchdog's unit" "$(grep -c 'lm-backup-watchdog.service: [1-9][0-9]* private addresses refused, DNS and TLS work' $X/out)" 1
 ok "the network rule was proven inside the SEO unit" "$(grep -c 'lm-seo-watch.service: [1-9][0-9]* private addresses refused, DNS and TLS work' $X/out)" 1
 ok "the proving drop-ins are gone" "$(ls /etc/systemd/system/lm-backup-watchdog.service.d /etc/systemd/system/lm-seo-watch.service.d 2>/dev/null | wc -l)" 0
-ok "the proving script is gone" "$(ls $OPT/lm-net-check.sh 2>/dev/null | wc -l)" 0
+ok "the proving script is gone" "$(find "$OPT" -name 'lm-net-check.*' | wc -l)" 0
 ok "the watchdog's timer is on" "$(systemctl is-enabled lm-backup-watchdog.timer)" enabled
 ok "the SEO timer is on" "$(systemctl is-enabled lm-seo-watch.timer)" enabled
 ok "the first run reports no_record" "$(logs lm-backup-watchdog.service | tail -n 1 | grep -c 'status=no_record ')" 1
-# Only the runs below from here on: a persistent timer may fire at any moment otherwise.
-systemctl stop lm-backup-watchdog.timer lm-seo-watch.timer
+ok "the installer reports the initial mail failure" "$(grep -c 'alert could not be handed to the mail server' "$X/out")" 1
+# A running install must be left alone, even if a persistent timer has just fired.
+PATH=$X/bin:$PATH command sh $X/install.sh a@example.test > $X/busy 2>&1; rc=$?
+ok "reinstall with active timers refuses before replacing units" "$rc" 1
+ok "reinstall explains the refusal" "$(grep -c 'watch units are running or timers are enabled' "$X/busy")" 1
+for timer in lm-backup-watchdog.timer lm-seo-watch.timer; do
+  ok "refusing to reinstall preserves $timer" "$(systemctl is-active "$timer") $(systemctl is-enabled "$timer")" "active enabled"
+done
+quiesce() {
+  systemctl disable --now lm-backup-watchdog.timer lm-seo-watch.timer
+  systemctl stop lm-backup-watchdog.service lm-seo-watch.service
+}
+timers_off() {
+  for timer in lm-backup-watchdog.timer lm-seo-watch.timer; do
+    ok "$1: $timer stays off" "$(systemctl is-active "$timer") $(systemctl is-enabled "$timer")" "inactive disabled"
+  done
+}
+quiesce
 
 echo "== the real folder's shape, as installed"
 ok "the installer says that is expected" "$(grep -c 'status=no_record. This is expected, not a fault' $X/out)" 1
@@ -383,14 +399,39 @@ clean lm-backup-watchdog.service
 
 echo "== the installer again, and with the rule not enforced"
 PATH=$X/bin:$PATH command sh $X/install.sh a@example.test > $X/out2 2>&1
-ok "a second run is harmless" "$?" 0
+ok "a quiescent reinstall succeeds" "$?" 0
+quiesce
+
+echo "== a failed or skipped probe cannot reuse a previous result"
+runuser -u lmwatch -- sh -c 'printf "%s\n" refused dns-works tls-works > "$1/net-check.out"' sh "$S"
+unit=lm-backup-watchdog.service
+mkdir -p "/etc/systemd/system/$unit.d"
+for fixture in failure skip; do
+  if [ "$fixture" = failure ]; then
+    printf '[Service]\nExecStartPre=/bin/false\n' > "/etc/systemd/system/$unit.d/test.conf"
+    reason="network proof failed"
+  else
+    printf '[Unit]\nConditionPathExists=/opt/lm-watch/test-condition-absent\n' > "/etc/systemd/system/$unit.d/test.conf"
+    reason="current network proof missing"
+  fi
+  systemctl daemon-reload
+  PATH=$X/bin:$PATH command sh $X/install.sh a@example.test > "$X/$fixture" 2>&1; rc=$?
+  ok "$fixture stops installation" "$rc" 1
+  ok "$fixture is identified by the current probe" "$(grep -c "STOP: $unit: $reason" "$X/$fixture")" 1
+  ok "$fixture removes its proving drop-in" "$(test ! -e "/etc/systemd/system/$unit.d/net-check.conf" && echo removed)" removed
+  ok "$fixture removes its proving script" "$(find "$OPT" -name 'lm-net-check.*' | wc -l)" 0
+  timers_off "$fixture"
+done
+rm "/etc/systemd/system/$unit.d/test.conf"
+systemctl daemon-reload
+
 sed -i '/^IPAddressDeny=/d' $X/src/lm-seo-watch.service
 pinned "$(sum $X/src/lm-seo-watch.service)" > $X/install-neg.sh
 PATH=$X/bin:$PATH command sh $X/install-neg.sh a@example.test > $X/out3 2>&1; rc=$?
 ok "with the rule missing, the installer stops" "$(test "$rc" != 0 && echo stopped)" stopped
-ok "and says so" "$(grep -c "STOP: lm-seo-watch.service: private addresses are not refused" $X/out3)" 1
+ok "and says so" "$(grep -c "STOP: lm-seo-watch.service: network proof failed" $X/out3)" 1
 ok "the proving drop-in is gone after a stop" "$(ls /etc/systemd/system/lm-seo-watch.service.d 2>/dev/null | wc -l)" 0
-systemctl disable --now lm-backup-watchdog.timer lm-seo-watch.timer 2>/dev/null
+timers_off "missing network rule"
 
 kill $LISTENERS 2>/dev/null; docker rm -f lm-test-app >/dev/null 2>&1; ip link del lmtest0
 rm -rf $RD /backup

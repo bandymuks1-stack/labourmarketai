@@ -74,6 +74,16 @@ case "$TO" in ?*@?*.?*) ;; *) stop "usage: sh install-backup-watchdog.sh <owner-
 case "$TO" in *[!A-Za-z0-9.@_+-]*) stop "the address has characters it should not have";; esac
 systemctl --version >/dev/null 2>&1 || stop "this host has no systemd"
 
+# Serialize installs and leave any running supervisor alone, including on retries.
+exec 9>/run/lm-watch-install.lock
+flock -n 9 || stop "another watch installer is running"
+busy=$(systemctl list-units --plain --no-legend --state=active,activating,reloading,deactivating \
+  lm-backup-watchdog.timer lm-seo-watch.timer lm-backup-watchdog.service lm-seo-watch.service) ||
+  stop "cannot check whether watch units are running"
+enabled=$(systemctl list-unit-files --no-legend --state=enabled,enabled-runtime lm-backup-watchdog.timer lm-seo-watch.timer) ||
+  stop "cannot check whether watch timers are enabled"
+[ -z "$busy$enabled" ] || stop "watch units are running or timers are enabled; leave them in place"
+
 D=/root/lm-prod; BIN="$D/bin"; BK="$D/backups"; REC="$BK/verified.log"; OPT=/opt/lm-watch
 RAW="https://raw.githubusercontent.com/bandymuks1-stack/labourmarketai/$PIN/ops/vps"
 sha() { sha256sum "$1" | cut -d' ' -f1; }
@@ -88,7 +98,22 @@ now_receiver=$(sha "$BIN/lm-deploy-receive.sh")
 
 echo "1. download pinned commit $PIN"
 T=$(mktemp -d); TESTDIR=""
-trap 'rm -rf -- "$T"; if [ -n "$TESTDIR" ]; then rm -rf -- "$TESTDIR"; fi' EXIT
+probe_dropin=""; probe_script=""
+remove_probe_dropin() {
+  if [ -n "$probe_dropin" ]; then
+    rm -f -- "$probe_dropin"
+    rmdir -- "${probe_dropin%/*}" 2>/dev/null || true
+    systemctl daemon-reload
+    probe_dropin=""
+  fi
+}
+cleanup() {
+  remove_probe_dropin
+  if [ -n "$probe_script" ]; then rm -f -- "$probe_script"; fi
+  rm -rf -- "$T"
+  if [ -n "$TESTDIR" ]; then rm -rf -- "$TESTDIR"; fi
+}
+trap cleanup EXIT
 trap 'exit 1' INT TERM
 get() { curl -fsS --max-time 60 -o "$T/$1" "$RAW/$1"; [ "$(sha "$T/$1")" = "$2" ] || stop "$1 does not match its pinned sha256"; echo "   $1 ok"; }
 get lm-deploy-receive.sh "$RECEIVER_AFTER"
@@ -153,50 +178,69 @@ private_targets() {
 }
 answering=""
 for t in $(private_targets | sort -u | head -n 12); do
-  rc=0; curl -s --max-time 3 -o /dev/null "http://$t/" || rc=$?
-  case "$rc" in 6|7|28) ;; *) answering="$answering $t";; esac
+  peer=$(curl -s --noproxy '*' --max-time 3 -o /dev/null -w '%{remote_ip}' "http://$t/") || true
+  [ -z "$peer" ] || answering="$answering $t"
 done
 [ -n "$answering" ] || stop "nothing answers on a private address here, so the network rule can't be proven; timers not started"
-cat > "$OPT/lm-net-check.sh" <<'CHECK'
+probe_script=$(mktemp "$OPT/lm-net-check.XXXXXX")
+cat > "$probe_script" <<'CHECK'
 #!/bin/sh
-out=$1; shift
+set -eu
+proof=$1; shift
+[ "$#" -gt 0 ] || exit 2
 for t in "$@"; do
-  rc=0; curl -s --max-time 4 -o /dev/null "http://$t/" || rc=$?
-  case "$rc" in 6|7|28) echo refused;; *) echo reached;; esac
-done > "$out"
-if getent hosts github.com >/dev/null; then echo dns-works >> "$out"; fi
-if curl -s --max-time 15 -o /dev/null https://api.github.com/zen; then echo tls-works >> "$out"; fi
+  rc=0; peer=$(curl -s --noproxy '*' --max-time 4 -o /dev/null -w '%{remote_ip}' "http://$t/") || rc=$?
+  [ -z "$peer" ] || exit 2
+  case "$rc" in 7|28) ;; *) exit 2;; esac
+done
+getent hosts github.com >/dev/null
+curl -s --max-time 15 -o /dev/null https://api.github.com/zen
+echo "$proof"
 CHECK
-chmod 755 "$OPT/lm-net-check.sh"
-prove_network() { # service, its folder
-  mkdir -p "/etc/systemd/system/$1.d"
-  printf '[Service]\nExecStart=\nExecStart=/bin/sh %s/lm-net-check.sh %s/net-check.out%s\n' "$OPT" "$2" "$answering" > "/etc/systemd/system/$1.d/net-check.conf"
+chmod 755 "$probe_script"
+prove_network() {
+  unit=$1; shift
+  proof="lm-net-check-$(cat /proc/sys/kernel/random/uuid)"
+  mkdir -p "/etc/systemd/system/$unit.d"
+  [ ! -e "/etc/systemd/system/$unit.d/net-check.conf" ] || stop "$unit: an existing network probe needs review"
+  probe_dropin="/etc/systemd/system/$unit.d/net-check.conf"
+  printf '[Service]\nExecStart=\nSuccessExitStatus=\nExecStart=/bin/sh %s %s' "$probe_script" "$proof" > "$probe_dropin"
+  printf ' %s' "$@" >> "$probe_dropin"
+  printf '\n' >> "$probe_dropin"
   systemctl daemon-reload
-  systemctl start "$1" || true
-  rm -f "/etc/systemd/system/$1.d/net-check.conf"; rmdir "/etc/systemd/system/$1.d" 2>/dev/null || true
-  systemctl daemon-reload
-  case "$1" in lm-backup-watchdog.service) reader=lmwatch;; lm-seo-watch.service) reader=lmseo;; *) stop "unknown unit";; esac
-  r=$(runuser -u "$reader" -- cat "$2/net-check.out" 2>/dev/null || true)
-  runuser -u "$reader" -- rm -f -- "$2/net-check.out"
-  refused=$(printf '%s\n' "$r" | grep -c '^refused$' || true)
-  reached=$(printf '%s\n' "$r" | grep -c '^reached$' || true)
-  [ "$reached" = 0 ] && [ "$refused" -gt 0 ] || stop "$1: private addresses are not refused inside the unit ($refused refused, $reached reached), so IPAddressDeny isn't enforced here; timers not started"
-  case "$r" in *dns-works*tls-works*) ;; *) stop "$1: DNS or TLS doesn't work inside the unit; timers not started";; esac
-  echo "   $1: $refused private addresses refused, DNS and TLS work"
+  probe_rc=0
+  systemctl start "$unit" || probe_rc=$?
+  remove_probe_dropin
+  [ "$probe_rc" = 0 ] || stop "$unit: network proof failed; timers not started"
+  journalctl --sync
+  marker=$(journalctl -u "$unit" "MESSAGE=$proof" -n 1 -o cat --no-pager)
+  [ "$marker" = "$proof" ] || stop "$unit: current network proof missing; timers not started"
+  echo "   $unit: $# private addresses refused, DNS and TLS work"
 }
-prove_network lm-backup-watchdog.service /var/lib/lm-watch
-prove_network lm-seo-watch.service /var/lib/lm-seo
-rm -f "$OPT/lm-net-check.sh"
+# The arguments are numeric address:port pairs discovered above.
+prove_network lm-backup-watchdog.service $answering
+prove_network lm-seo-watch.service $answering
+rm -f -- "$probe_script"; probe_script=""
 
 echo "7. address"
 write_watch_address /var/lib/lm-watch lmwatch "$TO" || stop "could not install the watchdog alert address"
 write_watch_address /var/lib/lm-seo lmseo "$TO" || stop "could not install the SEO alert address"
 
 echo "8. the real check through its unit: it must say ok or no_record before any timer starts"
-since=$(date '+%F %T')
-systemctl start lm-backup-watchdog.service || true
-journalctl --sync 2>/dev/null || true
-line=$(journalctl -u lm-backup-watchdog.service --since "$since" -o cat --no-pager | grep 'Z status=' | tail -n 1 || true)
+journalctl --sync
+cursor=$(journalctl -n 1 --show-cursor -o cat --no-pager | sed -n 's/^-- cursor: //p')
+[ -n "$cursor" ] || stop "could not mark the journal before the watchdog check"
+check_rc=0
+systemctl start lm-backup-watchdog.service || check_rc=$?
+journalctl --sync
+line=$(journalctl -u lm-backup-watchdog.service --after-cursor="$cursor" -o cat --no-pager | grep 'Z status=' | tail -n 1)
+if [ "$check_rc" != 0 ]; then
+  # The documented mail failure exits 2 and is retried by the timer.
+  [ "$(systemctl show lm-backup-watchdog.service -p Result --value)" = exit-code ] &&
+    [ "$(systemctl show lm-backup-watchdog.service -p ExecMainStatus --value)" = 2 ] ||
+    stop "the watchdog check did not run successfully; timers not started"
+  case "$line" in *' mail=failed:'*|*' note=alive_failed'|*' note=gap') ;; *) stop "the watchdog check failed; timers not started";; esac
+fi
 case "$line" in
   *" status=ok "*) echo "   status=ok";;
   *" status=no_record "*)
