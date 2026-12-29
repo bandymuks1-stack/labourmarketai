@@ -1,3 +1,5 @@
+import { readProjectResponsibilities } from "@/lib/projects/responsible-projects";
+import { ResponsibilityBadge, ResponsibilityFacts, ResponsibilityUnavailable, responsibilityLabels } from "@/components/app/projects/responsibility-cards";
 import { Suspense } from "react";
 import { chipLinkClassName } from "@/components/ui/Chip";
 import Link from "next/link";
@@ -179,10 +181,39 @@ export default async function ProjectStadiumPage({
   const early = managesProject ? startManagerReads(supabase, id) : null;
   const stadium = managesProject ? await getProjectStadium(id) : null;
   if (!stadium) {
-    const workerView = await getWorkerProjectView(id);
+    const [workerView, responsibilities, labels] = await Promise.all([
+      getWorkerProjectView(id),
+      readProjectResponsibilities({ projectId: id, organizationId: currentOrg }),
+      responsibilityLabels(),
+    ]);
+    const card = responsibilities.status === "ok" ? responsibilities.rows[0] : undefined;
     if (workerView) {
+      // Keep every worker action. A person assigned through a team can have
+      // an unreadable project row and a separately granted responsibility.
+      const view = !workerView.project && card ? { ...workerView, project: card } : workerView;
       return (
-        <WorkerProjectPanel locale={locale} projectId={id} view={workerView} mapLink={mapLink} />
+        <>
+          {card ? <ResponsibilityBadge label={labels.heading} /> : null}
+          <WorkerProjectPanel locale={locale} projectId={id} view={view} mapLink={mapLink} />
+        </>
+      );
+    }
+    if (card || responsibilities.status === "unavailable") {
+      return (
+        <div className="mx-auto flex w-full max-w-content flex-col gap-4">
+          <Link className="inline-flex min-h-11 items-center gap-2 underline"
+            href={keepWorkspaceParam(`/${locale}/dashboard/projects`, currentOrg)}>
+            {labels.back}
+          </Link>
+          {card ? (
+            <section className="card-border flex flex-col gap-3 p-5 [overflow-wrap:anywhere]" data-testid="responsible-project">
+              <ResponsibilityBadge label={labels.heading} />
+              <PageTitle>{card.title ?? labels.untitled}</PageTitle>
+              <ResponsibilityFacts project={card} locale={locale} labels={labels} />
+              {mapLink ? <Link className="inline-flex min-h-11 items-center underline" href={mapLink.href}>{mapLink.label}</Link> : null}
+            </section>
+          ) : <ResponsibilityUnavailable labels={labels} />}
+        </div>
       );
     }
     return (

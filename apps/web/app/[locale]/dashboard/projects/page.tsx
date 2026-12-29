@@ -1,3 +1,5 @@
+import { readProjectResponsibilities, workerResponsibilityCards } from "@/lib/projects/responsible-projects";
+import { ResponsibilityBadge, ResponsibilityCards, ResponsibilityUnavailable, responsibilityLabels } from "@/components/app/projects/responsibility-cards";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 import { redirect } from "next/navigation";
 import { PageBack } from "@/components/app/premium/page-back";
@@ -88,7 +90,7 @@ export default async function ProjectsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ archived?: string; page?: string; status?: string }>;
+  searchParams: Promise<{ archived?: string; page?: string; status?: string; responsibilityPage?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -156,7 +158,11 @@ export default async function ProjectsPage({
     // explanation. Honest empty state when they have no assignments yet.
     // The failure-keeping read: assignments that could not be read are
     // UNKNOWN, never "you are not assigned to any project" (decision 0022).
-    const myProjectsRead = await listWorkerProjectsResult();
+    const [myProjectsRead, responsibilities, labels] = await Promise.all([
+      listWorkerProjectsResult(),
+      readProjectResponsibilities({ organizationId: readScope, page: sp.responsibilityPage }),
+      responsibilityLabels(),
+    ]);
     const [tOpp, tJournal, tQuick, tRetry] = await Promise.all([
       getTranslations("opportunities"),
       getTranslations("journal"),
@@ -170,6 +176,8 @@ export default async function ProjectsPage({
           data-testid="worker-projects-list"
         >
           <PageTitle>{t("myProjectsTitle")}</PageTitle>
+          <ResponsibilityCards read={responsibilities} scope={readScope} labels={labels}
+            locale={locale} filters={sp} workspaces={workspace.workspaces} />
           <div
             className="flex flex-col gap-2 rounded-md border border-state-warning/40 bg-state-warning/5 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
             role="status"
@@ -188,14 +196,21 @@ export default async function ProjectsPage({
     }
     // `?org=A` (A active) lists A's projects only (round 16), like the
     // manager list; a bare link keeps every organization's projects.
-    const myProjects = rowsInLinkedWorkspace(myProjectsRead.rows, readScope);
+    const enriched = await workerResponsibilityCards(myProjectsRead.rows, readScope, responsibilities);
+    const myProjects = rowsInLinkedWorkspace(enriched.rows, readScope);
+    const showEmpty = responsibilities.status === "ok" && !responsibilities.rows.length
+      && responsibilities.page === 1 && !enriched.unavailable;
     return (
       <div
         className="mx-auto flex w-full max-w-content flex-col gap-4"
         data-testid="worker-projects-list"
       >
         <PageTitle>{t("myProjectsTitle")}</PageTitle>
-        {myProjects.length === 0 ? (
+        <ResponsibilityCards read={responsibilities} scope={readScope} labels={labels}
+          locale={locale} filters={sp} workspaces={workspace.workspaces}
+          assigned={new Set(myProjects.map((p) => p.projectId))} />
+        {enriched.unavailable ? <ResponsibilityUnavailable labels={labels} /> : null}
+        {myProjects.length === 0 ? (showEmpty ? (
           <section
             className="card-border flex flex-col gap-4 p-5"
             data-testid="worker-projects-empty"
@@ -223,7 +238,7 @@ export default async function ProjectsPage({
               ))}
             </ul>
           </section>
-        ) : (
+        ) : null) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {myProjects.map((p) => (
               <li key={p.projectId}>
@@ -237,6 +252,7 @@ export default async function ProjectsPage({
                   <span className="font-display text-base font-semibold tracking-tightest text-text-primary">
                     {p.title ?? t("untitledProject")}
                   </span>
+                  {p.responsible ? <ResponsibilityBadge label={labels.heading} /> : null}
                   {p.city || p.country ? (
                     <span className="inline-flex items-center gap-2 font-mono text-meta uppercase tracking-label text-text-secondary">
                       <MapPin className="h-3 w-3" aria-hidden />
@@ -317,7 +333,9 @@ export default async function ProjectsPage({
     assignableTeams,
     figureProjects,
     figureTotal,
-    responsibleTotal,
+    mapResponsibilityCount,
+    otherResponsibilities,
+    labelsForResponsibilities,
   ] = await Promise.all([
     Promise.all([
       listProjectMap({ activePage, finishedPage, organizationId: readScope }),
@@ -342,8 +360,19 @@ export default async function ProjectsPage({
     statusFilter ? listProjectMap({ view: statusFilter, activePage: pageIndex, organizationId: readScope }) : null,
     statusFilter ? countManagedProjectView(statusFilter, readScope) : undefined,
     countManagedProjectView("responsible", readScope),
+    readProjectResponsibilities({
+      organizationId: readScope, page: sp.responsibilityPage, supplementManagerMap: true,
+    }),
+    responsibilityLabels(),
   ]);
   const showResponsible = statusFilter === "responsible";
+  // The supplemental projection excludes every row already on the map.
+  // Keep the map's own pagination independent of these separate cards.
+  const extraCount = otherResponsibilities.status === "ok" ? otherResponsibilities.total : null;
+  const responsibleTotal = mapResponsibilityCount !== undefined && extraCount !== null
+    ? mapResponsibilityCount + extraCount : undefined;
+  const hasResponsibility = Boolean(mapResponsibilityCount || extraCount ||
+    (otherResponsibilities.status === "ok" && otherResponsibilities.rows.length));
 
   // Train D — archived filtering: a COMPLETED project is finished work.
   // The map and the draft (assignment) flow show ACTIVE work by default;
@@ -627,6 +656,8 @@ export default async function ProjectsPage({
 
       {/* ARENA rhythm: the real S3.5 confirm queue pulse, never a fake. */}
       <ConfirmPulse />
+      <ResponsibilityCards read={otherResponsibilities} scope={readScope} labels={labelsForResponsibilities}
+        locale={locale} filters={sp} workspaces={workspace.workspaces} />
 
       {/* Train D — active/archived switch: finished work stays reachable,
           never mixed into the operating map. Navigation, so a segmented
@@ -658,7 +689,7 @@ export default async function ProjectsPage({
         </Link>
         {/* The projects that name THIS person responsible (3.41): offered when
             there is one, and while it is open. */}
-        {responsibleTotal || showResponsible ? (
+        {hasResponsibility || showResponsible ? (
           <Link
             href={keepWorkspaceParam("/dashboard/projects?status=responsible" as "/dashboard", readScope)}
             aria-current={showResponsible ? "page" : undefined}
@@ -728,7 +759,7 @@ export default async function ProjectsPage({
       {/* MAP — projects → teams → people; one click into each ARENA. */}
       {pageWindow.unavailable ? (
         <p role="status" className="card-border p-4 text-sm text-text-secondary">{t("myProjectsUnavailable")}</p>
-      ) : (pageIndex > 0 || showResponsible) && projects.length === 0 ? (
+      ) : (showResponsible ? extraCount === 0 : pageIndex > 0) && projects.length === 0 ? (
         <p className="card-border p-4 text-sm text-text-secondary">{t("archiveToggle.emptyPage")}</p>
       ) : showArchived && projects.length === 0 ? (
         <p
