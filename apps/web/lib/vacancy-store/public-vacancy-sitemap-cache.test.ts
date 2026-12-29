@@ -138,11 +138,10 @@ describe("the sitemap index", () => {
   it.each([
     { code: "42883", message: "function public.count_public_vacancies_v1() does not exist" },
     { code: "PGRST202", message: "Could not find the function public.count_public_vacancies_v1 without parameters in the schema cache" },
-  ])("recognizes an explicitly missing outer legacy count", async (error) => {
+  ])("does not publish an empty index if both directory and count are missing", async (error) => {
     rpc.mockResolvedValueOnce(fail(missing)).mockResolvedValueOnce(fail(error));
     const result = await getIndex();
-    expect(result.status).toBe(200);
-    expect(locations(await result.text())).toEqual([]);
+    await unavailable(result);
   });
 
   it.each([
@@ -186,11 +185,10 @@ describe("the sitemap shard", () => {
     expect(rpc.mock.calls).toEqual([[offset, { p_limit: 1000, p_offset: 3000 }]]);
   });
 
-  it("returns empty legacy XML only when the requested legacy RPC is absent", async () => {
+  it("reports a missing legacy reader as temporarily unavailable", async () => {
     rpc.mockResolvedValueOnce(fail({ code: "42883", message: "function public.list_public_vacancy_sitemap_v1(integer, integer) does not exist" }));
     const result = await shard("0.xml");
-    expect(result.status).toBe(200);
-    expect(locations(await result.text())).toEqual([]);
+    await unavailable(result);
   });
 
   it.each([

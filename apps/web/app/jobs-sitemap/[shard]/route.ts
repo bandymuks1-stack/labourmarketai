@@ -84,7 +84,8 @@ export async function GET(
   } catch {
     return unavailable();
   }
-  if (page.status === "not_provisioned" || page.entries.length === 0) {
+  if (page.status === "not_provisioned") return unavailable();
+  if (page.entries.length === 0) {
     return emptySitemap();
   }
 
