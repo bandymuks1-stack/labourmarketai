@@ -396,29 +396,23 @@ export const getPublicVacancyPreview = cache(async function getPublicVacancyPrev
   }
   let shared = previewInFlight.get(key);
   if (!shared) {
-    shared = withTimeout(
-      readAnonymousPreview(key),
-      PREVIEW_SHARED_READ_MS,
-      PREVIEW_TIMEOUT_LABEL,
-    )
-      .then(({ value, remember }) => {
-        // Runs only when the read beat the bound: a read that answers after it
-        // is never kept.
-        remember();
-        return value;
-      })
-      .finally(() => previewInFlight.delete(key));
+    shared = readSharedPreview(key).finally(() => previewInFlight.delete(key));
     previewInFlight.set(key, shared);
   }
+  return shared;
+});
+
+async function readSharedPreview(key: string) {
   try {
-    return await shared;
+    const { value, remember } = await readAnonymousPreview(key);
+    remember();
+    return value;
   } catch (error) {
     if (!isSharedReadTimeout(error)) throw error;
-    // The shared read hung. It no longer holds anybody: this visitor asks for
-    // themselves, exactly as before the read was shared.
+    // All waiters share one bounded retry. Only a fresh first read is cached.
     return (await readAnonymousPreview(key)).value;
   }
-});
+}
 
 /**
  * One anonymous read. The cookie-less anon client: the read is shared by every
@@ -432,7 +426,15 @@ async function readAnonymousPreview(key: string): Promise<{
   readonly remember: () => void;
 }> {
   const askedAt = Date.now();
-  const read = await readPreviewRowWith(anonClient(), key);
+  const controller = new AbortController();
+  const read = await withTimeout(
+    readPreviewRowWith(anonClient(), key, controller.signal),
+    PREVIEW_SHARED_READ_MS,
+    PREVIEW_TIMEOUT_LABEL,
+  ).catch((error: unknown) => {
+    controller.abort();
+    throw error;
+  });
   if (!read || read === "not_provisioned") return { value: read, remember: () => {} };
   return {
     value: read.preview,
@@ -493,7 +495,12 @@ const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
  * answers it as before (an invalid uuid is "not found", never kept).
  */
 export function previewKey(id: string): string {
-  return UUID_SHAPE.test(id) ? id.toLowerCase() : id;
+  if (UUID_SHAPE.test(id)) return id.toLowerCase();
+  // PostgreSQL permits paired braces and a hyphen after any group of four hex digits.
+  const unwrapped = id.startsWith("{") && id.endsWith("}") ? id.slice(1, -1) : id;
+  if (!/^(?:[0-9a-f]{4}-?){7}[0-9a-f]{4}$/i.test(unwrapped)) return id;
+  const hex = unwrapped.replaceAll("-", "").toLowerCase();
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
 function rememberPreview(
@@ -537,21 +544,27 @@ export async function readPublicVacancyPreviewWith(
 async function readPreviewRowWith(
   supabase: SupabaseClient,
   id: string,
+  signal?: AbortSignal,
 ): Promise<{ preview: PublicVacancyPreview; expiresAt: string | null } | null | "not_provisioned"> {
-  const { data, error } = await asAny(supabase).rpc("get_public_vacancy_preview_v1", {
-    p_id: id,
-  });
+  const requestedId = previewKey(id);
+  const query = asAny(supabase).rpc("get_public_vacancy_preview_v1", { p_id: requestedId });
+  const { data, error } = await (signal ? query.abortSignal(signal) : query);
 
   if (error) {
     if (isNotProvisioned(error.code)) return "not_provisioned";
     // An invalid uuid is a bad URL, not a server fault.
-    if (error.code === "22P02") return null;
+    if (error.code === "22P02" && !UUID_SHAPE.test(requestedId)) return null;
     throw error;
   }
 
-  const rows = (data ?? []) as PreviewRow[];
-  const row = rows[0];
-  return row ? { preview: toPreview(row), expiresAt: row.expires_at ?? null } : null;
+  if (!Array.isArray(data)) throw new Error("Invalid vacancy preview response");
+  if (data.length === 0) return null;
+  const row = data[0] as PreviewRow | null;
+  if (data.length !== 1 || !row || typeof row.id !== "string" ||
+      !UUID_SHAPE.test(row.id) || row.id.toLowerCase() !== requestedId) {
+    throw new Error("Invalid vacancy preview response");
+  }
+  return { preview: toPreview(row), expiresAt: row.expires_at ?? null };
 }
 
 const supplyCountRpc = "count_public_vacancies_v1";

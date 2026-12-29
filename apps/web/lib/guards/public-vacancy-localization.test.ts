@@ -31,7 +31,7 @@ vi.mock("@/components/app/vacancy-translate-control", () => ({ VacancyTranslateC
 vi.mock("@/components/app/vacancy-interest-button", () => ({ VacancyInterestButton: () => null }));
 vi.mock("@/components/marketing/save-vacancy-button", () => ({ SaveVacancyButton: () => null }));
 
-import JobDetailPage from "@/app/[locale]/(marketing)/jobs/[id]/page";
+import JobDetailPage, { generateMetadata } from "@/app/[locale]/(marketing)/jobs/[id]/page";
 import { PublicVacancyCard } from "@/components/marketing/public-vacancy-card";
 
 /**
@@ -183,6 +183,26 @@ describe("public vacancy card — the localized name is primary", () => {
     const generic = renderToStaticMarkup(await JobDetailPage({ params }));
     expect(generic).not.toContain("vacancySources.attribution.");
     expect(generic).toContain("Šaltinis: oficialus viešas užimtumo šaltinis.");
+  });
+});
+
+describe("job page and metadata availability", () => {
+  const params = Promise.resolve({ locale: "lt", id: "00000000-0000-4000-8000-000000000001" });
+
+  it("only a confirmed absence gets missing-page metadata and a 404", async () => {
+    readers.preview.mockResolvedValue(null);
+    readers.session.mockResolvedValue(false);
+    await expect(generateMetadata({ params })).resolves.toEqual({ robots: { index: false, follow: false } });
+    await expect(JobDetailPage({ params })).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+  });
+
+  it("reports an unavailable preview RPC in both render paths", async () => {
+    readers.preview.mockResolvedValue("not_provisioned");
+    readers.session.mockResolvedValue(true);
+    readers.member.mockClear();
+    await expect(generateMetadata({ params })).rejects.toThrow("Vacancy preview unavailable");
+    await expect(JobDetailPage({ params })).rejects.toThrow("Vacancy preview unavailable");
+    expect(readers.member).not.toHaveBeenCalled();
   });
 });
 

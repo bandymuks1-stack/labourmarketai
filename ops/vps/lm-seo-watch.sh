@@ -34,7 +34,7 @@ while [ $# -gt 0 ]; do
 done
 STATE="$ROOT/seo-watch.state"; CONF="$ROOT/backup-watchdog.conf"
 T=$(mktemp -d "$ROOT/.seo-watch.XXXXXX"); trap 'rm -rf "$T"' EXIT INT TERM
-PROBLEMS=""
+PROBLEMS=""; HTTP=""
 problem() { PROBLEMS="$PROBLEMS $1"; }
 
 # Access this account must not have: it reads the internet, so it must hold nothing worth taking.
@@ -48,27 +48,113 @@ fi
 
 # Fetches without following redirects: sets CODE and LOCATION, leaves the body in $T/b.
 fetch() {
-  CODE=$(curl -sS --max-time 30 -A "$UA" -D "$T/h" -o "$T/b" -w '%{http_code}' "$1" 2>/dev/null) || CODE=000
+  result=$(curl -sS --max-time 30 --max-filesize 52428800 -A "$UA" -D "$T/h" -o "$T/b" -w '%{http_code} %{time_total}' "$1" 2>/dev/null) || result="000 ${result#* }"
+  CODE=${result%% *}
+  if [ -n "${2:-}" ]; then HTTP="$HTTP $2=$CODE/${result#* }s"; fi
   LOCATION=$(sed -n 's/^[Ll]ocation: *//p' "$T/h" 2>/dev/null | tr -d '\r' | head -n 1)
+}
+
+# Parse untrusted responses without resolving entities or building a tree. Only
+# complete, correctly namespaced sitemaps produce output. Never follow a loc
+# outside the product's canonical origin or the expected job route.
+xml_locations() {
+  python3 -I - "$T/b" "$1" > "$2" 2>/dev/null <<'PY'
+import re
+import sys
+from xml.parsers import expat
+
+sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+kind = sys.argv[2]
+ns = "http://www.sitemaps.org/schemas/sitemap/0.9|"
+root, item = ("sitemapindex", "sitemap") if kind == "index" else ("urlset", "url")
+origin = "https://labourmarket.ai"
+job = re.compile(re.escape(origin) + r"/en/jobs/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+shard = re.compile(re.escape(origin) + r"/jobs-sitemap/(?:[0-9]{1,4}|u64-(?:[0-9]|[1-5][0-9]|6[0-3]))\.xml")
+# Localized answer slugs in the canonical sitemap use Unicode kebab-case.
+question = re.compile(re.escape(origin) + r"/(?:lt|en|ru|nl|de|pl|sv|da)/questions/(?!category$|sitemap$)[^\W_]+(?:-[^\W_]+)*")
+stack, locations = [], []
+loc = None
+seen_loc = False
+
+def reject(*unused):
+    raise ValueError("invalid sitemap")
+
+def start(tag, attrs):
+    global loc, seen_loc
+    stack.append(tag)
+    if len(stack) == 1 and tag != ns + root:
+        reject()
+    if len(stack) == 2:
+        if tag != ns + item or len(locations) >= 50000:
+            reject()
+        seen_loc = False
+    if len(stack) == 3 and tag == ns + "loc":
+        if seen_loc:
+            reject()
+        loc = ""
+    elif loc is not None:
+        reject()
+
+def chars(text):
+    global loc
+    if loc is not None:
+        loc += text
+        if len(loc) > 2048:
+            reject()
+
+def end(tag):
+    global loc, seen_loc
+    if len(stack) == 3 and tag == ns + "loc":
+        if (not loc or not loc.startswith(origin + "/") or any(c.isspace() for c in loc)
+                or (kind == "questions" and not question.fullmatch(loc))
+                or (kind == "jobs" and not job.fullmatch(loc))
+                or (kind == "index" and not shard.fullmatch(loc))):
+            reject()
+        locations.append(loc)
+        loc, seen_loc = None, True
+    if len(stack) == 2 and not seen_loc:
+        reject()
+    stack.pop()
+
+p = expat.ParserCreate(namespace_separator="|")
+p.StartDoctypeDeclHandler = reject
+p.StartElementHandler, p.CharacterDataHandler, p.EndElementHandler = start, chars, end
+with open(sys.argv[1], "rb") as stream:
+    p.ParseFile(stream)
+if kind == "index" and len(set(locations)) != len(locations):
+    reject()
+for address in locations:
+    print(address)
+PY
+}
+
+# One response per sampled shard. The log names its public route class only.
+check_shard() {
+  : > "$3"
+  fetch "$1" "$2"
+  if [ "$CODE" != 200 ]; then problem "$2:$CODE"
+  elif ! xml_locations jobs "$3"; then problem "$2:xml"
+  elif [ ! -s "$3" ]; then problem "${2}_empty"
+  fi
 }
 
 # A public page: 200, in the index, its own canonical in <head>, the full hreflang set.
 # A job page ("job"): one canonical, the address its sitemap lists, and no hreflang (IDX-21).
 check_page() {
   name="$2"
-  fetch "$1"
+  fetch "$1" "$name"
   [ "$CODE" = "200" ] || { problem "status:$name:$CODE"; return 0; }
   if [ "$name" = /en ] && [ "$UUID_INDEX" = 1 ]; then
     # Match the English live-ad figure only, never the number of employers.
     ads=$(tr '<' '\n' < "$T/b" | sed -nE 's#^span [^>]*data-testid="landing-market-line"[^>]*>([1-9][0-9]{0,2}(,[0-9]{3}){0,2}|0) active job adverts .*#\1#p' | tr -d ',')
     case "$ads" in
       ''|*[!0-9]*) problem "jobs_volume:unknown";;
-      *) [ "$ads" -ge "$MIN_JOB_ADS" ] || problem "jobs_volume:low";;
+      *) AD_COUNT=$ads; [ "$ads" -ge "$MIN_JOB_ADS" ] || problem "jobs_volume:low";;
     esac
   fi
   sed -n '1,/<\/head>/p' "$T/b" | sed 's#</head>.*##' > "$T/head"
   grep -qi 'name="robots"[^>]*noindex' "$T/head" && problem "noindex:$name"
-  canon=$(grep -o '<link[^>]*rel="canonical"[^>]*>' "$T/head" | sed -n 's/.*href="\([^"]*\)".*/\1/p' | head -n 1)
+  canon=$(grep -o '<link[^>]*rel="canonical"[^>]*>' "$T/head" | sed -n 's/.*href="\([^"]*\)".*/\1/p')
   [ "$canon" = "$1" ] || problem "canonical:$name"
   if [ "${3:-}" = job ]; then
     if grep -qi 'hreflang="' "$T/head" || grep -qi '^link:.*hreflang' "$T/h"; then
@@ -89,43 +175,70 @@ else
   [ "$n" -ge 3 ] || problem "robots_sitemaps:$n"
 fi
 
-fetch "$BASE/sitemap.xml"
+fetch "$BASE/sitemap.xml" main_sitemap
 if [ "$CODE" != "200" ]; then
   problem "sitemap:$CODE"
+elif ! xml_locations main "$T/main"; then
+  problem "sitemap:xml"
 else
-  grep -q "<loc>$BASE/lt</loc>" "$T/b" || problem "sitemap_no_home"
-  grep -Eq "<loc>$BASE/[a-z]{2}/(dashboard|onboarding|auth|cv|invite|oauth)" "$T/b" && problem "sitemap_private"
+  grep -Fxq "$BASE/lt" "$T/main" || problem "sitemap_no_home"
+  grep -Eq "^$BASE/[a-z]{2}/(dashboard|onboarding|auth|cv|invite|oauth)" "$T/main" && problem "sitemap_private"
 fi
 
-JOB1=""; JOB2=""
-fetch "$BASE/jobs-sitemap.xml"
+JOB1=""; JOB2=""; AD_COUNT=""
+: > "$T/sample-jobs"
+fetch "$BASE/questions-sitemap.xml" questions
+if [ "$CODE" != 200 ]; then problem "questions:$CODE"
+elif ! xml_locations questions "$T/questions"; then problem "questions:xml"
+fi
+
+fetch "$BASE/jobs-sitemap.xml" jobs_index
 if [ "$CODE" != "200" ]; then
   problem "jobs_index:$CODE"
+elif ! xml_locations index "$T/shards"; then
+  problem "jobs_index:xml"
 else
-  # One shard per line whatever the layout: production serves the index on ONE line, which a per-line sed
-  # read as at most one shard (and `tr '>' '>\n'` splits nothing), so every run alerted jobs_shards falsely.
-  tr '>' '\n' < "$T/b" | sed -nE 's#^(https://labourmarket\.ai/jobs-sitemap/([0-9]+|u64-([0-9]|[1-5][0-9]|6[0-3]))\.xml)</loc$#\1#p' > "$T/shards"
   if grep -q '/jobs-sitemap/u64-' "$T/shards"; then UUID_INDEX=1; fi
   n=$(wc -l < "$T/shards" | tr -d ' ')
   [ "$n" -ge "$MIN_JOB_SHARDS" ] || problem "jobs_shards:$n"
   last=$(tail -n 1 "$T/shards")
   if [ -n "$last" ]; then
-    fetch "$last"
-    if [ "$CODE" = "200" ]; then
-      grep -o '<loc>[^<]*/jobs/[^<]*</loc>' "$T/b" | sed 's#</*loc>##g' > "$T/jobs"
-      JOB1=$(head -n 1 "$T/jobs"); JOB2=$(tail -n 1 "$T/jobs")
-      [ -n "$JOB1" ] || problem "jobs_shard_empty"
-    else
-      problem "jobs_shard:$CODE"
-    fi
+    check_shard "$last" jobs_shard "$T/last-jobs"
+    JOB1=$(head -n 1 "$T/last-jobs"); JOB2=$(tail -n 1 "$T/last-jobs")
+    # Advance through the advertised ranges once per UTC day. Empty ranges
+    # are not advertised, so do not assume there are exactly 64 entries.
+    day=$(( $(date -u +%s) / 86400 ))
+    pick=$(sed -n "$((day % n + 1))p" "$T/shards")
+    if [ "$pick" = "$last" ]; then cp "$T/last-jobs" "$T/sample-jobs"
+    else check_shard "$pick" "jobs_rotation_${pick##*/}" "$T/sample-jobs"; fi
   fi
+fi
+if [ "${pick:-}" != "$BASE/jobs-sitemap/0.xml" ] && [ "${last:-}" != "$BASE/jobs-sitemap/0.xml" ]; then
+  check_shard "$BASE/jobs-sitemap/0.xml" legacy_first "$T/first-jobs"
 fi
 
 # /en/labour-market, not a country page: country pages are noindex until they carry
 # text of their own (IDX-20, country-evidence.ts INDEXABLE_COUNTRY_PAGES).
 for p in /lt /en /en/jobs /en/about /en/labour-market; do check_page "$BASE$p" "$p"; done
+# A UUID range count says nothing about numeric page depth. The already-read
+# home supply estimates a page three quarters through the list, below its
+# changing tail. Require actual nonempty XML there. A numeric index already
+# advertised its deep page, checked above.
+if [ "$UUID_INDEX" = 1 ] && [ -n "$AD_COUNT" ] && [ "$AD_COUNT" -gt 1000 ]; then
+  deep=$(( (AD_COUNT - 1) / 1000 * 3 / 4 ))
+  [ "$deep" -gt 0 ] || deep=1
+  [ "$deep" -le 9999 ] || deep=9999
+  check_shard "$BASE/jobs-sitemap/$deep.xml" "legacy_deep_$deep" "$T/deep-jobs"
+fi
 [ -z "$JOB1" ] || check_page "$JOB1" job_first job
 [ -z "$JOB2" ] || [ "$JOB2" = "$JOB1" ] || check_page "$JOB2" job_last job
+# Also visit up to two randomly sampled canonical jobs from the rotated shard.
+awk -v first="$JOB1" -v last="$JOB2" '$0 != first && $0 != last' "$T/sample-jobs" | shuf -n 2 > "$T/random"
+sample=0
+while IFS= read -r job; do
+  sample=$((sample + 1))
+  check_page "$job" "job_sample_$sample" job
+done < "$T/random"
 
 # Bare root with no language: permanent, or Google folds /lt into / again (IDX-19).
 fetch "$BASE/"
@@ -193,5 +306,5 @@ else
     echo ok > "$STATE"
   fi
 fi
-echo "$NOW status=${PROBLEMS:- ok} app_host=$APP was=$PREV action=$ACTION mail=$MAIL"
+echo "$NOW status=${PROBLEMS:- ok} app_host=$APP was=$PREV action=$ACTION mail=$MAIL http(code/seconds):$HTTP"
 exit "$RC"

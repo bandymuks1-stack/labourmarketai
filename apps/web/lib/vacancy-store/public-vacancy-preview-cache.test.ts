@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 const state = vi.hoisted(() => ({
   calls: [] as string[],
-  rows: [] as Record<string, unknown>[],
+  rows: [] as unknown,
+  signals: [] as AbortSignal[],
   error: null as { code: string } | null,
   /** The first N reads never answer. */
   hang: 0,
@@ -23,15 +24,18 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/supabase/anon", () => ({
   anonClient: () => ({
-    rpc: async (name: string, params: { p_id: string }) => {
-      state.calls.push(`${name}:${params.p_id}`);
-      if (state.hang > 0) {
-        state.hang -= 1;
-        return new Promise<never>(() => {});
-      }
-      await new Promise((r) => setTimeout(r, 5));
-      return { data: state.rows, error: state.error };
-    },
+    rpc: (name: string, params: { p_id: string }) => ({
+      abortSignal: async (signal: AbortSignal) => {
+        state.calls.push(`${name}:${params.p_id}`);
+        state.signals.push(signal);
+        if (state.hang > 0) {
+          state.hang -= 1;
+          return new Promise<never>(() => {});
+        }
+        await new Promise((r) => setTimeout(r, 5));
+        return { data: state.rows, error: state.error };
+      },
+    }),
   }),
 }));
 
@@ -56,6 +60,7 @@ const ROW = {
 beforeEach(() => {
   __resetPublicVacancyCache();
   state.calls = [];
+  state.signals = [];
   state.rows = [ROW];
   state.error = null;
   state.hang = 0;
@@ -92,7 +97,7 @@ describe("the anonymous preview is shared across requests", () => {
     expect(await getPublicVacancyPreview(ID)).not.toBeNull();
     state.error = { code: "PGRST202" };
     __resetPublicVacancyCache();
-    await getPublicVacancyPreview(ID);
+    expect(await getPublicVacancyPreview(ID)).toBe("not_provisioned");
     state.error = null;
     expect(await getPublicVacancyPreview(ID)).not.toBeNull();
     expect(state.calls).toHaveLength(4);
@@ -146,19 +151,40 @@ describe("the anonymous preview is shared across requests", () => {
   });
 
   describe("a hung shared read", () => {
-    it("releases every waiter to a direct read, and a later visitor never joins it", async () => {
+    it("shares one bounded retry with current waiters and visitors arriving during recovery", async () => {
       vi.useFakeTimers();
       state.hang = 1;
       const waiting = Promise.all(Array.from({ length: 3 }, () => getPublicVacancyPreview(ID)));
       await vi.advanceTimersByTimeAsync(3_999);
       expect(state.calls).toHaveLength(1);
-      await vi.advanceTimersByTimeAsync(100);
-      for (const p of await waiting) expect(p).toMatchObject({ id: ID });
-      expect(state.calls).toHaveLength(4);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(state.signals.map((s) => s.aborted)).toEqual([true, false]);
+      const joining = getPublicVacancyPreview(ID);
+      await vi.advanceTimersByTimeAsync(5);
+      for (const p of [...await waiting, await joining]) expect(p).toMatchObject({ id: ID });
+      expect(state.calls).toHaveLength(2);
       const later = getPublicVacancyPreview(ID);
-      await vi.advanceTimersByTimeAsync(10);
+      await vi.advanceTimersByTimeAsync(5);
       expect(await later).toMatchObject({ id: ID });
-      expect(state.calls).toHaveLength(5);
+      expect(state.calls).toHaveLength(3);
+    });
+
+    it("aborts both stalled attempts, releases all waiters and allows the next read", async () => {
+      vi.useFakeTimers();
+      state.hang = 2;
+      const waiting = Promise.allSettled(Array.from({ length: 3 }, () => getPublicVacancyPreview(ID)));
+      await vi.advanceTimersByTimeAsync(8_000);
+      for (const outcome of await waiting) {
+        expect(outcome).toMatchObject({
+          status: "rejected",
+          reason: { message: "public-vacancy-preview-timeout" },
+        });
+      }
+      expect(state.signals.map((s) => s.aborted)).toEqual([true, true]);
+      const later = getPublicVacancyPreview(ID);
+      await vi.advanceTimersByTimeAsync(5);
+      expect(await later).toMatchObject({ id: ID });
+      expect(state.calls).toHaveLength(3);
     });
 
     it("a failed read is reported, not repeated", async () => {
@@ -168,10 +194,65 @@ describe("the anonymous preview is shared across requests", () => {
     });
   });
 
+  it.each([{ response: null }, { response: {} }, { response: [null] }, { response: [{}] }])(
+    "rejects malformed detail response $response", async ({ response }) => {
+      state.rows = response;
+      await expect(getPublicVacancyPreview(ID)).rejects.toThrow("Invalid vacancy preview response");
+    },
+  );
+
+  it.each([
+    { label: "duplicate rows", requested: ID, rows: [ROW, ROW] },
+    { label: "a different UUID", requested: ID, rows: [{ ...ROW, id: "22222222-2222-4222-8222-222222222222" }] },
+    { label: "a matching non-UUID", requested: "invalid", rows: [{ ...ROW, id: "invalid" }] },
+  ])("rejects $label without caching the result", async ({ requested, rows }) => {
+    state.rows = rows;
+    await expect(getPublicVacancyPreview(requested)).rejects.toThrow("Invalid vacancy preview response");
+    state.rows = [];
+    expect(await getPublicVacancyPreview(requested)).toBeNull();
+    expect(state.calls).toHaveLength(2);
+  });
+
+  it("only treats an invalid UUID error as missing for a malformed URL id", async () => {
+    state.error = { code: "22P02" };
+    expect(await getPublicVacancyPreview("not-a-uuid")).toBeNull();
+    await expect(getPublicVacancyPreview(ID)).rejects.toMatchObject({ code: "22P02" });
+  });
+
   describe("one entry per ad, whatever the spelling of its id", () => {
     const LOWER = "abcdef12-3456-4abc-8def-0123456789ab";
     const UPPER = LOWER.toUpperCase();
     const MIXED = "AbCdEf12-3456-4AbC-8dEf-0123456789aB";
+
+    it("accepts a returned UUID whose case differs from the requested spelling", async () => {
+      state.rows = [{ ...ROW, id: UPPER }];
+      expect(await getPublicVacancyPreview(LOWER)).toMatchObject({ id: UPPER });
+    });
+
+    it.each([
+      "abcdef1234564abc8def0123456789ab",
+      "{abcdef12-3456-4abc-8def-0123456789ab}",
+      "{ABCDEF1234564ABC8DEF0123456789AB}",
+      "abcd-ef12-3456-4abc-8def-0123-4567-89ab",
+      "{AbCd-Ef123456-4AbC8dEf0123-456789aB}",
+    ])("maps PostgreSQL UUID spelling %s to the returned canonical identity", async (requested) => {
+      state.rows = [{ ...ROW, id: LOWER }];
+      expect(await getPublicVacancyPreview(requested)).toMatchObject({ id: LOWER });
+      expect(await getPublicVacancyPreview(LOWER)).toMatchObject({ id: LOWER });
+      expect(state.calls).toEqual([`get_public_vacancy_preview_v1:${LOWER}`]);
+    });
+
+    it.each([
+      "{abcdef1234564abc8def0123456789ab",
+      "abcdef1234564abc8def0123456789ab}",
+      "abc-def1234564abc8def0123456789ab",
+      "abcd--ef1234564abc8def0123456789ab",
+      "abcdef1234564abc8def0123456789ab-",
+    ])("rejects a row for malformed spelling %s", async (requested) => {
+      state.rows = [{ ...ROW, id: LOWER }];
+      await expect(getPublicVacancyPreview(requested)).rejects.toThrow("Invalid vacancy preview response");
+      expect(state.calls).toEqual([`get_public_vacancy_preview_v1:${requested}`]);
+    });
 
     it("upper- and lower-case forms of the same id share one entry", async () => {
       state.rows = [{ ...ROW, id: LOWER }];

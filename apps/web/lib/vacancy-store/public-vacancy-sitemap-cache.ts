@@ -42,12 +42,11 @@ export const readCachedSitemapShard = unstable_cache(
     serialized(() =>
       withTimeoutRetry(async () => {
         const page = await listPublicVacancySitemapEntries({ shard }, anonClient());
-        return page.status === "ok"
-          ? { status: "ok" as const, entries: page.entries }
-          : { status: "not_provisioned" as const };
+        if (page.status !== "ok") throw new Error("Legacy sitemap reader unavailable");
+        return { status: "ok" as const, entries: page.entries };
       }),
     ),
-  ["jobs-sitemap-shard-v1"],
+  ["jobs-sitemap-shard-v2"],
   { revalidate: TTL_SECONDS, tags: ["jobs-sitemap"] },
 );
 
@@ -61,13 +60,13 @@ export const readCachedSitemapShards = unstable_cache(
     if (directory.status === "ok") return directory.entries.map(({ id }) => `u64-${sitemapBucket(id)}`);
 
     const count = await withTimeoutRetry(() => readSitemapActiveVacancyCount(client));
-    if (count === null) return [];
+    if (count === null) throw new Error("Sitemap directory and fallback count unavailable");
     const shards = Math.ceil(count / PUBLIC_VACANCY_SITEMAP_SHARD_SIZE);
     // The existing numeric route accepts four decimal digits.
     if (shards > 10_000) throw new Error("Invalid legacy sitemap count");
     return Array.from({ length: shards }, (_, i) => String(i));
   }),
-  ["jobs-sitemap-u64-index-v1"],
+  ["jobs-sitemap-u64-index-v2"],
   { revalidate: TTL_SECONDS, tags: ["jobs-sitemap"] },
 );
 

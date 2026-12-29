@@ -92,6 +92,12 @@ import type { StoredPublicVacancyV1 } from "@/lib/vacancy-store/vacancy-read";
  */
 export const dynamic = "force-dynamic";
 
+async function getPublicVacancyPreviewForPage(id: string) {
+  const preview = await getPublicVacancyPreview(id);
+  if (preview === "not_provisioned") throw new Error("Vacancy preview unavailable");
+  return preview;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -102,9 +108,9 @@ export async function generateMetadata({
   // METADATA IS ALWAYS THE ANONYMOUS PROJECTION, for every caller. A title or
   // OpenGraph description built from member-only fields would publish the
   // employer into a <head> that is shared, scraped and previewed.
-  const preview = await getPublicVacancyPreview(id);
+  const preview = await getPublicVacancyPreviewForPage(id);
 
-  if (preview === "not_provisioned" || preview === null) {
+  if (preview === null) {
     // No title of its own: the not-found title applies, as on a missing question (UX-9).
     // A title here made the 404 carry the home page's title.
     return { robots: { index: false, follow: false } };
@@ -644,8 +650,8 @@ export default async function JobDetailPage({
   // The anonymous projection is fetched for EVERY caller: it is what the
   // heading, the publication date and the licence attribution render from, and
   // it is the only thing an anonymous visitor ever receives.
-  const preview = await getPublicVacancyPreview(id);
-  if (preview === null || preview === "not_provisioned") notFound();
+  const preview = await getPublicVacancyPreviewForPage(id);
+  if (preview === null) notFound();
 
   // The member projection is fetched ONLY when a session exists, through the
   // caller's own client so RLS is what authorises it. `null` here means the
