@@ -399,7 +399,9 @@ export const getPublicVacancyPreview = cache(async function getPublicVacancyPrev
     shared = readSharedPreview(key).finally(() => previewInFlight.delete(key));
     previewInFlight.set(key, shared);
   }
-  return shared;
+  const preview = await shared;
+  if (preview === "not_provisioned") throw new Error("Vacancy preview unavailable");
+  return preview;
 });
 
 async function readSharedPreview(key: string) {

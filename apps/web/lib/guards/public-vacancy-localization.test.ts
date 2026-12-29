@@ -197,7 +197,7 @@ describe("job page and metadata availability", () => {
   });
 
   it("reports an unavailable preview RPC in both render paths", async () => {
-    readers.preview.mockResolvedValue("not_provisioned");
+    readers.preview.mockRejectedValue(new Error("Vacancy preview unavailable"));
     readers.session.mockResolvedValue(true);
     readers.member.mockClear();
     await expect(generateMetadata({ params })).rejects.toThrow("Vacancy preview unavailable");

@@ -97,7 +97,7 @@ describe("the anonymous preview is shared across requests", () => {
     expect(await getPublicVacancyPreview(ID)).not.toBeNull();
     state.error = { code: "PGRST202" };
     __resetPublicVacancyCache();
-    expect(await getPublicVacancyPreview(ID)).toBe("not_provisioned");
+    await expect(getPublicVacancyPreview(ID)).rejects.toThrow("Vacancy preview unavailable");
     state.error = null;
     expect(await getPublicVacancyPreview(ID)).not.toBeNull();
     expect(state.calls).toHaveLength(4);
@@ -185,6 +185,16 @@ describe("the anonymous preview is shared across requests", () => {
       await vi.advanceTimersByTimeAsync(5);
       expect(await later).toMatchObject({ id: ID });
       expect(state.calls).toHaveLength(3);
+    });
+
+    it("also reports the missing preview RPC after the bounded retry", async () => {
+      vi.useFakeTimers();
+      state.hang = 1;
+      state.error = { code: "42883" };
+      const unavailable = expect(getPublicVacancyPreview(ID)).rejects.toThrow("Vacancy preview unavailable");
+      await vi.advanceTimersByTimeAsync(4_005);
+      await unavailable;
+      expect(state.calls).toHaveLength(2);
     });
 
     it("a failed read is reported, not repeated", async () => {
