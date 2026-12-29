@@ -58,14 +58,10 @@ export function splitResidence(raw: string | undefined): { country?: string; cit
   const declared = parts.map(countryOf);
   const countries = new Set(declared.filter((code): code is string => code !== null));
   if (countries.size > 1) return {};
-  const hasDeclaredCountry = countries.size === 1;
   // At a tight dash, a two-letter word such as "Al" or "Au" can be part
   // of the place name. Only an explicitly uppercase code marks a country there.
   const countryAtDash = (value: string) => {
     const name = value.trim();
-    // A named country in another field already identifies this residence.
-    // Words in the city may name a country too. Only an explicit code conflicts.
-    if (hasDeclaredCountry && !/^[A-Z]{2}$/.test(name)) return null;
     if (/^[A-Za-z]{2}$/.test(name) && name !== name.toUpperCase()) return null;
     return countryOf(name);
   };
@@ -80,7 +76,16 @@ export function splitResidence(raw: string | undefined): { country?: string; cit
       if (countryAtDash(part.slice(0, dash))) prefixEnd = dash;
       if (suffixStart === undefined && countryAtDash(part.slice(dash + 1))) suffixStart = dash;
     }
-    if (prefixEnd === undefined && suffixStart === undefined) return [part];
+    const boundary = prefixEnd ?? suffixStart;
+    if (boundary === undefined) return [part];
+    if (prefixEnd === undefined || suffixStart === undefined) {
+      // A single named edge on an unspaced en dash can be part of a place
+      // name. An ISO code, em dash or adjacent space identifies a field;
+      // two country edges must always be compared for conflicting declarations.
+      const edge = (prefixEnd === undefined ? part.slice(boundary + 1) : part.slice(0, boundary)).trim();
+      const tightEnDash = part[boundary] === "–" && !/\s/.test(part[boundary - 1] + part[boundary + 1]);
+      if (tightEnDash && !/^[A-Z]{2}$/.test(edge)) return [part];
+    }
 
     // Retain both matches, even when they overlap. Distinct countries are
     // ambiguous. Adjacent codes (e.g. Istanbul–TR–DE) must also be compared.
@@ -93,11 +98,10 @@ export function splitResidence(raw: string | undefined): { country?: string; cit
   const cityParts: string[] = [];
   for (const [index, part] of parts.entries()) {
     if (declared[index]) continue;
-    if (hasDeclaredCountry) cityParts.push(part);
     for (const field of splitCountryEdges(part)) {
       const code = countryAtDash(field);
       if (code) countries.add(code);
-      else if (!hasDeclaredCountry) cityParts.push(field);
+      else cityParts.push(field);
     }
   }
   if (countries.size !== 1) return {};

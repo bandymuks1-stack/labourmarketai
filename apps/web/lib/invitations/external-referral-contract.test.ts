@@ -240,7 +240,12 @@ describe("residence, city, readiness and right-to-work stay separate facts (2026
     ["Mexico, Mexico–City", "MX", "Mexico–City"],
     ["LU / Ville–Luxembourg", "LU", "Ville–Luxembourg"],
     ["Ville–Luxembourg, lu", "LU", "Ville–Luxembourg"],
+    ["Mexico–Beach", undefined, undefined],
+    ["Ville–Luxembourg", undefined, undefined],
     ["Mexico–Beach, United States", "US", "Mexico–Beach"],
+    ["Germany—France, Belgium", undefined, undefined],
+    ["Belgium, Germany–France", undefined, undefined],
+    ["Berlin—Germany, DE", "DE", "Berlin"],
     ["DE, NL—Utrecht–Zuid", undefined, undefined],
     ["Luxembourg–Ville—DE, Luxembourg", undefined, undefined],
   ])("keeps country and city distinct in %s", (raw, country, city) => {
