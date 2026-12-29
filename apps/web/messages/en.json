@@ -10951,6 +10951,12 @@
         "vacancy": "Public job ad",
         "demand": "Request on LabourMarket.ai"
       },
+      "inferred": {
+        "skills_confirmed": "Potentially relevant skills from manager-confirmed work – {count}.",
+        "skills_journal": "Potentially relevant skills from your work journal – {count}.",
+        "skills_history": "Potentially relevant skills from your work history – {count}.",
+        "skill_fit": "You have {matched} of {total} skills that may be relevant."
+      },
       "why": {
         "profession_match": "Matches your profession.",
         "skills_confirmed": "{count, plural, one {Uses a skill} other {Uses # skills}} your confirmed work shows.",

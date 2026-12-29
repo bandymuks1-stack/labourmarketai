@@ -10951,6 +10951,12 @@
         "vacancy": "Offentlig jobbannons",
         "demand": "Förfrågan på LabourMarket.ai"
       },
+      "inferred": {
+        "skills_confirmed": "Möjliga matchningar från arbete som en chef bekräftat – {count}.",
+        "skills_journal": "Möjliga matchningar från din arbetsjournal – {count}.",
+        "skills_history": "Möjliga matchningar från din arbetslivserfarenhet – {count}.",
+        "skill_fit": "Du har {matched} av {total} färdigheter som kan vara relevanta."
+      },
       "why": {
         "profession_match": "Matchar ditt yrke.",
         "skills_confirmed": "{count, plural, one {Använder en färdighet} other {Använder # färdigheter}} som ditt bekräftade arbete visar.",

@@ -10951,6 +10951,12 @@
         "vacancy": "Viešas darbo skelbimas",
         "demand": "Užklausa LabourMarket.ai"
       },
+      "inferred": {
+        "skills_confirmed": "Galimai tinkami gebėjimai iš vadovo patvirtintų darbų – {count}.",
+        "skills_journal": "Galimai tinkami gebėjimai iš darbo žurnalo – {count}.",
+        "skills_history": "Galimai tinkami gebėjimai iš darbo istorijos – {count}.",
+        "skill_fit": "Turite {matched} iš {total} galimai tinkamų gebėjimų."
+      },
       "why": {
         "profession_match": "Atitinka jūsų profesiją.",
         "skills_confirmed": "{count, plural, one {Reikia # gebėjimo} few {Reikia # gebėjimų} other {Reikia # gebėjimų}}, kuriuos rodo jūsų patvirtintas darbas.",
