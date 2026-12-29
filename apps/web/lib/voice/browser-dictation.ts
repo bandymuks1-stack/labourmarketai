@@ -162,7 +162,7 @@ export function useBrowserDictation(handlers: {
   const [consented, setConsented] = useState(false);
   const [listening, setListening] = useState(false);
   const [failed, setFailed] = useState(false);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const recognitionRef = useRef<Pick<SpeechRecognitionLike, "abort" | "stop"> | null>(null);
   const handlersRef = useRef(handlers);
   useEffect(() => {
     handlersRef.current = handlers;
@@ -185,9 +185,14 @@ export function useBrowserDictation(handlers: {
       abort();
       handlersRef.current.onWithdrawn?.();
     };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") recognitionRef.current?.stop();
+    };
     consentListeners.add(hear);
+    document.addEventListener("visibilitychange", onVisibility);
     // Unmount safety: never leave the microphone open.
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       consentListeners.delete(hear);
       abort();
     };
@@ -199,47 +204,86 @@ export function useBrowserDictation(handlers: {
    *  of ending after one phrase (a search). */
   const start = useCallback(
     (options: { language: SpeechLanguage; continuous?: boolean }) => {
-      const Ctor = getSpeechRecognitionCtor();
-      if (!Ctor || recognitionRef.current) return;
-      const recognition = new Ctor();
-      const isCurrent = () => recognitionRef.current === recognition;
+      if (recognitionRef.current) return;
+      let recognition: SpeechRecognitionLike;
+      try {
+        const Ctor = getSpeechRecognitionCtor();
+        if (!Ctor) throw new Error("Speech recognition unavailable");
+        recognition = new Ctor();
+        recognition.lang = SPEECH_RECOGNITION_TAG[options.language];
+        recognition.continuous = options.continuous ?? false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+      } catch {
+        // Support can disappear between the first render and a user gesture.
+        setFailed(true);
+        handlersRef.current.onEnd?.({ text: "", error: "unknown" });
+        return;
+      }
+
       let text = "";
-      let error: string | null = null;
-      const finish = () => {
+      let started = false;
+      let stopping = false;
+      const isCurrent = () => recognitionRef.current === session;
+      function finish(error: string | null, terminate = false) {
         if (!isCurrent()) return;
+        // Detach first. An abort may synchronously emit another error or end.
         recognitionRef.current = null;
+        if (terminate) session.abort();
         setListening(false);
+        if (error && error !== "aborted") setFailed(true);
         handlersRef.current.onEnd?.({ text, error });
+      }
+      const session = {
+        abort() {
+          try {
+            recognition.abort();
+          } catch {
+            // A recognizer can reject abort while permission is pending or
+            // after it starts. Stop that same instance if the browser allows it.
+            try {
+              recognition.stop();
+            } catch {
+              // Already ended or not started yet; a late start retries cleanup.
+            }
+          }
+        },
+        stop() {
+          if (stopping || !isCurrent()) return;
+          stopping = true;
+          // A hidden surface cannot wait for a late permission grant to start.
+          if (!started) return finish("aborted", true);
+          try {
+            recognition.stop();
+          } catch {
+            finish("unknown", true);
+          }
+        },
       };
-      recognition.lang = SPEECH_RECOGNITION_TAG[options.language];
-      recognition.continuous = options.continuous ?? false;
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
       recognition.onstart = () => {
-        if (isCurrent()) handlersRef.current.onStart?.();
+        // An early abort can fail or race the permission grant. If the browser
+        // nevertheless starts this old instance, close it without touching its successor.
+        if (!isCurrent()) return session.abort();
+        if (stopping || started) return;
+        if (document.visibilityState === "hidden") return finish("aborted", true);
+        started = true;
+        handlersRef.current.onStart?.();
       };
       recognition.onresult = (event) => {
         if (!isCurrent()) return;
         text = joinRecognitionResults(event.results);
         if (text) handlersRef.current.onTranscript?.(text);
       };
-      recognition.onerror = (event) => {
-        // onend fires after onerror and closes the session. The failure is
-        // NAMED by the caller (denied / no speech service / offline).
-        if (!isCurrent()) return;
-        error = event.error ?? "unknown";
-        setFailed(true);
-      };
-      recognition.onend = finish;
-      recognitionRef.current = recognition;
+      // An error is terminal even if the implementation never delivers end.
+      recognition.onerror = (event) => finish(event.error ?? "unknown", true);
+      recognition.onend = () => finish(null);
+      recognitionRef.current = session;
       setFailed(false);
       setListening(true);
       try {
         recognition.start();
       } catch {
-        error = "unknown";
-        setFailed(true);
-        finish();
+        finish("unknown", true);
       }
     },
     [],
