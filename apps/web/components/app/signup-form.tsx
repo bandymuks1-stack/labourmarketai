@@ -558,7 +558,7 @@ export function SignupForm({
               type="button"
               onClick={resendConfirmation}
               disabled={resendState === "sending"}
-              className="self-start rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-11 self-start rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10 disabled:cursor-not-allowed disabled:opacity-50"
               data-testid="signup-resend"
             >
               {t("resend_label")}
@@ -790,7 +790,7 @@ export function SignupForm({
                   ? `/auth/login?next=${encodeURIComponent(nextPath)}`
                   : "/auth/login"
               }
-              className="inline-flex w-fit items-center rounded-md border border-brand-blue/40 bg-brand-blue/5 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:border-brand-blue"
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/40 bg-brand-blue/5 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:border-brand-blue"
             >
               {t("login_link")} →
             </Link>
@@ -815,7 +815,7 @@ export function SignupForm({
             // Underlined: inside a sentence the gold link is 1.3:1 against the
             // muted text around it, so colour alone does not mark it as a link
             // (WCAG 1.4.1, axe link-in-text-block, 390 px audit).
-            className="text-brand-blue underline underline-offset-2 hover:text-brand-champagne"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center align-middle text-brand-blue underline underline-offset-2 hover:text-brand-champagne"
           >
             {t("login_link")}
           </Link>

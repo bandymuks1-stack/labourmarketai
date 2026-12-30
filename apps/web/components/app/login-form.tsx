@@ -477,7 +477,7 @@ export function LoginForm({
                 type="button"
                 onClick={resendConfirmation}
                 disabled={!queryReady || resendState === "sending" || !isValidEmail(email)}
-                className="self-start rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 self-start rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("resend_confirmation")}
               </button>
@@ -516,13 +516,13 @@ export function LoginForm({
           {queryReady ? (
             <Link
               href={nextParam ? `/auth/signup?next=${encodeURIComponent(nextPath)}` : "/auth/signup"}
-              className="text-brand-blue underline underline-offset-2 hover:text-brand-champagne"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center align-middle text-brand-blue underline underline-offset-2 hover:text-brand-champagne"
               data-testid="login-signup-link"
             >
               {t("signup_link")}
             </Link>
           ) : (
-            <span role="link" aria-disabled="true">{t("signup_link")}</span>
+            <span role="link" aria-disabled="true" className="inline-flex min-h-11 min-w-11 items-center justify-center align-middle">{t("signup_link")}</span>
           )}
         </span>
       </div>
