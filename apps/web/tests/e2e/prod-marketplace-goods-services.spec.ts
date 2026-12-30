@@ -648,7 +648,7 @@ test("D-1. a company orders delivery of another company's equipment on a phone",
     const form = listing.getByTestId(`listing-purchase-form-${rentalId}`);
     const buyer = form.locator("select").filter({ has: page.locator('option[value="organization"]') });
     await expect(buyer).toHaveValue("organization");
-    await expect(buyer.locator("option:checked")).toHaveText(GAMA);
+    await expect(buyer.locator("option:checked")).toHaveText(`${GAMA} (testinis subjektas)`);
     await form.getByTestId("listing-purchase-method").selectOption("delivery");
     await form.getByTestId("listing-purchase-place").fill(DEPOT);
     await form.getByTestId("listing-purchase-country").selectOption("LT");
