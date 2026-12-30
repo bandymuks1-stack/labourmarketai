@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { resolve } from "node:path";
+import lt from "../../messages/lt.json";
 
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 
@@ -790,14 +791,14 @@ test("R-3. a company assigns one night, the worker sees checkout and the followi
         const view = main.getByTestId("planning-day-view");
         await expect(view).toBeVisible({ timeout: 30_000 });
         await expect(main.locator("#planning-date-input")).toHaveValue(day);
-        await expect(main.getByTestId("planning-source-note-stay-error")).toHaveCount(0);
+        await expect(main.getByTestId("planning-source-notes").getByText(lt.planning.sourceNotes.stayError, { exact: true })).toHaveCount(0);
         const stay = view.getByTestId(`planning-item-stay:${companyStayId}`);
         if (!label) return expect(stay).toHaveCount(0);
         await expect(stay).toContainText(HOUSING);
         await expect(stay.locator(":scope > span:first-child > span:first-child")).toHaveText(label);
       };
-      await calendar(arrival, "Apgyvendinimas");
-      await calendar(departure, "Išvykimas");
+      await calendar(arrival, lt.planning.source.stay);
+      await calendar(departure, lt.planning.stayDeparture);
       await calendar(next, null);
       await roster.getByTestId("rental-all-days").click();
       await roster.getByTestId("listing-rental-person-remove").click();
