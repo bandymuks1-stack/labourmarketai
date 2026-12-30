@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { resolve } from "node:path";
+import { formatUtcDate } from "../../lib/time/display";
+import de from "../../messages/de.json";
 import lt from "../../messages/lt.json";
 
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
@@ -783,6 +785,8 @@ test("R-3. a company assigns one night, the worker sees checkout and the followi
     await save.click();
     const resident = roster.getByTestId("listing-rental-person");
     await expect(resident).toHaveAttribute("data-worker", workerId, { timeout: 30_000 });
+    const interval = (start: string, end: string) => `${formatUtcDate(start, buyer.l)} – ${formatUtcDate(end, buyer.l)}`;
+    await expect(resident).toContainText(interval(departure, next), { timeout: 30_000 });
     // Move the existing assignment from the second night to the first.
     await expect(person).toHaveValue("");
     await resident.getByTestId("listing-rental-person-edit").click();
@@ -795,13 +799,16 @@ test("R-3. a company assigns one night, the worker sees checkout and the followi
     await save.click();
     await expect(person).toHaveValue("", { timeout: 30_000 });
     await expect(resident).toHaveAttribute("data-worker", workerId);
+    await expect(resident).toContainText(interval(arrival, departure), { timeout: 30_000 });
     expect(await fitsPhone(buyer.page)).toBe(true);
     const date = roster.getByTestId("rental-stay-date");
     for (const [day, overnight, leaving] of [[arrival, 1, 0], [departure, 0, 1], [next, 0, 0]] as const) {
       await date.fill(day);
       const totals = roster.getByTestId("rental-stay-summary").locator("span");
-      await expect(totals).toHaveCount(2);
-      expect((await totals.allTextContents()).map(s => s.match(/\d+$/)?.[0])).toEqual([String(overnight), String(leaving)]);
+      await expect(totals).toHaveText([
+        `${de.listingPurchases.rental.staying} · ${overnight}`,
+        `${de.listingPurchases.rental.leaving} · ${leaving}`,
+      ]);
       await expect(resident).toHaveCount(overnight + leaving);
       await expect(roster.getByTestId("listing-rental-person-remove")).toHaveCount(0);
       expect(await fitsPhone(buyer.page)).toBe(true);
