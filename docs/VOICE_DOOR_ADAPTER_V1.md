@@ -16,7 +16,7 @@ The Voice Work Journal is only the first slice.
 ## The chain
 
 ```
-VOICE (mic)  ->  STT (self-hosted, signed single-use upload)
+VOICE (mic)  ->  local TinyASR / explicitly selected speech service
   ->  editable transcript (the person corrects it)
   ->  [adapter boundary: TEXT leaves the voice module, nothing else]
   ->  the SAME typed-chat turn  (intent router -> action registry -> dispatch)
@@ -81,25 +81,32 @@ worker_input`, written by the one canonical `createJournalEntryCore`; no
 migration). It is a **self-declared label** like every worker_input field -
 "dictated and reviewed by the worker" - never a verification.
 
-### Browser-vendor dictation (one shared adapter)
+### Dictation through one shared adapter
 
-`lib/voice/browser-dictation.ts` is the only code that touches the browser's
-speech recognition. The command finder uses it always; the voice journal page
-and the chat microphone use it **only while no speech server is configured**
-(owner order 2026-12-23) - a configured server always wins. In Chrome/Safari the
-audio goes to the browser vendor. Option A is implemented for all three: one
-disclosure the person must accept before the first start (remembered per browser
-and per disclosure version, and withdrawable in any open panel at any moment,
-which ends the listening at once in every open one), a named failure state, and no claim that "no external service" is involved.
+The 2026-12-30 owner decision gives local recognition priority over the
+previous server-first default. The shared browser-dictation adapter offers
+TinyASR in supported secure contexts. Only after consent and a user gesture
+does it load the audio processor and a dedicated worker. On first use the
+worker fetches pinned public files from GitHub without account credentials
+or a referrer. The host can see the connection and the requested model.
+The browser checks file sizes and SHA-256 before use, including cache hits.
+Only static assets enter the model cache. Automatic mode runs TinyLID on
+the device, then replays the beginning through the chosen language model.
+The person can select a language directly. After a successful download,
+dictation in an open page can reuse cached assets offline while they remain
+available. Search, sending, saving and other online actions still need a
+connection.
 
-In the panel the recognised text lands in the same review box; nothing is handed
-over before the person presses the button. A browser may end the dictation by
-itself: "Resume" adds to the text already there, corrections included. The
-result carries
-`BROWSER_DICTATION_DISCLOSURE_VERSION` (`browser-...`), so a saved entry never
-claims that our own server processed the audio. A browser without speech
-recognition shows no microphone, no journal link and, on a direct visit, that
-this browser is the reason.
+The chat and journal retain the editable review step and provenance.
+The finder submits locally dictated text only on explicit search. The CV,
+jobs, network and messaging fields receive editable drafts. The user must
+still perform the normal action. A spoken confirmation cannot approve a write.
+
+A local failure never forwards audio. Browser-vendor dictation and the
+existing signed Whisper upload remain explicit alternatives where supported.
+They use separate disclosures. Browser-vendor recognition may send audio to
+the vendor. The service requires its own configuration and upload grant.
+The platform does not activate a server or a paid transcription API here.
 
 ## Action classification (for the generic door)
 
@@ -170,14 +177,6 @@ READ_SAFE (68 intents) and DRAFT_SAFE (22) are reachable by voice exactly as by
 typing, because voice only supplies text. CONFIRM_REQUIRED actions remain
 card-and-click. NOT_READY intents (3) are guarded as above. Capabilities / MCP
 are not used by voice (guard: `voice-door-adapter-boundary`).
-
-### Browser-vendor dictation (command finder) - can it be removed?
-Yes in principle: the canonical door could feed the finder query (record -> STT
--> text into `setQuery`). Blockers: it is batch, not streaming (a search box
-wants live interim results), needs the service configured for every identity
-(now actor-neutral) and a latency budget. Recommendation: keep the disclosed
-vendor mic as the interim, do not build a third speech stack, and revisit once
-real-device latency of the canonical door is measured. No decision needed now.
 
 ### Provenance chain proven
 voice -> transcript edit -> `handleSend` -> router -> work-log -> explicit Save

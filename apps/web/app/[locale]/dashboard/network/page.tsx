@@ -15,6 +15,7 @@ import {
 } from "@/lib/company/managed-organizations";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import { listManagedProjects } from "@/lib/projects/projects";
+import { LocalDictationButton } from "@/components/app/voice/local-dictation-button";
 import { WorkerInvitations } from "@/components/app/worker-invitations";
 import { resolveWorkerInvitations } from "@/lib/worker/invitation-view";
 import { listMyPendingWorkerInvitationsResult } from "@/lib/worker/invitations";
@@ -672,6 +673,7 @@ export default async function NetworkPage({
             data-testid="network-search-input"
             className="min-h-11 min-w-0 flex-1 rounded-md border border-ink-500 bg-ink-800/40 px-3 py-2 text-sm text-text-primary"
           />
+          <LocalDictationButton key={q} fieldId="network-search-input" />
           <button
             type="submit"
             className="inline-flex min-h-11 items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm font-medium text-brand-blue hover:border-brand-blue"

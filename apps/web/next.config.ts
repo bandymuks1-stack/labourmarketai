@@ -218,6 +218,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
+      // Browser-created workers cannot read their own boot scripts from
+      // CacheStorage. Version these two static files with every byte change.
+      ...["/voice/tinyasr-v1.js", "/voice/pcm-v1.js"].map(source => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      })),
       // The e-mail confirm page's URL carries a live one-time token_hash: it
       // sends no Referer at all, not even to this origin's own assets and
       // logs. Listed AFTER the catch-all, so this value wins for the path.

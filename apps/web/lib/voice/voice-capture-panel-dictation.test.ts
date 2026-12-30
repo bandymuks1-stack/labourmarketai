@@ -92,13 +92,22 @@ vi.mock("next-intl", async (orig) => {
       intl.createTranslator({ ...i18n, namespace } as never),
   };
 });
+vi.mock("@/lib/auth/context", () => ({ useAuth: () => ({ isAdmin: false, roles: [] }) }));
+vi.mock("@/lib/i18n/navigation", () => ({ Link: "a", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/voice/transcribe-action", () => ({ createVoiceUploadSession: vi.fn() }));
+vi.mock("./local-dictation", () => ({
+  isLocalDictationSupported: vi.fn(() => false),
+  startLocalDictation: vi.fn(),
+}));
 
 import {
   VoiceCapturePanel,
   type VoiceCaptureResult,
 } from "@/components/app/voice/voice-capture-panel";
-import { readDictationConsent, useBrowserDictation } from "./browser-dictation";
+import { CommandFinder } from "@/components/app/command-finder";
+import { LOCAL_DICTATION_DISCLOSURE_VERSION, readDictationConsent, useBrowserDictation } from "./browser-dictation";
+import { startLocalDictation, isLocalDictationSupported } from "./local-dictation";
+import { createVoiceUploadSession } from "./transcribe-action";
 
 const WEB = join(__dirname, "..", "..");
 const json = (p: string) => JSON.parse(readFileSync(join(WEB, "messages", p), "utf8"));
@@ -192,6 +201,9 @@ function dictate(sentence: string) {
 
 beforeEach(() => {
   Recogniser.all = [];
+  vi.mocked(isLocalDictationSupported).mockReturnValue(false);
+  vi.mocked(startLocalDictation).mockReset();
+  vi.mocked(createVoiceUploadSession).mockClear();
   hidden = false;
   visibilityEvents = new EventTarget();
   used = [];
@@ -206,6 +218,8 @@ beforeEach(() => {
   const store = new Map<string, string>();
   vi.stubGlobal("window", {
     isSecureContext: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
     SpeechRecognition: Recogniser,
     localStorage: {
       getItem: (k: string) => store.get(k) ?? null,
@@ -435,6 +449,52 @@ describe("the recorder owns only a live microphone request", () => {
     return { getUserMedia, started, recorders };
   }
 
+  it("shares the microphone with local fields through permission and stop, and a refused recorder requests nothing", async () => {
+    const { getUserMedia, recorders } = serverRecorder();
+    const pending = deferred<MediaStream>();
+    getUserMedia.mockReturnValue(pending.promise);
+    ask();
+
+    runtime.show(1);
+    vi.mocked(isLocalDictationSupported).mockReturnValue(true);
+    vi.mocked(startLocalDictation).mockReturnValue({ stop: vi.fn(), abort: vi.fn() });
+    const onEnd = vi.fn();
+    const field = () => runtime.render(() => useBrowserDictation({ onEnd }, "local"));
+    const startField = () => field().start({ language: "en" });
+    field().setConsent(true);
+    startField();
+    expect(field().busy).toBe(true);
+    expect(onEnd).toHaveBeenLastCalledWith({ text: "", error: "tab-busy" });
+    expect(startLocalDictation).not.toHaveBeenCalled();
+
+    runtime.show(0);
+    pending.resolve(fakeStream().stream);
+    await pending.promise;
+    press("voice-stop");
+    runtime.show(1);
+    startField();
+    expect(startLocalDictation).not.toHaveBeenCalled();
+    recorders[0].onstop?.();
+    await Promise.resolve();
+    await Promise.resolve();
+    startField();
+    expect(startLocalDictation).toHaveBeenCalledOnce();
+    expect(field().busy).toBe(false);
+
+    runtime.show(0);
+    press("voice-record-again");
+    press("voice-start");
+    expect(state()).toBe("device_busy");
+    expect(textOf(get("voice-state").children as ReactNode)).toBe(json("en.json").commandFinder.voiceMicBusy);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    runtime.show(1);
+    field().abort();
+    runtime.show(0);
+    press("voice-start");
+    await Promise.resolve();
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
+  });
+
   it("releases a microphone granted after unmount without creating a recording or timer", async () => {
     const { getUserMedia, started } = serverRecorder();
     const pending = deferred<MediaStream>();
@@ -513,6 +573,23 @@ describe("the recorder owns only a live microphone request", () => {
     await Promise.resolve();
     expect(get("voice-error")["data-code"]).toBe("empty");
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("an unexpected recorder stop releases its microphone and lets the user retry", async () => {
+    const { getUserMedia, recorders } = serverRecorder();
+    const first = fakeStream();
+    getUserMedia.mockResolvedValueOnce(first.stream).mockResolvedValueOnce(fakeStream().stream);
+    ask();
+    await Promise.resolve();
+    recorders[0].state = "inactive";
+    recorders[0].onstop?.();
+    expect(state()).toBe("failed");
+    for (const track of first.tracks) expect(track.stop).toHaveBeenCalledOnce();
+    press("voice-record-again");
+    press("voice-start");
+    await Promise.resolve();
+    expect(state()).toBe("recording");
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
   });
 
   it("releases the granted stream when the recorder cannot start and allows a retry", async () => {
@@ -662,6 +739,176 @@ describe("no listening behind the person's back", () => {
     screen();
     runtime.unmount();
     expect(recogniser().told).toEqual(["start", "abort"]);
+  });
+});
+
+describe("on-device capture", () => {
+  function local() {
+    vi.mocked(isLocalDictationSupported).mockReturnValue(true);
+    const handle = { stop: vi.fn(), abort: vi.fn() };
+    vi.mocked(startLocalDictation).mockReturnValue(handle);
+    const session = () => vi.mocked(startLocalDictation).mock.lastCall![0];
+    return { handle, session };
+  }
+
+  it("refuses a direct local start with only the browser-vendor consent and ignores an aborted model's late results", () => {
+    const { handle, session } = local();
+    const ended = vi.fn();
+    const render = (mode: "local" | "browser") => runtime.render(() => useBrowserDictation({ onEnd: ended }, mode));
+    render("browser").setConsent(true);
+    render("local").start({ language: "auto", fallbackLanguage: "lt" });
+    expect(startLocalDictation).not.toHaveBeenCalled();
+    const api = render("local");
+    api.setConsent(true);
+    api.start({ language: "auto", fallbackLanguage: "lt" });
+    expect(startLocalDictation).toHaveBeenCalledOnce();
+    expect(render("local").preparing).toBe(true);
+    const previous = session();
+    api.abort();
+    expect(handle.abort).toHaveBeenCalledOnce();
+    previous.onStart();
+    previous.onEnd({ text: "late", error: null });
+    expect(ended).not.toHaveBeenCalled();
+    expect(render("local")).toMatchObject({ preparing: false, listening: false });
+    setVisibility(true);
+    render("local").start({ language: "auto", fallbackLanguage: "lt" });
+    expect(ended).toHaveBeenCalledExactlyOnceWith({ text: "", error: "aborted" });
+    expect(startLocalDictation).toHaveBeenCalledOnce();
+  });
+
+  it("a stopping local input still owns the mic until its final result, and a stale result cannot release a newer owner", () => {
+    const { session } = local();
+    const field = () => runtime.render(() => useBrowserDictation({}, "local"));
+    const vendor = () => runtime.render(() => useBrowserDictation({}, "browser"));
+    field().setConsent(true);
+    field().start({ language: "lt" });
+    const first = session();
+    first.onStart();
+    field().stop();
+    runtime.show(1);
+    vendor().setConsent(true);
+    vendor().start({ language: "lt" });
+    expect(vendor().busy).toBe(true);
+    expect(Recogniser.all).toHaveLength(0);
+    first.onEnd({ text: "done", error: null });
+    vendor().start({ language: "lt" });
+    expect(Recogniser.all).toHaveLength(1);
+    first.onEnd({ text: "stale", error: null });
+    runtime.show(0);
+    field().start({ language: "lt" });
+    expect(field().busy).toBe(true);
+    expect(startLocalDictation).toHaveBeenCalledOnce();
+    runtime.show(1);
+    vendor().abort();
+    runtime.show(0);
+    field().start({ language: "lt" });
+    expect(startLocalDictation).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a dictated finder draft local on hidden stop until explicit Search, independently of manual edits", async () => {
+    vi.useFakeTimers();
+    const { session } = local();
+    const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true, groups: [] }) });
+    vi.stubGlobal("fetch", fetch);
+    const control = (id: string) => {
+      const tree = runtime.render(() => CommandFinder());
+      const element = elements(tree).find(el => el.props["data-testid"] === id);
+      if (!element) throw new Error(`missing ${id}`);
+      return element.props;
+    };
+    const click = (id: string) => (control(id).onClick as () => void)();
+    const type = (id: string, value: string) =>
+      (control(id).onChange as (e: unknown) => void)({ target: { value } });
+    try {
+      click("command-finder-voice");
+      click("command-finder-voice-consent-allow");
+      session().onStart();
+      session().onTranscript("private phrase");
+      type("command-finder-input", "x");
+      setVisibility(true);
+      session().onEnd({ text: "private phrase", error: null });
+      expect(control("command-finder-input").value).toBe("x");
+      expect(control("command-finder-voice-draft").value).toBe("private phrase");
+      await vi.advanceTimersByTimeAsync(500);
+      expect(fetch).not.toHaveBeenCalled();
+      setVisibility(false);
+      type("command-finder-voice-draft", "edited search");
+      await vi.advanceTimersByTimeAsync(500);
+      expect(fetch).not.toHaveBeenCalled();
+      click("command-finder-voice-search");
+      expect(control("command-finder-input").value).toBe("edited search");
+      await vi.advanceTimersByTimeAsync(500);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(fetch.mock.calls[0][0]).toBe("/api/dashboard-search?q=edited%20search");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("uses the local model by default even if a server and vendor both exist; only reviewed text is handed over", () => {
+    const { session } = local();
+    props.serviceConfigured = true;
+    expect(find("voice-disclosure-local")).toBeDefined();
+    expect(find("voice-file-input")).toBeUndefined();
+    expect(get("voice-language").value).toBe("auto");
+    expect(startLocalDictation).not.toHaveBeenCalled();
+    ask();
+    expect(session()).toMatchObject({ language: "auto", fallbackLanguage: "en", continuous: true });
+    session().onStart();
+    session().onTranscript("one");
+    session().onTranscript("one room");
+    expect(textOf(get("voice-partial").children as ReactNode)).toBe("one room");
+    session().onEnd({ text: "one room", language: "uk-UA", error: null });
+    expect(transcript()).toBe("one room");
+    expect(used).toEqual([]);
+    change("voice-transcript", { value: "edited" });
+    press("voice-continue");
+    expect(session().language).toBe("uk");
+    session().onEnd({ text: "more", language: "en", error: null });
+    press("voice-use-in-journal");
+    expect(used[0]).toMatchObject({ text: "edited more", language: "uk", disclosureVersion: LOCAL_DICTATION_DISCLOSURE_VERSION });
+    expect(createVoiceUploadSession).not.toHaveBeenCalled();
+    expect(Recogniser.all).toHaveLength(0);
+  });
+
+  it("a load failure never transfers to another processor; each remote mode requires its own agreement", () => {
+    const { session } = local();
+    props.serviceConfigured = true;
+    ask();
+    session().onEnd({ text: "", error: "unavailable" });
+    expect(state()).toBe("failed");
+    expect(createVoiceUploadSession).not.toHaveBeenCalled();
+    expect(Recogniser.all).toHaveLength(0);
+    press("voice-mode-browser");
+    expect(get("voice-disclosure-ack").checked).toBe(false);
+    expect(get("voice-start").disabled).toBe(true);
+    expect(find("voice-disclosure-browser")).toBeDefined();
+    consent(true);
+    press("voice-mode-server");
+    expect(get("voice-disclosure-ack").checked).toBe(false);
+    expect(get("voice-file-input").disabled).toBe(true);
+    expect(createVoiceUploadSession).not.toHaveBeenCalled();
+    expect(Recogniser.all).toHaveLength(0);
+  });
+
+  it("withdrawal and hiding while preparing abandon the local session and ignore late callbacks", () => {
+    const { handle, session } = local();
+    ask();
+    const previous = session();
+    consent(false);
+    expect(handle.abort).toHaveBeenCalledOnce();
+    previous.onStart();
+    previous.onTranscript("late");
+    previous.onEnd({ text: "late", error: null });
+    expect(state()).toBe("ready");
+    expect(find("voice-review")).toBeUndefined();
+    ask();
+    const pending = session();
+    setVisibility(true);
+    expect(handle.abort).toHaveBeenCalledTimes(2);
+    pending.onEnd({ text: "late again", error: null });
+    expect(find("voice-review")).toBeUndefined();
+    expect(used).toEqual([]);
   });
 });
 

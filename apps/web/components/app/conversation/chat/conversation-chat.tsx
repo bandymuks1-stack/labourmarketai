@@ -185,7 +185,7 @@ import { extractWorkLog, journalDraftReadiness } from "@/lib/conversation/worklo
 import { VOICE_TRANSCRIPT_DRAFT_KEY } from "@/lib/voice/constants";
 import { decodeVoiceHandoff } from "@/lib/voice/capture-model";
 import { isVoiceTranscriptionConfigured } from "@/lib/voice/transcribe-action";
-import { isBrowserDictationSupported } from "@/lib/voice/browser-dictation";
+import { useDictationSources } from "@/lib/voice/browser-dictation";
 import { VoiceCapturePanel, type VoiceCaptureResult } from "@/components/app/voice/voice-capture-panel";
 import {
   preRouteDisposition,
@@ -1273,10 +1273,10 @@ export function ConversationChat({
   // routing, authority and confirmation are the typed path's, unchanged.
   const turnOriginRef = useRef<TurnOrigin>("typed");
   const voiceProvenanceRef = useRef<{ language: string; disclosureVersion: string } | null>(null);
-  // null = not answered yet: no microphone until the server has said which.
   const [voiceService, setVoiceService] = useState<boolean | null>(null);
-  const voiceAvailable =
-    voiceService === true || (voiceService === false && isBrowserDictationSupported());
+  const voiceSources = useDictationSources();
+  const voiceAvailable = voiceSources?.local === true || voiceService === true ||
+    (voiceService === false && voiceSources?.browser === true);
   useEffect(() => {
     let alive = true;
     isVoiceTranscriptionConfigured()
@@ -1284,7 +1284,7 @@ export function ConversationChat({
         if (alive) setVoiceService(ok);
       })
       .catch(() => {
-        /* honest absence: no microphone button without an answer */
+        /* An unknown service cannot offer upload; on-device recognition remains available. */
       });
     return () => {
       alive = false;

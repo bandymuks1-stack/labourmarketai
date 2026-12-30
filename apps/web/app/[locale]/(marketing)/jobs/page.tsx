@@ -11,6 +11,7 @@ import {
 } from "@/lib/vacancy-store/public-vacancy-country-param";
 import { publisherTermsForTypedWord } from "@/lib/vacancy-store/public-vacancy-source-terms";
 import { activeLocales } from "@/lib/i18n/config";
+import { LocalDictationButton } from "@/components/app/voice/local-dictation-button";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import {
   buildPageMetadata,
@@ -621,7 +622,7 @@ export default async function JobsPage({
         {professionCopy?.heading ?? H1[active]}
       </h1>
 
-      {/* A PLAIN GET FORM, no client JS. The board is the crawler-facing
+      {/* A PLAIN GET FORM, fully usable without client JS. The board is the crawler-facing
           surface and the first thing a worker with a poor connection loads;
           every filter state is therefore a real URL that can be linked,
           shared and indexed. */}
@@ -638,6 +639,7 @@ export default async function JobsPage({
           maxLength={120}
           className="min-w-0 basis-full rounded-md border border-border-subtle bg-surface-1 px-3 py-2 text-sm sm:flex-1 sm:basis-0"
         />
+        <LocalDictationButton key={query} fieldId="q" />
         {/* THE FILTER THAT LETS A WORKER SEARCH IN THEIR OWN LANGUAGE. The
             free-text box matches the publisher's own words, so on a supply
             that is 100% Swedish it only answers Swedish. The slug does not

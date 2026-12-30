@@ -198,6 +198,7 @@ export const NAVIGATION_CLIENT_MESSAGE_ROOTS = ["common"] as const;
  *  (locale switcher, funnel beacon) + the public demo widgets (draft board,
  *  live map, player cards, market pulse) + the waitlist form. (~4 KB) */
 export const MARKETING_CLIENT_MESSAGE_ROOTS = [
+  "commandFinder", // Shared, opt-in on-device dictation on the jobs search form.
   "common",
   "company",
   "draft",

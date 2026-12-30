@@ -19,6 +19,7 @@ const VOICE_DOOR_FILES = [
   "components/app/voice/voice-door.tsx",
   "lib/voice/capture-model.ts",
   "lib/voice/browser-dictation.ts",
+  "lib/voice/local-dictation.ts",
   "lib/voice/upload-client.ts",
 ];
 
@@ -71,16 +72,15 @@ describe("the generic voice door over the typed chat spine", () => {
     }
   });
 
-  it("the microphone is one persistent composer control, rendered only with a speech server or browser dictation", () => {
+  it("the microphone is one persistent composer control, rendered only with client dictation or a configured speech service", () => {
     const composer = read("components/app/conversation/chat/composer.tsx");
     expect(composer).toMatch(/onVoice && \(/);
     expect(composer).toMatch(/data-testid="composer-voice"/);
     expect(composer).toMatch(/size-11/);
     expect(chat()).toMatch(/onVoice=\{voiceAvailable \? openVoiceDoor : undefined\}/);
-    // A configured server always wins; browser dictation only once the server
-    // has answered that there is none (an unknown answer shows no microphone).
+    // Local capture is independent of the service probe; vendor fallback needs an actual answer.
     expect(chat()).toMatch(
-      /voiceService === true \|\| \(voiceService === false && isBrowserDictationSupported\(\)\)/,
+      /voiceSources\?\.local === true \|\| voiceService === true \|\|\s*\(voiceService === false && voiceSources\?\.browser === true\)/,
     );
     expect(chat()).toMatch(/serviceConfigured=\{voiceService === true\}/);
     // …and its texts are the chat's: "Send", no promise of a journal entry
