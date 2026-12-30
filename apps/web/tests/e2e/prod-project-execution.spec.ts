@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
+import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type Response } from "./prod-walk";
 import { proveActionTiles } from "./action-tile-proof";
 
 import { bearerOf, qaApi, qaMcp } from "./prod-qa-api";
@@ -407,6 +407,38 @@ test.afterAll(async ({ browser }) => {
   } finally { await ctx.close(); }
 });
 
+// Check the actual link and a single navigation. This list is account-wide:
+// a workspace switch must not silently narrow the results to one company.
+async function openResponsibleFilter(page: Page) {
+  const filter = inMain(page).getByTestId("projects-view-responsible");
+  const source = new URL(page.url());
+  const target = new URL("/lt/dashboard/projects?status=responsible", source.origin);
+  const href = await filter.getAttribute("href");
+  expect(!!href && new URL(href, source).href === target.href, "responsible link keeps the requested scope").toBe(true);
+
+  // The Next router may serve a prefetched result without a new response.
+  // Never emit request URLs, headers or query values into the walk log.
+  const started = Date.now();
+  const statuses: number[] = [];
+  const observe = (response: Response) => {
+    const url = new URL(response.url());
+    if (url.origin === target.origin && url.pathname === target.pathname && url.searchParams.get("status") === "responsible") {
+      statuses.push(response.status());
+    }
+  };
+  page.on("response", observe);
+  try {
+    await filter.click();
+    await expect.poll(() => page.url() === target.href, { timeout: 30_000, message: "responsible filter URL committed" }).toBe(true);
+    await expect(filter).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
+    expect(statuses.every(status => status >= 200 && status < 400), "no failed project filter response").toBe(true);
+    return filter;
+  } finally {
+    page.off("response", observe);
+    console.log("[project-filter] ms=%d responses=%s target=%s", Date.now() - started, statuses.join(",") || "unobserved", page.url() === target.href);
+  }
+}
+
 // The country fixture has no team assignments. Only a current responsibility
 // may reveal its card to the employee. Never replace an existing assignment.
 test("E-1a.1 (3.41). manager filter, employee responsibility, return and revocation", async ({ browser }) => {
@@ -480,11 +512,8 @@ test("E-1a.1 (3.41). manager filter, employee responsibility, return and revocat
 
     await save(page, owner);
     await page.goto("/lt/dashboard/projects");
-    await inMain(page).getByTestId("projects-view-responsible").click();
-    await expect(page).toHaveURL(/[?&]status=responsible(?:&|$)/);
-    const filter = inMain(page).getByTestId("projects-view-responsible");
+    const filter = await openResponsibleFilter(page);
     const result = inMain(page).getByTestId("project-map").locator(`a[data-testid="project-stadium-link"][href*="/dashboard/projects/${id}"]`);
-    await expect(filter).toHaveAttribute("aria-current", "page");
     await expect(result).toContainText(title);
     const count = Number(await filter.locator("span").innerText());
     expect(count).toBeGreaterThan(0);
