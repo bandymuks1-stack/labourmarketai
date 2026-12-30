@@ -61,7 +61,17 @@ const END = iso(new Date(TODAY.getTime() + 20 * 86_400_000));
 
 async function as(browser: Browser, slot: string): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await browser.newContext({ storageState: state(slot), locale: "lt-LT" });
-  return { ctx, page: await ctx.newPage() };
+  const page = await ctx.newPage();
+  // Retain only the framework code for these two surfaces. A page error on
+  // the roster during workspace selection is distinct from a list failure.
+  page.on("pageerror", (error) => {
+    const path = new URL(page.url()).pathname;
+    const surface = path === "/lt/dashboard/company/people" ? "roster"
+      : path === "/lt/dashboard/projects" ? "projects" : null;
+    const code = /^Minified React error #([0-9]{1,3});/.exec(error.message)?.[1];
+    if (surface && code) console.log("[project-surface] %s react=%s", surface, code);
+  });
+  return { ctx, page };
 }
 
 /**
