@@ -771,7 +771,7 @@ export default async function ProjectsPage({
         locale={locale}
         progress={progressById}
         workspace={readScope}
-        listBack={showResponsible ? listBack : null}
+        listBack={showResponsible || statusFilter === "all" ? listBack : null}
       />
 
       <ProjectSquare columns={squareColumns} mayMove={squareMoves} workspaceId={workspace.activeWorkspaceId} />
