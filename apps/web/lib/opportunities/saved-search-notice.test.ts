@@ -67,6 +67,14 @@ describe("saved search notifications on the person's rules list", () => {
     ], 50);
   });
 
+  it("keeps the rules page usable when the saved search list fails or is malformed", async () => {
+    db.candidates.mockRejectedValueOnce(new Error("interrupted")).mockResolvedValueOnce({ data: null, error: null });
+    for (const withMatchHistory of [true, false]) {
+      await expect(getMySavedSearches({ withMatchHistory })).resolves.toEqual({ searches: [], available: false, readFailed: true });
+    }
+    expect(db.history).not.toHaveBeenCalled();
+  });
+
   it("keeps an unreadable history distinct from an empty one and skips it outside the rules list", async () => {
     db.candidates.mockResolvedValue({ data: [search], error: null });
     expect((await getMySavedSearches()).matchDates).toBeUndefined();

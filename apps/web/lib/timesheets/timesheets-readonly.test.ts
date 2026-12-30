@@ -14,6 +14,8 @@ import { getTimesheetsOverview } from "./timesheets";
 const SHEET = "00000000-0000-4000-8000-000000000001";
 const ORG = "00000000-0000-4000-8000-000000000002";
 let sheetStatus: string;
+let interruptedMembership: boolean;
+let templateFailure: "definitions" | "versions" | undefined;
 const rpc = vi.fn(async () => {
   sheetStatus = "approved";
   return { data: "approved", error: null };
@@ -41,6 +43,8 @@ function rows(table: string): Record<string, unknown>[] {
 beforeEach(() => {
   vi.clearAllMocks();
   sheetStatus = "submitted";
+  interruptedMembership = false;
+  templateFailure = undefined;
   const client = {
     auth: {
       getUser: async () => ({
@@ -55,7 +59,20 @@ beforeEach(() => {
         eq: () => query,
         in: () => query,
         order: () => query,
-        limit: () => query,
+        limit: () => {
+          if (table === "workflow_definitions" && templateFailure === "definitions") return Promise.reject(new Error("interrupted"));
+          if (table === "workflow_definitions" && templateFailure === "versions") {
+            return Promise.resolve({ data: [{ id: "def", organization_id: ORG }], error: null });
+          }
+          if (table === "workflow_definition_versions" && templateFailure === "versions") {
+            return Promise.resolve({ data: null, error: { code: "read-failed" } });
+          }
+          if (interruptedMembership && table === "company_memberships") return Promise.reject(new Error("interrupted"));
+          if (interruptedMembership && table === "engagement_contexts") {
+            return Promise.resolve({ data: [{ organization_id: ORG, organizations: null }], error: null });
+          }
+          return query;
+        },
         then: (
           resolve: (result: {
             data: Record<string, unknown>[];
@@ -115,6 +132,33 @@ describe("older documents linked from the person's own schedules", () => {
     return from;
   }
 
+  it("keeps a readable schedule when its recipient list fails, without offering replacement defaults", async () => {
+    const own = schedule(SHEET);
+    const from = fixture([own]);
+    const read = from.getMockImplementation()!;
+    from.mockImplementation(table => {
+      const query = read(table);
+      if (table === "workflow_definitions") {
+        Object.assign(query, { not: () => query });
+        query.limit.mockRejectedValueOnce(new Error("recipient list interrupted"));
+      }
+      return query;
+    });
+    const result = await getTimesheetSchedules([ORG], new Map([[SHEET, ORG]]));
+    expect(result).toMatchObject({ available: false, schedules: [own], templates: [] });
+  });
+
+  it("does not mistake a missing settings payload for an empty list of opt-ins", async () => {
+    const from = fixture([]);
+    const read = from.getMockImplementation()!;
+    from.mockImplementation(table => {
+      const query = read(table);
+      Object.assign(query, { limit: async () => ({ data: null, error: null }) });
+      return query;
+    });
+    await expect(getTimesheetSchedules([])).resolves.toMatchObject({ available: false, schedules: [] });
+  });
+
   it("makes one bounded read for only missing submitted IDs, scoped to worker and organization", async () => {
     const from = fixture([schedule(onPage), schedule(SHEET, "already_submitted"), schedule(foreign),
       schedule(wrongOrg), schedule("unsent", "not_allowed"), schedule("someone-elses-rule", "submitted", "someone-else")]);
@@ -153,6 +197,24 @@ describe("older documents linked from the person's own schedules", () => {
 });
 
 describe("the same timesheet reader can serve a strictly read-only consumer", () => {
+  it.each(["definitions", "versions"] as const)("keeps reports and marks unreadable template %s unknown", async failure => {
+    templateFailure = failure;
+    const result = await getTimesheetsOverview({ syncDecisions: false });
+    if (result.status !== "ok") throw new Error("Expected report");
+    expect(result.mine[0].id).toBe(SHEET);
+    expect(result.templates.get(ORG)).toEqual({ definitionId: null, published: null });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("keeps known organizations and reports if the other membership source rejects", async () => {
+    interruptedMembership = true;
+    const result = await getTimesheetsOverview({ syncDecisions: false });
+    expect(result).toMatchObject({
+      status: "ok", orgOptionsComplete: false, orgOptions: [{ organizationId: ORG }], mine: [{ id: SHEET }],
+    });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("keeps document and workflow states, without writing to synchronize them", async () => {
     const result = await getTimesheetsOverview({ syncDecisions: false });
     expect(result.status).toBe("ok");

@@ -37,7 +37,7 @@ const TEMPLATE_B = { id: "t-b", organization_id: "org-b", name: "Approvers B" };
 beforeEach(() => {
   vi.clearAllMocks();
   m.active = "org-b";
-  m.overview.mockResolvedValue({ status: "ok", error: null, orgOptions: ORGS });
+  m.overview.mockResolvedValue({ status: "ok", error: null, orgOptions: ORGS, orgOptionsComplete: true });
   m.schedules.mockResolvedValue({ available: true, schedules: [], templates: [TEMPLATE_B] });
   m.save.mockResolvedValue("saved");
 });
@@ -340,6 +340,16 @@ describe("the card's read", () => {
   it("says that no approval template is published instead of offering a card", async () => {
     m.schedules.mockResolvedValue({ available: true, schedules: [], templates: [] });
     expect(await loadHoursReportChatAction()).toEqual({ kind: "text", text: "noTemplateNote" });
+    m.overview.mockResolvedValue({ status: "ok", error: null, orgOptions: ORGS, orgOptionsComplete: false });
+    expect(await loadHoursReportChatAction()).toEqual({ kind: "text", text: "readError" });
+  });
+
+  it("only says there are no organizations after a complete membership read", async () => {
+    for (const complete of [false, true]) {
+      m.overview.mockResolvedValue({ status: "ok", error: null, orgOptions: [], orgOptionsComplete: complete });
+      expect(await loadHoursReportChatAction()).toEqual({ kind: "text", text: complete ? "mine.noOrganizations" : "readError" });
+    }
+    expect(m.schedules).not.toHaveBeenCalled();
   });
 
   it("a failed read is said as one, never as a missing template or organization", async () => {

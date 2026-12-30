@@ -52,6 +52,8 @@ function asAny(c: SupabaseClient): any {
 
 export interface MySavedSearches {
   readonly searches: readonly SavedSearch[];
+  /** A known worker's query failed. No worker or an absent feature is different. */
+  readonly readFailed?: true;
   /** Loaded only for the person's rules list. Null means the events read failed. */
   readonly matchDates?: ReadonlyMap<string, readonly string[]> | null;
   /** False until the owner applies the migration — the UI must not render a
@@ -131,20 +133,24 @@ export async function getMySavedSearches({ withMatchHistory = false } = {}): Pro
   const workerId = await resolveOwnWorkerId(supabase, user.id);
   if (!workerId) return { searches: [], available: false };
 
-  const res = await asAny(supabase)
-    .from("worker_saved_searches")
-    .select(SAVED_SEARCH_COLUMNS)
-    .eq("worker_id", workerId)
-    .order("created_at", { ascending: false })
-    .limit(READ_LIMIT);
-  if (res.error) {
-    // A missing relation is "not applied". A real failure is ALSO not an
-    // empty list of searches — in both cases the controls stay hidden rather
-    // than telling the worker they have saved nothing.
-    return { searches: [], available: false };
+  let rows: SavedSearchRow[];
+  try {
+    const res = await asAny(supabase)
+      .from("worker_saved_searches")
+      .select(SAVED_SEARCH_COLUMNS)
+      .eq("worker_id", workerId)
+      .order("created_at", { ascending: false })
+      .limit(READ_LIMIT);
+    if (res.error && isFeatureAbsent(res.error.code)) return { searches: [], available: false };
+    if (res.error || !Array.isArray(res.data)) return { searches: [], available: false, readFailed: true };
+    rows = res.data;
+  } catch {
+    // Searches are optional on the rules and opportunities pages. Keep the
+    // rest usable without presenting an unreadable list as an empty one.
+    return { searches: [], available: false, readFailed: true };
   }
 
-  const searches = ((res.data ?? []) as SavedSearchRow[]).map(toSavedSearch);
+  const searches = rows.map(toSavedSearch);
   return {
     searches,
     available: true,

@@ -250,6 +250,10 @@ export async function TimesheetsSection({
 
   const templateFor = (orgId: string): TimesheetTemplateState | undefined =>
     overview.templates.get(orgId);
+  const missingTemplate = (orgId: string) => {
+    const template = templateFor(orgId);
+    return !template || template.published === false;
+  };
 
   return (
     <section
@@ -258,7 +262,7 @@ export async function TimesheetsSection({
     >
       {header}
       {noticeBanner}
-      {overview.error ? (
+      {overview.error || [...overview.templates.values()].some(template => template.published === null) ? (
         <p className="rounded-md border border-state-warning/50 bg-state-warning/10 px-3 py-2 text-xs text-text-primary">
           {t("readError")}
         </p>
@@ -332,9 +336,16 @@ export async function TimesheetsSection({
             />
           </form>
         ) : (
-          <p className="text-xs text-text-muted">{t("mine.noOrganizations")}</p>
+          <p className="text-xs text-text-muted">
+            {t(overview.orgOptionsComplete ? "mine.noOrganizations" : "readError")}
+          </p>
         )}
 
+        {savedSearches.readFailed && (
+          <p role="status" className="text-sm text-text-muted">
+            {(await getTranslations("opportunities.savedSearches"))("noticeReadFailed")}
+          </p>
+        )}
         <AutomationsList
           t={t}
           locale={locale}
@@ -585,7 +596,7 @@ export async function TimesheetsSection({
                               {t("actions.submit")}
                             </Button>
                           </form>
-                        ) : (
+                        ) : template?.published === null ? null : (
                           <span
                             className="text-xs text-text-muted"
                             data-testid={`timesheet-no-template-${sheet.id}`}
@@ -638,7 +649,7 @@ export async function TimesheetsSection({
       {/* ── Documents of workers I manage (org side) ───────────────────── */}
       {overview.org.length > 0 ||
       overview.orgOptions.some(
-        (o) => !templateFor(o.organizationId)?.published,
+        (o) => missingTemplate(o.organizationId),
       ) ? (
         <div className="flex flex-col gap-3">
           <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
@@ -654,7 +665,7 @@ export async function TimesheetsSection({
               the engine's own idempotent default-pack installer, so no
               rival timesheet definition can be created from here. */}
           {overview.orgOptions
-            .filter((o) => !templateFor(o.organizationId)?.published)
+            .filter((o) => missingTemplate(o.organizationId))
             .map((o) => {
               const orgName = o.name ?? t("create.unnamedOrganization");
               // Workers are ACTUALLY waiting when documents already exist in

@@ -36,7 +36,9 @@ export async function getTimesheetSchedules(
   if (!user) return { available: false, schedules: [], templates: [], olderOwnReports };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = client as any;
-  const [settings, templates] = await Promise.all([
+  // A failed template lookup must not take the person's existing rules or
+  // report links down with it. Editing still requires both complete responses.
+  const [settings, templates] = await Promise.allSettled([
     db
       .from("timesheet_schedules")
       .select(
@@ -59,7 +61,9 @@ export async function getTimesheetSchedules(
           .limit(100)
       : Promise.resolve({ data: [], error: null }),
   ]);
-  const schedules = (settings.error ? [] : (settings.data ?? [])) as TimesheetSchedule[];
+  const settingsOk = settings.status === "fulfilled" && !settings.value?.error && Array.isArray(settings.value?.data);
+  const templatesOk = templates.status === "fulfilled" && !templates.value?.error && Array.isArray(templates.value?.data);
+  const schedules = (settingsOk ? settings.value.data : []) as TimesheetSchedule[];
   if (visibleOwnReports) {
     const ids = new Set<string>();
     const orgs = new Set<string>();
@@ -87,11 +91,9 @@ export async function getTimesheetSchedules(
     }
   }
   return {
-    available: !settings.error && !templates.error,
+    available: settingsOk && templatesOk,
     schedules,
     olderOwnReports,
-    templates: (templates.error
-      ? []
-      : (templates.data ?? [])) as TimesheetScheduleTemplate[],
+    templates: (templatesOk ? templates.value.data : []) as TimesheetScheduleTemplate[],
   };
 }
