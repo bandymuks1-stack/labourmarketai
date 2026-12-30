@@ -38,6 +38,7 @@ export default async function CompanyNeedPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("companyNeed");
+  const tSignup = await getTranslations("auth.signup");
   // The landing's worker-search door now opens this form (one canonical worker
   // need, doctrine §17; employer path P0 2026-11-15, F5). What that door asked
   // and said comes along in its own words: the phone field and the privacy notice.
@@ -55,6 +56,8 @@ export default async function CompanyNeedPage({
   const labels: CompanyNeedFormLabels = {
     title: t("title"),
     subtitle: t("subtitle"),
+    requiredHint: t("requiredHint"),
+    emailExample: tSignup("email_placeholder"),
     companyName: t("companyName"),
     contactPerson: t("contactPerson"),
     contactPersonHelp: t("contactPersonHelp"),
@@ -179,7 +182,8 @@ export default async function CompanyNeedPage({
         {/* Plain links (auth is a full-page boundary), relative under the
             single-domain policy. Both come back to this form with what was
             typed (employer path P0 2026-11-15). */}
-        <CompanyNeedAuthLinks locale={locale} signup={t("bridgeSignup")} login={t("bridgeLogin")} />
+        <CompanyNeedAuthLinks locale={locale} signup={t("bridgeSignup")} login={t("bridgeLogin")}
+          draftUnavailable={t("draftUnavailable")} stay={t("changeLanguageCancel")} />
       </div>
     </div>
   );

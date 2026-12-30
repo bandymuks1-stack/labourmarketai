@@ -11054,6 +11054,8 @@
     "bridgeLogin": "Sie haben bereits ein Konto? Anmelden"
   },
   "companyNeed": {
+    "draftUnavailable": "Die Beschreibung und Dauer der Arbeit konnten in diesem Tab nicht gespeichert werden. Ohne diese Angaben fortfahren?",
+    "requiredHint": "Mit * markierte Felder sind Pflichtfelder.",
     "changeLanguageQuestion": "Beim Sprachwechsel gehen Ihre Eingaben verloren. Sprache wechseln?",
     "changeLanguageDiscard": "Wechseln und löschen",
     "changeLanguageCancel": "Im Formular bleiben",

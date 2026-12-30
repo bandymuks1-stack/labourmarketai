@@ -11054,6 +11054,8 @@
     "bridgeLogin": "Mają Państwo już konto? Zaloguj się"
   },
   "companyNeed": {
+    "draftUnavailable": "Nie udało się zapisać opisu i czasu trwania pracy na tej karcie. Kontynuować bez tych danych?",
+    "requiredHint": "Pola oznaczone gwiazdką (*) są wymagane.",
     "changeLanguageQuestion": "Zmiana języka spowoduje utratę wpisanych danych. Zmienić język?",
     "changeLanguageDiscard": "Zmień i wyczyść",
     "changeLanguageCancel": "Zostań w formularzu",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { clearNeedText, readNeedText, updateNeedText } from "@/lib/staffing/company-need-return-draft";
 import { parseCompanyNeedPrefill } from "@/lib/staffing/company-need-prefill";
 import {
   submitCompanyNeedAction,
@@ -25,10 +26,12 @@ import { LAST_DATE } from "@/lib/time/last-date";
 export interface CompanyNeedFormLabels {
   readonly title: string;
   readonly subtitle: string;
+  readonly requiredHint: string;
   readonly companyName: string;
   readonly contactPerson: string;
   readonly contactPersonHelp: string;
   readonly contactEmail: string;
+  readonly emailExample: string;
   readonly profession: string;
   readonly country: string;
   readonly countryHelp: string;
@@ -86,6 +89,7 @@ const FIELD =
   "max-sm:min-h-11 rounded-md border border-border-default bg-surface-1 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue";
 const LABEL = "flex flex-col gap-1 text-xs";
 const HELP = "text-meta text-text-muted";
+const REQUIRED = <span aria-hidden="true" className="font-semibold text-text-primary">*</span>;
 
 export function CompanyNeedForm({
   labels,
@@ -137,9 +141,9 @@ export function CompanyNeedForm({
   useEffect(() => {
     const form = formRef.current;
     if (!form) return;
-    const prefill = parseCompanyNeedPrefill(
-      new URLSearchParams(window.location.search),
-    );
+    const params = new URLSearchParams(window.location.search);
+    const prefill = parseCompanyNeedPrefill(params);
+    const draft = readNeedText(params);
     const setIf = (name: string, value: string | undefined, emptyValues: string[]) => {
       if (value == null) return;
       const el = form.elements.namedItem(name);
@@ -160,10 +164,16 @@ export function CompanyNeedForm({
     );
     setIf("country", prefill.country, [""]);
     setIf("profession", prefill.profession, [""]);
-    setIf("expected_duration", prefill.expectedDuration, [""]);
+    setIf("expected_duration", draft?.expectedDuration ?? prefill.expectedDuration, [""]);
     // A value the person did not type is never left out of sight.
-    if (prefill.expectedDuration && moreRef.current) moreRef.current.open = true;
-    setIf("description", prefill.description, [""]);
+    if ((draft?.expectedDuration || prefill.expectedDuration) && moreRef.current) moreRef.current.open = true;
+    setIf("description", draft?.description ?? prefill.description, [""]);
+    // The returned draft is the user's writing. Changing languages must
+    // still ask before discarding it, unlike preselected public options.
+    if (draft) {
+      prefilledValues.current.delete("description");
+      prefilledValues.current.delete("expected_duration");
+    }
     entryRef.current = prefill.entry ?? "";
     if (entryInputRef.current) entryInputRef.current.value = entryRef.current;
     setIf("engagement_model", prefill.engagement, ["employment"]); // employment is the untouched default
@@ -184,7 +194,22 @@ export function CompanyNeedForm({
       if (!edited) event.preventDefault();
     };
     form.addEventListener("locale-discard-prompt", skipDiscardPromptIfClean);
-    return () => form.removeEventListener("locale-discard-prompt", skipDiscardPromptIfClean);
+    const discard = () => clearNeedText(params);
+    const keepEdits = (event: Event) => {
+      const field = event.target;
+      if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+        updateNeedText(params, field.name, field.value);
+      }
+    };
+    if (draft) {
+      form.addEventListener("input", keepEdits);
+      form.addEventListener("locale-discard-confirmed", discard);
+    }
+    return () => {
+      form.removeEventListener("locale-discard-prompt", skipDiscardPromptIfClean);
+      form.removeEventListener("input", keepEdits);
+      form.removeEventListener("locale-discard-confirmed", discard);
+    };
   }, []);
 
   // Spam guard: when the form appeared, sent in a hidden field. Taken after
@@ -229,6 +254,7 @@ export function CompanyNeedForm({
   useEffect(() => {
     if (!state) return;
     if (state.ok && state.persisted) {
+      clearNeedText(new URLSearchParams(window.location.search));
       typedRef.current = [];
       prefilledValues.current.clear();
       return;
@@ -298,6 +324,7 @@ export function CompanyNeedForm({
         <header className="flex flex-col gap-1">
           <h1 className="font-display text-lg font-semibold text-text-primary">{labels.title}</h1>
           <p className="text-sm text-text-secondary">{labels.subtitle}</p>
+          <p className="text-xs text-text-secondary">{labels.requiredHint}</p>
         </header>
 
         {/* Left empty by a person: out of sight, out of the tab order, not autofilled. */}
@@ -306,19 +333,19 @@ export function CompanyNeedForm({
         <input type="hidden" name="from" ref={entryInputRef} />
 
         <label className={LABEL}>
-          <span className="text-text-secondary">{labels.companyName}</span>
-          <input type="text" name="company_name" required minLength={1} maxLength={200} className={FIELD} />
+          <span className="text-text-secondary">{labels.companyName} {REQUIRED}</span>
+          <input type="text" name="company_name" required minLength={1} maxLength={200} autoComplete="organization" className={FIELD} />
         </label>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.contactPerson}</span>
-            <input type="text" name="contact_person" maxLength={160} className={FIELD} />
+            <input type="text" name="contact_person" maxLength={160} autoComplete="name" className={FIELD} />
             <span className={HELP}>{labels.contactPersonHelp}</span>
           </label>
           <label className={LABEL}>
-            <span className="text-text-secondary">{labels.contactEmail}</span>
-            <input type="email" name="contact_email" required maxLength={254} className={FIELD} />
+            <span className="text-text-secondary">{labels.contactEmail} {REQUIRED}</span>
+            <input type="email" name="contact_email" required maxLength={254} autoComplete="email" pattern=".+@.+[.].+" placeholder={labels.emailExample} className={FIELD} />
           </label>
         </div>
 
@@ -330,7 +357,7 @@ export function CompanyNeedForm({
         </label>
 
         <label className={LABEL}>
-          <span className="text-text-secondary">{labels.profession}</span>
+          <span className="text-text-secondary">{labels.profession} {REQUIRED}</span>
           <select name="profession" required defaultValue="" className={FIELD}>
             <option value="" disabled>—</option>
             {categories.map((c) => (
@@ -345,7 +372,7 @@ export function CompanyNeedForm({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className={LABEL}>
-            <span className="text-text-secondary">{labels.country}</span>
+            <span className="text-text-secondary">{labels.country} {REQUIRED}</span>
             <select name="country" required defaultValue="" className={FIELD} data-testid="company-need-country">
               <option value="" disabled>—</option>
               {countryOptions.map((c) => (
@@ -367,14 +394,16 @@ export function CompanyNeedForm({
             <span className={HELP}>{labels.cityRegionHelp}</span>
           </label>
           <label className={LABEL}>
-            <span className="text-text-secondary">{labels.startDate}</span>
+            <span className="text-text-secondary">
+              {labels.startDate} <span className="text-text-muted">({phone.optional})</span>
+            </span>
             <input type="date" name="start_date" max={LAST_DATE} className={FIELD} />
           </label>
         </div>
 
         {/* These three always store an answer, so they stay in sight. */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
-          <label className={LABEL}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          <label className={LABEL + " sm:col-span-2"}>
             <span className="text-text-secondary">{labels.urgency}</span>
             <select name="urgency" defaultValue="flexible" className={FIELD}>
               <option value="asap">{labels.urgencyAsap}</option>
@@ -410,7 +439,7 @@ export function CompanyNeedForm({
         </label>
 
         <label className={LABEL}>
-          <span className="text-text-secondary">{labels.description}</span>
+          <span className="text-text-secondary">{labels.description} {REQUIRED}</span>
           <textarea name="description" required rows={4} maxLength={8000} className={FIELD} />
           <span className={HELP}>{labels.descriptionHelp}</span>
         </label>

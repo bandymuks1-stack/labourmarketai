@@ -11054,6 +11054,8 @@
     "bridgeLogin": "Har du allerede en konto? Log ind"
   },
   "companyNeed": {
+    "draftUnavailable": "Beskrivelsen og varigheden af arbejdet kunne ikke gemmes i denne fane. Fortsæt uden teksten?",
+    "requiredHint": "Felter markeret med * skal udfyldes.",
     "changeLanguageQuestion": "Dine indtastninger går tabt, hvis du skifter sprog. Vil du skifte sprog?",
     "changeLanguageDiscard": "Skift og ryd",
     "changeLanguageCancel": "Bliv i formularen",

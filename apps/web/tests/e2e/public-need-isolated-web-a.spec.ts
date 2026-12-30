@@ -75,6 +75,16 @@ test("N-1. an anonymous visitor submits the public company-need form and the int
     timeout: 60_000,
   });
 
+  // Start a draft, visit the login door and return without signing in.
+  const text = `Three workers for a 4-week site job (${RUN}).`;
+  await form.locator('[name=description]').fill(text);
+  await page.getByTestId("need-bridge-login").click();
+  await page.waitForURL(/\/en\/auth\/login\?next=/);
+  const target = new URL(page.url()).searchParams.get("next")!;
+  expect(target).toMatch(/^\/en\/company-need\?draft=[a-f0-9-]{36}$/);
+  await page.goto(new URL(target, BASE).href);
+  await expect(form.locator('[name=description]')).toHaveValue(text);
+
   await form.locator('input[name="company_name"]').fill(COMPANY);
   await form.locator('input[name="contact_person"]').fill("Synthetic Contact");
   await form.locator('input[name="contact_email"]').fill(CONTACT);
@@ -88,7 +98,7 @@ test("N-1. an anonymous visitor submits the public company-need form and the int
   await form.getByTestId("company-need-country").selectOption("LT");
   await form.locator('input[name="number_of_workers"]').fill("3");
   await form.locator('input[name="city_region"]').fill("Vilnius");
-  await form.locator('textarea[name="description"]').fill(`Three workers for a 4-week site job (${RUN}).`);
+  await expect(form.locator('textarea[name="description"]')).toHaveValue(text);
   // A send inside the spam guard's minimum fill time (3 s, lib/security/public-form-guard.ts)
   // is refused and stores nothing, so wait it out like a person would.
   await page.waitForTimeout(3_500);
@@ -135,6 +145,9 @@ test("N-1. an anonymous visitor submits the public company-need form and the int
   expect(row.headcount).toBe(3);
   expect(row.status, "a new intake waits for the operator").toBe("new");
   expect(row.source_path).toBe("/en/company-need");
+  await page.reload();
+  await expect(form.locator('[name="started"]')).not.toHaveValue("");
+  await expect(form.locator('[name=description]')).toHaveValue("");
   await ctx.close();
 });
 
@@ -221,7 +234,16 @@ test("N-3. signing in from the form comes back to it, with what was typed", asyn
   await form.locator('textarea[name="description"]').fill(text);
 
   // Then signs in from the form's own link.
+  const duration = "Synthetic duration for a bridge job";
+  await form.locator("summary").click();
+  await form.locator('[name="expected_duration"]').fill(duration);
+  const firstRequest = page.waitForRequest((req) => req.isNavigationRequest() &&
+    new URL(req.url()).pathname === "/en/auth/login");
   await page.getByTestId("need-bridge-login").click();
+  const next = new URL((await firstRequest).url()).searchParams.get("next");
+  const selection = new URL(next!, BASE).searchParams;
+  expect([...selection.keys()].sort()).toEqual(["country", "draft", "from", "number_of_workers"]);
+  expect(selection.get("draft")).toMatch(/^[a-f0-9-]{36}$/);
   await page.waitForURL(/\/en\/auth\/login\?next=/, { timeout: 30_000 });
   await page.locator('input[name="email"]').fill(account);
   await page.locator('input[name="password"]').fill(PASSWORD);
@@ -240,6 +262,9 @@ test("N-3. signing in from the form comes back to it, with what was typed", asyn
   );
   // No name or address rode along in the URL.
   expect(page.url()).not.toContain("local.test");
+  const restoredDuration = page.getByTestId("company-need-form").locator('[name="expected_duration"]');
+  await expect(restoredDuration).toBeVisible();
+  await expect(restoredDuration).toHaveValue(duration);
   await ctx.close();
 });
 
@@ -256,7 +281,16 @@ test("N-4. signing up from the form comes back to it after onboarding, with what
   await form.locator('textarea[name="description"]').fill(text);
 
   // A new account from the form's own sign-up link.
+  const duration = "Synthetic duration for a school roof";
+  await form.locator("summary").click();
+  await form.locator('[name="expected_duration"]').fill(duration);
+  const firstRequest = page.waitForRequest((req) => req.isNavigationRequest() &&
+    new URL(req.url()).pathname === "/en/auth/signup");
   await page.getByTestId("need-bridge-signup").click();
+  const next = new URL((await firstRequest).url()).searchParams.get("next");
+  const selection = new URL(next!, BASE).searchParams;
+  expect([...selection.keys()].sort()).toEqual(["draft"]);
+  expect(selection.get("draft")).toMatch(/^[a-f0-9-]{36}$/);
   await page.waitForURL(/\/en\/auth\/signup\?next=/, { timeout: 30_000 });
   await page.locator('input[type="email"]').fill(account);
   await page.locator('input[name="password"]').fill(PASSWORD);
@@ -271,5 +305,8 @@ test("N-4. signing up from the form comes back to it after onboarding, with what
     page.getByTestId("company-need-form").locator('textarea[name="description"]'),
     "the typed text survives sign-up and onboarding",
   ).toHaveValue(text, { timeout: 30_000 });
+  const restoredDuration = page.getByTestId("company-need-form").locator('[name="expected_duration"]');
+  await expect(restoredDuration).toBeVisible();
+  await expect(restoredDuration).toHaveValue(duration);
   await ctx.close();
 });

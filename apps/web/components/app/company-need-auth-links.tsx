@@ -1,6 +1,8 @@
 "use client";
 
-import type { MouseEvent, ReactNode } from "react";
+import { useState, type MouseEvent } from "react";
+import { InlineConfirmBar } from "@/components/ui/InlineConfirm";
+import { saveNeedText } from "@/lib/staffing/company-need-return-draft";
 
 import { buttonLinkClassName } from "@/components/ui/Button";
 import { companyNeedReturnPath } from "@/lib/staffing/company-need-prefill";
@@ -14,23 +16,26 @@ type Door = "signup" | "login";
  *
  * Plain links to the auth pages (a full-page boundary, like `AuthCtaLink`),
  * each with `next` = this form. Without JavaScript that is all they carry. With
- * it, the click adds what the person has typed so far, as the form's own
- * prefill (`companyNeedReturnPath`: no name, e-mail or phone).
+ * it, only bounded selections and a reference to a tab draft travel.
  */
 export function CompanyNeedAuthLinks({
   locale,
   signup,
   login,
+  draftUnavailable,
+  stay,
 }: {
   locale: string;
-  signup: ReactNode;
-  login: ReactNode;
+  signup: string;
+  login: string;
+  draftUnavailable: string;
+  stay: string;
 }) {
+  const [warning, setWarning] = useState<{ door: Door; target: string } | null>(null);
   const href = (door: Door, next: string) =>
     `/${locale}/auth/${door}?next=${encodeURIComponent(next)}`;
 
-  // The link itself is updated before the browser follows it, so a click that
-  // opens a new tab carries the same answers.
+  // Never put free text into an href, even if tab storage is unavailable.
   const carry = (door: Door) => (event: MouseEvent<HTMLAnchorElement>) => {
     const form = document.querySelector<HTMLFormElement>('form[data-testid="company-need-form"]');
     if (!form) return;
@@ -39,9 +44,30 @@ export function CompanyNeedAuthLinks({
       const value = data.get(name);
       return typeof value === "string" ? value : "";
     };
-    event.currentTarget.href = href(door, companyNeedReturnPath(locale, read, window.location.search));
+    const next = companyNeedReturnPath(locale, read, window.location.search);
+    const saved = saveNeedText(read, next);
+    event.currentTarget.href = href(door, saved ?? next);
+    if (!saved) {
+      event.preventDefault();
+      setWarning({ door, target: href(door, next) });
+    }
   };
 
+  if (warning) {
+    return (
+      <InlineConfirmBar
+        question={draftUnavailable}
+        confirmLabel={warning.door === "signup" ? signup : login}
+        cancelLabel={stay}
+        testId="need-draft-unavailable"
+        onCancel={() => {
+          setWarning(null);
+          requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="need-bridge-' + warning.door + '"]')?.focus());
+        }}
+        onConfirm={() => window.location.assign(warning.target)}
+      />
+    );
+  }
   const plain = `/${locale}/company-need`;
   return (
     <div className="flex flex-col gap-2 sm:flex-row">
