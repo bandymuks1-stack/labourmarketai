@@ -340,8 +340,8 @@ export async function getListingPurchaseAttention(): Promise<{
 
 /**
  * Mark the goods SALES the caller may ask to buy (registry 6.13) and the RENTALS
- * they may ask to rent (6.25): not their own, nor one of the organization they
- * act for. The index drops the listing
+ * they may ask to rent (6.25): not their own or any organization they manage,
+ * in any workspace (the same rule as both order RPCs). The index drops the listing
  * kind (sale and rental are both `offer`), so it is read back for the
  * candidate rows only. A failed read marks nothing; the enquiry
  * still works.
@@ -350,13 +350,14 @@ export async function attachPurchasable(
   supabase: SupabaseClient,
   rows: MarketplaceDiscoveryRow[],
 ): Promise<void> {
-  const myOrganizationId = (await purchaseViewer())?.activeOrganizationId ?? null;
+  const viewer = await purchaseViewer();
+  if (!viewer) return;
   const candidates = rows.filter(
     (r) =>
       r.sourceTable === "marketplace_listings" &&
       r.direction === "offer" &&
       !r.isMine &&
-      !(myOrganizationId && r.organizationId === myOrganizationId) &&
+      (!r.organizationId || (viewer.complete && !viewer.managedOrganizationIds.has(r.organizationId))) &&
       (isPurchasableListing({ listingKind: "sale", subject: r.subject }) ||
         isRentableListing({ listingKind: "rental", subject: r.subject })),
   );

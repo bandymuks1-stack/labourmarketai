@@ -15,7 +15,7 @@ vi.mock("@/lib/marketplace/listing-purchase-conversation", () => ({
 import { ListingPurchasesSection } from "@/components/app/listing-purchases-section";
 import { ListingPurchaseForm } from "@/components/app/listing-purchase-form";
 import { locales } from "@/lib/i18n/config";
-import type { ListingPurchaseRow } from "@/lib/marketplace/listing-purchase-model";
+import { rentalPeopleOnDay, type ListingPurchaseRow } from "@/lib/marketplace/listing-purchase-model";
 
 /** A rental and a purchase in the one list (registry 6.25, 6.13): each reads in
  *  its own words, in every language, and never in the other's. */
@@ -106,6 +106,22 @@ function OpenRentalForm({ unit }: { unit: string | null }) {
 }
 
 describe("requests on listings, rendered", () => {
+  it("counts assigned nights and departures separately at the same place", () => {
+    const stay = { ...period, startsOn: "2028-02-28", endsOn: "2028-03-03", people: [
+      { workerId: "a", name: null, startsOn: "2028-02-28", endsOn: "2028-02-29" },
+      { workerId: "b", name: null, startsOn: "2028-02-29", endsOn: "2028-03-01" },
+    ] };
+    const [a, b] = stay.people;
+    expect(rentalPeopleOnDay(stay, "2028-02-28")).toEqual({ overnight: [a], departures: [] });
+    expect(rentalPeopleOnDay(stay, "2028-02-29")).toEqual({ overnight: [b], departures: [a] });
+    expect(rentalPeopleOnDay(stay, "2028-03-01")).toEqual({ overnight: [], departures: [b] });
+    expect(rentalPeopleOnDay(stay, "2028-03-02")).toEqual({ overnight: [], departures: [] });
+    for (const day of ["", "2028-02-27", "2028-02-30", "2028-03-04"]) {
+      expect(rentalPeopleOnDay(stay, day)).toBeNull();
+    }
+    expect(rentalPeopleOnDay({ ...stay, endedOn: "2028-03-01" }, "2028-03-02")).toBeNull();
+  });
+
   it.each(["lovos", "kambariai", "m² / pamaina", "A & B <2>", null, " "])("puts the stated unit %j in the rental quantity field's label", (unit) => {
     const html = renderWithCatalog("lt", createElement(OpenRentalForm, { unit }));
     const field = html.match(/<label\b[^>]*>[\s\S]*?<\/label>/g)?.find((label) => label.includes('data-testid="listing-purchase-quantity"'));
@@ -146,7 +162,7 @@ describe("requests on listings, rendered", () => {
     for (const l of locales) {
       const words = wordsOf(l).rental;
       const html = render(l, mine, people);
-      for (const w of [words.peopleTitle, words.personLabel, words.personSave, words.personRemove]) {
+      for (const w of [words.peopleTitle, words.stayDate, words.personLabel, words.personSave, words.personRemove]) {
         expect(html, l).toContain(w);
       }
       expect(html, l).toContain('data-worker="w1"');
