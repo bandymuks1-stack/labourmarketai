@@ -114,7 +114,7 @@ describe("live adapter self-gates on a missing key (no network)", () => {
     const cfg = resolveAiRuntimeConfig({
       ...base, mode: "live", provider: "anthropic", apiKey: "sk-ant-presence-only",
     });
-    const r = await dispatchAiCompletion(req(), cfg, {
+    const r = await dispatchAiCompletion({ ...req(), modelAlias: "haiku" }, cfg, {
       decision: resolveTaskRoute("normalize_external_profile", { attempt: 1 }),
       states: [{ id: "anthropic", health: "ready" }],
       grants: [
@@ -157,7 +157,7 @@ describe("RED-2 (owner approval 2026-09-17): the SHIPPED grant table opens trans
       delete process.env.AI_GEMINI_PAID_TIER_CONFIRMED;
     });
     const cfg = resolveAiRuntimeConfig({ ...base, mode: "live", provider: "gemini", apiKey: "presence-only" });
-    const r = await dispatchAiCompletion(translation(), cfg);
+    const r = await dispatchAiCompletion({ ...translation(), modelAlias: "haiku" }, cfg);
     expect(r.status).toBe("disabled");
     if (r.status === "disabled") expect(r.reason).toBe("mode_disabled");
   });

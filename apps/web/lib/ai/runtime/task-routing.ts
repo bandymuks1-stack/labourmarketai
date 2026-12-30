@@ -39,6 +39,7 @@
  */
 import { AI_MODEL_CANDIDATES } from "./model-candidates";
 import { estimateCostUsd } from "./model-pricing";
+import { registryEntryForModel, withinTokenRates } from "./model-registry";
 import type { AiRuntimeConfig } from "./config-core";
 import type { AiAgentKey } from "../registry/types";
 
@@ -788,6 +789,14 @@ export function resolveRouteForPolicy(
     policy.expectedOutputTokens,
     ctx.maxOutputTokens ?? 0,
   );
+  const admittedEstimate = (provider: AiModelProvider, alias: AiModelAlias, input: number): number | null => {
+    const id = modelIdForAlias(alias, provider);
+    if (!ctx.provider) return estimateCostUsd(id, input, outputBound); // offline pricing simulation
+    const entry = registryEntryForModel(id);
+    return entry && entry.provider === costProvider && withinTokenRates(entry)
+      ? estimateCostUsd(id, input, outputBound)
+      : null;
+  };
   const estimateForAlias = (alias: AiModelAlias | null): number | null | undefined =>
     ctx.expectedInputTokens === undefined || alias === null
       ? undefined
@@ -799,11 +808,7 @@ export function resolveRouteForPolicy(
           ? // Character-billed. A token price would be a category error, so it
             // is honestly unpriceable here rather than wrong.
             null
-          : estimateCostUsd(
-              modelIdForAlias(alias, costProvider),
-              ctx.expectedInputTokens,
-              outputBound,
-            );
+          : admittedEstimate(costProvider, alias, ctx.expectedInputTokens);
   let derivedEstimate = estimateForAlias(modelAliasForTier);
 
   /* The preferred tier's model carries no reviewed price FOR THIS PROVIDER,
@@ -831,7 +836,7 @@ export function resolveRouteForPolicy(
     const fallbackAlias = TIER_MODEL_ALIAS[policy.fallbackTier];
     const fallbackEstimate = estimateForAlias(fallbackAlias);
     if (typeof fallbackEstimate === "number") {
-      reason = `preferred tier "${tier}" has no owner-reviewed price on provider "${costProvider}" — fell back to priced tier "${policy.fallbackTier}" (quality downgrade surfaced, not silent)`;
+      reason = `preferred tier "${tier}" has no owner-reviewed price within the rate limit on provider "${costProvider}" — fell back to priced tier "${policy.fallbackTier}" (quality downgrade surfaced, not silent)`;
       tier = policy.fallbackTier;
       modelAliasForTier = fallbackAlias;
       derivedEstimate = fallbackEstimate;
@@ -854,7 +859,7 @@ export function resolveRouteForPolicy(
       taskType: policy.taskType,
       tier,
       modelAlias: modelAliasForTier,
-      reason: `${reason}; provider "${costProvider}" model "${modelAliasForTier}" carries no owner-reviewed price, so the ${policy.maxEstimatedCostUsd.toFixed(4)} USD ceiling for ${policy.taskType} cannot be evaluated — run blocked`,
+      reason: `${reason}; provider "${costProvider}" model "${modelAliasForTier}" carries no owner-reviewed price within the rate limit, so the ${policy.maxEstimatedCostUsd.toFixed(4)} USD ceiling for ${policy.taskType} cannot be evaluated — run blocked`,
       escalated,
       fallbackApplied,
       secondModelReview,
