@@ -38,6 +38,7 @@ vi.mock("@/lib/invitations/email-content", async (importOriginal) => ({
 vi.mock("@/lib/telemetry/server-funnel", () => ({ emitServerFunnelEvent: () => {} }));
 
 import { POST } from "@/app/api/referrals/external/v1/route";
+import { selectReprocessCandidates } from "./external-referral-reprocess";
 import { retryDueDeliveries } from "./delivery-retry";
 import { buildInviteLink } from "./model";
 import { tokenForRetry } from "./referral-invite-token";
@@ -48,10 +49,18 @@ const sha = (v: string) => createHash("sha256").update(v).digest("hex");
 /** The stand-in: one invitation row and the functions intake / retry call. */
 function fakeDb() {
   row.current = null;
+  let stored: { source: unknown; reference: unknown } | null = null;
   rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
     const r = row.current;
     switch (fn) {
       case "receive_external_referral_v1":
+        if (stored) {
+          if (stored.source !== args.p_source_slug || stored.reference !== args.p_reference) {
+            throw new Error("this fixture supports a single source and lead");
+          }
+          return { data: { outcome: "duplicate", invitation_id: "inv-1", status: "pending" }, error: null };
+        }
+        stored = { source: args.p_source_slug, reference: args.p_reference };
         row.current = {
           tokenHash: String(args.p_token_hash),
           deliveryStatus: "not_sent",
@@ -122,6 +131,45 @@ beforeEach(() => {
   send.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
   fakeDb();
+});
+
+it("a replay after an SMTP DATA timeout confirms intake only and leaves the attempt unresolved", async () => {
+  const messageId = "<synthetic-replay@example.test>";
+  send.mockResolvedValueOnce({
+    status: "failed", reason: "timeout",
+    detail: { provider: "smtp", step: "data_end", messageTransmitted: true, messageId },
+  });
+  const first = await POST(post());
+  expect(first.status).toBe(201);
+  const created = await first.json();
+  expect(created).toMatchObject({ outcome: "created", invitationId: "inv-1", delivery: "not_sent" });
+  expect(row.current).toMatchObject({ deliveryStatus: "delivery_failed", reservedAt: null, resendCount: 0 });
+  const attempts = rpc.mock.calls.filter(([fn]) => fn === "record_invitation_delivery_attempt_v1");
+  expect(attempts).toHaveLength(1);
+  const attempt = attempts[0][1];
+  expect(attempt).toMatchObject({
+    p_invitation_id: created.invitationId,
+    p_outcome: "delivery_failed", p_reason: "timeout", p_failure_class: "UNKNOWN_OUTCOME", p_next_retry_at: null,
+    p_detail: { step: "data_end", message_transmitted: true, message_id: messageId },
+  });
+
+  const before = { ...row.current };
+  const calls = rpc.mock.calls.length;
+  const replay = await POST(post());
+  expect(replay.status).toBe(200);
+  expect(await replay.json()).toEqual({
+    ok: true, outcome: "duplicate", invitationId: created.invitationId, status: "pending", leadId: "lead_p4",
+  });
+  expect(rpc.mock.calls.slice(calls).map(([fn]) => fn)).toEqual(["receive_external_referral_v1"]);
+  expect(row.current).toEqual(before);
+  expect(send).toHaveBeenCalledTimes(1);
+
+  const selection = selectReprocessCandidates([{
+    id: created.invitationId, invitedEmail: "w@example.com", locale: "en", externalSource: "nonstop",
+    status: "pending", consentGiven: true, createdAt: "2026-01-01T10:00:00Z", expiresAt: "2026-01-08T10:00:00Z",
+    deliveryStatus: row.current!.deliveryStatus, failureClass: attempt.p_failure_class,
+  }], { now: new Date("2026-01-01T11:00:00Z") });
+  expect(selection).toEqual({ eligible: [], excluded: { outcome_unknown: 1 } });
 });
 
 describe("P6.2 — an exception from the send", () => {
