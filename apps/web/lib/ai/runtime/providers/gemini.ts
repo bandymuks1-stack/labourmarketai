@@ -23,6 +23,7 @@ import { geminiPaidTierConfirmed } from "../data-egress";
 import {
   extractJson,
   fetchErrorResult,
+  completionUserText,
   jsonSchemaHint,
   malformedOrTruncated,
   httpErrorResult,
@@ -87,7 +88,7 @@ export const geminiCompletionProvider: AiCompletionProvider = {
                 role: "user",
                 parts: [
                   {
-                    text: `Locale: ${request.locale}\nInput:\n${JSON.stringify(request.input)}`,
+                    text: completionUserText(request),
                   },
                 ],
               },

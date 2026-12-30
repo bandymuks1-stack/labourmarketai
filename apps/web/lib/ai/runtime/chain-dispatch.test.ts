@@ -25,6 +25,11 @@ import {
 } from "./provider-chain";
 import { resolveTaskRoute, type AiTaskType } from "./task-routing";
 import type { AiCompletionRequest } from "./types";
+import { runAiAgentCore } from "../run-agent";
+import { translationCopyEntry } from "../registry/agents/translation-copy";
+import { workJournalEntry } from "../registry/agents/work-journal";
+import { MODEL_REGISTRY, withinTokenRates } from "./model-registry";
+import { AI_MODEL_CANDIDATES } from "./model-candidates";
 
 // ── A deterministic OpenAI-compatible server ────────────────────────────────
 
@@ -213,7 +218,7 @@ describe("FREE_LOCAL unavailable → the next eligible candidate", () => {
     const cfg = cfgFor({ localBaseUrl: "http://127.0.0.1:1/v1" });
 
     const r = await dispatchAiCompletion(
-      request(),
+      { ...request(), modelAlias: "haiku" },
       cfg,
       chain("explain_match", [READY("local"), READY("anthropic")], undefined, GRANT_ALL("anthropic")),
     );
@@ -283,7 +288,7 @@ describe("provider failures are classified, not merged", () => {
     vi.stubEnv("AI_LOCAL_ENABLED", "true");
     mode = "http_500";
     const r = await dispatchAiCompletion(
-      request(),
+      { ...request(), modelAlias: "haiku" },
       cfgFor(),
       chain("explain_match", [READY("local"), READY("anthropic")], undefined, GRANT_ALL("anthropic")),
     );
@@ -594,5 +599,114 @@ describe("the local adapter is inert until the operator enables it", () => {
     );
     expect(spy).not.toHaveBeenCalled();
     expect(r.status).not.toBe("ok");
+  });
+});
+
+describe("per-provider tariff admission before dispatch", () => {
+  it("still asks only the local worker when the escalated cloud model is over the limit", async () => {
+    vi.stubEnv("AI_LOCAL_ENABLED", "true");
+    vi.stubEnv("AI_PAID_PROVIDERS_ALLOWED", "false");
+    const cfg = cfgFor();
+    if (cfg.state !== "live") throw new Error("test config");
+    const fetches = vi.spyOn(globalThis, "fetch");
+    await runAiAgentCore(workJournalEntry, { rawText: "Checked the tools" },
+      { ...cfg, provider: "anthropic" }, {
+        locale: "en", route: { attempt: 2, previousFailure: "schema_invalid" },
+        providerStates: [READY("anthropic"), READY("local")],
+      });
+    expect(received).toHaveLength(1);
+    expect(fetches).toHaveBeenCalledTimes(1);
+    expect(String(fetches.mock.calls[0][0])).toContain(baseUrl);
+  });
+
+  it("does not pass a local-only recovery to a secondary translation engine", async () => {
+    vi.stubEnv("AI_LOCAL_ENABLED", "true");
+    vi.stubEnv("AI_PAID_PROVIDERS_ALLOWED", "false");
+    const cfg = cfgFor();
+    if (cfg.state !== "live") throw new Error("test config");
+    const seen: unknown[] = [];
+    await runAiAgentCore(translationCopyEntry, { canonicalMessage: "Labas", locale: "en", context: "work message" },
+      { ...cfg, provider: "anthropic" }, {
+        locale: "en", language: "lt", route: { attempt: 2, previousFailure: "quality_below_threshold" },
+        providerStates: [READY("anthropic"), READY("local")],
+        dispatchOverride: async (req, config, ctx) => {
+          seen.push(ctx?.secondaries);
+          return dispatchAiCompletion(req, config, ctx);
+        },
+      });
+    expect(seen).toEqual([[]]);
+    expect(received).toHaveLength(1);
+  });
+
+  it("checks input and output separately and keeps historical rates readable", () => {
+    const row = MODEL_REGISTRY.find(e => e.model === AI_MODEL_CANDIDATES.anthropic.haiku)!;
+    const atLimit = { ...row, inputUsdPerMTok: 10, outputUsdPerMTok: 10 };
+    expect(withinTokenRates(atLimit)).toBe(true);
+    for (const rate of [10.001, -1, NaN, Infinity, null]) {
+      expect(withinTokenRates({ ...row, inputUsdPerMTok: rate })).toBe(false);
+      expect(withinTokenRates({ ...row, outputUsdPerMTok: rate })).toBe(false);
+    }
+    expect(withinTokenRates({ ...row, enabled: false })).toBe(false);
+    expect(withinTokenRates({ ...row, pricingSource: null })).toBe(false);
+    const decision = resolveTaskRoute("explain_match", { attempt: 1, provider: "anthropic", expectedInputTokens: 30 });
+    expect(decision.modelAlias).toBe("haiku");
+    expect(decision.fallbackApplied).toBe(true);
+  });
+
+  it("does not ask an expensive default, disabled model or unknown id even after a local failure", async () => {
+    vi.stubEnv("AI_LOCAL_ENABLED", "true");
+    mode = "http_500";
+    for (const model of [undefined, AI_MODEL_CANDIDATES.anthropic.sonnet, "unknown"]) {
+      const asked: string[] = [];
+      const result = await dispatchAiCompletion({ ...request(), model }, cfgFor(), {
+        ...chain("explain_match", [READY("local"), READY("anthropic")], undefined, GRANT_ALL("anthropic")),
+        onAsk: a => asked.push(a.provider),
+      });
+      expect(asked).toEqual(["local"]);
+      expect(result.status).not.toBe("ok");
+    }
+  });
+
+  it("denies a disabled or oversized fallback even with a cheap primary estimate", async () => {
+    for (const [provider, input] of [["openai", "short"], ["anthropic", "x".repeat(680000)]] as const) {
+      const asked = vi.fn();
+      await dispatchAiCompletion({ ...request(), modelAlias: "haiku", input: { text: input } }, cfgFor(), {
+        ...chain("explain_match", [READY(provider)], undefined, GRANT_ALL(provider)), onAsk: asked,
+      });
+      expect(asked).not.toHaveBeenCalled();
+    }
+  });
+
+  it("keeps six families on their own bindings without calling a paid API", async () => {
+    vi.stubEnv("AI_CLOUDFLARE_ENABLED", "true");
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "fixture");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "fixture");
+    vi.stubEnv("AI_PAID_PROVIDERS_ALLOWED", "false");
+    const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }], usage: { prompt_tokens: 11, completion_tokens: 7 } })));
+    for (const family of ["/qwen/", "/openai/", "/mistralai/"]) {
+      const entry = MODEL_REGISTRY.find(e => e.provider === "cloudflare" && e.model.includes(family))!;
+      const result = await dispatchAiCompletion({ ...request(), agentKey: "market_explanation", model: entry.model },
+        cfgFor(), chain("explain_market_demand", [READY("cloudflare")]));
+      expect(result.status, family).toBe("ok");
+      expect(new URL(String(mock.mock.calls.at(-1)?.[0])).hostname).toBe("api.cloudflare.com");
+      expect(JSON.parse(String(mock.mock.calls.at(-1)?.[1]?.body)).model).toBe(entry.model);
+    }
+    for (const provider of ["gemini", "anthropic"] as const) {
+      const row = MODEL_REGISTRY.find(e => e.model === AI_MODEL_CANDIDATES[provider].haiku)!;
+      expect(withinTokenRates(row)).toBe(true);
+      const asked = vi.fn();
+      await dispatchAiCompletion({ ...request(), agentKey: "market_explanation", model: row.model },
+        cfgFor(), { ...chain("explain_market_demand", [READY(provider)]), onAsk: asked });
+      expect(asked).not.toHaveBeenCalled();
+    }
+    for (const family of ["/deepseek-ai/", "/nvidia/"]) {
+      const entry = MODEL_REGISTRY.find(e => e.provider === "cloudflare" && e.model.includes(family))!;
+      expect(withinTokenRates(entry)).toBe(false);
+      const result = await dispatchAiCompletion({ ...request(), agentKey: "market_explanation", model: entry.model },
+        cfgFor(), chain("explain_market_demand", [READY("cloudflare")]));
+      expect(result.status).not.toBe("ok");
+    }
+    expect(mock).toHaveBeenCalledTimes(3);
   });
 });

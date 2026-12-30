@@ -36,6 +36,7 @@ import type { AiRuntimeConfig } from "../config-core";
 import {
   extractJson,
   fetchErrorResult,
+  completionUserText,
   jsonSchemaHint,
   malformedOrTruncated,
 } from "./extract-json";
@@ -112,7 +113,7 @@ export const localCompletionProvider: AiCompletionProvider = {
             },
             {
               role: "user",
-              content: `Locale: ${request.locale}\nInput:\n${JSON.stringify(request.input)}`,
+              content: completionUserText(request),
             },
           ],
         }),

@@ -22,6 +22,7 @@ import { AI_MODEL_CANDIDATES } from "../model-candidates";
 import {
   extractJson,
   fetchErrorResult,
+  completionUserText,
   jsonSchemaHint,
   malformedOrTruncated,
   httpErrorResult,
@@ -72,7 +73,7 @@ export const xaiCompletionProvider: AiCompletionProvider = {
             { role: "system", content: request.system + jsonSchemaHint(request.jsonSchema) },
             {
               role: "user",
-              content: `Locale: ${request.locale}\nInput:\n${JSON.stringify(request.input)}`,
+              content: completionUserText(request),
             },
           ],
         }),

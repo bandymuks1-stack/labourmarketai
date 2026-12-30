@@ -257,9 +257,16 @@ describe("the profile table cannot silently start spending money", () => {
       const rows = MODEL_REGISTRY.filter((e) => e.provider === id);
       expect(rows.length, id).toBeGreaterThan(0);
       for (const e of rows) {
-        expect(e.freeTier, e.model).toBe(true);
-        expect(isSelectable(e), e.model).toBe(true);
-        expect(e.pricingSource, e.model).toMatch(/^.+https:\/\/.+read 2026-10-25/);
+        const paidOnly = e.model === "@cf/deepseek-ai/deepseek-v4.1-flash-1214";
+        expect(e.freeTier, e.model).toBe(!paidOnly);
+        expect(isSelectable(e), e.model).toBe(!paidOnly);
+        // The free allocation and the reviewed token rates have distinct dates.
+        if (id === "cloudflare") {
+          expect(e.pricingSource, e.model).toContain("https://developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-12-30");
+          expect(e.effectiveFrom).toBe("2026-12-30");
+        } else {
+          expect(e.pricingSource, e.model).toMatch(/^.+https:\/\/.+read 2026-10-25/);
+        }
         expect(e.inputUsdPerMTok ?? 0, e.model).toBeGreaterThan(0);
       }
     }

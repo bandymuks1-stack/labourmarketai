@@ -507,9 +507,13 @@ describe("Gemini: free tier is not a lawful option for an EEA-facing product", (
 describe("cost: every free-tier model is priced, sourced and inside the PUBLIC task's ceiling", () => {
   it("is selectable only with a first-hand source and a date", () => {
     const free = MODEL_REGISTRY.filter((e) => ["cloudflare", "mistral", "groq"].includes(e.provider));
-    // 6 tier models + Llama 3.3 and Nemotron registered under their host.
-    expect(free.length).toBe(8);
+    expect(free.length).toBe(10);
     for (const e of free) {
+      if (e.model === "@cf/deepseek-ai/deepseek-v4.1-flash-1214") {
+        expect(e.freeTier).toBe(false);
+        expect(isSelectable(e)).toBe(false);
+        continue;
+      }
       expect(isSelectable(e), e.model).toBe(true);
       expect(e.freeTier, e.model).toBe(true);
       expect(e.pricingSource, e.model).toMatch(/https:\/\/(developers\.cloudflare\.com|mistral\.ai|console\.groq\.com)/);
