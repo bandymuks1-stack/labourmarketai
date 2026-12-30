@@ -11,6 +11,21 @@ import { isUuid } from "@/lib/organization-evidence/evidence-media-model";
 import { listRentalWorkerOptions } from "@/lib/planning/work-plan";
 import { formatUtcDateRange } from "@/lib/time/display";
 
+/** Agreed quantity, never a guess at capacity from the number of people. */
+function RentalQuantity({ row, label, locale }: {
+  row: { quantity: number | null; unit: string | null }; label: string; locale: string;
+}) {
+  if (row.quantity === null || row.quantity <= 0) return null;
+  return (
+    <dl className="flex flex-wrap gap-x-2 text-sm text-text-secondary" data-testid="project-rental-quantity">
+      <dt>{label}</dt>
+      <dd className="min-w-0 break-words text-text-primary">
+        <bdi>{new Intl.NumberFormat(locale).format(row.quantity)}{row.unit && <> {row.unit}</>}</bdi>
+      </dd>
+    </dl>
+  );
+}
+
 export async function ProjectRentalPlaces({ projectId, organizationId, locale }: ProjectRentalScope & { locale: string }) {
   const places = await listProjectRentalPlaces({ projectId, organizationId });
   if (places !== "unavailable" && places.length === 0) return null;
@@ -25,6 +40,7 @@ export async function ProjectRentalPlaces({ projectId, organizationId, locale }:
             <li key={place.id} className="flex min-w-0 flex-col gap-1 border-t border-border-subtle py-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 break-words">
                 <p className="font-medium text-text-primary">{place.title}</p>
+                <RentalQuantity row={place} label={t("quantityLabel")} locale={locale} />
                 <p className="text-sm text-text-secondary">{formatUtcDateRange(place.startsOn, place.endsOn, locale)}</p>
               </div>
               <Link className="inline-flex min-h-11 items-center text-sm font-medium text-brand-blue underline"
@@ -58,12 +74,7 @@ export async function ProjectRentalAssignment({ tab, purchase, project, org, loc
   return (
     <div className="flex min-w-0 flex-col gap-3 break-words" data-testid="project-rental-assignment">
       <PageTitle>{row.listingTitle}</PageTitle>
-      {row.quantity > 0 && (
-        <dl className="flex flex-wrap gap-x-2 text-sm text-text-secondary" data-testid="project-rental-quantity">
-          <dt>{t("quantityLabel")}</dt>
-          <dd className="min-w-0 break-words text-text-primary">{new Intl.NumberFormat(locale).format(row.quantity)}{row.unit && <> {row.unit}</>}</dd>
-        </dl>
-      )}
+      <RentalQuantity row={row} label={t("quantityLabel")} locale={locale} />
       <p className="text-sm text-text-secondary">{formatUtcDateRange(row.rental.startsOn, row.rental.endsOn, locale)}</p>
       <RentalPeople row={row} rental={row.rental} options={roster.people} rosterIncomplete={roster.incomplete} locale={locale} scope={scope} />
       {!roster.incomplete && roster.people.length === 0 && row.rental.people.length === 0 && <p className="text-sm text-text-secondary">{t("rental.noPeopleOptions")}</p>}

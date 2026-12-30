@@ -247,6 +247,12 @@
     }
   },
   "marketplaceListings": {
+    "housingUnits": {
+      "bed": "seng",
+      "room": "værelse",
+      "apartment": "lejlighed",
+      "house": "hus"
+    },
     "pageTitle": "Markedsplads",
     "pageIntro": "Tilbud og behov i hele Europa — arbejdsressourcer, varer, ydelser og projekter. En forespørgsel åbner en direkte samtale. Der modtages ingen betalinger her.",
     "title": "Annoncer på markedspladsen",

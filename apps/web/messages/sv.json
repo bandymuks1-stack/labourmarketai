@@ -247,6 +247,12 @@
     }
   },
   "marketplaceListings": {
+    "housingUnits": {
+      "bed": "sängplats",
+      "room": "rum",
+      "apartment": "lägenhet",
+      "house": "hus"
+    },
     "pageTitle": "Marknadsplats",
     "pageIntro": "Erbjudanden och behov i hela Europa – arbetsresurser, varor, tjänster och projekt. En förfrågan öppnar en direkt konversation. Inga betalningar tas emot här.",
     "title": "Annonser på marknadsplatsen",

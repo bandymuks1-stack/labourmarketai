@@ -247,6 +247,12 @@
     }
   },
   "marketplaceListings": {
+    "housingUnits": {
+      "bed": "łóżko",
+      "room": "pokój",
+      "apartment": "mieszkanie",
+      "house": "dom"
+    },
     "pageTitle": "Giełda",
     "pageIntro": "Oferty i potrzeby w całej Europie — zasoby pracy, towary, usługi i projekty. Zapytanie otwiera bezpośrednią rozmowę. Płatności nie są tu realizowane.",
     "title": "Ogłoszenia na giełdzie",

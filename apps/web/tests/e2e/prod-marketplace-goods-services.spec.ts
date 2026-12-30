@@ -123,6 +123,12 @@ async function publishListing(
   await main.getByTestId("listing-form-domain").selectOption(f.domain);
   await main.getByTestId("listing-form-kind").selectOption(f.kind);
   await main.getByTestId("listing-form-category").selectOption(f.category);
+  if (f.title === HOUSING) {
+    const unit = main.getByTestId("listing-form-unit");
+    const options = unit.locator("..").locator("datalist option");
+    await expect(options).toHaveCount(4);
+    await unit.fill("kamb.");
+  }
   if (f.asOrganization) {
     // The company publishes as ITSELF — the form must offer it.
     const publisher = main.getByTestId("listing-form-publisher");
@@ -744,6 +750,7 @@ test("R-3. a company assigns one night, the worker sees checkout and the followi
     const room = await findInMarket(buyer.page, buyer.l, "work_resource", HOUSING);
     await room.getByTestId(`listing-purchase-open-${housingId}`).click();
     const form = room.getByTestId(`listing-purchase-form-${housingId}`);
+    await expect(form.locator("bdi")).toContainText("kamb.");
     const org = form.locator("select").filter({ has: buyer.page.locator('option[value="organization"]') });
     await expect(org).toHaveValue("organization");
     await expect(org.locator("option:checked")).toHaveText(`${GAMA} (testinis subjektas)`);
@@ -765,6 +772,7 @@ test("R-3. a company assigns one night, the worker sees checkout and the followi
     }
 
     const order = await companyStay(buyer.page, buyer.l);
+    await expect(order).toContainText("1 kamb.");
     const roster = order.getByTestId("listing-rental-people");
     await roster.getByTestId("listing-rental-person-select").selectOption(workerId);
     await roster.getByTestId("listing-rental-person-to").fill(departure);

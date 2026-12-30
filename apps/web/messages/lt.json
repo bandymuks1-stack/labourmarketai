@@ -247,6 +247,12 @@
     }
   },
   "marketplaceListings": {
+    "housingUnits": {
+      "bed": "lova",
+      "room": "kambarys",
+      "apartment": "butas",
+      "house": "namas"
+    },
     "pageTitle": "Prekyvietė",
     "pageIntro": "Pasiūlymai ir poreikiai visoje Europoje — darbo ištekliai, prekės, paslaugos ir projektai. Užklausa atveria tiesioginį pokalbį. Mokėjimai čia nevykdomi.",
     "title": "Prekyvietės skelbimai",

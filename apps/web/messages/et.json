@@ -9458,6 +9458,12 @@
     }
   },
   "marketplaceListings": {
+    "housingUnits": {
+      "bed": "voodikoht",
+      "room": "tuba",
+      "apartment": "korter",
+      "house": "maja"
+    },
     "formPriceNoteLabel": "Hind sõnadega",
     "formPriceNotePlaceholder": "nt kokkuleppel",
     "formAmountLabel": "Hind",
