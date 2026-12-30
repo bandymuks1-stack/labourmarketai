@@ -41,7 +41,7 @@ function asAny(supabase: SupabaseClient): any {
 
 // The same two management predicates serve both workspace listings and offer
 // roles. A received offer also checks direct ownership before choosing its side.
-function managingRelations(supabase: SupabaseClient, userId: string, count?: "exact") {
+export function managingRelations(supabase: SupabaseClient, userId: string, count?: "exact") {
   return [
     asAny(supabase).from("engagement_contexts").select("organization_id", { count })
       .eq("profile_id", userId).eq("status", "active")

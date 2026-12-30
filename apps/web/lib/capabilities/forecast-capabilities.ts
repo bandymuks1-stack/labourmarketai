@@ -87,17 +87,43 @@ function headline(row: ForecastRow) {
  *  FAILED read says so — never a real-looking default (failed read ≠ empty). */
 type Cadence = { mode: string; enabled: boolean } | { unavailable: true };
 
-async function modesFor(db: Db, organizationIds: readonly string[]): Promise<Record<string, Cadence>> {
+async function modesFor(caller: CapabilityCaller, organizationIds: readonly string[]): Promise<Record<string, Cadence>> {
   const out: Record<string, Cadence> = {};
-  if (organizationIds.length === 0) return out;
-  const { data, error } = await db
-    .from("organization_forecast_settings")
-    .select("organization_id, mode, enabled")
-    .in("organization_id", organizationIds as string[]);
-  for (const id of organizationIds) out[id] = error ? { unavailable: true } : { mode: DEFAULT_FORECAST_MODE, enabled: true };
-  if (error) return out;
-  for (const r of (data ?? []) as { organization_id: string; mode: string; enabled: boolean }[]) {
-    out[r.organization_id] = { mode: r.mode, enabled: r.enabled };
+  if (!organizationIds.length) return out;
+  const missing = new Set(organizationIds);
+  for (const id of missing) out[id] = { unavailable: true };
+  const db = caller.supabase as Db;
+  try {
+    const { data, error } = await db
+      .from("organization_forecast_settings")
+      .select("organization_id, mode, enabled")
+      .in("organization_id", organizationIds);
+    if (error || !Array.isArray(data)) return out;
+    for (const row of data) {
+      if (!missing.delete(row?.organization_id)) continue;
+      if (isForecastMode(row.mode) && typeof row.enabled === "boolean") {
+        out[row.organization_id] = { mode: row.mode, enabled: row.enabled };
+      }
+    }
+    if (!missing.size) return out;
+
+    // Project managers and settings readers are different sets. Infer the default
+    // only for a confirmed settings reader. Batch both membership paths across
+    // the list, using this caller's client (including MCP), never a cookie session.
+    const { managingRelations } = await import("@/lib/company/managed-organizations");
+    const managed = new Set<string>();
+    const checks = managingRelations(db, caller.userId).map(async (query) => {
+      const result = await query.in("organization_id", [...missing]);
+      if (!result.error && Array.isArray(result.data)) {
+        for (const row of result.data) managed.add(row.organization_id);
+      }
+    });
+    const [admin] = await Promise.all([isPlatformAdmin(db).catch(() => null), Promise.allSettled(checks)]);
+    for (const id of missing) {
+      if (admin || managed.has(id)) out[id] = { mode: DEFAULT_FORECAST_MODE, enabled: true };
+    }
+  } catch {
+    // Optional settings failing must not discard the forecast and its history.
   }
   return out;
 }
@@ -138,14 +164,15 @@ const forecastGet: CapabilityDescriptor = {
         .order("version", { ascending: false })
         .limit(50);
       if (error) return unavailable(error.code);
-      const rows = (data ?? []) as ForecastRow[];
+      if (!Array.isArray(data)) return unavailable();
+      const rows = data as ForecastRow[];
       if (rows.length === 0) {
         return {
           ok: true,
           data: {
             projectId,
             forecast: null,
-            note: "No forecast has been computed for this project yet (or the caller does not manage it). Forecasts are recomputed on the organization's cadence.",
+            note: "No stored version is visible for this project. The project page can calculate a forecast without saving a version. Drafts are outside the scheduled refresh.",
           },
         };
       }
@@ -153,7 +180,7 @@ const forecastGet: CapabilityDescriptor = {
       const versions: StoredForecastVersion[] = rows.map((r) => ({ version: r.version, computedAt: r.computed_at, mode: r.mode, forecast: r.forecast }));
       const actual = actualFromVersions(rows.map((r) => ({ version: r.version, factsSummary: r.facts_summary ?? {} })));
       const spent = new Map(rows.map((r) => [r.version, typeof r.facts_summary?.totalHours === "number" ? (r.facts_summary.totalHours as number) : null]));
-      const cadence = latest.organization_id ? (await modesFor(db, [latest.organization_id]))[latest.organization_id] : null;
+      const cadence = latest.organization_id ? (await modesFor(caller, [latest.organization_id]))[latest.organization_id] : null;
       return {
         ok: true,
         data: {
@@ -177,7 +204,8 @@ const forecastGet: CapabilityDescriptor = {
       .order("computed_at", { ascending: false })
       .limit(LIST_SCAN_ROWS);
     if (error) return unavailable(error.code);
-    const scanned = (data ?? []) as ForecastRow[];
+    if (!Array.isArray(data)) return unavailable();
+    const scanned = data as ForecastRow[];
     const latestByProject = new Map<string, ForecastRow>();
     for (const r of scanned) {
       const seen = latestByProject.get(r.project_id);
@@ -191,7 +219,7 @@ const forecastGet: CapabilityDescriptor = {
       ok: true,
       data: {
         kind: "forecast",
-        note: NOT_A_FACT,
+        note: NOT_A_FACT + " This list covers visible stored versions only.",
         complete,
         ...(complete
           ? {}
@@ -200,7 +228,7 @@ const forecastGet: CapabilityDescriptor = {
                 "This list may leave out some managed projects (only the most recent forecasts were read). Ask with projectId for any project not listed.",
             }),
         projects: rows.map(headline),
-        cadenceByOrganization: await modesFor(db, orgs),
+        cadenceByOrganization: await modesFor(caller, orgs),
       },
     };
   },

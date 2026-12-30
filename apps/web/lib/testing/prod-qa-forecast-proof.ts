@@ -3,6 +3,7 @@ export type ForecastProofSnapshot = {
   latest: { version?: number; computedAt?: string; mode?: string } | null;
   state: { last_version: number; last_computed_at: string } | null;
   cadence?: string;
+  cadenceEnabled?: boolean;
 };
 
 export async function readForecastProof(readPair: () => Promise<ForecastProofSnapshot>, now = Date.now) {
@@ -16,10 +17,17 @@ export async function readForecastProof(readPair: () => Promise<ForecastProofSna
   if (!latest || !state || !Number.isInteger(latest.version) || latest.version !== state.last_version || state.last_version < 1) {
     throw new Error("The stored forecast version and its scheduler state do not match.");
   }
+  if (!cadence || !["weekly", "daily", "hourly", "live"].includes(cadence)) {
+    throw new Error("Cannot verify the current forecast cadence.");
+  }
   const recomputedAt = Date.parse(state.last_computed_at);
   const ageDays = (now() - recomputedAt) / 86_400_000;
   if (!(Date.parse(latest.computedAt ?? "") <= recomputedAt && ageDays >= 0 && ageDays < 8)) {
     throw new Error("The stored version must precede a recompute within the past eight days.");
   }
-  return { latest, cadence, ageDays };
+  // A recent stored version is not evidence that the present configuration
+  // has been executed on time. Report the setting separately from the write.
+  const schedule = snapshot.cadenceEnabled === true ? "enabled"
+    : snapshot.cadenceEnabled === false ? "disabled" : "unknown";
+  return { latest, cadence, ageDays, schedule };
 }
