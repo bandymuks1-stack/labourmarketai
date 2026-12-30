@@ -66,7 +66,9 @@ export async function loadHoursReportChatAction(): Promise<
     getTimesheetsOverview({ syncDecisions: false }),
   ]);
   if (overview.status !== "ok" || overview.error) return { kind: "text", text: t("readError") };
-  if (overview.orgOptions.length === 0) return { kind: "text", text: t("mine.noOrganizations") };
+  if (overview.orgOptions.length === 0) {
+    return { kind: "text", text: t(overview.orgOptionsComplete ? "mine.noOrganizations" : "readError") };
+  }
 
   const [workspace, workDay, scheduling] = await Promise.all([
     getWorkspaceContext(),
@@ -94,7 +96,7 @@ export async function loadHoursReportChatAction(): Promise<
   });
   // Nobody to send to in any of them: said plainly, no card.
   if (organizations.every((o) => o.templates.length === 0)) {
-    return { kind: "text", text: t("noTemplateNote") };
+    return { kind: "text", text: t(overview.orgOptionsComplete ? "noTemplateNote" : "readError") };
   }
   const defaultOrganization =
     organizations.find((o) => o.id === workspace.activeWorkspaceId) ??
