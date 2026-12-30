@@ -177,7 +177,7 @@ export function ForgotPasswordForm({
           <button
             type="button"
             onClick={sendAgain}
-            className="mt-3 block rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10"
+            className="mt-3 block min-h-11 rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10"
             data-testid="forgot-password-send-again"
           >
             {tSignup("resend_label")}
@@ -185,7 +185,7 @@ export function ForgotPasswordForm({
         )}
         <Link
           href="/auth/login"
-          className="mt-4 inline-block text-sm text-brand-blue hover:text-brand-champagne"
+          className="mt-4 inline-flex min-h-11 items-center text-sm text-brand-blue underline underline-offset-2 hover:text-brand-champagne"
         >
           {t("back_to_login")}
         </Link>
@@ -232,13 +232,13 @@ export function ForgotPasswordForm({
         </p>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <Button type="submit" disabled={disabled}>
           {disabled ? t("sending") : t("submit_label")}
         </Button>
         <Link
           href={status === "idle" && !sentTo && !error ? backHref : "/auth/login"}
-          className="text-xs text-text-muted hover:text-text-secondary"
+          className="inline-flex min-h-11 items-center text-xs text-brand-blue underline underline-offset-2 hover:text-brand-champagne"
         >
           {t("back_to_login")}
         </Link>
