@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.104.1",
-    "@react-three/fiber": "^9.8.1",
+    "@react-three/fiber": "^9.8.2",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.119.2",
     "exceljs": "^4.4.0",
