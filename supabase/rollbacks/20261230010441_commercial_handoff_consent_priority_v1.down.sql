@@ -12,6 +12,23 @@ begin
       is distinct from '31e3907ba57d708711c69ace8d00a194' then
     raise exception 'Unexpected commercial handoff reader body; review the installed definition';
   end if;
+  -- These declarations must be no-ops on the installed owner/service-only ACL.
+  -- Refuse drift before re-declaring it, including privileges inherited by a browser role.
+  if not exists (
+    select 1
+    from pg_catalog.pg_proc p
+    where p.oid = 'public.list_queued_commercial_handoffs_v1(integer)'::regprocedure
+      and p.proowner <> 'service_role'::regrole
+      and cardinality(p.proacl) = 2
+      and p.proacl @> array[
+        pg_catalog.makeaclitem(p.proowner, p.proowner, 'EXECUTE', false),
+        pg_catalog.makeaclitem('service_role'::regrole, p.proowner, 'EXECUTE', false)
+      ]
+      and not has_function_privilege('anon', p.oid, 'EXECUTE')
+      and not has_function_privilege('authenticated', p.oid, 'EXECUTE')
+  ) then
+    raise exception 'Unexpected commercial handoff reader ACL; review the installed grants';
+  end if;
 end
 $guard$;
 
@@ -109,5 +126,10 @@ as $$
   order by h.created_at asc
   limit greatest(1, least(coalesce(p_limit, 50), 200));
 $$;
+
+revoke all on function public.list_queued_commercial_handoffs_v1(integer) from public;
+revoke all on function public.list_queued_commercial_handoffs_v1(integer) from anon;
+revoke all on function public.list_queued_commercial_handoffs_v1(integer) from authenticated;
+grant execute on function public.list_queued_commercial_handoffs_v1(integer) to service_role;
 
 commit;
