@@ -462,13 +462,19 @@ async function receive(msg) {
   }
 }
 
-postMessage({ type: "assets", cacheName });
-let queue = Promise.resolve();
-let failed = false;
-self.onmessage = ({ data }) => {
-  queue = queue.then(() => failed ? undefined : receive(data)).catch(() => {
-    failed = true;
-    postMessage({ type: "error" });
-    self.close();
-  });
-};
+// Never install a window or shared-worker listener. Dedicated worker messages
+// have an empty origin in browsers. Only the creating page owns this channel.
+if (typeof DedicatedWorkerGlobalScope !== "undefined" && self instanceof DedicatedWorkerGlobalScope) {
+  let queue = Promise.resolve();
+  let failed = false;
+  self.onmessage = (event) => {
+    if (!event.isTrusted || (event.origin !== "" && (event.origin === "null" || event.origin !== self.location.origin))) return;
+    const { data } = event;
+    queue = queue.then(() => failed ? undefined : receive(data)).catch(() => {
+      failed = true;
+      postMessage({ type: "error" });
+      self.close();
+    });
+  };
+  postMessage({ type: "assets", cacheName });
+}
