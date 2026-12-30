@@ -248,7 +248,7 @@
   },
   "marketplaceListings": {
     "housingUnits": {
-      "bed": "bed",
+      "bed": "bedplaats",
       "room": "kamer",
       "apartment": "appartement",
       "house": "huis"
