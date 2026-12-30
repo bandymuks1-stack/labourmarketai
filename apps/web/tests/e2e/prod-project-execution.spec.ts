@@ -76,14 +76,16 @@ async function as(browser: Browser, slot: string): Promise<{ ctx: BrowserContext
 const inMain = (page: Page): Locator => page.getByRole("main");
 
 /** Make `orgName` the active workspace through the real header chip. */
-async function useWorkspace(page: Page, orgName: string): Promise<void> {
-  await page.goto("/lt/dashboard/company/people");
+async function selectWorkspace(page: Page, orgName: string, orgId?: string): Promise<void> {
+  await page.goto(orgId ? "/lt/dashboard/projects" : "/lt/dashboard/company/people");
   const chip = page.getByTestId("workspace-chip").first();
   await expect(chip).toBeVisible({ timeout: 30_000 });
   if ((await chip.innerText()).includes(orgName)) return;
   await chip.getByRole("button").first().click();
   const menu = page.getByTestId("workspace-chip-menu");
-  await menu.locator('[data-testid^="workspace-option-"]', { hasText: orgName }).first().click();
+  const option = orgId ? menu.getByTestId(`workspace-option-${orgId}`)
+    : menu.locator('[data-testid^="workspace-option-"]', { hasText: orgName }).first();
+  await option.click();
   await expect(chip).toContainText(orgName, { timeout: 30_000 });
 }
 
@@ -317,7 +319,7 @@ test("E-0. the worker's own ids (own row, own token)", async () => {
 
 test("E-1 (3.2). Alfa has its two walk projects — created through the project form when missing", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   for (const title of [PROJECT_A, PROJECT_B]) {
     if (await projectIdByTitle(title)) continue;
     await page.goto("/lt/dashboard/company/projects/new");
@@ -335,6 +337,7 @@ test("E-1 (3.2). Alfa has its two walk projects — created through the project 
   await ctx.close();
 });
 
+let countryFixture: { id: string; org: string; owner: string; title: string };
 // Reuses the existing production project walk; one bounded synthetic fixture.
 test("E-1a. a project place requires a country and preserves the chosen ISO value", async ({ browser }) => {
   const token = bearerOf("owner");
@@ -359,7 +362,7 @@ test("E-1a. a project place requires a country and preserves the chosen ISO valu
   };
   const { ctx, page } = await as(browser, "owner");
   try {
-    await useWorkspace(page, ALFA);
+    await selectWorkspace(page, ALFA);
     await page.goto("/lt/dashboard/company/projects/new");
     const main = inMain(page);
     await expect(main.getByTestId("project-country-select")).toBeVisible();
@@ -385,8 +388,132 @@ test("E-1a. a project place requires a country and preserves the chosen ISO valu
     );
     expect(other.ok).toBe(true);
     expect(await other.json()).toEqual([]);
+    expect((organizations[0].display_name ?? organizations[0].legal_name) === ALFA + " (testinis subjektas)").toBe(true);
+    countryFixture = { id: saved[0].id, org: organizations[0].id, owner: identity.id, title };
     console.info("[project-country] createdNow=" + !existing.length + " storedCountry=SE crossOrgDenied=true");
   } finally { await ctx.close(); }
+});
+
+// Best-effort second cleanup budget if the step times out. This callback
+// is armed only by this run's own form submission and never re-assigns.
+let pendingResponsibilityCleanup: ((page: Page, finalCheck: boolean) => Promise<void>) | undefined;
+test.afterAll(async ({ browser }) => {
+  if (!pendingResponsibilityCleanup || !ENABLED) return;
+  test.setTimeout(120_000);
+  const { ctx, page } = await as(browser, "owner");
+  try {
+    await selectWorkspace(page, ALFA, countryFixture.org);
+    await pendingResponsibilityCleanup(page, true);
+  } finally { await ctx.close(); }
+});
+
+// The country fixture has no team assignments. Only a current responsibility
+// may reveal its card to the employee. Never replace an existing assignment.
+test("E-1a.1 (3.41). manager filter, employee responsibility, return and revocation", async ({ browser }) => {
+  const { id, org, owner, title } = countryFixture;
+  expect(Boolean(id && org && owner && workerProfileId && owner !== workerProfileId)).toBe(true);
+  const workerIdentity = await qaApi("/auth/v1/user", bearerOf("worker"));
+  expect(workerIdentity.ok).toBe(true);
+  const worker = await workerIdentity.json();
+  expect(worker.app_metadata?.qa_synthetic === true && worker.id === workerProfileId).toBe(true);
+  const current = async (): Promise<string | null> => {
+    const response = await qaApi(
+      `/rest/v1/projects?select=responsible_profile_id&id=eq.${id}&organization_id=eq.${org}&title=eq.${encodeURIComponent(title)}`,
+      bearerOf("owner"),
+    );
+    expect(response.ok).toBe(true);
+    const rows = await response.json();
+    expect(rows.length === 1 && Object.hasOwn(rows[0], "responsible_profile_id")).toBe(true);
+    return rows[0].responsible_profile_id;
+  };
+  expect((await current()) === null, "fixture must be free").toBe(true);
+
+  const manager = await as(browser, "owner");
+  const employee = await as(browser, "worker");
+  const { page } = manager;
+  const person = employee.page;
+  const detail = `/lt/dashboard/projects/${id}`;
+  const card = inMain(person).getByTestId("project-responsibilities").locator(`a[href*="/dashboard/projects/${id}"]`);
+  let expected: string | null = null;
+  let attempted: string | null = null;
+  const save = async (page: Page, target: string | null) => {
+    const form = inMain(page).getByTestId("ops-manage-responsible-form");
+    const picker = form.locator('select[name="profileId"]');
+    await page.goto(ops(id));
+    await expect(picker).toHaveValue("keep");
+    await picker.selectOption(target ?? "clear");
+    expect((await current()) === expected, "responsibility unchanged before saving").toBe(true);
+    attempted = target;
+    if (target !== null) pendingResponsibilityCleanup = restore;
+    await form.getByTestId("ops-manage-responsible-save").click();
+    await expect(inMain(page).getByTestId("ops-notice-updated")).toBeVisible({ timeout: 30_000 });
+    expect((await current()) === target, "exact responsibility persisted").toBe(true);
+    expected = target;
+    attempted = null;
+  };
+  async function restore(page: Page, finalCheck = false) {
+    // A timed-out POST may still commit. A first read of the old NULL
+    // must not disarm the recovery hook. Do not retry the assignment.
+    if (attempted !== null) {
+      if (!finalCheck) return;
+      const start = Date.now();
+      await expect.poll(async () => {
+        const observed = await current();
+        return observed === attempted || Date.now() - start >= 35_000;
+      }, { timeout: 50_000, intervals: [2_000, 5_000, 10_000] }).toBe(true);
+    }
+    const assigned = await current();
+    const confirmed = attempted === null || assigned === attempted;
+    if (assigned !== null) {
+      expect(assigned === attempted || assigned === expected, "refuse to clear an unrelated assignment").toBe(true);
+      expected = assigned;
+      await save(page, null);
+    }
+    expect(confirmed, "cleanup unconfirmed: the submitted assignment never settled").toBe(true);
+    pendingResponsibilityCleanup = undefined;
+  }
+  try {
+    await selectWorkspace(page, ALFA, org);
+    await selectWorkspace(person, ALFA, org);
+    await person.goto(detail);
+    await expect(inMain(person).getByTestId("stadium-not-authorized")).toBeVisible();
+
+    await save(page, owner);
+    await page.goto("/lt/dashboard/projects");
+    await inMain(page).getByTestId("projects-view-responsible").click();
+    await expect(page).toHaveURL(/[?&]status=responsible(?:&|$)/);
+    const filter = inMain(page).getByTestId("projects-view-responsible");
+    const result = inMain(page).getByTestId("project-map").locator(`a[data-testid="project-stadium-link"][href*="/dashboard/projects/${id}"]`);
+    await expect(filter).toHaveAttribute("aria-current", "page");
+    await expect(result).toContainText(title);
+    const count = Number(await filter.locator("span").innerText());
+    expect(count).toBeGreaterThan(0);
+    const filteredList = page.url();
+
+    await save(page, workerProfileId);
+    await page.goto(filteredList);
+    await expect(filter).toHaveAttribute("aria-current", "page");
+    await expect(filter.locator("span")).toHaveText(String(count - 1));
+    await expect(result).toHaveCount(0);
+    await person.goto("/lt/dashboard/projects");
+    await expect(card).toContainText(title);
+    await card.click();
+    await expect(inMain(person).getByTestId("responsible-project")).toContainText(title);
+    await inMain(person).getByTestId("project-list-back").click();
+    await expect(card).toBeVisible();
+  } finally {
+    try {
+      if (pendingResponsibilityCleanup) await restore(page);
+    } finally {
+      await manager.ctx.close();
+      await employee.ctx.close();
+    }
+  }
+  const revoked = await as(browser, "worker");
+  try {
+    await revoked.page.goto(detail);
+    await expect(inMain(revoked.page).getByTestId("stadium-not-authorized")).toBeVisible();
+  } finally { await revoked.ctx.close(); }
 });
 
 // A run that stopped before E-14 and whose afterAll cleanup also failed
@@ -403,7 +530,7 @@ test("E-1b. leftovers of an earlier unfinished run are cleared first", async ({ 
 
 test("E-2 (3.13). both projects get the same dates on their operations board", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   for (const id of [projectA, projectB]) {
     await page.goto(ops(id));
     await rendered(page, "operations");
@@ -425,7 +552,7 @@ const WALK_STAGE = /QA-SYNTHETIC \d+ etapas/;
 
 test("E-3 (3.4). a stage is added to project A and its status persists", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   await page.goto(ops(projectA));
   const panel = inMain(page).getByTestId("project-stages-panel");
   await expect(panel).toBeVisible({ timeout: 30_000 });
@@ -453,7 +580,7 @@ const TASK = `${MARK} užduotis`;
 
 test("E-4 (3.5). a task on project A is created, started and completed", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   await page.goto(`/lt/dashboard/tasks?project=${projectA}&create=1`);
   await expect(inMain(page).getByTestId("tasks-unavailable")).toHaveCount(0);
   const form = inMain(page).getByTestId("tasks-create");
@@ -530,7 +657,7 @@ async function onFreshProjectsPage(page: Page, check: () => Promise<void>): Prom
 
 test("E-5 (3.6). the worker is assigned to project A, and it persists", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   await assign(page, projectA);
   // Persisted = visible after a FRESH load, not in the action's own render.
   await onFreshProjectsPage(page, () =>
@@ -543,7 +670,7 @@ test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and le
   // A minute of slack for clock skew between this runner and the database.
   e6StartedAt = new Date(Date.now() - 60_000).toISOString();
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   await assign(page, projectB);
   // The pre-save check renders the SAME notice above the button (advisory, no
   // reason picker); the post-save notice is the one with the reason picker, so
@@ -775,7 +902,7 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
 
 test("E-7 (3.9). the worker's readiness checklist on project A exists and persists", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   await page.goto(ops(projectA));
   const card = inMain(page).getByTestId("ops-worker-card").filter({ hasText: WORKER_NAME }).first();
   await expect(card, "Vytas has a card on the board").toBeVisible({ timeout: 30_000 });
@@ -799,7 +926,7 @@ const DEFECT = `${MARK} defektas`;
 
 test("E-8 (3.10). a defect is reported, acknowledged, and then removed", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   await page.goto(ops(projectA));
   const panel = inMain(page).getByTestId("project-defects-panel");
   await expect(panel).toBeVisible({ timeout: 30_000 });
@@ -828,7 +955,7 @@ test("E-8 (3.10). a defect is reported, acknowledged, and then removed", async (
 
 test("E-9 (3.11). a handover note is recorded on the passport and persists", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   await page.goto(ops(projectA));
   const panel = inMain(page).getByTestId("handover-passport-panel");
   await expect(panel).toBeVisible({ timeout: 30_000 });
@@ -845,7 +972,7 @@ test("E-9 (3.11). a handover note is recorded on the passport and persists", asy
 
 test("E-10 (3.12). a budget line gives the project a baseline, and is removed again", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   await page.goto(ops(projectA));
   const panel = inMain(page).getByTestId("project-economics-panel");
   await expect(panel).toBeVisible({ timeout: 30_000 });
@@ -872,7 +999,7 @@ test("E-10 (3.12). a budget line gives the project a baseline, and is removed ag
 
 test("E-11 (3.3 / 2.23). a site of project A records the worker's hours, and the project board counts them", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
 
   // The site, linked to project A (reused across runs).
   await page.goto("/lt/dashboard/projects#company-locations");
@@ -933,7 +1060,7 @@ test("E-12 (5.11 / 3.14). the assigned worker sees project A on their own projec
 test("E-12b (3.34). the owner reads project A's forecast beside the course; the assigned worker does not", async ({ browser }) => {
   {
     const { ctx, page } = await as(browser, "owner");
-    await useWorkspace(page, ALFA);
+    await selectWorkspace(page, ALFA);
     const res = await page.goto(`/lt/dashboard/projects/${projectA}`);
     expect(res?.status() ?? 0, "project page answered").toBeLessThan(500);
     await rendered(page, "owner project page");
@@ -950,10 +1077,9 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
   {
     // The STORED forecast (3.34 storage + recompute schedule): the page above
     // computes on read, so only the recompute pass writes project_forecasts.
-    // Read through the app's own MCP door as the owner. Until the VPS cron
-    // runs the pass there is no stored row: that is logged, not failed, so
-    // this step reports the gap instead of hiding it or going red over an
-    // ops step. Once a row exists, its version and the last recompute must be verifiable.
+    // A draft can show an on-read estimate without ever entering scheduled
+    // recomputation. Check the owner-visible MCP payload and the same project's
+    // scheduler state; a missing payload is not an explicit empty history.
     const proof = await readForecastProof(async () => {
       const res = await qaMcp(bearerOf("owner"), {
         jsonrpc: "2.0",
@@ -962,10 +1088,16 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
         params: { name: "project_forecast_get", arguments: { projectId: projectA } },
       });
       const reply = (await res.json()) as {
-        result?: { structuredContent?: { ok?: boolean; data?: { latest?: ForecastProofSnapshot["latest"]; cadence?: { mode?: string } | null } } };
+        result?: { structuredContent?: { ok?: boolean; data?: { projectId?: string; forecast?: unknown; latest?: (ForecastProofSnapshot["latest"] & { projectId: string }); cadence?: { mode?: string; enabled?: boolean } | null } } };
       };
       const out = reply.result?.structuredContent;
       expect(out?.ok, `the stored-forecast read answers (HTTP ${res.status})`).toBe(true);
+      const data = out?.data;
+      if (data?.latest) {
+        expect(data.latest.projectId === projectA, "stored version belongs to project A").toBe(true);
+      } else {
+        expect(data?.projectId === projectA && data.forecast === null, "explicit empty result for project A").toBe(true);
+      }
       // An unchanged reading keeps its version and advances the manager-readable recompute state.
       const stateRes = await qaApi(
         `/rest/v1/project_forecast_state?project_id=eq.${projectA}&select=last_version,last_computed_at`,
@@ -974,16 +1106,19 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
       expect(stateRes.status, "the owner can read this project's recompute state").toBe(200);
       const states = (await stateRes.json()) as NonNullable<ForecastProofSnapshot["state"]>[];
       expect(states.length, "at most one recompute state for this project").toBeLessThanOrEqual(1);
-      return { latest: out?.data?.latest ?? null, state: states[0] ?? null, cadence: out?.data?.cadence?.mode };
+      return {
+        latest: data?.latest ?? null, state: states[0] ?? null,
+        cadence: data?.cadence?.mode, cadenceEnabled: data?.cadence?.enabled,
+      };
     });
     if (!proof) {
-      console.log("[forecast] project A has no stored forecast yet: the recompute pass has not run (VPS cron not installed, or not yet due)");
+      console.log("[forecast] no stored version visible for project A; the on-read forecast does not prove a scheduled write");
       test.info().annotations.push({ type: "3.34", description: "stored forecast: none yet" });
     } else {
-      const { latest, ageDays, cadence } = proof;
-      console.log(`[forecast] stored v${latest.version} (${latest.mode}), recomputed ${ageDays.toFixed(1)} days ago; cadence ${cadence ?? "?"}`);
+      const { latest, ageDays, cadence, schedule } = proof;
+      console.log(`[forecast] stored v${latest.version} (${latest.mode}), recomputed ${ageDays.toFixed(1)} days ago; setting ${cadence} (${schedule}); timing not verified`);
       expect(["weekly", "daily", "hourly", "live"], "stored under a known cadence").toContain(latest.mode);
-      test.info().annotations.push({ type: "3.34", description: `stored forecast v${latest.version}, ${latest.mode}` });
+      test.info().annotations.push({ type: "3.34", description: `stored forecast v${latest.version}, ${latest.mode}; setting ${cadence} (${schedule}); timing not verified` });
     }
   }
   {
@@ -1000,7 +1135,7 @@ test("E-13 (3.13). the operations report downloads for the owner and for nobody 
   const url = `/lt/dashboard/projects/${projectA}/operations/report`;
   {
     const { ctx, page } = await as(browser, "owner");
-    await useWorkspace(page, ALFA);
+    await selectWorkspace(page, ALFA);
     await page.goto(ops(projectA));
     await expect(inMain(page).getByTestId("ops-csv-link")).toBeVisible({ timeout: 30_000 });
     const res = await ctx.request.get(url);
@@ -1041,7 +1176,7 @@ test("E-13 (3.13). the operations report downloads for the owner and for nobody 
  * went red on a question they did not answer.
  */
 async function cleanUp(page: Page): Promise<void> {
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   if (projectA) {
     // Every stage this walk ever left on project A (`QA-SYNTHETIC <run> etapas`
     // — this run's and any earlier run's whose cleanup did not finish), never
@@ -1127,6 +1262,6 @@ test("T-1 (#2828). Alfa's Work page shows one primary action tile and its tools"
       return { page: await ctx.newPage(), close: () => ctx.close() };
     },
     "/lt/dashboard/projects",
-    { primaries: 1, prepare: (page) => useWorkspace(page, ALFA) },
+    { primaries: 1, prepare: (page) => selectWorkspace(page, ALFA) },
   );
 });

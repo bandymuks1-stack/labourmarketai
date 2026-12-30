@@ -16,6 +16,8 @@ const state = vi.hoisted(() => ({
   scheduleOrganization: "org-b",
   scheduleEnabled: true,
   lastRun: null as string | null,
+  searchFailed: false,
+  templatesUnknown: false,
   searches: [] as unknown[],
   matchDates: null as Map<string, string[]> | null,
   reportId: null as string | null,
@@ -47,7 +49,7 @@ vi.mock("@/lib/timesheets/timesheets", () => ({
     reads.myTimesheets(...args);
     return {
     status: "ok", mine: state.mine, org: [], workerNames: new Map(), workflows: new Map(),
-    templates: new Map(state.options.map(o => [o.organizationId, { published: true }])),
+    templates: new Map(state.options.map(o => [o.organizationId, { published: state.templatesUnknown ? null : true }])),
     orgOptions: state.options, orgOptionsComplete: state.orgOptionsComplete, error: null,
     };
   },
@@ -70,7 +72,7 @@ vi.mock("@/lib/timesheets/timesheet-schedules", () => ({
 }));
 
 vi.mock("@/lib/opportunities/saved-searches", () => ({
-  getMySavedSearches: async (options?: { withMatchHistory?: boolean }) => ({ available: true, searches: state.searches, matchDates: options?.withMatchHistory ? state.matchDates : undefined }),
+  getMySavedSearches: async (options?: { withMatchHistory?: boolean }) => ({ available: !state.searchFailed, readFailed: state.searchFailed, searches: state.searches, matchDates: options?.withMatchHistory ? state.matchDates : undefined }),
 }));
 
 vi.mock("@/lib/planning/planning", () => ({ getPlanning: reads.calendar }));
@@ -100,6 +102,8 @@ beforeEach(() => {
   state.scheduleOrganization = "org-b";
   state.scheduleEnabled = true;
   state.lastRun = null;
+  state.searchFailed = false;
+  state.templatesUnknown = false;
   state.searches = [];
   state.matchDates = new Map();
   state.reportId = null;
@@ -238,6 +242,34 @@ describe("the person's own rules in one list", () => {
     state.scheduleEnabled = false;
     expect(await rules()).not.toContain("rules.turnOff");
   });
+  it("reports failed searches and unknown approvals without suggesting a template install", async () => {
+    state.searchFailed = true;
+    state.templatesUnknown = true;
+    const html = renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
+    expect(html).toContain("opportunities.savedSearches.noticeReadFailed");
+    expect(html).toContain("timesheets.readError");
+    expect(html).not.toContain("org.noTemplateFor");
+    expect(html).toContain("automation-schedule");
+  });
+
+  it("keeps the saved rule visible when an incomplete membership lookup returns no options", async () => {
+    const original = state.options;
+    try {
+      state.options = [];
+      state.orgOptionsComplete = false;
+      const render = async () => renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
+      const html = await render();
+      expect(html).toContain("timesheets.readError");
+      expect(html).not.toContain("mine.noOrganizations");
+      expect(html).not.toContain("accessEnded");
+      expect(html).toContain("automation-schedule");
+      state.orgOptionsComplete = true;
+      expect(await render()).toContain("mine.noOrganizations");
+    } finally {
+      state.options = original;
+    }
+  });
+
   it("does not say that access has ended when the memberships were not read", async () => {
     state.scheduleOrganization = "org-c";
     state.orgOptionsComplete = false;

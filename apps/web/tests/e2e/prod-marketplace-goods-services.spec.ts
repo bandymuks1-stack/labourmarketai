@@ -1,5 +1,7 @@
 import { existsSync } from "node:fs";
+import { bearerOf, qaApi } from "./prod-qa-api";
 import { resolve } from "node:path";
+import lt from "../../messages/lt.json";
 
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 
@@ -29,8 +31,9 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  *       by both sides, invisible to a third person. No money moves;
  *   R   the room of H is rented for a week, on a phone: asked for,
  *       accepted, handed over by both, ended early by the renter (row 6.25,
- *       needs migration 20261225080000). Last on purpose: until its migration
- *       is applied these steps are red and the ones above still run.
+ *       needs migration 20261225080000).
+ *   D   the two companies arrange equipment delivery and confirm handover
+ *       using the rental already published in G-2 (row 6.14).
  *
  * Several locales on purpose: the seller works in lt, the company in pl, the
  * other organization in de and the private buyer in ru — the market is one,
@@ -41,7 +44,7 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  * `QA-SYNTHETIC` rows are visible to each other and hidden from real people):
  *   worker   qa.worker+multiw — a private seller and service provider
  *   worker2  qa.worker+goal3  — a private buyer (no company)
- *   owner    owns "QA-SYNTHETIC Alfa" — the company that rents out as itself
+ *   owner    owns "QA-SYNTHETIC Beta" — the company that rents out as itself
  *   manager  runs "QA-SYNTHETIC Gama" — the other organization that looks
  *
  * Every step is what a person does in the browser; no API write. Titles carry
@@ -50,12 +53,14 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
  * this run published, even after a red step.
  */
 const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
-const ALFA = "QA-SYNTHETIC Alfa";
+// The manager also manages Alfa. A different workspace must never let that
+// same person rent their own listing. Beta and Gama have separate managers.
+const BETA = "QA-SYNTHETIC Beta";
 const GAMA = "QA-SYNTHETIC Gama";
 const SALE = `QA-SYNTHETIC ${RUN} medinė kėdė`;
-const RENTAL = `QA-SYNTHETIC ${RUN} pastoliai nuomai`;
+const RENTAL = `QA-SYNTHETIC ${RUN} #${process.env.GITHUB_RUN_ATTEMPT ?? "1"} pastoliai nuomai`;
 const WANTED = `QA-SYNTHETIC ${RUN} ieškau dviračio`;
-const HOUSING = `QA-SYNTHETIC ${RUN} kambarys brigadai`;
+const HOUSING = `QA-SYNTHETIC ${RUN}-${process.env.GITHUB_RUN_ATTEMPT ?? "1"} kambarys brigadai`;
 const SERVICE = `QA-SYNTHETIC ${RUN} dažymo darbai`;
 const say = (who: string) => `QA-SYNTHETIC ${RUN} ${who}`;
 
@@ -73,7 +78,12 @@ const BCP47: Record<string, string> = { lt: "lt-LT", pl: "pl-PL", de: "de-DE", r
 async function as(browser: Browser, slot: string): Promise<{ ctx: BrowserContext; page: Page; l: string }> {
   const l = LOCALE[slot];
   const ctx = await browser.newContext({ storageState: state(slot), locale: BCP47[l] });
-  return { ctx, page: await ctx.newPage(), l };
+  try {
+    return { ctx, page: await ctx.newPage(), l };
+  } catch (error) {
+    await ctx.close().catch(() => undefined);
+    throw error;
+  }
 }
 
 /**
@@ -88,7 +98,7 @@ async function as(browser: Browser, slot: string): Promise<{ ctx: BrowserContext
 const inMain = (page: Page): Locator => page.getByRole("main");
 
 /** Make `orgName` the active workspace through the real header chip. */
-async function useWorkspace(page: Page, l: string, orgName: string): Promise<void> {
+async function selectWorkspace(page: Page, l: string, orgName: string): Promise<void> {
   await page.goto(`/${l}/dashboard/company/people`);
   const chip = page.getByTestId("workspace-chip").first();
   await expect(chip).toBeVisible({ timeout: 30_000 });
@@ -118,6 +128,7 @@ async function publishListing(
     const publisher = main.getByTestId("listing-form-publisher");
     await expect(publisher, "the form offers the company as publisher").toBeVisible({ timeout: 30_000 });
     await publisher.selectOption("organization");
+    await expect(publisher.locator("option:checked")).toHaveText(`${BETA} (testinis subjektas)`);
   }
   await main.getByTestId("listing-form-title").fill(f.title);
   await main.getByTestId("listing-form-description").fill(`${say("aprašymas")}. Kaunas.`);
@@ -129,7 +140,7 @@ async function publishListing(
   await main.getByTestId(`listing-activate-${id}`).click();
   await expect(main.getByTestId(`listing-activate-${id}`)).toHaveCount(0, { timeout: 30_000 });
   if (f.asOrganization) {
-    await expect(row.getByTestId("my-listing-publisher"), "the row says it was published by the company").toBeVisible();
+    await expect(row.getByTestId("my-listing-publisher")).toContainText(BETA);
   }
   return id;
 }
@@ -191,6 +202,8 @@ async function findInMarket(page: Page, l: string, group: string, title: string)
 
 let saleId = "";
 let rentalId = "";
+let deliveryAttempted = false;
+let deliveryPurchase: string | null = null;
 let wantedId = "";
 let rentalThread = "";
 let saleThread = "";
@@ -208,7 +221,7 @@ test("G-1. a private seller lists a chair for sale", async ({ browser }) => {
 
 test("G-2. a company rents out scaffolding as itself", async ({ browser }) => {
   const { ctx, page, l } = await as(browser, "owner");
-  await useWorkspace(page, l, ALFA);
+  await selectWorkspace(page, l, BETA);
   rentalId = await publishListing(page, l, {
     domain: "work_resource",
     kind: "rental",
@@ -227,7 +240,7 @@ test("G-3. a private person says what they are looking for", async ({ browser })
 
 test("G-4. another organization finds all three in the one market and asks the company", async ({ browser }) => {
   const { ctx, page, l } = await as(browser, "manager");
-  await useWorkspace(page, l, GAMA);
+  await selectWorkspace(page, l, GAMA);
   const sale = await findInMarket(page, l, "goods", SALE);
   await expect(sale.getByTestId("market-row-actor")).toHaveAttribute("data-actor-kind", "person");
   const wanted = await findInMarket(page, l, "goods", WANTED);
@@ -245,13 +258,13 @@ test("G-4. another organization finds all three in the one market and asks the c
 test("G-5. the company finds the question in its inbox and answers", async ({ browser }) => {
   const { ctx, page, l } = await as(browser, "owner");
   await receive(page, l, rentalThread, say("Gama: ar pastoliai laisvi kitą savaitę?"));
-  await send(page, say("Alfa: taip, laisvi nuo pirmadienio"));
+  await send(page, say("Beta: taip, laisvi nuo pirmadienio"));
   await ctx.close();
 });
 
 test("G-6. the other organization receives the company's answer", async ({ browser }) => {
   const { ctx, page, l } = await as(browser, "manager");
-  await receive(page, l, rentalThread, say("Alfa: taip, laisvi nuo pirmadienio"));
+  await receive(page, l, rentalThread, say("Beta: taip, laisvi nuo pirmadienio"));
   await ctx.close();
 });
 
@@ -294,7 +307,7 @@ test("G-9. the seller answers the person's 'looking for' listing", async ({ brow
 
 test("H-1. a company publishes a room for a crew as itself", async ({ browser }) => {
   const { ctx, page, l } = await as(browser, "owner");
-  await useWorkspace(page, l, ALFA);
+  await selectWorkspace(page, l, BETA);
   housingId = await publishListing(page, l, {
     domain: "work_resource",
     kind: "rental",
@@ -357,7 +370,7 @@ test("S-1. the provider offers a service and makes it discoverable", async ({ br
 
 test("S-2. another organization finds the service in the market and requests it", async ({ browser }) => {
   const { ctx, page, l } = await as(browser, "manager");
-  await useWorkspace(page, l, GAMA);
+  await selectWorkspace(page, l, GAMA);
   const card = await findInMarket(page, l, "services", SERVICE);
   await expect(card.getByTestId("market-row-actor")).toHaveAttribute("data-actor-kind", "service_provider");
   await card.getByRole("link").last().click();
@@ -488,11 +501,22 @@ test("S-8. the provider reads the problem and the cancellation beside the conver
 const PLACE = say("Kaunas, sandėlio vartai");
 
 /** The caller's own purchase of the chair, on the purchases tab. */
-async function openPurchase(page: Page, l: string, side: "buying" | "selling", title = SALE): Promise<Locator> {
+async function openPurchase(page: Page, l: string, side: "buying" | "selling", title = SALE, purchaseId = ""): Promise<Locator> {
   await page.goto(`/${l}/dashboard/listings?tab=purchases`);
   await expect(inMain(page).getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
-  const row = inMain(page).getByTestId(`listing-purchases-${side}`).getByTestId("listing-purchase-row").filter({ hasText: title });
+  const list = inMain(page).getByTestId(`listing-purchases-${side}`);
+  const listingId = title === RENTAL ? rentalId : title === HOUSING ? housingId : saleId;
+  const exact = purchaseId ? `[data-purchase="${purchaseId}"]` : "";
+  const row = list.locator(`[data-testid="listing-purchase-row"][data-listing="${listingId}"]${exact}`).filter({ hasText: title });
   await expect(row, "the purchases tab shows this purchase").toHaveCount(1, { timeout: 30_000 });
+  if (!(await row.isVisible())) await list.getByTestId(`listing-purchases-${side}-more`).locator("summary").click();
+  await expect(row).toBeVisible();
+  if (title === RENTAL) {
+    const id = await row.getAttribute("data-purchase");
+    expect(id).toBeTruthy();
+    if (deliveryPurchase) expect(id).toBe(deliveryPurchase);
+    else deliveryPurchase = id;
+  }
   // The buttons are onClick server actions: they need the hydrated page.
   await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
   return row;
@@ -599,7 +623,7 @@ test("R-1. a private person asks to rent the room for a week, on a phone", async
 
 test("R-2. the company accepts, both mark the handover, the renter ends it early and the company sees that", async ({ browser }) => {
   const owner = await as(browser, "owner");
-  await useWorkspace(owner.page, owner.l, ALFA);
+  await selectWorkspace(owner.page, owner.l, BETA);
   const asked = await openPurchase(owner.page, owner.l, "selling", HOUSING);
   await press(asked, "accept", "accepted");
   await press(asked, "handed_over", "accepted");
@@ -617,11 +641,183 @@ test("R-2. the company accepts, both mark the handover, the renter ends it early
   await owner.ctx.close();
 });
 
+const TRANSPORT = say("vežėjas: pristatymas į sandėlį");
+const DEPOT = say("Kaunas, rampa 3");
+
+test("D-1. a company orders delivery of another company's equipment on a phone", async ({ browser }) => {
+  const { ctx, page, l } = await as(browser, "manager");
+  try {
+    await selectWorkspace(page, l, GAMA);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const listing = await findInMarket(page, l, "goods", RENTAL);
+    await listing.getByTestId(`listing-purchase-open-${rentalId}`).click();
+    const form = listing.getByTestId(`listing-purchase-form-${rentalId}`);
+    const buyer = form.locator("select").filter({ has: page.locator('option[value="organization"]') });
+    await expect(buyer).toHaveValue("organization");
+    await expect(buyer.locator("option:checked")).toHaveText(`${GAMA} (testinis subjektas)`);
+    await form.getByTestId("listing-purchase-method").selectOption("delivery");
+    await form.getByTestId("listing-purchase-place").fill(DEPOT);
+    await form.getByTestId("listing-purchase-country").selectOption("LT");
+    await form.getByTestId("listing-purchase-date").fill(inDays(1));
+    await form.getByTestId("listing-rental-until").fill(inDays(2));
+    expect(await fitsPhone(page)).toBe(true);
+    deliveryAttempted = true;
+    await form.getByTestId(`listing-purchase-submit-${rentalId}`).click();
+    await expect(listing.getByTestId(`listing-purchase-sent-${rentalId}`).or(form.getByRole("alert"))).toBeVisible({ timeout: 30_000 });
+    await expect(form.getByRole("alert")).toHaveCount(0);
+    await expect(listing.getByTestId(`listing-purchase-sent-${rentalId}`)).toBeVisible();
+    const order = await openPurchase(page, l, "buying", RENTAL);
+    await expect(order).toHaveAttribute("data-status", "requested");
+    await expect(order).toContainText(GAMA);
+    await expect(order).toContainText(DEPOT);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("D-2. the supplier sees the depot and the renter receives the carrier note through return", async ({ browser }) => {
+  const supplier = await as(browser, "owner");
+  try {
+    await selectWorkspace(supplier.page, supplier.l, BETA);
+    const order = await openPurchase(supplier.page, supplier.l, "selling", RENTAL);
+    await expect(order).toContainText(BETA);
+    await expect(order).toContainText(DEPOT);
+    await order.getByTestId("listing-purchase-carrier").fill(TRANSPORT);
+    await press(order, "accept", "accepted");
+    await press(order, "handed_over", "accepted");
+
+    const renter = await as(browser, "manager");
+    try {
+      await selectWorkspace(renter.page, renter.l, GAMA);
+      await renter.page.setViewportSize({ width: 390, height: 844 });
+      const received = await openPurchase(renter.page, renter.l, "buying", RENTAL);
+      await expect(received).toContainText(TRANSPORT);
+      await expect(received.getByTestId("listing-purchase-carrier")).toHaveCount(0);
+      expect(await fitsPhone(renter.page)).toBe(true);
+      await press(received, "handed_over", "fulfilled");
+      await press(received, "end_rental", "fulfilled");
+      await expect(received.getByTestId("listing-rental-ended")).toBeVisible({ timeout: 30_000 });
+    } finally {
+      await renter.ctx.close();
+    }
+
+    const returned = await openPurchase(supplier.page, supplier.l, "selling", RENTAL);
+    await expect(returned.getByTestId("listing-rental-ended")).toBeVisible();
+    await expect(returned).toContainText(TRANSPORT);
+  } finally {
+    await supplier.ctx.close();
+  }
+});
+
+// Reuse H after the private stay has ended. The seller now has two orders
+// for this listing, so only accept the exact purchase the renting company saw.
+let companyStayAttempted = false;
+let companyStayId = "";
+
+async function companyStay(page: Page, l: string) {
+  const row = await openPurchase(page, l, "buying", HOUSING, companyStayId);
+  await expect(row).toContainText(GAMA);
+  const id = await row.getAttribute("data-purchase");
+  if (!id || !/^[0-9a-f-]{36}$/.test(id)) throw new Error("Missing stay id");
+  companyStayId = id;
+  return row;
+}
+
+async function cancelCompanyStay(page: Page, l: string) {
+  const row = await companyStay(page, l);
+  if ((await row.getAttribute("data-status")) !== "cancelled") await press(row, "cancel", "cancelled");
+}
+
+test("R-3. a company assigns one night, the worker sees checkout and the following day is free", async ({ browser }) => {
+  const token = bearerOf("worker");
+  const sub = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")).sub as string;
+  const response = await qaApi(`/rest/v1/workers?select=id&profile_id=eq.${encodeURIComponent(sub)}`, token);
+  expect(response.status).toBe(200);
+  const people = (await response.json()) as { id: string }[];
+  expect(people.length).toBe(1);
+  const workerId = people[0].id;
+  const [arrival, departure, next] = [10, 11, 12].map(inDays);
+  const buyer = await as(browser, "manager");
+  try {
+    await selectWorkspace(buyer.page, buyer.l, GAMA);
+    await buyer.page.setViewportSize({ width: 390, height: 844 });
+    const room = await findInMarket(buyer.page, buyer.l, "work_resource", HOUSING);
+    await room.getByTestId(`listing-purchase-open-${housingId}`).click();
+    const form = room.getByTestId(`listing-purchase-form-${housingId}`);
+    const org = form.locator("select").filter({ has: buyer.page.locator('option[value="organization"]') });
+    await expect(org).toHaveValue("organization");
+    await expect(org.locator("option:checked")).toHaveText(`${GAMA} (testinis subjektas)`);
+    await form.getByTestId("listing-purchase-date").fill(arrival);
+    await form.getByTestId("listing-rental-until").fill(next);
+    companyStayAttempted = true;
+    await form.getByTestId(`listing-purchase-submit-${housingId}`).click();
+    await expect(room.getByTestId(`listing-purchase-sent-${housingId}`)).toBeVisible({ timeout: 30_000 });
+    await expect(await companyStay(buyer.page, buyer.l)).toHaveAttribute("data-status", "requested");
+
+    const seller = await as(browser, "owner");
+    try {
+      await selectWorkspace(seller.page, seller.l, BETA);
+      const request = await openPurchase(seller.page, seller.l, "selling", HOUSING, companyStayId);
+      await expect(request).toContainText(BETA);
+      await press(request, "accept", "accepted");
+    } finally {
+      await seller.ctx.close();
+    }
+
+    const order = await companyStay(buyer.page, buyer.l);
+    const roster = order.getByTestId("listing-rental-people");
+    await roster.getByTestId("listing-rental-person-select").selectOption(workerId);
+    await roster.getByTestId("listing-rental-person-to").fill(departure);
+    await roster.getByTestId("listing-rental-person-save").click();
+    const resident = roster.getByTestId("listing-rental-person");
+    await expect(resident).toHaveAttribute("data-worker", workerId, { timeout: 30_000 });
+    const date = roster.getByTestId("rental-stay-date");
+    for (const [day, overnight, leaving] of [[arrival, 1, 0], [departure, 0, 1], [next, 0, 0]] as const) {
+      await date.fill(day);
+      const totals = roster.getByTestId("rental-stay-summary").locator("span");
+      await expect(totals).toHaveCount(2);
+      expect((await totals.allTextContents()).map(s => s.match(/\d+$/)?.[0])).toEqual([String(overnight), String(leaving)]);
+      await expect(resident).toHaveCount(overnight + leaving);
+      await expect(roster.getByTestId("listing-rental-person-remove")).toHaveCount(0);
+      expect(await fitsPhone(buyer.page)).toBe(true);
+    }
+
+    const worker = await as(browser, "worker");
+    try {
+      await worker.page.setViewportSize({ width: 1280, height: 860 });
+      const calendar = async (day: string, label: string | null) => {
+        await worker.page.goto(`/lt/dashboard/planning?view=day&date=${day}`);
+        const main = inMain(worker.page);
+        const view = main.getByTestId("planning-day-view");
+        await expect(view).toBeVisible({ timeout: 30_000 });
+        await expect(main.locator("#planning-date-input")).toHaveValue(day);
+        await expect(main.getByTestId("planning-source-notes").getByText(lt.planning.sourceNotes.stayError, { exact: true })).toHaveCount(0);
+        const stay = view.getByTestId(`planning-item-stay:${companyStayId}`);
+        if (!label) return expect(stay).toHaveCount(0);
+        await expect(stay).toContainText(HOUSING);
+        await expect(stay.locator(":scope > span:first-child > span:first-child")).toHaveText(label);
+      };
+      await calendar(arrival, lt.planning.source.stay);
+      await calendar(departure, lt.planning.stayDeparture);
+      await calendar(next, null);
+      await roster.getByTestId("rental-all-days").click();
+      await roster.getByTestId("listing-rental-person-remove").click();
+      await expect(resident).toHaveCount(0, { timeout: 30_000 });
+      await calendar(arrival, null);
+    } finally {
+      await worker.ctx.close();
+    }
+    await press(order, "cancel", "cancelled");
+  } finally {
+    await buyer.ctx.close();
+  }
+});
+
 // ── Z: leave nothing published ─────────────────────────────────────────────
 //
 // `afterAll`, not a last test: a serial walk stops at its first red step, and
 // a run that failed half-way must still close what it opened. Each item is
-// cleaned on its own and a failure is logged, never thrown over the result.
+// cleaned on its own. Report outstanding items only after all attempts.
 
 async function closeListing(page: Page, l: string, id: string): Promise<void> {
   await page.goto(`/${l}/dashboard/listings?tab=mine`);
@@ -646,6 +842,13 @@ async function deleteHousingListings(page: Page, l: string): Promise<void> {
   const main = inMain(page);
   await expect(main.getByTestId("listings-page")).toBeVisible({ timeout: 30_000 });
   const mine = main.getByTestId("my-listing-row").filter({ hasText: /QA-SYNTHETIC \S+ kambarys brigadai/ });
+  if (housingId) {
+    const current = main.locator(`[data-testid="my-listing-row"][id="listing-${housingId}"]`).filter({ hasText: HOUSING });
+    await expect(current).toHaveCount(1, { timeout: 30_000 });
+    await current.getByTestId(`listing-remove-${housingId}`).click();
+    await current.getByTestId(`listing-remove-${housingId}-yes`).click();
+    await expect(current).toHaveCount(0, { timeout: 30_000 });
+  }
   for (let i = 0; i < 10 && (await mine.count()) > 0; i++) {
     const before = await mine.count();
     const row = mine.first();
@@ -705,6 +908,23 @@ async function cancelPurchase(page: Page, l: string, id: string): Promise<void> 
   if ((await cancel.count()) > 0) await press(row, "cancel", "cancelled");
 }
 
+/** Missing data or a missing control cannot establish that delivery is closed. */
+async function finishDelivery(page: Page, l: string): Promise<void> {
+  const row = await openPurchase(page, l, "buying", RENTAL);
+  await expect(row).toContainText(GAMA);
+  const state = await row.getAttribute("data-status");
+  if (state === "cancelled" || state === "declined") return;
+  if (state === "requested" || state === "accepted") {
+    await press(row, "cancel", "cancelled");
+    return;
+  }
+  expect(state).toBe("fulfilled");
+  if ((await row.getByTestId("listing-purchase-end_rental").count()) > 0) {
+    await press(row, "end_rental", "fulfilled");
+  }
+  await expect(row.getByTestId("listing-rental-ended")).toBeVisible({ timeout: 30_000 });
+}
+
 test.afterAll(async ({ browser }) => {
   // Own budget: the default hook timeout is 30 s, less than one listing close
   // (company-chain run 39960149411 lost its cleanup to it).
@@ -712,28 +932,34 @@ test.afterAll(async ({ browser }) => {
   const jobs: { what: string; slot: string; org: string | null; id: string; run: (p: Page, l: string, id: string) => Promise<void> }[] = [
     { what: "purchase", slot: "worker2", org: null, id: saleId, run: cancelPurchase },
     { what: "rental request", slot: "worker2", org: null, id: housingId, run: cancelPurchase },
+    { what: "team stay", slot: "manager", org: GAMA, id: companyStayAttempted ? housingId : "", run: cancelCompanyStay },
+    { what: "equipment delivery", slot: "manager", org: GAMA, id: deliveryAttempted ? rentalId : "", run: finishDelivery },
     { what: "sale listing", slot: "worker", org: null, id: saleId, run: closeListing },
-    { what: "rental listing", slot: "owner", org: ALFA, id: rentalId, run: closeListing },
-    { what: "housing listing", slot: "owner", org: ALFA, id: HOUSING, run: deleteHousingListings },
+    { what: "rental listing", slot: "owner", org: BETA, id: rentalId, run: closeListing },
+    { what: "housing listing", slot: "owner", org: BETA, id: HOUSING, run: deleteHousingListings },
     { what: "wanted listing", slot: "worker2", org: null, id: wantedId, run: closeListing },
     { what: "service offering", slot: "worker", org: null, id: serviceId, run: pauseService },
   ];
+  const unresolved: string[] = [];
   for (const job of jobs) {
     if (!job.id) continue;
-    const { ctx, page, l } = await as(browser, job.slot);
     try {
-      if (job.org) await useWorkspace(page, l, job.org);
-      await job.run(page, l, job.id);
-      console.info(`[cleanup] ${job.what}: ${job.run === deleteHousingListings ? "deleted" : "closed"}`);
-      if (job.run === closeListing) {
-        const earlier = await closeEarlierListings(page, l);
-        if (earlier > 0) console.info(`[cleanup] ${job.what}: closed ${earlier} left open by earlier runs`);
+      const { ctx, page, l } = await as(browser, job.slot);
+      try {
+        if (job.org) await selectWorkspace(page, l, job.org);
+        await job.run(page, l, job.id);
+        if (job.run === closeListing) {
+          const earlier = await closeEarlierListings(page, l);
+          if (earlier > 0) console.info(`[cleanup] ${job.what}: closed ${earlier} left open by earlier runs`);
+        }
+      } finally {
+        await ctx.close();
       }
-    } catch (e) {
-      const first = (e as Error).message.split("\n")[0].slice(0, 160);
-      console.info(`[cleanup] ${job.what}: NOT closed (${first})`);
-    } finally {
-      await ctx.close();
+      console.info(`[cleanup] ${job.what}: ${job.run === deleteHousingListings ? "deleted" : "closed"}`);
+    } catch {
+      unresolved.push(job.what);
+      console.info(`[cleanup] ${job.what}: not confirmed`);
     }
   }
+  expect(unresolved, "unconfirmed marketplace cleanup").toEqual([]);
 });

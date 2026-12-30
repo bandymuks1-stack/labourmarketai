@@ -5,6 +5,8 @@ import { readForecastProof, type ForecastProofSnapshot } from "./prod-qa-forecas
 const now = () => Date.parse("2026-10-25T13:00:00Z");
 function snapshot(version: number, lastVersion: number): ForecastProofSnapshot {
   return {
+    cadence: "weekly",
+    cadenceEnabled: true,
     latest: { version, computedAt: "2026-10-01T10:00:00Z", mode: "weekly" },
     state: { last_version: lastVersion, last_computed_at: "2026-10-25T01:00:00Z" },
   };
@@ -34,6 +36,17 @@ describe("the project execution walk's stored forecast evidence", () => {
     expect(await readForecastProof(async () => empty, now)).toBeNull();
     const read = vi.fn(async (): Promise<ForecastProofSnapshot> => empty).mockResolvedValueOnce(snapshot(1, 7));
     await expect(readForecastProof(read, now)).rejects.toThrow("do not match");
+  });
+
+  it("requires a real current cadence even when the stored mode is known", async () => {
+    await expect(readForecastProof(async () => ({ ...snapshot(1, 1), cadence: undefined }), now)).rejects.toThrow("cadence");
+  });
+
+  it.each([false, undefined])("keeps a stored version distinct from an inactive or unknown schedule (%s)", async (cadenceEnabled) => {
+    const read = async () => ({ ...snapshot(1, 1), cadence: "hourly", cadenceEnabled });
+    expect(await readForecastProof(read, now)).toMatchObject({
+      latest: { version: 1 }, cadence: "hourly", schedule: cadenceEnabled === false ? "disabled" : "unknown",
+    });
   });
 
   it("rejects a stale scheduler state even when its version matches", async () => {

@@ -106,7 +106,8 @@ export type TimesheetOrgOption = {
  *  submit is only offered where a PUBLISHED template exists). */
 export type TimesheetTemplateState = {
   readonly definitionId: string | null;
-  readonly published: boolean;
+  /** Null means the template lookup failed, not a confirmed draft. */
+  readonly published: boolean | null;
 };
 
 export type TimesheetsOverviewResult =
@@ -247,7 +248,7 @@ async function readOrgOptions(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<{ options: TimesheetOrgOption[]; complete: boolean }> {
-  const [ecRes, cmRes] = await Promise.all([
+  const [engagements, memberships] = await Promise.allSettled([
     asAny(supabase)
       .from("engagement_contexts")
       .select(
@@ -274,11 +275,13 @@ async function readOrgOptions(
       owner_profile_id: string | null;
     } | null;
   };
+  // A missing membership source is not proof that the person left an organization.
+  const rows = (result: PromiseSettledResult<{ data: OrgJoin[] | null; error: unknown }>): OrgJoin[] | null =>
+    result.status === "fulfilled" && !result.value?.error && Array.isArray(result.value?.data) ? result.value.data : null;
+  const ec = rows(engagements);
+  const cm = rows(memberships);
   const options = new Map<string, TimesheetOrgOption>();
-  for (const row of [
-    ...((ecRes.error ? [] : (ecRes.data ?? [])) as OrgJoin[]),
-    ...((cmRes.error ? [] : (cmRes.data ?? [])) as OrgJoin[]),
-  ]) {
+  for (const row of [...(ec ?? []), ...(cm ?? [])]) {
     if (!row.organization_id) continue;
     // Governance mirrors `membership_actor_role_v1` (owner/admin membership),
     // widened by the org-owner column the seed migration mirrors into it.
@@ -304,9 +307,8 @@ async function readOrgOptions(
       canGovern: governs,
     });
   }
-  const read = (res: { error: unknown; data?: unknown[] | null }) =>
-    !res.error && (res.data?.length ?? 0) < TIMESHEET_READ_LIMIT;
-  return { options: [...options.values()], complete: read(ecRes) && read(cmRes) };
+  const complete = ec !== null && cm !== null && ec.length < TIMESHEET_READ_LIMIT && cm.length < TIMESHEET_READ_LIMIT;
+  return { options: [...options.values()], complete };
 }
 
 /** Timesheet approval templates for the caller's OWN organizations
@@ -332,7 +334,7 @@ async function readTemplateStates(
     .in("organization_id", organizationIds)
     .order("created_at", { ascending: false })
     .limit(TIMESHEET_READ_LIMIT);
-  if (defRes.error) return out;
+  if (defRes.error || !Array.isArray(defRes.data)) throw new Error("template definitions unavailable");
   type DefRow = { id: string; organization_id: string };
   const defs = (defRes.data ?? []) as DefRow[];
   if (defs.length === 0) return out;
@@ -345,11 +347,10 @@ async function readTemplateStates(
     )
     .limit(TIMESHEET_READ_LIMIT * 3);
   const publishedDefs = new Set<string>();
-  if (!verRes.error) {
-    for (const v of (verRes.data ?? []) as RawRow[]) {
-      if (v.published_at !== null && v.published_at !== undefined) {
-        publishedDefs.add(String(v.definition_id));
-      }
+  if (verRes.error || !Array.isArray(verRes.data)) throw new Error("template versions unavailable");
+  for (const v of verRes.data as RawRow[]) {
+    if (v.published_at !== null && v.published_at !== undefined) {
+      publishedDefs.add(String(v.definition_id));
     }
   }
   for (const d of defs) {
@@ -483,7 +484,9 @@ export async function getTimesheetsOverview(
       ...sheets.map((s) => s.organizationId),
     ]),
   ];
-  const templates = await readTemplateStates(supabase, templateOrgIds);
+  const templates = await readTemplateStates(supabase, templateOrgIds).catch(() =>
+    new Map(templateOrgIds.map(id => [id, { definitionId: null, published: null }] as const)),
+  );
 
   // Re-read engine state only if a stale sync changed nothing structural —
   // the map built above already covers every visible instance.
