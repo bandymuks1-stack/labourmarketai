@@ -61,6 +61,7 @@ export type CompanyWorkHistoryLoad =
       readonly kind: "ready";
       readonly organizationId: string;
       readonly organizationName: string;
+      readonly readOnly: boolean;
       /** The business history read in periods (owner model 2026-09-30); null
        *  when the period or source-label read failed (UNKNOWN, never empty). */
       readonly business: BusinessHistory | null;
@@ -283,6 +284,7 @@ export async function loadCompanyWorkHistory(
     kind: "ready",
     organizationId: org.organizationId,
     organizationName: org.organizationName,
+    readOnly: org.readOnly,
     business,
     identity,
     history,

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+import lt from "../../messages/lt.json";
 import { formatUtcDate } from "../../lib/time/display";
 import relationshipTypes from "../../messages/lt/relationship-types.json";
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
@@ -238,6 +239,7 @@ test("R-3 (3.27). company history: people link to their own page only on a confi
       console.info(`[cv-readonly] company: person-page links=${ownLinks}`);
     }
   }
+  let organization: string;
   // Inspect the current option without picking a workspace or changing the session.
   // This ID must come from the active synthetic workspace, never from the link under test.
   try {
@@ -246,7 +248,7 @@ test("R-3 (3.27). company history: people link to their own page only on a confi
     await trigger.click();
     const current = page.getByTestId("workspace-chip-menu").locator('button[aria-current="true"]');
     if (!(await current.innerText()).includes(ALFA)) throw Error();
-    const organization = (await current.getAttribute("data-testid"))?.replace(/^workspace-option-/, "");
+    organization = (await current.getAttribute("data-testid"))?.replace(/^workspace-option-/, "") ?? "";
     if (!organization || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(organization)) throw Error();
     await page.keyboard.press("Escape");
     const all = inMain(page).getByTestId("org-living-journal-entries");
@@ -265,6 +267,32 @@ test("R-3 (3.27). company history: people link to their own page only on a confi
     if (!(await page.getByTestId("workspace-chip").first().innerText()).includes(ALFA)) throw Error();
   } catch {
     throw new Error("The company could not open its complete journal from the Living CV");
+  }
+  // This synthetic company has more projects than fit in the preview, both running
+  // and completed. Check the visible number against the actual directory.
+  try {
+    await page.goto(`/lt/dashboard/company/history?org=${organization}`);
+    const directory = inMain(page).getByTestId("company-work-history-projects-all");
+    const total = Number((await directory.innerText()).replace(/[^0-9]/g, ""));
+    const origin = new URL(page.url()).origin;
+    const matches = (url: URL) => url.origin === origin && !url.username && !url.password &&
+      ["/dashboard/projects", "/lt/dashboard/projects"].includes(url.pathname) &&
+      url.searchParams.get("org") === organization && url.searchParams.get("status") === "all" &&
+      url.searchParams.size === 2;
+    if (!total || !matches(new URL(await directory.getAttribute("href") ?? "", page.url()))) throw Error();
+    await directory.click();
+    await page.waitForURL(matches, { timeout: 30_000 });
+    await inMain(page).getByTestId("projects-status-filter").waitFor({ state: "visible" });
+    const cards = inMain(page).getByTestId("project-map").getByTestId("project-stadium-link");
+    await cards.first().waitFor({ state: "visible" });
+    const ids = (await cards.evaluateAll(links => links.map(a => (a as HTMLAnchorElement).href))).map(href => new URL(href));
+    if (ids.length !== total || new Set(ids.map(p => p.pathname)).size !== total ||
+        ids.some(p => p.searchParams.get("org") !== organization)) throw Error();
+    const statuses = await cards.locator('[data-testid^="project-status-"]').allTextContents();
+    if (!statuses.includes(lt.projects.map.status.completed) ||
+        !statuses.some(s => s !== lt.projects.map.status.completed)) throw Error();
+  } catch {
+    throw new Error("Company history did not open the same organization's full mixed-status project list");
   }
   console.info(`[cv-readonly] company: writes stopped=${stopped()}`);
   await ctx.close();
