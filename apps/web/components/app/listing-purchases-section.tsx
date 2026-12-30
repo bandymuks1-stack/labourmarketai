@@ -389,16 +389,20 @@ export function RentalPeople({
     setError(null);
     startTransition(async () => {
       const answer = await setListingRentalPersonAction(row.id, workerId, days, scope);
-      if (answer === "ok") {
-        if (worker === workerId) selectWorker("");
-        clearDay();
-      } else setError(t(rentalPersonMessageKey(answer)));
-      if (answer !== "error") router.refresh();
+      // After the await, commit the reset with the refreshed roster. The
+      // resident ID is unchanged when a stay moves to a different night.
+      startTransition(() => {
+        if (answer === "ok") {
+          if (worker === workerId) selectWorker("");
+          clearDay();
+        } else setError(t(rentalPersonMessageKey(answer)));
+        if (answer !== "error") router.refresh();
+      });
     });
   }
 
   return (
-    <section className="flex flex-col gap-2 border-t border-ink-600 pt-2" data-testid="listing-rental-people">
+    <section className="flex flex-col gap-2 border-t border-ink-600 pt-2" data-testid="listing-rental-people" aria-busy={pending}>
       <h3 className="text-sm font-medium text-text-primary">{t("rental.peopleTitle")}</h3>
       {rental.people.length > 0 && (
         <div className="flex flex-wrap items-end gap-2">
@@ -411,6 +415,7 @@ export function RentalPeople({
               max={rental.endedOn ?? rental.endsOn}
               value={selectedDay}
               ref={dateInput}
+              disabled={pending}
               aria-invalid={invalidDate}
               onInput={(event) => setPartialDate(event.currentTarget.validity.badInput)}
               onChange={(event) => setSelectedDay(event.target.value)}
@@ -422,6 +427,7 @@ export function RentalPeople({
               type="button"
               className={quietCls}
               onClick={clearDay}
+              disabled={pending}
               data-testid="rental-all-days"
             >
               {t("rental.allDays")}
