@@ -81,9 +81,15 @@ test("mobile 375px: the same hand-off works and nothing overflows", async ({ pag
 });
 
 test("browser dictation: consent, listen, review, then the same chat work-log turn", async ({ page }) => {
-  // The browser's recogniser is replaced by one that hears the sentence; the
-  // rest is the real surface. Only meaningful while no speech server is set.
+  // Only the vendor recogniser supplies the sentence. This journey never needs
+  // device access, including in browsers that also offer on-device dictation.
   await page.addInitScript((heard: string) => {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+        configurable: true,
+        value: () => Promise.reject(new Error("Device access is outside this vendor dictation test")),
+      });
+    }
     class Recognition {
       onstart: (() => void) | null = null;
       onresult: ((e: unknown) => void) | null = null;
@@ -103,10 +109,15 @@ test("browser dictation: consent, listen, review, then the same chat work-log tu
   }, TRANSCRIPT);
   await page.goto("/lt/dashboard/journal/voice");
   await expect(page.getByTestId("voice-recorder")).toBeVisible({ timeout: 60_000 });
-  test.skip(
-    (await page.getByTestId("voice-disclosure-browser").count()) === 0,
-    "a speech server is configured here, so browser dictation is not offered",
-  );
+  const chooseBrowser = page.getByTestId("voice-mode-browser");
+  const browserDisclosure = page.getByTestId("voice-disclosure-browser");
+  await expect(chooseBrowser.or(browserDisclosure)).toBeVisible();
+  // A browser with only the vendor recogniser starts on its disclosure. In
+  // every other configuration select the vendor before acknowledging its terms.
+  if (await chooseBrowser.isVisible()) await chooseBrowser.click();
+  await expect(browserDisclosure).toBeVisible();
+  await expect(page.getByTestId("voice-disclosure-local")).toHaveCount(0);
+  await expect(page.getByTestId("voice-disclosure-ack")).not.toBeChecked();
   await expect(page.getByTestId("voice-start")).toBeDisabled();
   await page.getByTestId("voice-disclosure-ack").check();
   await page.getByTestId("voice-start").click();

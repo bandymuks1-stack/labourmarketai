@@ -1052,7 +1052,7 @@
     "voiceStop": "Sustabdyti balso įvestį",
     "voiceListening": "Klausomasi... pasakykite, ko ieškote — tekstas atsiras paieškos lauke.",
     "voiceLocalConsent": "Garsas lieka šiame įrenginyje. Naršyklė iš „GitHub“ atsisiunčia kalbos modelį (iki 46 MB) ir išsaugo jį, jei yra vietos. Atpažintas tekstas naudojamas taip pat kaip įvestas ranka.",
-    "voiceLocalPreparing": "Ruošiamas kalbos modelis…",
+    "voiceLocalPreparing": "Įkeliamas kalbos modelis…",
     "voiceLocalFailed": "Nepavyko atpažinti kalbos šiame įrenginyje. Patikrinkite ryšį ir mikrofono leidimą arba įrašykite tekstą.",
     "voiceLocalUse": "Diktuoti šiame įrenginyje",
     "voiceUseBrowser": "Naršyklės kalbos paslauga",

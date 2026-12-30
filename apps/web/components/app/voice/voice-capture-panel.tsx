@@ -744,6 +744,10 @@ export function VoiceCapturePanel({
     );
   }
 
+  const clientDisclosure = browserMode
+    ? tDictation(mode === "local" ? "voiceLocalConsent" : "voiceConsentText")
+    : null;
+
   const stateMessage: Record<string, string | null> = {
     ready: t("state.ready"),
     permission_required: t("state.permissionRequired"),
@@ -811,10 +815,10 @@ export function VoiceCapturePanel({
           </div>
         )}
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-text-secondary">
-          {browserMode ? (
-            <li data-testid={mode === "local" ? "voice-disclosure-local" : "voice-disclosure-browser"}>
-              {tDictation(mode === "local" ? "voiceLocalConsent" : "voiceConsentText")}
-            </li>
+          {mode === "local" ? (
+            <li data-testid="voice-disclosure-local">{clientDisclosure}</li>
+          ) : mode === "browser" ? (
+            <li data-testid="voice-disclosure-browser">{clientDisclosure}</li>
           ) : (
             <>
               <li>{t("disclosureProcessing")}</li>

@@ -1062,7 +1062,7 @@
     "voiceLocalSearch": "Szukaj",
     "voiceMicBusy": "Dyktowanie jest już aktywne w innym polu. Najpierw je zatrzymaj.",
     "voiceLocalStart": "Dyktuj tekst",
-    "voiceLocalPartial": "Rozpoznano tylko część wypowiedzi. Zaznacz i skopiuj tekst, który chcesz zachować.",
+    "voiceLocalPartial": "Rozpoznano tylko część wypowiedzi. Można zaznaczyć i skopiować potrzebny fragment.",
     "voiceLocalDiscard": "Odrzuć transkrypcję",
     "voiceLocalTooLong": "Tekst jest za długi dla tego pola. Skopiuj potrzebny fragment.",
     "voiceConsentText": "Dyktowanie korzysta z wbudowanego rozpoznawania mowy przeglądarki. W zależności od przeglądarki (np. Chrome lub Safari) dźwięk jest wysyłany do usługi mowy producenta przeglądarki, a nie do LabourMarket.ai. Nie otrzymujemy ani nie przechowujemy dźwięku.",
