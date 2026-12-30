@@ -35,7 +35,8 @@ function makeCaller(opts: { tables?: Tables; admin?: boolean; rpcError?: { code:
     for (const m of ["select", "eq", "in", "order", "limit"]) chain[m] = () => chain;
     chain.maybeSingle = async () => ({ data: Array.isArray(result.data) ? (result.data[0] ?? null) : result.data, error: result.error });
     for (const m of ["insert", "update", "upsert", "delete"]) chain[m] = () => (writes.push(`${m}:${table}`), chain);
-    chain.then = (resolve: (v: unknown) => unknown) => resolve(result);
+    chain.then = (resolve: (v: unknown) => unknown, reject: (v: unknown) => unknown) =>
+      result.data instanceof Error ? reject(result.data) : resolve(result);
     return chain;
   };
   const supabase = {
@@ -130,6 +131,46 @@ describe("project.forecast.get", () => {
 });
 
 describe("project.forecast.get — honest cadence and list", () => {
+  it("does not contradict the project page when no stored version is visible", async () => {
+    const { caller } = makeCaller({});
+    expect(await cap("project.forecast.get").run(caller, { projectId: PRJ })).toMatchObject({
+      ok: true, data: { projectId: PRJ, forecast: null, note: expect.stringMatching(/no stored version is visible/i) },
+    });
+  });
+
+  it("does not treat a missing payload as a successful read of zero versions", async () => {
+    const { caller } = makeCaller({ tables: { project_forecasts: { data: null, error: null } } });
+    for (const input of [{}, { projectId: PRJ }]) {
+      expect(await cap("project.forecast.get").run(caller, input)).toMatchObject({ ok: false, code: "unavailable" });
+    }
+  });
+
+  it.each([
+    ["no settings read authority", []],
+    ["missing response", null],
+    ["invalid flag", [{ organization_id: ORG, mode: "weekly", enabled: "true" }]],
+    ["unknown mode", [{ organization_id: ORG, mode: "other", enabled: false }]],
+    ["rejected read", new Error("offline")],
+  ] as const)("keeps history without inventing weekly cadence: %s", async (_, data) => {
+    const { caller } = makeCaller({ tables: {
+      project_forecasts: { data: [row(3), row(2)], error: null },
+      organization_forecast_settings: { data, error: null },
+    } });
+    expect(await cap("project.forecast.get").run(caller, { projectId: PRJ })).toMatchObject({
+      ok: true, data: { latest: { version: 3 }, history: [{ version: 2 }], cadence: { unavailable: true } },
+    });
+    expect(await cap("project.forecast.get").run(caller, {})).toMatchObject({
+      ok: true, data: { projects: [{ version: 3 }], cadenceByOrganization: { [ORG]: { unavailable: true } } },
+    });
+  });
+
+  it("recognizes the default for an admin with a confirmed empty settings read", async () => {
+    const { caller } = makeCaller({ admin: true, tables: { project_forecasts: { data: [row(1)], error: null } } });
+    expect(await cap("project.forecast.get").run(caller, {})).toMatchObject({
+      ok: true, data: { cadenceByOrganization: { [ORG]: { mode: "weekly", enabled: true } } },
+    });
+  });
+
   it("a failed cadence read says unavailable, never the default", async () => {
     const { caller } = makeCaller({
       tables: {
@@ -143,8 +184,11 @@ describe("project.forecast.get — honest cadence and list", () => {
     expect(list.data.cadenceByOrganization[ORG]).toEqual({ unavailable: true });
   });
 
-  it("no settings row is the default cadence", async () => {
-    const { caller } = makeCaller({ tables: { project_forecasts: { data: [row(1)], error: null } } });
+  it.each(["engagement_contexts", "company_memberships"])("no settings row is the default cadence for a manager via %s", async (relation) => {
+    const { caller } = makeCaller({ tables: {
+      project_forecasts: { data: [row(1)], error: null },
+      [relation]: { data: [{ organization_id: ORG }], error: null },
+    } });
     const one = (await cap("project.forecast.get").run(caller, { projectId: PRJ })) as unknown as { data: { cadence: unknown } };
     expect(one.data.cadence).toEqual({ mode: "weekly", enabled: true });
   });

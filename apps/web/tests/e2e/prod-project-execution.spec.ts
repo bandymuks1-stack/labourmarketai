@@ -1077,10 +1077,9 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
   {
     // The STORED forecast (3.34 storage + recompute schedule): the page above
     // computes on read, so only the recompute pass writes project_forecasts.
-    // Read through the app's own MCP door as the owner. Until the VPS cron
-    // runs the pass there is no stored row: that is logged, not failed, so
-    // this step reports the gap instead of hiding it or going red over an
-    // ops step. Once a row exists, its version and the last recompute must be verifiable.
+    // A draft can show an on-read estimate without ever entering scheduled
+    // recomputation. Check the owner-visible MCP payload and the same project's
+    // scheduler state; a missing payload is not an explicit empty history.
     const proof = await readForecastProof(async () => {
       const res = await qaMcp(bearerOf("owner"), {
         jsonrpc: "2.0",
@@ -1089,10 +1088,16 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
         params: { name: "project_forecast_get", arguments: { projectId: projectA } },
       });
       const reply = (await res.json()) as {
-        result?: { structuredContent?: { ok?: boolean; data?: { latest?: ForecastProofSnapshot["latest"]; cadence?: { mode?: string } | null } } };
+        result?: { structuredContent?: { ok?: boolean; data?: { projectId?: string; forecast?: unknown; latest?: (ForecastProofSnapshot["latest"] & { projectId: string }); cadence?: { mode?: string; enabled?: boolean } | null } } };
       };
       const out = reply.result?.structuredContent;
       expect(out?.ok, `the stored-forecast read answers (HTTP ${res.status})`).toBe(true);
+      const data = out?.data;
+      if (data?.latest) {
+        expect(data.latest.projectId === projectA, "stored version belongs to project A").toBe(true);
+      } else {
+        expect(data?.projectId === projectA && data.forecast === null, "explicit empty result for project A").toBe(true);
+      }
       // An unchanged reading keeps its version and advances the manager-readable recompute state.
       const stateRes = await qaApi(
         `/rest/v1/project_forecast_state?project_id=eq.${projectA}&select=last_version,last_computed_at`,
@@ -1101,16 +1106,19 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
       expect(stateRes.status, "the owner can read this project's recompute state").toBe(200);
       const states = (await stateRes.json()) as NonNullable<ForecastProofSnapshot["state"]>[];
       expect(states.length, "at most one recompute state for this project").toBeLessThanOrEqual(1);
-      return { latest: out?.data?.latest ?? null, state: states[0] ?? null, cadence: out?.data?.cadence?.mode };
+      return {
+        latest: data?.latest ?? null, state: states[0] ?? null,
+        cadence: data?.cadence?.mode, cadenceEnabled: data?.cadence?.enabled,
+      };
     });
     if (!proof) {
-      console.log("[forecast] project A has no stored forecast yet: the recompute pass has not run (VPS cron not installed, or not yet due)");
+      console.log("[forecast] no stored version visible for project A; the on-read forecast does not prove a scheduled write");
       test.info().annotations.push({ type: "3.34", description: "stored forecast: none yet" });
     } else {
-      const { latest, ageDays, cadence } = proof;
-      console.log(`[forecast] stored v${latest.version} (${latest.mode}), recomputed ${ageDays.toFixed(1)} days ago; cadence ${cadence ?? "?"}`);
+      const { latest, ageDays, cadence, schedule } = proof;
+      console.log(`[forecast] stored v${latest.version} (${latest.mode}), recomputed ${ageDays.toFixed(1)} days ago; setting ${cadence} (${schedule}); timing not verified`);
       expect(["weekly", "daily", "hourly", "live"], "stored under a known cadence").toContain(latest.mode);
-      test.info().annotations.push({ type: "3.34", description: `stored forecast v${latest.version}, ${latest.mode}` });
+      test.info().annotations.push({ type: "3.34", description: `stored forecast v${latest.version}, ${latest.mode}; setting ${cadence} (${schedule}); timing not verified` });
     }
   }
   {
