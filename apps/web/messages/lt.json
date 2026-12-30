@@ -11054,6 +11054,8 @@
     "bridgeLogin": "Jau turite paskyrą? Prisijungti"
   },
   "companyNeed": {
+    "draftUnavailable": "Šiame skirtuke nepavyko išsaugoti darbo aprašymo ir trukmės. Tęsti be šio teksto?",
+    "requiredHint": "Žvaigždute (*) pažymėti laukai yra privalomi.",
     "changeLanguageQuestion": "Pakeitus kalbą įvesti duomenys dings. Ar keisti kalbą?",
     "changeLanguageDiscard": "Keisti ir išvalyti",
     "changeLanguageCancel": "Likti formoje",

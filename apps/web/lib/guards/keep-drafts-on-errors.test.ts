@@ -120,7 +120,7 @@ describe("surfaces keep what was typed", () => {
 
   it("the public company-need form puts back what was typed until a send is persisted", () => {
     const src = read("components/app/company-need-form.tsx");
-    expect(src).toMatch(/if \(state\.ok && state\.persisted\) \{\s+typedRef\.current = \[\];\s+prefilledValues\.current\.clear\(\);\s+return;\s+\}/);
+    expect(src).toMatch(/if \(state\.ok && state\.persisted\) \{\s+clearNeedText\(new URLSearchParams\(window\.location\.search\)\);\s+typedRef\.current = \[\];\s+prefilledValues\.current\.clear\(\);\s+return;\s+\}/);
     expect(src).toContain("queueMicrotask(refill);");
     expect(src).toContain("typedRef.current = form");
   });

@@ -11054,6 +11054,8 @@
     "bridgeLogin": "Heeft u al een account? Log in"
   },
   "companyNeed": {
+    "draftUnavailable": "De omschrijving en de duur van het werk konden niet in dit tabblad worden opgeslagen. Doorgaan zonder deze tekst?",
+    "requiredHint": "Velden met een * zijn verplicht.",
     "changeLanguageQuestion": "Als u van taal wisselt, gaan uw ingevulde gegevens verloren. Wilt u wisselen?",
     "changeLanguageDiscard": "Wisselen en wissen",
     "changeLanguageCancel": "Op het formulier blijven",

@@ -67,16 +67,14 @@ describe("changing language during a public company need return", () => {
   });
 });
 
-describe("the return path carries the typed need as the form's own prefill", () => {
-  it("what was typed reads back through the form's prefill parser", () => {
+describe("the return path carries public selections without free text", () => {
+  it("only bounded public selections read back through the prefill parser", () => {
     const value = companyNeedReturnPath("lt", form(TYPED), "?from=landing_entry");
     const [path, query] = value.split("?");
     expect(path).toBe("/lt/company-need");
     expect(parseCompanyNeedPrefill(new URLSearchParams(query))).toEqual({
       country: "SE",
       numberOfWorkers: 4,
-      expectedDuration: "3 mėnesiai",
-      description: "Reikia keturių plytelių klojėjų objektui Stokholme.",
       engagement: "subcontracting",
       entry: "landing_entry",
     });
@@ -118,7 +116,7 @@ describe("the return path carries the typed need as the form's own prefill", () 
     expect(companyNeedReturnPath("en", form({}), "?from=calculator")).toBe("/en/company-need?from=calculator");
   });
 
-  it("a long text is shortened so the return always survives sign-in, other answers intact", () => {
+  it("even long text stays out of the signed-in URL, keeping the other answers", () => {
     // Lithuanian letters grow sixfold when encoded; this is the worst realistic case.
     const long = "ąčęėįšųūž ".repeat(120);
     const value = companyNeedReturnPath("lt", form({ ...TYPED, description: long }));
@@ -128,7 +126,21 @@ describe("the return path carries the typed need as the form's own prefill", () 
     const prefill = parseCompanyNeedPrefill(new URLSearchParams(value.split("?")[1]));
     expect(prefill.country).toBe("SE");
     expect(prefill.numberOfWorkers).toBe(4);
-    expect(prefill.description && long.startsWith(prefill.description)).toBe(true);
+    expect(prefill.description).toBeUndefined();
+    expect(prefill.expectedDuration).toBeUndefined();
+    expect(value).toBe(companyNeedReturnPath("lt", form({ ...TYPED, description: "", expected_duration: "" })));
+  });
+
+  it("drops invalid choices and never repackages legacy free text on language change", () => {
+    const next = companyNeedReturnPath("en", form({
+      country: "not-a-country", profession: "staff@example.com", number_of_workers: "3x",
+      engagement_model: "private", expected_duration: "note", description: "private",
+    }));
+    expect(next).toBe("/en/company-need");
+    const ref = "527ff4ba-c768-493f-a002-f5258bd85920";
+    const source = "/en/company-need?country=SE&description=note&expected_duration=private&draft=" + ref;
+    const target = companyNeedLocaleSwitchSuffix("/auth/login", "?next=" + encodeURIComponent(source), "en", "lt");
+    expect(new URLSearchParams(target).get("next")).toBe("/lt/company-need?country=SE&draft=" + ref);
   });
 
   it("an ordinary need passes the sign-in return rules unchanged", () => {

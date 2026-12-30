@@ -41,7 +41,19 @@ export function companyNeedLocaleDraftTests(): void {
     await page.goto(`/lt/company-need${query}`);
     const form = page.getByTestId("company-need-form");
     await expect(form.locator("[name=engagement_model]")).toHaveValue("subcontracting");
-    await form.locator("[name=number_of_workers]").fill("8");
+    // The form shows its requirements before sending anything. Keep the
+    // visual indicators in sync with native validation, including optional fields.
+    await expect(form.locator("header")).toContainText("(*)");
+    const marked = form.locator("label").filter({ has: page.getByText("*", { exact: true }) });
+    await expect(marked).toHaveCount(5);
+    await expect(marked.locator(":required")).toHaveCount(5);
+    await expect(form.locator(":required")).toHaveCount(5);
+    const email = form.locator('[autocomplete="email"]');
+    await email.fill("synthetic@invalid");
+    await expect(form.locator('[name=contact_email]:invalid')).toHaveCount(1);
+    await email.fill("synthetic+request@example.com");
+    await expect(form.locator('[name=contact_email]:valid')).toHaveCount(1);
+    await form.locator('[name=number_of_workers]').fill("8");
     await form.locator("[name=description]").fill("Example private note");
     await page.getByTestId("need-bridge-login").click();
     const safe = "/lt/company-need?number_of_workers=8&engagement=subcontracting&from=companies_need_subcontracting";
@@ -55,6 +67,56 @@ export function companyNeedLocaleDraftTests(): void {
     await expect(back).toHaveAttribute("href", login);
     await back.click();
     await expect(page).toHaveURL((url) => url.pathname + url.search === login);
+  });
+
+  test("a private draft survives reload only in this tab until discarded", async ({ page }) => {
+    await page.goto(from);
+    const form = page.getByTestId("company-need-form");
+    await expect(form.locator("[name=engagement_model]")).toHaveValue("subcontracting");
+    const description = form.locator("[name=description]");
+    const text = "Private note ".repeat(120);
+    await description.fill(text);
+    await form.locator("summary").click();
+    const duration = form.locator("[name=expected_duration]");
+    await duration.fill("Private timing");
+    await page.getByTestId("need-bridge-signup").click();
+    await page.waitForURL(/\/en\/auth\/signup\?next=/);
+    const destination = new URL(page.url()).searchParams.get("next")!;
+    expect(destination).toMatch(/^\/en\/company-need\?engagement=subcontracting&from=companies_need_subcontracting&draft=[a-f0-9-]{36}$/);
+    await page.goto(destination + "&country=SE");
+    await expect(form.locator("[name=country]")).toHaveValue("SE");
+    await expect(description).toHaveValue("");
+    await page.goto(destination);
+    await expect(description).toHaveValue(text);
+    await expect(duration).toBeVisible();
+    await expect(duration).toHaveValue("Private timing");
+    await description.fill("Edited note");
+    await page.reload();
+    await expect(description).toHaveValue("Edited note");
+    await expect(duration).toHaveValue("Private timing");
+    await chooseLithuanian(page);
+    await page.getByTestId("locale-discard-yes").click();
+    await expect(page).toHaveURL(url => url.pathname === "/lt/company-need");
+    await expect(description).toHaveValue("");
+    await page.goto(destination);
+    await expect(form.locator("[name=engagement_model]")).toHaveValue("subcontracting");
+    await expect(description).toHaveValue("");
+  });
+
+  test("blocked storage lets the person stay with their text", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(window, "sessionStorage", {
+      get() { throw new DOMException("Storage denied", "SecurityError"); },
+    }));
+    await page.goto(from);
+    const form = page.getByTestId("company-need-form");
+    await expect(form.locator("[name=engagement_model]")).toHaveValue("subcontracting");
+    await form.locator("[name=description]").fill("Private note");
+    await page.getByTestId("need-bridge-login").click();
+    const bar = page.getByTestId("need-draft-unavailable");
+    await expect(bar).toBeVisible();
+    await bar.getByRole("button", { name: "Stay on this form" }).click();
+    await expect(form.locator("[name=description]")).toHaveValue("Private note");
+    await expect(page.getByTestId("need-bridge-login")).toBeFocused();
   });
 
   for (const width of [375, 1280]) {

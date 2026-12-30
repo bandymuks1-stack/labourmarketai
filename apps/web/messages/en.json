@@ -11054,6 +11054,8 @@
     "bridgeLogin": "Already have an account? Sign in"
   },
   "companyNeed": {
+    "draftUnavailable": "This tab could not save the work description and duration. Continue without this text?",
+    "requiredHint": "Fields marked with * are required.",
     "changeLanguageQuestion": "Changing the language will clear your entries. Change language?",
     "changeLanguageDiscard": "Change and clear",
     "changeLanguageCancel": "Stay on this form",

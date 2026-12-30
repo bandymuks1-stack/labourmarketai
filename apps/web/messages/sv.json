@@ -11054,6 +11054,8 @@
     "bridgeLogin": "Har du redan ett konto? Logga in"
   },
   "companyNeed": {
+    "draftUnavailable": "Arbetsbeskrivningen och tidsåtgången kunde inte sparas i den här fliken. Fortsätta utan texten?",
+    "requiredHint": "Fält markerade med * är obligatoriska.",
     "changeLanguageQuestion": "Om du byter språk försvinner det du har fyllt i. Vill du byta språk?",
     "changeLanguageDiscard": "Byt och rensa",
     "changeLanguageCancel": "Stanna i formuläret",
