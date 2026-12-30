@@ -98,8 +98,8 @@ available. Search, sending, saving and other online actions still need a
 connection.
 
 The chat and journal retain the editable review step and provenance.
-The finder submits locally dictated text only on explicit search. The CV,
-jobs, network and messaging fields receive editable drafts. The user must
+The finder submits locally dictated text only on explicit search. Job and worker searches use the existing chat intents and workspace rules.
+The CV, network and messaging fields receive editable drafts. The user must
 still perform the normal action. A spoken confirmation cannot approve a write.
 
 A local failure never forwards audio. Browser-vendor dictation and the
