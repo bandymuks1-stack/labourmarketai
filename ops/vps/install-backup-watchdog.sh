@@ -4,8 +4,8 @@
 # approval of the install:
 #   sh install-backup-watchdog.sh <owner-approved alert address>
 #
-# It stops until the pins below are filled in by a separate reviewed PR (merging this file changes nothing live;
-# nothing on the VPS updates itself from this repository).
+# The reviewed pins match the current receiver. Do not reinstall it or replace its backup.
+# Merging this file does not run it. Installation still requires separate approval.
 #
 # Takes no secret. Before this runs, the owner creates /var/lib/lm-watch and /var/lib/lm-seo (root, 700) and puts the
 # alerts-only credential (LM_SMTP_* lines, never the main mailbox's) in env in each. This hands them to their service users.
@@ -13,18 +13,60 @@
 # Removal: VPS_PRODUCTION_RUNBOOK section 9.1.0b.
 set -eu
 umask 077
-PIN=UNSET
-RECEIVER_BEFORE=UNSET
-RECEIVER_AFTER=UNSET
-WATCHDOG=UNSET
-WATCHDOG_TEST=UNSET
-SEO=UNSET
-WATCHDOG_UNIT=UNSET
-WATCHDOG_TIMER=UNSET
-SEO_UNIT=UNSET
-SEO_TIMER=UNSET
+PIN=2e40f805e126700ef0201e3eb27dbb0951541ce2
+RECEIVER_BEFORE=aed067b4146e11265db5b8f21f81bea971727bb14fc78f165a7b7f1962d61e43
+RECEIVER_AFTER=aed067b4146e11265db5b8f21f81bea971727bb14fc78f165a7b7f1962d61e43
+WATCHDOG=62c020f8adc1762d89fba02a8c5ee1ee85a4267023414fcc50116f84cd3d3edd
+WATCHDOG_TEST=26a344803e28f83aaa7869398ce2417fd9ceeb4ae4e12a4c0f20b5d7dd996797
+SEO=c86709fe9f4d0dc4dd449724d1ebae325dbc95934f3a88f5a7497c08ef5060ad
+WATCHDOG_UNIT=b0d1a43009a2a8d09763976bd57cd85a0160b5f878d34367b3ea65893c7c736a
+WATCHDOG_TIMER=742075cd239fc59258faab6ee49505c9117e6e943fa24c22e44980a409ea8dc5
+SEO_UNIT=1a01a09489808b0f4cc367fa4fd7e98f023723c74dd418956832999eb2dadcf9
+SEO_TIMER=c3b805f7705e417824b37c132153d5730e91b566d4b94ce406c2693cceec2d6b
 
 stop() { echo "STOP: $1"; exit 1; }
+prepare_watch_state() { # directory under root-owned /var/lib, service account
+  dir=$1; account=$2
+  uid=$(id -u "$account") || return 1
+  gid=$(id -g "$account") || return 1
+  [ "$uid" != 0 ] && [ ! -L "$dir" ] && [ -d "$dir" ] || return 1
+  ownership=$(stat -c '%u:%g:%a' -- "$dir") || return 1
+  case "$ownership" in
+    0:0:700)
+      # Only root can replace a directory entry during the initial handoff.
+      [ ! -L "$dir/env" ] && [ -f "$dir/env" ] && [ -s "$dir/env" ] || return 1
+      case "$(stat -c '%u:%g:%a:%h' -- "$dir/env")" in
+        0:*:*:1)
+          chmod 600 -- "$dir/env" && chown "$uid:$gid" -- "$dir/env" || return 1 ;;
+        "$uid:$gid:600:1") ;; # A previous handoff stopped before transferring the directory.
+        *) return 1 ;;
+      esac
+      chown "$uid:$gid" -- "$dir" || return 1 ;;
+    "$uid:$gid:700") ;; # Reinstallation: all access inside is unprivileged.
+    *) return 1 ;;
+  esac
+  runuser -u "$account" -- sh -ec '
+    dir=$1
+    [ ! -L "$dir/env" ] && [ -f "$dir/env" ] && [ -r "$dir/env" ] && [ -s "$dir/env" ] &&
+      [ "$(stat -c "%u:%g:%a:%h" -- "$dir/env")" = "$(id -u):$(id -g):600:1" ] || exit 1
+    if [ "$2" = lmwatch ]; then
+      [ ! -L "$dir/backups" ] || exit 1
+      [ -d "$dir/backups" ] || mkdir -m 700 -- "$dir/backups"
+      [ "$(stat -c "%u:%g:%a" -- "$dir/backups")" = "$(id -u):$(id -g):700" ]
+    fi
+  ' sh "$dir" "$account"
+}
+
+write_watch_address() { # directory, service account, validated destination
+  runuser -u "$2" -- sh -ec '
+    umask 077
+    tmp=$(mktemp -- "$1/.watch-address.XXXXXX")
+    trap '\''rm -f -- "$tmp"'\'' EXIT
+    printf "ALERT_TO=%s\n" "$2" > "$tmp"
+    mv -fT -- "$tmp" "$1/backup-watchdog.conf"
+  ' sh "$1" "$3"
+}
+
 TO="${1:-}"
 [ "$PIN" != "UNSET" ] || stop "not pinned: installing needs the owner's separate approval and a reviewed PR that sets the pins"
 [ "$(id -u)" = "0" ] || stop "run as root"
@@ -32,17 +74,51 @@ case "$TO" in ?*@?*.?*) ;; *) stop "usage: sh install-backup-watchdog.sh <owner-
 case "$TO" in *[!A-Za-z0-9.@_+-]*) stop "the address has characters it should not have";; esac
 systemctl --version >/dev/null 2>&1 || stop "this host has no systemd"
 
+# Serialize installs and leave any running supervisor alone, including on retries.
+exec 9>/run/lm-watch-install.lock
+flock -n 9 || stop "another watch installer is running"
+busy=$(systemctl list-units --plain --no-legend --state=active,activating,reloading,deactivating \
+  lm-backup-watchdog.timer lm-seo-watch.timer lm-backup-watchdog.service lm-seo-watch.service) ||
+  stop "cannot check whether watch units are running"
+# A named list-unit-files query fails when the timers do not exist on a fresh host.
+timer_files=$(systemctl list-unit-files --type=timer --no-legend --no-pager) ||
+  stop "cannot check whether watch timers are enabled"
+enabled=$(printf '%s\n' "$timer_files" | awk '
+  ($1 == "lm-backup-watchdog.timer" || $1 == "lm-seo-watch.timer") &&
+    ($2 == "enabled" || $2 == "enabled-runtime") { print $1 }')
+[ -z "$busy$enabled" ] || stop "watch units are running or timers are enabled; leave them in place"
+
 D=/root/lm-prod; BIN="$D/bin"; BK="$D/backups"; REC="$BK/verified.log"; OPT=/opt/lm-watch
 RAW="https://raw.githubusercontent.com/bandymuks1-stack/labourmarketai/$PIN/ops/vps"
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 [ ! -L "$BK" ] && [ -d "$BK" ] || stop "$BK is not a plain folder"
-for d in /var/lib/lm-watch /var/lib/lm-seo; do [ -s "$d/env" ] || stop "$d/env is missing: the owner puts the alerts-only credential there first"; done
+for d in /var/lib/lm-watch /var/lib/lm-seo; do
+  [ ! -L "$d" ] && [ -d "$d" ] && [ ! -L "$d/env" ] && [ -f "$d/env" ] && [ -s "$d/env" ] ||
+    stop "$d requires a plain directory and the owner's alerts-only credential"
+done
 if ls "$BK"/*.part >/dev/null 2>&1; then stop "a backup is arriving right now; try again in a few minutes"; fi
 now_receiver=$(sha "$BIN/lm-deploy-receive.sh")
 [ "$now_receiver" = "$RECEIVER_AFTER" ] || [ "$now_receiver" = "$RECEIVER_BEFORE" ] || stop "the installed receiver is neither the expected old version nor the new one"
 
 echo "1. download pinned commit $PIN"
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT INT TERM
+T=$(mktemp -d); TESTDIR=""
+probe_dropin=""; probe_script=""
+remove_probe_dropin() {
+  if [ -n "$probe_dropin" ]; then
+    rm -f -- "$probe_dropin"
+    rmdir -- "${probe_dropin%/*}" 2>/dev/null || true
+    systemctl daemon-reload
+    probe_dropin=""
+  fi
+}
+cleanup() {
+  remove_probe_dropin
+  if [ -n "$probe_script" ]; then rm -f -- "$probe_script"; fi
+  rm -rf -- "$T"
+  if [ -n "$TESTDIR" ]; then rm -rf -- "$TESTDIR"; fi
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
 get() { curl -fsS --max-time 60 -o "$T/$1" "$RAW/$1"; [ "$(sha "$T/$1")" = "$2" ] || stop "$1 does not match its pinned sha256"; echo "   $1 ok"; }
 get lm-deploy-receive.sh "$RECEIVER_AFTER"
 get lm-backup-watchdog.sh "$WATCHDOG"
@@ -61,20 +137,19 @@ id lmseo >/dev/null 2>&1 || useradd -r -g lmseo -G "" -d /nonexistent -M -s /usr
 [ "$(id -nG lmwatch)" = "lmwatch" ] && [ "$(id -nG lmseo)" = "lmseo" ] || stop "a service user is in another group"
 
 echo "3. scripts and units, after the synthetic test as the new user"
-install -d -m 755 -o root -g root "$T.test"
-cp "$T/lm-backup-watchdog.sh" "$T/lm-backup-watchdog.test.sh" "$T.test/"; chmod 755 "$T.test"/*
-runuser -u lmwatch -- sh "$T.test/lm-backup-watchdog.test.sh" > "$T/test.out" 2>&1 || { tail -5 "$T/test.out"; rm -rf "$T.test"; stop "the synthetic test failed; nothing installed"; }
-tail -1 "$T/test.out"; rm -rf "$T.test"
+TESTDIR=$(mktemp -d)
+cp "$T/lm-backup-watchdog.sh" "$T/lm-backup-watchdog.test.sh" "$TESTDIR/"
+chmod 755 "$TESTDIR" "$TESTDIR"/*
+runuser -u lmwatch -- sh "$TESTDIR/lm-backup-watchdog.test.sh" > "$T/test.out" 2>&1 || { tail -5 "$T/test.out"; stop "the synthetic test failed; nothing installed"; }
+tail -1 "$T/test.out"
+prepare_watch_state /var/lib/lm-watch lmwatch || stop "unsafe watchdog directory or credential"
+prepare_watch_state /var/lib/lm-seo lmseo || stop "unsafe SEO directory or credential"
 install -d -m 755 -o root -g root "$OPT"
 for f in lm-backup-watchdog.sh lm-backup-watchdog.test.sh lm-seo-watch.sh; do install -m 755 -o root -g root "$T/$f" "$OPT/$f"; done
 for f in lm-backup-watchdog.service lm-backup-watchdog.timer lm-seo-watch.service lm-seo-watch.timer; do install -m 644 -o root -g root "$T/$f" "/etc/systemd/system/$f"; done
-install -d -m 700 -o lmwatch -g lmwatch /var/lib/lm-watch /var/lib/lm-watch/backups
-install -d -m 700 -o lmseo -g lmseo /var/lib/lm-seo
-chown lmwatch:lmwatch /var/lib/lm-watch/env; chmod 600 /var/lib/lm-watch/env
-chown lmseo:lmseo /var/lib/lm-seo/env; chmod 600 /var/lib/lm-seo/env
 
 echo "4. receiver, old copy kept"
-if [ "$now_receiver" = "$RECEIVER_BEFORE" ]; then
+if [ "$now_receiver" != "$RECEIVER_AFTER" ] && [ "$now_receiver" = "$RECEIVER_BEFORE" ]; then
   mode=$(stat -c %a "$BIN/lm-deploy-receive.sh")
   [ -e "$BIN/lm-deploy-receive.sh.bak-variant-b" ] || cp -p "$BIN/lm-deploy-receive.sh" "$BIN/lm-deploy-receive.sh.bak-variant-b"
   cp "$T/lm-deploy-receive.sh" "$BIN/lm-deploy-receive.sh.new"; chmod "$mode" "$BIN/lm-deploy-receive.sh.new"; mv "$BIN/lm-deploy-receive.sh.new" "$BIN/lm-deploy-receive.sh"
@@ -107,48 +182,69 @@ private_targets() {
 }
 answering=""
 for t in $(private_targets | sort -u | head -n 12); do
-  rc=0; curl -s --max-time 3 -o /dev/null "http://$t/" || rc=$?
-  case "$rc" in 6|7|28) ;; *) answering="$answering $t";; esac
+  peer=$(curl -s --noproxy '*' --max-time 3 -o /dev/null -w '%{remote_ip}' "http://$t/") || true
+  [ -z "$peer" ] || answering="$answering $t"
 done
 [ -n "$answering" ] || stop "nothing answers on a private address here, so the network rule can't be proven; timers not started"
-cat > "$OPT/lm-net-check.sh" <<'CHECK'
+probe_script=$(mktemp "$OPT/lm-net-check.XXXXXX")
+cat > "$probe_script" <<'CHECK'
 #!/bin/sh
-out=$1; shift
+set -eu
+proof=$1; shift
+[ "$#" -gt 0 ] || exit 2
 for t in "$@"; do
-  rc=0; curl -s --max-time 4 -o /dev/null "http://$t/" || rc=$?
-  case "$rc" in 6|7|28) echo refused;; *) echo reached;; esac
-done > "$out"
-if getent hosts github.com >/dev/null; then echo dns-works >> "$out"; fi
-if curl -s --max-time 15 -o /dev/null https://api.github.com/zen; then echo tls-works >> "$out"; fi
+  rc=0; peer=$(curl -s --noproxy '*' --max-time 4 -o /dev/null -w '%{remote_ip}' "http://$t/") || rc=$?
+  [ -z "$peer" ] || exit 2
+  case "$rc" in 7|28) ;; *) exit 2;; esac
+done
+getent hosts github.com >/dev/null
+curl -s --max-time 15 -o /dev/null https://api.github.com/zen
+echo "$proof"
 CHECK
-chmod 755 "$OPT/lm-net-check.sh"
-prove_network() { # service, its folder
-  mkdir -p "/etc/systemd/system/$1.d"
-  printf '[Service]\nExecStart=\nExecStart=/bin/sh %s/lm-net-check.sh %s/net-check.out%s\n' "$OPT" "$2" "$answering" > "/etc/systemd/system/$1.d/net-check.conf"
+chmod 755 "$probe_script"
+prove_network() {
+  unit=$1; shift
+  proof="lm-net-check-$(cat /proc/sys/kernel/random/uuid)"
+  mkdir -p "/etc/systemd/system/$unit.d"
+  [ ! -e "/etc/systemd/system/$unit.d/net-check.conf" ] || stop "$unit: an existing network probe needs review"
+  probe_dropin="/etc/systemd/system/$unit.d/net-check.conf"
+  printf '[Service]\nExecStart=\nSuccessExitStatus=\nExecStart=/bin/sh %s %s' "$probe_script" "$proof" > "$probe_dropin"
+  printf ' %s' "$@" >> "$probe_dropin"
+  printf '\n' >> "$probe_dropin"
   systemctl daemon-reload
-  systemctl start "$1" || true
-  rm -f "/etc/systemd/system/$1.d/net-check.conf"; rmdir "/etc/systemd/system/$1.d" 2>/dev/null || true
-  systemctl daemon-reload
-  r=$(cat "$2/net-check.out" 2>/dev/null || true); rm -f "$2/net-check.out"
-  refused=$(printf '%s\n' "$r" | grep -c '^refused$' || true)
-  reached=$(printf '%s\n' "$r" | grep -c '^reached$' || true)
-  [ "$reached" = 0 ] && [ "$refused" -gt 0 ] || stop "$1: private addresses are not refused inside the unit ($refused refused, $reached reached), so IPAddressDeny isn't enforced here; timers not started"
-  case "$r" in *dns-works*tls-works*) ;; *) stop "$1: DNS or TLS doesn't work inside the unit; timers not started";; esac
-  echo "   $1: $refused private addresses refused, DNS and TLS work"
+  probe_rc=0
+  systemctl start "$unit" || probe_rc=$?
+  remove_probe_dropin
+  [ "$probe_rc" = 0 ] || stop "$unit: network proof failed; timers not started"
+  journalctl --sync
+  marker=$(journalctl -u "$unit" "MESSAGE=$proof" -n 1 -o cat --no-pager)
+  [ "$marker" = "$proof" ] || stop "$unit: current network proof missing; timers not started"
+  echo "   $unit: $# private addresses refused, DNS and TLS work"
 }
-prove_network lm-backup-watchdog.service /var/lib/lm-watch
-prove_network lm-seo-watch.service /var/lib/lm-seo
-rm -f "$OPT/lm-net-check.sh"
+# The arguments are numeric address:port pairs discovered above.
+prove_network lm-backup-watchdog.service $answering
+prove_network lm-seo-watch.service $answering
+rm -f -- "$probe_script"; probe_script=""
 
 echo "7. address"
-printf 'ALERT_TO=%s\n' "$TO" > /var/lib/lm-watch/backup-watchdog.conf; chown lmwatch:lmwatch /var/lib/lm-watch/backup-watchdog.conf; chmod 600 /var/lib/lm-watch/backup-watchdog.conf
-printf 'ALERT_TO=%s\n' "$TO" > /var/lib/lm-seo/backup-watchdog.conf; chown lmseo:lmseo /var/lib/lm-seo/backup-watchdog.conf; chmod 600 /var/lib/lm-seo/backup-watchdog.conf
+write_watch_address /var/lib/lm-watch lmwatch "$TO" || stop "could not install the watchdog alert address"
+write_watch_address /var/lib/lm-seo lmseo "$TO" || stop "could not install the SEO alert address"
 
 echo "8. the real check through its unit: it must say ok or no_record before any timer starts"
-since=$(date '+%F %T')
-systemctl start lm-backup-watchdog.service || true
-journalctl --sync 2>/dev/null || true
-line=$(journalctl -u lm-backup-watchdog.service --since "$since" -o cat --no-pager | grep 'Z status=' | tail -n 1 || true)
+journalctl --sync
+cursor=$(journalctl -n 1 --show-cursor -o cat --no-pager | sed -n 's/^-- cursor: //p')
+[ -n "$cursor" ] || stop "could not mark the journal before the watchdog check"
+check_rc=0
+systemctl start lm-backup-watchdog.service || check_rc=$?
+journalctl --sync
+line=$(journalctl -u lm-backup-watchdog.service --after-cursor="$cursor" -o cat --no-pager | grep 'Z status=' | tail -n 1)
+if [ "$check_rc" != 0 ]; then
+  # The documented mail failure exits 2 and is retried by the timer.
+  [ "$(systemctl show lm-backup-watchdog.service -p Result --value)" = exit-code ] &&
+    [ "$(systemctl show lm-backup-watchdog.service -p ExecMainStatus --value)" = 2 ] ||
+    stop "the watchdog check did not run successfully; timers not started"
+  case "$line" in *' mail=failed:'*|*' note=alive_failed'|*' note=gap') ;; *) stop "the watchdog check failed; timers not started";; esac
+fi
 case "$line" in
   *" status=ok "*) echo "   status=ok";;
   *" status=no_record "*)
