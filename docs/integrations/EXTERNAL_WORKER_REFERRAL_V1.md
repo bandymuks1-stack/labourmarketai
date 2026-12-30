@@ -120,8 +120,11 @@ an address the same way. So neither `delivery`, nor the `status` of a later
 replay, nor whether and when the `inviteUrl` is replaced says anything about
 an account. The reason is recorded inside LabourMarket.ai only.
 `delivery_failed` stays in the contract for backward compatibility and is no
-longer returned. In every `not_sent` case the source delivers `inviteUrl`
-itself.
+longer returned. For `not_sent` the source remains responsible for giving the
+original `inviteUrl` to the intended person through its authorized handoff.
+This result does not prove that no email left the server. For example, the
+mail server may have received the message before its reply timed out. Do not
+trigger another email from this value alone.
 
 A mailed invitation that expired unaccepted no longer blocks a new referral:
 a new `leadId` for that address is mailed again. On the expired invitation's
@@ -139,7 +142,7 @@ gets the referral without any link.
 
 | Status | Body | Meaning |
 |---|---|---|
-| `201` | `{ ok: true, outcome: "created", invitationId, inviteUrl, delivery: "sent" \| "not_sent", leadId }` | Stored. `inviteUrl` is the one-time capability — returned **only** here. `delivery` is `sent` when the link was mailed and the one neutral `not_sent` for every other reason (see above; `delivery_failed` is no longer returned): **the source delivers the link itself unless `delivery` is `sent`.** For referrals received after 2026-11-30, LabourMarket.ai's automatic delivery retry re-sends this same link, so it stays valid until the invitation expires (a renewal on the expired page replaces it). |
+| `201` | `{ ok: true, outcome: "created", invitationId, inviteUrl, delivery: "sent" \| "not_sent", leadId }` | Stored. `inviteUrl` is the one-time capability — returned **only** here. `delivery` is `sent` when the link was mailed and the one neutral `not_sent` for every other reason (see above; `delivery_failed` is no longer returned): for `not_sent`, use the original link as described above. A second email requires separate evidence. For referrals received after 2026-11-30, LabourMarket.ai's automatic delivery retry re-sends this same link, so it stays valid until the invitation expires (a renewal on the expired page replaces it). |
 | `200` | `{ ok: true, outcome: "duplicate", invitationId, status, leadId }` | Replay of a known `(source, leadId)`. The referral is already on file. No new invitation, link or email. The status describes the invitation. It gives no evidence that the worker received an email. |
 | `400` | `{ ok: false, reason: "invalid_json" \| "invalid_envelope", issues?: ["path: code"] }` | Schema refusal. Issues name paths and codes only, never values. |
 | `401` | `{ ok: false, reason: "unknown_source" \| "not_configured" \| "unauthorized" }` | Auth refusal, before the body is read. |
