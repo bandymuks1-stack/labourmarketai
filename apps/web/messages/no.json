@@ -9594,6 +9594,7 @@
       "leaving": "Sjekker ut",
       "personLabel": "Navn på personen",
       "personSave": "Lagre",
+      "personEditDates": "Endre datoer",
       "personRemove": "Fjern",
       "personUnnamed": "Navnet er ikke tilgjengelig",
       "invalidDays": "Dagene må ligge innenfor leieperioden, minst én natt.",

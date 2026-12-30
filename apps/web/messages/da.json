@@ -533,6 +533,7 @@
       "leaving": "Tjekker ud",
       "personLabel": "Navn på personen",
       "personSave": "Gem",
+      "personEditDates": "Skift datoer",
       "personRemove": "Fjern",
       "personUnnamed": "Navnet er ikke tilgængeligt",
       "invalidDays": "Dagene skal ligge inden for lejeperioden, mindst én nat.",

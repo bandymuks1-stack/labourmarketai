@@ -533,6 +533,7 @@
       "leaving": "Abreise",
       "personLabel": "Name der Person",
       "personSave": "Speichern",
+      "personEditDates": "Daten ändern",
       "personRemove": "Entfernen",
       "personUnnamed": "Name nicht verfügbar",
       "invalidDays": "Die Tage müssen im Mietzeitraum liegen, mindestens eine Nacht.",

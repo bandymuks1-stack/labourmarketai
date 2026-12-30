@@ -533,6 +533,7 @@
       "leaving": "Выезжают",
       "personLabel": "Человек",
       "personSave": "Сохранить",
+      "personEditDates": "Изменить даты",
       "personRemove": "Убрать",
       "personUnnamed": "Имя недоступно",
       "invalidDays": "Дни должны быть в пределах срока аренды, минимум одна ночь.",

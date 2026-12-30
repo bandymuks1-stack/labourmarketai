@@ -533,6 +533,7 @@
       "leaving": "Checkar ut",
       "personLabel": "Namn på personen",
       "personSave": "Spara",
+      "personEditDates": "Ändra datum",
       "personRemove": "Ta bort",
       "personUnnamed": "Namnet är inte tillgängligt",
       "invalidDays": "Dagarna måste ligga inom hyresperioden, minst en natt.",
