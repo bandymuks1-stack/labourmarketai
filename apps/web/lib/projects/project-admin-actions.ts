@@ -124,10 +124,12 @@ export async function setProjectResponsibleAction(
   } = await supabase.auth.getUser();
   if (!user) finish(locale, projectId, "not_authorized");
 
-  const profileId = String(formData.get("profileId") ?? "").trim();
-  if (profileId && !UUID_RX.test(profileId)) {
-    finish(locale, projectId, "invalid");
-  }
+  const choices = formData.getAll("profileId");
+  const choice = choices[0];
+  if (choices.length !== 1 || typeof choice !== "string") finish(locale, projectId, "invalid");
+  if (choice === "keep") return;
+  if (choice !== "clear" && !UUID_RX.test(choice)) finish(locale, projectId, "invalid");
+  const profileId = choice === "clear" ? "" : choice;
 
   const { data, error } = await asAny(supabase).rpc(
     "set_project_responsible_v1",

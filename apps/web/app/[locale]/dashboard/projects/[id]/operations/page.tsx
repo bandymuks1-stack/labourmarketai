@@ -63,7 +63,7 @@ import { getProjectsProgress } from "@/lib/projects/progress";
 import { ProjectField } from "@/components/app/project-field";
 import { buildProjectField } from "@/lib/projects/field-model";
 import { loadWhoIsAvailableForChat } from "@/lib/conversation/capacity";
-import { getProjectManageFacts } from "@/lib/projects/responsible";
+import { getProjectManageFacts, projectResponsibleChoice, projectResponsibleOptions } from "@/lib/projects/responsible";
 import { listOrganizationMembers } from "@/lib/company/memberships";
 import { getProjectHoursSideBySide } from "@/lib/projects/project-hours";
 import { recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
@@ -176,7 +176,7 @@ export default async function ProjectOperationsPage({
    * needs `manageFacts.organizationId`, so it stays below, after its input.
    *
    * Train D — project management strip data: derived progress (never stored),
-   * the responsible pointer (gated migration → null pre-apply) and the org
+   * the responsible pointer (unknown before the gated migration) and the org
    * member list for the responsible select.
    */
   const [
@@ -216,16 +216,15 @@ export default async function ProjectOperationsPage({
   // own link names the organization that owns the asset.
   const { workspaces } = await getWorkspaceContext();
   const projectWorkspace = rowWorkspaceOf(projectOrgId, workspaces);
-  const responsibleProfileId: string | null =
-    manageFacts?.responsibleProfileId ?? null;
+  const responsibleProfileId = manageFacts?.responsibleProfileId;
   const orgMembersRead = projectOrgId
-    ? await listOrganizationMembers(projectOrgId)
+    ? await listOrganizationMembers(projectOrgId).catch(() => null)
     : null;
   // Stage responsible picker: ONLY engagements ACTIVE in this project's own
   // organization (the eligibility set_project_stage_responsible_v1 enforces),
   // read through the existing readable-name resolver. null = unreadable.
   const stageEngagementsRead = projectOrgId
-    ? await listOrgEmployeeEngagements(projectOrgId)
+    ? await listOrgEmployeeEngagements(projectOrgId).catch(() => null)
     : null;
   const stageResponsibleOptions =
     stageEngagementsRead && stageEngagementsRead.kind === "ok"
@@ -240,9 +239,19 @@ export default async function ProjectOperationsPage({
             name: m.fullName ?? m.email ?? m.profileId.slice(0, 8),
           }))
       : [];
-  const responsibleName =
-    responsibleOptions.find((m) => m.profileId === responsibleProfileId)?.name ??
-    null;
+  const tResponsible = await getTranslations("projectStages.responsible");
+  const tNotice = await getTranslations("auth.notifications");
+  const responsible = projectResponsibleChoice(
+    responsibleProfileId,
+    orgMembersRead?.kind === "ok"
+      ? projectResponsibleOptions(responsibleOptions, stageEngagementsRead?.kind === "ok" ? stageEngagementsRead.rows : [])
+      : null,
+    {
+      none: t("manage.responsibleNone"),
+      assigned: tResponsible("unreadable"),
+      unavailable: tNotice("recordReadFailed"),
+    },
+  );
   const projectStatus = ops.project.status ?? null;
   const lifecycleTargets: readonly string[] =
     projectStatus === "draft"
@@ -718,10 +727,10 @@ export default async function ProjectOperationsPage({
               className="font-semibold text-text-primary"
               data-testid="ops-manage-responsible-name"
             >
-              {responsibleName ?? t("manage.responsibleNone")}
+              {responsible.name}
             </span>
           </span>
-          {responsibleOptions.length > 0 ? (
+          {responsible.editable ? (
             <form
               action={setProjectResponsibleAction}
               className="flex flex-wrap items-center gap-2"
@@ -733,13 +742,13 @@ export default async function ProjectOperationsPage({
                 <span className="sr-only">{t("manage.responsibleLabel")}</span>
                 <select
                   name="profileId"
-                  defaultValue={responsibleProfileId ?? ""}
+                  key={responsible.key}
+                  defaultValue="keep"
                   className="rounded-lg border border-ink-500 bg-ink-700 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue"
                 >
-                  <option value="">{t("manage.responsibleNone")}</option>
-                  {responsibleOptions.map((m) => (
-                    <option key={m.profileId} value={m.profileId}>
-                      {m.name}
+                  {responsible.choices.map((choice) => (
+                    <option key={choice.value} value={choice.value}>
+                      {choice.label}
                     </option>
                   ))}
                 </select>
