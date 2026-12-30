@@ -285,12 +285,20 @@ test("R-3 (3.27). company history: people link to their own page only on a confi
     await inMain(page).getByTestId("projects-status-filter").waitFor({ state: "visible" });
     const cards = inMain(page).getByTestId("project-map").getByTestId("project-stadium-link");
     await cards.first().waitFor({ state: "visible" });
-    const ids = (await cards.evaluateAll(links => links.map(a => (a as HTMLAnchorElement).href))).map(href => new URL(href));
-    if (ids.length !== total || new Set(ids.map(p => p.pathname)).size !== total ||
-        ids.some(p => p.searchParams.get("org") !== organization)) throw Error();
-    const statuses = await cards.locator('[data-testid^="project-status-"]').allTextContents();
-    if (!statuses.includes(lt.projects.map.status.completed) ||
-        !statuses.some(s => s !== lt.projects.map.status.completed)) throw Error();
+    const links = (await cards.evaluateAll(nodes => nodes.map(a => (a as HTMLAnchorElement).href))).map(href => new URL(href));
+    if (links.length !== total || new Set(links.map(p => p.pathname)).size !== total ||
+        links.some(p => p.origin !== origin || p.searchParams.get("org") !== organization)) throw Error();
+    const badges = cards.locator('[data-testid^="project-status-"]');
+    const statuses = await badges.allTextContents();
+    const done = statuses.indexOf(lt.projects.map.status.completed);
+    if (done < 0 || !statuses.some(s => s !== lt.projects.map.status.completed)) throw Error();
+    await badges.nth(done).click();
+    const back = inMain(page).getByTestId("project-stadium").getByTestId("project-list-back");
+    if (!matches(new URL(await back.getAttribute("href") ?? "", page.url()))) throw Error();
+    await back.click();
+    await page.waitForURL(matches, { timeout: 30_000 });
+    await inMain(page).getByTestId("projects-status-filter").waitFor({ state: "visible" });
+    if (await cards.count() !== total) throw Error();
   } catch {
     throw new Error("Company history did not open the same organization's full mixed-status project list");
   }
