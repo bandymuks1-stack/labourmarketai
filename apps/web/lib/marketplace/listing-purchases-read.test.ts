@@ -48,7 +48,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { getListingPurchaseAttention, listMyListingPurchases, listProjectRentalPlaces, readProjectRentalPurchase } from "./listing-purchases-read";
+import { attachPurchasable, getListingPurchaseAttention, listMyListingPurchases, listProjectRentalPlaces, readProjectRentalPurchase } from "./listing-purchases-read";
 
 const org = (id: string, relationship: string) => ({ id, name: `Org ${id}`, kind: "organization", relationship });
 const row = (id: string, over: Row): Row => ({
@@ -70,6 +70,32 @@ beforeEach(() => {
   failure = null;
   managesProject = true;
   workspace = { workspaces: [], activeWorkspaceId: "personal", membershipsComplete: true };
+});
+
+describe("rental and purchase actions across workspaces", () => {
+  it.each([["home", true], ["personal", true], ["personal", false]] as const)(
+    "checks every managed seller while viewing %s (complete: %s)", async (activeWorkspaceId, complete) => {
+    workspace = {
+      activeWorkspaceId,
+      membershipsComplete: complete,
+      workspaces: [org("home", "owner"), { ...org("managed", "member"), engagementManages: true }, org("other", "member")],
+    };
+    const offers = [
+      ["room", "managed", "accommodation"], ["goods", "home", "goods_household"],
+      ["allowed", "other", "accommodation"], ["chair", null, "goods_household"],
+    ].map(([id, organizationId, subject]) => ({
+      id, organizationId, subject, isMine: false, direction: "offer", sourceTable: "marketplace_listings",
+    })) as Parameters<typeof attachPurchasable>[1];
+    const query = vi.fn(async (_: string, ids: string[]) => ({
+      data: ids.map(id => ({ id, listing_kind: ["room", "allowed"].includes(id) ? "rental" : "sale" })), error: null,
+    }));
+    const db = { from: () => ({ select: () => ({ in: query }) }) } as unknown as Parameters<typeof attachPurchasable>[0];
+    await attachPurchasable(db, offers);
+    expect(query).toHaveBeenCalledWith("id", complete ? ["allowed", "chair"] : ["chair"]);
+    expect(offers.map(r => [!!r.rentable, !!r.purchasable])).toEqual([
+      [false, false], [false, false], [complete, false], [false, true],
+    ]);
+  });
 });
 
 describe("places rented for the managed project", () => {

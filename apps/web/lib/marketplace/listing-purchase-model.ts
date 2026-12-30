@@ -111,6 +111,21 @@ export interface ListingRental {
   readonly people: readonly RentalPerson[];
 }
 
+/** A checkout is visible on the roster that day but never occupies another
+ * night. These are only the assigned people this viewer already sees. */
+export function rentalPeopleOnDay(rental: ListingRental, day: string) {
+  const end = rental.endedOn ?? rental.endsOn;
+  if (!isValidIsoDate(day) || day < rental.startsOn || day > end || !rental.people.length) return null;
+  const overnight: RentalPerson[] = [];
+  const departures: RentalPerson[] = [];
+  for (const person of rental.people) {
+    if (person.startsOn > day) continue;
+    if (person.endsOn === day) departures.push(person);
+    else if (person.endsOn > day) overnight.push(person);
+  }
+  return { overnight, departures };
+}
+
 /** Mirrors set_listing_rental_person_v1: the renting ORGANIZATION names its
  *  people for a place it has, until the last day. */
 export type RentalAssignmentRow = Pick<ListingPurchaseRow,

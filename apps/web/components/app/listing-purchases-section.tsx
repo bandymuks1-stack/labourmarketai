@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { MessageSquare } from "lucide-react";
@@ -16,6 +16,7 @@ import {
   availablePurchaseActions,
   sellerNoteFields,
   canNameRentalPeople,
+  rentalPeopleOnDay,
   canOpenPurchaseConversation,
   purchaseMessageKey,
   rentalPersonMessageKey,
@@ -343,6 +344,13 @@ export function RentalPeople({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [worker, setWorker] = useState("");
+  const dateInput = useRef<HTMLInputElement>(null);
+  const [selectedDay, setSelectedDay] = useState("");
+  const onDay = rentalPeopleOnDay(rental, selectedDay);
+  const [partialDate, setPartialDate] = useState(false);
+  const filtered = rental.people.length > 0 && (partialDate || selectedDay !== "");
+  const invalidDate = filtered && !onDay;
+  const displayed = !filtered ? rental.people : onDay ? [...onDay.overnight, ...onDay.departures] : [];
   const [from, setFrom] = useState(rental.startsOn);
   const [to, setTo] = useState(rental.endsOn);
   // Housing reservations exclude the day of departure, including one-night stays.
@@ -358,12 +366,21 @@ export function RentalPeople({
   }
   const day = (d: string) => formatUtcDate(d, locale) ?? d;
 
+  function clearDay() {
+    // An incomplete native date can look nonempty while its value is already "".
+    if (dateInput.current) dateInput.current.value = "";
+    setSelectedDay("");
+    setPartialDate(false);
+  }
+
   function set(workerId: string, days: { startsOn: string; endsOn: string } | null) {
     setError(null);
     startTransition(async () => {
       const answer = await setListingRentalPersonAction(row.id, workerId, days, scope);
-      if (answer === "ok") setWorker("");
-      else setError(t(rentalPersonMessageKey(answer)));
+      if (answer === "ok") {
+        setWorker("");
+        clearDay();
+      } else setError(t(rentalPersonMessageKey(answer)));
       if (answer !== "error") router.refresh();
     });
   }
@@ -372,8 +389,48 @@ export function RentalPeople({
     <section className="flex flex-col gap-2 border-t border-ink-600 pt-2" data-testid="listing-rental-people">
       <h3 className="text-sm font-medium text-text-primary">{t("rental.peopleTitle")}</h3>
       {rental.people.length > 0 && (
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="flex min-w-0 flex-col gap-1 text-sm text-text-secondary">
+            {t("rental.stayDate")}
+            <input
+              type="date"
+              className={`${inputCls} min-h-11`}
+              min={rental.startsOn}
+              max={rental.endedOn ?? rental.endsOn}
+              value={selectedDay}
+              ref={dateInput}
+              aria-invalid={invalidDate}
+              onInput={(event) => setPartialDate(event.currentTarget.validity.badInput)}
+              onChange={(event) => setSelectedDay(event.target.value)}
+              data-testid="rental-stay-date"
+            />
+          </label>
+          {filtered && (
+            <button
+              type="button"
+              className={quietCls}
+              onClick={clearDay}
+              data-testid="rental-all-days"
+            >
+              {t("rental.allDays")}
+            </button>
+          )}
+        </div>
+      )}
+      {invalidDate && (
+        <p role="alert" className="text-sm text-text-primary" data-testid="rental-stay-range">
+          {t("rental.factPeriod")} · {day(rental.startsOn)} – {day(rental.endedOn ?? rental.endsOn)}
+        </p>
+      )}
+      {onDay && (
+        <p role="status" className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-text-primary" data-testid="rental-stay-summary">
+          <span>{t("rental.staying")} · {onDay.overnight.length}</span>
+          <span>{t("rental.leaving")} · {onDay.departures.length}</span>
+        </p>
+      )}
+      {displayed.length > 0 && (
         <ul className="flex flex-col gap-1">
-          {rental.people.map((p) => (
+          {displayed.map((p) => (
             <li
               key={p.workerId}
               className="flex items-center justify-between gap-3 text-sm text-text-secondary sm:justify-start"
@@ -387,8 +444,13 @@ export function RentalPeople({
                 <span>
                   {day(p.startsOn)} – {day(p.endsOn)}
                 </span>
+                {onDay && (
+                  <span className="text-sm font-medium text-text-primary">
+                    {p.endsOn === selectedDay ? t("rental.leaving") : t("rental.staying")}
+                  </span>
+                )}
               </span>
-              {editable && (
+              {editable && !filtered && (
                 <button
                   type="button"
                   disabled={pending}
