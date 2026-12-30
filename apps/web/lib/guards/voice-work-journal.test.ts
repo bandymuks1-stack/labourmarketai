@@ -167,7 +167,7 @@ describe("one canonical journal — voice adds NO second write path", () => {
       /<VoiceDoor serviceConfigured=\{voiceServiceConfigured\}>\s*<Link\s*href="\/dashboard\/journal\/voice"/,
     );
     expect(read("components/app/voice/voice-door.tsx")).toMatch(
-      /serviceConfigured \|\| isBrowserDictationSupported\(\)/,
+      /serviceConfigured \|\| isClientDictationSupported\(\)/,
     );
   });
 
@@ -274,25 +274,29 @@ describe("provenance - voice-derived entries say so (self-declared label, never 
   });
 });
 
-describe("vendor (browser) dictation is one adapter, disclosed before it starts", () => {
+describe("local and vendor dictation share one adapter, each disclosed before it starts", () => {
   const finder = () => read("components/app/command-finder.tsx");
   it("the mic button asks for the disclosure first and remembers acceptance", () => {
     const src = finder();
     expect(src).toMatch(/onClick=\{listening \? stopListening : requestListening\}/);
-    expect(src).toMatch(/if \(readDictationConsent\(\)\)/);
+    expect(src).toMatch(/if \(consented\)/);
+    expect(read(DICTATION)).toContain("acceptedRef.current?.mode !== mode || !acceptedRef.current.accepted");
     // the acceptance is bound to the version of the text that was shown
-    expect(read(DICTATION)).toMatch(/SPEECH_CONSENT_KEY = `[^`]*\$\{BROWSER_DICTATION_DISCLOSURE_VERSION\}`/);
+    expect(read(DICTATION)).toContain("lmai:browser-dictation-consent:${BROWSER_DICTATION_DISCLOSURE_VERSION}");
+    expect(read(DICTATION)).toContain("lmai:local-dictation-consent:${LOCAL_DICTATION_DISCLOSURE_VERSION}");
     expect(src).toMatch(/command-finder-voice-consent/);
     expect(src).not.toMatch(/no external AI service/);
   });
-  it("the voice panel uses it only without a speech server, behind the same consent", () => {
+  it("the local door precedes remote choices and only the selected source's consent opens it", () => {
     const src = read(PANEL);
-    expect(src).toMatch(/const browserMode = !serviceConfigured && dictationSupported === true;/);
-    expect(src).toMatch(/if \(!ack \|\| !browserMode\) return;/);
+    expect(src).toContain('chosenMode ?? (sources?.local ? "local" : serviceConfigured ? "server" : "browser")');
+    expect(src).toContain("if (!ack || !browserMode || !dictationSupported) return;");
     expect(src).toMatch(/const ack = browserMode \? consented : serverAck;/);
-    expect(src).toMatch(/tDictation\("voiceConsentText"\)/);
+    expect(src).toContain('tDictation(mode === "local" ? "voiceLocalConsent" : "voiceConsentText")');
     // the entry never claims our own server processed the audio
-    expect(src).toMatch(/disclosureVersion: browserMode\s*\? BROWSER_DICTATION_DISCLOSURE_VERSION\s*: VOICE_DISCLOSURE_VERSION/);
+    expect(src).toContain('disclosureVersion: mode === "local" ? LOCAL_DICTATION_DISCLOSURE_VERSION : BROWSER_DICTATION_DISCLOSURE_VERSION');
+    expect(src).toContain("disclosureVersion: VOICE_DISCLOSURE_VERSION");
+    expect(src).toContain("const provenance = captureProvenance.current");
   });
   it("no surface keeps a second speech-recognition implementation", () => {
     for (const p of ["components/app/command-finder.tsx", PANEL, RECORDER, CHAT]) {
@@ -304,7 +308,7 @@ describe("vendor (browser) dictation is one adapter, disclosed before it starts"
       const d = JSON.parse(readFileSync(join(WEB, "messages", `${loc}.json`), "utf8")) as {
         commandFinder?: Record<string, string>;
       };
-      for (const k of ["voiceConsentText", "voiceConsentAllow", "voiceConsentCancel", "voiceFailed"]) {
+      for (const k of ["voiceConsentText", "voiceConsentAllow", "voiceConsentCancel", "voiceFailed", "voiceLocalConsent", "voiceLocalFailed", "voiceLocalPreparing"]) {
         expect(d.commandFinder?.[k], `${loc} commandFinder.${k}`).toBeTruthy();
       }
     }

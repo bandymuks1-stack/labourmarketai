@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { isLocalDictationSupported, startLocalDictation } from "./local-dictation";
 import {
   defaultSpeechLanguage,
   type SpeechLanguage,
@@ -9,13 +10,12 @@ import {
 } from "./capture-model";
 
 /**
- * BROWSER DICTATION - the ONE adapter over the browser's own Web Speech API.
- * Used by the command finder, and by the voice journal page and the chat
- * microphone only while no speech server is configured.
+ * Shared local and browser-vendor dictation for the command finder, voice
+ * journal, chat microphone and editable text fields. Local audio stays on-device.
  *
  * HONESTY: depending on the browser (Chrome, Safari) the browser VENDOR's
  * speech service receives the audio, so nothing starts before the person has
- * accepted that disclosure (owner decision U-26, option A; remembered per
+ * accepted that specific disclosure (owner decision U-26, option A; remembered per
  * browser and per disclosure version). LabourMarket.ai never receives the
  * audio. This module only turns speech into text for its caller: it stores no
  * transcript and performs no action.
@@ -29,7 +29,14 @@ import {
  *  when the text changes: every person is then asked again. */
 export const BROWSER_DICTATION_DISCLOSURE_VERSION = "browser-2026-12-23.v1";
 
-const SPEECH_CONSENT_KEY = `lmai:browser-dictation-consent:${BROWSER_DICTATION_DISCLOSURE_VERSION}`;
+export const LOCAL_DICTATION_DISCLOSURE_VERSION = "local-2026-12-30.v1";
+export type DictationMode = "local" | "browser";
+
+function consentKey(mode: DictationMode) {
+  return mode === "local"
+    ? `lmai:local-dictation-consent:${LOCAL_DICTATION_DISCLOSURE_VERSION}`
+    : `lmai:browser-dictation-consent:${BROWSER_DICTATION_DISCLOSURE_VERSION}`;
+}
 
 /** BCP-47 recognition language per speech language. */
 export const SPEECH_RECOGNITION_TAG: Record<SpeechLanguage, string> = {
@@ -45,6 +52,7 @@ export const SPEECH_RECOGNITION_TAG: Record<SpeechLanguage, string> = {
   no: "nb-NO",
   sv: "sv-SE",
   fi: "fi-FI",
+  uk: "uk-UA",
 };
 
 /** The browser cannot detect the language: "auto" becomes the UI language. */
@@ -89,30 +97,50 @@ export function isBrowserDictationSupported(): boolean {
   return getSpeechRecognitionCtor() !== null;
 }
 
-export function readDictationConsent(): boolean {
+/** A web page can offer dictation with either on-device or browser-vendor recognition. */
+export function isClientDictationSupported(): boolean {
+  return isLocalDictationSupported() || isBrowserDictationSupported();
+}
+
+/** Probe after mount, without requesting a microphone or downloading a model. */
+export function useDictationSources() {
+  const [sources, setSources] = useState<{ local: boolean; browser: boolean } | null>(null);
+  useEffect(() => {
+    setSources({ local: isLocalDictationSupported(), browser: isBrowserDictationSupported() });
+  }, []);
+  return sources;
+}
+
+export function readDictationConsent(mode: DictationMode = "browser"): boolean {
   try {
-    return window.localStorage.getItem(SPEECH_CONSENT_KEY) === "accepted";
+    return window.localStorage.getItem(consentKey(mode)) === "accepted";
   } catch {
     return false;
   }
 }
 
-function writeDictationConsent(accepted: boolean): void {
+function writeDictationConsent(mode: DictationMode, accepted: boolean): void {
   try {
-    if (accepted) window.localStorage.setItem(SPEECH_CONSENT_KEY, "accepted");
-    else window.localStorage.removeItem(SPEECH_CONSENT_KEY);
+    if (accepted) window.localStorage.setItem(consentKey(mode), "accepted");
+    else window.localStorage.removeItem(consentKey(mode));
   } catch {
     /* the choice still applies on the surfaces that are open now */
   }
 }
 
 /** One consent for the whole page: every open surface hears each change. */
-const consentListeners = new Set<(accepted: boolean) => void>();
-
-function setDictationConsent(accepted: boolean): void {
-  writeDictationConsent(accepted);
-  consentListeners.forEach((hear) => hear(accepted));
+// All voice doors in this page share one microphone, including the server recorder.
+let activeVoiceInput: symbol | null = null;
+export function acquireVoiceInput(): (() => void) | null {
+  if (activeVoiceInput !== null) return null;
+  const owner = Symbol();
+  activeVoiceInput = owner;
+  return () => {
+    if (activeVoiceInput === owner) activeVoiceInput = null;
+  };
 }
+
+const consentListeners = new Set<(mode: DictationMode, accepted: boolean) => void>();
 
 /**
  * All recognised segments as one text. Some Android browsers repeat the whole
@@ -143,6 +171,7 @@ export interface DictationEnd {
   readonly text: string;
   /** The browser's own error code, or null when it ended normally. */
   readonly error: string | null;
+  readonly language?: string;
 }
 
 /**
@@ -156,12 +185,16 @@ export function useBrowserDictation(handlers: {
   readonly onStart?: () => void;
   readonly onEnd?: (end: DictationEnd) => void;
   readonly onWithdrawn?: () => void;
-}) {
+}, mode: DictationMode = "browser") {
   /** null until the browser has been asked (server render, first paint). */
   const [supported, setSupported] = useState<boolean | null>(null);
-  const [consented, setConsented] = useState(false);
+  const [acceptance, setAcceptance] = useState<{ mode: DictationMode; accepted: boolean } | null>(null);
+  const acceptedRef = useRef<typeof acceptance>(null);
+  const consented = acceptance?.mode === mode && acceptance.accepted;
+  const [preparing, setPreparing] = useState(false);
   const [listening, setListening] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
   const recognitionRef = useRef<Pick<SpeechRecognitionLike, "abort" | "stop"> | null>(null);
   const handlersRef = useRef(handlers);
   useEffect(() => {
@@ -172,15 +205,19 @@ export function useBrowserDictation(handlers: {
     const recognition = recognitionRef.current;
     recognitionRef.current = null;
     setListening(false);
+    setPreparing(false);
     recognition?.abort();
   }, []);
 
   useEffect(() => {
-    setSupported(isBrowserDictationSupported());
-    setConsented(readDictationConsent());
+    setSupported(mode === "local" ? isLocalDictationSupported() : isBrowserDictationSupported());
+    setFailed(false);
+    setBusy(false);
     // Withdrawing also ends a dictation that is asking or listening.
-    const hear = (accepted: boolean) => {
-      setConsented(accepted);
+    const hear = (source: DictationMode, accepted: boolean) => {
+      if (mode !== source) return;
+      acceptedRef.current = { mode, accepted };
+      setAcceptance(acceptedRef.current);
       if (accepted || !recognitionRef.current) return;
       abort();
       handlersRef.current.onWithdrawn?.();
@@ -188,6 +225,7 @@ export function useBrowserDictation(handlers: {
     const onVisibility = () => {
       if (document.visibilityState === "hidden") recognitionRef.current?.stop();
     };
+    hear(mode, readDictationConsent(mode));
     consentListeners.add(hear);
     document.addEventListener("visibilitychange", onVisibility);
     // Unmount safety: never leave the microphone open.
@@ -196,26 +234,98 @@ export function useBrowserDictation(handlers: {
       consentListeners.delete(hear);
       abort();
     };
-  }, [abort]);
+  }, [abort, mode]);
+
+  const setConsent = useCallback((accepted: boolean) => {
+    writeDictationConsent(mode, accepted);
+    consentListeners.forEach(hear => hear(mode, accepted));
+  }, [mode]);
 
   const stop = useCallback(() => recognitionRef.current?.stop(), []);
 
   /** `continuous` keeps listening through pauses (a whole work day), instead
    *  of ending after one phrase (a search). */
   const start = useCallback(
-    (options: { language: SpeechLanguage; continuous?: boolean }) => {
+    (options: { language: SpeechLanguageChoice; fallbackLanguage?: string; continuous?: boolean }) => {
       if (recognitionRef.current) return;
+      if (acceptedRef.current?.mode !== mode || !acceptedRef.current.accepted) return;
+      if (document.visibilityState === "hidden") {
+        handlersRef.current.onEnd?.({ text: "", error: "aborted" });
+        return;
+      }
+      const reservation = acquireVoiceInput();
+      if (!reservation) {
+        setBusy(true);
+        setFailed(true);
+        handlersRef.current.onEnd?.({ text: "", error: "tab-busy" });
+        return;
+      }
+      const release = reservation;
+      setBusy(false);
+      if (mode === "local") {
+        let handle: ReturnType<typeof startLocalDictation> | null = null;
+        let started = false;
+        let stopped = false;
+        const finish = (result: DictationEnd) => {
+          if (recognitionRef.current !== session) return;
+          recognitionRef.current = null;
+          release();
+          setListening(false);
+          setPreparing(false);
+          if (result.error && result.error !== "aborted") setFailed(true);
+          handlersRef.current.onEnd?.(result);
+        };
+        const session = {
+          abort() {
+            try { handle?.abort(); } finally { release(); }
+          },
+          stop: () => {
+            if (stopped || recognitionRef.current !== session) return;
+            stopped = true;
+            if (started) handle?.stop();
+            else {
+              try { handle?.abort(); } finally { finish({ text: "", error: "aborted" }); }
+            }
+          },
+        };
+        recognitionRef.current = session;
+        setFailed(false);
+        setListening(true);
+        setPreparing(true);
+        try {
+          handle = startLocalDictation({
+            ...options,
+            fallbackLanguage: options.fallbackLanguage ?? "en",
+            onStart: () => {
+              if (recognitionRef.current !== session || started) return;
+              if (document.visibilityState === "hidden") return session.stop();
+              started = true;
+              setPreparing(false);
+              handlersRef.current.onStart?.();
+            },
+            onTranscript: (text) => {
+              if (recognitionRef.current === session) handlersRef.current.onTranscript?.(text);
+            },
+            onEnd: finish,
+          });
+          if (recognitionRef.current !== session) handle.abort();
+        } catch {
+          finish({ text: "", error: "local-unavailable" });
+        }
+        return;
+      }
       let recognition: SpeechRecognitionLike;
       try {
         const Ctor = getSpeechRecognitionCtor();
         if (!Ctor) throw new Error("Speech recognition unavailable");
         recognition = new Ctor();
-        recognition.lang = SPEECH_RECOGNITION_TAG[options.language];
+        recognition.lang = SPEECH_RECOGNITION_TAG[dictationLanguage(options.language, options.fallbackLanguage ?? "en")];
         recognition.continuous = options.continuous ?? false;
         recognition.interimResults = false;
         recognition.maxAlternatives = 1;
       } catch {
         // Support can disappear between the first render and a user gesture.
+        release();
         setFailed(true);
         handlersRef.current.onEnd?.({ text: "", error: "unknown" });
         return;
@@ -230,6 +340,7 @@ export function useBrowserDictation(handlers: {
         // Detach first. An abort may synchronously emit another error or end.
         recognitionRef.current = null;
         if (terminate) session.abort();
+        release();
         setListening(false);
         if (error && error !== "aborted") setFailed(true);
         handlersRef.current.onEnd?.({ text, error });
@@ -246,6 +357,8 @@ export function useBrowserDictation(handlers: {
             } catch {
               // Already ended or not started yet; a late start retries cleanup.
             }
+          } finally {
+            release();
           }
         },
         stop() {
@@ -286,17 +399,22 @@ export function useBrowserDictation(handlers: {
         finish("unknown", true);
       }
     },
-    [],
+    [mode],
   );
 
-  const clearFailure = useCallback(() => setFailed(false), []);
+  const clearFailure = useCallback(() => {
+    setFailed(false);
+    setBusy(false);
+  }, []);
 
   return {
     supported,
     consented,
-    setConsent: setDictationConsent,
+    setConsent,
+    preparing,
     listening,
     failed,
+    busy,
     clearFailure,
     start,
     stop,

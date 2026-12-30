@@ -19,8 +19,9 @@ import {
   type DashboardSearchGroup,
 } from "@/lib/search/dashboard-search-model";
 import {
-  readDictationConsent,
   useBrowserDictation,
+  useDictationSources,
+  type DictationMode,
 } from "@/lib/voice/browser-dictation";
 
 /**
@@ -121,25 +122,42 @@ export function CommandFinder() {
   // speech recognition (client effect, SSR-safe). The ONE pipeline: the
   // transcript feeds the same setQuery state as typing — registry match +
   // object search run exactly as if typed.
+  const sources = useDictationSources();
+  const [chosenMode, setChosenMode] = useState<DictationMode | null>(null);
+  const mode = chosenMode ?? (sources?.local ? "local" : "browser");
+  const [partial, setPartial] = useState("");
+  const [voiceDraft, setVoiceDraft] = useState<string | null>(null);
   const {
     supported: voiceSupported,
+    consented,
+    preparing,
     listening,
     failed: voiceFailed,
+    busy,
     clearFailure,
     setConsent,
     start,
     stop: stopListening,
   } = useBrowserDictation({
-    onTranscript: (transcript) => setQuery(transcript),
-  });
+    // Local speech stays a draft until the person presses Search. The ordinary
+    // search field may be edited independently, even during recognition.
+    onTranscript: (text) => mode === "local" ? setPartial(text) : setQuery(text),
+    onEnd: ({ text }) => {
+      setPartial("");
+      if (mode === "local" && text.trim()) {
+        setVoiceDraft(previous => [previous?.trim(), text.trim()].filter(Boolean).join(" "));
+      }
+    },
+    onWithdrawn: () => setPartial(""),
+  }, mode);
   const [consentOpen, setConsentOpen] = useState(false);
 
-  const startListening = () => start({ language: locale });
+  const startListening = () => start({ language: mode === "local" ? "auto" : locale, fallbackLanguage: locale });
 
   /** The mic button: disclosure first (until accepted), then listen. */
   const requestListening = () => {
     clearFailure();
-    if (readDictationConsent()) {
+    if (consented) {
       startListening();
       return;
     }
@@ -426,6 +444,15 @@ export function CommandFinder() {
           </button>
         )}
       </div>
+      {sources?.local && sources.browser && !listening && voiceDraft === null && (
+        <button type="button" className="self-start text-xs text-text-secondary" onClick={() => {
+          clearFailure();
+          setConsentOpen(true);
+          setChosenMode(mode === "local" ? "browser" : "local");
+        }} data-testid="command-finder-voice-mode">
+          {t(mode === "local" ? "voiceUseBrowser" : "voiceLocalUse")}
+        </button>
+      )}
       {consentOpen && (
         <div
           role="group"
@@ -433,7 +460,7 @@ export function CommandFinder() {
           data-testid="command-finder-voice-consent"
           className="rounded-md border border-ink-500 bg-ink-800/60 p-3 text-xs leading-relaxed text-text-secondary"
         >
-          <p>{t("voiceConsentText")}</p>
+          <p>{t(mode === "local" ? "voiceLocalConsent" : "voiceConsentText")}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
@@ -460,7 +487,7 @@ export function CommandFinder() {
           data-testid="command-finder-voice-failed"
           className="text-xs leading-relaxed text-text-muted"
         >
-          {t("voiceFailed")}
+          {t(busy ? "voiceMicBusy" : mode === "local" ? "voiceLocalFailed" : "voiceFailed")}
         </p>
       )}
       {listening && (
@@ -469,8 +496,33 @@ export function CommandFinder() {
           className="text-xs leading-relaxed text-text-muted"
           aria-live="polite"
         >
-          {t("voiceListening")}
+          {preparing ? t("voiceLocalPreparing") : t("voiceListening")}
         </p>
+      )}
+
+      {mode === "local" && listening && partial && <p data-testid="command-finder-partial">{partial}</p>}
+
+      {mode === "local" && voiceDraft !== null && (
+        <div className="flex flex-col gap-2">
+          <label className="flex flex-col gap-1 text-sm text-text-secondary">
+            {t("voiceLocalSearchDraft")}
+            <textarea value={voiceDraft} data-testid="command-finder-voice-draft"
+              onChange={event => setVoiceDraft(event.target.value)} rows={2}
+              className="rounded border border-ink-500 bg-ink-800 px-3 py-2 text-text-primary" />
+          </label>
+          <div className="flex gap-2">
+            <button type="button" disabled={listening || !voiceDraft.trim()} data-testid="command-finder-voice-search"
+              onClick={() => {
+                setQuery(voiceDraft.trim());
+                setVoiceDraft(null);
+                inputRef.current?.focus();
+              }} className="min-h-11 rounded px-3 text-brand-blue">
+              {t("voiceLocalSearch")}
+            </button>
+            <button type="button" disabled={listening} onClick={() => setVoiceDraft(null)}
+              className="min-h-11 rounded px-3 text-text-secondary">{t("voiceConsentCancel")}</button>
+          </div>
+        </div>
       )}
 
       {/* Recent commands — shown only while the input is empty. Ids only. */}

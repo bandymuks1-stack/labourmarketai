@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Paperclip, RotateCw, X } from "lucide-react";
+import { LocalDictationButton } from "@/components/app/voice/local-dictation-button";
 import { Button } from "@/components/ui/Button";
 import { sendMessage } from "@/lib/communication/actions";
 import { composerErrorKey } from "@/lib/communication/composer-error-key";
@@ -83,6 +84,7 @@ export function CommunicationComposer({
 }) {
   const t = useTranslations("communication");
   const router = useRouter();
+  const bodyId = useId();
   const [body, setBody] = useState("");
   // MULTILINGUAL WORK COMMUNICATION — the author's language. The UI locale is
   // the default, but a person reading the product in Russian may write
@@ -346,6 +348,7 @@ export function CommunicationComposer({
           </span>
         </span>
         <textarea
+          id={bodyId}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={3}
@@ -355,6 +358,15 @@ export function CommunicationComposer({
           data-testid="communication-composer-input"
         />
       </label>
+
+      {!pending && (
+        <LocalDictationButton
+          key={JSON.stringify([conversationId, teamOfferId, writeLang])}
+          fieldId={bodyId}
+          language={writeLang}
+          onChange={setBody}
+        />
+      )}
 
       {/* Attachment tray — previews BEFORE sending, each with remove/retry. */}
       {attachments.length > 0 && (
