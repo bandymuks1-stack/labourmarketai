@@ -774,11 +774,28 @@ test("R-3. a company assigns one night, the worker sees checkout and the followi
     const order = await companyStay(buyer.page, buyer.l);
     await expect(order).toContainText("1 kamb.");
     const roster = order.getByTestId("listing-rental-people");
-    await roster.getByTestId("listing-rental-person-select").selectOption(workerId);
-    await roster.getByTestId("listing-rental-person-to").fill(departure);
-    await roster.getByTestId("listing-rental-person-save").click();
+    const person = roster.getByTestId("listing-rental-person-select");
+    const from = roster.getByTestId("listing-rental-person-from");
+    const to = roster.getByTestId("listing-rental-person-to");
+    const save = roster.getByTestId("listing-rental-person-save");
+    await person.selectOption(workerId);
+    await from.fill(departure);
+    await save.click();
     const resident = roster.getByTestId("listing-rental-person");
     await expect(resident).toHaveAttribute("data-worker", workerId, { timeout: 30_000 });
+    // Move the existing assignment from the second night to the first.
+    await expect(person).toHaveValue("");
+    await resident.getByTestId("listing-rental-person-edit").click();
+    await expect(person).toHaveValue(workerId);
+    await expect(from).toHaveValue(departure);
+    await expect(from).toBeFocused();
+    await expect(to).toHaveValue(next);
+    await from.fill(arrival);
+    await to.fill(departure);
+    await save.click();
+    await expect(person).toHaveValue("", { timeout: 30_000 });
+    await expect(resident).toHaveAttribute("data-worker", workerId);
+    expect(await fitsPhone(buyer.page)).toBe(true);
     const date = roster.getByTestId("rental-stay-date");
     for (const [day, overnight, leaving] of [[arrival, 1, 0], [departure, 0, 1], [next, 0, 0]] as const) {
       await date.fill(day);

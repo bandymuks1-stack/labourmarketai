@@ -533,6 +533,7 @@
       "leaving": "Checking out",
       "personLabel": "Person",
       "personSave": "Save",
+      "personEditDates": "Change dates",
       "personRemove": "Remove",
       "personUnnamed": "Name not available",
       "invalidDays": "The days must be within the rental, with at least one night.",

@@ -162,7 +162,7 @@ describe("requests on listings, rendered", () => {
     for (const l of locales) {
       const words = wordsOf(l).rental;
       const html = render(l, mine, people);
-      for (const w of [words.peopleTitle, words.stayDate, words.personLabel, words.personSave, words.personRemove]) {
+      for (const w of [words.peopleTitle, words.stayDate, words.personLabel, words.personSave, words.personEditDates, words.personRemove]) {
         expect(html, l).toContain(w);
       }
       expect(html, l).toContain('data-worker="w1"');
@@ -173,10 +173,12 @@ describe("requests on listings, rendered", () => {
     const missingOrg = render("en", { ...mine, actingOrganizationId: null }, people);
     expect(missingOrg).toContain('data-worker="w1"');
     expect(missingOrg).not.toContain("listing-rental-person-save");
+    expect(missingOrg).not.toContain("listing-rental-person-edit");
     expect(missingOrg).not.toContain("listing-rental-person-remove");
     const closed = render("en", { ...mine, status: "fulfilled", rental: { ...stay, running: false } }, people);
     expect(closed).toContain('data-worker="w1"');
     expect(closed).not.toContain("listing-rental-person-save");
+    expect(closed).not.toContain("listing-rental-person-edit");
     for (const row of [{ ...mine, side: "seller" as const, rental: period }, { ...mine, viaOrganization: false, rental: period }]) {
       expect(render("en", row, people)).not.toContain("listing-rental-people");
     }
@@ -190,6 +192,7 @@ describe("requests on listings, rendered", () => {
     expect(html).toContain('data-testid="rental-roster-incomplete"');
     for (const id of ["assigned", "shared-ab"]) expect(html).toContain(`<option value="${id}"`);
     expect(html).not.toContain('value="only-b"');
+    expect(html).toContain('data-testid="listing-rental-person-edit"');
     expect(html).toContain('data-testid="listing-rental-person-remove"');
   });
   it("a purchase keeps the words of a purchase", () => {

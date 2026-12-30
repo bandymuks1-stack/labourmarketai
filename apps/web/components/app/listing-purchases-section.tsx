@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { MessageSquare } from "lucide-react";
@@ -345,6 +345,8 @@ export function RentalPeople({
   const [pending, startTransition] = useTransition();
   const [worker, setWorker] = useState("");
   const dateInput = useRef<HTMLInputElement>(null);
+  const arrivalInput = useRef<HTMLInputElement>(null);
+  const residentPrefix = useId();
   const [selectedDay, setSelectedDay] = useState("");
   const onDay = rentalPeopleOnDay(rental, selectedDay);
   const [partialDate, setPartialDate] = useState(false);
@@ -366,6 +368,16 @@ export function RentalPeople({
   }
   const day = (d: string) => formatUtcDate(d, locale) ?? d;
 
+  function selectWorker(workerId: string) {
+    // Following the shortcut twice should not overwrite a date being edited.
+    if (workerId === worker) return;
+    const resident = rental.people.find(p => p.workerId === workerId);
+    setError(null);
+    setWorker(workerId);
+    setFrom(resident?.startsOn ?? rental.startsOn);
+    setTo(resident?.endsOn ?? rental.endsOn);
+  }
+
   function clearDay() {
     // An incomplete native date can look nonempty while its value is already "".
     if (dateInput.current) dateInput.current.value = "";
@@ -378,7 +390,7 @@ export function RentalPeople({
     startTransition(async () => {
       const answer = await setListingRentalPersonAction(row.id, workerId, days, scope);
       if (answer === "ok") {
-        setWorker("");
+        if (worker === workerId) selectWorker("");
         clearDay();
       } else setError(t(rentalPersonMessageKey(answer)));
       if (answer !== "error") router.refresh();
@@ -433,11 +445,11 @@ export function RentalPeople({
           {displayed.map((p) => (
             <li
               key={p.workerId}
-              className="flex items-center justify-between gap-3 text-sm text-text-secondary sm:justify-start"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1 text-sm text-text-secondary"
               data-testid="listing-rental-person"
               data-worker={p.workerId}
             >
-              <span className="flex min-w-0 flex-col sm:flex-row sm:gap-3">
+              <span id={`${residentPrefix}-${p.workerId}`} className="flex min-w-0 flex-col [overflow-wrap:anywhere] sm:flex-row sm:flex-wrap sm:gap-x-3">
                 <span className="text-text-primary">
                   {p.name ?? options.find((o) => o.workerId === p.workerId)?.name ?? t("rental.personUnnamed")}
                 </span>
@@ -450,16 +462,34 @@ export function RentalPeople({
                   </span>
                 )}
               </span>
-              {editable && !filtered && (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => set(p.workerId, null)}
-                  data-testid="listing-rental-person-remove"
-                  className={`${quietCls} shrink-0`}
-                >
-                  {t("rental.personRemove")}
-                </button>
+              {editable && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={pending}
+                    aria-describedby={`${residentPrefix}-${p.workerId}`}
+                    onClick={() => {
+                      selectWorker(p.workerId);
+                      requestAnimationFrame(() => arrivalInput.current?.focus());
+                    }}
+                    data-testid="listing-rental-person-edit"
+                    className={quietCls}
+                  >
+                    {t("rental.personEditDates")}
+                  </button>
+                  {!filtered && (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      aria-describedby={`${residentPrefix}-${p.workerId}`}
+                      onClick={() => set(p.workerId, null)}
+                      data-testid="listing-rental-person-remove"
+                      className={quietCls}
+                    >
+                      {t("rental.personRemove")}
+                    </button>
+                  )}
+                </div>
               )}
             </li>
           ))}
@@ -483,13 +513,8 @@ export function RentalPeople({
               required
               value={worker}
               data-testid="listing-rental-person-select"
-              onChange={(e) => {
-                // Somebody already there: their own days are the ones to change.
-                const there = rental.people.find((p) => p.workerId === e.target.value);
-                setWorker(e.target.value);
-                setFrom(there?.startsOn ?? rental.startsOn);
-                setTo(there?.endsOn ?? rental.endsOn);
-              }}
+              disabled={pending}
+              onChange={(e) => selectWorker(e.target.value)}
             >
               <option value="" />
               {[...offered.values()].map((o) => (
@@ -506,6 +531,8 @@ export function RentalPeople({
               className={`${inputCls} min-h-11`}
               required
               min={rental.startsOn}
+              disabled={pending}
+              ref={arrivalInput}
               max={latestArrival}
               value={from}
               data-testid="listing-rental-person-from"
@@ -518,6 +545,7 @@ export function RentalPeople({
               type="date"
               className={`${inputCls} min-h-11`}
               required
+              disabled={pending}
               min={earliestExit}
               max={rental.endsOn}
               value={to}

@@ -533,6 +533,7 @@
       "leaving": "Vertrek",
       "personLabel": "Persoon",
       "personSave": "Opslaan",
+      "personEditDates": "Datums wijzigen",
       "personRemove": "Verwijderen",
       "personUnnamed": "Naam niet beschikbaar",
       "invalidDays": "De dagen moeten binnen de huurperiode vallen, met minstens één nacht.",
