@@ -9458,6 +9458,12 @@
     }
   },
   "marketplaceListings": {
+    "housingUnits": {
+      "bed": "seng",
+      "room": "rom",
+      "apartment": "leilighet",
+      "house": "hus"
+    },
     "formPriceNoteLabel": "Pris i ord",
     "formPriceNotePlaceholder": "f.eks. etter avtale",
     "formAmountLabel": "Pris",

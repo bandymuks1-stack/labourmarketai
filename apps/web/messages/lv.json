@@ -9458,6 +9458,12 @@
     }
   },
   "marketplaceListings": {
+    "housingUnits": {
+      "bed": "gultasvieta",
+      "room": "istaba",
+      "apartment": "dzīvoklis",
+      "house": "māja"
+    },
     "formPriceNoteLabel": "Cena vārdiem",
     "formPriceNotePlaceholder": "piem., pēc vienošanās",
     "formAmountLabel": "Cena",

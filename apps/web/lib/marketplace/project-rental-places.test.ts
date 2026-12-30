@@ -33,7 +33,7 @@ const row = { id: purchase, quantity: 2, unit: "rooms", listingTitle: "Beržų n
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.governed.mockReturnValue(org);
-  mocks.places.mockResolvedValue([{ id: purchase, title: row.listingTitle, startsOn: row.rental.startsOn, endsOn: row.rental.endsOn }]);
+  mocks.places.mockResolvedValue([{ id: purchase, title: row.listingTitle, quantity: row.quantity, unit: row.unit, startsOn: row.rental.startsOn, endsOn: row.rental.endsOn }]);
   mocks.focused.mockResolvedValue(row);
   mocks.roster.mockResolvedValue({ people: [{ workerId: "w", name: "Test" }], incomplete: false });
 });
@@ -46,6 +46,8 @@ it("links to the specific project rental and renders the existing occupants and 
     const board = renderToStaticMarkup(await ProjectRentalPlaces({ projectId: project, organizationId: org, locale }));
     expect(board).toContain(`/dashboard/listings?tab=purchases&amp;project=${project}&amp;purchase=${purchase}&amp;org=${org}`);
     expect(board).toContain(messages.listingPurchases.rental.managePeople);
+    expect(board).toContain(messages.listingPurchases.quantityLabel);
+    expect(board).toContain("2 rooms");
     expect(board).not.toContain('data-worker=');
     const element = await ProjectRentalAssignment(opts);
     const Provider = NextIntlClientProvider as FunctionComponent<Omit<ComponentProps<typeof NextIntlClientProvider>, "children">>;

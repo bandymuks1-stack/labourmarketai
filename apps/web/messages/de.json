@@ -247,6 +247,12 @@
     }
   },
   "marketplaceListings": {
+    "housingUnits": {
+      "bed": "Bett",
+      "room": "Zimmer",
+      "apartment": "Wohnung",
+      "house": "Haus"
+    },
     "pageTitle": "Marktplatz",
     "pageIntro": "Angebote und Gesuche in ganz Europa — Arbeitsmittel, Waren, Dienstleistungen und Projekte. Eine Anfrage eröffnet ein direktes Gespräch. Zahlungen werden hier nicht abgewickelt.",
     "title": "Marktplatz-Anzeigen",

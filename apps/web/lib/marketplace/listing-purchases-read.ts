@@ -166,9 +166,9 @@ function projectPlaceQuery(viewer: RentalViewer, scope: ProjectRentalScope, colu
     .is("ended_on", null).gt("ends_on", utcTodayKey());
 }
 
-const PLACE_COLS = "id, listing_title, starts_on, ends_on, buyer_id, seller_id, buyer_organization_id, seller_organization_id, project:projects!inner(organization_id)";
+const PLACE_COLS = "id, listing_title, quantity, unit, starts_on, ends_on, buyer_id, seller_id, buyer_organization_id, seller_organization_id, project:projects!inner(organization_id)";
 
-export type ProjectPlace = { id: string; title: string; startsOn: string; endsOn: string };
+export type ProjectPlace = { id: string; title: string; startsOn: string; endsOn: string; quantity: number | null; unit: string | null };
 
 /** No prices, notes or resident records are read on the project board. */
 export async function listProjectRentalPlaces(scope: ProjectRentalScope): Promise<ProjectPlace[] | "unavailable"> {
@@ -187,7 +187,10 @@ export async function listProjectRentalPlaces(scope: ProjectRentalScope): Promis
     for (const row of data) {
       const who = sideOf(parties(row), viewer);
       if (who?.side === "buyer" && who.viaOrganization && who.mayAct && row.starts_on && row.ends_on) {
-        places.push({ id: row.id, title: row.listing_title, startsOn: row.starts_on, endsOn: row.ends_on });
+        places.push({
+            id: row.id, title: row.listing_title, startsOn: row.starts_on, endsOn: row.ends_on,
+            quantity: num(row.quantity), unit: text(row.unit),
+          });
       }
     }
     after = data.length === 100 ? data[data.length - 1].id : null;
@@ -199,7 +202,7 @@ export async function readProjectRentalPurchase(scope: ProjectRentalScope, purch
   const viewer = await purchaseViewer();
   if (!viewer || !viewer.complete || viewer.activeOrganizationId !== scope.organizationId ||
       !(await callerManagesProject(scope.projectId))) return null;
-  const { data, error } = await projectPlaceQuery(viewer, scope, `${PLACE_COLS}, quantity, unit, status, ${PEOPLE_COLS}`)
+  const { data, error } = await projectPlaceQuery(viewer, scope, `${PLACE_COLS}, status, ${PEOPLE_COLS}`)
     .eq("id", purchaseId).limit(1);
   if (error || !Array.isArray(data) || data.length !== 1) return null;
   const raw = data[0];

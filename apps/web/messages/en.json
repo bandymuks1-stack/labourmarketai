@@ -247,6 +247,12 @@
     }
   },
   "marketplaceListings": {
+    "housingUnits": {
+      "bed": "bed",
+      "room": "room",
+      "apartment": "apartment",
+      "house": "house"
+    },
     "pageTitle": "Marketplace",
     "pageIntro": "Offers and needs across Europe — work resources, goods, services and projects. An enquiry opens a direct conversation. No payments are taken here.",
     "title": "Marketplace listings",
