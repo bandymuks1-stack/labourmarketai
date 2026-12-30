@@ -27,13 +27,13 @@ a security/permission row says only that an item is open.
 | `OPTIONAL_TEST` | an extra test scenario that does not block launch |
 | `DUPLICATE` | the same function as another row (named in the evidence); kept for history, never counted in the totals |
 
-## Current totals (296 functions, 2026-12-29)
+## Current totals (296 functions, 2026-12-30)
 
 | LIVE_VERIFIED | PASS_CI_ONLY | FAIL | BLOCKED | NOT_VERIFIED | NOT_IMPLEMENTED | OPTIONAL_TEST |
 |---|---|---|---|---|---|---|
-| 227 | 3 | 2 | 28 | 23 | 12 | 1 |
+| 228 | 3 | 2 | 27 | 23 | 12 | 1 |
 
-Production evidence covers 227 of 296 functions (76.7%). The other 69 include both incomplete work and checks still due.
+Production evidence covers 228 of 296 functions (77.0%). The other 68 include both incomplete work and checks still due.
 Each numbered function counts once. The dated tables below preserve earlier snapshots. The individual rows give the scope of each check.
 
 ## Totals (288 planned functions, 2026-11-03)
@@ -528,7 +528,7 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | 8.13 | Native app | BLOCKED | `OWNER_GATED` | native apps run against production; the store accounts are the owner's | rows 8.17 / 8.18 (Android, iOS on production) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 8.14 | App links | BLOCKED | `OWNER_GATED` | app links need the store accounts | register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 8.15 | Mobile store release | BLOCKED | `OWNER_GATED` | store release needs the owner store accounts + ARCH-6 | register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
-| 9.16 | External referral API | BLOCKED | `OWNER_GATED` | external referral API needs partner tokens; signed-out callers get 401 as they should | row evidence: anonymous 401 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
+| 9.16 | External referral API | LIVE_VERIFIED | `OWNER_GATED` (resolved 2026-12-30) | A partner referral reached the existing invitation flow and was accepted. | See 9.16 below. The earlier anonymous rejection is still required. | Keep outbound handoffs separate under 10.22. |
 | 10.4 | MCP scopes | BLOCKED | `OWNER_GATED` | MCP OAuth scopes: security RED, design draft #2923, owner decision X-2 | RED draft #2923 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.5 | ChatGPT/Claude listings | BLOCKED | `OWNER_GATED` | ChatGPT / Claude directory listings: owner portals | register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.6 | AI runtime | NOT_VERIFIED | — | provider live since 2026-11-22; a walk of the intent door is due | — | Coordinator |
@@ -1240,7 +1240,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 9.13 | Personal location privacy | LIVE_VERIFIED | 2026-11-01 | prod walk search-support-privacy 41283989921 2026-11-01 on 38bfb9d93 (20 green, 2 planned skips) P-4; earlier: search-support-privacy run 40199732022 10-25: P-4 a preferred location's visibility changes, persists and is put back | yes |  |
 | 9.14 | Telemetry / funnel | LIVE_VERIFIED | 2026-10-25 | owner admin session 2026-10-25 12:30 LT, read-only Chromium (Claude in Chrome): /admin/telemetry funnel renders real counts (90-day, admin + non-prod excluded) | yes |  |
 | 9.15 | Search stacks | LIVE_VERIFIED | 2026-11-01 | prod walk search-support-privacy 41283989921 2026-11-01 on 38bfb9d93 (20 green, 2 planned skips) S-3; earlier: search-support-privacy run 40215640433 10-25 (20 green, 2 planned skips): S-3 synthetic organization findable in the network directory (directory part) | yes |  |
-| 9.16 | External referral API | BLOCKED | — | partner tokens; anon 401 PASS | unproven |  |
+| 9.16 | External referral API | LIVE_VERIFIED | 2026-12-30 | On 2026-12-29 the partner POST to /api/referrals/external/v1 emitted external_referral_received (created, success) on 69a683be (deploy 52468441369). The matching invitation recorded consent and an external reference. The opening preceded acceptance, which occurred on 67ae47ce (deploy 52481399964). Integration probe 52618470976 confirmed rejection without credentials. | yes | Incoming referrals only. The later location parsing change in #4265 is outside this proof. |
 | 9.17 | Internal supply feed | PASS_CI_ONLY | 2026-10-23 | 401 anon; edge logs show authorized Agentai pulls 10-23 (readback 05:50, supply feed 06:02/08:32/11:01) | unproven | readback 1x/24 h vs 4/day intended |
 | 9.18 | Public JSON APIs | LIVE_VERIFIED | 2026-11-01 | prod walk register-gaps 41357630136 2026-11-01 G-2 (green; details in the private record); earlier: /api/health public 200 ok; others authenticated by design | yes |  |
 | 9.19 | Admin import sandbox | BLOCKED | 2026-10-25 | owner admin session 2026-10-25 12:30 LT, read-only Chromium (Claude in Chrome): renders 'disabled — set INTELLIGENCE_SANDBOX_ENABLED=1' (honest off state) | unproven | owner: enable flag if wanted |
@@ -1274,7 +1274,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 10.19 | Vacancy source NAV | LIVE_VERIFIED | 2026-10-23 | cursor 07:27 10-23; 9,266 live | yes |  |
 | 10.20 | Vacancy retention | FAIL | 2026-12-24 | Dry run 39936626534 (2026-10-23) failed. The fix is live (#4220, `43404627`), migration applied and read back; no new dry run yet | no | Coordinator: a dry run |
 | 10.21 | Eurostat import | BLOCKED | 2026-12-23 | A weekly refresh is on main and off until it is switched on at the server (#4205, `207da3df`). Earlier: gates on but no scheduler calls runEurostatImport; data from 07-15 | unproven | Owner: confirm the scheduled import; then the server switch and cron installation |
-| 10.22 | the partner organization integration | BLOCKED | — | owner | unproven |  |
+| 10.22 | the partner organization integration | BLOCKED | — | Incoming referral verified in 9.16. Integration probe 52618470976 confirmed the partner endpoint and lead store were configured. Earlier outgoing deliveries are recorded. | partial | The queue ordering fix needs separate SQL approval and a new authorized handoff in production. Keep entries without consent on hold. |
 | 10.23 | Agentai supply feed | LIVE_VERIFIED | 2026-10-24 | prod edge logs 2026-10-24/25: rpc first_party_supply_feed_v1 200 x4 (last 09:32 UTC) = authorized feed pulls served; anon 401 (earlier probe) | yes |  |
 | 10.24 | Self-hosted STT/translate | BLOCKED | 2026-12-23 | Deferred by the owner's decision of 2026-10-08 (no deployment, no purchase). Resumes when a suitable free host exists; translation first. Earlier: owner deploy | unproven |  |
 | 10.25 | Cloudflare AI adapter | LIVE_VERIFIED | 2026-11-30 | the owner key is set (2026-11-22); production AI records 2026-11-22…28 show runs served through the adapter. Output quality is row 10.7; detail in the private record | yes |  |
