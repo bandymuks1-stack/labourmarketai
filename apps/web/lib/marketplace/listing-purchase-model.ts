@@ -96,6 +96,18 @@ export interface RentalPerson {
   readonly endsOn: string;
 }
 
+/** A lost reply says nothing about the write. Only compare with a freshly
+ *  loaded list, regardless of the visible day. At the PostgREST max_rows
+ *  boundary a missing worker may be outside the returned part. */
+export function rentalResidentAfterRead(
+  people: readonly RentalPerson[],
+  check: { workerId: string; before: readonly RentalPerson[] | null },
+): RentalPerson | null | undefined {
+  if (!check.before || check.before === people) return undefined;
+  const person = people.find(p => p.workerId === check.workerId);
+  return person ?? (people.length < 1_000 ? null : undefined);
+}
+
 /** The rental part of a row; null for a purchase. */
 export interface ListingRental {
   readonly startsOn: string;

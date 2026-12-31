@@ -7,6 +7,7 @@ import {
   RENTAL_PERSON_RESULTS,
   canNameRentalPeople,
   rentalPersonMessageKey,
+  rentalResidentAfterRead,
   availablePurchaseActions,
   sellerNoteFields,
   orderPurchases,
@@ -310,6 +311,19 @@ describe("side resolution and the conversation gate", () => {
 });
 
 describe("who stays in a rented place (mirrors set_listing_rental_person_v1)", () => {
+  it("uses only a fresh list and never infers removal from a capped read", () => {
+    const person = { workerId: "a", name: null, startsOn: TODAY, endsOn: "2026-10-24" };
+    const before = [person];
+    const check = { workerId: "a", before };
+    expect(rentalResidentAfterRead([], { ...check, before: null })).toBeUndefined();
+    expect(rentalResidentAfterRead(before, check)).toBeUndefined();
+    expect(rentalResidentAfterRead([], check)).toBeNull();
+    const others = Array.from({ length: 1_000 }, (_, i) => ({ ...person, workerId: String(i) }));
+    expect(rentalResidentAfterRead(others, check)).toBeUndefined();
+    const updated = { ...person, startsOn: "2026-10-22" };
+    expect(rentalResidentAfterRead([...others.slice(1), updated], check)).toEqual(updated);
+  });
+
   const en = JSON.parse(readFileSync(join(__dirname, "..", "..", "messages", "en.json"), "utf8")).listingPurchases;
   it("every answer has its words", () => {
     for (const r of [...RENTAL_PERSON_RESULTS.filter((x) => x !== "ok"), "error"] as const) {
