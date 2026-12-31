@@ -412,6 +412,7 @@ describe("the four migrations ship paired, gated and stated", () => {
       // #4251 FN-4.11: current authority on market demand close/reopen. Independent RED draft, not applied.
       "20261227033000_demand_lifecycle_current_authority_v1.sql",
       "20261229164600_public_vacancy_sitemap_offset_plan_v1.sql",
+      "20261231130420_buyer_note_revision_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||

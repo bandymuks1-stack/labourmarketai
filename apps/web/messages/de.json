@@ -3001,6 +3001,8 @@
         "saving": "Wird gespeichert…",
         "deleteButton": "Entwurf entfernen",
         "deleting": "Wird entfernt…",
+        "checkDraft": "Die Änderung konnte nicht bestätigt werden. Ihr Text bleibt hier erhalten. Prüfen Sie die gespeicherten Notizen, bevor Sie fortfahren.",
+        "openDraft": "Notizen in einem neuen Tab öffnen",
         "savedPrivate": "Privat gespeichert — niemand sonst sieht dies",
         "saveError": "Speichern nicht möglich. Bitte versuchen Sie es erneut.",
         "deleteError": "Entfernen nicht möglich. Bitte versuchen Sie es erneut."

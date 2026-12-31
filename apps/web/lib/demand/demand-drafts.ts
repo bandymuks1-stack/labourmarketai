@@ -126,6 +126,12 @@ export type DemandDraftPayload =
   | AgencyOfferPayload
   | BuyerRequestPayload;
 
+export type BuyerDraftView = {
+  viewerId: string;
+  draftId: string | null;
+  updatedAt: string | null;
+};
+
 export type DemandDraftRow = {
   id: string;
   profile_id: string;
@@ -275,6 +281,9 @@ export async function getDemandDraft(
     .eq("profile_id", user.id)
     .eq("kind", type)
     .eq("status", "draft");
+  // The buyer's private notes use the unscoped draft for every operation.
+  // Never prefill them from an organization row, even for its manager.
+  if (type === "buyer_request") own = own.is("organization_id", null);
   if (EMPLOYER_DRAFT_TYPES.has(type)) {
     const employer = await requireEmployerCompany();
     if (!employer.ok) return null;
@@ -391,12 +400,20 @@ export async function emptyDraftAgain(supabase: SupabaseClient, userId: string, 
 export async function saveDemandDraft(
   type: DraftType,
   rawPayload: unknown,
+  displayedBuyer?: BuyerDraftView,
 ): Promise<DemandDraftRow> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
+
+  // The buyer form may still be open in a tab from an earlier sign-in.
+  // This is a stale-form check only. Never use a client value to select a row.
+  if (type === "buyer_request") {
+    if (displayedBuyer?.viewerId !== user.id) throw new Error("Buyer changed");
+    if ((displayedBuyer.draftId === null) !== (displayedBuyer.updatedAt === null)) throw new Error("Draft changed");
+  }
 
   // Stage A workspace gate (same fail-closed contract as the submit path in
   // lib/demand/demand-request.ts): an employer draft written from the personal
@@ -443,9 +460,17 @@ export async function saveDemandDraft(
   };
   let { data, error } = await (supabase as unknown as DemandClient).rpc(
     "save_demand_draft_v2",
-    { ...draftArgs, p_organization_id: organizationId },
+    {
+      ...draftArgs,
+      p_organization_id: organizationId,
+      // Preserve the timestamp as received, including sub-millisecond digits.
+      ...(type === "buyer_request" && displayedBuyer ? {
+        p_buyer_view: { id: displayedBuyer.draftId, updatedAt: displayedBuyer.updatedAt },
+      } : {}),
+    },
   );
-  if (error && ["42883", "PGRST202"].includes(error.code ?? "")) {
+  // A stale schema cache cannot turn a conditional buyer save into a blind upsert.
+  if (type !== "buyer_request" && error && ["42883", "PGRST202"].includes(error.code ?? "")) {
     ({ data, error } = await (supabase as unknown as DemandClient).rpc(
       "save_demand_draft",
       draftArgs,
@@ -491,6 +516,8 @@ export async function saveDemandDraft(
   revalidatePath("/", "layout");
   const saved = await getDemandDraft(type);
   if (!saved) throw new Error("save failed: the draft cannot be read back");
+  if (type === "buyer_request" && (saved.id !== draftId ||
+    (displayedBuyer?.draftId && saved.id !== displayedBuyer.draftId))) throw new Error("Draft changed");
   return saved;
 }
 
@@ -498,12 +525,16 @@ export async function saveDemandDraft(
  *  draft a submit just superseded). customer_requests DELETE is admin-only
  *  RLS; an owner closes their own draft (owner UPDATE is allowed), which
  *  honestly takes it out of the draft form. */
-export async function deleteDemandDraft(type: DraftType, id?: string): Promise<void> {
+export async function deleteDemandDraft(type: DraftType, id?: string, displayedBuyer?: BuyerDraftView): Promise<void> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
+
+  const buyer = type === "buyer_request";
+  if (buyer && displayedBuyer?.viewerId !== user.id) throw new Error("Buyer changed");
+  if (buyer && (!id || id !== displayedBuyer?.draftId || !displayedBuyer.updatedAt)) throw new Error("Draft changed");
 
   // Stage A workspace gate — same rule as the save path above.
   // Only this workspace's draft: another organization's stays as it is.
@@ -523,17 +554,22 @@ export async function deleteDemandDraft(type: DraftType, id?: string): Promise<v
   const own = (rows: any) => {
     let q = rows.eq("profile_id", user.id).eq("kind", type).eq("status", "draft");
     if (id !== undefined) q = q.eq("id", id);
+    if (buyer) q = q.is("organization_id", null).eq("updated_at", displayedBuyer?.updatedAt);
     return workspace !== null ? q.or(workspace) : q;
   };
-  let { error } = await own(cr(supabase).update({ status: "closed", closed_outcome: "discarded" }));
+  // A stale tab must not interpret zero changed rows as a successful removal.
+  // Request only the count, never a representation of a closed row.
+  const options = buyer ? { count: "exact" as const } : undefined;
+  let { error, count } = await own(cr(supabase).update({ status: "closed", closed_outcome: "discarded" }, options));
   if (error && (error.code === "42703" || error.code === "PGRST204")) {
-    ({ error } = await own(cr(supabase).update({ status: "closed" })));
+    ({ error, count } = await own(cr(supabase).update({ status: "closed" }, options)));
   }
 
   if (error) {
     console.error("[demand-draft] delete failed:", error.message);
     throw new Error(`delete failed: ${error.message}`);
   }
+  if (buyer && count !== 1) throw new Error("Draft changed");
   revalidatePath("/", "layout");
 }
 

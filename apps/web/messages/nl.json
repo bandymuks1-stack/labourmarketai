@@ -3001,6 +3001,8 @@
         "saving": "Opslaan…",
         "deleteButton": "Concept verwijderen",
         "deleting": "Verwijderen…",
+        "checkDraft": "We konden de wijziging niet bevestigen. Uw tekst staat hier nog. Controleer de opgeslagen notities voordat u verdergaat.",
+        "openDraft": "Notities openen in een nieuw tabblad",
         "savedPrivate": "Privé opgeslagen — niemand anders ziet dit",
         "saveError": "Opslaan is niet gelukt. Probeer het opnieuw.",
         "deleteError": "Verwijderen is niet gelukt. Probeer het opnieuw."

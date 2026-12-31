@@ -17,13 +17,14 @@ const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], active: ""
 function table() {
   let rows = db.rows.filter((r) => !r.hidden);
   let patch: Row | null = null;
+  let exact = false;
   // The unique index sees every row, hidden ones too.
   const taken = (r: Row) =>
     db.rows.some((o) => o !== r && o.status === "draft" && r.status === "draft" && o.profile_id === r.profile_id && o.kind === patch?.kind && (!db.perOrganization || o.organization_id === r.organization_id));
   const run = () => {
     if (patch?.kind && rows.some(taken)) return { data: null, error: { code: "23505", message: "duplicate key" } };
     if (patch) for (const r of rows) Object.assign(r, patch);
-    return { data: rows, error: null };
+    return { data: rows, error: null, count: exact ? rows.length : null };
   };
   const q = {
     select: () => q,
@@ -32,7 +33,11 @@ function table() {
       column === "organization_id" && (rows = [...rows].sort((a, b) => Number(a.organization_id === null) - Number(b.organization_id === null))), q
     ),
     limit: () => q,
-    update: (values: Row) => ((patch = values), q),
+    update: (values: Row, options?: { count: string }) => {
+      exact = options?.count === "exact";
+      patch = values;
+      return q;
+    },
     eq: (column: string, value: unknown) => (
       (rows = rows.filter((r) => (column === "payload" ? JSON.stringify(r.payload) === value : r[column] === value))), q
     ),
@@ -75,7 +80,7 @@ vi.mock("@/lib/scouting/auto-match", () => ({ runAutoMatchForDemand: async () =>
 import { listOwnCustomerRequests } from "@/lib/buyer/customer-requests";
 import { deleteDemandDraft, getDemandDraft, openEmptyDraft } from "./demand-drafts";
 import { EMPTY_DRAFT_PAYLOAD, isLabourDemandRow } from "./market-direction";
-import { saveDemandDraftAction } from "./demand-drafts-actions";
+import { deleteDemandDraftAction, saveDemandDraftAction } from "./demand-drafts-actions";
 import { getOwnDemandPrefillById, getOwnLastDemandPrefill, toDemandPrefill } from "./demand-request";
 
 /** The same client the module makes, for the calls that take one. */
@@ -106,8 +111,70 @@ beforeEach(() => {
       return { data: id, error: null };
     }
     const row = db.rows.find((r) => r.profile_id === ME && r.kind === args.p_kind && r.status === "draft" && (!db.perOrganization || [null, args.p_organization_id].includes(r.organization_id as null)))!;
+    if (args.p_kind === "buyer_request") {
+      const expected = args.p_buyer_view as { id: string | null; updatedAt: string | null };
+      if (expected.id !== row.id || expected.updatedAt !== row.updated_at) {
+        return { error: { code: "P0001", message: "buyer_draft_changed" } };
+      }
+    }
     Object.assign(row, { title: args.p_title ?? row.title, payload: args.p_payload, organization_id: row.organization_id ?? args.p_organization_id });
     return { data: row.id, error: null };
+  });
+});
+
+describe("private buyer notes", () => {
+  const view = { viewerId: ME, draftId: ID, updatedAt: "2026-01-01T10:00:00Z" };
+  beforeEach(() => {
+    db.rows = [{ ...draftOf(null), kind: "buyer_request", updated_at: view.updatedAt, payload: { notes: "kept" } }];
+  });
+
+  it("keeps an organization buyer draft out of private notes even for the same person", async () => {
+    const personal = db.rows[0]!;
+    const organization = { ...personal, id: B, organization_id: B, payload: { notes: "organization" } };
+    db.rows = [organization];
+    expect(await getDemandDraft("buyer_request")).toBeNull();
+    db.rows.push(personal);
+    expect(await getDemandDraft("buyer_request")).toMatchObject({ id: ID, payload: { notes: "kept" } });
+    await deleteDemandDraftAction("buyer_request", ID, view);
+    expect(await getDemandDraft("buyer_request")).toBeNull();
+    expect(db.rows[0]).toMatchObject({ id: B, status: "draft", payload: { notes: "organization" } });
+  });
+
+  it.each([undefined, { ...view, viewerId: A }])("refuses a stale or unbound buyer form before writing (%s)", async (displayed) => {
+    const before = structuredClone(db.rows);
+    await expect(saveDemandDraftAction("buyer_request", { notes: "other" }, displayed)).rejects.toThrow("Buyer changed");
+    await expect(deleteDemandDraftAction("buyer_request", ID, displayed)).rejects.toThrow("Buyer changed");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(db.rows).toEqual(before);
+  });
+
+  it.each([{ id: B }, { updated_at: "2026-01-01T10:01:00Z" }])("leaves a replacement or newer revision untouched (%o)", async (replacement) => {
+    Object.assign(db.rows[0]!, replacement);
+    const before = structuredClone(db.rows);
+    await expect(deleteDemandDraftAction("buyer_request", ID, view)).rejects.toThrow("Draft changed");
+    await expect(saveDemandDraftAction("buyer_request", { notes: "stale" }, view)).rejects.toThrow("buyer_draft_changed");
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(db.rows).toEqual(before);
+  });
+
+  it.each(["PGRST202", "42883"])("never retries a conditional first save on the old API (%s)", async (code) => {
+    rpc.mockResolvedValueOnce({ data: null, error: { code, message: "missing function" } });
+    const first = { viewerId: ME, draftId: null, updatedAt: null };
+    await expect(saveDemandDraftAction("buyer_request", { notes: "new" }, first)).rejects.toThrow("missing function");
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("save_demand_draft_v2", expect.objectContaining({
+      p_organization_id: null, p_buyer_view: { id: null, updatedAt: null },
+    }));
+  });
+
+  it("keeps the reviewed note at the existing limit, then closes only that draft", async () => {
+    const notes = "a".repeat(4000);
+    const saved = await saveDemandDraftAction("buyer_request", { notes, audio: "never stored" }, view);
+    expect(saved).toMatchObject({ id: ID, profile_id: ME, payload: { notes } });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(sent()).not.toContain("never stored");
+    db.rows.push({ ...db.rows[0], id: "another" });
+    await deleteDemandDraftAction("buyer_request", ID, view);
+    expect(db.rows.map((row) => row.status)).toEqual(["closed", "draft"]);
   });
 });
 

@@ -3001,6 +3001,8 @@
         "saving": "Gemmer…",
         "deleteButton": "Fjern kladde",
         "deleting": "Fjerner…",
+        "checkDraft": "Ændringen kunne ikke bekræftes. Din tekst er stadig her. Tjek de gemte noter, før du fortsætter.",
+        "openDraft": "Åbn noter i en ny fane",
         "savedPrivate": "Gemt privat — ingen andre kan se dette",
         "saveError": "Kunne ikke gemme. Prøv igen.",
         "deleteError": "Kunne ikke fjerne. Prøv igen."

@@ -3001,6 +3001,8 @@
         "saving": "Saving…",
         "deleteButton": "Remove draft",
         "deleting": "Removing…",
+        "checkDraft": "We could not confirm the change. Your text is still here. Check the saved notes before continuing.",
+        "openDraft": "Open notes in a new tab",
         "savedPrivate": "Saved privately — nobody else sees this",
         "saveError": "Could not save. Please try again.",
         "deleteError": "Could not remove. Please try again."
