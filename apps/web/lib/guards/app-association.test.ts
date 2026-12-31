@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 
 import {
   ANDROID_PACKAGE,
@@ -53,6 +55,67 @@ function nativeRoutePaths(dir: string, prefix = ""): string[] {
  * These are pure functions, so this guard EXECUTES them over real inputs
  * rather than reading the route files as text.
  */
+
+describe("served App Links proof", () => {
+  const android = buildAssetLinks("AB".repeat(32))!;
+  const apple = buildAppleAppSiteAssociation("ABCDE12345")!;
+  const [detail] = apple.applinks.details;
+  const proof = pathToFileURL(join(REPO, ".github/scripts/app-links-proof.mjs")).href;
+
+  // Execute the same dependency-free Node entry point as the workflow. Stub
+  // only transport, so path extraction and exit status are covered as well.
+  function run(assets: unknown, association: unknown) {
+    const documents = {
+      "/.well-known/assetlinks.json": assets,
+      "/.well-known/apple-app-site-association": association,
+      "/api/health": { ok: true },
+    };
+    return spawnSync(process.execPath, ["--input-type=module", "-", "https://fixture.invalid"], {
+      encoding: "utf8",
+      timeout: 5000,
+      input: `
+        const docs = ${JSON.stringify(documents)};
+        globalThis.fetch = async (url) => {
+          const value = docs[new URL(url).pathname];
+          if (value === undefined) throw Error("Unexpected request");
+          return value === null ? new Response(null, {status: 404}) : Response.json(value);
+        };
+        await import(${JSON.stringify(proof)});
+      `,
+    });
+  }
+
+  it("only reports served proof for both valid generated documents", () => {
+    const valid = run(android, apple);
+    expect(valid.status, valid.stderr).toBe(0);
+    expect(valid.stdout).toContain("APP_LINKS_SERVED_PROVEN");
+    expect(valid.stdout).toContain(`${NATIVE_APP_PATHS.length} exact paths`);
+    for (const result of [run(null, null), run(android, null), run(null, apple)]) {
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("404");
+      expect(result.stdout).not.toContain("APP_LINKS_SERVED_PROVEN");
+    }
+  });
+
+  it("rejects empty certificate lists, extended IDs, missing routes and excluded routes", () => {
+    const invalid = (changes: Partial<typeof detail>) => ({ applinks: { details: [{ ...detail, ...changes }] } });
+    const [first, ...rest] = detail.components;
+    for (const result of [
+      run([{ ...android[0], target: { ...android[0].target, sha256_cert_fingerprints: [] } }], apple),
+      run(android, invalid({ appIDs: [`ABCDE12345.extra.${IOS_BUNDLE_ID}`] })),
+      run(android, invalid({ components: rest })),
+      run(android, { applinks: { details: [{ ...detail, paths: ["NOT /"] }] } }),
+      run([{ ...android[0], relation_extensions: {
+        "delegate_permission/common.handle_all_urls": { dynamic_app_link_components: [{ "/": "/", exclude: true }] },
+      } }], apple),
+      run(android, invalid({ components: [{ ...first, exclude: true }, ...rest] })),
+    ]) {
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("FAIL  ");
+      expect(result.stdout).not.toContain("APP_LINKS_SERVED_PROVEN");
+    }
+  });
+});
 
 describe("Apple App Site Association", () => {
   it("builds the document when a real Team ID is set", () => {
