@@ -672,6 +672,8 @@ export async function AccountBillingSection({
         locale={await getLocale()}
         labels={{
           title: t("invoices.title"),
+          filterStatus: t("invoices.filterStatus"),
+          allStatuses: t("invoices.allStatuses"),
           billingOff: t("invoices.billingOff"),
           noCustomer: t("invoices.noCustomer"),
           unknown: t("invoices.unknown"),

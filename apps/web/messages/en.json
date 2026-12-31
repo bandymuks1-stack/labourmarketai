@@ -11789,6 +11789,8 @@
     "ordersClosed": "New paid orders and plan changes are not open yet: the Paid Services Terms are not published. Nothing is charged.",
     "invoices": {
       "title": "Invoices",
+      "filterStatus": "Invoice status",
+      "allStatuses": "All",
       "billingOff": "Invoices are not shown while payments are off for this organization.",
       "noCustomer": "No payment account is linked to this organization.",
       "unknown": "The invoices could not be read from the payment provider right now. This does not mean there are none — please try again later.",

@@ -110,6 +110,30 @@ describe("states, in every catalog locale", () => {
     expect(en).toContain("€0.00");
     expect(en).toContain("23 October 2025");
   });
+  it("only offers statuses in the visible list and keeps each row and partial-read warning once", () => {
+    const open = { ...PASS, id: "in_2", number: "LM-0002", status: "open" as const };
+    const html = render({ state: "list", incomplete: true, invoices: [PASS, open, { ...open, id: "in_3", number: null }] });
+    const copy = labelsFor("en");
+    expect(html).toContain(copy.filterStatus);
+    expect(html).toContain(copy.allStatuses);
+    expect(html.match(/type="radio"/g)).toHaveLength(3);
+    expect(html.match(/value="(?:all|paid|open)"/g)).toHaveLength(3);
+    expect(html).not.toContain('value="uncollectible"');
+    expect(html).not.toContain('value="void"');
+    expect(html.match(/data-testid="account-billing-invoice"/g)).toHaveLength(3);
+    expect(html.match(/data-invoice-status="open"/g)).toHaveLength(2);
+    expect(html).toContain(copy.noNumber);
+    expect(html).toContain(copy.incomplete);
+    expect(html.indexOf(copy.incomplete)).toBeLessThan(html.indexOf("<fieldset"));
+    expect(html).not.toContain("in_2");
+  });
+
+  it("does not offer a redundant filter for a single status", () => {
+    const html = render({ state: "list", invoices: [PASS, { ...PASS, id: "in_2", number: "LM-0002" }], incomplete: false });
+    expect(html).not.toContain('type="radio"');
+    expect(html.match(/data-testid="account-billing-invoice"/g)).toHaveLength(2);
+  });
+
   it("shows net, VAT and total in a three-decimal invoice currency inside the account", () => {
     const html = render({ state: "list", incomplete: false, invoices: [{
       ...PASS, currency: "kwd", amountExcludingTax: 12_500, tax: 630, total: 13_130,

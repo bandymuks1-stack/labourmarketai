@@ -11789,6 +11789,8 @@
     "ordersClosed": "Nya betalda beställningar och planbyten är inte öppna ännu: villkoren för betaltjänster är inte publicerade. Inget debiteras.",
     "invoices": {
       "title": "Fakturor",
+      "filterStatus": "Fakturastatus",
+      "allStatuses": "Alla",
       "billingOff": "Fakturor visas inte medan betalningar är avstängda för den här organisationen.",
       "noCustomer": "Inget betalkonto är kopplat till den här organisationen.",
       "unknown": "Fakturorna kunde inte läsas från betalleverantören just nu. Det betyder inte att det inte finns några – försök igen senare.",

@@ -11789,6 +11789,8 @@
     "ordersClosed": "Nieuwe betaalde bestellingen en wijzigingen van abonnement zijn nog niet mogelijk: de voorwaarden voor betaalde diensten zijn nog niet gepubliceerd. Er wordt niets in rekening gebracht.",
     "invoices": {
       "title": "Facturen",
+      "filterStatus": "Factuurstatus",
+      "allStatuses": "Alle",
       "billingOff": "Zolang betalingen voor deze organisatie uit staan, worden er geen facturen getoond.",
       "noCustomer": "Er is geen betaalaccount aan deze organisatie gekoppeld.",
       "unknown": "De facturen konden nu niet bij de betaalprovider worden gelezen. Dat betekent niet dat er geen zijn — probeer het later opnieuw.",
