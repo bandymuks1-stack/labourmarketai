@@ -7456,7 +7456,9 @@
         "auto_actioned": "Bekræftet efter politik"
       }
     },
-    "errorGeneric": "Noget gik galt. Prøv igen.",
+    "errorGeneric": "Det kunne ikke bekræftes, om beslutningen blev gemt. Tjek forslagets status.",
+    "checkStatus": "Tjek status",
+    "policyDeclined": "Betingelserne for automatisk bekræftelse er ikke opfyldt. Du kan selv gennemgå forslaget.",
     "staleEntry": "Posten er ændret eller slettet — dette element er ikke længere aktuelt."
   },
   "serviceOfferings": {

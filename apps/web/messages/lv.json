@@ -3938,6 +3938,9 @@
     "allSuggestions": "Rādīt visus ieteikumus",
     "selectedSuggestion": "Atlasītais ieteikums",
     "returnToSuggestion": "Atgriezties pie šī ieteikuma",
+    "errorGeneric": "Neizdevās pārbaudīt, vai lēmums ir saglabāts. Pārbaudiet šī ieteikuma statusu.",
+    "checkStatus": "Pārbaudīt statusu",
+    "policyDeclined": "Automātiskās apstiprināšanas nosacījumi nav izpildīti. Jūs varat izskatīt ieteikumu patstāvīgi.",
     "staleEntry": "Ieraksts ir mainīts vai izdzēsts — šis vienums vairs nav aktuāls."
   },
   "conversation": {

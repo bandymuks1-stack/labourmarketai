@@ -7456,7 +7456,9 @@
         "auto_actioned": "Bevestigd door beleid"
       }
     },
-    "errorGeneric": "Er is iets misgegaan. Probeer het opnieuw.",
+    "errorGeneric": "Het is niet duidelijk of de beslissing is opgeslagen. Controleer de status van dit voorstel.",
+    "checkStatus": "Status controleren",
+    "policyDeclined": "Dit voorstel voldoet niet aan de voorwaarden voor automatische bevestiging. U kunt het zelf beoordelen.",
     "staleEntry": "De registratie is gewijzigd of verwijderd — dit item is niet meer uitvoerbaar."
   },
   "serviceOfferings": {

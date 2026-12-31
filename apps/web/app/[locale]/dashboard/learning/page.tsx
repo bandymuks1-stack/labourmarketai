@@ -162,6 +162,8 @@ export default async function LearningPage({
       },
     },
     errorGeneric: t("errorGeneric"),
+    checkStatus: t("checkStatus"),
+    policyDeclined: t("policyDeclined"),
     staleEntry: t("staleEntry"),
   };
 

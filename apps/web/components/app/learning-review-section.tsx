@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, X, Sparkles } from "lucide-react";
@@ -12,6 +12,7 @@ import {
   applyAutoConfirmation,
   setReviewItemStatus,
 } from "@/lib/learning/learning";
+import { reviewReply, type LearningMutateResult, type ManagerSettableStatus } from "@/lib/learning/learning-shared";
 import type {
   LearningPolicyRow,
   ReviewItemRow,
@@ -59,6 +60,8 @@ export type LearningLabels = {
     statusLabel: Record<ReviewStatus, string>;
   };
   errorGeneric: string;
+  checkStatus: string;
+  policyDeclined: string;
   /** Honest terminal copy when the source entry was edited/removed. */
   staleEntry: string;
 };
@@ -97,7 +100,10 @@ export function LearningReviewSection({
   const router = useRouter();
   const tSkillNames = useTranslations("skillNames");
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  // React disables buttons on the next render. Reserve a row synchronously
+  // across all three actions, including a click before that render.
+  const submitted = useRef(new Set<string>());
+  const [replies, setReplies] = useState<ReadonlyMap<string, ReturnType<typeof reviewReply>>>(new Map());
   /** Locally-known terminal stale items: the server refused the decision and
    *  closed the item. Their controls disappear IMMEDIATELY, before the refresh
    *  lands, so a manager cannot fire a second doomed click. */
@@ -123,36 +129,27 @@ export function LearningReviewSection({
   const markStale = (id: string) =>
     setStaleIds((prev) => new Set(prev).add(id));
 
-  function review(id: string, status: "approved" | "rejected") {
-    setError(null);
+  function review(id: string, decision: ManagerSettableStatus | "policy") {
+    if (submitted.current.has(id)) return;
+    submitted.current.add(id);
     startTransition(async () => {
-      const res = await setReviewItemStatus(id, status);
-      if (res.kind === "stale") {
-        // P2-2: the source entry went stale between render and click. The
-        // decision was NOT recorded; the item is closed. Honest terminal copy,
-        // not a generic error.
-        markStale(id);
-        setError(labels.staleEntry);
-      } else if (res.kind !== "ok") {
-        setError(labels.errorGeneric);
+      let res: LearningMutateResult | undefined;
+      try {
+        res = decision === "policy"
+          ? await applyAutoConfirmation(id)
+          : await setReviewItemStatus(id, decision);
+      } catch {
+        // The server might already have recorded the decision. Only read it back.
       }
-      router.refresh();
-    });
-  }
-
-  function applyPolicy(id: string) {
-    setError(null);
-    startTransition(async () => {
-      const res = await applyAutoConfirmation(id);
-      if (res.kind === "stale") {
-        // Terminal stale outcome (owner-hold v5): the spine RPC closed the
-        // queue item; hide the controls now and let the refresh confirm it.
+      if (res && res.kind === "stale") {
         markStale(id);
-        setError(labels.staleEntry);
-      } else if (res.kind !== "ok") {
-        setError(labels.errorGeneric);
+        router.refresh();
+        return;
       }
-      router.refresh();
+      const reply = reviewReply(decision, res);
+      setReplies((prev) => new Map(prev).set(id, reply));
+      if (reply === "declined") submitted.current.delete(id);
+      if (reply !== "unknown") router.refresh();
     });
   }
 
@@ -279,11 +276,32 @@ export function LearningReviewSection({
                   )}
                 {item.status === "pending" &&
                   !item.entryStale &&
-                  !staleIds.has(item.id) && (
+                  !staleIds.has(item.id) &&
+                  (replies.get(item.id) === "unknown" || replies.get(item.id) === "recorded") && (
+                    // A fresh document read also works from the very same focused URL.
+                    // Never resend an action to find out what happened.
+                    <form method="get" className="space-y-2" data-testid="learning-check-status">
+                      <input type="hidden" name="learningReview" value={item.id} />
+                      <input type="hidden" name="org" value={item.organizationId} />
+                      {replies.get(item.id) === "unknown" && (
+                        <p role="alert" className="text-sm text-state-warning">{labels.errorGeneric}</p>
+                      )}
+                      <button type="submit" className="inline-flex min-h-11 items-center text-sm text-brand-blue underline">
+                        {labels.checkStatus}
+                      </button>
+                    </form>
+                  )}
+                {item.status === "pending" &&
+                  !item.entryStale &&
+                  !staleIds.has(item.id) &&
+                  (!replies.has(item.id) || replies.get(item.id) === "declined") && (
                   <div
                     className="flex flex-wrap items-center gap-2"
                     data-testid={`learning-item-actions-${item.id}`}
                   >
+                    {replies.get(item.id) === "declined" && (
+                      <p role="status" className="w-full text-sm text-text-secondary">{labels.policyDeclined}</p>
+                    )}
                     <button
                       type="button"
                       disabled={pending}
@@ -303,7 +321,7 @@ export function LearningReviewSection({
                     <button
                       type="button"
                       disabled={pending}
-                      onClick={() => applyPolicy(item.id)}
+                      onClick={() => review(item.id, "policy")}
                       className="inline-flex min-h-11 items-center gap-1 rounded-md border border-ink-500 px-3 py-1.5 text-xs text-text-secondary disabled:opacity-50"
                     >
                       <Sparkles className="h-3 w-3" /> {labels.manager.applyPolicy}
@@ -316,7 +334,6 @@ export function LearningReviewSection({
         )}
       </section>
 
-      {error && <p className="text-sm text-state-warning">{error}</p>}
     </div>
   );
 }

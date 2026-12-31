@@ -29,7 +29,7 @@ import {
   LearningReviewSection,
   type LearningLabels,
 } from "@/components/app/learning-review-section";
-import type { LearningPolicyRow, ReviewItemRow } from "@/lib/learning/learning-shared";
+import { reviewReply, type LearningPolicyRow, type ReviewItemRow } from "@/lib/learning/learning-shared";
 
 const labels: LearningLabels = {
   notAvailable: "NOT_AVAILABLE",
@@ -64,6 +64,8 @@ const labels: LearningLabels = {
     },
   },
   errorGeneric: "ERROR",
+  checkStatus: "CHECK",
+  policyDeclined: "DECLINED",
   staleEntry: "STALE",
 };
 
@@ -98,6 +100,22 @@ const render = (props: {
       viewerWorkerId: null,
     }),
   );
+
+it("only trusts the requested decision or the exact policy result", () => {
+  const ok = (detail: string) => ({ kind: "ok" as const, detail });
+  expect(reviewReply("approved", undefined)).toBe("unknown");
+  expect(reviewReply("approved", ok("rejected"))).toBe("unknown");
+  expect(reviewReply("rejected", ok("rejected"))).toBe("recorded");
+  expect(reviewReply("policy", ok("auto_confirmed:0"))).toBe("recorded");
+  expect(reviewReply("policy", ok("auto_confirmed:1"))).toBe("recorded");
+  for (const reason of ["policy_disabled", "out_of_scope", "threshold_not_met"]) {
+    expect(reviewReply("policy", ok(reason))).toBe("declined");
+  }
+  for (const reason of ["not_pending", "not_authorized", "auto_confirmed:", "auto_confirmed:1x", ""]) {
+    expect(reviewReply("policy", ok(reason))).toBe("unknown");
+  }
+  expect(reviewReply("policy", { kind: "error", message: "policy_disabled" })).toBe("unknown");
+});
 
 const emptyAction = (html: string) =>
   html.match(/<a[^>]*data-testid="learning-empty-action"[^>]*>([^<]*)<\/a>/)?.[0] ?? "";

@@ -7456,7 +7456,9 @@
         "auto_actioned": "Patvirtinta pagal nuostatą"
       }
     },
-    "errorGeneric": "Kažkas nepavyko. Bandykite dar kartą.",
+    "errorGeneric": "Nepavyko patikrinti, ar sprendimas įrašytas. Patikrinkite šio pasiūlymo būseną.",
+    "checkStatus": "Patikrinti būseną",
+    "policyDeclined": "Automatinio patvirtinimo sąlygos netenkinamos. Pasiūlymą galite peržiūrėti patys.",
     "staleEntry": "Įrašas buvo pakeistas arba pašalintas — šis elementas nebeaktualus."
   },
   "serviceOfferings": {

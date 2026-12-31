@@ -7456,7 +7456,9 @@
         "auto_actioned": "Potwierdzone przez politykę"
       }
     },
-    "errorGeneric": "Coś poszło nie tak. Proszę spróbować ponownie.",
+    "errorGeneric": "Nie udało się ustalić, czy decyzja została zapisana. Sprawdź status tej sugestii.",
+    "checkStatus": "Sprawdź status",
+    "policyDeclined": "Warunki automatycznego potwierdzenia nie są spełnione. Możesz samodzielnie ocenić sugestię.",
     "staleEntry": "Wpis został zmieniony lub usunięty — ten element nie jest już aktualny."
   },
   "serviceOfferings": {

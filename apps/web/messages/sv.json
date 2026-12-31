@@ -7456,7 +7456,9 @@
         "auto_actioned": "Bekräftad enligt policy"
       }
     },
-    "errorGeneric": "Något gick fel. Försök igen.",
+    "errorGeneric": "Det gick inte att kontrollera om beslutet sparades. Kontrollera förslagets status.",
+    "checkStatus": "Kontrollera status",
+    "policyDeclined": "Villkoren för automatisk bekräftelse är inte uppfyllda. Du kan granska förslaget själv.",
     "staleEntry": "Posten har ändrats eller raderats — det här objektet är inte längre aktuellt."
   },
   "serviceOfferings": {

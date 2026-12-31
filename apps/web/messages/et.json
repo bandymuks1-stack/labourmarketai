@@ -3938,6 +3938,9 @@
     "allSuggestions": "Kuva kõik ettepanekud",
     "selectedSuggestion": "Valitud ettepanek",
     "returnToSuggestion": "Tagasi selle ettepaneku juurde",
+    "errorGeneric": "Ei saanud kontrollida, kas otsus salvestati. Kontrollige selle soovituse olekut.",
+    "checkStatus": "Kontrolli olekut",
+    "policyDeclined": "Automaatse kinnitamise tingimused ei ole täidetud. Saate soovituse ise üle vaadata.",
     "staleEntry": "Sissekannet on muudetud või see on kustutatud — see üksus ei ole enam aktuaalne."
   },
   "conversation": {
