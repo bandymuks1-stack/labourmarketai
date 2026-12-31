@@ -562,7 +562,12 @@ export async function deleteDemandDraft(type: DraftType, id?: string, displayedB
   const options = buyer ? { count: "exact" as const } : undefined;
   let { error, count } = await own(cr(supabase).update({ status: "closed", closed_outcome: "discarded" }, options));
   if (error && (error.code === "42703" || error.code === "PGRST204")) {
-    ({ error, count } = await own(cr(supabase).update({ status: "closed" }, options)));
+    // Older schemas lack closed_outcome. Keep the buyer's revision and exact
+    // count even here, and keep the original close for all other draft kinds.
+    const legacy = buyer
+      ? cr(supabase).update({ status: "closed" }, { count: "exact" })
+      : cr(supabase).update({ status: "closed" });
+    ({ error, count } = await own(legacy));
   }
 
   if (error) {

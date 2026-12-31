@@ -12,7 +12,7 @@ const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
 
 type Row = Record<string, unknown>;
-const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], active: "", perOrganization: false }));
+const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], active: "", perOrganization: false, noOutcome: "" }));
 
 function table() {
   let rows = db.rows.filter((r) => !r.hidden);
@@ -22,6 +22,9 @@ function table() {
   const taken = (r: Row) =>
     db.rows.some((o) => o !== r && o.status === "draft" && r.status === "draft" && o.profile_id === r.profile_id && o.kind === patch?.kind && (!db.perOrganization || o.organization_id === r.organization_id));
   const run = () => {
+    if (patch?.closed_outcome && db.noOutcome) {
+      return { data: null, error: { code: db.noOutcome, message: "no closed_outcome column" } };
+    }
     if (patch?.kind && rows.some(taken)) return { data: null, error: { code: "23505", message: "duplicate key" } };
     if (patch) for (const r of rows) Object.assign(r, patch);
     return { data: rows, error: null, count: exact ? rows.length : null };
@@ -103,6 +106,7 @@ const sent = () => JSON.stringify(rpc.mock.calls);
 beforeEach(() => {
   db.rows = [draftOf(A)];
   db.perOrganization = false;
+  db.noOutcome = "";
   rpc.mockReset();
   rpc.mockImplementation(async (name: string, args: Row) => {
     if (name === "save_customer_request") {
@@ -164,6 +168,16 @@ describe("private buyer notes", () => {
     expect(rpc).toHaveBeenCalledExactlyOnceWith("save_demand_draft_v2", expect.objectContaining({
       p_organization_id: null, p_buyer_view: { id: null, updatedAt: null },
     }));
+  });
+
+  it.each(["42703", "PGRST204"])("requires an exact buyer close even without closed_outcome (%s)", async (code) => {
+    db.noOutcome = code;
+    const stale = { ...view, updatedAt: "2025-12-31T23:59:59Z" };
+    await expect(deleteDemandDraftAction("buyer_request", ID, stale)).rejects.toThrow("Draft changed");
+    expect(db.rows[0]!.status).toBe("draft");
+    await deleteDemandDraftAction("buyer_request", ID, view);
+    expect(db.rows[0]!.status).toBe("closed");
+    expect(db.rows[0]).not.toHaveProperty("closed_outcome");
   });
 
   it("keeps the reviewed note at the existing limit, then closes only that draft", async () => {
