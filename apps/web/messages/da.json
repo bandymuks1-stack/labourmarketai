@@ -21510,7 +21510,7 @@
       "hide": "Skjul prognosehistorik",
       "empty": "Ingen gemte prognoser er synlige endnu.",
       "unavailable": "De gemte prognoser kunne ikke indlæses. Prøv igen.",
-      "version": "Version {version}",
+      "version": "Prognoseversion {version}",
       "schedule": "Indstilling for genberegning",
       "weekly": "ugentligt",
       "daily": "dagligt",

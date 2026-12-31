@@ -21507,7 +21507,7 @@
       "hide": "Dölj prognoshistorik",
       "empty": "Inga sparade prognoser syns ännu.",
       "unavailable": "Det gick inte att läsa in sparade prognoser. Försök igen.",
-      "version": "Version {version}",
+      "version": "Prognosversion {version}",
       "schedule": "Inställning för omräkning",
       "weekly": "varje vecka",
       "daily": "varje dag",

@@ -21507,7 +21507,7 @@
       "hide": "Prognoseverlauf ausblenden",
       "empty": "Noch keine gespeicherten Prognosen sichtbar.",
       "unavailable": "Gespeicherte Prognosen konnten nicht geladen werden. Bitte erneut versuchen.",
-      "version": "Version {version}",
+      "version": "Prognoseversion {version}",
       "schedule": "Neuberechnung",
       "weekly": "wöchentlich",
       "daily": "täglich",

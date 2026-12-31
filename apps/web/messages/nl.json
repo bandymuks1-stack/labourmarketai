@@ -21500,7 +21500,7 @@
   },
   "projectForecast": {
     "saved": {
-      "draft": "Zolang het project een concept is, worden er geen prognoses opgeslagen. Na de start hangt dit af van de instellingen van je organisatie.",
+      "draft": "Zolang het project een concept is, worden er geen prognoses opgeslagen. Na de start hangt dit af van de instellingen van uw organisatie.",
       "finishShift": "Verschil in verwachte einddatum ten opzichte van versie {version} (dagen)",
       "asOf": "Deze opgeslagen prognose gebruikt de gegevens van {date}. Het resultaat is een schatting.",
       "show": "Opgeslagen prognoses bekijken",
