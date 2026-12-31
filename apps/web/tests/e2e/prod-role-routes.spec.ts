@@ -268,19 +268,19 @@ const readOnlyTest = test.extend<{ slot: SurfaceSlot; surface: Page; secondWorke
   trace: "off",
   screenshot: "off",
   video: "off",
-  surface: async ({ browser, baseURL, slot }, use, info) => {
+  surface: async ({ browser, baseURL, slot }, provide, info) => {
     info.setTimeout(60_000);
     const context = await openReadOnlyContext(browser, baseURL, slot);
     try {
-      await use(await scoutingCheck("The read-only QA page could not be opened", () => context.newPage()));
+      await provide(await scoutingCheck("The read-only QA page could not be opened", () => context.newPage()));
     } finally {
       await scoutingCheck("The read-only QA context could not be closed", () => context.close());
     }
   },
-  secondWorker: async ({ browser, baseURL }, use) => {
+  secondWorker: async ({ browser, baseURL }, provide) => {
     let context: BrowserContext | undefined;
     try {
-      await use(async () => {
+      await provide(async () => {
         const second = context ??= await openReadOnlyContext(browser, baseURL, "worker2");
         return scoutingCheck("The second worker's QA page could not be opened", () => second.newPage());
       });
@@ -295,7 +295,7 @@ async function visible(locator: Locator, message: string): Promise<void> {
   await scoutingCheck(message, () => locator.waitFor({ state: "visible", timeout: SURFACE_TIMEOUT }));
 }
 
-async function openSurface(page: Page, path: string, marker: string): Promise<void> {
+async function openSignedInRoute(page: Page, path: string): Promise<void> {
   const response = await page.goto(path, { waitUntil: "domcontentloaded", timeout: SURFACE_TIMEOUT }).catch((error: unknown) => {
     if (error instanceof Error && error.name === "TimeoutError") throw new Error("The signed-in route timed out");
     throw new Error("The signed-in route returned no HTTP response");
@@ -308,7 +308,43 @@ async function openSurface(page: Page, path: string, marker: string): Promise<vo
   if (!response) throw new Error("The signed-in route returned no HTTP response");
   if (!response.ok()) throw new Error("The signed-in route returned HTTP " + response.status());
   if (opened.origin !== wanted.origin || opened.pathname !== wanted.pathname) throw new Error("The signed-in route opened the wrong destination");
+}
+
+async function openSurface(page: Page, path: string, marker: string): Promise<void> {
+  await openSignedInRoute(page, path);
   await visible(page.getByTestId(marker).first(), "The expected signed-in surface was not visible");
+}
+
+// The saved workspace can be an organization even for a worker. These checks
+// are read-only: never switch it, and never retry a broken personal dashboard
+// with a different account. Only an explicit organization may use the spare.
+async function hasPersonalHome(page: Page): Promise<boolean> {
+  await openSignedInRoute(page, DASHBOARD);
+  const today = page.getByTestId("today-screen");
+  const organization = page.getByTestId("workspace-chip").locator("button[data-relationship]:visible");
+  const profileError = page.getByTestId("dashboard-profile-read-failed");
+  const ready = today.or(organization).or(profileError).filter({ visible: true }).first();
+  const shown = await ready.waitFor({ state: "visible", timeout: SURFACE_TIMEOUT }).then(() => true, () => false);
+  const state = await scoutingCheck("The personal dashboard state could not be read", async () => {
+    if (await profileError.isVisible()) return "profile";
+    if (await today.isVisible()) return "today";
+    if (await page.getByTestId("today-screen-pending").isVisible()) return "pending";
+    if (shown && await organization.first().isVisible()) return "organization";
+    if (await page.locator('[data-testid="conversation-thread"]:visible:not([data-opening])').first().isVisible()) return "conversation";
+    return "missing";
+  });
+  if (state === "profile") throw new Error("The dashboard could not read the profile");
+  if (state === "pending") throw new Error("The personal dashboard remained pending");
+  if (state === "conversation") throw new Error("The conversation was not at its opening");
+  if (state === "missing") throw new Error("The personal dashboard did not show Today");
+  return state === "today";
+}
+
+async function openPersonalHome(surface: Page, secondWorker: () => Promise<Page>): Promise<Page> {
+  if (await hasPersonalHome(surface)) return surface;
+  const spare = await secondWorker();
+  if (!(await hasPersonalHome(spare))) throw new Error("QA fixture blocked: neither worker is in a personal workspace");
+  return spare;
 }
 
 async function follow(page: Page, link: Locator, path: string, marker: Locator, matches?: (url: URL) => boolean): Promise<void> {
@@ -556,8 +592,8 @@ readOnlyTest.describe("agency surface", () => {
 });
 
 readOnlyTest.describe("worker surfaces", () => {
-  readOnlyTest("#4083 worker home shows named opportunities, matching skills and the next skill", async ({ surface: page }) => {
-    await openSurface(page, DASHBOARD, "today-screen");
+  readOnlyTest("#4083 worker home shows named opportunities, matching skills and the next skill", async ({ surface, secondWorker }) => {
+    const page = await openPersonalHome(surface, secondWorker);
     const focus = page.getByTestId("home-opportunity-focus");
     const named = focus.getByTestId("home-opportunity-named");
     const strengths = focus.getByTestId("home-opportunity-strengths");
@@ -587,8 +623,8 @@ readOnlyTest.describe("worker surfaces", () => {
       page.locator("details#capabilities[open]"), (url) => url.searchParams.get("tab") === "skills" && url.hash === "#capabilities");
   });
 
-  readOnlyTest("#4089 a named platform opportunity offers the canonical interest control on home", async ({ surface: page }) => {
-    await openSurface(page, DASHBOARD, "today-screen");
+  readOnlyTest("#4089 a named platform opportunity offers the canonical interest control on home", async ({ surface, secondWorker }) => {
+    const page = await openPersonalHome(surface, secondWorker);
     const named = page.getByTestId("home-opportunity-named");
     const match = named.getByTestId("home-opportunity-row-match").first();
     const hasMatch = await match.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
@@ -643,13 +679,11 @@ readOnlyTest.describe("worker surfaces", () => {
       if (await learning.getByTestId("home-skill-learning-none").isVisible()) return null;
       return learning.getByTestId("home-skill-learning-group").first();
     }
-    let page = surface;
-    await openSurface(page, DASHBOARD, "today-screen");
+    let page = await openPersonalHome(surface, secondWorker);
     let group = await findGroup(page);
-    if (!group) {
+    if (!group && page === surface) {
       page = await secondWorker();
-      await openSurface(page, DASHBOARD, "workspace-chip");
-      group = await findGroup(page);
+      if (await hasPersonalHome(page)) group = await findGroup(page);
     }
     test.skip(group === null, "NOT VERIFIED: neither synthetic worker has an open group for a next skill");
     if (!group) return;
@@ -662,12 +696,11 @@ readOnlyTest.describe("worker surfaces", () => {
   });
 
   readOnlyTest("#4088 Start here offers the next step for a worker's current onboarding state", async ({ surface, secondWorker }) => {
-    let page = surface;
-    await openSurface(page, DASHBOARD, "today-screen");
+    let page = await openPersonalHome(surface, secondWorker);
     let start = page.getByTestId("home-start");
-    if (!(await start.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false))) {
+    if (page === surface && !(await start.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false))) {
       page = await secondWorker();
-      await openSurface(page, DASHBOARD, "workspace-chip");
+      test.skip(!(await hasPersonalHome(page)), "NOT VERIFIED: no Start here on the first worker and the second is in an organization");
       start = page.getByTestId("home-start");
     }
     const available = await start.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
