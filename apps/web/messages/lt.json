@@ -7416,6 +7416,8 @@
     "requestProfileNote": "Paslaugos teikėjas matys jūsų vardą ir profesinį profilį (profesiją, įgūdžius, kalbas, kvalifikacijas, sertifikatus, dokumentus, darbo patirtį ir užimtumą), bet niekada jūsų telefono, el. pašto ar adreso."
   },
   "learning": {
+    "allSuggestions": "Rodyti visus pasiūlymus",
+    "selectedSuggestion": "Pasirinktas pasiūlymas",
     "returnToSuggestion": "Grįžti prie šio pasiūlymo",
     "pageTitle": "Mokymasis ir peržiūra",
     "pageLead": "Pasiūlymai iš tikros darbo veiklos, paliekami žmogui peržiūrėti. Niekas čia savaime nelaikomas įrodytu.",

@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { redirect } from "next/navigation";
 import { Link } from "@/lib/i18n/navigation";
 import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
@@ -76,7 +77,7 @@ export default async function LearningPage({
   const tNotice = await getTranslations("auth.notifications");
   const unavailable = () => (
     <Notice title={<h1>{t("pageTitle")}</h1>} tone="warning" testId="learning-suggestion-unavailable"
-      destination={{ href: "/dashboard/learning", label: t("pageTitle") }}>
+      destination={{ href: "/dashboard/learning", label: t("allSuggestions") }}>
       {tNotice("recordUnavailable")}
     </Notice>
   );
@@ -143,7 +144,7 @@ export default async function LearningPage({
     managerContextLink: t("managerContextLink"),
     ownContextLink: t("ownContextLink"),
     manager: {
-      queueHeading: t("manager.queueHeading"),
+      queueHeading: focus ? t("selectedSuggestion") : t("manager.queueHeading"),
       approve: t("manager.approve"),
       reject: t("manager.reject"),
       applyPolicy: t("manager.applyPolicy"),
@@ -174,8 +175,12 @@ export default async function LearningPage({
         </Explain>
       </header>
       {focus && (
-        <Link href="/dashboard/learning" className="ui-link inline-flex min-h-11 w-fit items-center">
-          {t("manager.queueHeading")}
+        <Link
+          href="/dashboard/learning"
+          className="ui-link inline-flex min-h-11 w-fit max-w-full items-center gap-2 text-sm font-medium text-brand-blue underline underline-offset-4"
+        >
+          <ArrowLeft aria-hidden className="size-4 shrink-0" />
+          {t("allSuggestions")}
         </Link>
       )}
       <LearningReviewSection

@@ -3935,6 +3935,8 @@
     }
   },
   "learning": {
+    "allSuggestions": "Rādīt visus ieteikumus",
+    "selectedSuggestion": "Atlasītais ieteikums",
     "returnToSuggestion": "Atgriezties pie šī ieteikuma",
     "staleEntry": "Ieraksts ir mainīts vai izdzēsts — šis vienums vairs nav aktuāls."
   },

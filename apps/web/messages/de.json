@@ -7416,6 +7416,8 @@
     "requestProfileNote": "Der Anbieter sieht Ihren Namen und Ihr Berufsprofil (Beruf, Fähigkeiten, Sprachen, Qualifikationen, Zertifikate, Dokumente, Berufserfahrung und Verfügbarkeit), nie Ihre Telefonnummer, E-Mail oder Adresse."
   },
   "learning": {
+    "allSuggestions": "Alle Vorschläge anzeigen",
+    "selectedSuggestion": "Ausgewählter Vorschlag",
     "returnToSuggestion": "Zurück zu diesem Vorschlag",
     "pageTitle": "Lernen & Überprüfung",
     "pageLead": "Vorschläge aus echter Arbeitsaktivität, die zur Überprüfung durch eine Person aufbewahrt werden. Nichts hier gilt für sich allein als bewiesen.",

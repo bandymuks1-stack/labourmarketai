@@ -7416,6 +7416,8 @@
     "requestProfileNote": "De aanbieder ziet uw naam en professionele profiel (beroep, vaardigheden, talen, kwalificaties, certificaten, documenten, werkervaring en beschikbaarheid), nooit uw telefoon, e-mail of adres."
   },
   "learning": {
+    "allSuggestions": "Alle voorstellen tonen",
+    "selectedSuggestion": "Geselecteerd voorstel",
     "returnToSuggestion": "Terug naar dit voorstel",
     "pageTitle": "Leren en beoordelen",
     "pageLead": "Suggesties op basis van echte werkactiviteit, bewaard zodat een persoon ze kan beoordelen. Niets hier wordt op zichzelf als bewezen behandeld.",

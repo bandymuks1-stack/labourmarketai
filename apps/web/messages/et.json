@@ -3935,6 +3935,8 @@
     }
   },
   "learning": {
+    "allSuggestions": "Kuva kõik ettepanekud",
+    "selectedSuggestion": "Valitud ettepanek",
     "returnToSuggestion": "Tagasi selle ettepaneku juurde",
     "staleEntry": "Sissekannet on muudetud või see on kustutatud — see üksus ei ole enam aktuaalne."
   },

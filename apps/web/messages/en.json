@@ -7416,6 +7416,8 @@
     "requestProfileNote": "The provider will see your name and professional profile (profession, skills, languages, qualifications, certificates, documents, work history and availability), never your phone, e-mail or address."
   },
   "learning": {
+    "allSuggestions": "Show all suggestions",
+    "selectedSuggestion": "Selected suggestion",
     "returnToSuggestion": "Back to this suggestion",
     "pageTitle": "Learning & review",
     "pageLead": "Suggestions drawn from real work activity, kept for a person to review. Nothing here is treated as proven on its own.",

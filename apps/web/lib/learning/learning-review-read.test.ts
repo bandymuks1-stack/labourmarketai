@@ -111,6 +111,9 @@ describe("learning page reads the review queue and policy independently", () => 
     expect(html).toContain(`data-testid="learning-item-actions-${review}"`);
     expect(html).not.toContain("later-");
     expect(html).toContain('href="/dashboard/learning"');
+    expect(html).toContain("allSuggestions");
+    expect(html).toContain("selectedSuggestion");
+    expect(html).not.toContain("manager.queueHeading");
   });
 
   it.each([
@@ -133,6 +136,8 @@ describe("learning page reads the review queue and policy independently", () => 
     expect(session).not.toHaveBeenCalled();
     const general = await render({ focus: { org: repeated } });
     expect(general.html).toContain("learning-item-actions-item");
+    expect(general.html).toContain("manager.queueHeading");
+    expect(general.html).not.toContain("selectedSuggestion");
     expect(general.sweep).toHaveBeenCalledExactlyOnceWith("close_stale_learning_review_items", { p_organization_id: null });
     expect(general.policyFilters.size).toBe(0);
   });
