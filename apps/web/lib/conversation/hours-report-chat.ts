@@ -156,12 +156,15 @@ export async function saveHoursReportFromChatAction(input: {
   // schedule is saved by now, so a failed read never turns into a failed save.
   const read = await getTimesheetSchedules([]).catch(() => null);
   const stored = read?.schedules.find((s) => s.organization_id === input.organizationId && s.enabled);
-  const next = stored ? formatScheduledDelivery(stored.next_run_at, await getLocale(), stored.time_zone) : null;
+  const locale = stored ? await getLocale() : null;
+  const next = stored && locale ? formatScheduledDelivery(stored.next_run_at, locale, stored.time_zone) : null;
+  const coverage = stored && locale && next ? scheduledTimesheetPeriod(stored, locale) : null;
   return {
     ok: true,
     text: [
       t("notice.schedule_saved"),
       ...(stored && next ? [t("schedule.next", { date: next, zone: stored.time_zone })] : []),
+      ...(coverage ? [t("rules.coverage", { period: coverage.label })] : []),
     ].join(" "),
   };
 }

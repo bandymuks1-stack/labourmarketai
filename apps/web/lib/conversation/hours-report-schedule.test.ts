@@ -10,8 +10,8 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
-  getTranslations: async () => (key: string, values?: { date?: string; zone?: string }) =>
-    values ? `${key}(${values.date}|${values.zone})` : key,
+  getTranslations: async () => (key: string, values?: { date?: string; zone?: string; period?: string }) =>
+    values?.period ? `${key}(${values.period})` : values ? `${key}(${values.date}|${values.zone})` : key,
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@/lib/company/active-organization", () => ({
@@ -443,11 +443,23 @@ describe("the card's save", () => {
   it("goes through the one schedule write and reports the stored next run", async () => {
     m.schedules.mockResolvedValue({
       available: true, templates: [],
-      schedules: [{ organization_id: "org-b", enabled: true, next_run_at: "2026-12-25T15:00:00Z", time_zone: "Europe/Vilnius" }],
+      schedules: [{ organization_id: "org-b", enabled: true, frequency: "weekly", next_run_at: "2026-12-25T15:00:00Z", time_zone: "Europe/Vilnius" }],
     });
     const res = await saveHoursReportFromChatAction(input);
     expect(m.save).toHaveBeenCalledWith({ ...input, enabled: true });
-    expect(res).toEqual({ ok: true, text: "notice.schedule_saved schedule.next(25 Dec 2026, 17:00|Europe/Vilnius)" });
+    expect(m.save).toHaveBeenCalledTimes(1);
+    expect(res.ok).toBe(true);
+    expect(res.text.replace(/\s+/gu, " ")).toBe(
+      "notice.schedule_saved schedule.next(25 Dec 2026, 17:00|Europe/Vilnius) rules.coverage(18/12/2026 – 24/12/2026)",
+    );
+  });
+
+  it("does not infer dates from the request or another organization's schedule", async () => {
+    m.schedules.mockResolvedValue({
+      available: true, templates: [],
+      schedules: [{ organization_id: "org-a", enabled: true, frequency: "daily", next_run_at: "2026-12-25T15:00:00Z", time_zone: "UTC" }],
+    });
+    expect(await saveHoursReportFromChatAction(input)).toEqual({ ok: true, text: "notice.schedule_saved" });
   });
 
   it("stays saved when the stored schedule cannot be read back", async () => {
