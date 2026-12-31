@@ -9978,6 +9978,7 @@
       "againModeNote": "Tai iš naujo atveria tą patį pasiūlymą tam pačiam darbuotojui su naujomis datomis — darbuotojas sprendžia iš naujo. Niekas nerezervuota, kol darbuotojas nepriima.",
       "afterSent": "Darbuotojas gavo jūsų pasiūlymą ir jį priims arba atmes. Atsakymą matysite skiltyje „Rezervacijos“; iki tol pasiūlymą galite atšaukti.",
       "rateLimited": "Pasiektas rezervacijos pasiūlymų limitas (10 atvirų, 30 per dieną). Bandykite vėliau.",
+      "countsUnavailable": "Nepavyko patikrinti rezervacijos pasiūlymų skaičiaus. Pasiūlymas neišsiųstas. Bandykite dar kartą.",
       "seePlan": "Jūsų planas",
       "opensInNewTab": "(atsidaro naujame skirtuke)",
       "alreadyAccepted": "Darbuotojas šį pasiūlymą jau priėmė — sutartos sąlygos čia neperrašomos. Pakeitimus aptarkite pokalbyje.",

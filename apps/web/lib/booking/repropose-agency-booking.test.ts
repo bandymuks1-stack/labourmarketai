@@ -18,21 +18,30 @@ import { mapKind } from "@/lib/conversation/executor-contract";
 import { proposeBookingAction, respondBookingAction } from "./booking-actions";
 
 /** A register that is not there yet answers a GET with its code; a HEAD answer carries none. */
-function client(register: "present" | "absent", rpc: ReturnType<typeof vi.fn>, pair: { status: string }[] = []) {
+function client(
+  register: "present" | "absent",
+  rpc: ReturnType<typeof vi.fn>,
+  pair: { status: string }[] = [],
+  counts: { open: number | null; day: number | "denied" } = { open: 0, day: 0 },
+) {
   const from = vi.fn((table: string) => {
     let head = false;
+    let daily = false;
     const q: Record<string, unknown> = {};
     q.select = (_c: string, o?: { head?: boolean }) => {
       head = !!o?.head;
       return q;
     };
     for (const m of ["eq", "gt", "gte", "in", "neq", "order", "limit"]) q[m] = () => q;
+    q.gt = () => { daily = true; return q; };
     q.maybeSingle = async () => ({ data: null, error: null });
     q.then = (done: (v: unknown) => unknown) =>
       Promise.resolve(
         table === "booking_register_v1" && register === "absent"
           ? { data: null, count: null, error: head ? { message: "" } : { code: "PGRST205", message: "not found" } }
-          : { data: table === "booking_requests" ? pair : [], count: 0, error: null },
+          : daily && counts.day === "denied"
+            ? { data: null, count: null, error: { code: "42501" } }
+            : { data: table === "booking_requests" ? pair : [], count: daily ? counts.day : counts.open, error: null },
       ).then(done);
     return q;
   });
@@ -41,6 +50,23 @@ function client(register: "present" | "absent", rpc: ReturnType<typeof vi.fn>, p
 
 describe("proposing again on an agency booking whose worker is withheld", () => {
   beforeEach(() => vi.mocked(createClient).mockReset());
+
+  it.each([
+    { open: null, day: 0, kind: "counts-unavailable" },
+    { open: 0, day: "denied" as const, kind: "counts-unavailable" },
+    { open: 10, day: 0, kind: "rate-limited" },
+    { open: 0, day: 30, kind: "rate-limited" },
+  ])("both proposal paths stop before writing at $open open and $day today: $kind", async ({ open, day, kind }) => {
+    const rpc = vi.fn();
+    const db = client("present", rpc, [], { open, day });
+    vi.mocked(createClient).mockResolvedValue(db as never);
+    for (const target of [{ workerId: "w-1" }, { workerId: null, agencyBookingId: "b-1" }]) {
+      await expect(proposeBookingAction({ locale: "lt", requestId: "r-1", ...target }))
+        .resolves.toEqual({ kind });
+    }
+    expect(db.from.mock.calls.map(([source]) => source)).toEqual(Array(4).fill("booking_register_v1"));
+    expect(rpc).not.toHaveBeenCalled();
+  });
 
   it("goes by the booking and names no worker", async () => {
     const rpc = vi.fn(async () => ({ data: null, error: null }));

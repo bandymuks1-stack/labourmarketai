@@ -328,6 +328,7 @@ export const COMPANY_EXECUTORS: {
     // plan-limit sentence and the plan link like the standalone form. Missing
     // employer access (or an unlabelled refusal) stays `not_authorized`.
     if (r.kind === "not-entitled" && r.reason === "plan") return { ok: false, code: "plan_limit" };
+    if (r.kind === "counts-unavailable") return { ok: false, code: "booking_counts_unavailable" };
     return {
       ok: false,
       code: mapKind(r.kind),

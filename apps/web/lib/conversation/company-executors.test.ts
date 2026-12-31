@@ -367,6 +367,19 @@ describe("scouting / communication / booking / project executors", () => {
       ),
     ).toEqual({ ok: false, code: "not_authorized" });
 
+    for (const [kind, code] of [
+      ["counts-unavailable", "booking_counts_unavailable"],
+      ["rate-limited", "rate_limited"],
+    ] as const) {
+      asMock(proposeBookingAction).mockResolvedValue({ kind });
+      expect(
+        await COMPANY_EXECUTORS["company.propose-booking"](
+          COMPANY_ACTION_SCHEMAS["company.propose-booking"].parse({ requestId: UUID, workerId: UUID2 }),
+          ctx,
+        ),
+      ).toEqual({ ok: false, code });
+    }
+
     // The plan does not include booking: its own code, so the chat can link the plan.
     asMock(proposeBookingAction).mockResolvedValue({ kind: "not-entitled", reason: "plan" });
     expect(

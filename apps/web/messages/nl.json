@@ -9978,6 +9978,7 @@
       "againModeNote": "Dit heropent hetzelfde voorstel aan dezelfde werknemer met nieuwe datums — de werknemer beslist opnieuw. Er is niets geboekt totdat de werknemer accepteert.",
       "afterSent": "De werknemer heeft uw voorstel ontvangen en zal het accepteren of weigeren. U ziet het antwoord onder Boekingen; tot die tijd kunt u het voorstel intrekken.",
       "rateLimited": "Limiet voor boekingsvoorstellen bereikt (10 open, 30 per dag). Probeer het later opnieuw.",
+      "countsUnavailable": "We konden het aantal boekingsvoorstellen niet controleren. Uw voorstel is niet verstuurd. Probeer het opnieuw.",
       "seePlan": "Uw abonnement",
       "opensInNewTab": "(opent in een nieuw tabblad)",
       "alreadyAccepted": "De werknemer heeft dit voorstel al geaccepteerd — afgesproken voorwaarden worden hier niet overschreven. Spreek wijzigingen af in het gesprek.",
