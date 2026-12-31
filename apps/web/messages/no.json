@@ -8922,6 +8922,8 @@
     "addSearch": "Søk personer",
     "addSearchNone": "Ingen treff.",
     "removeMember": {
+      "unknown": "Personen kan allerede være fjernet fra teamet. Kontroller listen før et nytt forsøk.",
+      "refresh": "Oppdater teamlisten",
       "label": "Fjern",
       "question": "Fjerne {name} fra teamet? Arbeidshistorikken blir stående. Hvis teamet er på et prosjekt, er personen ikke lenger med via teamet.",
       "confirm": "Ja, fjern",

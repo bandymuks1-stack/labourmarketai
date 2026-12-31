@@ -8027,6 +8027,8 @@
     "addSearch": "Sök personer",
     "addSearchNone": "Ingen matchar.",
     "removeMember": {
+      "unknown": "Personen kan redan ha tagits bort från teamet. Kontrollera listan före ett nytt försök.",
+      "refresh": "Uppdatera teamlistan",
       "label": "Ta bort",
       "question": "Ta bort {name} från teamet? Arbetshistoriken finns kvar. Om teamet är i ett projekt är personen inte längre med via teamet.",
       "confirm": "Ja, ta bort",

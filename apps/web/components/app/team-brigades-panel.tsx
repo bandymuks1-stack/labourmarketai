@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, Copy } from "lucide-react";
 
@@ -101,6 +101,14 @@ export function TeamBrigadesPanel({
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const removing = useRef(false);
+  // A dropped reply is inconclusive. Keep each affected membership locked until
+  // a deliberate refresh brings back a new server list, not a local role edit.
+  const [uncertain, setUncertain] = useState<{
+    ids: readonly string[];
+    readFrom: readonly TeamBrigade[] | null;
+  }>({ ids: [], readFrom: null });
+  const blocked = !uncertain.readFrom || uncertain.readFrom === teams ? uncertain.ids : [];
   const [selected, setSelected] = useState<Record<string, string>>({});
   // The worker's address, typed by the owner when it cannot be read (profiles
   // are own-row-only). Asked for only after the server said so.
@@ -201,13 +209,34 @@ export function TeamBrigadesPanel({
   }
 
   function removeMember(engagementId: string) {
+    if (pending || removing.current || blocked.includes(engagementId)) return;
+    removing.current = true;
     setMsg(null);
     startTransition(async () => {
-      const res = await endOrgMembership(engagementId, null);
-      if (res.ok) setMsg(t("removeMember.done"));
-      else if (res.code === "not_authorized") setMsg(t("removeMember.notAllowed"));
-      else if (res.code === "needs_migration") setMsg(t("outcome.needsMigration"));
-      else setMsg(t("removeMember.failed"));
+      try {
+        const res = await endOrgMembership(engagementId, null);
+        if (!res.ok && res.code === "error") {
+          setUncertain({ ids: [...blocked, engagementId], readFrom: null });
+          return;
+        }
+        if (res.ok) setMsg(t("removeMember.done"));
+        else if (res.code === "not_authorized") setMsg(t("removeMember.notAllowed"));
+        else if (res.code === "needs_migration") setMsg(t("outcome.needsMigration"));
+        else setMsg(t("removeMember.failed"));
+        router.refresh();
+      } catch (cause) {
+        unstable_rethrow(cause);
+        setUncertain({ ids: [...blocked, engagementId], readFrom: null });
+      } finally {
+        removing.current = false;
+      }
+    });
+  }
+
+  function refreshMembers(teamId: string) {
+    document.getElementById(`team-brigade-${teamId}`)?.querySelector("h3")?.focus();
+    startTransition(() => {
+      setUncertain({ ids: blocked, readFrom: teams });
       router.refresh();
     });
   }
@@ -275,7 +304,7 @@ export function TeamBrigadesPanel({
               data-testid={`team-brigade-${team.id}`}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="font-display text-base font-semibold text-text-primary">
+                <h3 tabIndex={-1} className="scroll-mt-20 font-display text-base font-semibold text-text-primary">
                   {teamWorkHref ? (
                     <Link
                       href={`${teamWorkHref}${teamWorkHref.includes("?") ? "&" : "?"}team=${team.id}` as "/dashboard"}
@@ -323,7 +352,7 @@ export function TeamBrigadesPanel({
                         <Select
                           value={m.teamRole ?? "member"}
                           onChange={(e) => setRole(team.id, m.engagementId, e.target.value === "lead" ? "lead" : "member")}
-                          disabled={pending}
+                          disabled={pending || blocked.includes(m.engagementId)}
                           aria-label={t("memberRole.label", { name: m.name })}
                           className="min-h-11 w-auto"
                           data-testid={`team-member-role-${m.engagementId}`}
@@ -335,18 +364,34 @@ export function TeamBrigadesPanel({
                       {/* Remove ONE member (the team stays). The same canonical
                           membership end the organization's member list uses;
                           the database decides who may. Two steps, in place. */}
-                      <InlineConfirm
-                        label={t("removeMember.label")}
-                        question={t("removeMember.question", { name: m.name })}
-                        confirmLabel={t("removeMember.confirm")}
-                        cancelLabel={t("removeMember.cancel")}
-                        tier="important_write"
-                        touch
-                        disabled={pending}
-                        onConfirm={() => removeMember(m.engagementId)}
-                        className="ml-auto inline-flex min-h-11 items-center rounded-md px-2 text-meta text-text-secondary underline-offset-4 hover:text-text-primary hover:underline sm:min-h-9"
-                        testId={`team-member-remove-${m.engagementId}`}
-                      />
+                      {blocked.includes(m.engagementId) ? (
+                        <div className="flex w-full flex-wrap items-center gap-2 text-sm">
+                          <span role="alert">{t("removeMember.unknown")}</span>
+                          <button
+                            type="button"
+                            className="inline-flex min-h-11 items-center text-start text-brand-blue underline"
+                            disabled={pending}
+                            onClick={() => refreshMembers(team.id)}
+                            data-testid={`team-removal-refresh-${m.engagementId}`}
+                          >
+                            {t("removeMember.refresh")}
+                          </button>
+                        </div>
+                      ) : (
+                        <InlineConfirm
+                          label={t("removeMember.label")}
+                          ariaLabel={`${t("removeMember.label")} · ${m.name} · ${team.name}`}
+                          question={t("removeMember.question", { name: m.name })}
+                          confirmLabel={t("removeMember.confirm")}
+                          cancelLabel={t("removeMember.cancel")}
+                          tier="important_write"
+                          touch
+                          disabled={pending}
+                          onConfirm={() => removeMember(m.engagementId)}
+                          className="ml-auto inline-flex min-h-11 items-center rounded-md px-2 text-meta text-text-secondary underline-offset-4 hover:text-text-primary hover:underline sm:min-h-9"
+                          testId={`team-member-remove-${m.engagementId}`}
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>

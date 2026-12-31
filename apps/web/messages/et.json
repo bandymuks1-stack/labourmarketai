@@ -8922,6 +8922,8 @@
     "addSearch": "Otsi inimesi",
     "addSearchNone": "Vasteid pole.",
     "removeMember": {
+      "unknown": "See inimene võib olla juba meeskonnast eemaldatud. Enne uuesti proovimist kontrollige nimekirja.",
+      "refresh": "Värskenda meeskonna nimekirja",
       "label": "Eemalda",
       "question": "Kas eemaldada {name} sellest meeskonnast? Tööajalugu jääb alles. Kui meeskond on projektis, ei ole inimene seal enam meeskonna kaudu.",
       "confirm": "Jah, eemalda",
