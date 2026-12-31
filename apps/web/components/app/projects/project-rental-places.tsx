@@ -76,7 +76,7 @@ export async function ProjectRentalAssignment({ tab, purchase, project, org, loc
       <PageTitle>{row.listingTitle}</PageTitle>
       <RentalQuantity row={row} label={t("quantityLabel")} locale={locale} />
       <p className="text-sm text-text-secondary">{formatUtcDateRange(row.rental.startsOn, row.rental.endsOn, locale)}</p>
-      <RentalPeople row={row} rental={row.rental} options={roster.people} rosterIncomplete={roster.incomplete} locale={locale} scope={scope} />
+      <RentalPeople key={row.id} row={row} rental={row.rental} options={roster.people} rosterIncomplete={roster.incomplete} locale={locale} scope={scope} />
       {!roster.incomplete && roster.people.length === 0 && row.rental.people.length === 0 && <p className="text-sm text-text-secondary">{t("rental.noPeopleOptions")}</p>}
       {surface === "project" && roster.legacyAgency && originalPickerAvailable && (
         <Link href={keepWorkspaceParam(`/dashboard/listings?tab=purchases&project=${scope.projectId}&assignment=${row.id}`, scope.organizationId) as "/dashboard"}

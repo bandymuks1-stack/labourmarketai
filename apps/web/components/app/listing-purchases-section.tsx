@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { MessageSquare } from "lucide-react";
 
@@ -17,6 +17,7 @@ import {
   sellerNoteFields,
   canNameRentalPeople,
   rentalPeopleOnDay,
+  rentalResidentAfterRead,
   rentalChangeDays,
   canOpenPurchaseConversation,
   purchaseMessageKey,
@@ -361,6 +362,12 @@ export function RentalPeople({
   const latestArrival = addIsoDays(rental.endsOn, -1) ?? rental.startsOn;
   const earliestExit = addIsoDays(from >= rental.startsOn && from < rental.endsOn ? from : rental.startsOn, 1) ?? rental.endsOn;
   const [error, setError] = useState<string | null>(null);
+  const submitting = useRef(false);
+  // Only a new server list after an explicit read can unblock an uncertain write.
+  const [check, setCheck] = useState<{ workerId: string; before: ListingRental["people"] | null } | null>(null);
+  const listed = check && rentalResidentAfterRead(rental.people, check);
+  const needsRead = listed === undefined;
+  const locked = pending || needsRead;
   const editable = canNameRentalPeople(row) && Boolean(scope?.organizationId);
   // Current residents are already visible for this place. Keep their dates editable even if
   // a roster source is incomplete; the write RPC checks current eligibility again.
@@ -375,6 +382,7 @@ export function RentalPeople({
     if (workerId === worker) return;
     const resident = rental.people.find(p => p.workerId === workerId);
     setError(null);
+    setCheck(null);
     setWorker(workerId);
     setFrom(resident?.startsOn ?? rental.startsOn);
     setTo(resident?.endsOn ?? rental.endsOn);
@@ -388,18 +396,31 @@ export function RentalPeople({
   }
 
   function set(workerId: string, days: { startsOn: string; endsOn: string } | null) {
+    if (!editable || !workerId || locked || submitting.current) return;
+    submitting.current = true;
     setError(null);
+    setCheck(null);
     startTransition(async () => {
-      const answer = await setListingRentalPersonAction(row.id, workerId, days, scope);
-      // After the await, commit the reset with the refreshed roster. The
-      // resident ID is unchanged when a stay moves to a different night.
-      startTransition(() => {
-        if (answer === "ok") {
-          if (worker === workerId) selectWorker("");
-          clearDay();
-        } else setError(t(rentalPersonMessageKey(answer)));
-        if (answer !== "error") router.refresh();
-      });
+      try {
+        const answer = await setListingRentalPersonAction(row.id, workerId, days, scope);
+        if (answer === "error") {
+          setCheck({ workerId, before: null });
+          return;
+        }
+        // Reset only on success, together with the refreshed roster.
+        startTransition(() => {
+          if (answer === "ok") {
+            if (worker === workerId) selectWorker("");
+            clearDay();
+          } else setError(t(rentalPersonMessageKey(answer)));
+          router.refresh();
+        });
+      } catch (cause) {
+        unstable_rethrow(cause);
+        setCheck({ workerId, before: null });
+      } finally {
+        submitting.current = false;
+      }
     });
   }
 
@@ -509,7 +530,7 @@ export function RentalPeople({
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    disabled={pending}
+                    disabled={locked}
                     aria-describedby={`${residentPrefix}-${p.workerId}`}
                     onClick={() => {
                       selectWorker(p.workerId);
@@ -523,7 +544,7 @@ export function RentalPeople({
                   {!filtered && (
                     <button
                       type="button"
-                      disabled={pending}
+                      disabled={locked}
                       aria-describedby={`${residentPrefix}-${p.workerId}`}
                       onClick={() => set(p.workerId, null)}
                       data-testid="listing-rental-person-remove"
@@ -556,7 +577,7 @@ export function RentalPeople({
               required
               value={worker}
               data-testid="listing-rental-person-select"
-              disabled={pending}
+              disabled={locked}
               onChange={(e) => selectWorker(e.target.value)}
             >
               <option value="" />
@@ -574,7 +595,7 @@ export function RentalPeople({
               className={`${inputCls} min-h-11`}
               required
               min={rental.startsOn}
-              disabled={pending}
+              disabled={locked}
               ref={arrivalInput}
               max={latestArrival}
               value={from}
@@ -588,7 +609,7 @@ export function RentalPeople({
               type="date"
               className={`${inputCls} min-h-11`}
               required
-              disabled={pending}
+              disabled={locked}
               min={earliestExit}
               max={rental.endsOn}
               value={to}
@@ -598,13 +619,44 @@ export function RentalPeople({
           </label>
           <button
             type="submit"
-            disabled={pending}
+            disabled={locked}
             data-testid="listing-rental-person-save"
             className={`${quietCls} col-span-2 justify-center sm:col-span-1`}
           >
             {t("rental.personSave")}
           </button>
         </form>
+      )}
+      {editable && check && (
+        <div className="flex flex-col items-start gap-2 text-sm text-text-primary [overflow-wrap:anywhere]">
+          {needsRead ? (
+            <>
+              <p role="alert">
+                {check.before && check.before !== rental.people && <span className="block">{t("rental.partialPeople")}</span>}
+                {t("rental.uncertainChange")}
+              </p>
+              <button
+                type="button"
+                className={quietCls}
+                data-testid="rental-check-list"
+                disabled={pending}
+                onClick={() => startTransition(() => {
+                  setCheck({ workerId: check.workerId, before: rental.people });
+                  router.refresh();
+                })}
+              >
+                {t("rental.refreshPeople")}
+              </button>
+            </>
+          ) : (
+            <p role="status" data-testid="rental-read-result">
+              {t(listed ? "rental.listedStay" : "rental.notListed", {
+                name: listed?.name ?? offered.get(check.workerId)?.name ?? t("rental.personUnnamed"),
+              })}
+              {listed && <span className="block tabular-nums">{day(listed.startsOn)} – {day(listed.endsOn)}</span>}
+            </p>
+          )}
+        </div>
       )}
       {error && (
         <p role="alert" className="text-sm text-state-danger">
