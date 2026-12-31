@@ -776,6 +776,38 @@ describe("on-device capture", () => {
     expect(startLocalDictation).toHaveBeenCalledOnce();
   });
 
+  it("keeps an ended panel failure visible when another field withdraws consent", () => {
+    const { session } = local();
+    ask();
+    session().onStart();
+    session().onEnd({ text: "", error: "network" });
+    expect(state()).toBe("failed");
+    runtime.show(1);
+    runtime.render(() => useBrowserDictation({}, "local")).setConsent(false);
+    runtime.show(0);
+    expect(state()).toBe("failed");
+    expect(find("voice-error")).toBeDefined();
+    expect(startLocalDictation).toHaveBeenCalledOnce();
+  });
+
+  it("revokes a pending local review even after recognition ends and consent is restored immediately", () => {
+    const { session } = local();
+    const onWithdrawn = vi.fn();
+    const onReviewWithdrawn = vi.fn();
+    const field = () => runtime.render(() => useBrowserDictation({ onWithdrawn, onReviewWithdrawn }, "local"));
+    field().setConsent(true);
+    field().start({ language: "lt" });
+    session().onStart();
+    session().onEnd({ text: "part", error: "audio-capture" });
+    expect(onWithdrawn).not.toHaveBeenCalled();
+    runtime.show(1);
+    const other = () => runtime.render(() => useBrowserDictation({}, "local"));
+    other().setConsent(false);
+    other().setConsent(true);
+    expect(onReviewWithdrawn).toHaveBeenCalledOnce();
+    expect(onWithdrawn).not.toHaveBeenCalled();
+  });
+
   it("a stopping local input still owns the mic until its final result, and a stale result cannot release a newer owner", () => {
     const { session } = local();
     const field = () => runtime.render(() => useBrowserDictation({}, "local"));

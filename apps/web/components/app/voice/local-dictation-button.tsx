@@ -15,7 +15,8 @@ type FieldProps = {
   onChange?: (value: string) => void;
   language?: string;
 };
-type Preview = { kind: "live" | "partial" | "overflow"; text: string };
+type Preview = { kind: "live"; text: string } |
+  { kind: "partial" | "overflow"; text: string; remaining: number | null; singleLine: boolean };
 
 export function LocalDictationButton(props: FieldProps) {
   return <Suspense fallback={null}><RoutedField {...props} /></Suspense>;
@@ -37,17 +38,34 @@ export function captureFieldTranscript(
   cancel: () => void,
 ) {
   const capture = watchDictationField(field, cancel);
-  const href = field.ownerDocument.location.href;
-  const original = field.value;
+  const singleLine = field.tagName === "INPUT";
+  const normalize = (text: string) => singleLine ? text.replace(/[\r\n]+/gu, " ") : text;
+  let reviewing = false;
   let latest = "";
   let ended = false;
   function close() {
     capture.close();
     latest = "";
     ended = true;
+    reviewing = false;
+  }
+  function review(kind: "partial" | "overflow", text: string) {
+    reviewing = true;
+    show({ kind, text, remaining: capture.remaining(), singleLine });
   }
   return {
     close,
+    appendEdited(text: string) {
+      if (!reviewing) return;
+      const edited = normalize(text);
+      if (!edited.trim()) return;
+      if (capture.apply(edited, onChange) === "too-long") {
+        review("overflow", edited);
+        return;
+      }
+      close();
+      show(null);
+    },
     onTranscript(text: string) {
       if (ended) return;
       if (text.trim()) latest = text;
@@ -56,14 +74,14 @@ export function captureFieldTranscript(
     onEnd({ text, error }: { text: string; error: string | null }) {
       if (ended) return;
       ended = true;
-      if (error) {
-        const sameField = field.isConnected && field.value === original && field.ownerDocument.location.href === href &&
-          field.ownerDocument.getElementById(field.id) === field;
-        const partial = text.trim() ? text : latest;
-        show(sameField && error !== "aborted" && partial.trim() ? { kind: "partial", text: partial } : null);
+      const result = normalize(error && !text.trim() ? latest : text);
+      if (error && error !== "aborted" && result.trim() && capture.isCurrent()) {
+        review("partial", result);
+      } else if (!error && capture.apply(result, onChange) === "too-long") {
+        review("overflow", result);
       } else {
-        const overflow = capture.apply(text, onChange) === "too-long";
-        show(overflow ? { kind: "overflow", text } : null);
+        close();
+        show(null);
       }
       latest = "";
     },
@@ -94,6 +112,7 @@ function FieldDictation({ fieldId, onChange, language }: FieldProps) {
     onTranscript(text) { target.current?.onTranscript(text); },
     onEnd(result) { target.current?.onEnd(result); },
     onWithdrawn: discard,
+    onReviewWithdrawn: discard,
   }, "local");
 
   useEffect(() => release, [release]);
@@ -126,6 +145,8 @@ function FieldDictation({ fieldId, onChange, language }: FieldProps) {
   }
 
   const control = "inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm text-text-secondary hover:text-text-primary focus-visible:ring-2 focus-visible:ring-brand-blue";
+  const overLimit = preview && preview.kind !== "live" && preview.remaining !== null &&
+    preview.text.trim().length > preview.remaining;
   const languageLabel = common("localeSwitch");
   const languagePicker = (
     <label className="flex min-h-11 flex-wrap items-center gap-2 text-sm text-text-secondary">
@@ -177,19 +198,40 @@ function FieldDictation({ fieldId, onChange, language }: FieldProps) {
         </div>
       )}
       {voice.preparing && <p role="status" className="text-sm text-text-secondary">{t("voiceLocalPreparing")}</p>}
-      {voice.failed && <p role="status" className="text-sm text-state-danger">{t(voice.busy ? "voiceMicBusy" : "voiceLocalFailed")}</p>}
+      {voice.failed && !preview && <p role="status" className="text-sm text-state-danger">{t(voice.busy ? "voiceMicBusy" : "voiceLocalFailed")}</p>}
       {voice.consented && preview && (preview.kind === "live" ? (
         <p className="max-w-prose whitespace-pre-wrap break-words text-sm text-text-secondary">{preview.text}</p>
       ) : (
         <div className="flex w-full max-w-prose flex-col items-start gap-1">
           <label className="flex w-full flex-col gap-1 text-sm text-text-secondary">
-            {t(preview.kind === "overflow" ? "voiceLocalTooLong" : "voiceLocalPartial")}
-            <textarea readOnly value={preview.text} rows={2} onFocus={(event) => event.currentTarget.select()}
-              className="w-full rounded-md border border-border-subtle bg-surface-1 p-2 text-text-primary" />
+            {t(preview.kind === "partial" ? "voiceLocalPartial" : "voiceLocalReview")}
+            <textarea value={preview.text} rows={2} autoComplete="off" spellCheck={false}
+              aria-invalid={Boolean(overLimit)}
+              onChange={(event) => {
+                const text = event.currentTarget.value;
+                setPreview({ ...preview, text: preview.singleLine ? text.replace(/[\r\n]+/gu, " ") : text });
+              }}
+              className="w-full rounded-md border border-border-subtle bg-surface-1 p-2 text-base text-text-primary" />
           </label>
-          <button type="button" className={control} onClick={() => { discard(); voice.clearFailure(); }}>
-            {t("voiceLocalDiscard")}
-          </button>
+          {preview.remaining !== null && (
+            <p role="status" className={overLimit ? "text-sm text-state-danger" : "text-sm text-text-secondary"}>
+              {overLimit && t("voiceLocalTooLong")} {preview.text.trim().length} / {preview.remaining}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-1">
+            <button type="button" className={control + " border border-border-subtle disabled:opacity-50"}
+              aria-controls={fieldId} disabled={!preview.text.trim() || Boolean(overLimit)}
+              onClick={() => {
+                if (!voice.consented) return;
+                target.current?.appendEdited(preview.text);
+                voice.clearFailure();
+              }}>
+              {t("voiceLocalAppend")}
+            </button>
+            <button type="button" className={control} onClick={() => { discard(); voice.clearFailure(); }}>
+              {t("voiceLocalDiscard")}
+            </button>
+          </div>
         </div>
       ))}
     </div>
