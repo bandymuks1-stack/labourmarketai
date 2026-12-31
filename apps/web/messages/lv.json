@@ -8466,6 +8466,7 @@
   },
   "projectForecast": {
     "saved": {
+      "finishShift": "Plānotā beigu datuma izmaiņas kopš versijas {version} (dienās)",
       "asOf": "Saglabātā prognoze balstās uz {date} datiem. Rezultāts ir aptuvens.",
       "show": "Skatīt saglabātās prognozes",
       "hide": "Paslēpt prognožu vēsturi",

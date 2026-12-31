@@ -21500,6 +21500,7 @@
   },
   "projectForecast": {
     "saved": {
+      "finishShift": "Verschil in verwachte einddatum ten opzichte van versie {version} (dagen)",
       "asOf": "Deze opgeslagen prognose gebruikt de gegevens van {date}. Het resultaat is een schatting.",
       "show": "Opgeslagen prognoses bekijken",
       "hide": "Prognosegeschiedenis verbergen",

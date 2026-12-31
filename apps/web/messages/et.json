@@ -8466,6 +8466,7 @@
   },
   "projectForecast": {
     "saved": {
+      "finishShift": "Eeldatava lõppkuupäeva muutus võrreldes versiooniga {version} (päevades)",
       "asOf": "Salvestatud prognoos põhineb kuupäeva {date} andmetel. Tulemus on hinnanguline.",
       "show": "Kuva salvestatud prognoosid",
       "hide": "Peida prognooside ajalugu",

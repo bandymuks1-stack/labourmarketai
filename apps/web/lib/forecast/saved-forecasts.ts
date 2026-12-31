@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { CapabilityCaller } from "@/lib/capabilities/contract";
 import { withSessionWorkspacePointer } from "@/lib/company/active-organization";
+import { daysBetween } from "./forecast-days";
 import { FORECAST_MODES } from "./forecast-modes";
 
 // Only project-level headlines. Never pass the underlying facts or internal mode
@@ -17,6 +18,11 @@ const version = z.object({
   status: z.enum(["ok", "insufficient_data", "not_applicable"]),
   confidence: z.enum(["insufficient", "low", "medium", "high"]),
   completionDate: z.string().date().nullable(),
+  // Only the stored date comparison, never internal costs or staff estimates.
+  comparisonWithPrevious: z.object({
+    previousVersion: z.number().int().positive(),
+    completionShiftDays: z.number().int(),
+  }).nullish().catch(null),
   deadlineRisk: z.enum(["on_track", "tight", "likely_miss", "overdue", "unknown"]),
 });
 
@@ -59,6 +65,18 @@ export async function readSavedForecasts(
     const versions = [parsed.data.latest, ...parsed.data.history];
     if (versions.some((v, i) => !matches(v.projectId) || (i > 0 && v.version >= versions[i - 1].version))) {
       return unavailable;
+    }
+    // A previous version outside the readable window cannot substantiate a
+    // change. Cross-check the supplied comparison; never infer one if absent.
+    for (const [i, current] of versions.entries()) {
+      const prior = versions[i + 1];
+      const change = current.comparisonWithPrevious;
+      if (change && (
+        !prior || change.previousVersion !== prior.version ||
+        current.status !== "ok" || prior.status !== "ok" ||
+        !prior.completionDate || !current.completionDate ||
+        change.completionShiftDays !== daysBetween(prior.completionDate, current.completionDate)
+      )) current.comparisonWithPrevious = null;
     }
     const cadence = schedule.safeParse(data.cadence);
     return { state: "saved", versions, cadence: cadence.success ? cadence.data : null };

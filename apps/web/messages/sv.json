@@ -21500,6 +21500,7 @@
   },
   "projectForecast": {
     "saved": {
+      "finishShift": "Ändring av beräknat slutdatum sedan version {version} (dagar)",
       "asOf": "Den sparade prognosen bygger på uppgifter från {date}. Resultatet är en uppskattning.",
       "show": "Visa sparade prognoser",
       "hide": "Dölj prognoshistorik",

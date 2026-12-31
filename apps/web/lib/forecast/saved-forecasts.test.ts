@@ -63,6 +63,41 @@ describe("project manager saved forecasts", () => {
     expect(html).not.toContain("recalculated each time");
   });
 
+  it.each([
+    ["2026-12-31", 3, "+3"],
+    ["2027-01-03", 0, "0"],
+    ["2027-01-05", -2, "-2"],
+  ] as const)("shows the recorded shift from %s with its actual baseline", async (date, days, label) => {
+    const comparisonWithPrevious = { previousVersion: 2, completionShiftDays: days, workerGapDelta: "private" };
+    run.mockResolvedValue({ ok: true, data: {
+      ...payload, latest: { ...latest, comparisonWithPrevious },
+      history: [{ ...latest, version: 2, completionDate: date }],
+    } });
+    const html = await render(true);
+    expect(html).toContain("Change in estimated finish date since version 2 (days)");
+    expect(html).toContain(`>${label}</dd>`);
+    expect(JSON.stringify(await readSavedForecasts(projectId, session))).not.toContain("private");
+    expect(await render(false)).toBe("");
+  });
+
+  it.each([
+    [null, latest],
+    [{ previousVersion: 2, completionShiftDays: null }, latest],
+    [{ previousVersion: 1, completionShiftDays: 0 }, latest],
+    [{ previousVersion: 2, completionShiftDays: 7 }, latest],
+    [{ previousVersion: 2, completionShiftDays: 0 }, previous],
+    [{ previousVersion: 2, completionShiftDays: 0 }, { ...latest, status: "not_applicable" }],
+    [{ previousVersion: 2, completionShiftDays: 0 }, null],
+  ] as const)("does not imply a change without consistent evidence %#", async (comparisonWithPrevious, prior) => {
+    run.mockResolvedValue({ ok: true, data: {
+      ...payload, latest: { ...latest, comparisonWithPrevious },
+      history: prior ? [{ ...prior, version: 2 }] : [],
+    } });
+    const html = await render(true);
+    expect(html).toContain("Version 3");
+    expect(html).not.toContain("forecast-completion-shift");
+  });
+
   it("keeps all versions visible if optional schedule settings cannot be read", async () => {
     run.mockResolvedValue({ ok: true, data: { ...payload, cadence: { unavailable: true } } });
     expect(await readSavedForecasts(projectId, session)).toMatchObject({ state: "saved", cadence: null });

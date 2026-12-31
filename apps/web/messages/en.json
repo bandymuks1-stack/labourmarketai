@@ -21500,6 +21500,7 @@
   },
   "projectForecast": {
     "saved": {
+      "finishShift": "Change in estimated finish date since version {version} (days)",
       "asOf": "Saved forecast based on data as of {date}. Actual results may differ.",
       "show": "View saved forecasts",
       "hide": "Hide forecast history",

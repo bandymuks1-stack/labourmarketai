@@ -21500,6 +21500,7 @@
   },
   "projectForecast": {
     "saved": {
+      "finishShift": "Zmiana przewidywanej daty zakończenia względem wersji {version} (w dniach)",
       "asOf": "Ta zapisana prognoza opiera się na danych z dnia {date}. Wynik jest szacunkowy.",
       "show": "Zobacz zapisane prognozy",
       "hide": "Ukryj historię prognoz",

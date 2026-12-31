@@ -78,6 +78,14 @@ export async function ProjectForecastPanel({
                           <div><dt>{t("completionLabel")}</dt><dd>{day(v.completionDate) ?? t("unknown")}</dd></div>
                           <div><dt>{t("deadlineLabel")}</dt><dd>{t(`risk.${v.deadlineRisk}`)}</dd></div>
                           <div><dt>{t("confidenceLabel")}</dt><dd>{t(`confidence.${v.confidence}`)}</dd></div>
+                          {v.comparisonWithPrevious && (
+                            <div className="flex flex-wrap gap-x-2 sm:col-span-3" data-testid="forecast-completion-shift">
+                              <dt>{t("saved.finishShift", { version: v.comparisonWithPrevious.previousVersion })}</dt>
+                              <dd className="font-semibold tabular-nums text-text-primary">
+                                {new Intl.NumberFormat(locale, { signDisplay: "exceptZero" }).format(v.comparisonWithPrevious.completionShiftDays)}
+                              </dd>
+                            </div>
+                          )}
                         </dl>
                       ) : (
                         <p className="mb-3">{v.status === "not_applicable" ? t("notApplicable") : t("insufficient")}</p>
