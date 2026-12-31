@@ -3935,6 +3935,7 @@
     }
   },
   "learning": {
+    "returnToSuggestion": "Atgriezties pie šī ieteikuma",
     "staleEntry": "Ieraksts ir mainīts vai izdzēsts — šis vienums vairs nav aktuāls."
   },
   "conversation": {

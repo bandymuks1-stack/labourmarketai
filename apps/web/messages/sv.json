@@ -7416,6 +7416,7 @@
     "requestProfileNote": "Leverantören ser ditt namn och din yrkesprofil (yrke, färdigheter, språk, kvalifikationer, certifikat, dokument, arbetslivserfarenhet och tillgänglighet), aldrig din telefon, e-post eller adress."
   },
   "learning": {
+    "returnToSuggestion": "Tillbaka till det här förslaget",
     "pageTitle": "Lärande och granskning",
     "pageLead": "Förslag som bygger på verklig arbetsaktivitet och som sparas för att en person ska granska dem. Inget här behandlas som bevisat i sig.",
     "lead": "Signaler blir förslag, och en person beslutar. Lärandet avgör aldrig något på egen hand.",

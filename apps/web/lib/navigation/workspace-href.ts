@@ -71,6 +71,8 @@ export const WORKSPACE_PARAM_SELF_HANDLED: Readonly<Record<string, (params: Para
   // The documents page answers for an org register entry it was opened on.
   "/dashboard/documents": (params) => params.has("orgDocument"),
   "/dashboard/inbox": () => true,
+  // Only a return from one journal item is bound. The general queue spans memberships.
+  "/dashboard/learning": (params) => params.has("learningReview"),
   "/dashboard/inbox/quick": () => true,
   // The review report narrows itself to `org` (the `org` inbox's report, round 8).
   "/dashboard/inbox/report": () => true,

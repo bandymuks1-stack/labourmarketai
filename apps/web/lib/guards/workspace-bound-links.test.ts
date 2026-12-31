@@ -192,6 +192,13 @@ describe("one destination guard", () => {
     expect(pageHandlesWorkspaceParam("/dashboard/company/people", new URLSearchParams("view=team"))).toBe(false);
     expect(pageHandlesWorkspaceParam("/dashboard/company/scouting", new URLSearchParams("offerNotice=team"))).toBe(true);
     expect(pageHandlesWorkspaceParam("/dashboard/absences", none)).toBe(false);
+    expect(pageHandlesWorkspaceParam("/dashboard/learning", none)).toBe(false);
+    const learning = new URLSearchParams({ org: ORG });
+    expect(pageHandlesWorkspaceParam("/dashboard/learning", learning)).toBe(false);
+    learning.set("learningReview", ORG);
+    expect(pageHandlesWorkspaceParam("/dashboard/learning", learning)).toBe(true);
+    learning.append("learningReview", "");
+    expect(pageHandlesWorkspaceParam("/dashboard/learning", learning)).toBe(true);
   });
 
   it("every page that reads `org` / `organization` / `outside` itself is on that list", () => {
@@ -202,7 +209,7 @@ describe("one destination guard", () => {
       .map((f) => "/" + rel(f).replace(/^app\/\[locale\]\//, "").replace(/\/page\.tsx$/, ""))
       .map((p) => p.replace(/\/\[[^\]]+\]/g, "/x"))
       .filter((p) => {
-        const everyMode = new URLSearchParams("view=members&review=off&offerNotice=team&interestNotice=x&orgDocument=x");
+        const everyMode = new URLSearchParams("view=members&review=off&offerNotice=team&interestNotice=x&orgDocument=x&learningReview=x");
         return !pageHandlesWorkspaceParam(p, everyMode);
       });
     expect(unhandled).toEqual([]);

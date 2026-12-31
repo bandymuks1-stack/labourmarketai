@@ -2,7 +2,12 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-const { session } = vi.hoisted(() => ({ session: vi.fn() }));
+const { session, workspace } = vi.hoisted(() => ({ session: vi.fn(), workspace: vi.fn() }));
+vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: workspace }));
+vi.mock("@/components/app/organization/open-workspace-button", () => ({
+  OpenWorkspaceButton: ({ organizationId }: { organizationId: string }) =>
+    createElement("button", { "data-open-workspace": organizationId }, "Switch workspace"),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: session }));
 vi.mock("@/lib/company/managed-organizations", () => ({ getManagedOrganizationIds: async () => ["org"] }));
@@ -23,12 +28,26 @@ function reply(data: unknown, failure?: Failure) {
   return { data: failure === "null-data" ? null : data, error: null };
 }
 
-async function render(opts: { queue?: Failure; identity?: Failure; policy?: Failure; empty?: boolean; own?: boolean } = {}) {
+const org = "00000000-0000-4000-8000-000000000010";
+const review = "00000000-0000-4000-8000-000000000020";
+const other = "00000000-0000-4000-8000-000000000030";
+async function render(opts: {
+  focus?: { org?: string | string[]; learningReview?: string | string[] };
+  active?: string; revoked?: boolean; omit?: boolean; noPolicy?: boolean;
+  queue?: Failure; identity?: Failure; policy?: Failure; empty?: boolean; own?: boolean } = {}) {
   const identity = vi.fn(() => reply(opts.own ? { id: "worker" } : null, opts.identity));
   const pending = { id: "item", status: "pending", suggestion_kind: "confirm_skill", subject_worker_id: "worker", organization_id: "org" };
+  workspace.mockResolvedValue({
+    activeWorkspaceId: opts.active ?? org, membershipsComplete: true,
+    workspaces: opts.revoked ? [] : [{ id: org, kind: "organization", governanceRole: "owner", relationship: "owner" }],
+  });
+  const filters = new Map<string, string>();
+  const policyFilters = new Map<string, string>();
+  const sweep = vi.fn();
   session.mockResolvedValue({
     auth: { getUser: async () => ({ data: { user: { id: "viewer" } } }) },
-    rpc: async (name: string) => {
+    rpc: async (name: string, args: unknown) => {
+      sweep(name, args);
       expect(name).toBe("close_stale_learning_review_items");
       return { data: null, error: null };
     },
@@ -38,14 +57,35 @@ async function render(opts: { queue?: Failure; identity?: Failure; policy?: Fail
           expect([field, value]).toEqual(["profile_id", "viewer"]);
           return { maybeSingle: identity };
         } };
-        if (table === "learning_review_queue") return { order: () => reply(opts.empty ? [] : [pending], opts.queue) };
-        if (table === "learning_policy_settings") return { order: () => reply([{ id: "policy", organization_id: "org", enabled: true }], opts.policy) };
+        if (table === "learning_review_queue") return {
+          eq(field: string, value: string) { filters.set(field, value); return this; },
+          order() {
+            if (opts.focus?.learningReview === undefined) return reply(opts.empty ? [] : [pending], opts.queue);
+            // The chosen suggestion is older than a full page of other work.
+            const rows = Array.from({ length: 1001 }, (_, index) => ({ ...pending, id: "later-" + index, organization_id: org }));
+            if (!opts.omit) rows.push({ ...pending, id: review, organization_id: org });
+            return reply(rows.filter(row => (!filters.has("id") || row.id === filters.get("id")) &&
+              (!filters.has("organization_id") || row.organization_id === filters.get("organization_id"))).slice(0, 1000), opts.queue);
+          },
+        };
+        if (table === "learning_policy_settings") return {
+          eq(field: string, value: string) { policyFilters.set(field, value); return this; },
+          order() {
+            const rows = Array.from({ length: 1001 }, (_, index) => ({ id: "other-" + index, organization_id: other, enabled: false }));
+            if (!opts.noPolicy) rows.push({ id: "policy", organization_id: org, enabled: true });
+            return reply((opts.focus?.learningReview === undefined ? rows.slice(-1) :
+              rows.filter(row => !policyFilters.has("organization_id") || row.organization_id === policyFilters.get("organization_id"))
+                .slice(0, 1000)), opts.policy);
+          },
+        };
         throw new Error("Unexpected table " + table);
       },
     }),
   });
-  const html = renderToStaticMarkup(await LearningPage({ params: Promise.resolve({ locale: "lt" }) }));
-  return { html, identity };
+  const html = renderToStaticMarkup(await LearningPage({
+    params: Promise.resolve({ locale: "lt" }), searchParams: Promise.resolve(opts.focus ?? {}),
+  }));
+  return { html, identity, filters, policyFilters, sweep };
 }
 
 describe("learning page reads the review queue and policy independently", () => {
@@ -56,6 +96,64 @@ describe("learning page reads the review queue and policy independently", () => 
     expect(html).not.toContain('data-testid="learning-empty"');
     expect(html).not.toContain("learning-item-actions-");
     expect(identity).not.toHaveBeenCalled();
+  });
+
+  const focus = { org, learningReview: review };
+
+  it("opens only the exact suggestion beyond the row cap and retains a way back to all", async () => {
+    const { html, filters, policyFilters, sweep } = await render({ focus });
+    expect(sweep).toHaveBeenCalledExactlyOnceWith("close_stale_learning_review_items", { p_organization_id: org });
+    expect(Object.fromEntries(policyFilters)).toEqual({ organization_id: org });
+    expect(html).toContain("manager.policyOn");
+    expect(html).not.toContain("manager.policyOff");
+    expect(Object.fromEntries(filters)).toEqual({ id: review, organization_id: org });
+    expect(html).toContain(`id="learning-review-${review}"`);
+    expect(html).toContain(`data-testid="learning-item-actions-${review}"`);
+    expect(html).not.toContain("later-");
+    expect(html).toContain('href="/dashboard/learning"');
+  });
+
+  it.each([
+    { focus, revoked: true }, { focus, omit: true }, { focus, own: true },
+    { focus: { ...focus, org: other } },
+    { focus: { ...focus, learningReview: [review, other] } },
+    { focus: { learningReview: review } }, { focus: { ...focus, learningReview: "invalid" } },
+  ])("cannot substitute another decision on an unavailable return %j", async opts => {
+    const { html } = await render(opts);
+    expect(html).toContain("recordUnavailable");
+    expect(html).not.toContain("learning-item-actions-");
+  });
+
+  it("blocks repeated organizations before reading a focused queue only", async () => {
+    session.mockClear();
+    const repeated = [org, other];
+    const blocked = await render({ focus: { ...focus, org: repeated } });
+    expect(blocked.html).toContain("workspace-link-guard");
+    expect(blocked.html).not.toContain("learning-item-actions-");
+    expect(session).not.toHaveBeenCalled();
+    const general = await render({ focus: { org: repeated } });
+    expect(general.html).toContain("learning-item-actions-item");
+    expect(general.sweep).toHaveBeenCalledExactlyOnceWith("close_stale_learning_review_items", { p_organization_id: null });
+    expect(general.policyFilters.size).toBe(0);
+  });
+
+  it("offers a switch without decisions after an organization change in another tab", async () => {
+    const { html, filters } = await render({ focus, active: other });
+    expect(filters.size).toBe(0);
+    expect(html).toContain(`data-open-workspace="${org}"`);
+    expect(html).not.toContain("learning-item-actions-");
+  });
+
+  it("does not infer an organization policy from management of a different company", async () => {
+    const { html } = await render({ focus, noPolicy: true });
+    expect(html).not.toContain("learning-policy-panel");
+    expect(html).not.toContain("manager.policyOff");
+  });
+
+  it("does not turn a failed focused identity read into a decision", async () => {
+    const { html } = await render({ focus, identity: "error" });
+    expect(html).toContain("learning-queue-retry");
+    expect(html).not.toContain("learning-item-actions-");
   });
 
   it("only a successful empty read shows the empty-state door", async () => {

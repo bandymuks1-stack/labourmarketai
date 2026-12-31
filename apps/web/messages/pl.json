@@ -7416,6 +7416,7 @@
     "requestProfileNote": "Usługodawca zobaczy Państwa imię i profil zawodowy (zawód, umiejętności, języki, kwalifikacje, certyfikaty, dokumenty, doświadczenie i dostępność), nigdy Państwa telefonu, e-maila ani adresu."
   },
   "learning": {
+    "returnToSuggestion": "Wróć do tej sugestii",
     "pageTitle": "Nauka i weryfikacja",
     "pageLead": "Sugestie wyciągnięte z rzeczywistej aktywności zawodowej, przechowywane do weryfikacji przez osobę. Nic tu nie jest traktowane jako udowodnione samo w sobie.",
     "lead": "Sygnały stają się sugestiami, a decyduje osoba. Uczenie nigdy niczego nie rozstrzyga samodzielnie.",

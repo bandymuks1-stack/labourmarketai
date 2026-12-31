@@ -5,6 +5,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 import {
   MANAGER_SETTABLE_STATUSES,
   isTerminalStaleOutcome,
@@ -111,10 +112,11 @@ function mapReviewRow(r: Record<string, unknown>): ReviewItemRow {
  */
 async function closeStaleReviewItems(
   supabase: SupabaseClient,
+  organizationId: string | null,
 ): Promise<{ absent: boolean }> {
   try {
     const { error } = await asAny(supabase).rpc("close_stale_learning_review_items", {
-      p_organization_id: null,
+      p_organization_id: organizationId,
     });
     return { absent: isAbsent(error) };
   } catch {
@@ -126,7 +128,12 @@ async function closeStaleReviewItems(
 /** Review-queue items the caller is allowed to see (RLS: own-worker, org-manager,
  *  or admin). Newest first. Stale items are closed server-side first, so the
  *  list never renders a permanently-unactionable pending badge. */
-export async function listVisibleReviewItems(): Promise<ReviewQueueListResult> {
+export async function listVisibleReviewItems(
+  focus?: { reviewId: string; organizationId: string },
+): Promise<ReviewQueueListResult> {
+  if (focus !== undefined && (!isUuid(focus?.reviewId) || !isUuid(focus?.organizationId))) {
+    return { kind: "unreadable" };
+  }
   try {
     const supabase = await createClient();
     const {
@@ -138,15 +145,17 @@ export async function listVisibleReviewItems(): Promise<ReviewQueueListResult> {
     // already truthful (no pending badge on an unactionable item). If the RPC is
     // absent the lifecycle is not deployed yet — degrade to the honest
     // "not available yet" state rather than rendering controls that cannot work.
-    const { absent } = await closeStaleReviewItems(supabase);
+    const { absent } = await closeStaleReviewItems(supabase, focus?.organizationId ?? null);
     if (absent) return { kind: "needs-migration" };
 
-    const { data, error } = await asAny(supabase)
+    const query = asAny(supabase)
       .from("learning_review_queue")
       .select(
         "id, subject_worker_id, subject_skill_id, organization_id, journal_entry_id, suggestion_kind, status, reviewed_by, reviewed_at, review_note, produced_confirmation_id, policy_id, created_at, workers(profiles(full_name, email)), skills(slug), journal_entries(superseded_by, deleted_at)",
-      )
-      .order("created_at", { ascending: false });
+      );
+    // Filter the same authorized read before the API row cap, even for an old link.
+    const scoped = focus ? query.eq("id", focus.reviewId).eq("organization_id", focus.organizationId) : query;
+    const { data, error } = await scoped.order("created_at", { ascending: false });
     if (isAbsent(error)) return { kind: "needs-migration" };
     if (error || !Array.isArray(data)) return { kind: "unreadable" };
     return { kind: "ok", rows: data.map(mapReviewRow) };
@@ -235,7 +244,8 @@ function mapPolicyRow(r: Record<string, unknown>): LearningPolicyRow {
 }
 
 /** Policies the caller can see (RLS: org-manager or admin only). */
-export async function listManagedLearningPolicies(): Promise<LearningPolicyListResult> {
+export async function listManagedLearningPolicies(organizationId?: string): Promise<LearningPolicyListResult> {
+  if (organizationId !== undefined && !isUuid(organizationId)) return { kind: "unreadable" };
   try {
     const supabase = await createClient();
     const {
@@ -243,12 +253,13 @@ export async function listManagedLearningPolicies(): Promise<LearningPolicyListR
     } = await supabase.auth.getUser();
     if (!user) return { kind: "not-authed" };
 
-    const { data, error } = await asAny(supabase)
+    const query = asAny(supabase)
       .from("learning_policy_settings")
       .select(
         "id, organization_id, policy_kind, enabled, scope, rule, enabled_by, enabled_at, disabled_by, disabled_at",
-      )
-      .order("created_at", { ascending: false });
+      );
+    const scoped = organizationId ? query.eq("organization_id", organizationId) : query;
+    const { data, error } = await scoped.order("created_at", { ascending: false });
     if (isAbsent(error)) return { kind: "needs-migration" };
     if (error || !Array.isArray(data)) return { kind: "unreadable" };
     return { kind: "ok", rows: data.map(mapPolicyRow) };

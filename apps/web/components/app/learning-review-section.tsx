@@ -253,8 +253,10 @@ export function LearningReviewSection({
             {orgItems.map((item) => (
               <li
                 key={item.id}
+                id={`learning-review-${item.id}`}
+                tabIndex={-1}
                 data-testid="learning-review-row"
-                className="flex flex-col gap-2 rounded-lg border border-ink-500 bg-ink-800/30 p-3"
+                className="flex scroll-mt-24 flex-col gap-2 rounded-lg border border-ink-500 bg-ink-800/30 p-3 target:ring-2 target:ring-brand-blue"
               >
                 <ItemSummary item={item} labels={labels} skillName={skillName} />
                 {item.journalEntryId && (

@@ -3935,6 +3935,7 @@
     }
   },
   "learning": {
+    "returnToSuggestion": "Tilbake til dette forslaget",
     "staleEntry": "Oppføringen er endret eller slettet — dette elementet er ikke lenger aktuelt."
   },
   "conversation": {

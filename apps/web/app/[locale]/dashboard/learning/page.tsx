@@ -1,4 +1,12 @@
 import { redirect } from "next/navigation";
+import { Link } from "@/lib/i18n/navigation";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { reviewOrganizationAccess } from "@/lib/journal/review-scope";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { Notice } from "@/components/ui/Notice";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -44,11 +52,18 @@ async function readViewerWorkerId(supabase: Awaited<ReturnType<typeof createClie
  */
 export default async function LearningPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ learningReview?: string | string[]; org?: string | string[] }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const query = await searchParams;
+  if (query?.learningReview !== undefined) {
+    const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+    if (repeatedOrg) return repeatedOrg;
+  }
 
   const supabase = await createClient();
   const {
@@ -58,8 +73,29 @@ export default async function LearningPage({
 
   const t = await getTranslations("learning");
   const tDisclosure = await getTranslations("common.disclosure");
-  const itemsResult = await listVisibleReviewItems();
-  const policiesResult = await listManagedLearningPolicies();
+  const tNotice = await getTranslations("auth.notifications");
+  const unavailable = () => (
+    <Notice title={<h1>{t("pageTitle")}</h1>} tone="warning" testId="learning-suggestion-unavailable"
+      destination={{ href: "/dashboard/learning", label: t("pageTitle") }}>
+      {tNotice("recordUnavailable")}
+    </Notice>
+  );
+  let focus: { reviewId: string; organizationId: string } | undefined;
+  if (query?.learningReview !== undefined) {
+    if (!isUuid(query.learningReview) || !isUuid(query.org)) return unavailable();
+    const access = reviewOrganizationAccess(query.org, await getWorkspaceContext());
+    if (access.kind === "changed" || access.kind === "read-failed") {
+      const labels = await workspaceNoticeLabels();
+      const title = <h1>{t("pageTitle")}</h1>;
+      return access.kind === "changed"
+        ? <WorkspaceChangedNotice state="changed" organizationId={access.organizationId} labels={labels} title={title} />
+        : <WorkspaceChangedNotice state="read-failed" labels={labels} title={title} />;
+    }
+    if (access.kind !== "active") return unavailable();
+    focus = { reviewId: query.learningReview.toLowerCase(), organizationId: query.org.toLowerCase() };
+  }
+  const itemsResult = focus ? await listVisibleReviewItems(focus) : await listVisibleReviewItems();
+  const policiesResult = focus ? await listManagedLearningPolicies(focus.organizationId) : await listManagedLearningPolicies();
 
   // The caller's own workers.id — rows about the viewer render as read-only
   // transparency rows (a subject never reviews suggestions about themselves).
@@ -67,7 +103,13 @@ export default async function LearningPage({
   const viewerWorkerId = items?.length ? await readViewerWorkerId(supabase, user.id) : null;
   const needsMigration =
     itemsResult.kind === "needs-migration" || policiesResult.kind === "needs-migration";
-  const policies = policiesResult.kind === "ok" ? policiesResult.rows : [];
+  if (focus && items && (items.length !== 1 || items[0]?.id !== focus.reviewId ||
+      items[0].organizationId !== focus.organizationId || items[0].subjectWorkerId === viewerWorkerId)) {
+    return unavailable();
+  }
+  const policies = policiesResult.kind === "ok"
+    ? policiesResult.rows.filter((row) => !focus || row.organizationId === focus.organizationId)
+    : [];
   const policiesUnreadable = policiesResult.kind !== "ok";
 
   // Manager authority comes from the app-side mirror of manages_organization()
@@ -77,10 +119,9 @@ export default async function LearningPage({
   // A visible policy row also proves authority (RLS shows it only to a
   // manager or admin), so either signal counts.
   const isManager = policies.length > 0 || await getManagedOrganizationIds().then(
-    (ids) => ids.length > 0,
+    (ids) => focus ? ids.includes(focus.organizationId) : ids.length > 0,
     () => false,
   );
-  const tNotice = await getTranslations("auth.notifications");
   const tRetry = await getTranslations("homeRegions");
 
   const labels: LearningLabels = {
@@ -132,6 +173,11 @@ export default async function LearningPage({
           <p>{t("lead")}</p>
         </Explain>
       </header>
+      {focus && (
+        <Link href="/dashboard/learning" className="ui-link inline-flex min-h-11 w-fit items-center">
+          {t("manager.queueHeading")}
+        </Link>
+      )}
       <LearningReviewSection
         initialItems={viewerWorkerId === undefined ? null : items}
         policies={policies}
