@@ -21510,6 +21510,22 @@
     "helpNeeded": "Reikia pagalbos — {stage}:"
   },
   "projectForecast": {
+    "saved": {
+      "draft": "Kol projektas yra juodraštis, prognozės istorijoje nesaugomos. Pradėjus projektą, jos gali būti išsaugomos pagal organizacijos nustatymus.",
+      "finishShift": "Numatomos pabaigos pokytis nuo {version} versijos (dienomis)",
+      "asOf": "Išsaugota prognozė pagal {date} dienos duomenis. Faktinis rezultatas gali skirtis.",
+      "show": "Peržiūrėti išsaugotas prognozes",
+      "hide": "Slėpti prognozių istoriją",
+      "empty": "Išsaugotų prognozių dar nematyti.",
+      "unavailable": "Nepavyko įkelti išsaugotų prognozių. Bandykite dar kartą.",
+      "version": "Versija {version}",
+      "schedule": "Nustatytas perskaičiavimas",
+      "weekly": "kas savaitę",
+      "daily": "kasdien",
+      "hourly": "kas valandą",
+      "live": "po reikšmingų pokyčių",
+      "paused": "sustabdytas"
+    },
     "title": "Prognozė",
     "notFact": "Prognozė iš šio projekto užfiksuoto darbo {date} dienai — ne faktas ir ne pažadas. Ji perskaičiuojama kaskart atidarius šį puslapį.",
     "unavailable": "Prognozės šiuo metu nepavyko perskaityti.",

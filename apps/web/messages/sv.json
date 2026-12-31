@@ -21510,6 +21510,22 @@
     "helpNeeded": "Hjälp behövs — {stage}:"
   },
   "projectForecast": {
+    "saved": {
+      "draft": "Prognoser sparas inte så länge projektet är ett utkast. När projektet har startat kan prognoser sparas enligt organisationens inställningar.",
+      "finishShift": "Ändring av beräknat slutdatum sedan version {version} (dagar)",
+      "asOf": "Den sparade prognosen bygger på uppgifter från {date}. Resultatet är en uppskattning.",
+      "show": "Visa sparade prognoser",
+      "hide": "Dölj prognoshistorik",
+      "empty": "Inga sparade prognoser syns ännu.",
+      "unavailable": "Det gick inte att läsa in sparade prognoser. Försök igen.",
+      "version": "Prognosversion {version}",
+      "schedule": "Inställning för omräkning",
+      "weekly": "varje vecka",
+      "daily": "varje dag",
+      "hourly": "varje timme",
+      "live": "efter större ändringar",
+      "paused": "pausad"
+    },
     "title": "Prognos",
     "notFact": "En prognos utifrån projektets registrerade arbete per {date} — inte ett faktum och inte ett löfte. Den räknas om varje gång sidan öppnas.",
     "unavailable": "Prognosen kunde inte läsas just nu.",

@@ -8480,6 +8480,22 @@
     "helpNeeded": "Vajadzīga palīdzība — {stage}:"
   },
   "projectForecast": {
+    "saved": {
+      "draft": "Kamēr projekts ir melnraksts, prognozes netiek saglabātas. Pēc projekta sākuma prognozes var saglabāt atbilstoši organizācijas iestatījumiem.",
+      "finishShift": "Plānotā beigu datuma izmaiņas kopš versijas {version} (dienās)",
+      "asOf": "Saglabātā prognoze balstās uz {date} datiem. Rezultāts ir aptuvens.",
+      "show": "Skatīt saglabātās prognozes",
+      "hide": "Paslēpt prognožu vēsturi",
+      "empty": "Saglabātās prognozes vēl nav redzamas.",
+      "unavailable": "Neizdevās ielādēt saglabātās prognozes. Mēģiniet vēlreiz.",
+      "version": "Versija {version}",
+      "schedule": "Pārrēķina iestatījums",
+      "weekly": "katru nedēļu",
+      "daily": "katru dienu",
+      "hourly": "katru stundu",
+      "live": "pēc būtiskām izmaiņām",
+      "paused": "apturēts"
+    },
     "title": "Prognoze",
     "notFact": "Prognoze no šī projekta reģistrētā darba uz {date} — nav fakts un nav solījums. To pārrēķina katru reizi, kad šī lapa tiek atvērta.",
     "unavailable": "Prognozi pašlaik neizdevās nolasīt.",

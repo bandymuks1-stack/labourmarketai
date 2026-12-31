@@ -30,6 +30,7 @@ import { CrewCompany, RosterCompany, UnlessSupplied } from "@/components/app/pro
 import { ProjectCourseTrack } from "@/components/app/projects/project-course-track";
 import { deriveProjectCourse } from "@/lib/projects/project-course";
 import { ProjectForecastPanel } from "@/components/app/projects/project-forecast-panel";
+import { readSavedForecasts } from "@/lib/forecast/saved-forecasts";
 import { readProjectForecast } from "@/lib/forecast/forecast-read";
 import { ProjectWeekGoal } from "@/components/app/projects/project-week-goal";
 import { deriveWeeklyGoal } from "@/lib/projects/weekly-goal";
@@ -133,10 +134,10 @@ export default async function ProjectStadiumPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ area?: string; [WORLD_BACK_PARAM]?: string | string[]; [PROJECT_LIST_BACK_PARAM]?: string | string[] }>;
+  searchParams: Promise<{ area?: string; forecastHistory?: string | string[]; [WORLD_BACK_PARAM]?: string | string[]; [PROJECT_LIST_BACK_PARAM]?: string | string[] }>;
 }) {
   const { locale, id } = await params;
-  const { area: rawArea, [WORLD_BACK_PARAM]: cameFromMap, [PROJECT_LIST_BACK_PARAM]: fromProjects } = await searchParams;
+  const { area: rawArea, forecastHistory, [WORLD_BACK_PARAM]: cameFromMap, [PROJECT_LIST_BACK_PARAM]: fromProjects } = await searchParams;
   setRequestLocale(locale);
   // A `?org=` link naming another workspace: the switch (or "unavailable")
   // INSTEAD of the page, decided in this request before any read
@@ -398,6 +399,14 @@ export default async function ProjectStadiumPage({
   // The project forecast (SEP-1: a forecast, never a fact), read on demand for
   // this manager from the project's recorded facts — lib/forecast/forecast-read.ts.
   const [projectTrace, forecastRead] = await Promise.all([reads.trace, reads.forecast]);
+  const showHistory = forecastHistory === "1";
+  const historyBase = areaHref(selectedArea).split("#", 1)[0];
+  const historyHref = showHistory
+    ? `${historyBase}#project-forecast`
+    : `${historyBase}${historyBase.includes("?") ? "&" : "?"}forecastHistory=1#project-forecast`;
+  const history = showHistory && managesProject && forecastRead.state !== "not_manager"
+    ? await readSavedForecasts(id, { supabase, userId: user.id, locale })
+    : null;
 
   /** Place and dates are changed on the operations page's own form. */
   const factsHref = keepWorkspaceParam(`/${locale}/dashboard/projects/${id}/operations#ops-manage`, currentOrg);
@@ -556,7 +565,15 @@ export default async function ProjectStadiumPage({
       {/* ── THE PROJECT COURSE (Future Experience C): the same route the
             assigned workers see — one shared goal for the whole team. ── */}
       <ProjectCourseTrack course={stadiumCourse} locale={locale} projectId={id} />
-      <ProjectForecastPanel read={forecastRead} locale={locale} projectId={id} workspaceId={currentOrg} />
+      <ProjectForecastPanel
+        read={forecastRead}
+        locale={locale}
+        projectId={id}
+        workspaceId={currentOrg}
+        history={history}
+        projectIsDraft={ops.project.status === "draft"}
+        historyHref={managesProject ? historyHref : undefined}
+      />
       <ProjectWeekGoal goal={stadiumWeekGoal} locale={locale} projectId={id} />
       {/* Where the course or the week has nothing to draw: the REAL first
           step (the stages panel, the task form), never a decorative screen. */}

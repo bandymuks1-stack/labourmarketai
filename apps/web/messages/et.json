@@ -8480,6 +8480,22 @@
     "helpNeeded": "Abi on vaja — {stage}:"
   },
   "projectForecast": {
+    "saved": {
+      "draft": "Projekti mustandi puhul prognoose ei salvestata. Pärast projekti algust saab prognoose salvestada vastavalt organisatsiooni seadetele.",
+      "finishShift": "Eeldatava lõppkuupäeva muutus võrreldes versiooniga {version} (päevades)",
+      "asOf": "Salvestatud prognoos põhineb kuupäeva {date} andmetel. Tulemus on hinnanguline.",
+      "show": "Kuva salvestatud prognoosid",
+      "hide": "Peida prognooside ajalugu",
+      "empty": "Salvestatud prognoose pole veel näha.",
+      "unavailable": "Salvestatud prognoose ei saanud laadida. Proovi uuesti.",
+      "version": "Versioon {version}",
+      "schedule": "Ümberarvutuse seadistus",
+      "weekly": "iga nädal",
+      "daily": "iga päev",
+      "hourly": "iga tund",
+      "live": "pärast olulisi muudatusi",
+      "paused": "peatatud"
+    },
     "title": "Prognoos",
     "notFact": "Prognoos selle projekti salvestatud töö põhjal seisuga {date} — mitte fakt ega lubadus. See arvutatakse uuesti iga kord, kui see leht avaneb.",
     "unavailable": "Prognoosi ei õnnestunud praegu lugeda.",
