@@ -178,6 +178,13 @@ test("worker chooses a delivery time; the existing cron submits journal hours to
     const rule = main.getByTestId("automation-schedule").filter({ hasText: "QA-SYNTHETIC Alfa" });
     await expect(rule.getByTestId("automation-coverage")).toBeVisible();
     await expect(rule.getByTestId("automation-coverage")).toHaveText(lt.timesheets.rules.coverage.replace("{period}", day));
+    const journal = rule.getByTestId("automation-journal");
+    await expect(journal).toBeVisible();
+    const journalUrl = new URL((await journal.getAttribute("href")) ?? "", page.url());
+    expect(journalUrl.origin).toBe(new URL(page.url()).origin);
+    expect(journalUrl.pathname).toMatch(/\/(?:lt\/)?dashboard\/journal$/);
+    expect(journalUrl.search).toBe(`?review=recorded&to=${day}&from=${day}`);
+    expect(journalUrl.hash).toBe("#journal-focused-records");
     expect(await rows(schedulePath, ownerToken)).toHaveLength(0);
     expect(await rows(schedulePath, otherToken)).toHaveLength(0);
 

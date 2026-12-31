@@ -6326,6 +6326,7 @@
     "rules": {
       "title": "Automatiseringer",
       "coverage": "Planlagt rapportperiode · {period}",
+      "periodJournal": "Min personlige journal for disse dagene",
       "openOverlap": "Åpne overlappende timeliste · {period} · {status}",
       "recentMatchNotices": "Siste varsler om treff",
       "openNewMatches": "Vis nye treff siden sist",

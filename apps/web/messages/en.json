@@ -17732,6 +17732,7 @@
     "rules": {
       "title": "Automations",
       "coverage": "Planned reporting period · {period}",
+      "periodJournal": "My personal journal entries for these dates",
       "openOverlap": "Open overlapping timesheet · {period} · {status}",
       "recentMatchNotices": "Recent match notifications",
       "openNewMatches": "View new matches since your last visit",

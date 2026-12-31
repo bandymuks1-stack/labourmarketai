@@ -17732,6 +17732,7 @@
     "rules": {
       "title": "Automatiseringen",
       "coverage": "Geplande rapportageperiode · {period}",
+      "periodJournal": "Mijn persoonlijke logboek voor deze dagen",
       "openOverlap": "Overlappende urenstaat openen · {period} · {status}",
       "recentMatchNotices": "Recente meldingen over zoekresultaten",
       "openNewMatches": "Nieuwe resultaten sinds uw laatste bezoek bekijken",

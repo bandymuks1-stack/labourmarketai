@@ -3,6 +3,7 @@ import type { getTranslations } from "next-intl/server";
 
 import { PendingButton } from "@/components/app/pending-submit";
 import { Link } from "@/lib/i18n/navigation";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { savedSearchHref, type SavedSearch } from "@/lib/opportunities/saved-search-model";
 import { notificationEventHref } from "@/lib/notifications/events";
 import { formatScheduledDelivery, formatUtcDate, formatUtcDateRange } from "@/lib/time/display";
@@ -109,6 +110,18 @@ export function AutomationsList({
               {ended ? <span>{t("rules.accessEnded")}</span> : null}
               {next ? <span>{t("schedule.next", { date: next, zone: s.time_zone })}</span> : null}
               {coverage && <span data-testid="automation-coverage">{t("rules.coverage", { period: coverage.label })}</span>}
+              {coverage && listed && (
+                // The worker's journal includes other work too. It is not a report snapshot.
+                <Link
+                  href={journalRecordReviewHref("recorded", { startIso: coverage.start, endIso: coverage.end }) as "/dashboard"}
+                  prefetch={false}
+                  className="inline-flex min-h-11 items-center break-words text-sm text-brand-blue underline"
+                  data-testid="automation-journal"
+                >
+                  {t("rules.periodJournal")}
+                  <span className="sr-only"> · {coverage.label}</span>
+                </Link>
+              )}
               {overlaps.map(sheet => {
                 const period = formatUtcDateRange(sheet.periodStart, sheet.periodEnd, locale);
                 return period && (
