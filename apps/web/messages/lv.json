@@ -2208,6 +2208,8 @@
         "unavailable": "Komandas neizdevās ielādēt. Mēģiniet vēlreiz.",
         "manage": "Mainīt komandas",
         "kindTeam": "komanda",
+        "offeredBy": "Komandu piedāvāja <name>{company}</name>",
+        "rosterOf": "Uzņēmuma <name>{company}</name> sarakstā",
         "individual": "Piešķirti pa vienam"
       },
       "mapLink": "Karte",

@@ -7174,6 +7174,8 @@
         "unavailable": "The teams could not be loaded. Try again.",
         "manage": "Change teams",
         "kindTeam": "team",
+        "offeredBy": "Crew offered by <name>{company}</name>",
+        "rosterOf": "On the roster of <name>{company}</name>",
         "individual": "Assigned one by one"
       },
       "mapLink": "Map",

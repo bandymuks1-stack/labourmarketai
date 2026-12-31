@@ -2208,6 +2208,8 @@
         "unavailable": "Meeskondi ei õnnestunud laadida. Proovige uuesti.",
         "manage": "Muuda meeskondi",
         "kindTeam": "meeskond",
+        "offeredBy": "Meeskonna pakkus <name>{company}</name>",
+        "rosterOf": "Ettevõtte <name>{company}</name> nimekirjas",
         "individual": "Määratud ükshaaval"
       },
       "mapLink": "Kaart",

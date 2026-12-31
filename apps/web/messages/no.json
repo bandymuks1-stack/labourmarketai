@@ -2208,6 +2208,8 @@
         "unavailable": "Teamene kunne ikke lastes inn. Prøv igjen.",
         "manage": "Endre team",
         "kindTeam": "arbeidslag",
+        "offeredBy": "Arbeidslag tilbudt av <name>{company}</name>",
+        "rosterOf": "På personlisten til <name>{company}</name>",
         "individual": "Tildelt én og én"
       },
       "mapLink": "Kart",

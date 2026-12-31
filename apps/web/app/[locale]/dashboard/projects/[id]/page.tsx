@@ -26,7 +26,7 @@ import { crewCompany, projectPageTeams } from "@/lib/projects/project-page-teams
 import { readProjectCompanies } from "@/lib/projects/project-companies";
 import { Notice } from "@/components/ui/Notice";
 import { StructureTree } from "@/components/ui/StructureTree";
-import { CrewCompany, UnlessSupplied } from "@/components/app/projects/crew-company";
+import { CrewCompany, RosterCompany, UnlessSupplied } from "@/components/app/projects/crew-company";
 import { ProjectCourseTrack } from "@/components/app/projects/project-course-track";
 import { deriveProjectCourse } from "@/lib/projects/project-course";
 import { ProjectForecastPanel } from "@/components/app/projects/project-forecast-panel";
@@ -356,8 +356,8 @@ export default async function ProjectStadiumPage({
     companies ? crewCompany(teamRows, teamOrgId, await companies.suppliers) : null;
   // The project's own company, beside a person on its active roster.
   const ownCompany = (workerId: string | undefined) =>
-    workerId && companies?.own?.workerIds.has(workerId) ? (
-      <span data-testid="stadium-person-company">{companies.own.name}</span>
+    workerId && companies?.own?.workerIds.has(workerId) && companies.own.name.trim() ? (
+      <RosterCompany name={companies.own.name} t={tTeam} />
     ) : null;
   // The move simulation reads the ACTIVE organization workspace. This page
   // opens through bare links too, and for a project of another organization
@@ -646,7 +646,7 @@ export default async function ProjectStadiumPage({
                       <>
                         {tTeam("kindTeam")}
                         <Suspense fallback={null}>
-                          <CrewCompany company={supplierOf(team.teamOrgId)} />
+                          <CrewCompany company={supplierOf(team.teamOrgId)} t={tTeam} />
                         </Suspense>
                       </>
                     ),
