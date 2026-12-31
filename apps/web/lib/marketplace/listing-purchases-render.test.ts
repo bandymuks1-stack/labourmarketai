@@ -176,6 +176,20 @@ describe("requests on listings, rendered", () => {
       }
       expect(html, l).toContain('data-worker="w1"');
     }
+    const roster = Array.from({ length: 7 }, (_, i) => ({ workerId: `w${i + 1}`, name: `QA ${i + 1}` }));
+    for (const l of locales) {
+      const longList = render(l, mine, roster);
+      expect(longList).toContain(wordsOf(l).rental.findByName);
+      expect(longList).toContain('data-testid="rental-person-search"');
+      expect(longList).toContain("QA 7");
+      expect(render(l, mine, people)).not.toContain('data-testid="rental-person-search"');
+    }
+    // A handover does not end the stay. The renting organization still manages it.
+    expect(render("en", { ...mine, status: "fulfilled" }, roster)).toContain('data-testid="rental-person-search"');
+    for (const row of [{ ...mine, actingOrganizationId: null }, { ...mine, rental: { ...stay, running: false } },
+      { ...mine, side: "seller" as const }]) {
+      expect(render("en", row, roster)).not.toContain('data-testid="rental-person-search"');
+    }
     const overnight = render("en", { ...mine, rental: { ...period, startsOn: "2028-02-29", endsOn: "2028-03-01" } }, people);
     expect(overnight).toMatch(/<input [^>]*min="2028-02-29" max="2028-02-29"[^>]*data-testid="listing-rental-person-from"/);
     expect(overnight).toMatch(/<input [^>]*min="2028-03-01" max="2028-03-01"[^>]*data-testid="listing-rental-person-to"/);

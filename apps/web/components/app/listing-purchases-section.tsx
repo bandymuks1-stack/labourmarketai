@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 import { MessageSquare } from "lucide-react";
 
 import { countryReadback } from "@/components/app/country-select";
-import { FoldedRows } from "@/components/app/folded-rows";
+import { FoldedRows, FOLDED_ROWS_VISIBLE } from "@/components/app/folded-rows";
+import { foldText } from "@/lib/structuring/normalize";
 import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { setListingRentalPersonAction, transitionListingPurchaseAction } from "@/lib/marketplace/listing-purchases";
@@ -372,6 +373,8 @@ export function RentalPeople({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [worker, setWorker] = useState("");
+  const [personQuery, setPersonQuery] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
   const arrivalInput = useRef<HTMLInputElement>(null);
   const residentPrefix = useId();
@@ -401,9 +404,22 @@ export function RentalPeople({
   for (const resident of rental.people) {
     if (!offered.has(resident.workerId)) offered.set(resident.workerId, resident);
   }
+  // A refresh can remove a worker from both the roster and the stay.
+  // Never submit an old selection after the native picker has gone blank.
+  const selected = offered.get(worker);
+  if (worker && !selected) setWorker("");
+  const terms = foldText(personQuery).trim().split(/\s+/).filter(Boolean);
+  const choices = [...offered.values()];
+  const matches = !terms.length ? choices : choices.filter(person => {
+    const name = foldText(person.name ?? t("rental.personUnnamed"));
+    return terms.every(term => name.includes(term));
+  });
+  const retained = selected && !matches.includes(selected) ? selected : null;
+  const singleMatch = terms.length && matches.length === 1 && matches[0] !== selected ? matches[0] : null;
   const day = (d: string) => formatUtcDate(d, locale) ?? d;
 
   function selectWorker(workerId: string) {
+    setPersonQuery("");
     // Following the shortcut twice should not overwrite a date being edited.
     if (workerId === worker) return;
     const resident = rental.people.find(p => p.workerId === workerId);
@@ -422,7 +438,7 @@ export function RentalPeople({
   }
 
   function set(workerId: string, days: { startsOn: string; endsOn: string } | null) {
-    if (!editable || !workerId || locked || submitting.current) return;
+    if (!editable || !workerId || !offered.has(workerId) || locked || submitting.current) return;
     submitting.current = true;
     setError(null);
     setCheck(null);
@@ -588,6 +604,45 @@ export function RentalPeople({
       {editable && rosterIncomplete && (
         <p role="status" className="text-sm text-text-secondary" data-testid="rental-roster-incomplete">{t("rental.rosterIncomplete")}</p>
       )}
+      {editable && offered.size > 0 && (offered.size > FOLDED_ROWS_VISIBLE || personQuery !== "") && (
+        <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
+          <label className="flex w-full min-w-0 flex-col gap-1 text-sm text-text-secondary sm:max-w-xs">
+            {t("rental.findByName")}
+            <input
+              ref={searchInput}
+              type="search"
+              aria-controls={`${residentPrefix}-person`}
+              autoComplete="off"
+              className={`${inputCls} min-h-11`}
+              data-testid="rental-person-search"
+              disabled={locked}
+              value={personQuery}
+              onChange={(e) => setPersonQuery(e.target.value)}
+            />
+          </label>
+          {personQuery && (
+            <button type="button" className={quietCls} disabled={locked}
+              onClick={() => { setPersonQuery(""); searchInput.current?.focus(); }}
+              data-testid="rental-person-reset">
+              {t("rental.showEveryone")}
+            </button>
+          )}
+          <span role="status" className="min-w-0 break-words py-1 text-sm text-text-secondary">
+            {terms.length > 0 && t("rental.foundPeople", { count: matches.length })}
+            {retained && <> · {t("rental.stillSelected", { name: retained.name ?? t("rental.personUnnamed") })}</>}
+          </span>
+          {singleMatch?.name && (
+            <button type="button" className={`${quietCls} min-w-0 break-words text-start`} disabled={locked}
+              data-testid="rental-person-match"
+              onClick={() => {
+                selectWorker(singleMatch.workerId);
+                requestAnimationFrame(() => arrivalInput.current?.focus());
+              }}>
+              <span className="min-w-0">{t("rental.chooseMatch", { name: singleMatch.name })}</span>
+            </button>
+          )}
+        </div>
+      )}
       {editable && offered.size > 0 && (
         <form
           className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,20rem)_auto_auto_auto] sm:justify-start"
@@ -601,13 +656,14 @@ export function RentalPeople({
             <select
               className={`${inputCls} min-h-11`}
               required
+              id={`${residentPrefix}-person`}
               value={worker}
               data-testid="listing-rental-person-select"
               disabled={locked}
               onChange={(e) => selectWorker(e.target.value)}
             >
               <option value="" />
-              {[...offered.values()].map((o) => (
+              {(retained ? [retained, ...matches] : matches).map((o) => (
                 <option key={o.workerId} value={o.workerId}>
                   {o.name ?? t("rental.personUnnamed")}
                 </option>
@@ -645,7 +701,7 @@ export function RentalPeople({
           </label>
           <button
             type="submit"
-            disabled={locked}
+            disabled={locked || !selected}
             data-testid="listing-rental-person-save"
             className={`${quietCls} col-span-2 justify-center sm:col-span-1`}
           >
