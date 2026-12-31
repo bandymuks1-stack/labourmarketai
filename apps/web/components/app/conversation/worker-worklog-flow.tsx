@@ -300,6 +300,7 @@ export function WorkerWorkLogFlow({
   initialFile = null,
   onRegisterAttachSink,
   voice,
+  reviewedContext,
   surface = "conversation",
 }: {
   /** WHERE the flow is mounted — the funnel label on the save events. The
@@ -309,6 +310,7 @@ export function WorkerWorkLogFlow({
   /** Set only when the text came from the voice door (already reviewed by the
    *  person): carried to the save as provenance, nothing more. */
   voice?: { language: string; disclosureVersion: string };
+  reviewedContext?: import("@/lib/conversation/dispatch-core").DisplayedConversationContext;
   draft: WorkLogParse;
   locale: string;
   labels: WorkLogLabels;
@@ -659,7 +661,7 @@ export function WorkerWorkLogFlow({
       // error boundary: the readback and everything typed stay on screen.
       let prep: Awaited<ReturnType<typeof prepareConfirmationAction>>;
       try {
-        prep = await prepareConfirmationAction("worker.log-work", input());
+        prep = await prepareConfirmationAction("worker.log-work", input(), reviewedContext);
       } catch {
         setPhase({ kind: "error", message: labels.errorGeneric });
         return;
@@ -681,6 +683,8 @@ export function WorkerWorkLogFlow({
         res = await dispatchWorkerAction("worker.log-work", input(), {
           locale,
           confirmationToken: token,
+          expectedWorkspaceId: reviewedContext?.workspaceId,
+          reviewedContext,
         });
       } catch {
         // Nothing was confirmed as saved: the entry stays on screen to retry.

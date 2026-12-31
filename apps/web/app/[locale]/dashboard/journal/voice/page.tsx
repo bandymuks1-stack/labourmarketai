@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { createClient } from "@/lib/supabase/server";
 import { Link } from "@/lib/i18n/navigation";
 import { VoiceJournalRecorder } from "@/components/app/voice-journal-recorder";
@@ -37,7 +38,10 @@ export default async function VoiceJournalPage({
     .maybeSingle();
   if (!worker) redirect(`/${locale}/dashboard`);
 
-  const serviceConfigured = await isVoiceTranscriptionConfigured();
+  const [serviceConfigured, { activeWorkspaceId }] = await Promise.all([
+    isVoiceTranscriptionConfigured(),
+    getWorkspaceContext(),
+  ]);
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
@@ -47,7 +51,12 @@ export default async function VoiceJournalPage({
           {t("pageIntro")}
         </p>
       </div>
-      <VoiceJournalRecorder serviceConfigured={serviceConfigured} />
+      <VoiceJournalRecorder
+        key={user.id + ":" + activeWorkspaceId}
+        ownerProfileId={user.id}
+        workspaceId={activeWorkspaceId}
+        serviceConfigured={serviceConfigured}
+      />
       <Link
         href="/dashboard/journal"
         className="inline-flex min-h-[2.75rem] items-center text-sm font-medium text-brand-blue underline-offset-4 hover:underline"

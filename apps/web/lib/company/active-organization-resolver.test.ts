@@ -31,11 +31,15 @@ const state = {
   engagement: [] as { organization_id: string; relationship_slug: string }[],
   engagementIn: [] as unknown[],
   engagementFails: false,
+  pointerError: false,
+  missingRow: false,
 };
 
 function builder(table: string) {
   const answer = () => {
     if (table === "profiles") {
+      if (state.pointerError) return { data: null, error: { code: "XX000" } };
+      if (state.missingRow) return { data: null, error: null };
       return { data: { active_organization_id: state.dbPointer }, error: null };
     }
     if (table === "engagement_contexts") {
@@ -112,6 +116,8 @@ const { encodeWorkspacePointerCookie, PERSONAL_WORKSPACE_ID } = await import("./
 
 beforeEach(() => {
   state.dbPointer = null;
+  state.pointerError = false;
+  state.missingRow = false;
   state.cookie = undefined;
   state.activeRole = "company";
   state.owned = [OWNED];
@@ -170,6 +176,16 @@ describe("getWorkspaceContext — carries whether the membership list is complet
   // PR #3922 review: the session path dropped `membershipsComplete`, so a
   // failed membership read that left a managed organization out of the list
   // was shown as "unavailable" instead of "try again".
+  it.each(["pointerError", "missingRow"] as const)("keeps the switch available but marks %s", async (failure) => {
+    state[failure] = true;
+    expect(await getWorkspaceContext()).toMatchObject({ pointerAvailable: true, selectionRead: false });
+  });
+
+  it("a real personal choice with a null durable pointer is readable", async () => {
+    state.cookie = encodeWorkspacePointerCookie(USER, PERSONAL_WORKSPACE_ID);
+    expect(await getWorkspaceContext()).toMatchObject({ activeWorkspaceId: PERSONAL_WORKSPACE_ID, selectionRead: true });
+  });
+
   it("every source answered → membershipsComplete: true", async () => {
     expect((await getWorkspaceContext()).membershipsComplete).toBe(true);
   });

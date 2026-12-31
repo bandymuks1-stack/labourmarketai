@@ -15,6 +15,8 @@ import {
   authorizeDispatch,
   heldDispatchRoles,
   isStaleWorkspaceContext,
+  matchesConversationContext,
+  type DisplayedConversationContext,
   requiresConfirmation,
   workspaceBoundFingerprint,
 } from "@/lib/conversation/dispatch-core";
@@ -478,6 +480,7 @@ function executorOf(actionId: string): AnyExecutor | undefined {
 export async function prepareConfirmationAction(
   actionId: string,
   input: unknown,
+  expected?: DisplayedConversationContext,
 ): Promise<PrepareResult> {
   const supabase = await createClient();
   const {
@@ -490,6 +493,9 @@ export async function prepareConfirmationAction(
   // the same resolver the chip renders, never taken from the client. It is
   // also the membership arm of the role gate below.
   const ws = await getWorkspaceContext();
+  if (expected !== undefined && !matchesConversationContext(expected, user.id, ws)) {
+    return { ok: false, code: "stale_context" };
+  }
   const held = await heldRolesOf(supabase, user.id, ws);
   const authz = authorizeDispatch({ descriptor, ...held, executable: isExecutable(actionId) });
   if (!authz.ok) return { ok: false, code: authz.code };
@@ -537,6 +543,7 @@ export async function dispatchWorkerAction(
      *  with the server-resolved one; a mismatch answers `stale_context`.
      *  Never authority — see `isStaleWorkspaceContext`. */
     expectedWorkspaceId?: string;
+    reviewedContext?: DisplayedConversationContext;
   },
 ): Promise<ExecResult> {
   const supabase = await createClient();
@@ -553,6 +560,9 @@ export async function dispatchWorkerAction(
   // (a manager of the active organization holds `company` for this dispatch)
   // and, below, the stale-context check.
   const ws = await getWorkspaceContext();
+  if (opts?.reviewedContext !== undefined && !matchesConversationContext(opts.reviewedContext, user.id, ws)) {
+    return { ok: false, code: "stale_context" };
+  }
   const held = await heldRolesOf(supabase, user.id, ws);
   const authz = authorizeDispatch({ descriptor, ...held, executable: isExecutable(actionId) });
   if (!authz.ok) return { ok: false, code: authz.code };

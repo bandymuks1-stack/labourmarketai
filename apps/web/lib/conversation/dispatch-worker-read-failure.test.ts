@@ -6,7 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * "you may not do this" — and it never grants the role either (#1314).
  * Driven through the REAL dispatcher.
  */
-const h = vi.hoisted(() => ({ logWork: vi.fn(), readWorker: vi.fn() }));
+const h = vi.hoisted(() => ({
+  logWork: vi.fn(), readWorker: vi.fn(),
+  profileId: "11111111-1111-4111-8111-111111111111", workspaceId: "personal", selectionRead: true, complete: true,
+}));
 
 function query() {
   const chain: Record<string, unknown> = {};
@@ -22,7 +25,7 @@ vi.mock("@/lib/env", () => ({
 vi.mock("@/lib/auth/actions", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: { id: "11111111-1111-4111-8111-111111111111" } } }) },
+    auth: { getUser: async () => ({ data: { user: { id: h.profileId } } }) },
     from: () => query(),
   }),
 }));
@@ -40,7 +43,7 @@ vi.mock("@/lib/journal/journal-chain-fingerprint", () => ({
 vi.mock("@/lib/engagements/engagement-executors", () => ({ ENGAGEMENT_EXECUTORS: {} }));
 vi.mock("@/lib/conversation/company-executors", () => ({ COMPANY_EXECUTORS: { "company.create-task": vi.fn() } }));
 vi.mock("@/lib/company/active-organization", () => ({
-  getWorkspaceContext: async () => ({ activeWorkspaceId: "personal", workspaces: [] }),
+  getWorkspaceContext: async () => ({ activeWorkspaceId: h.workspaceId, workspaces: [], membershipsComplete: h.complete, pointerAvailable: true, selectionRead: h.selectionRead }),
 }));
 vi.mock("@/lib/opportunities/interest", () => ({ interestStateFingerprint: vi.fn() }));
 vi.mock("@/lib/invitations/attention", () => ({ invitationStateFingerprint: vi.fn() }));
@@ -59,7 +62,41 @@ const INPUT = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.profileId = "11111111-1111-4111-8111-111111111111";
+  h.workspaceId = "personal";
+  h.selectionRead = true;
+  h.complete = true;
   h.logWork.mockResolvedValue({ ok: true, data: { entryId: "e" } });
+});
+
+describe("reviewed journal context", () => {
+  it.each(["selectionRead", "complete"] as const)("does not save after a failed %s read", async (field) => {
+    const expected = { profileId: h.profileId, workspaceId: h.workspaceId };
+    h.readWorker.mockResolvedValue({ ok: true, value: { id: "w" } });
+    const prep = await prepareConfirmationAction(ACTION, INPUT, expected);
+    if (!prep.ok) throw new Error(prep.code);
+    const opts = { reviewedContext: expected, confirmationToken: prep.token, expectedWorkspaceId: expected.workspaceId };
+    h[field] = false;
+    expect(await dispatchWorkerAction(ACTION, INPUT, opts)).toEqual({ ok: false, code: "stale_context" });
+    expect(h.logWork).not.toHaveBeenCalled();
+    h[field] = true;
+    expect((await dispatchWorkerAction(ACTION, INPUT, opts)).ok).toBe(true);
+    expect(h.logWork).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["profileId", "workspaceId"] as const)("checks %s before issuance and at save", async (field) => {
+    const expected = { profileId: h.profileId, workspaceId: h.workspaceId };
+    h.readWorker.mockResolvedValue({ ok: true, value: { id: "w" } });
+    const prep = await prepareConfirmationAction(ACTION, INPUT, expected);
+    if (!prep.ok) throw new Error(prep.code);
+    h[field] = "33333333-3333-4333-8333-333333333333";
+    expect(await prepareConfirmationAction(ACTION, INPUT, expected)).toEqual({ ok: false, code: "stale_context" });
+    const saved = await dispatchWorkerAction(ACTION, INPUT, {
+      locale: "lt", confirmationToken: prep.token, reviewedContext: expected, expectedWorkspaceId: expected.workspaceId,
+    });
+    expect(saved.ok).toBe(false);
+    expect(h.logWork).not.toHaveBeenCalled();
+  });
 });
 
 describe("a failed read of the person's own record", () => {

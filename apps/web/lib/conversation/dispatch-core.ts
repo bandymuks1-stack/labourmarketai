@@ -13,6 +13,21 @@ import type {
  * this to decide whether to proceed.
  */
 
+/** Identifies the screen a person reviewed. It can only refuse a stale
+ * request. The session and workspace resolver still choose the actual actor. */
+export type DisplayedConversationContext = Readonly<{ profileId: string; workspaceId: string }>;
+
+export function matchesConversationContext(
+  expected: DisplayedConversationContext,
+  profileId: string,
+  workspace: { activeWorkspaceId: string; membershipsComplete?: boolean; selectionRead?: boolean; pointerAvailable: boolean },
+): boolean {
+  return !!expected && !!profileId && expected.profileId === profileId &&
+    typeof expected.workspaceId === "string" && expected.workspaceId.length > 0 &&
+    workspace.pointerAvailable && workspace.selectionRead === true && workspace.membershipsComplete === true &&
+    !isStaleWorkspaceContext(expected.workspaceId, workspace.activeWorkspaceId);
+}
+
 export type AuthzDecision =
   | { ok: true }
   | { ok: false; code: "unknown_action" | "not_authorized" | "not_executable" | "error" };

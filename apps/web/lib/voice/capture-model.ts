@@ -13,6 +13,7 @@
  * is not. Nothing here grants authority: this layer only describes capture.
  */
 
+import { TAB_DRAFT_TTL_MS } from "../drafts/tab-draft";
 import { VOICE_MAX_BYTES, VOICE_MAX_SECONDS } from "./constants";
 
 // -- capability ---------------------------------------------------------------
@@ -331,7 +332,10 @@ export const SPEECH_LANGUAGE_STORAGE_KEY = "lmai:voice-speech-language";
  * worker-REVIEWED transcript; the rest is provenance for the saved entry.
  */
 export interface VoiceHandoff {
-  readonly v: 1;
+  readonly v: 2;
+  readonly ownerProfileId: string;
+  readonly workspaceId: string;
+  readonly at: number;
   readonly text: string;
   readonly origin: "voice";
   /** The speech-language choice the worker made (a code or "auto"). */
@@ -346,45 +350,45 @@ export function encodeVoiceHandoff(h: VoiceHandoff): string {
 }
 
 /**
- * Parse a hand-off. Accepts the legacy plain-text form (pre-provenance) as a
- * voice draft with unknown language/disclosure so no in-flight draft is lost.
+ * The journal hands off reviewed text once, within the same person's tab.
+ * Unscoped legacy drafts cannot safely be attributed to whoever signs in next.
+ * A distinct version also prevents old clients from displaying new drafts.
  */
 export function decodeVoiceHandoff(
   raw: string | null | undefined,
+  ownerProfileId: string,
+  workspaceId: string,
+  now = Date.now(),
 ): VoiceHandoff | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith("{")) {
-    try {
-      const o = JSON.parse(trimmed) as Partial<VoiceHandoff>;
-      const text = typeof o.text === "string" ? o.text.trim() : "";
-      if (!text || o.v !== 1 || o.origin !== "voice") return null;
-      return {
-        v: 1,
-        text,
-        origin: "voice",
-        language: isSpeechLanguageChoice(o.language) ? o.language : "auto",
-        disclosureVersion:
-          typeof o.disclosureVersion === "string"
-            ? o.disclosureVersion.slice(0, 40)
-            : "unknown",
-        durationSeconds:
-          typeof o.durationSeconds === "number" &&
-          Number.isFinite(o.durationSeconds)
-            ? o.durationSeconds
-            : null,
-      };
-    } catch {
-      return null;
-    }
+  if (!raw || !ownerProfileId || !workspaceId) return null;
+  try {
+    const o = JSON.parse(raw) as Partial<VoiceHandoff> | null;
+    if (
+      o?.v !== 2 || o.origin !== "voice" || o.ownerProfileId !== ownerProfileId ||
+      o.workspaceId !== workspaceId ||
+      typeof o.at !== "number" || !Number.isFinite(o.at) ||
+      now < o.at || now - o.at > TAB_DRAFT_TTL_MS
+    ) return null;
+    const text = typeof o.text === "string" ? o.text.trim() : "";
+    if (!text) return null;
+    return {
+      v: 2,
+      ownerProfileId,
+      workspaceId,
+      at: o.at,
+      text,
+      origin: "voice",
+      language: isSpeechLanguageChoice(o.language) ? o.language : "auto",
+      disclosureVersion:
+        typeof o.disclosureVersion === "string"
+          ? o.disclosureVersion.slice(0, 40)
+          : "unknown",
+      durationSeconds:
+        typeof o.durationSeconds === "number" && Number.isFinite(o.durationSeconds)
+          ? o.durationSeconds
+          : null,
+    };
+  } catch {
+    return null;
   }
-  return {
-    v: 1,
-    text: trimmed,
-    origin: "voice",
-    language: "auto",
-    disclosureVersion: "unknown",
-    durationSeconds: null,
-  };
 }

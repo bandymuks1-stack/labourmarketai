@@ -1,3 +1,4 @@
+import { TAB_DRAFT_TTL_MS } from "../drafts/tab-draft";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -224,47 +225,42 @@ describe("speech language - a default, never a silent rule", () => {
 
 describe("provenance hand-off", () => {
   const h = {
-    v: 1 as const,
+    v: 2 as const,
+    ownerProfileId: "person-a", workspaceId: "workspace-a",
+    at: 100,
     text: "Šiandien dirbau",
     origin: "voice" as const,
     language: "lt" as const,
     disclosureVersion: "2026-07-12.v1",
     durationSeconds: 12.4,
   };
-  it("round-trips", () => {
-    expect(decodeVoiceHandoff(encodeVoiceHandoff(h))).toEqual(h);
+  it("round-trips only for the same person within the tab draft lifetime", () => {
+    const raw = encodeVoiceHandoff(h);
+    expect(decodeVoiceHandoff(raw, h.ownerProfileId, h.workspaceId, h.at)).toEqual(h);
+    expect(decodeVoiceHandoff(raw, h.ownerProfileId, h.workspaceId, h.at + TAB_DRAFT_TTL_MS)).toEqual(h);
+    expect(decodeVoiceHandoff(raw, "person-b", h.workspaceId, h.at)).toBeNull();
+    expect(decodeVoiceHandoff(raw, h.ownerProfileId, "workspace-b", h.at)).toBeNull();
+    expect(decodeVoiceHandoff(raw, "", h.workspaceId, h.at)).toBeNull();
+    expect(decodeVoiceHandoff(raw, h.ownerProfileId, h.workspaceId, h.at - 1)).toBeNull();
+    expect(decodeVoiceHandoff(raw, h.ownerProfileId, h.workspaceId, h.at + TAB_DRAFT_TTL_MS + 1)).toBeNull();
   });
-  it("accepts the legacy plain-text draft as a voice draft with unknown provenance details", () => {
-    expect(decodeVoiceHandoff("  hello  ")).toEqual({
-      v: 1,
-      text: "hello",
-      origin: "voice",
-      language: "auto",
-      disclosureVersion: "unknown",
-      durationSeconds: null,
-    });
-  });
-  it("rejects empty, malformed or non-voice payloads", () => {
+  it("rejects unowned legacy text, invalid dates, unknown versions and non-voice payloads", () => {
     for (const raw of [
-      "",
-      "   ",
-      null,
-      undefined,
-      "{",
-      '{"v":1,"text":"","origin":"voice"}',
-      '{"v":2,"text":"x","origin":"voice"}',
-      '{"v":1,"text":"x","origin":"typed"}',
+      "", "   ", null, undefined, "{", "  hello  ",
+      '{"v":1,"text":"x","origin":"voice"}',
+      JSON.stringify({ ...h, v: 1 }),
+      JSON.stringify({ ...h, ownerProfileId: undefined }),
+      JSON.stringify({ ...h, at: null }),
+      JSON.stringify({ ...h, text: " " }),
+      JSON.stringify({ ...h, origin: "typed" }),
     ]) {
-      expect(decodeVoiceHandoff(raw as never)).toBeNull();
+      expect(decodeVoiceHandoff(raw, h.ownerProfileId, h.workspaceId, h.at)).toBeNull();
     }
   });
   it("sanitises unknown language / oversized disclosure fields", () => {
     const d = decodeVoiceHandoff(
-      JSON.stringify({
-        ...h,
-        language: "xx",
-        disclosureVersion: "v".repeat(500),
-      }),
+      JSON.stringify({ ...h, language: "xx", disclosureVersion: "v".repeat(500) }),
+      h.ownerProfileId, h.workspaceId, h.at,
     );
     expect(d?.language).toBe("auto");
     expect(d?.disclosureVersion.length).toBe(40);

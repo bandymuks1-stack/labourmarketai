@@ -15,11 +15,15 @@ import { VOICE_TRANSCRIPT_DRAFT_KEY } from "@/lib/voice/constants";
  * this wrapper only hands the REVIEWED text, with its provenance (origin,
  * speech language, disclosure version), to the chat via sessionStorage, where
  * the existing work-log preview, explicit confirmation and canonical
- * canonical journal write remain the only write path.
+ * journal write remain the only write path.
  */
 export function VoiceJournalRecorder({
   serviceConfigured,
+  ownerProfileId,
+  workspaceId,
 }: {
+  workspaceId: string;
+  ownerProfileId: string;
   serviceConfigured: boolean;
 }) {
   const router = useRouter();
@@ -29,7 +33,10 @@ export function VoiceJournalRecorder({
         window.sessionStorage.setItem(
           VOICE_TRANSCRIPT_DRAFT_KEY,
           encodeVoiceHandoff({
-            v: 1,
+            v: 2,
+            ownerProfileId,
+            workspaceId,
+            at: Date.now(),
             text: r.text,
             origin: "voice",
             language: r.language,
@@ -43,7 +50,7 @@ export function VoiceJournalRecorder({
       router.push("/dashboard");
       return true;
     },
-    [router],
+    [ownerProfileId, router, workspaceId],
   );
   return (
     <VoiceCapturePanel serviceConfigured={serviceConfigured} onUse={onUse} />

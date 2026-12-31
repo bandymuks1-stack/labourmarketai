@@ -7,6 +7,7 @@
  * nothing was saved (never a claimed success).
  */
 export async function postTranscriptTurn(input: {
+  expected?: import("@/lib/conversation/dispatch-core").DisplayedConversationContext;
   conversationId: string | null;
   role: "user" | "assistant";
   text: string;

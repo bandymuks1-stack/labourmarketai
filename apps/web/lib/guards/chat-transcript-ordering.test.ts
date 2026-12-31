@@ -39,7 +39,9 @@ describe("chat transcript writes survive the page and stay ordered", () => {
     expect(chat).not.toMatch(/if \(!tr\.enabled\) return;/);
   });
   it("the server resolves the (person, workspace) thread; a client id is only a hint", () => {
-    expect(core).toMatch(/const workspaceId = await threadWorkspaceId\(\);/);
+    expect(core.match(/const workspaceId = await threadWorkspaceId\(\);/g)).toHaveLength(2);
+    expect(core).toContain("if (!await acceptsThread(expected, user.id, workspaceId)) return { available: false };");
+    expect(core).toContain("if (!await acceptsThread(input.expected, user.id, workspaceId)) return { available: false };");
     expect(core).toMatch(/if \(input\.conversationId\) \{/);
     expect(core).toMatch(/\.order\("updated_at", \{ ascending: false \}\)[\s\S]{0,60}\.limit\(1\)/);
   });
