@@ -341,6 +341,11 @@ export function speaksOfOwnWork(sentence: string): boolean {
 
 const STEM_RE = new RegExp(`^(?:${OCCUPATION_STEM_SOURCE})`, "u");
 const EXCLUDED_RE = new RegExp(`^(?:${ROLE_NOUN_EXCLUSION_SOURCE})`, "u");
+// A reference such as AB45EJO is not an occupation just because it ends like
+// a Lithuanian genitive. Both readers match folded text. Quantities before
+// the word and separate qualifications (e.g. 3D dizainerio) stay valid.
+export const ROLE_CODE_INFIX_SOURCE = "[a-z][0-9]+[a-z]";
+const ROLE_CODE_INFIX = new RegExp(ROLE_CODE_INFIX_SOURCE, "u");
 const GENITIVE_RE = new RegExp(`(?:${ROLE_SUFFIX_GENITIVE_SOURCE})$`, "u");
 const NOMINATIVE_RE = new RegExp(`(?:${ROLE_SUFFIX_NOMINATIVE_SOURCE})$`, "u");
 const INSTRUMENTAL_RE = new RegExp(`(?:${ROLE_SUFFIX_INSTRUMENTAL_SOURCE})$`, "u");
@@ -558,7 +563,7 @@ function occupationHead(
 ): GrammaticalNumber | null {
   if (EXCLUDED_RE.test(tok.folded)) return null;
   if (tok.folded.length < 5) return null;
-  const bySuffix = caseRe.test(tok.folded);
+  const bySuffix = caseRe.test(tok.folded) && (caseRe !== GENITIVE_RE || !ROLE_CODE_INFIX.test(tok.folded));
   const byStem = STEM_RE.test(tok.folded);
   if (!bySuffix && !byStem) return null;
   if (caseRe === GENITIVE_RE && bySuffix) {
@@ -577,7 +582,7 @@ function attributesBefore(tokens: Token[], headIndex: number, floor: number): To
   for (let i = headIndex - 1; i >= floor && out.length < 3; i--) {
     const t = tokens[i];
     if (STOP_WORD_RE.test(t.folded) || MONTH_STEM_RE.test(t.folded) || isNumberToken(t)) break;
-    if (!ATTRIBUTE_RE.test(t.folded) || EXCLUDED_RE.test(t.folded)) break;
+    if (!ATTRIBUTE_RE.test(t.folded) || EXCLUDED_RE.test(t.folded) || ROLE_CODE_INFIX.test(t.folded)) break;
     out.unshift(t);
   }
   return out;
