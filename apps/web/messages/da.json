@@ -8032,6 +8032,8 @@
     "addSearch": "Søg personer",
     "addSearchNone": "Ingen matcher.",
     "removeMember": {
+      "unknown": "Personen er muligvis allerede fjernet fra teamet. Kontrollér listen inden et nyt forsøg.",
+      "refresh": "Opdater teamlisten",
       "label": "Fjern",
       "question": "Fjern {name} fra holdet? Arbejdshistorikken bliver. Hvis holdet er på et projekt, er personen ikke længere med via holdet.",
       "confirm": "Ja, fjern",

@@ -8032,6 +8032,8 @@
     "addSearch": "Mensen zoeken",
     "addSearchNone": "Niemand gevonden.",
     "removeMember": {
+      "unknown": "Deze persoon is mogelijk al uit het team verwijderd. Controleer de lijst voordat u het opnieuw probeert.",
+      "refresh": "Teamlijst vernieuwen",
       "label": "Verwijderen",
       "question": "{name} uit deze ploeg verwijderen? De werkgeschiedenis blijft. Staat de ploeg op een project, dan zit deze persoon er via de ploeg niet meer op.",
       "confirm": "Ja, verwijderen",

@@ -8032,6 +8032,8 @@
     "addSearch": "Personen suchen",
     "addSearchNone": "Keine Treffer.",
     "removeMember": {
+      "unknown": "Diese Person wurde möglicherweise bereits aus dem Team entfernt. Prüfen Sie die Liste vor einem erneuten Versuch.",
+      "refresh": "Teamliste aktualisieren",
       "label": "Entfernen",
       "question": "{name} aus diesem Team entfernen? Der Arbeitsverlauf bleibt. Ist das Team in einem Projekt, gehört die Person über das Team nicht mehr dazu.",
       "confirm": "Ja, entfernen",

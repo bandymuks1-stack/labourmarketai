@@ -8032,6 +8032,8 @@
     "addSearch": "Search people",
     "addSearchNone": "No one matches.",
     "removeMember": {
+      "unknown": "This person may already have been removed from the team. Check the list before trying again.",
+      "refresh": "Refresh team list",
       "label": "Remove",
       "question": "Remove {name} from this team? Their work history stays. If the team is on a project, they are no longer on it through the team.",
       "confirm": "Yes, remove",

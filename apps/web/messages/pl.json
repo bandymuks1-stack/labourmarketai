@@ -8032,6 +8032,8 @@
     "addSearch": "Szukaj osób",
     "addSearchNone": "Nikt nie pasuje.",
     "removeMember": {
+      "unknown": "Ta osoba mogła już zostać usunięta z zespołu. Przed ponowną próbą proszę sprawdzić listę.",
+      "refresh": "Odśwież skład zespołu",
       "label": "Usuń",
       "question": "Usunąć {name} z tego zespołu? Historia pracy zostaje. Jeśli zespół pracuje w projekcie, ta osoba nie będzie już w nim przez zespół.",
       "confirm": "Tak, usuń",
