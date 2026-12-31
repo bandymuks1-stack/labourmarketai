@@ -185,6 +185,8 @@ export function useBrowserDictation(handlers: {
   readonly onStart?: () => void;
   readonly onEnd?: (end: DictationEnd) => void;
   readonly onWithdrawn?: () => void;
+  /** Clear a local draft still awaiting review after recognition ended. */
+  readonly onReviewWithdrawn?: () => void;
 }, mode: DictationMode = "browser") {
   /** null until the browser has been asked (server render, first paint). */
   const [supported, setSupported] = useState<boolean | null>(null);
@@ -216,9 +218,14 @@ export function useBrowserDictation(handlers: {
     // Withdrawing also ends a dictation that is asking or listening.
     const hear = (source: DictationMode, accepted: boolean) => {
       if (mode !== source) return;
+      const wasLocal = mode === "local" && acceptedRef.current?.mode === mode && acceptedRef.current.accepted;
       acceptedRef.current = { mode, accepted };
       setAcceptance(acceptedRef.current);
-      if (accepted || !recognitionRef.current) return;
+      if (accepted) return;
+      if (!recognitionRef.current) {
+        if (wasLocal) handlersRef.current.onReviewWithdrawn?.();
+        return;
+      }
       abort();
       handlersRef.current.onWithdrawn?.();
     };

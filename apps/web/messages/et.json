@@ -1,4 +1,11 @@
 {
+  "commandFinder": {
+    "voiceLocalPartial": "Tuvastati ainult osa kõnest. Vaadake tekst üle ja parandage seda.",
+    "voiceLocalReview": "Vaadake dikteeritud tekst üle ja parandage seda.",
+    "voiceLocalAppend": "Lisa mustandile",
+    "voiceLocalDiscard": "Loobu tekstist",
+    "voiceLocalTooLong": "Tekst on liiga pikk. Lühendage seda või kopeerige vajalik osa."
+  },
   "cvImport": {
     "chooseWorkPeriod": "Kuupäevad erinevad. Valige õige töötamise periood."
   },

@@ -30,6 +30,7 @@ import {
   SV_COMPOUND_PREFIX_SOURCE,
   SV_PROFESSION_STATEMENT_ANCHOR_SOURCE,
   SV_SEEK_VERB_SOURCE,
+  ROLE_CODE_INFIX_SOURCE,
   ROLE_NOUN_EXCLUSION_SOURCE,
   ROLE_SUFFIX_GENITIVE_SOURCE,
   ROLE_SUFFIX_INSTRUMENTAL_SOURCE,
@@ -3448,8 +3449,10 @@ const SHARED_RULES: IntentRule[] = [
       // exclusion sources are the SAME the value structurer reads
       // (`lib/structuring/role-label.ts`): one vocabulary, nothing to drift.
       // Generic person nouns and equipment ("kompiuterio") are excluded.
+      // Test digits within the candidate word, not a preceding qualification
+      // (B2B-vadybininko). Never restart in the middle of a reference code.
       p(
-        `(?:${SEEK_VERB_SOURCE})\\s+(?:[^\\s]+\\s+){0,3}?(?!${ROLE_NOUN_EXCLUSION_SOURCE})[^\\s]*?(?:${ROLE_SUFFIX_GENITIVE_SOURCE})\\b`,
+        `(?:${SEEK_VERB_SOURCE})\\s+(?:[^\\s]+\\s+){0,3}?(?!${ROLE_NOUN_EXCLUSION_SOURCE})(?:[^\\s]*?[^\\sa-z0-9'])?(?![a-z0-9']*${ROLE_CODE_INFIX_SOURCE})[a-z0-9']*?(?:${ROLE_SUFFIX_GENITIVE_SOURCE})\\b`,
         6,
       ),
       p(`(?:${SEEK_VERB_SOURCE})\\s+(?:[^\\s]+\\s+){0,3}?(?:${OCCUPATION_STEM_SOURCE})`, 6),

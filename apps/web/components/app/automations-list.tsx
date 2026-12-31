@@ -16,8 +16,8 @@ import { lastSubmittedTimesheetId, scheduleSettingLine } from "@/lib/timesheets/
  * Only what each store records is said. A report schedule keeps its next run,
  * last run and last result; saved search alerts are recorded on the notification feed.
  * Each rule is changed where it always was: the schedule in the form below,
- * the search on the opportunities page. The form lists only the person's
- * active organizations, so a schedule for any other is switched off here.
+ * the search on the opportunities page. Keep the off-only action here for
+ * known schedules when the settings form cannot be shown.
  */
 export function AutomationsList({
   t,
@@ -103,7 +103,7 @@ export function AutomationsList({
                   {t(onPage ? "rules.openTimesheet" : "actions.exportCsv")}
                 </a>
               )}
-              {s.enabled && !listed ? (
+              {s.enabled && (!listed || !schedulesAvailable) ? (
                 <form action={saveTimesheetScheduleAction}>
                   <input type="hidden" name="locale" value={locale} />
                   {calendarOriginField}

@@ -4,6 +4,19 @@ vi.setConfig({ testTimeout: 30_000 });
 
 import { readPublicEntry } from "./public-entry";
 
+describe("job search with an alphanumeric reference", () => {
+  it.each(["myb5xejo", "myb5xeju", "AB45ejo.", "[AB45ejo]"])("keeps the original search with %s", (code) => {
+    const sentence = `I am a welder looking for work in Norway ${code}`;
+    expect(readPublicEntry(sentence)).toMatchObject({ intent: "find-work", family: "work", sentence });
+  });
+
+  it.each(["Reikia virėjo", "Reikia virėjų", "reikia 2 vairuotojų", "Ieškau 3D dizainerio", "Ieškau B2B-vadybininko", "we need welders"])(
+    "still recognises a request to hire: %s", (sentence) => {
+      expect(readPublicEntry(sentence)).toMatchObject({ intent: "need-workers", family: "hire" });
+    },
+  );
+});
+
 /**
  * Lane F probe (production ca96605b, 2026-09-06): sixty landing sentences
  * through `readPublicEntry`. Professional employer demand was `unknown` in

@@ -196,8 +196,10 @@ async function panelLink(page: Page, intentId: string, link: PublicIntentLink): 
 }
 
 async function entry(page: Page, kind: "work" | "hire"): Promise<void> {
+  // Keep the address unique, but never let the clock choose the words the
+  // visitor says. This reference used to turn a job search into a hiring need.
   const sentence =
-    kind === "work" ? `I am a welder looking for work in Norway ${RUN}` : `I need 5 warehouse workers in Vilnius ${RUN}`;
+    kind === "work" ? "I am a welder looking for work in Norway AB45EJO" : "I need 5 warehouse workers in Vilnius";
   const seen = track(page);
   await page.goto(`${BASE}/en`);
   const understanding = page.getByTestId("entry-understanding");
