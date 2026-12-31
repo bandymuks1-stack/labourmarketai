@@ -1,4 +1,11 @@
 {
+  "commandFinder": {
+    "voiceLocalPartial": "Atpazīta tikai daļa runas. Pārskatiet un labojiet tekstu.",
+    "voiceLocalReview": "Pārskatiet un labojiet diktēto tekstu.",
+    "voiceLocalAppend": "Pievienot melnrakstam",
+    "voiceLocalDiscard": "Atmest tekstu",
+    "voiceLocalTooLong": "Teksts ir par garu. Saīsiniet to vai nokopējiet vajadzīgo daļu."
+  },
   "cvImport": {
     "chooseWorkPeriod": "Datumi atšķiras. Izvēlieties pareizo darba periodu."
   },

@@ -1,4 +1,11 @@
 {
+  "commandFinder": {
+    "voiceLocalPartial": "Bare en del ble gjenkjent. Sjekk og rett teksten.",
+    "voiceLocalReview": "Sjekk og rett teksten du dikterte.",
+    "voiceLocalAppend": "Legg til i utkastet",
+    "voiceLocalDiscard": "Forkast teksten",
+    "voiceLocalTooLong": "Teksten er for lang. Forkort den eller kopier den delen du trenger."
+  },
   "cvImport": {
     "chooseWorkPeriod": "Datoene er forskjellige. Velg riktig arbeidsperiode."
   },

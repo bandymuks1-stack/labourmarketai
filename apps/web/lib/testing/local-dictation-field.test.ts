@@ -7,7 +7,7 @@ function mount(initial = "Manual", maxLength = 120) {
   const details = Object.assign(new EventTarget(), { open: true });
   const form = new EventTarget();
   const field = Object.assign(new EventTarget(), {
-    id: "draft", value: initial, ownerDocument: page, form, isConnected: true,
+    id: "draft", tagName: "INPUT", value: initial, ownerDocument: page, form, isConnected: true,
     disabled: false, readOnly: false, maxLength, closest: () => details,
   });
   page.getElementById.mockReturnValue(field);
@@ -84,12 +84,78 @@ describe("interrupted field recognition", () => {
     const recording = captureFieldTranscript(field as unknown as HTMLInputElement, change, show, vi.fn());
     recording.onTranscript("Recognized before interruption.");
     recording.onEnd({ text: "", error });
-    expect(show).toHaveBeenLastCalledWith({ kind: "partial", text: "Recognized before interruption." });
+    expect(show).toHaveBeenLastCalledWith({ kind: "partial", text: "Recognized before interruption.", remaining: 113, singleLine: true });
     expect(field.value).toBe("Manual");
     expect(change).not.toHaveBeenCalled();
     expect(submit).not.toHaveBeenCalled();
     recording.close();
   });
+
+  it.each([80, 200, 10000])("recovers only on explicit append for a field limited to %i", (limit) => {
+    const { field, form } = mount("Manual", limit);
+    field.tagName = limit === 10000 ? "TEXTAREA" : "INPUT";
+    const submit = vi.fn();
+    form.addEventListener("submit", submit);
+    const change = vi.fn();
+    const show = vi.fn();
+    const session = captureFieldTranscript(field as unknown as HTMLInputElement,
+      limit === 80 ? undefined : change, show, vi.fn());
+    session.appendEdited("before end");
+    session.onEnd({ text: "x".repeat(limit), error: null });
+    session.onEnd({ text: "late", error: null });
+    session.onTranscript("stale");
+    expect(show).toHaveBeenCalledOnce();
+    expect(show).toHaveBeenCalledWith(expect.objectContaining({ kind: "overflow", remaining: limit - 7 }));
+    session.appendEdited("x".repeat(limit - 6));
+    expect(field.value).toBe("Manual");
+    expect(change).not.toHaveBeenCalled();
+    const corrected = "x".repeat(limit - 7);
+    session.appendEdited(corrected);
+    session.appendEdited("again");
+    if (limit === 80) expect(field.value).toBe("Manual " + corrected);
+    else expect(change).toHaveBeenCalledExactlyOnceWith("Manual " + corrected);
+    expect(show).toHaveBeenLastCalledWith(null);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it.each(["TEXTAREA", "INPUT"])("accepts a reviewed partial only, preserving line breaks for %s where supported", (tag) => {
+    const { field } = mount("Manual ");
+    field.tagName = tag;
+    const change = vi.fn();
+    const session = captureFieldTranscript(field as unknown as HTMLInputElement, change, vi.fn(), vi.fn());
+    session.onTranscript("before");
+    session.onEnd({ text: "", error: "timeout" });
+    session.appendEdited("  ");
+    expect(change).not.toHaveBeenCalled();
+    session.appendEdited("new\npart");
+    expect(change).toHaveBeenCalledExactlyOnceWith(tag === "TEXTAREA" ? "Manual new\npart" : "Manual new part");
+  });
+
+  it.each(["edit and revert", "submit", "withdraw", "navigation", "replacement", "disabled", "hidden"])(
+    "invalidates overflow review after %s", (reason) => {
+      const { field, form, page } = mount("Manual", 12);
+      const change = vi.fn();
+      const session = captureFieldTranscript(field as unknown as HTMLInputElement, change, vi.fn(), () => session.close());
+      session.onEnd({ text: "too long", error: null });
+      switch (reason) {
+        case "edit and revert":
+          field.value = "Other";
+          field.dispatchEvent(new Event("input"));
+          field.value = "Manual";
+          break;
+        case "submit": form.dispatchEvent(new Event("submit")); break;
+        case "withdraw": session.close(); break;
+        case "navigation": page.location.href += "?workspace=other"; break;
+        case "replacement": page.getElementById.mockReturnValue(null); break;
+        case "disabled": field.disabled = true; break;
+        case "hidden": page.defaultView.dispatchEvent(new Event("pagehide")); break;
+      }
+      session.appendEdited("short");
+      expect(change).not.toHaveBeenCalled();
+      expect(field.value).toBe("Manual");
+      session.close();
+    },
+  );
 
   it.each(["aborted", "new destination", "replaced field", "discarded capture"])("suppresses late private text after %s", (reason) => {
     const { field, page } = mount();
