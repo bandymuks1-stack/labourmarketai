@@ -120,6 +120,17 @@ function PurchaseList({
   locale: string;
 }) {
   const tDisclosure = useTranslations("common.disclosure");
+  // A return is still "fulfilled", but moves below running rentals. Remember
+  // the exact purchase here: crossing the fold remounts its card.
+  const [returned, setReturned] = useState<Pick<ListingPurchaseRow, "id" | "actingOrganizationId"> | null>(null);
+  function revealReturn(notice: HTMLParagraphElement | null) {
+    if (!notice) return;
+    setReturned(null);
+    const fold = notice.closest("details");
+    if (fold) fold.open = true;
+    // The confirm button is gone. Don't steal focus if the person moved on.
+    if (document.activeElement === document.body) notice.focus();
+  }
   if (rows.length === 0) return null;
   return (
     <section className="flex flex-col gap-2" data-testid={testId}>
@@ -128,18 +139,32 @@ function PurchaseList({
         rows={rows}
         testId={`${testId}-more`}
         showAll={(count) => tDisclosure("showAll", { count })}
-        render={(row) => <PurchaseCard key={row.id} rosterIncomplete={rosterIncomplete} row={row} people={people} locale={locale} />}
+        render={(row) => (
+          <PurchaseCard
+            key={row.id}
+            rosterIncomplete={rosterIncomplete}
+            row={row}
+            people={people}
+            locale={locale}
+            onRentalEnd={() => setReturned({ id: row.id, actingOrganizationId: row.actingOrganizationId })}
+            returnNotice={returned?.id === row.id && returned.actingOrganizationId === row.actingOrganizationId ? revealReturn : undefined}
+          />
+        )}
       />
     </section>
   );
 }
 
 function PurchaseCard({
+  onRentalEnd,
+  returnNotice,
   row,
   rosterIncomplete,
   people,
   locale,
 }: {
+  onRentalEnd: () => void;
+  returnNotice?: (notice: HTMLParagraphElement | null) => void;
   row: ListingPurchaseRow;
   rosterIncomplete: boolean;
   people: readonly PersonOption[];
@@ -166,6 +191,7 @@ function PurchaseCard({
       }, row.actingOrganizationId);
       if (res.kind !== "ok") setError(t(purchaseMessageKey(res)));
       else {
+        if (action === "end_rental") onRentalEnd();
         setNote("");
         setCarrier("");
       }
@@ -244,7 +270,7 @@ function PurchaseCard({
         </p>
       )}
       {rental?.endedOn && (
-        <p className="text-sm text-text-secondary" data-testid="listing-rental-ended">
+        <p ref={returnNotice} tabIndex={-1} className="text-sm text-text-secondary" data-testid="listing-rental-ended">
           {t(rental.endedBy === "buyer" ? "rental.endedByRenter" : "rental.endedByOwner", { date: day(rental.endedOn) })}
         </p>
       )}
