@@ -802,6 +802,17 @@ test("R-3. a company assigns one night, the worker sees checkout and the followi
     await expect(resident).toContainText(interval(arrival, departure), { timeout: 30_000 });
     expect(await fitsPhone(buyer.page)).toBe(true);
     const date = roster.getByTestId("rental-stay-date");
+    const changes = roster.getByTestId("rental-change-days");
+    await changes.locator("summary").click();
+    await expect(changes.getByRole("button")).toHaveCount(2);
+    await changes.getByRole("button", { name: de.listingPurchases.rental.arriving }).click();
+    await expect(date).toHaveValue(arrival);
+    await expect(resident).toContainText(de.listingPurchases.rental.arriving);
+    await expect(changes).not.toHaveAttribute("open");
+    await changes.locator("summary").click();
+    await changes.getByRole("button", { name: de.listingPurchases.rental.leaving }).click();
+    await expect(date).toHaveValue(departure);
+    await expect(resident).toContainText(de.listingPurchases.rental.leaving);
     for (const [day, overnight, leaving] of [[arrival, 1, 0], [departure, 0, 1], [next, 0, 0]] as const) {
       await date.fill(day);
       const totals = roster.getByTestId("rental-stay-summary").locator("span");

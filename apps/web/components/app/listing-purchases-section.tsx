@@ -17,6 +17,7 @@ import {
   sellerNoteFields,
   canNameRentalPeople,
   rentalPeopleOnDay,
+  rentalChangeDays,
   canOpenPurchaseConversation,
   purchaseMessageKey,
   rentalPersonMessageKey,
@@ -348,6 +349,7 @@ export function RentalPeople({
   const arrivalInput = useRef<HTMLInputElement>(null);
   const residentPrefix = useId();
   const [selectedDay, setSelectedDay] = useState("");
+  const changes = rentalChangeDays(rental);
   const onDay = rentalPeopleOnDay(rental, selectedDay);
   const [partialDate, setPartialDate] = useState(false);
   const filtered = rental.people.length > 0 && (partialDate || selectedDay !== "");
@@ -435,6 +437,39 @@ export function RentalPeople({
           )}
         </div>
       )}
+      {changes.length > 0 && (
+        <details className="rounded-md border border-ink-600" data-testid="rental-change-days">
+          <summary className="cursor-pointer px-3 py-3 text-sm font-medium text-text-primary">
+            {t("rental.changes")}
+          </summary>
+          <ul className="max-h-64 overflow-y-auto">
+            {changes.map(({ date, arrivals, departures }) => (
+              <li key={date}>
+                <button
+                  type="button"
+                  disabled={pending}
+                  aria-pressed={selectedDay === date}
+                  className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 border-t border-ink-600 px-3 py-2 text-start text-sm text-text-secondary hover:bg-surface-1 aria-pressed:bg-surface-1 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue"
+                  data-day={date}
+                  onClick={(event) => {
+                    setPartialDate(false);
+                    setSelectedDay(date);
+                    const panel = event.currentTarget.closest("details");
+                    if (panel) {
+                      panel.open = false;
+                      panel.querySelector("summary")?.focus();
+                    }
+                  }}
+                >
+                  <time dateTime={date} className="font-medium tabular-nums text-brand-blue">{day(date)}</time>
+                  {arrivals > 0 && <span>{t("rental.arriving")} · {arrivals}</span>}
+                  {departures > 0 && <span>{t("rental.leaving")} · {departures}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {invalidDate && (
         <p role="alert" className="text-sm text-text-primary" data-testid="rental-stay-range">
           {t("rental.factPeriod")} · {day(rental.startsOn)} – {day(rental.endedOn ?? rental.endsOn)}
@@ -464,7 +499,9 @@ export function RentalPeople({
                 </span>
                 {onDay && (
                   <span className="text-sm font-medium text-text-primary">
-                    {p.endsOn === selectedDay ? t("rental.leaving") : t("rental.staying")}
+                    {p.endsOn === selectedDay ? t("rental.leaving") : (
+                      p.startsOn === selectedDay ? t("rental.arriving") : t("rental.staying")
+                    )}
                   </span>
                 )}
               </span>

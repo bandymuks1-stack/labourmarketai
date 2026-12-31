@@ -15,7 +15,7 @@ vi.mock("@/lib/marketplace/listing-purchase-conversation", () => ({
 import { ListingPurchasesSection } from "@/components/app/listing-purchases-section";
 import { ListingPurchaseForm } from "@/components/app/listing-purchase-form";
 import { locales } from "@/lib/i18n/config";
-import { rentalPeopleOnDay, type ListingPurchaseRow } from "@/lib/marketplace/listing-purchase-model";
+import { rentalChangeDays, rentalPeopleOnDay, type ListingPurchaseRow } from "@/lib/marketplace/listing-purchase-model";
 
 /** A rental and a purchase in the one list (registry 6.25, 6.13): each reads in
  *  its own words, in every language, and never in the other's. */
@@ -112,6 +112,15 @@ describe("requests on listings, rendered", () => {
       { workerId: "b", name: null, startsOn: "2028-02-29", endsOn: "2028-03-01" },
     ] };
     const [a, b] = stay.people;
+    // Reverse the input order. A shared arrival and departure day is listed once.
+    expect(rentalChangeDays({ ...stay, people: [b, a] })).toEqual([
+      { date: "2028-02-28", arrivals: 1, departures: 0 },
+      { date: "2028-02-29", arrivals: 1, departures: 1 },
+      { date: "2028-03-01", arrivals: 0, departures: 1 },
+    ]);
+    expect(rentalChangeDays({ ...stay, people: [] })).toEqual([]);
+    expect(rentalChangeDays({ ...stay, endedOn: "2028-02-29" }).map(d => d.date))
+      .toEqual(["2028-02-28", "2028-02-29"]);
     expect(rentalPeopleOnDay(stay, "2028-02-28")).toEqual({ overnight: [a], departures: [] });
     expect(rentalPeopleOnDay(stay, "2028-02-29")).toEqual({ overnight: [b], departures: [a] });
     expect(rentalPeopleOnDay(stay, "2028-03-01")).toEqual({ overnight: [], departures: [b] });
@@ -162,7 +171,7 @@ describe("requests on listings, rendered", () => {
     for (const l of locales) {
       const words = wordsOf(l).rental;
       const html = render(l, mine, people);
-      for (const w of [words.peopleTitle, words.stayDate, words.personLabel, words.personSave, words.personEditDates, words.personRemove]) {
+      for (const w of [words.peopleTitle, words.stayDate, words.changes, words.arriving, words.leaving, words.personLabel, words.personSave, words.personEditDates, words.personRemove]) {
         expect(html, l).toContain(w);
       }
       expect(html, l).toContain('data-worker="w1"');
