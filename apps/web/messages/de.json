@@ -7420,6 +7420,9 @@
     "requestProfileNote": "Der Anbieter sieht Ihren Namen und Ihr Berufsprofil (Beruf, Fähigkeiten, Sprachen, Qualifikationen, Zertifikate, Dokumente, Berufserfahrung und Verfügbarkeit), nie Ihre Telefonnummer, E-Mail oder Adresse."
   },
   "learning": {
+    "allSuggestions": "Alle Vorschläge anzeigen",
+    "selectedSuggestion": "Ausgewählter Vorschlag",
+    "returnToSuggestion": "Zurück zu diesem Vorschlag",
     "pageTitle": "Lernen & Überprüfung",
     "pageLead": "Vorschläge aus echter Arbeitsaktivität, die zur Überprüfung durch eine Person aufbewahrt werden. Nichts hier gilt für sich allein als bewiesen.",
     "lead": "Signale werden zu Vorschlägen, und eine Person entscheidet. Lernen entscheidet niemals etwas von selbst.",
@@ -7457,7 +7460,9 @@
         "auto_actioned": "Durch Richtlinie bestätigt"
       }
     },
-    "errorGeneric": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "errorGeneric": "Es ist unklar, ob die Entscheidung gespeichert wurde. Prüfen Sie den Status dieses Vorschlags.",
+    "checkStatus": "Status prüfen",
+    "policyDeclined": "Die Bedingungen für eine automatische Bestätigung sind nicht erfüllt. Sie können den Vorschlag selbst prüfen.",
     "staleEntry": "Der Eintrag wurde geändert oder gelöscht — dieses Element ist nicht mehr bearbeitbar."
   },
   "serviceOfferings": {

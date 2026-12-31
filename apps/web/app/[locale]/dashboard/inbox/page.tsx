@@ -363,7 +363,14 @@ export default async function InboxPage({
             <p className="whitespace-pre-wrap break-words text-sm text-text-primary">{source.text}</p>
           </article>
         )}
-        <Link href="/dashboard/learning" className="ui-link min-h-11 w-fit">{learning("pageTitle")}</Link>
+        <Link
+          href={workspaceHref(`/dashboard/learning?learningReview=${source.reviewId}#learning-review-${source.reviewId}`, source.organizationId) as "/dashboard/learning"}
+          prefetch={false}
+          className="ui-link inline-flex min-h-11 w-fit items-center"
+          data-testid="learning-return-to-suggestion"
+        >
+          {learning("returnToSuggestion")}
+        </Link>
       </section>
     );
   }

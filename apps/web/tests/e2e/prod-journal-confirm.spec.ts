@@ -445,6 +445,18 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     const target = main.getByTestId("learning-journal-context");
     await expect(target).toHaveAttribute("data-review-id", seed.id);
     await expect(target.getByTestId(`inbox-entry-${seed.journal_entry_id}`)).toBeVisible({ timeout: 30_000 });
+    // A single journal entry can have more than one suggestion. Return to the
+    // suggestion we opened, with no approval, rejection or policy action.
+    const back = target.getByTestId("learning-return-to-suggestion");
+    const anchor = `learning-review-${seed.id}`;
+    const backPath = `/lt/dashboard/learning?learningReview=${seed.id}&org=${organizationId}#${anchor}`;
+    await expect(back).toHaveAttribute("href", backPath);
+    await back.click();
+    await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === backPath);
+    await expect(main.getByTestId("learning-review-row")).toHaveCount(1, { timeout: 30_000 });
+    const returned = main.locator(`li[id="${anchor}"]`);
+    await expect(returned).toBeInViewport({ timeout: 30_000 });
+    await expect(returned.getByTestId(`learning-item-actions-${seed.id}`)).toBeVisible();
     learningVerdict = { kind: "proven" };
   } catch (error) {
     learningVerdict = { kind: "failed", error };

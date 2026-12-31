@@ -86,10 +86,11 @@ describe("P2-1 — stale learning items reach a terminal status", () => {
   it("[test 2] the READ path invokes the cleanup before listing", () => {
     expect(learningActions).toMatch(/close_stale_learning_review_items/);
     // The sweep must run before the select, so the rendered snapshot is honest.
-    const sweep = learningActions.indexOf("await closeStaleReviewItems(supabase)");
+    const sweep = learningActions.indexOf("await closeStaleReviewItems(supabase, focus?.organizationId ?? null)");
     const select = learningActions.indexOf('.from("learning_review_queue")');
     expect(sweep).toBeGreaterThan(0);
     expect(select).toBeGreaterThan(sweep);
+    expect(learningActions).toContain("p_organization_id: organizationId");
   });
 
   it("[test 6] repeated cleanup is idempotent (status = 'pending' is the key)", () => {
@@ -507,7 +508,7 @@ describe("rev14 — serialization and honest degradation", () => {
     expect(learningActions).toMatch(/Promise<\{ absent: boolean \}>/);
     expect(learningActions).toMatch(/return \{ absent: isAbsent\(error\) \};/);
     expect(learningActions).toMatch(
-      /const \{ absent \} = await closeStaleReviewItems\(supabase\);\s*\n?\s*if \(absent\) return \{ kind: "needs-migration" \};/,
+      /const \{ absent \} = await closeStaleReviewItems\(supabase, focus\?\.organizationId \?\? null\);\s*\n?\s*if \(absent\) return \{ kind: "needs-migration" \};/,
     );
   });
 });

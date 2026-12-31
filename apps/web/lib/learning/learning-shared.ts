@@ -129,3 +129,18 @@ export type LearningMutateResult =
   | { kind: "not-authed" }
   | { kind: "invalid"; field: string }
   | { kind: "error"; message: string };
+
+/** A successful RPC transport can still report a refusal. Only explicit
+ * policy preconditions permit another decision without a fresh read. */
+export function reviewReply(
+  decision: ManagerSettableStatus | "policy",
+  result: LearningMutateResult | undefined,
+): "recorded" | "declined" | "unknown" {
+  if (result?.kind !== "ok") return "unknown";
+  if (decision !== "policy") return result.detail === decision ? "recorded" : "unknown";
+  const detail = result.detail ?? "";
+  if (/^auto_confirmed:[0-9]+$/.test(detail)) return "recorded";
+  return ["policy_disabled", "unsupported_kind", "out_of_scope", "threshold_not_met", "review_not_enabled"].includes(detail)
+    ? "declined"
+    : "unknown";
+}

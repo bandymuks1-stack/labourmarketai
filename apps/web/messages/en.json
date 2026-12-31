@@ -7420,6 +7420,9 @@
     "requestProfileNote": "The provider will see your name and professional profile (profession, skills, languages, qualifications, certificates, documents, work history and availability), never your phone, e-mail or address."
   },
   "learning": {
+    "allSuggestions": "Show all suggestions",
+    "selectedSuggestion": "Selected suggestion",
+    "returnToSuggestion": "Back to this suggestion",
     "pageTitle": "Learning & review",
     "pageLead": "Suggestions drawn from real work activity, kept for a person to review. Nothing here is treated as proven on its own.",
     "lead": "Signals become suggestions, and a person decides. Learning never settles anything by itself.",
@@ -7457,7 +7460,9 @@
         "auto_actioned": "Confirmed by policy"
       }
     },
-    "errorGeneric": "Something went wrong. Please try again.",
+    "errorGeneric": "We couldn’t tell whether your decision was saved. Check this suggestion’s status.",
+    "checkStatus": "Check status",
+    "policyDeclined": "The automatic rule doesn’t apply to this suggestion. You can review it manually.",
     "staleEntry": "The entry was edited or deleted — this item is no longer actionable."
   },
   "serviceOfferings": {

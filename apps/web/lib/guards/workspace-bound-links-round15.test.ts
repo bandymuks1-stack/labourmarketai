@@ -176,6 +176,7 @@ describe("4. a page that reads `org` itself refuses a repeated one", () => {
   const PAGES: readonly (readonly string[])[] = [
     ["account", "page.tsx"],
     ["network", "page.tsx"],
+    ["learning", "page.tsx"],
     ["start", "company", "page.tsx"],
     ["inbox", "page.tsx"],
     ["inbox", "quick", "page.tsx"],

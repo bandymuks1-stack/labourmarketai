@@ -7420,6 +7420,9 @@
     "requestProfileNote": "Udbyderen ser dit navn og din faglige profil (fag, færdigheder, sprog, kvalifikationer, certifikater, dokumenter, erhvervserfaring og tilgængelighed), aldrig din telefon, e-mail eller adresse."
   },
   "learning": {
+    "allSuggestions": "Vis alle forslag",
+    "selectedSuggestion": "Valgt forslag",
+    "returnToSuggestion": "Tilbage til dette forslag",
     "pageTitle": "Læring og gennemgang",
     "pageLead": "Forslag baseret på reel arbejdsaktivitet, som gemmes, så en person kan gennemgå dem. Intet her behandles som bevist i sig selv.",
     "lead": "Signaler bliver til forslag, og en person beslutter. Læringen afgør aldrig noget af sig selv.",
@@ -7457,7 +7460,9 @@
         "auto_actioned": "Bekræftet efter politik"
       }
     },
-    "errorGeneric": "Noget gik galt. Prøv igen.",
+    "errorGeneric": "Det kunne ikke bekræftes, om beslutningen blev gemt. Tjek forslagets status.",
+    "checkStatus": "Tjek status",
+    "policyDeclined": "Betingelserne for automatisk bekræftelse er ikke opfyldt. Du kan selv gennemgå forslaget.",
     "staleEntry": "Posten er ændret eller slettet — dette element er ikke længere aktuelt."
   },
   "serviceOfferings": {

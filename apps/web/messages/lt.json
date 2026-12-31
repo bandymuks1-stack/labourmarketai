@@ -7420,6 +7420,9 @@
     "requestProfileNote": "Paslaugos teikėjas matys jūsų vardą ir profesinį profilį (profesiją, įgūdžius, kalbas, kvalifikacijas, sertifikatus, dokumentus, darbo patirtį ir užimtumą), bet niekada jūsų telefono, el. pašto ar adreso."
   },
   "learning": {
+    "allSuggestions": "Rodyti visus pasiūlymus",
+    "selectedSuggestion": "Pasirinktas pasiūlymas",
+    "returnToSuggestion": "Grįžti prie šio pasiūlymo",
     "pageTitle": "Mokymasis ir peržiūra",
     "pageLead": "Pasiūlymai iš tikros darbo veiklos, paliekami žmogui peržiūrėti. Niekas čia savaime nelaikomas įrodytu.",
     "lead": "Signalai virsta pasiūlymais, o sprendžia žmogus. Mokymasis pats nieko nenusprendžia.",
@@ -7457,7 +7460,9 @@
         "auto_actioned": "Patvirtinta pagal nuostatą"
       }
     },
-    "errorGeneric": "Kažkas nepavyko. Bandykite dar kartą.",
+    "errorGeneric": "Nepavyko patikrinti, ar sprendimas įrašytas. Patikrinkite šio pasiūlymo būseną.",
+    "checkStatus": "Patikrinti būseną",
+    "policyDeclined": "Šiam pasiūlymui automatinė taisyklė netaikoma. Galite jį peržiūrėti patys.",
     "staleEntry": "Įrašas buvo pakeistas arba pašalintas — šis elementas nebeaktualus."
   },
   "serviceOfferings": {

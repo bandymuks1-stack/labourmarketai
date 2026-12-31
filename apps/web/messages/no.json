@@ -3942,6 +3942,12 @@
     }
   },
   "learning": {
+    "allSuggestions": "Vis alle forslag",
+    "selectedSuggestion": "Valgt forslag",
+    "returnToSuggestion": "Tilbake til dette forslaget",
+    "errorGeneric": "Det er uklart om avgjørelsen ble lagret. Sjekk statusen for dette forslaget.",
+    "checkStatus": "Sjekk status",
+    "policyDeclined": "Vilkårene for automatisk bekreftelse er ikke oppfylt. Du kan vurdere forslaget selv.",
     "staleEntry": "Oppføringen er endret eller slettet — dette elementet er ikke lenger aktuelt."
   },
   "conversation": {

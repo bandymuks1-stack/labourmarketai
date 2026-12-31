@@ -7420,6 +7420,9 @@
     "requestProfileNote": "Usługodawca zobaczy Państwa imię i profil zawodowy (zawód, umiejętności, języki, kwalifikacje, certyfikaty, dokumenty, doświadczenie i dostępność), nigdy Państwa telefonu, e-maila ani adresu."
   },
   "learning": {
+    "allSuggestions": "Pokaż wszystkie sugestie",
+    "selectedSuggestion": "Wybrana sugestia",
+    "returnToSuggestion": "Wróć do tej sugestii",
     "pageTitle": "Nauka i weryfikacja",
     "pageLead": "Sugestie wyciągnięte z rzeczywistej aktywności zawodowej, przechowywane do weryfikacji przez osobę. Nic tu nie jest traktowane jako udowodnione samo w sobie.",
     "lead": "Sygnały stają się sugestiami, a decyduje osoba. Uczenie nigdy niczego nie rozstrzyga samodzielnie.",
@@ -7457,7 +7460,9 @@
         "auto_actioned": "Potwierdzone przez politykę"
       }
     },
-    "errorGeneric": "Coś poszło nie tak. Proszę spróbować ponownie.",
+    "errorGeneric": "Nie udało się ustalić, czy decyzja została zapisana. Prosimy sprawdzić status tej sugestii.",
+    "checkStatus": "Sprawdź status",
+    "policyDeclined": "Reguła automatyczna nie ma zastosowania do tej sugestii. Sugestię można ocenić samodzielnie.",
     "staleEntry": "Wpis został zmieniony lub usunięty — ten element nie jest już aktualny."
   },
   "serviceOfferings": {

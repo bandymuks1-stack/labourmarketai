@@ -29,7 +29,7 @@ import {
   LearningReviewSection,
   type LearningLabels,
 } from "@/components/app/learning-review-section";
-import type { LearningPolicyRow } from "@/lib/learning/learning-shared";
+import { reviewReply, type LearningPolicyRow, type ReviewItemRow } from "@/lib/learning/learning-shared";
 
 const labels: LearningLabels = {
   notAvailable: "NOT_AVAILABLE",
@@ -64,6 +64,8 @@ const labels: LearningLabels = {
     },
   },
   errorGeneric: "ERROR",
+  checkStatus: "CHECK",
+  policyDeclined: "DECLINED",
   staleEntry: "STALE",
 };
 
@@ -99,10 +101,48 @@ const render = (props: {
     }),
   );
 
+it("only trusts the requested decision or the exact policy result", () => {
+  const ok = (detail: string) => ({ kind: "ok" as const, detail });
+  expect(reviewReply("approved", undefined)).toBe("unknown");
+  expect(reviewReply("approved", ok("rejected"))).toBe("unknown");
+  expect(reviewReply("rejected", ok("rejected"))).toBe("recorded");
+  expect(reviewReply("policy", ok("auto_confirmed:0"))).toBe("recorded");
+  expect(reviewReply("policy", ok("auto_confirmed:1"))).toBe("recorded");
+  for (const reason of ["policy_disabled", "out_of_scope", "threshold_not_met"]) {
+    expect(reviewReply("policy", ok(reason))).toBe("declined");
+  }
+  for (const reason of ["not_pending", "not_authorized", "auto_confirmed:", "auto_confirmed:1x", ""]) {
+    expect(reviewReply("policy", ok(reason))).toBe("unknown");
+  }
+  expect(reviewReply("policy", { kind: "error", message: "policy_disabled" })).toBe("unknown");
+});
+
 const emptyAction = (html: string) =>
   html.match(/<a[^>]*data-testid="learning-empty-action"[^>]*>([^<]*)<\/a>/)?.[0] ?? "";
 
 describe("learning section: manager authority, not policy rows", () => {
+  it("returns a reviewer to the exact suggestion, even for two skills on the same entry", () => {
+    const row: ReviewItemRow = {
+      id: "first", subjectWorkerId: "other", subjectWorkerName: null,
+      subjectSkillId: null, subjectSkillSlug: null, organizationId: "org-1",
+      journalEntryId: "one-entry", suggestionKind: "confirm_skill",
+      status: "pending", reviewedBy: null, reviewedAt: null, reviewNote: null,
+      producedConfirmationId: null, policyId: null, createdAt: "2026-01-03T00:00:00Z",
+      entryStale: false,
+    };
+    const html = renderToStaticMarkup(createElement(LearningReviewSection, {
+      initialItems: [row, { ...row, id: "second", status: "approved" },
+        { ...row, id: "mine", subjectWorkerId: "self" }],
+      isManager: true, policies: [], needsMigration: false, labels, viewerWorkerId: "self",
+    }));
+    expect(html).toContain('id="learning-review-first"');
+    expect(html).toContain('id="learning-review-second"');
+    expect(html).not.toContain('id="learning-review-mine"');
+    expect(html).toContain('data-testid="learning-item-actions-first"');
+    expect(html).not.toContain("learning-item-actions-second");
+    expect(html).not.toContain("learning-item-actions-mine");
+  });
+
   it("a manager whose organization never set a policy sees the panel with the policy Off", () => {
     const html = render({ isManager: true, policies: [] });
     expect(html).toContain('data-testid="learning-policy-panel"');
