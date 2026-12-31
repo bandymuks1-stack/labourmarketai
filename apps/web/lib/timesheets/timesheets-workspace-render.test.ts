@@ -147,11 +147,20 @@ describe("timesheet schedule settings",()=>{
     expect(b).toContain('<option value="weekly" selected="">');
     expect(html).toContain('/dashboard/network#approvals');
   });
-  it("does not show a writable scheduling form when settings cannot be read",async()=>{
-    state.schedulesAvailable=false;
-    const html=renderToStaticMarkup(await TimesheetsSection({locale:"en",notice:null}));
-    expect(html).not.toContain('name="frequency"');expect(html).toContain('readError');
+  it("keeps an off-only action for a known active report when templates fail", async () => {
+    expect(await rules()).not.toContain("automation-schedule-off");
+    state.schedulesAvailable = false;
+    const html = renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
+    expect(html).toContain("timesheets.readError");
     expect(html).toContain('data-testid="timesheet-create-form"');
+    expect(html).not.toContain('name="frequency"');
+    const forms = (html.match(/<form\b[\s\S]*?<\/form>/g) ?? []).filter(form => form.includes("automation-schedule-off"));
+    expect(forms).toHaveLength(1);
+    expect(forms[0]).toContain('name="organizationId" value="org-b"');
+    expect(forms[0]).not.toMatch(/name="(enabled|definitionId|frequency)"/);
+    expect(forms[0]).not.toContain("org-a");
+    state.scheduleEnabled = false;
+    expect(await rules()).not.toContain("automation-schedule-off");
   });
 });
 
