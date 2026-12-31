@@ -8466,6 +8466,7 @@
   },
   "projectForecast": {
     "saved": {
+      "draft": "Kamēr projekts ir melnraksts, prognozes netiek saglabātas. Pēc projekta sākuma prognozes var saglabāt atbilstoši organizācijas iestatījumiem.",
       "finishShift": "Plānotā beigu datuma izmaiņas kopš versijas {version} (dienās)",
       "asOf": "Saglabātā prognoze balstās uz {date} datiem. Rezultāts ir aptuvens.",
       "show": "Skatīt saglabātās prognozes",

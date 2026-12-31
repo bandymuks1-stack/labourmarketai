@@ -8466,6 +8466,7 @@
   },
   "projectForecast": {
     "saved": {
+      "draft": "Prognoser lagres ikke så lenge prosjektet er et utkast. Når prosjektet har startet, kan prognoser lagres i tråd med organisasjonens innstillinger.",
       "finishShift": "Endring i forventet sluttdato siden versjon {version} (dager)",
       "asOf": "Den lagrede prognosen bygger på opplysninger fra {date}. Resultatet er et anslag.",
       "show": "Vis lagrede prognoser",

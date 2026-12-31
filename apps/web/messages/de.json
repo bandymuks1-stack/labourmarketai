@@ -21500,6 +21500,7 @@
   },
   "projectForecast": {
     "saved": {
+      "draft": "Für einen Projektentwurf werden keine Prognosen gespeichert. Nach Projektstart können Prognosen gemäß den Einstellungen Ihrer Organisation gespeichert werden.",
       "finishShift": "Änderung des voraussichtlichen Enddatums seit Version {version} (Tage)",
       "asOf": "Diese gespeicherte Prognose basiert auf den Daten vom {date}. Das Ergebnis ist eine Schätzung.",
       "show": "Gespeicherte Prognosen anzeigen",

@@ -21500,6 +21500,7 @@
   },
   "projectForecast": {
     "saved": {
+      "draft": "Forecasts aren’t saved while the project is a draft. Once it starts, forecasts can be saved according to your organization’s settings.",
       "finishShift": "Change in estimated finish date since version {version} (days)",
       "asOf": "Saved forecast based on data as of {date}. Actual results may differ.",
       "show": "View saved forecasts",

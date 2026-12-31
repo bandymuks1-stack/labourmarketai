@@ -8466,6 +8466,7 @@
   },
   "projectForecast": {
     "saved": {
+      "draft": "Projekti mustandi puhul prognoose ei salvestata. Pärast projekti algust saab prognoose salvestada vastavalt organisatsiooni seadetele.",
       "finishShift": "Eeldatava lõppkuupäeva muutus võrreldes versiooniga {version} (päevades)",
       "asOf": "Salvestatud prognoos põhineb kuupäeva {date} andmetel. Tulemus on hinnanguline.",
       "show": "Kuva salvestatud prognoosid",

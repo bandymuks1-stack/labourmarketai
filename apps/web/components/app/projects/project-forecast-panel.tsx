@@ -24,6 +24,7 @@ export async function ProjectForecastPanel({
   projectId,
   workspaceId = null,
   history = null,
+  projectIsDraft = false,
   historyHref,
 }: {
   readonly read: ProjectForecastRead;
@@ -32,6 +33,7 @@ export async function ProjectForecastPanel({
   /** The workspace the page rendered for: the doors keep it. */
   readonly workspaceId?: string | null;
   readonly history?: SavedForecasts | null;
+  readonly projectIsDraft?: boolean;
   readonly historyHref?: string;
 }) {
   if (read.state === "not_manager") return null;
@@ -94,7 +96,11 @@ export async function ProjectForecastPanel({
                   ))}
                 </>
               ) : (
-                <p role="status">{history.state === "empty" ? t("saved.empty") : t("saved.unavailable")}</p>
+                <p role="status">
+                  {history.state === "unavailable"
+                    ? t("saved.unavailable")
+                    : projectIsDraft ? t("saved.draft") : t("saved.empty")}
+                </p>
               )}
             </div>
           )}

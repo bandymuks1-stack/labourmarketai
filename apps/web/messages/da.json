@@ -21503,6 +21503,7 @@
   },
   "projectForecast": {
     "saved": {
+      "draft": "Prognoser gemmes ikke, mens projektet er en kladde. Når projektet er startet, kan prognoser gemmes efter organisationens indstillinger.",
       "finishShift": "Ændring i forventet slutdato siden version {version} (dage)",
       "asOf": "Den gemte prognose bygger på oplysninger fra {date}. Resultatet er et skøn.",
       "show": "Vis gemte prognoser",

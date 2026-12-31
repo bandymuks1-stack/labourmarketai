@@ -27,11 +27,12 @@ const latest = {
 };
 const previous = { ...latest, version: 2, status: "insufficient_data", completionDate: null };
 const payload = { kind: "forecast", latest, history: [previous], cadence: { mode: "daily", enabled: false } };
-const render = async (manager: boolean) => renderToStaticMarkup(await ProjectForecastPanel({
+const render = async (manager: boolean, projectIsDraft = false) => renderToStaticMarkup(await ProjectForecastPanel({
   projectId, locale: "en",
   read: manager
     ? { state: "ok", forecast: { status: "insufficient_data", asOf: "2026-12-31" } as ProjectForecast }
     : { state: "not_manager" },
+  projectIsDraft,
   historyHref: "/en/dashboard/projects/example?org=active#project-forecast",
   history: await readSavedForecasts(projectId, session),
 }));
@@ -101,6 +102,15 @@ describe("project manager saved forecasts", () => {
   it("keeps all versions visible if optional schedule settings cannot be read", async () => {
     run.mockResolvedValue({ ok: true, data: { ...payload, cadence: { unavailable: true } } });
     expect(await readSavedForecasts(projectId, session)).toMatchObject({ state: "saved", cadence: null });
+  });
+
+  it("explains the draft only for a manager with a successful empty history read", async () => {
+    run.mockResolvedValueOnce({ ok: true, data: { projectId, forecast: null } });
+    expect(await render(true, true)).toContain(messages.projectForecast.saved.draft);
+    run.mockRejectedValueOnce(new Error("network"));
+    expect(await render(true, true)).toContain(messages.projectForecast.saved.unavailable);
+    expect(await render(true, true)).toContain("Version 3");
+    expect(await render(false, true)).toBe("");
   });
 
   it("shows a real empty read separately from an unavailable read", async () => {

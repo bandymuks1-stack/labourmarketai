@@ -21500,6 +21500,7 @@
   },
   "projectForecast": {
     "saved": {
+      "draft": "Prognozy nie są zapisywane, dopóki projekt jest w wersji roboczej. Po rozpoczęciu projektu ich zapisywanie zależy od ustawień organizacji.",
       "finishShift": "Zmiana przewidywanej daty zakończenia względem wersji {version} (w dniach)",
       "asOf": "Ta zapisana prognoza opiera się na danych z dnia {date}. Wynik jest szacunkowy.",
       "show": "Zobacz zapisane prognozy",

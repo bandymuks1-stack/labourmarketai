@@ -571,6 +571,7 @@ export default async function ProjectStadiumPage({
         projectId={id}
         workspaceId={currentOrg}
         history={history}
+        projectIsDraft={ops.project.status === "draft"}
         historyHref={managesProject ? historyHref : undefined}
       />
       <ProjectWeekGoal goal={stadiumWeekGoal} locale={locale} projectId={id} />

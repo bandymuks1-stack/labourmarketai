@@ -21500,6 +21500,7 @@
   },
   "projectForecast": {
     "saved": {
+      "draft": "Prognoser sparas inte så länge projektet är ett utkast. När projektet har startat kan prognoser sparas enligt organisationens inställningar.",
       "finishShift": "Ändring av beräknat slutdatum sedan version {version} (dagar)",
       "asOf": "Den sparade prognosen bygger på uppgifter från {date}. Resultatet är en uppskattning.",
       "show": "Visa sparade prognoser",

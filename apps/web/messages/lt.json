@@ -21500,6 +21500,7 @@
   },
   "projectForecast": {
     "saved": {
+      "draft": "Kol projektas yra juodraštis, prognozės istorijoje nesaugomos. Pradėjus projektą, jos gali būti išsaugomos pagal organizacijos nustatymus.",
       "finishShift": "Numatomos pabaigos pokytis nuo {version} versijos (dienomis)",
       "asOf": "Išsaugota prognozė pagal {date} dienos duomenis. Faktinis rezultatas gali skirtis.",
       "show": "Peržiūrėti išsaugotas prognozes",
