@@ -7456,9 +7456,9 @@
         "auto_actioned": "Confirmed by policy"
       }
     },
-    "errorGeneric": "We couldn’t verify whether the decision was saved. Check this suggestion’s status.",
+    "errorGeneric": "We couldn’t tell whether your decision was saved. Check this suggestion’s status.",
     "checkStatus": "Check status",
-    "policyDeclined": "This suggestion doesn’t meet the conditions for automatic confirmation. You can review it manually.",
+    "policyDeclined": "The automatic rule doesn’t apply to this suggestion. You can review it manually.",
     "staleEntry": "The entry was edited or deleted — this item is no longer actionable."
   },
   "serviceOfferings": {
