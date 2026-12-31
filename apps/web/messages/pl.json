@@ -3006,6 +3006,8 @@
         "saving": "Zapisywanie…",
         "deleteButton": "Usuń szkic",
         "deleting": "Usuwanie…",
+        "checkDraft": "Nie udało się potwierdzić zmiany. Tekst pozostał w tym oknie. Przed kontynuacją prosimy sprawdzić zapisane notatki.",
+        "openDraft": "Otwórz notatki w nowej karcie",
         "savedPrivate": "Zapisano prywatnie — nikt inny tego nie widzi",
         "saveError": "Nie udało się zapisać. Proszę spróbować ponownie.",
         "deleteError": "Nie udało się usunąć. Proszę spróbować ponownie."

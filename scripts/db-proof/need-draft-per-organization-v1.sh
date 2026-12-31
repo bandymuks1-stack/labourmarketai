@@ -163,4 +163,49 @@ check "the old index is back, the new one is gone" "customer_requests_one_draft_
 run_file "$M/$NAME.sql"
 check "it applies again" "customer_requests_one_draft_per_kind_org" "$(su "select string_agg(indexname, ' ') from pg_indexes where indexname like 'customer_requests_one_draft%'")"
 
+# Reuse this synthetic database and the exact per-organization predecessor.
+BUYER=20261231130420_buyer_note_revision_v1
+run_file "$M/$BUYER.sql"
+cat > "$TMP/buyer-revision.sql" <<'SQL'
+begin;
+set local role authenticated;
+set local request.uid = 'a0000000-0000-4000-8000-000000000003';
+do $proof$
+declare
+  empty_view jsonb := '{"id":null,"updatedAt":null}';
+  seen jsonb;
+  original uuid;
+  replacement uuid;
+begin
+  original := public.save_demand_draft_v2('buyer_request',null,'{"notes":"first"}','lt',null,empty_view);
+  select jsonb_build_object('id',id,'updatedAt',updated_at) into strict seen
+    from public.customer_requests where id = original;
+  perform public.save_demand_draft_v2('buyer_request',null,'{"notes":"edited"}','lt',null,seen);
+  begin
+    perform public.save_demand_draft_v2('buyer_request',null,'{"notes":"late"}','lt',null,seen);
+    raise exception 'stale version accepted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'buyer_draft_changed' then raise; end if;
+  end;
+  update public.customer_requests set status = 'closed' where id = original;
+  replacement := public.save_demand_draft_v2('buyer_request',null,'{"notes":"second"}','lt',null,empty_view);
+  foreach seen in array array[seen,empty_view] loop
+    begin
+      perform public.save_demand_draft_v2('buyer_request',null,'{"notes":"late"}','lt',null,seen);
+      raise exception 'stale or empty form accepted';
+    exception when sqlstate 'P0001' then
+      if sqlerrm <> 'buyer_draft_changed' then raise; end if;
+    end;
+  end loop;
+  if not exists (select 1 from public.customer_requests where id = replacement
+                  and status = 'draft' and payload = '{"notes":"second"}'::jsonb) then
+    raise exception 'replacement changed';
+  end if;
+end $proof$;
+rollback;
+SQL
+run_file "$TMP/buyer-revision.sql"
+run_file "$R/$BUYER.down.sql"
+check "rollback removes only the guarded overload" "t" "$(su "select to_regprocedure('public.save_demand_draft_v2(text,text,jsonb,text,uuid,jsonb)') is null")"
+
 echo; echo "passed=$pass failed=$fail"; [ "$fail" = 0 ]

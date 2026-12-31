@@ -3006,6 +3006,8 @@
         "saving": "Sparar…",
         "deleteButton": "Ta bort utkast",
         "deleting": "Tar bort…",
+        "checkDraft": "Det gick inte att bekräfta ändringen. Texten finns kvar här. Kontrollera de sparade anteckningarna innan du fortsätter.",
+        "openDraft": "Öppna anteckningarna på en ny flik",
         "savedPrivate": "Sparat privat – ingen annan ser det här",
         "saveError": "Kunde inte spara. Försök igen.",
         "deleteError": "Kunde inte ta bort. Försök igen."

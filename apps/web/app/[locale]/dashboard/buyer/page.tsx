@@ -53,7 +53,7 @@ export default async function BuyerDashboardPage({
   const asked = sp?.tab;
   const tab = asked === "menu" ? "menu" : BUYER_TABS.includes(asked as BuyerTab) ? (asked as BuyerTab) : "requests";
   setRequestLocale(locale);
-  await requireRoleOrRedirect(locale, "customer");
+  const viewerId = await requireRoleOrRedirect(locale, "customer");
 
   const t = await getTranslations("roleDashboards.buyer");
   const tSpaces = await getTranslations("spaces");
@@ -492,6 +492,8 @@ export default async function BuyerDashboardPage({
           </p>
         </header>
         <DemandDraftForm
+          key={viewerId}
+          viewerId={viewerId}
           draftType="buyer_request"
           fields={BUYER_FIELDS}
           i18nNamespace="roleDashboards.buyer.draftForm"

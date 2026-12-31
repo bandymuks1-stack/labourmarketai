@@ -3006,6 +3006,8 @@
         "saving": "Saugoma…",
         "deleteButton": "Pašalinti juodraštį",
         "deleting": "Šalinama…",
+        "checkDraft": "Neaišku, ar pakeitimas įrašytas. Jūsų tekstas liko šiame lange. Prieš tęsdami patikrinkite išsaugotas pastabas.",
+        "openDraft": "Atverti pastabas naujoje kortelėje",
         "savedPrivate": "Išsaugota privačiai — niekas nemato",
         "saveError": "Nepavyko išsaugoti. Pabandykite dar kartą.",
         "deleteError": "Nepavyko pašalinti. Pabandykite dar kartą."

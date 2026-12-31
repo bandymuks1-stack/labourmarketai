@@ -10,6 +10,7 @@ import {
   saveDemandDraftAction,
   deleteDemandDraftAction,
 } from "@/lib/demand/demand-drafts-actions";
+import { LocalDictationButton } from "@/components/app/voice/local-dictation-button";
 import { OptionCards } from "@/components/ui/OptionCards";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -50,12 +51,14 @@ export type FormField = {
 };
 
 export function DemandDraftForm({
+  viewerId,
   draftType,
   fields,
   i18nNamespace,
   initialDraft,
   selectOptions = {},
 }: {
+  viewerId: string;
   draftType: DraftType;
   fields: readonly FormField[];
   /** e.g. "roleDashboards.company.draftForm" */
@@ -79,10 +82,27 @@ export function DemandDraftForm({
     }
     return out;
   });
+  // Keep the ID and version of the text on screen, even during a route
+  // refresh. A replacement draft must not inherit the previous remove button.
+  const [{ displayed, source }, setDraft] = useState({ displayed: initialDraft, source: initialDraft });
+  const [uncertain, setUncertain] = useState(false);
+  const buyerView = draftType === "buyer_request" ? {
+    viewerId,
+    draftId: displayed?.id ?? null,
+    updatedAt: displayed?.updated_at ?? null,
+  } : undefined;
   const [error, setError] = useState<string | null>(null);
+  // React may batch clicks before the disabled controls have rendered.
+  const writing = useRef(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [isSaving, startSave] = useTransition();
   const [isDeleting, startDelete] = useTransition();
+
+  const changed = Boolean(buyerView && !isSaving && !isDeleting && (
+    uncertain || (initialDraft !== source && (
+      initialDraft?.id !== displayed?.id || initialDraft?.updated_at !== displayed?.updated_at
+    ))
+  ));
 
   // Activation funnel (P0-A): demand form became visible to the user.
   const viewedRef = useRef(false);
@@ -93,10 +113,16 @@ export function DemandDraftForm({
   }, [draftType]);
 
   function setValue(key: string, value: string): void {
+    if (writing.current) return;
+    setSavedAt(null);
+    setError(null);
     setValues((prev) => ({ ...prev, [key]: value }));
   }
 
   function onSave(): void {
+    if (writing.current || changed || !hasAnyValue) return;
+    writing.current = true;
+    setSavedAt(null);
     setError(null);
     const payload: Record<string, string> = {};
     for (const f of fields) {
@@ -105,9 +131,16 @@ export function DemandDraftForm({
       payload[f.key as string] = v;
     }
     startSave(() => {
-      saveDemandDraftAction(draftType, payload)
+      return saveDemandDraftAction(draftType, payload, buyerView)
         .then((saved) => {
           if (!saved || "refused" in saved) throw new Error("not saved");
+          // Do not call a racing overwrite or shortened note a successful save.
+          const readBack = saved.payload as Record<string, unknown>;
+          if (draftType === "buyer_request" && (saved.profile_id !== viewerId ||
+            fields.some(({ key }) => (readBack[key] ?? "") !== (payload[key] ?? "").trim()))) {
+            throw new Error("draft changed");
+          }
+          setDraft({ displayed: saved, source: initialDraft });
           setSavedAt(new Date().toISOString());
           // Telemetry — event name per draft type so the admin
           // dashboard can split funnels.
@@ -123,7 +156,8 @@ export function DemandDraftForm({
         })
         .catch((e: unknown) => {
           console.error("[demand-draft-form] save failed", e);
-          setError(t("saveError"));
+          if (buyerView) setUncertain(true);
+          else setError(t("saveError"));
           // errorTask writes result='error' (recordEvent hardcodes 'info',
           // which the 0020 error filters never match — audit F-T6).
           errorTask("demand_draft_save", e instanceof Error ? e.name : "unknown", {
@@ -134,33 +168,40 @@ export function DemandDraftForm({
             entity_type: draftType,
             success: false,
           });
-        });
+        })
+        .finally(() => { writing.current = false; });
     });
   }
 
   function onDelete(): void {
+    if (writing.current || changed || !displayed) return;
+    writing.current = true;
+    setSavedAt(null);
     setError(null);
     startDelete(() => {
-      deleteDemandDraftAction(draftType)
+      return deleteDemandDraftAction(draftType, displayed.id, buyerView)
         .then(() => {
           // Reset visible state so the user sees a fresh form.
           const empty: Record<string, string> = {};
           for (const f of fields) empty[f.key as string] = "";
+          setDraft({ displayed: null, source: initialDraft });
           setValues(empty);
           setSavedAt(null);
           router.refresh();
         })
         .catch((e: unknown) => {
           console.error("[demand-draft-form] delete failed", e);
-          setError(t("deleteError"));
-        });
+          if (buyerView) setUncertain(true);
+          else setError(t("deleteError"));
+        })
+        .finally(() => { writing.current = false; });
     });
   }
 
   const hasAnyValue = Object.values(values).some(
     (v) => v.trim().length > 0,
   );
-  const hasExistingDraft = initialDraft !== null;
+  const hasExistingDraft = displayed !== null;
 
   return (
     <form
@@ -177,13 +218,15 @@ export function DemandDraftForm({
           const label = t(f.labelKey);
           const placeholder = t(f.placeholderKey);
           if (f.variant === "textarea") {
+            const buyerNote = draftType === "buyer_request" && f.key === "notes";
             return (
-              <label key={id} className="sm:col-span-2 flex flex-col gap-1">
-                <span className="font-mono text-meta uppercase tracking-label text-text-muted">
+              <div key={id} className="sm:col-span-2 flex min-w-0 flex-col gap-1">
+                <label htmlFor={id} className="font-mono text-meta uppercase tracking-label text-text-muted">
                   {label}
-                </span>
+                </label>
                 <Textarea
                   id={id}
+                  maxLength={buyerNote ? 4000 : undefined}
                   rows={4}
                   value={values[f.key as string] ?? ""}
                   onChange={(e) =>
@@ -193,7 +236,10 @@ export function DemandDraftForm({
                   className="max-sm:text-base"
                   disabled={isSaving || isDeleting}
                 />
-              </label>
+                {buyerNote && !changed && !isSaving && !isDeleting && (
+                  <LocalDictationButton fieldId={id} onChange={(value) => setValue(f.key, value)} />
+                )}
+              </div>
             );
           }
           if (f.variant === "optioncards" && f.selectOptionsKey) {
@@ -275,7 +321,7 @@ export function DemandDraftForm({
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="submit"
-          disabled={isSaving || isDeleting || !hasAnyValue}
+          disabled={changed || isSaving || isDeleting || !hasAnyValue}
           variant="primary" size="sm" className="min-h-11"
           data-testid={`pilot-draft-save-${draftType}`}
         >
@@ -285,16 +331,17 @@ export function DemandDraftForm({
           <Button
             type="button"
             onClick={onDelete}
-            disabled={isSaving || isDeleting}
+            disabled={changed || isSaving || isDeleting}
             variant="secondary" size="sm" className="min-h-11 text-text-muted hover:border-state-danger hover:text-state-danger"
             data-testid={`pilot-draft-delete-${draftType}`}
           >
             {isDeleting ? t("deleting") : t("deleteButton")}
           </Button>
         )}
-        {savedAt && (
+        {savedAt && !changed && (
           <span
             className="text-xs text-state-success"
+            role="status"
             data-testid={`pilot-draft-saved-${draftType}`}
           >
             ✓ {t("savedPrivate")}
@@ -302,6 +349,14 @@ export function DemandDraftForm({
         )}
       </div>
 
+      {changed && (
+        <p role="alert" className="text-sm text-text-secondary">
+          {t("checkDraft")}{" "}
+          <a className="inline-flex min-h-11 items-center text-brand-blue underline" href="?tab=notes" target="_blank" rel="noopener noreferrer">
+            {t("openDraft")}
+          </a>
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-xs text-state-danger">
           {error}
