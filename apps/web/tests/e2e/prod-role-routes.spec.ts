@@ -592,6 +592,25 @@ readOnlyTest.describe("agency surface", () => {
 });
 
 readOnlyTest.describe("worker surfaces", () => {
+  // A direct visit to /planning cannot catch a calendar missing from navigation.
+  // Use the catalogue-backed entry actually offered on this screen (FN-13.13).
+  readOnlyTest("the worker can open the calendar from the signed-in navigation", async ({ surface: page }) => {
+    await openSurface(page, DASHBOARD + "/activity", "activity-centre-page");
+    const menu = page.getByTestId("header-nav-sheet-trigger");
+    const directory = page.getByTestId("header-nav-directory");
+    const compact = await menu.isVisible();
+    if (compact) {
+      await follow(page, menu, DASHBOARD, directory, (url) => url.search === "?category=menu");
+    }
+    const calendar = compact
+      ? directory.getByTestId("header-area-planning")
+      : page.getByTestId("header-core-nav-planning");
+    await visible(calendar, "The signed-in navigation did not offer the calendar");
+    const views = page.getByTestId("planning-views");
+    await follow(page, calendar, DASHBOARD + "/planning", views);
+    await visible(views.locator('a[aria-current="true"]'), "The calendar did not show a selected view");
+  });
+
   readOnlyTest("#4083 worker home shows named opportunities, matching skills and the next skill", async ({ surface, secondWorker }) => {
     const page = await openPersonalHome(surface, secondWorker);
     const focus = page.getByTestId("home-opportunity-focus");
