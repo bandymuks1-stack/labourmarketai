@@ -6336,6 +6336,7 @@
     "rules": {
       "title": "Automatiseerimised",
       "coverage": "Kavandatud aruandeperiood · {period}",
+      "reportSettings": "Aruande seaded",
       "periodJournal": "Minu isikliku päeviku kanded nendel päevadel",
       "openOverlap": "Ava kattuv tööajaleht · {period} · {status}",
       "recentMatchNotices": "Viimased teavitused vastete kohta",

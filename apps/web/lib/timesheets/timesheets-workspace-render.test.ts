@@ -147,6 +147,23 @@ describe("timesheet schedule settings",()=>{
     expect(b).toContain('<option value="weekly" selected="">');
     expect(html).toContain('/dashboard/network#approvals');
   });
+  it("opens only the listed company's own report settings, even when the schedule is paused", async () => {
+    state.activeWorkspaceId = "org-a";
+    state.scheduleEnabled = false;
+    const html = renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
+    expect(html).toContain('href="#ts-schedule-org-b"');
+    expect(html).not.toContain('href="#ts-schedule-org-a"');
+    const target = html.match(/<form[^>]*id="ts-schedule-org-b"[^>]*>[\s\S]*?<\/form>/g) ?? [];
+    expect(target).toHaveLength(1);
+    expect(target[0]).toContain('name="organizationId" value="org-b"');
+    expect(target[0]).toContain("timesheets.schedule.consent");
+    expect(target[0]).not.toContain("template-a");
+    state.schedulesAvailable = false;
+    expect(await rules()).not.toContain("#ts-schedule-");
+    state.schedulesAvailable = true;
+    state.scheduleOrganization = "org-ended";
+    expect(await rules()).not.toContain("#ts-schedule-");
+  });
   it("keeps an off-only action for a known active report when templates fail", async () => {
     expect(await rules()).not.toContain("automation-schedule-off");
     state.schedulesAvailable = false;

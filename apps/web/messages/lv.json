@@ -6336,6 +6336,7 @@
     "rules": {
       "title": "Automatizācijas",
       "coverage": "Plānotais pārskata periods · {period}",
+      "reportSettings": "Pārskata iestatījumi",
       "periodJournal": "Mana personīgā žurnāla ieraksti par šīm dienām",
       "openOverlap": "Atvērt darba laika uzskaites lapu ar pārklājošiem datumiem · {period} · {status}",
       "recentMatchNotices": "Jaunākie paziņojumi par atbilstībām",

@@ -17,6 +17,10 @@ import {
   type TimesheetRow,
 } from "@/lib/timesheets/timesheets-model";
 
+export function reportSettingsId(organizationId: string): string {
+  return "ts-schedule-" + organizationId;
+}
+
 /**
  * THE PERSON'S OWN RULES in one list: report schedules and saved searches.
  *
@@ -107,6 +111,15 @@ export function AutomationsList({
                 {state(s.enabled)}
               </div>
               <span>{scheduleSettingLine(t, s, locale)}</span>
+              {listed && schedulesAvailable && (
+                <a
+                  href={`#${reportSettingsId(s.organization_id)}`}
+                  className="inline-flex min-h-11 items-center self-start break-words text-sm text-brand-blue underline"
+                >
+                  {t("rules.reportSettings")}
+                  <span className="sr-only"> · {organizationNames.get(s.organization_id) ?? t("create.unnamedOrganization")}</span>
+                </a>
+              )}
               {ended ? <span>{t("rules.accessEnded")}</span> : null}
               {next ? <span>{t("schedule.next", { date: next, zone: s.time_zone })}</span> : null}
               {coverage && <span data-testid="automation-coverage">{t("rules.coverage", { period: coverage.label })}</span>}

@@ -17747,6 +17747,7 @@
     "rules": {
       "title": "Automatyzacje",
       "coverage": "Planowany okres rozliczeniowy · {period}",
+      "reportSettings": "Ustawienia raportu",
       "periodJournal": "Wpisy z tych dni w moim osobistym dzienniku",
       "openOverlap": "Otwórz kartę czasu pracy z pokrywającymi się datami · {period} · {status}",
       "recentMatchNotices": "Ostatnie powiadomienia o dopasowaniach",
