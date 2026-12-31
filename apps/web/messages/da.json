@@ -21502,6 +21502,20 @@
     "helpNeeded": "Hjælp søges — {stage}:"
   },
   "projectForecast": {
+    "saved": {
+      "asOf": "Den gemte prognose bygger på oplysninger fra {date}. Resultatet er et skøn.",
+      "show": "Vis gemte prognoser",
+      "hide": "Skjul prognosehistorik",
+      "empty": "Ingen gemte prognoser er synlige endnu.",
+      "unavailable": "De gemte prognoser kunne ikke indlæses. Prøv igen.",
+      "version": "Version {version}",
+      "schedule": "Indstilling for genberegning",
+      "weekly": "ugentligt",
+      "daily": "dagligt",
+      "hourly": "hver time",
+      "live": "efter væsentlige ændringer",
+      "paused": "sat på pause"
+    },
     "title": "Prognose",
     "notFact": "En prognose ud fra projektets registrerede arbejde pr. {date} — ikke et faktum og ikke et løfte. Den genberegnes, hver gang siden åbnes.",
     "unavailable": "Prognosen kunne ikke læses lige nu.",

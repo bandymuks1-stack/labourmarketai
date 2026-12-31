@@ -1111,6 +1111,18 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
     // production — that is the failure this step exists to catch.
     expect(["ok", "insufficient_data", "not_applicable"], `forecast read in production (got ${state})`).toContain(state);
     await expect(panel.getByTestId("project-forecast-note"), "labelled a forecast, not a fact").toBeVisible();
+    const history = panel.getByTestId("forecast-history");
+    await expect(history).toHaveCount(0);
+    await panel.getByTestId("forecast-history-link").click();
+    await expect(history).toHaveAttribute("data-state", /^(saved|empty)$/, { timeout: 30_000 });
+    if ((await history.getAttribute("data-state")) === "saved") {
+      const latest = history.locator("details").first();
+      await latest.locator("summary").click();
+      await expect(latest.locator("time")).toBeVisible();
+      await expect(latest.locator("p").first()).toBeVisible();
+    }
+    await panel.getByTestId("forecast-history-link").click();
+    await expect(history).toHaveCount(0, { timeout: 30_000 });
     await ctx.close();
   }
   {
@@ -1162,7 +1174,7 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
   }
   {
     const { ctx, page } = await as(browser, "worker");
-    await page.goto(`/lt/dashboard/projects/${projectA}`);
+    await page.goto(`/lt/dashboard/projects/${projectA}?forecastHistory=1`);
     await rendered(page, "worker project page");
     await expect(page.locator("body")).toContainText(PROJECT_A, { timeout: 30_000 });
     await expect(page.getByTestId("project-forecast"), "the forecast is the manager's, not the worker's").toHaveCount(0);

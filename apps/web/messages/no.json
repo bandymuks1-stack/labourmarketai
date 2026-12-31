@@ -8465,6 +8465,20 @@
     "helpNeeded": "Trenger hjelp — {stage}:"
   },
   "projectForecast": {
+    "saved": {
+      "asOf": "Den lagrede prognosen bygger på opplysninger fra {date}. Resultatet er et anslag.",
+      "show": "Vis lagrede prognoser",
+      "hide": "Skjul prognosehistorikk",
+      "empty": "Ingen lagrede prognoser er synlige ennå.",
+      "unavailable": "Kunne ikke laste inn lagrede prognoser. Prøv igjen.",
+      "version": "Versjon {version}",
+      "schedule": "Innstilling for ny beregning",
+      "weekly": "hver uke",
+      "daily": "hver dag",
+      "hourly": "hver time",
+      "live": "etter vesentlige endringer",
+      "paused": "satt på pause"
+    },
     "title": "Prognose",
     "notFact": "En prognose ut fra prosjektets registrerte arbeid per {date} — ikke et faktum og ikke et løfte. Den regnes ut på nytt hver gang siden åpnes.",
     "unavailable": "Prognosen kunne ikke leses akkurat nå.",

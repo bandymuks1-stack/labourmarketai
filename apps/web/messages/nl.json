@@ -21499,6 +21499,20 @@
     "helpNeeded": "Hulp nodig — {stage}:"
   },
   "projectForecast": {
+    "saved": {
+      "asOf": "Deze opgeslagen prognose gebruikt de gegevens van {date}. Het resultaat is een schatting.",
+      "show": "Opgeslagen prognoses bekijken",
+      "hide": "Prognosegeschiedenis verbergen",
+      "empty": "Er zijn nog geen opgeslagen prognoses zichtbaar.",
+      "unavailable": "De opgeslagen prognoses konden niet worden geladen. Probeer het opnieuw.",
+      "version": "Versie {version}",
+      "schedule": "Herberekening",
+      "weekly": "wekelijks",
+      "daily": "dagelijks",
+      "hourly": "elk uur",
+      "live": "na belangrijke wijzigingen",
+      "paused": "gepauzeerd"
+    },
     "title": "Prognose",
     "notFact": "Een prognose op basis van het vastgelegde werk van dit project per {date} — geen feit en geen belofte. Ze wordt opnieuw berekend telkens als deze pagina opent.",
     "unavailable": "De prognose kon nu niet worden gelezen.",

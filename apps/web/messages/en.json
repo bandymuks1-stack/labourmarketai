@@ -21499,6 +21499,20 @@
     "helpNeeded": "Help needed — {stage}:"
   },
   "projectForecast": {
+    "saved": {
+      "asOf": "Saved forecast based on data as of {date}. Actual results may differ.",
+      "show": "View saved forecasts",
+      "hide": "Hide forecast history",
+      "empty": "No saved forecasts are visible yet.",
+      "unavailable": "Saved forecasts could not be loaded. Please try again.",
+      "version": "Version {version}",
+      "schedule": "Recalculation setting",
+      "weekly": "weekly",
+      "daily": "daily",
+      "hourly": "hourly",
+      "live": "after significant changes",
+      "paused": "paused"
+    },
     "title": "Forecast",
     "notFact": "A forecast read from this project's recorded work as of {date} — not a fact and not a promise. It is recalculated each time this page opens.",
     "unavailable": "The forecast could not be read right now.",
