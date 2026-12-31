@@ -17746,6 +17746,7 @@
     "rules": {
       "title": "Automatizacijos",
       "coverage": "Numatytas ataskaitos laikotarpis – {period}",
+      "reportSettings": "Ataskaitos nustatymai",
       "periodJournal": "Šių dienų įrašai mano asmeniniame žurnale",
       "openOverlap": "Atverti persidengiančią ataskaitą · {period} · {status}",
       "recentMatchNotices": "Naujausi pranešimai apie atitikmenis",

@@ -17746,6 +17746,7 @@
     "rules": {
       "title": "Automatiseringar",
       "coverage": "Planerad rapportperiod · {period}",
+      "reportSettings": "Rapportinställningar",
       "periodJournal": "Min personliga journal för dessa dagar",
       "openOverlap": "Öppna överlappande tidrapport · {period} · {status}",
       "recentMatchNotices": "Senaste aviseringar om träffar",

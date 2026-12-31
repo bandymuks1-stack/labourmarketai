@@ -17749,6 +17749,7 @@
     "rules": {
       "title": "Automatiseringer",
       "coverage": "Planlagt rapportperiode · {period}",
+      "reportSettings": "Indstillinger for rapporten",
       "periodJournal": "Min personlige journal for disse dage",
       "openOverlap": "Åbn overlappende timeseddel · {period} · {status}",
       "recentMatchNotices": "Seneste notifikationer om søgeresultater",

@@ -17746,6 +17746,7 @@
     "rules": {
       "title": "Automatisierungen",
       "coverage": "Geplanter Berichtszeitraum · {period}",
+      "reportSettings": "Berichtseinstellungen",
       "periodJournal": "Mein persönliches Journal für diesen Zeitraum",
       "openOverlap": "Überschneidenden Stundenzettel öffnen · {period} · {status}",
       "recentMatchNotices": "Letzte Benachrichtigungen zu Treffern",
