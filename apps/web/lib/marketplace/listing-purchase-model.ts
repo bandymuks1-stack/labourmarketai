@@ -111,6 +111,24 @@ export interface ListingRental {
   readonly people: readonly RentalPerson[];
 }
 
+/** Only change dates from assignments the renter already sees. A long booking
+ * costs at most two entries per person, regardless of its duration. */
+export function rentalChangeDays(rental: ListingRental) {
+  const end = rental.endedOn ?? rental.endsOn;
+  const dates = new Map<string, { arrivals: number; departures: number }>();
+  function count(date: string, kind: "arrivals" | "departures") {
+    if (!isValidIsoDate(date) || date < rental.startsOn || date > end) return;
+    const totals = dates.get(date) ?? { arrivals: 0, departures: 0 };
+    totals[kind]++;
+    dates.set(date, totals);
+  }
+  for (const person of rental.people) {
+    count(person.startsOn, "arrivals");
+    count(person.endsOn, "departures");
+  }
+  return Array.from(dates, ([date, totals]) => ({ date, ...totals })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
 /** A checkout is visible on the roster that day but never occupies another
  * night. These are only the assigned people this viewer already sees. */
 export function rentalPeopleOnDay(rental: ListingRental, day: string) {
