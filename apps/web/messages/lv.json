@@ -6325,6 +6325,8 @@
     "taskAmbiguous": "saistīti {count} uzdevumi — stundas nav attiecinātas uz vienu",
     "rules": {
       "title": "Automatizācijas",
+      "coverage": "Plānotais pārskata periods · {period}",
+      "openOverlap": "Atvērt darba laika uzskaites lapu ar pārklājošiem datumiem · {period} · {status}",
       "recentMatchNotices": "Jaunākie paziņojumi par atbilstībām",
       "openNewMatches": "Skatīt jaunās atbilstības kopš pēdējās skatīšanas reizes",
       "matchHistoryUnavailable": "Neizdevās ielādēt saglabāto meklējumu paziņojumu vēsturi.",

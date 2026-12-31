@@ -379,6 +379,17 @@ describe("the card", () => {
     expect(m.save).not.toHaveBeenCalled();
   });
 
+  it("shows which days the saved schedule covers without changing the new request", async () => {
+    m.schedules.mockResolvedValue({
+      available: true, templates: [TEMPLATE_B],
+      schedules: [{ organization_id: "org-b", definition_id: "t-b", enabled: true, frequency: "daily",
+        weekday: 3, local_time: "00:15:00", time_zone: "Europe/Riga", next_run_at: "2026-11-30T22:15:00Z" }],
+    });
+    const html = await card("Every Friday send my hours report");
+    expect(html).toMatch(/hours-report-active"[^>]*>[^<]*rules\.coverage/);
+    expect(m.save).not.toHaveBeenCalled();
+  });
+
   it("never fills in a time or frequency that was not said, saved or not", async () => {
     m.schedules.mockResolvedValue({
       available: true, templates: [TEMPLATE_B],

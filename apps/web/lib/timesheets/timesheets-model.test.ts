@@ -16,6 +16,7 @@ import {
   timesheetNoticeForOutcome,
   timesheetPeriodDays,
   timesheetPeriodOverlaps,
+  scheduledTimesheetPeriod,
   type TimesheetLine,
   type TimesheetExportSheet,
 } from "@/lib/timesheets/timesheets-model";
@@ -42,6 +43,26 @@ function line(partial: Partial<TimesheetLine>): TimesheetLine {
     ...partial,
   };
 }
+
+describe("saved report dates in the schedule's own time zone", () => {
+  const base = { enabled: true, time_zone: "Europe/Vilnius", next_run_at: "2028-02-29T22:15:00Z" };
+  it.each([
+    ["daily", base.next_run_at, "2028-02-29", "2028-02-29"],
+    ["monthly", base.next_run_at, "2028-02-01", "2028-02-29"],
+    ["monthly", "2026-12-31T22:00:00+00:00", "2026-12-01", "2026-12-31"],
+    ["weekly", "2026-03-29T21:15:00Z", "2026-03-23", "2026-03-29"],
+    ["weekly", "2026-10-25T22:15:00Z", "2026-10-19", "2026-10-25"],
+  ] as const)("previews %s at %s", (frequency, next_run_at, start, end) => {
+    expect(scheduledTimesheetPeriod({ ...base, frequency, next_run_at }, "lt")).toMatchObject({ start, end });
+  });
+  it("uses the saved instant and zone without inventing missing dates", () => {
+    const s = { ...base, frequency: "daily" as const, time_zone: "America/New_York", next_run_at: "2026-12-01T02:00:00Z" };
+    expect(scheduledTimesheetPeriod(s, "en")).toMatchObject({ start: "2026-11-29", end: "2026-11-29" });
+    for (const change of [{ enabled: false }, { time_zone: "unknown" }, { next_run_at: "2026-04-04" }, { next_run_at: "bad" }]) {
+      expect(scheduledTimesheetPeriod({ ...s, ...change }, "en")).toBeNull();
+    }
+  });
+});
 
 describe("timesheet period rules", () => {
   it("accepts a natural month and rejects >31 days / reversed order", () => {

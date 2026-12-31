@@ -17731,6 +17731,8 @@
     "taskAmbiguous": "powiązane zadania: {count} — godziny nieprzypisane do jednego",
     "rules": {
       "title": "Automatyzacje",
+      "coverage": "Planowany okres rozliczeniowy · {period}",
+      "openOverlap": "Otwórz kartę czasu pracy z pokrywającymi się datami · {period} · {status}",
       "recentMatchNotices": "Ostatnie powiadomienia o dopasowaniach",
       "openNewMatches": "Zobacz nowe wyniki od ostatniego sprawdzenia",
       "matchHistoryUnavailable": "Nie udało się wczytać historii powiadomień o zapisanych wyszukiwaniach.",

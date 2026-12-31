@@ -6325,6 +6325,8 @@
     "taskAmbiguous": "{count} oppgaver koblet — timer ikke tilordnet én",
     "rules": {
       "title": "Automatiseringer",
+      "coverage": "Planlagt rapportperiode · {period}",
+      "openOverlap": "Åpne overlappende timeliste · {period} · {status}",
       "recentMatchNotices": "Siste varsler om treff",
       "openNewMatches": "Vis nye treff siden sist",
       "matchHistoryUnavailable": "Varselhistorikken for lagrede søk kunne ikke lastes inn.",

@@ -17731,6 +17731,8 @@
     "taskAmbiguous": "{count} uppgifter kopplade — timmarna är inte hänförda till en enskild uppgift",
     "rules": {
       "title": "Automatiseringar",
+      "coverage": "Planerad rapportperiod · {period}",
+      "openOverlap": "Öppna överlappande tidrapport · {period} · {status}",
       "recentMatchNotices": "Senaste aviseringar om träffar",
       "openNewMatches": "Visa nya träffar sedan sist",
       "matchHistoryUnavailable": "Det gick inte att läsa in aviseringshistoriken för sparade sökningar.",

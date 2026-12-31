@@ -17731,6 +17731,8 @@
     "taskAmbiguous": "{count} tasks linked — hours not attributed to one",
     "rules": {
       "title": "Automations",
+      "coverage": "Planned reporting period · {period}",
+      "openOverlap": "Open overlapping timesheet · {period} · {status}",
       "recentMatchNotices": "Recent match notifications",
       "openNewMatches": "View new matches since your last visit",
       "matchHistoryUnavailable": "The saved search notification history could not be loaded.",

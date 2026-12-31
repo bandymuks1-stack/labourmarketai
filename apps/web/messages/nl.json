@@ -17731,6 +17731,8 @@
     "taskAmbiguous": "{count} taken gekoppeld — uren niet aan één toegewezen",
     "rules": {
       "title": "Automatiseringen",
+      "coverage": "Geplande rapportageperiode · {period}",
+      "openOverlap": "Overlappende urenstaat openen · {period} · {status}",
       "recentMatchNotices": "Recente meldingen over zoekresultaten",
       "openNewMatches": "Nieuwe resultaten sinds uw laatste bezoek bekijken",
       "matchHistoryUnavailable": "De meldingsgeschiedenis van opgeslagen zoekopdrachten kon niet worden geladen.",

@@ -174,6 +174,24 @@ describe("the person's own rules in one list", () => {
       expect(html).toContain("timesheets." + key);
     }
   });
+  it("links only my visible reports sharing a day and the organization with the next period", async () => {
+    const sheet = { status: "draft", organizationId: "org-b",
+      snapshot: { lines: [], conflicts: [], totals: { totalHours: 0, totalDayUnits: 0, lineCount: 0 } } };
+    state.mine = [
+      { ...sheet, id: "previous", periodStart: "2026-11-22", periodEnd: "2026-11-23" },
+      { ...sheet, id: "first", periodStart: "2026-11-24", periodEnd: "2026-11-25" },
+      { ...sheet, id: "last", status: "submitted", periodStart: "2026-11-30", periodEnd: "2026-12-01" },
+      { ...sheet, id: "other", organizationId: "org-a", periodStart: "2026-11-26", periodEnd: "2026-11-29" },
+    ];
+    const html = await rules();
+    expect(html).toContain("timesheets.rules.coverage");
+    expect(html).toContain('href="#timesheet-first"');
+    expect(html).toContain('href="#timesheet-last"');
+    expect(html).not.toMatch(/href="#timesheet-(other|previous)"/);
+    expect(html).not.toContain("schedule.outcome");
+    state.scheduleEnabled = false;
+    expect(await rules()).not.toMatch(/automation-(coverage|overlap)/);
+  });
   it("opens only the linked document in the person's own readable reports for this organization", async () => {
     state.lastRun = "2026-11-24T07:15:00Z";
     state.reportId = "sheet-one";
@@ -243,6 +261,7 @@ describe("the person's own rules in one list", () => {
     expect(html).not.toContain("unnamedOrganization");
     // Nothing will be submitted for it, so no next submission is promised.
     expect(html).not.toContain("schedule.next");
+    expect(html).not.toContain("automation-coverage");
     const off = html.match(/<form[\s\S]*?<\/form>/)?.[0] ?? "";
     expect(off).toContain('name="organizationId" value="org-left"');
     expect(off).not.toContain('name="enabled"');

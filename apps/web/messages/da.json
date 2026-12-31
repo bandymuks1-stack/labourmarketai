@@ -17734,6 +17734,8 @@
     "taskAmbiguous": "{count} opgaver tilknyttet — timer ikke henført til én",
     "rules": {
       "title": "Automatiseringer",
+      "coverage": "Planlagt rapportperiode · {period}",
+      "openOverlap": "Åbn overlappende timeseddel · {period} · {status}",
       "recentMatchNotices": "Seneste notifikationer om søgeresultater",
       "openNewMatches": "Se nye match siden sidst",
       "matchHistoryUnavailable": "Notifikationshistorikken for gemte søgninger kunne ikke indlæses.",
