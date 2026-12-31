@@ -17738,6 +17738,9 @@
     "taskAmbiguous": "{count} Aufgaben verknüpft — Stunden keiner einzelnen zugeordnet",
     "rules": {
       "title": "Automatisierungen",
+      "coverage": "Geplanter Berichtszeitraum · {period}",
+      "periodJournal": "Mein persönliches Journal für diesen Zeitraum",
+      "openOverlap": "Überschneidenden Stundenzettel öffnen · {period} · {status}",
       "recentMatchNotices": "Letzte Benachrichtigungen zu Treffern",
       "openNewMatches": "Neue Treffer seit dem letzten Aufruf ansehen",
       "matchHistoryUnavailable": "Der Benachrichtigungsverlauf für gespeicherte Suchen konnte nicht geladen werden.",

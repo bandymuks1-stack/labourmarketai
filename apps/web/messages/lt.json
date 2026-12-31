@@ -17738,6 +17738,9 @@
     "taskAmbiguous": "susietos {count} užduotys — valandos nepriskirtos vienai",
     "rules": {
       "title": "Automatizacijos",
+      "coverage": "Numatytas ataskaitos laikotarpis – {period}",
+      "periodJournal": "Šių dienų įrašai mano asmeniniame žurnale",
+      "openOverlap": "Atverti persidengiančią ataskaitą · {period} · {status}",
       "recentMatchNotices": "Naujausi pranešimai apie atitikmenis",
       "openNewMatches": "Rodyti naujus atitikmenis nuo paskutinės peržiūros",
       "matchHistoryUnavailable": "Nepavyko įkelti paieškų pranešimų istorijos.",

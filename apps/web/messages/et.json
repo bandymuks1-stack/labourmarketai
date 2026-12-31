@@ -6333,6 +6333,9 @@
     "taskAmbiguous": "seotud {count} ülesannet — tunde ei omistata ühele",
     "rules": {
       "title": "Automatiseerimised",
+      "coverage": "Kavandatud aruandeperiood · {period}",
+      "periodJournal": "Minu isikliku päeviku kanded nendel päevadel",
+      "openOverlap": "Ava kattuv tööajaleht · {period} · {status}",
       "recentMatchNotices": "Viimased teavitused vastete kohta",
       "openNewMatches": "Vaata uusi vasteid alates viimasest vaatamisest",
       "matchHistoryUnavailable": "Salvestatud otsingute teavituste ajalugu ei õnnestunud laadida.",

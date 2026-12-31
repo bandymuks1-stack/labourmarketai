@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { test, expect } from "./prod-walk";
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { answerNoProjectIfAsked } from "./worklog-context";
+import lt from "../../messages/lt.json";
 import { PROD_QA_AGENCY_EMAIL } from "../../lib/testing/prod-qa-guard";
 
 // Explicit dispatch only, after the approved migration and existing VPS cron are live.
@@ -172,6 +173,18 @@ test("worker chooses a delivery time; the existing cron submits journal hours to
     expect(saved[0].enabled).toBe(true);
     expect(saved[0].last_outcome, "saving clears the prior outcome; only a new cron run can satisfy the poll").toBeNull();
     expect(String(saved[0].next_run_at).slice(11,16)).toBe(time);
+    // A daily UTC run covers yesterday. Check the person's visible preview
+    // against the same business day as the report checked after the cron.
+    const rule = main.getByTestId("automation-schedule").filter({ hasText: "QA-SYNTHETIC Alfa" });
+    await expect(rule.getByTestId("automation-coverage")).toBeVisible();
+    await expect(rule.getByTestId("automation-coverage")).toHaveText(lt.timesheets.rules.coverage.replace("{period}", day));
+    const journal = rule.getByTestId("automation-journal");
+    await expect(journal).toBeVisible();
+    const journalUrl = new URL((await journal.getAttribute("href")) ?? "", page.url());
+    expect(journalUrl.origin).toBe(new URL(page.url()).origin);
+    expect(journalUrl.pathname).toMatch(/\/(?:lt\/)?dashboard\/journal$/);
+    expect(journalUrl.search).toBe(`?review=recorded&to=${day}&from=${day}`);
+    expect(journalUrl.hash).toBe("#journal-focused-records");
     expect(await rows(schedulePath, ownerToken)).toHaveLength(0);
     expect(await rows(schedulePath, otherToken)).toHaveLength(0);
 

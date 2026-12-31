@@ -358,6 +358,7 @@ export async function TimesheetsSection({
           calendarOriginField={calendarOriginField}
           searches={savedSearches.searches}
           matchDates={savedSearches.matchDates}
+          ownReports={overview.mine}
           ownReportOrganizations={ownReportOrganizations}
           olderOwnReports={scheduling.olderOwnReports}
         />
