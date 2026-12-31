@@ -168,6 +168,11 @@ describe("plan limits link to the plan of the organization that refused", () => 
 
   it("the open-need limit in the demand form links to the plan of the form's organization (free plan only)", () => {
     const src = read("components/app/demand-request-button.tsx");
+    // The limit is already visible while the person is editing. The same
+    // scoped, new-tab link must preserve this unsent form before submit.
+    expect(src).toMatch(
+      /usage\.atLimit && usage\.next === "upgrade" \? \(\s*<PlanLimitLink workspaceId=\{organizationId\} testId="demand-open-need-upgrade-cta" \/>/,
+    );
     expect(src).toMatch(
       /state === "limitUpgrade" \? \(\s*<PlanLimitLink workspaceId=\{organizationId\} testId="demand-open-need-limit-plan" \/>/,
     );
