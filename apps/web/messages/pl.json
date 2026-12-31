@@ -9978,6 +9978,7 @@
       "againModeNote": "To ponownie otwiera tę samą propozycję dla tego samego pracownika z nowymi datami — pracownik podejmuje decyzję ponownie. Nic nie jest zarezerwowane, dopóki nie zaakceptuje.",
       "afterSent": "Pracownik otrzymał Państwa propozycję i zaakceptuje ją lub odrzuci. Odpowiedź zobaczą Państwo w sekcji Rezerwacje, a do tego czasu mogą Państwo wycofać propozycję.",
       "rateLimited": "Osiągnięto limit propozycji rezerwacji (10 otwartych, 30 dziennie). Proszę spróbować ponownie później.",
+      "countsUnavailable": "Nie udało się sprawdzić liczby propozycji rezerwacji. Propozycja nie została wysłana. Spróbuj ponownie.",
       "seePlan": "Państwa plan",
       "opensInNewTab": "(otwiera się w nowej karcie)",
       "alreadyAccepted": "Pracownik już przyjął tę propozycję — uzgodnione warunki nie są tu nadpisywane. Zmiany ustalcie w rozmowie.",

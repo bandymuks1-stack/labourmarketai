@@ -3100,6 +3100,8 @@
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
       "againModeNote": "[EN] This re-opens the same proposal to the same worker with new dates — the worker decides again. Nothing is booked until the worker accepts.",
       "afterSent": "[EN] The worker received your proposal and will accept or decline it. You'll see the answer under Bookings, and you can withdraw the proposal until then.",
+      "rateLimited": "Sasniegts rezervācijas piedāvājumu limits (10 atvērti piedāvājumi, 30 dienā). Mēģiniet vēlāk.",
+      "countsUnavailable": "Neizdevās pārbaudīt rezervācijas piedāvājumu skaitu. Jūsu piedāvājums netika nosūtīts. Mēģiniet vēlreiz.",
       "seePlan": "Jūsu plāns",
       "opensInNewTab": "(atveras jaunā cilnē)",
       "alreadyAccepted": "Darbinieks šo piedāvājumu jau ir pieņēmis — saskaņotie nosacījumi šeit netiek pārrakstīti. Izmaiņas saskaņojiet sarunā.",

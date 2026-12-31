@@ -9978,6 +9978,7 @@
       "againModeNote": "Detta öppnar samma förslag igen för samma arbetstagare med nya datum – arbetstagaren bestämmer på nytt. Inget är bokat förrän arbetstagaren godtar.",
       "afterSent": "Arbetstagaren har fått ditt förslag och kommer att godta eller avböja det. Du ser svaret under Bokningar, och du kan dra tillbaka förslaget fram till dess.",
       "rateLimited": "Gränsen för bokningsförslag är nådd (10 öppna, 30 per dag). Försök igen senare.",
+      "countsUnavailable": "Det gick inte att kontrollera antalet bokningsförslag. Ditt förslag skickades inte. Försök igen.",
       "seePlan": "Din plan",
       "opensInNewTab": "(öppnas i en ny flik)",
       "alreadyAccepted": "Arbetstagaren har redan accepterat detta förslag — överenskomna villkor skrivs inte över här. Kom överens om ändringar i samtalet.",

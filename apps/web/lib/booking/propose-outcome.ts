@@ -28,6 +28,7 @@ export type ProposeOutcomeState =
   | "unavailable"
   | "not_entitled"
   | "no_employer_access"
+  | "counts_unavailable"
   | "rate_limited"
   | "already_accepted"
   | "refused_not_reachable"
@@ -64,6 +65,8 @@ export function proposeOutcomeState(
       // Only a plan limit leads to the plan; missing employer access (or an
       // unlabelled refusal) never does.
       return res.reason === "plan" ? "not_entitled" : "no_employer_access";
+    case "counts-unavailable":
+      return "counts_unavailable";
     case "rate-limited":
       return "rate_limited";
     case "already-accepted":
