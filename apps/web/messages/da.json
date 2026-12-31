@@ -7174,6 +7174,8 @@
         "unavailable": "Holdene kunne ikke indlæses. Prøv igen.",
         "manage": "Skift hold",
         "kindTeam": "hold",
+        "offeredBy": "Hold tilbudt af <name>{company}</name>",
+        "rosterOf": "På personlisten hos <name>{company}</name>",
         "individual": "Tildelt enkeltvis"
       },
       "mapLink": "Kort",

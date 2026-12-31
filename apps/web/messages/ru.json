@@ -7174,6 +7174,8 @@
         "unavailable": "Не удалось загрузить команды. Попробуйте ещё раз.",
         "manage": "Изменить команды",
         "kindTeam": "команда",
+        "offeredBy": "Бригаду предложила компания <name>{company}</name>",
+        "rosterOf": "В списке компании «<name>{company}</name>»",
         "individual": "Назначены по одному"
       },
       "mapLink": "Карта",

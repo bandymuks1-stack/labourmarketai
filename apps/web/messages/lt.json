@@ -7174,6 +7174,8 @@
         "unavailable": "Komandų įkelti nepavyko. Bandykite dar kartą.",
         "manage": "Keisti komandas",
         "kindTeam": "komanda",
+        "offeredBy": "Brigadą pasiūlė <name>{company}</name>",
+        "rosterOf": "Įmonės „<name>{company}</name>“ sąraše",
         "individual": "Priskirti po vieną"
       },
       "mapLink": "Žemėlapis",

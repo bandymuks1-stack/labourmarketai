@@ -7174,6 +7174,8 @@
         "unavailable": "De ploegen konden niet worden geladen. Probeer het opnieuw.",
         "manage": "Ploegen wijzigen",
         "kindTeam": "ploeg",
+        "offeredBy": "Ploeg aangeboden door <name>{company}</name>",
+        "rosterOf": "Op de lijst van <name>{company}</name>",
         "individual": "Eén voor één toegewezen"
       },
       "mapLink": "Kaart",

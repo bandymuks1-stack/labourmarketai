@@ -7174,6 +7174,8 @@
         "unavailable": "Nie udało się wczytać zespołów. Proszę spróbować ponownie.",
         "manage": "Zmień zespoły",
         "kindTeam": "zespół",
+        "offeredBy": "Zespół zgłoszony przez <name>{company}</name>",
+        "rosterOf": "Na liście osób w firmie <name>{company}</name>",
         "individual": "Przypisani pojedynczo"
       },
       "mapLink": "Mapa",

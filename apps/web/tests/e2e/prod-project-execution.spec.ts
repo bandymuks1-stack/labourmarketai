@@ -1103,6 +1103,17 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
     const res = await page.goto(`/lt/dashboard/projects/${projectA}`);
     expect(res?.status() ?? 0, "project page answered").toBeLessThan(500);
     await rendered(page, "owner project page");
+    // The existing direct assignment is a separate fact from crew supply.
+    // Scope the check to this worker in the individual branch, not another
+    // person on the same roster or the same person in a team.
+    const direct = inMain(page).getByTestId("stadium-structure")
+      .locator('summary:has([data-testid="stadium-individual"]) + ul > li')
+      .filter({ has: page.locator(`a[href$="/dashboard/people/${workerId}"], a[href*="/dashboard/people/${workerId}?"]`) });
+    const roster = direct.getByTestId("stadium-person-company");
+    await expect(roster).toBeVisible({ timeout: 30_000 });
+    await expect(roster).toContainText(ALFA);
+    await expect(direct).toContainText(`Įmonės „${await roster.innerText()}“ sąraše`);
+    await expect(direct.getByTestId("stadium-team-company")).toHaveCount(0);
     const panel = inMain(page).getByTestId("project-forecast");
     await expect(panel, "the forecast panel renders for the project's manager").toBeVisible({ timeout: 30_000 });
     const state = await panel.getAttribute("data-state");

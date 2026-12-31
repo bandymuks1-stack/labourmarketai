@@ -54,7 +54,7 @@ const PEOPLE = "/lt/dashboard/company/people";
 /** Make `orgName` the active workspace through the real header chip, standing
  *  on `path` — the page the step works on (every dashboard page carries the
  *  chip). The heavy people page is opened only by the steps that use it. */
-async function useWorkspace(page: Page, orgName: string, path: string = PEOPLE): Promise<void> {
+async function selectWorkspace(page: Page, orgName: string, path: string = PEOPLE): Promise<void> {
   await page.goto(path);
   const chip = page.getByTestId("workspace-chip").first();
   await expect(chip).toBeVisible({ timeout: 30_000 });
@@ -84,7 +84,7 @@ test("0. owner disbands earlier synthetic brigades, keeping their history", asyn
   // a heavy page.
   test.setTimeout(480_000);
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   // The people page is heavy (many reads); 30 s like every other step — the
   // 5 s default failed a run while another walk loaded production (run
   // 39475645864) though the panel rendered.
@@ -143,7 +143,7 @@ test("0. owner disbands earlier synthetic brigades, keeping their history", asyn
 
 test("1-2. owner creates the brigade in Alfa", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   await expect(page.getByTestId("team-brigades-panel")).toBeVisible();
   await page.getByTestId("team-create-name").fill(TEAM);
   await page.getByTestId("team-create-submit").click();
@@ -183,7 +183,7 @@ for (const [slot, who, email] of [
 ] as const) {
   test(`3-4. owner invites ${slot} and gets a working link (e-mail is off)`, async ({ browser }) => {
     const { ctx, page } = await as(browser, "owner");
-    await useWorkspace(page, ALFA);
+    await selectWorkspace(page, ALFA);
     const card = page.getByTestId(teamTestId);
     const teamId = teamTestId.replace("team-brigade-", "");
     const select = page.locator(`[id="team-add-${teamId}"]`);
@@ -243,7 +243,7 @@ test("5-7. each worker opens the link, accepts, and is in the brigade (desktop +
 
 test("8-9. the owner sees both members, joined by their own acceptance", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   const card = page.getByTestId(teamTestId);
   await expect(card).toContainText(/2/);
   await expect(card.locator("li .text-state-success")).toHaveCount(2);
@@ -259,7 +259,7 @@ test("org isolation: the owner of another company does not see Alfa's brigade", 
 
 test("14. persistence: a brand-new owner session still shows the brigade with both members", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   // A brand-new session renders the heavy people page cold: 30 s like every
   // other step (run 39582274844 failed at the 5 s default though step 8-9 of
   // the same run had shown the brigade with both members).
@@ -786,7 +786,7 @@ let offerId = "";
 
 test("B2B-1. buyer (Gama) posts a need through the company demand intake", async ({ browser }) => {
   const { ctx, page } = await as(browser, "manager");
-  await useWorkspace(page, GAMA, "/lt/dashboard/company/needs?audience=need#demand-intake");
+  await selectWorkspace(page, GAMA, "/lt/dashboard/company/needs?audience=need#demand-intake");
   await page.getByTestId("demand-role").fill(NEED_ROLE);
   await page.getByTestId("demand-description").fill(`QA-SYNTHETIC ${RUN}: synthetic need for the production brigade walk, 2 people.`);
   await page.getByTestId("demand-next").click();
@@ -806,7 +806,7 @@ test("B2B-1. buyer (Gama) posts a need through the company demand intake", async
 
 test("B2B-2. the brigade (2 members) offers itself against exactly that need", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   const teamId = teamTestId.replace("team-brigade-", "");
   // The offer form is folded; opening it loads the offerable needs.
   const select = page.getByTestId(`team-offer-demand-${teamId}`);
@@ -852,7 +852,7 @@ async function openTeamOffers(page: Page, target: Locator): Promise<void> {
 
 test("B2B-3. buyer sees the offer and writes in its thread", async ({ browser }) => {
   const { ctx, page } = await as(browser, "manager");
-  await useWorkspace(page, GAMA, "/lt/dashboard/company/scouting?pendingOffers=teams");
+  await selectWorkspace(page, GAMA, "/lt/dashboard/company/scouting?pendingOffers=teams");
   const pendingTeams = page.getByRole("main").getByTestId("scouting-pending-offers-teams");
   await expect(pendingTeams.getByTestId(`team-offer-received-${offerId}`)).toBeVisible({ timeout: 20_000 });
   await page.goto(`/lt/dashboard/company/scouting?offerNotice=team&offer=${offerId}&request=${needId}`);
@@ -900,7 +900,7 @@ async function fillTerms(form: Locator, rate: string): Promise<void> {
 
 test("B2B-4. supplier proposes terms v1 (people, rate, dates, scope, place)", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   await openTeamOffers(page, page.getByTestId(`team-offer-terms-${offerId}`));
   const box = await terms(page, offerId);
   const form = box.getByTestId(`team-offer-terms-form-${offerId}`);
@@ -914,7 +914,7 @@ test("B2B-4. supplier proposes terms v1 (people, rate, dates, scope, place)", as
 
 test("B2B-5. buyer counters with v2; it cannot accept its own counter", async ({ browser }) => {
   const { ctx, page } = await as(browser, "manager");
-  await useWorkspace(page, GAMA, `/lt/dashboard/company/scouting?request=${needId}`);
+  await selectWorkspace(page, GAMA, `/lt/dashboard/company/scouting?request=${needId}`);
   const box = await terms(page, offerId);
   await expect(box.getByTestId(`team-offer-terms-history-${offerId}`)).toContainText("32 EUR/h", { timeout: 20_000 });
   const form = box.getByTestId(`team-offer-terms-form-${offerId}`);
@@ -927,7 +927,7 @@ test("B2B-5. buyer counters with v2; it cannot accept its own counter", async ({
 
 test("B2B-6. supplier agrees to v2: agreed in principle, history kept, message visible", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   const teamId = teamTestId.replace("team-brigade-", "");
   await openTeamOffers(page, page.getByTestId(`team-offer-terms-${offerId}`));
   const box = await terms(page, offerId);
@@ -947,7 +947,7 @@ test("B2B-6. supplier agrees to v2: agreed in principle, history kept, message v
 test("B2B-6b. both sides confirm the version they are shown, and the agreement is stored", async ({ browser }) => {
   const said = (key: "confirmedByYou" | "agreedBoth") => TERMS[key].replace("{version}", "2");
   const supplier = await as(browser, "owner");
-  await useWorkspace(supplier.page, ALFA);
+  await selectWorkspace(supplier.page, ALFA);
   await openTeamOffers(supplier.page, supplier.page.getByTestId(`team-offer-terms-${offerId}`));
   const own = await terms(supplier.page, offerId);
   await own.getByTestId(`team-offer-terms-confirm-submit-${offerId}`).click();
@@ -956,7 +956,7 @@ test("B2B-6b. both sides confirm the version they are shown, and the agreement i
 
   const { ctx, page } = await as(browser, "manager");
   const url = `/lt/dashboard/company/scouting?request=${needId}`;
-  await useWorkspace(page, GAMA, url);
+  await selectWorkspace(page, GAMA, url);
   const box = await terms(page, offerId);
   await box.getByTestId(`team-offer-terms-confirm-submit-${offerId}`).click();
   await expect(box.getByTestId(`team-offer-terms-confirm-${offerId}`)).toContainText(said("agreedBoth"), { timeout: 30_000 });
@@ -999,7 +999,7 @@ async function journaledHours(
 
 test("B2B-7. buyer hands the agreed brigade into its own project as ONE team assignment", async ({ browser }) => {
   const { ctx, page } = await as(browser, "manager");
-  await useWorkspace(page, GAMA, "/lt/dashboard/projects");
+  await selectWorkspace(page, GAMA, "/lt/dashboard/projects");
   // Self-healing: an earlier run that stopped before B2B-10 left its brigade
   // assigned, and step 0 cannot disband a brigade with open work. End those
   // leftovers here (history is kept) so brigades never pile up to the cap.
@@ -1094,8 +1094,8 @@ test("B2B-8. a brigade member sees the buyer's project through the team and reco
 test("B2B-9. the buyer sees the brigade's work on its own project", async ({ browser }) => {
   const { ctx, page } = await as(browser, "manager");
   const ops = `/lt/dashboard/projects/${gamaProjectId}/operations`;
-  await useWorkspace(page, GAMA, ops);
-  // The first read is the page useWorkspace already opened; each later read
+  await selectWorkspace(page, GAMA, ops);
+  // The first read is the page selectWorkspace already opened; each later read
   // reloads it after a BACKING-OFF wait (3, 6, 9, 15 s — the same ~33 s budget
   // as six reads 5 s apart, with fewer heavy renders while the hours land).
   let after = await journaledHours(page, gamaProjectId, { navigate: false });
@@ -1145,7 +1145,7 @@ test("B2B-9b. the same hours by API: the buyer reads them, a third organization 
 
 test("B2B-9c (3.43). the buyer's project shows project → this run's brigade in its structure", async ({ browser }) => {
   const { ctx, page } = await as(browser, "manager");
-  await useWorkspace(page, GAMA, `/lt/dashboard/projects/${gamaProjectId}`);
+  await selectWorkspace(page, GAMA, `/lt/dashboard/projects/${gamaProjectId}`);
   const tree = page.getByRole("main").getByTestId("stadium-structure");
   await expect(tree, "the project page draws its structure").toBeVisible({ timeout: 30_000 });
   await expect(
@@ -1158,7 +1158,7 @@ test("B2B-9c (3.43). the buyer's project shows project → this run's brigade in
 /** The buyer's own control on its projects page: this run's brigade leaves the project, its history stays. */
 async function endBrigadeWork(browser: Browser): Promise<void> {
   const { ctx, page } = await as(browser, "manager");
-  await useWorkspace(page, GAMA, "/lt/dashboard/projects");
+  await selectWorkspace(page, GAMA, "/lt/dashboard/projects");
   const row =page.getByTestId("project-team-row").filter({ hasText: TEAM }).first();
   await expect(row, "this run's brigade is assigned on the buyer's project").toBeVisible({ timeout: 30_000 });
   await row.getByTestId("project-team-end").click();
@@ -1214,7 +1214,7 @@ test("B2B-11. the company (Alfa) offers itself on the same need", async ({ brows
 
 test("B2B-12. the buyer agrees in principle to the company's offer", async ({ browser }) => {
   const { ctx, page } = await as(browser, "manager");
-  await useWorkspace(page, GAMA, `/lt/dashboard/company/scouting?request=${needId}`);
+  await selectWorkspace(page, GAMA, `/lt/dashboard/company/scouting?request=${needId}`);
   const received = page.getByTestId(`team-offer-received-${companyOfferId}`);
   await expect(received.getByTestId(`team-offer-kind-org-${companyOfferId}`)).toBeVisible({ timeout: 30_000 });
   await received.getByTestId(`team-offer-accept-${companyOfferId}`).click();
@@ -1240,7 +1240,7 @@ test("B2B-13. the company names its crew, proposes the terms and confirms them",
 test("B2B-14. the buyer confirms and starts the work; its project names the crew and the company it came from", async ({ browser }) => {
   const { ctx, page } = await as(browser, "manager");
   const url = `/lt/dashboard/company/scouting?request=${needId}`;
-  await useWorkspace(page, GAMA, url);
+  await selectWorkspace(page, GAMA, url);
   const box = await terms(page, companyOfferId);
   await box.getByTestId(`team-offer-terms-confirm-submit-${companyOfferId}`).click();
   await expect(box.getByTestId(`team-offer-terms-confirm-${companyOfferId}`)).toContainText(TERMS.agreedBoth.replace("{version}", "1"), { timeout: 30_000 });
@@ -1252,6 +1252,7 @@ test("B2B-14. the buyer confirms and starts the work; its project names the crew
   const crew = page.getByTestId("stadium-structure").locator("summary").filter({ has: page.getByTestId("stadium-team").filter({ hasText: TEAM }) });
   await expect(crew, "this run's crew is on the buyer's project once").toHaveCount(1, { timeout: 30_000 });
   await expect(crew.getByTestId("stadium-team-company"), "the project names the direct supplier").toContainText(ALFA, { timeout: 30_000 });
+  await expect(crew).toContainText(`Brigadą pasiūlė ${await crew.getByTestId("stadium-team-company").innerText()}`);
   console.info("[b2b] company offer: the buyer's project names the crew and its supplier");
   await ctx.close();
 });
@@ -1311,7 +1312,7 @@ const memberRows = (card: Locator): Locator => card.locator('li[data-testid^="te
 
 test("B2B-16 (3.43). the owner sees company → this run's brigade → its two members in the structure view", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA, `${PEOPLE}?view=structure`);
+  await selectWorkspace(page, ALFA, `${PEOPLE}?view=structure`);
   const view = page.getByRole("main").getByTestId("company-people-structure-view");
   await expect(view, "the people page opens its structure view").toBeVisible({ timeout: 30_000 });
   const tree = view.getByTestId("company-team-tree");
@@ -1325,7 +1326,7 @@ test("B2B-16 (3.43). the owner sees company → this run's brigade → its two m
 
 test("B2B-17 (3.39). the owner removes ONE member: the brigade stays with the other, after a reload", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
-  await useWorkspace(page, ALFA);
+  await selectWorkspace(page, ALFA);
   const card = page.getByRole("main").getByTestId(teamTestId);
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(memberRows(card), "the brigade has its two members before the removal").toHaveCount(2, { timeout: 30_000 });
@@ -1359,7 +1360,7 @@ test("B2B-18 (3.39). the removed member's work stays: in their own journal and o
   await worker.ctx.close();
 
   const buyer = await as(browser, "manager");
-  await useWorkspace(buyer.page, GAMA, `/lt/dashboard/projects/${gamaProjectId}/operations`);
+  await selectWorkspace(buyer.page, GAMA, `/lt/dashboard/projects/${gamaProjectId}/operations`);
   expect(
     await journaledHours(buyer.page, gamaProjectId, { navigate: false }),
     "the brigade's hours stay on the buyer's project",
@@ -1382,7 +1383,7 @@ test.afterAll(async ({ browser }) => {
   test.setTimeout(180_000);
   const { ctx, page } = await as(browser, "manager");
   try {
-    await useWorkspace(page, GAMA, "/lt/dashboard/company/scouting");
+    await selectWorkspace(page, GAMA, "/lt/dashboard/company/scouting");
     // B2B-2 learns the id; a walk that stopped before it looks the need up on
     // the buyer's own list by its run-unique title, then by the run id alone
     // (the list may show the normalised trade instead of the typed title).

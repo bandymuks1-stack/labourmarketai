@@ -7174,6 +7174,8 @@
         "unavailable": "Teamen kunde inte läsas in. Försök igen.",
         "manage": "Ändra team",
         "kindTeam": "arbetslag",
+        "offeredBy": "Arbetslag erbjudet av <name>{company}</name>",
+        "rosterOf": "På personlistan hos <name>{company}</name>",
         "individual": "Tilldelade en och en"
       },
       "mapLink": "Karta",

@@ -7174,6 +7174,8 @@
         "unavailable": "Die Teams konnten nicht geladen werden. Bitte erneut versuchen.",
         "manage": "Teams ändern",
         "kindTeam": "Team",
+        "offeredBy": "Team angeboten von <name>{company}</name>",
+        "rosterOf": "In der Personenliste von <name>{company}</name>",
         "individual": "Einzeln zugewiesen"
       },
       "mapLink": "Karte",
