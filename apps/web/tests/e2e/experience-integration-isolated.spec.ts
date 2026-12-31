@@ -901,6 +901,18 @@ test("EX-6. W1 contests one of R1's imported records on their own profile, the r
   const record = items.nth(at);
   await record.getByTestId("evidence-dispute-open").click();
   await record.getByTestId("evidence-dispute-note").fill(`QA-SYNTHETIC contest ${RUN}: I was not on site that day`);
+  // A lookup moves focus, never the record or its in-progress dispute.
+  const finder = w1.getByRole("main").getByTestId("evidence-find");
+  const other = items.nth(at === 0 ? 1 : 0);
+  const date = (await other.getByTestId("organization-evidence-record-when").innerText()).trim();
+  expect(R1_RECORDS.map((row) => row.date)).toContain(date);
+  await finder.fill(date);
+  await finder.press("Enter");
+  await expect(other).toBeFocused();
+  await other.getByTestId("evidence-find-return").click();
+  await expect(finder).toBeFocused();
+  await expect(items).toHaveCount(R1_RECORDS.length);
+  await expect(record.getByTestId("evidence-dispute-note")).toHaveValue(`QA-SYNTHETIC contest ${RUN}: I was not on site that day`);
   await record.getByTestId("evidence-dispute-submit").click();
   // The action revalidates the profile: on success the record re-renders as
   // "disputed by you" and the form (with its confirmation) is gone, so the
