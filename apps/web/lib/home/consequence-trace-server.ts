@@ -15,7 +15,7 @@ import {
   type ConsequenceTrace,
   type TraceEntryInput,
 } from "./consequence-trace";
-import { readMyNotificationEvents } from "@/lib/notifications/events";
+import { loadHomeEvents } from "./home-events";
 
 /**
  * THE CONSEQUENCE TRACE LOADER — the signed-in person's own chains, read
@@ -43,16 +43,10 @@ export const TRACE_ENTRY_WINDOW = 30;
 /** How far back a chain may end and still be "what changed". */
 export const TRACE_WINDOW_DAYS = 14;
 /** The notification window — the same 20 the home's events region reads. */
-export const TRACE_EVENTS_WINDOW = 20;
+export { HOME_EVENTS_WINDOW as TRACE_EVENTS_WINDOW } from "./home-events";
 
 export const loadConsequenceTrace = cache(async (): Promise<ConsequenceTrace> => {
-  // The notification feed, read directly (the same reader and window the
-  // home's events region uses) — so a page that draws only the trace (the
-  // Living CV) does not pull in the whole home reader graph.
-  const eventsPromise = createClient()
-    .then((supabase) => readMyNotificationEvents(supabase, TRACE_EVENTS_WINDOW))
-    .then((feed) => (feed.kind === "ready" ? feed.events : null))
-    .catch(() => null);
+  const eventsPromise = loadHomeEvents();
   const sinceIso = new Date(Date.now() - TRACE_WINDOW_DAYS * 86_400_000).toISOString();
 
   let entries: TraceEntryInput[] | null = null;
