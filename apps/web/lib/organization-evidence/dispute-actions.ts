@@ -74,6 +74,10 @@ const UNIQUE_VIOLATION = "23505";
 const RLS_VIOLATION = "42501";
 const UNDEFINED_TABLE = "42P01";
 
+function refreshProfile(): void {
+  revalidatePath("/[locale]/dashboard/profile", "page");
+}
+
 export async function disputeEvidenceRecordAction(
   _previous: DisputeEvidenceResult | null,
   form: FormData,
@@ -130,7 +134,7 @@ export async function disputeEvidenceRecordAction(
     // Another tab may have recorded the contest. Refresh the viewer's own
     // standing so they can withdraw it here too, without another write.
     if (code === UNIQUE_VIOLATION) {
-      revalidatePath("/[locale]/dashboard/profile", "page");
+      refreshProfile();
       return { ok: true, already: true };
     }
     if (code === RLS_VIOLATION) return { ok: false, code: "not_allowed" };
@@ -138,7 +142,7 @@ export async function disputeEvidenceRecordAction(
     return { ok: false, code: "error" };
   }
 
-  revalidatePath("/[locale]/dashboard/profile", "page");
+  refreshProfile();
   return { ok: true };
 }
 
@@ -199,6 +203,6 @@ export async function withdrawEvidenceContestAction(
     return { ok: false, code: "error" };
   }
 
-  revalidatePath("/[locale]/dashboard/profile", "page");
+  refreshProfile();
   return { ok: true, withdrawn: res.withdrawn };
 }
