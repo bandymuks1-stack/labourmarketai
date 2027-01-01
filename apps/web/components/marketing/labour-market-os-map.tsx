@@ -362,12 +362,12 @@ async function ControlRoomCard() {
         <Stat
           label={t("vision.controlRoom.todayLabel")}
           value={String(activeFeatureCount)}
-          target="vision-today"
+          href="#vision-today"
         />
         <Stat
           label={t("vision.controlRoom.preparingLabel")}
           value={String(preparingFeatureCount)}
-          target="vision-preparing"
+          href="#vision-preparing"
         />
       </dl>
       <ul className="flex flex-col gap-2">
@@ -399,11 +399,11 @@ async function ControlRoomCard() {
 function Stat({
   label,
   value,
-  target,
+  href,
 }: {
   label: string;
   value: string;
-  target: "vision-today" | "vision-preparing";
+  href: "#vision-today" | "#vision-preparing";
 }) {
   return (
     <div className="relative rounded-md border border-ink-600 bg-ink-800/40 p-3 hover:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue">
@@ -412,7 +412,7 @@ function Stat({
       </dt>
       <dd className="mt-1 font-display text-xl font-bold tracking-tightest text-text-primary">
         <a
-          href={"#" + target}
+          href={href}
           aria-label={label + " " + value}
           className="flex items-center justify-between gap-2 after:absolute after:inset-0 after:rounded-md"
         >
