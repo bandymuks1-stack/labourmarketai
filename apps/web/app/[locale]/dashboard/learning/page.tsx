@@ -56,7 +56,10 @@ export default async function LearningPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ learningReview?: string | string[]; org?: string | string[] }>;
+  searchParams?: Promise<{
+    learningReview?: string | string[]; org?: string | string[];
+    view?: string | string[]; after?: string | string[];
+  }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -95,7 +98,18 @@ export default async function LearningPage({
     if (access.kind !== "active") return unavailable();
     focus = { reviewId: query.learningReview.toLowerCase(), organizationId: query.org.toLowerCase() };
   }
-  const itemsResult = focus ? await listVisibleReviewItems(focus) : await listVisibleReviewItems();
+  // A journal return is always exact. Neither a filter nor a continuation
+  // can replace that linked suggestion with another person's decision.
+  const pendingOnly = !focus && query?.view === "pending";
+  const after = focus ? undefined : query?.after;
+  if (!focus && query?.view !== undefined && !pendingOnly) return unavailable();
+  if (after !== undefined && (typeof after !== "string" || !after)) return unavailable();
+  const itemsResult = focus
+    ? await listVisibleReviewItems(focus)
+    : pendingOnly || typeof after === "string"
+      ? await listVisibleReviewItems(undefined, { pendingOnly, after })
+      : await listVisibleReviewItems();
+  const nextCursor = itemsResult.kind === "ok" ? itemsResult.nextCursor : null;
   const policiesResult = focus ? await listManagedLearningPolicies(focus.organizationId) : await listManagedLearningPolicies();
 
   // The caller's own workers.id — rows about the viewer render as read-only
@@ -124,6 +138,10 @@ export default async function LearningPage({
     () => false,
   );
   const tRetry = await getTranslations("homeRegions");
+  const tPages = await getTranslations("projects.archiveToggle");
+  const emptyContinuation = after && items?.length === 0 && !needsMigration
+    ? (await getTranslations("cvOrganizationHistory"))("none")
+    : null;
 
   const labels: LearningLabels = {
     notAvailable: t("notAvailable"),
@@ -176,7 +194,7 @@ export default async function LearningPage({
           <p>{t("lead")}</p>
         </Explain>
       </header>
-      {focus && (
+      {(focus || pendingOnly || after) && (
         <Link
           href="/dashboard/learning"
           className="ui-link inline-flex min-h-11 w-fit max-w-full items-center gap-2 text-sm font-medium text-brand-blue underline underline-offset-4"
@@ -185,7 +203,21 @@ export default async function LearningPage({
           {t("allSuggestions")}
         </Link>
       )}
+      {pendingOnly && !after && (
+        <p className="text-sm font-medium text-text-primary">{t("manager.status.pending")}</p>
+      )}
+      {!focus && !needsMigration && items && viewerWorkerId !== undefined && ((!pendingOnly && isManager) || (pendingOnly && after)) && (
+        <Link
+          href="/dashboard/learning?view=pending"
+          prefetch={false}
+          className="ui-link inline-flex min-h-11 w-fit max-w-full items-center text-sm font-medium text-brand-blue underline underline-offset-4"
+        >
+          {t("manager.status.pending")}
+        </Link>
+      )}
       <LearningReviewSection
+        partialPage={!!(nextCursor || after)}
+        emptyContinuation={emptyContinuation && (tPages("next") + " · " + emptyContinuation)}
         initialItems={viewerWorkerId === undefined ? null : items}
         policies={policies}
         policiesUnreadable={policiesUnreadable}
@@ -194,6 +226,16 @@ export default async function LearningPage({
         labels={labels}
         viewerWorkerId={viewerWorkerId ?? null}
       />
+      {nextCursor && !needsMigration && viewerWorkerId !== undefined && (
+        <Link
+          href={`/dashboard/learning?${pendingOnly ? "view=pending&" : ""}after=${nextCursor}` as "/dashboard/learning"}
+          prefetch={false}
+          data-testid="learning-older"
+          className="ui-link inline-flex min-h-11 w-fit max-w-full items-center text-sm font-medium text-brand-blue underline underline-offset-4"
+        >
+          {tPages("next")}
+        </Link>
+      )}
     </div>
   );
 }

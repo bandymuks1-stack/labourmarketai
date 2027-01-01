@@ -76,6 +76,8 @@ const STATUS_RING: Record<ReviewStatus, string> = {
 
 export function LearningReviewSection({
   initialItems,
+  partialPage = false,
+  emptyContinuation,
   policies,
   policiesUnreadable = false,
   isManager,
@@ -85,6 +87,8 @@ export function LearningReviewSection({
 }: {
   /** null means the queue or the identity needed to classify its rows could not be read. */
   initialItems: ReviewItemRow[] | null;
+  partialPage?: boolean;
+  emptyContinuation?: string | null;
   policies: LearningPolicyRow[];
   /** The policy read failed: show no state rather than a false "Off". */
   policiesUnreadable?: boolean;
@@ -222,6 +226,7 @@ export function LearningReviewSection({
       {/* Manager review queue — rows about OTHER workers in the caller's org.
           Every row states WHAT is suggested, ABOUT WHOM, and links the journal
           review context before offering a decision (never a blind approve). */}
+      {!(partialPage && ownItems.length > 0 && orgItems.length === 0) && (
       <section className="space-y-2">
         <h2 className="text-sm font-medium text-text-secondary">{labels.manager.queueHeading}</h2>
         {initialItems === null ? (
@@ -229,6 +234,10 @@ export function LearningReviewSection({
             <p className="text-sm text-text-secondary">{labels.readFailed}</p>
             <HomeRetry label={labels.retry} pendingLabel={labels.retrying} testid="learning-queue-retry" />
           </div>
+        ) : emptyContinuation ? (
+          <p role="status" data-testid="learning-no-older" className="text-sm text-text-secondary">
+            {emptyContinuation}
+          </p>
         ) : orgItems.length === 0 ? (
           <div
             data-testid="learning-empty"
@@ -333,6 +342,7 @@ export function LearningReviewSection({
           </ul>
         )}
       </section>
+      )}
 
     </div>
   );

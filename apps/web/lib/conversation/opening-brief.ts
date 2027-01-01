@@ -578,7 +578,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
         // navigation: the review page then has real items to show.
         // UNBOUND (round 5): the count and the review page both read every
         // pending suggestion the person's RLS shows, across organizations.
-        addChip("link:/dashboard/learning", t("chipEmployerLearningReview"));
+        addChip("link:/dashboard/learning?view=pending", t("chipEmployerLearningReview"));
       }
     }
   } catch {
