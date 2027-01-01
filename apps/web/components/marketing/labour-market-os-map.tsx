@@ -311,7 +311,8 @@ function SectionHeading({
   return (
     <h2
       id={id}
-      className="flex items-center gap-2 font-display text-xl font-bold tracking-tightest text-text-primary"
+      tabIndex={id === "vision-today" || id === "vision-preparing" ? -1 : undefined}
+      className="flex scroll-mt-24 items-center gap-2 font-display text-xl font-bold tracking-tightest text-text-primary"
     >
       <span aria-hidden className={cn("h-2 w-2 rounded-full", dot)} />
       {title}
@@ -361,10 +362,12 @@ async function ControlRoomCard() {
         <Stat
           label={t("vision.controlRoom.todayLabel")}
           value={String(activeFeatureCount)}
+          target="vision-today"
         />
         <Stat
           label={t("vision.controlRoom.preparingLabel")}
           value={String(preparingFeatureCount)}
+          target="vision-preparing"
         />
       </dl>
       <ul className="flex flex-col gap-2">
@@ -393,14 +396,31 @@ async function ControlRoomCard() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  target,
+}: {
+  label: string;
+  value: string;
+  target: "vision-today" | "vision-preparing";
+}) {
   return (
-    <div className="rounded-md border border-ink-600 bg-ink-800/40 p-3">
+    <div className="relative rounded-md border border-ink-600 bg-ink-800/40 p-3 hover:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue">
       <dt className="font-mono text-meta uppercase tracking-label text-text-muted">
         {label}
       </dt>
       <dd className="mt-1 font-display text-xl font-bold tracking-tightest text-text-primary">
-        {value}
+        <a
+          href={"#" + target}
+          aria-label={label + " " + value}
+          className="flex items-center justify-between gap-2 after:absolute after:inset-0 after:rounded-md"
+        >
+          {value}
+          <span aria-hidden="true" className="text-brand-blue">
+            &uarr;
+          </span>
+        </a>
       </dd>
     </div>
   );
