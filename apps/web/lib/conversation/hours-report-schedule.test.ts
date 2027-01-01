@@ -373,10 +373,33 @@ describe("the card", () => {
     const html = await card("Every Friday at 17:00 send my hours report");
     expect(html).toContain('<option value="5" selected="">Friday</option>');
     expect(html).toContain('value="17:00"');
-    expect(html).toContain("Approvers B");
+    expect(html).toContain('<option value="t-b" selected="">Approvers B</option>');
     expect(html).toContain("schedule.consent");
     expect(html).toContain('data-testid="conversation-hours-report-save"');
     expect(m.save).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("asks before replacing unavailable recipients (enabled: %s)", async (enabled) => {
+    m.schedules.mockResolvedValue({
+      available: true, templates: [TEMPLATE_B],
+      schedules: [{ organization_id: "org-b", definition_id: "unavailable", enabled,
+        frequency: "weekly", weekday: 5, local_time: "17:00:00", time_zone: "Europe/Riga" }],
+    });
+    const html = await card("Every Friday at 17:00 send my hours report");
+    expect(html).toContain('<option value="" selected="">schedule.selectTemplate</option>');
+    expect(html).toContain('<option value="t-b">Approvers B</option>');
+    expect(html.match(/<button[^>]*conversation-hours-report-save[^>]*>/)?.[0]).toContain('disabled=""');
+    expect(m.save).not.toHaveBeenCalled();
+  });
+
+  it("keeps the saved recipients even when another option appears first", async () => {
+    m.schedules.mockResolvedValue({
+      available: true, templates: [{ ...TEMPLATE_B, id: "first", name: "Other" }, TEMPLATE_B],
+      schedules: [{ organization_id: "org-b", definition_id: "t-b", enabled: false, time_zone: "Europe/Riga" }],
+    });
+    const html = await card("Every Friday at 17:00 send my hours report");
+    expect(html).toContain('<option value="t-b" selected="">Approvers B</option>');
+    expect(html).not.toContain("schedule.selectTemplate");
   });
 
   it("shows which days the saved schedule covers without changing the new request", async () => {

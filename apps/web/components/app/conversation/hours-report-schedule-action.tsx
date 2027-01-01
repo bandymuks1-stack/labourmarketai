@@ -37,7 +37,8 @@ export function HoursReportScheduleAction({
     const { saved, templates } = org;
     return {
       organizationId: org.id,
-      definitionId: templates.find((d) => d.id === saved?.definitionId)?.id ?? templates[0]?.id ?? "",
+      // A missing saved template is not consent to switch recipients.
+      definitionId: saved ? saved.definitionId : (templates[0]?.id ?? ""),
       timeZone: saved?.timeZone ?? context.timeZone,
     };
   };
@@ -55,13 +56,16 @@ export function HoursReportScheduleAction({
   const active = organization?.saved?.active;
   const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
 
+  const recipients = templates.find((d) => d.id === form.definitionId);
   const complete =
+    recipients !== undefined &&
     form.frequency !== "" &&
     (form.frequency !== "weekly" || form.weekday > 0) &&
     form.localTime !== "" &&
     form.timeZone.trim() !== "";
 
   function save() {
+    if (!complete || pending) return;
     start(async () => {
       try {
         // The weekday is stored with every frequency and used only weekly.
@@ -178,12 +182,13 @@ export function HoursReportScheduleAction({
             <label className="flex min-w-0 flex-col gap-1 text-meta text-text-muted">
               {labels.recipients}
               <select
-                value={form.definitionId}
+                value={recipients?.id ?? ""}
                 disabled={pending}
                 onChange={(e) => set({ definitionId: e.target.value })}
                 className={FIELD}
                 data-testid="conversation-hours-report-recipients"
               >
+                {!recipients && <option value="">{labels.selectTemplate}</option>}
                 {templates.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
