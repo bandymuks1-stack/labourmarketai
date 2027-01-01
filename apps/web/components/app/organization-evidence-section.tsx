@@ -134,6 +134,8 @@ function DisputeRecord({
   };
 }) {
   const [open, setOpen] = useState(false);
+  // React resets uncontrolled fields even when the action returns { ok: false }.
+  const [note, setNote] = useState("");
   const [state, submit, pending] = useActionState<
     DisputeEvidenceResult | null,
     FormData
@@ -171,6 +173,10 @@ function DisputeRecord({
         name="note"
         rows={2}
         maxLength={1000}
+        value={note}
+        onChange={(event) => setNote(event.currentTarget.value)}
+        readOnly={pending}
+        aria-label={labels.notePlaceholder}
         placeholder={labels.notePlaceholder}
         data-testid="evidence-dispute-note"
         className="w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-xs text-text-primary outline-none placeholder:text-text-muted focus:border-state-amber"
@@ -186,7 +192,10 @@ function DisputeRecord({
         </button>
         <button
           type="button"
-          onClick={() => setOpen(false)}
+          onClick={() => {
+            setNote("");
+            setOpen(false);
+          }}
           disabled={pending}
           className="rounded-md border border-ink-500 bg-ink-800 px-3 py-1.5 text-xs font-semibold text-text-secondary disabled:opacity-50"
         >
