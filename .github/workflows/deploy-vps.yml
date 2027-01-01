@@ -292,7 +292,7 @@ jobs:
             ahead|unknown) echo "go=true" >> "$GITHUB_OUTPUT"; echo "deploying ${SHA:0:9}: ${rel} of live ${live}" | tee -a "$GITHUB_STEP_SUMMARY" ;;
             *) echo "go=false" >> "$GITHUB_OUTPUT"; echo "skip: ${SHA:0:9} is ${rel} relative to live ${live}; production already serves it or newer" | tee -a "$GITHUB_STEP_SUMMARY" ;;
           esac
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.order.outputs.go == 'true'
         with:
           name: standalone-${{ env.SHA }}
