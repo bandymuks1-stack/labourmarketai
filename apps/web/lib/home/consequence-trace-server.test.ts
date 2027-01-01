@@ -11,12 +11,14 @@ import { describe, expect, it } from "vitest";
  * caller's session, never through a privileged client, never for an
  * identity passed in, and it never writes.
  */
-const src = readFileSync(path.join(__dirname, "consequence-trace-server.ts"), "utf8");
+const src = ["consequence-trace-server.ts", "home-events.ts"]
+  .map((file) => readFileSync(path.join(__dirname, file), "utf8"))
+  .join("\n");
 const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("consequence trace loader — authorization and scope", () => {
   it("reads only through the caller's own session client", () => {
-    expect(code).toContain('from "@/lib/supabase/server"');
+    expect(code.match(/from "@\/lib\/supabase\/server"/g)).toHaveLength(2);
     expect(code).not.toMatch(/createAdminClient|service[_-]?role|SUPABASE_SERVICE_ROLE_KEY|supabase\/admin/i);
   });
 
@@ -32,7 +34,8 @@ describe("consequence trace loader — authorization and scope", () => {
     expect(code).toContain("listJournalEntries(caller, { workerId, limit: TRACE_ENTRY_WINDOW })");
     expect(code).toContain("readConfirmedWorkBySkill(");
     expect(code).toContain("readEntrySkillSlugs(");
-    expect(code).toContain("readMyNotificationEvents(supabase, TRACE_EVENTS_WINDOW)");
+    expect(code).toContain("const eventsPromise = loadHomeEvents();");
+    expect(code).toContain("readMyNotificationEvents(supabase, HOME_EVENTS_WINDOW, { unreadTotal: false })");
   });
 
   it("a thrown read degrades to UNKNOWN (null entries), never to an empty journal", () => {
