@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { readAssignmentMembers } from "@/lib/projects/assigned-people";
 import { checkWorkerReservation } from "@/lib/planning/worker-reservation";
 import {
   groupMembers,
@@ -269,18 +270,22 @@ export async function getProjectTeamAssignments(
   projectIds: readonly string[],
 ): Promise<ProjectTeamAssignmentsResult> {
   if (projectIds.length === 0) return { status: "ok", byProject: new Map() };
+  const distinct = [...new Set(projectIds)];
+  if (distinct.length > READ_LIMIT) return { status: "unavailable" };
   const supabase = await createClient();
   const rowsRes = await asAny(supabase)
     .from("team_assignments")
     .select("id, team_org_id, project_id, work_object_id, task_id, assigned_at")
-    .in("project_id", projectIds.slice(0, READ_LIMIT))
+    .in("project_id", distinct)
     .is("ended_at", null)
     .order("assigned_at", { ascending: true })
-    .limit(READ_LIMIT);
+    .limit(READ_LIMIT + 1);
   if (rowsRes.error) {
     return MISSING.has(rowsRes.error.code ?? "") ? { status: "needs_migration" } : { status: "unavailable" };
   }
-  const rows = (rowsRes.data ?? []) as {
+  // A partial assignment list cannot establish that the remaining crews are empty.
+  if (!Array.isArray(rowsRes.data) || rowsRes.data.length > READ_LIMIT) return { status: "unavailable" };
+  const rows = rowsRes.data as {
     id: string;
     team_org_id: string;
     project_id: string;
@@ -291,7 +296,10 @@ export async function getProjectTeamAssignments(
   if (rows.length === 0) return { status: "ok", byProject: new Map() };
 
   const [membersRes, namesRes] = await Promise.all([
-    asAny(supabase).rpc("list_team_assignment_members_v1", { p_assignment_ids: rows.map((r) => r.id) }),
+    readAssignmentMembers(
+      rows.map((r) => r.id),
+      (ids) => asAny(supabase).rpc("list_team_assignment_members_v1", { p_assignment_ids: ids }),
+    ),
     asAny(supabase).rpc("list_team_assignment_names_v1", { p_assignment_ids: rows.map((r) => r.id) }),
   ]);
   // Members that could not be read are NOT "no members": an unreadable list is unavailable.
@@ -299,14 +307,7 @@ export async function getProjectTeamAssignments(
     return MISSING.has(membersRes.error.code ?? "") ? { status: "needs_migration" } : { status: "unavailable" };
   }
   const names = await teamNamesOf(supabase, rows, namesRes);
-  const members = groupMembers(
-    (membersRes.data ?? []) as {
-      assignment_id: string;
-      profile_id: string;
-      worker_id: string | null;
-      full_name: string | null;
-    }[],
-  );
+  const members = groupMembers(membersRes.data);
 
   const byProject = new Map<string, TeamAssignmentRow[]>();
   for (const r of rows) {

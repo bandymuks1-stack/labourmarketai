@@ -222,17 +222,26 @@ async function freeColleaguesByRest(): Promise<FreeColleagues> {
   for (const a of assigned) projectHolds.push({ workerId: a.worker_id, projectId: a.project_id });
 
   const teams = await read<{ id: string; project_id: string; work_object_id: string | null; task_id: string | null }>(
-    "/rest/v1/team_assignments?select=id,project_id,work_object_id,task_id&ended_at=is.null&limit=500",
+    "/rest/v1/team_assignments?select=id,project_id,work_object_id,task_id&ended_at=is.null&limit=501",
   );
   if (!teams) return { status: "unknown", why: "team assignments unread" };
-  if (teams.length > 0) {
+  if (teams.length > 500) return { status: "unknown", why: "team assignments incomplete" };
+  // Independent of the application reader: the database examines at most
+  // 100 IDs. Require an exact row count before treating anyone as free.
+  const byId = new Map(teams.map((t) => [t.id, t]));
+  for (let i = 0; i < teams.length; i += 100) {
     const res = await qaApi("/rest/v1/rpc/list_team_assignment_members_v1", token, {
       method: "POST",
-      body: { p_assignment_ids: teams.map((t) => t.id) },
+      prefer: "count=exact",
+      body: { p_assignment_ids: teams.slice(i, i + 100).map((t) => t.id) },
     });
     if (res.status !== 200) return { status: "unknown", why: "team members unread" };
-    const byId = new Map(teams.map((t) => [t.id, t]));
-    for (const m of (await res.json()) as { assignment_id: string; worker_id: string | null }[]) {
+    const rows = (await res.json()) as { assignment_id: string; worker_id: string | null }[];
+    const total = res.headers.get("content-range")?.split("/")[1];
+    if (!Array.isArray(rows) || total !== String(rows.length)) {
+      return { status: "unknown", why: "team members incomplete" };
+    }
+    for (const m of rows) {
       const t = byId.get(m.assignment_id);
       if (!t || !m.worker_id || !profileOf.has(m.worker_id)) continue;
       if (t.work_object_id || t.task_id) busy.add(m.worker_id);
