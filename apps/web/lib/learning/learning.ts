@@ -5,6 +5,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { decodeJournalCursor, encodeJournalCursor } from "@/lib/journal/journal-list-core";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import {
   MANAGER_SETTABLE_STATUSES,
@@ -130,7 +131,13 @@ async function closeStaleReviewItems(
  *  list never renders a permanently-unactionable pending badge. */
 export async function listVisibleReviewItems(
   focus?: { reviewId: string; organizationId: string },
+  page?: { pendingOnly: boolean; after?: string },
 ): Promise<ReviewQueueListResult> {
+  if (page !== undefined && (focus !== undefined || typeof page?.pendingOnly !== "boolean")) {
+    return { kind: "unreadable" };
+  }
+  const after = typeof page?.after === "string" ? decodeJournalCursor(page.after) : null;
+  if (page?.after !== undefined && !after) return { kind: "unreadable" };
   if (focus !== undefined && (!isUuid(focus?.reviewId) || !isUuid(focus?.organizationId))) {
     return { kind: "unreadable" };
   }
@@ -154,11 +161,24 @@ export async function listVisibleReviewItems(
         "id, subject_worker_id, subject_skill_id, organization_id, journal_entry_id, suggestion_kind, status, reviewed_by, reviewed_at, review_note, produced_confirmation_id, policy_id, created_at, workers(profiles(full_name, email)), skills(slug), journal_entries(superseded_by, deleted_at)",
       );
     // Filter the same authorized read before the API row cap, even for an old link.
-    const scoped = focus ? query.eq("id", focus.reviewId).eq("organization_id", focus.organizationId) : query;
-    const { data, error } = await scoped.order("created_at", { ascending: false });
+    // The brief counts pending suggestions across the caller's organizations.
+    // Filter before limiting so newer decisions cannot bury an older request.
+    const size = 50;
+    let scoped = query;
+    if (focus) scoped = scoped.eq("id", focus.reviewId).eq("organization_id", focus.organizationId);
+    if (page?.pendingOnly) scoped = scoped.eq("status", "pending");
+    if (after) {
+      // Same (created_at, id) key as the journal. Keep PostgreSQL microseconds.
+      const at = '"' + after.created_at + '"';
+      scoped = scoped.or(`created_at.lt.${at},and(created_at.eq.${at},id.lt.${after.id})`);
+    }
+    const { data, error } = await scoped.order("created_at", { ascending: false })
+      .order("id", { ascending: false }).limit(size + 1);
     if (isAbsent(error)) return { kind: "needs-migration" };
     if (error || !Array.isArray(data)) return { kind: "unreadable" };
-    return { kind: "ok", rows: data.map(mapReviewRow) };
+    const nextCursor = data.length > size ? encodeJournalCursor(data[size - 1]) : null;
+    if (nextCursor && !decodeJournalCursor(nextCursor)) return { kind: "unreadable" };
+    return { kind: "ok", rows: data.slice(0, size).map(mapReviewRow), nextCursor };
   } catch (error) {
     if (isAbsent(error)) return { kind: "needs-migration" };
     return { kind: "unreadable" };
