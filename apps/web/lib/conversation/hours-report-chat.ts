@@ -48,6 +48,7 @@ export type HoursReportContext = {
       | "time"
       | "zone"
       | "recipients"
+      | "selectTemplate"
       | "consent"
       | "save"
       | "noTemplate"
@@ -123,6 +124,7 @@ export async function loadHoursReportChatAction(): Promise<
       time: t("schedule.time"),
       zone: t("schedule.zone"),
       recipients: t("schedule.recipients"),
+      selectTemplate: t("schedule.selectTemplate"),
       consent: t("schedule.consent"),
       save: t("schedule.save"),
       noTemplate: t("noTemplateNote"),
