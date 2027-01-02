@@ -11813,6 +11813,8 @@
     "ordersClosed": "Neue kostenpflichtige Bestellungen und Tarifwechsel sind noch nicht möglich: Die Bedingungen für kostenpflichtige Dienste sind noch nicht veröffentlicht. Es wird nichts berechnet.",
     "invoices": {
       "title": "Rechnungen",
+      "filterStatus": "Rechnungsstatus",
+      "allStatuses": "Alle",
       "billingOff": "Solange Zahlungen für diese Organisation ausgeschaltet sind, werden keine Rechnungen angezeigt.",
       "noCustomer": "Für diese Organisation wurde kein verknüpftes Zahlungskonto gefunden.",
       "unknown": "Die Rechnungen konnten gerade nicht vom Zahlungsanbieter gelesen werden. Das heißt nicht, dass es keine gibt — bitte später erneut versuchen.",

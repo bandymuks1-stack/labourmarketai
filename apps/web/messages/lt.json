@@ -11813,6 +11813,8 @@
     "ordersClosed": "Nauji mokami užsakymai ir plano keitimas dar neatidaryti: Mokamų paslaugų sąlygos dar nepaskelbtos. Niekas nenuskaičiuojama.",
     "invoices": {
       "title": "Sąskaitos faktūros",
+      "filterStatus": "Sąskaitos būsena",
+      "allStatuses": "Visos",
       "billingOff": "Kol šiai organizacijai mokėjimai išjungti, sąskaitos faktūros nerodomos.",
       "noCustomer": "Nerasta su šia organizacija susietos mokėjimo paskyros.",
       "unknown": "Šiuo metu nepavyko nuskaityti sąskaitų faktūrų iš mokėjimų teikėjo. Tai nereiškia, kad jų nėra — bandykite dar kartą vėliau.",

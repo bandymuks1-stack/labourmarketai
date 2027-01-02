@@ -11813,6 +11813,8 @@
     "ordersClosed": "Nye betalte bestillinger og planskift er ikke åbne endnu: vilkårene for betalte tjenester er ikke offentliggjort. Intet opkræves.",
     "invoices": {
       "title": "Fakturaer",
+      "filterStatus": "Fakturastatus",
+      "allStatuses": "Alle",
       "billingOff": "Fakturaer vises ikke, når betalinger er slået fra for denne organisation.",
       "noCustomer": "Der er ikke knyttet en betalingskonto til denne organisation.",
       "unknown": "Fakturaerne kunne ikke hentes fra betalingsudbyderen lige nu. Det betyder ikke, at der ikke er nogen. Prøv igen senere.",

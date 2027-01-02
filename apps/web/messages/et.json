@@ -2725,6 +2725,8 @@
     "ordersClosed": "Uued tasulised tellimused ja plaani vahetamine pole veel avatud: tasuliste teenuste tingimused ei ole veel avaldatud. Midagi ei arvestata maha.",
     "invoices": {
       "title": "Arved",
+      "filterStatus": "Arve olek",
+      "allStatuses": "Kõik",
       "billingOff": "Kui maksed on selle organisatsiooni jaoks välja lülitatud, siis arveid ei kuvata.",
       "noCustomer": "Selle organisatsiooniga pole seotud ühtegi maksekontot.",
       "unknown": "Maksepakkujalt ei saanud praegu arveid laadida. See ei tähenda, et arveid pole. Proovige hiljem uuesti.",
