@@ -235,15 +235,17 @@ export const MODEL_REGISTRY: readonly ModelRegistryEntry[] = [
     alias: (["haiku", "sonnet", "opus"] as const)[i],
     capabilities: GENERAL_TASKS,
     qualityScore: null,
-    inputUsdPerMTok: null,
-    outputUsdPerMTok: null,
+    inputUsdPerMTok: model === "gpt-5-mini" ? 0.25 : null,
+    outputUsdPerMTok: model === "gpt-5-mini" ? 2 : null,
     freeTier: false,
     contextTokens: null,
     maxOutputTokens: null,
     latencyP50Ms: null,
     dataRestrictions: [],
-    effectiveFrom: null,
-    pricingSource: null,
+    effectiveFrom: model === "gpt-5-mini" ? "2026-12-30" : null,
+    pricingSource: model === "gpt-5-mini"
+      ? "OpenAI standard text, https://developers.openai.com/api/docs/models/gpt-5-mini, read 2026-12-30"
+      : null,
     enabled: false,
   })),
   // ── Gemini — prices VERIFIED 2026-08-24, still NOT enabled. ──────────────
@@ -395,6 +397,10 @@ export const MODEL_REGISTRY: readonly ModelRegistryEntry[] = [
       // NVIDIA Nemotron are registered under the HOST that serves them. They
       // hold no tier alias, so the alias router never picks them by itself;
       // they are priced and sourced so an explicit, evaluated choice can.
+      // Explicit evaluations only. Workers AI hosts these weights.
+      { model: "@cf/qwen/qwen3.8-27b", alias: null, input: 0.45, output: 3.2 },
+      // Paid method required even at low usage. No tier alias or execution grant.
+      { model: "@cf/deepseek-ai/deepseek-v4.1-flash-1214", alias: null, input: 0.3, output: 1.2, paidOnly: true },
       { model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", alias: null, input: 0.293, output: 2.253 },
       { model: "@cf/nvidia/nemotron-3-120b-a12b", alias: null, input: 0.5, output: 1.5 },
     ] as const
@@ -407,18 +413,18 @@ export const MODEL_REGISTRY: readonly ModelRegistryEntry[] = [
     qualityScore: null,
     inputUsdPerMTok: entry.input,
     outputUsdPerMTok: entry.output,
-    freeTier: true,
+    freeTier: !("paidOnly" in entry),
     contextTokens: null,
     maxOutputTokens: null,
     latencyP50Ms: null,
     dataRestrictions: [
       "Cloudflare does not use Customer Content processed by Workers AI to train AI models; inputs/outputs not retained after the request (data-usage page updated 2026-10-16, read 2026-10-25)",
-      "free allocation 10,000 Neurons/day; on Workers Free requests fail past it — never billed",
+      "paidOnly" in entry ? "Requires paid Workers or prepaid credits; disabled" : "10,000 Neurons/day on Workers Free; service stops at the limit",
     ],
-    effectiveFrom: "2026-10-20",
+    effectiveFrom: "2026-12-30",
     pricingSource:
-      "Cloudflare Workers AI pricing, https://developers.cloudflare.com/workers-ai/platform/pricing/, page updated 2026-10-20, read 2026-10-25",
-    enabled: true,
+      "Cloudflare Workers AI pricing, https://developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-12-30",
+    enabled: !("paidOnly" in entry),
   })),
   {
     provider: "mistral",
@@ -541,6 +547,19 @@ export function isSelectable(e: ModelRegistryEntry): boolean {
     e.pricingSource !== null &&
     e.effectiveFrom !== null
   );
+}
+
+/** Rate admission is distinct from historical accounting. Keep old tariffs
+ * readable for receipts even when the owner no longer allows new requests. */
+export const MAX_USD_PER_MILLION_TOKENS = 10;
+export function withinTokenRates(entry: ModelRegistryEntry): boolean {
+  const valid = (rate: number | null) =>
+    rate !== null && Number.isFinite(rate) && rate >= 0 && rate <= MAX_USD_PER_MILLION_TOKENS;
+  // Workers AI retired this ID. Preserve historical pricing but never ask it.
+  // https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/
+  if (entry.model === "@cf/nvidia/nemotron-3-120b-a12b") return false;
+  if (entry.provider === "cloudflare" && !entry.freeTier) return false;
+  return isSelectable(entry) && valid(entry.inputUsdPerMTok) && valid(entry.outputUsdPerMTok);
 }
 
 /** Registry lookup by concrete model id. */

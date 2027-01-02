@@ -761,9 +761,7 @@ export function DemandRequestButton({
         >
           <span>{t("openNeedUsage", { used: usage.used, limit: usage.limit, remaining: usage.remaining })}</span>
           {usage.atLimit && usage.next === "upgrade" ? (
-            <Link href="/dashboard/account" className="font-medium text-accent underline underline-offset-2" data-testid="demand-open-need-upgrade-cta">
-              {t("openNeedUsageUpgradeCta")}
-            </Link>
+            <PlanLimitLink workspaceId={organizationId} testId="demand-open-need-upgrade-cta" />
           ) : null}
           {usage.atLimit && usage.next === "individual_plan" ? <span>{t("openNeedUsageIndividual")}</span> : null}
         </div>

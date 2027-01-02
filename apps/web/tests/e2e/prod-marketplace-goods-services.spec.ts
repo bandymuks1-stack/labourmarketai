@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { resolve } from "node:path";
+import { formatUtcDate } from "../../lib/time/display";
+import de from "../../messages/de.json";
 import lt from "../../messages/lt.json";
 
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
@@ -123,6 +125,12 @@ async function publishListing(
   await main.getByTestId("listing-form-domain").selectOption(f.domain);
   await main.getByTestId("listing-form-kind").selectOption(f.kind);
   await main.getByTestId("listing-form-category").selectOption(f.category);
+  if (f.title === HOUSING) {
+    const unit = main.getByTestId("listing-form-unit");
+    const options = unit.locator("..").locator("datalist option");
+    await expect(options).toHaveCount(4);
+    await unit.fill("kamb.");
+  }
   if (f.asOrganization) {
     // The company publishes as ITSELF — the form must offer it.
     const publisher = main.getByTestId("listing-form-publisher");
@@ -744,6 +752,7 @@ test("R-3. a company assigns one night, the worker sees checkout and the followi
     const room = await findInMarket(buyer.page, buyer.l, "work_resource", HOUSING);
     await room.getByTestId(`listing-purchase-open-${housingId}`).click();
     const form = room.getByTestId(`listing-purchase-form-${housingId}`);
+    await expect(form.locator("bdi")).toContainText("kamb.");
     const org = form.locator("select").filter({ has: buyer.page.locator('option[value="organization"]') });
     await expect(org).toHaveValue("organization");
     await expect(org.locator("option:checked")).toHaveText(`${GAMA} (testinis subjektas)`);
@@ -765,18 +774,52 @@ test("R-3. a company assigns one night, the worker sees checkout and the followi
     }
 
     const order = await companyStay(buyer.page, buyer.l);
+    await expect(order).toContainText("1 kamb.");
     const roster = order.getByTestId("listing-rental-people");
-    await roster.getByTestId("listing-rental-person-select").selectOption(workerId);
-    await roster.getByTestId("listing-rental-person-to").fill(departure);
-    await roster.getByTestId("listing-rental-person-save").click();
+    const person = roster.getByTestId("listing-rental-person-select");
+    const from = roster.getByTestId("listing-rental-person-from");
+    const to = roster.getByTestId("listing-rental-person-to");
+    const save = roster.getByTestId("listing-rental-person-save");
+    await person.selectOption(workerId);
+    await from.fill(departure);
+    await save.click();
     const resident = roster.getByTestId("listing-rental-person");
     await expect(resident).toHaveAttribute("data-worker", workerId, { timeout: 30_000 });
+    const interval = (start: string, end: string) => `${formatUtcDate(start, buyer.l)} – ${formatUtcDate(end, buyer.l)}`;
+    await expect(resident).toContainText(interval(departure, next), { timeout: 30_000 });
+    // Move the existing assignment from the second night to the first.
+    await expect(person).toHaveValue("");
+    await resident.getByTestId("listing-rental-person-edit").click();
+    await expect(person).toHaveValue(workerId);
+    await expect(from).toHaveValue(departure);
+    await expect(from).toBeFocused();
+    await expect(to).toHaveValue(next);
+    await from.fill(arrival);
+    await to.fill(departure);
+    await save.click();
+    await expect(person).toHaveValue("", { timeout: 30_000 });
+    await expect(resident).toHaveAttribute("data-worker", workerId);
+    await expect(resident).toContainText(interval(arrival, departure), { timeout: 30_000 });
+    expect(await fitsPhone(buyer.page)).toBe(true);
     const date = roster.getByTestId("rental-stay-date");
+    const changes = roster.getByTestId("rental-change-days");
+    await changes.locator("summary").click();
+    await expect(changes.getByRole("button")).toHaveCount(2);
+    await changes.getByRole("button", { name: de.listingPurchases.rental.arriving }).click();
+    await expect(date).toHaveValue(arrival);
+    await expect(resident).toContainText(de.listingPurchases.rental.arriving);
+    await expect(changes).not.toHaveAttribute("open");
+    await changes.locator("summary").click();
+    await changes.getByRole("button", { name: de.listingPurchases.rental.leaving }).click();
+    await expect(date).toHaveValue(departure);
+    await expect(resident).toContainText(de.listingPurchases.rental.leaving);
     for (const [day, overnight, leaving] of [[arrival, 1, 0], [departure, 0, 1], [next, 0, 0]] as const) {
       await date.fill(day);
       const totals = roster.getByTestId("rental-stay-summary").locator("span");
-      await expect(totals).toHaveCount(2);
-      expect((await totals.allTextContents()).map(s => s.match(/\d+$/)?.[0])).toEqual([String(overnight), String(leaving)]);
+      await expect(totals).toHaveText([
+        `${de.listingPurchases.rental.staying} · ${overnight}`,
+        `${de.listingPurchases.rental.leaving} · ${leaving}`,
+      ]);
       await expect(resident).toHaveCount(overnight + leaving);
       await expect(roster.getByTestId("listing-rental-person-remove")).toHaveCount(0);
       expect(await fitsPhone(buyer.page)).toBe(true);

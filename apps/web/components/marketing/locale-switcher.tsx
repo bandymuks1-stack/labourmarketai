@@ -119,6 +119,7 @@ export function LocaleSwitcher({
   const ref = useRef<HTMLDivElement>(null);
   const [discard, setDiscard] = useState<{
     link: HTMLAnchorElement;
+    form: HTMLFormElement;
     question: string;
     cancel: string;
     confirm: string;
@@ -145,6 +146,7 @@ export function LocaleSwitcher({
     event.stopPropagation();
     setDiscard({
       link,
+      form,
       question: form.dataset.localeDiscardQuestion!,
       confirm: form.dataset.localeDiscardConfirm!,
       cancel: form.dataset.localeDiscardCancel!,
@@ -246,6 +248,7 @@ export function LocaleSwitcher({
                 requestAnimationFrame(() => discard.link.focus());
               }}
               onConfirm={() => {
+                discard.form.dispatchEvent(new Event("locale-discard-confirmed"));
                 confirmedLink.current = discard.link;
                 try {
                   discard.link.click();

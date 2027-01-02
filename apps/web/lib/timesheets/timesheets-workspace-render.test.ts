@@ -147,11 +147,37 @@ describe("timesheet schedule settings",()=>{
     expect(b).toContain('<option value="weekly" selected="">');
     expect(html).toContain('/dashboard/network#approvals');
   });
-  it("does not show a writable scheduling form when settings cannot be read",async()=>{
-    state.schedulesAvailable=false;
-    const html=renderToStaticMarkup(await TimesheetsSection({locale:"en",notice:null}));
-    expect(html).not.toContain('name="frequency"');expect(html).toContain('readError');
+  it("opens only the listed company's own report settings, even when the schedule is paused", async () => {
+    state.activeWorkspaceId = "org-a";
+    state.scheduleEnabled = false;
+    const html = renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
+    expect(html).toContain('href="#ts-schedule-org-b"');
+    expect(html).not.toContain('href="#ts-schedule-org-a"');
+    const target = html.match(/<form[^>]*id="ts-schedule-org-b"[^>]*>[\s\S]*?<\/form>/g) ?? [];
+    expect(target).toHaveLength(1);
+    expect(target[0]).toContain('name="organizationId" value="org-b"');
+    expect(target[0]).toContain("timesheets.schedule.consent");
+    expect(target[0]).not.toContain("template-a");
+    state.schedulesAvailable = false;
+    expect(await rules()).not.toContain("#ts-schedule-");
+    state.schedulesAvailable = true;
+    state.scheduleOrganization = "org-ended";
+    expect(await rules()).not.toContain("#ts-schedule-");
+  });
+  it("keeps an off-only action for a known active report when templates fail", async () => {
+    expect(await rules()).not.toContain("automation-schedule-off");
+    state.schedulesAvailable = false;
+    const html = renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
+    expect(html).toContain("timesheets.readError");
     expect(html).toContain('data-testid="timesheet-create-form"');
+    expect(html).not.toContain('name="frequency"');
+    const forms = (html.match(/<form\b[\s\S]*?<\/form>/g) ?? []).filter(form => form.includes("automation-schedule-off"));
+    expect(forms).toHaveLength(1);
+    expect(forms[0]).toContain('name="organizationId" value="org-b"');
+    expect(forms[0]).not.toMatch(/name="(enabled|definitionId|frequency)"/);
+    expect(forms[0]).not.toContain("org-a");
+    state.scheduleEnabled = false;
+    expect(await rules()).not.toContain("automation-schedule-off");
   });
 });
 
@@ -164,6 +190,26 @@ describe("the person's own rules in one list", () => {
     for (const key of ["schedule.enabled", "schedule.next", "rules.lastRun", "schedule.outcome.submitted"]) {
       expect(html).toContain("timesheets." + key);
     }
+  });
+  it("links only my visible reports sharing a day and the organization with the next period", async () => {
+    const sheet = { status: "draft", organizationId: "org-b",
+      snapshot: { lines: [], conflicts: [], totals: { totalHours: 0, totalDayUnits: 0, lineCount: 0 } } };
+    state.mine = [
+      { ...sheet, id: "previous", periodStart: "2026-11-22", periodEnd: "2026-11-23" },
+      { ...sheet, id: "first", periodStart: "2026-11-24", periodEnd: "2026-11-25" },
+      { ...sheet, id: "last", status: "submitted", periodStart: "2026-11-30", periodEnd: "2026-12-01" },
+      { ...sheet, id: "other", organizationId: "org-a", periodStart: "2026-11-26", periodEnd: "2026-11-29" },
+    ];
+    const html = await rules();
+    expect(html).toContain("timesheets.rules.coverage");
+    expect(html).toContain("timesheets.rules.periodJournal");
+    expect(html).toContain('href="/dashboard/journal?review=recorded&amp;to=2026-11-30&amp;from=2026-11-24#journal-focused-records"');
+    expect(html).toContain('href="#timesheet-first"');
+    expect(html).toContain('href="#timesheet-last"');
+    expect(html).not.toMatch(/href="#timesheet-(other|previous)"/);
+    expect(html).not.toContain("schedule.outcome");
+    state.scheduleEnabled = false;
+    expect(await rules()).not.toMatch(/automation-(coverage|overlap|journal)/);
   });
   it("opens only the linked document in the person's own readable reports for this organization", async () => {
     state.lastRun = "2026-11-24T07:15:00Z";
@@ -234,6 +280,8 @@ describe("the person's own rules in one list", () => {
     expect(html).not.toContain("unnamedOrganization");
     // Nothing will be submitted for it, so no next submission is promised.
     expect(html).not.toContain("schedule.next");
+    expect(html).not.toContain("automation-coverage");
+    expect(html).not.toContain("automation-journal");
     const off = html.match(/<form[\s\S]*?<\/form>/)?.[0] ?? "";
     expect(off).toContain('name="organizationId" value="org-left"');
     expect(off).not.toContain('name="enabled"');
@@ -275,6 +323,7 @@ describe("the person's own rules in one list", () => {
     state.orgOptionsComplete = false;
     const html = await rules();
     expect(html).not.toContain("accessEnded");
+    expect(html).not.toContain("automation-journal");
     expect(html).not.toContain("unnamedOrganization");
     expect(html).toContain("rules.turnOff");
   });

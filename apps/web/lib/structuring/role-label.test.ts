@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { readProfessionStatement, readRoleLabel } from "./role-label";
 
+it.each(["AB45ejo", "myb5xeju", "AB45ejo."])("never suggests an invented occupation from %s", (code) => {
+  expect(readRoleLabel(`Reikia ${code}`)).toBeNull();
+  expect(readRoleLabel(`Reikia ${code} buhalterio`)?.label).toBe("Buhalteris");
+  expect(readRoleLabel(`Reikia ${code} ir buhalterio`)).toBeNull();
+});
+
+it("keeps quantities and separate alphanumeric qualifications before the occupation", () => {
+  expect(readRoleLabel("reikia 2 vairuotojų")?.label).toBe("Vairuotojas");
+  expect(readRoleLabel("Ieškau 3D dizainerio")?.label).toBe("Dizaineris");
+  expect(readRoleLabel("Ieškau B2B-vadybininko")?.label).toBe("Vadybininkas");
+});
+
 /**
  * Professional-language walk on production, 2026-09-06 (build ca96605b):
  * every employer sentence naming an occupation OUTSIDE the closed catalogues

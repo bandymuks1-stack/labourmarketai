@@ -820,6 +820,9 @@ test("T-R. the owner removes ONE member: the team stays, the history stays, the 
   const row = card.getByTestId(`team-member-${membership!.id}`);
   await expect(row).toContainText(W1_NAME);
 
+  // The repeated removal controls also identify the person to screen readers.
+  const removal = row.getByTestId(`team-member-remove-${membership!.id}`);
+  expect(await removal.getAttribute("aria-label")).toContain(W1_NAME);
   // Two steps: the first press only asks; cancelling changes nothing.
   await row.getByTestId(`team-member-remove-${membership!.id}`).click();
   await expect(row, "the question names the person and what happens").toContainText(W1_NAME);

@@ -1,5 +1,6 @@
 import { csvExportCell, exportFileSlug } from "@/lib/projects/operations-report";
-import { weekdayName } from "@/lib/time/display";
+import { formatUtcDateRange, weekdayName } from "@/lib/time/display";
+import { isValidTimeZone, localDayKey } from "@/lib/time/local-day";
 
 /**
  * Pure timesheet model (functional completion train V2, audit WORK section —
@@ -567,6 +568,44 @@ export function lastSubmittedTimesheetId(schedule: {
 }): string | null {
   return schedule.last_run_at && (schedule.last_outcome === "submitted" || schedule.last_outcome === "already_submitted")
     ? schedule.last_timesheet_id : null;
+}
+
+/**
+ * Preview only. Match run_due_timesheet_schedules_v1's saved due day,
+ * including delayed runs. Count local calendar days, never 24-hour intervals.
+ * The runner alone decides whether there is anything to submit.
+ */
+export function scheduledTimesheetPeriod(
+  schedule: {
+    readonly enabled: boolean;
+    readonly next_run_at: string;
+    readonly time_zone: string;
+    readonly frequency: "daily" | "weekly" | "monthly";
+  },
+  locale: string,
+) {
+  if (!schedule.enabled || !isValidTimeZone(schedule.time_zone)) return null;
+  const stamp = schedule.next_run_at;
+  if (typeof stamp !== "string" || !/T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$/i.test(stamp)) return null;
+  const instant = new Date(stamp);
+  if (!Number.isFinite(instant.getTime())) return null;
+  const due = localDayKey(instant, schedule.time_zone);
+  const end = addIsoDays(due, -1);
+  if (!end) return null;
+  let start: string | null;
+  switch (schedule.frequency) {
+    case "daily": start = end; break;
+    case "weekly": start = addIsoDays(due, -7); break;
+    case "monthly": {
+      const prior = addIsoDays(currentMonthPeriod(due).start, -1);
+      start = prior && currentMonthPeriod(prior).start;
+      break;
+    }
+    default: return null;
+  }
+  if (!start) return null;
+  const label = formatUtcDateRange(start, end, locale);
+  return label ? { start, end, label } : null;
 }
 
 /** One report schedule's setting in words: "Weekly · Friday · 17:00". */

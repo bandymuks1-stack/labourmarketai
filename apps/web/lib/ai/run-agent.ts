@@ -270,11 +270,12 @@ export async function runAiAgentCore<T = unknown>(
   // CONCRETE model, never the tier alias (an alias resolves to Anthropic's
   // table and would quote the wrong vendor's rates). mock/disabled runs stay
   // on anthropic so tests remain deterministic.
-  const costProvider: AiCostProvider =
-    cfg.state === "live" ? cfg.provider : "anthropic";
+  const costProvider: AiCostProvider | undefined =
+    cfg.state === "live" ? cfg.provider : undefined;
   const routeCtx: AiTaskRouteContext = {
     attempt: 1,
     expectedInputTokens,
+    // Simulations retain the historical default price table without a live provider.
     provider: costProvider,
     // What the run is PERMITTED to emit, not merely what we expect — a
     // provider allowed more output can spend past a ceiling priced for less.
@@ -282,7 +283,14 @@ export async function runAiAgentCore<T = unknown>(
     ...opts.route,
     language: opts.route?.language ?? opts.language,
   };
-  const decision = resolveTaskRoute(taskType, routeCtx);
+  const primary = resolveTaskRoute(taskType, routeCtx);
+  // A cloud price cannot disqualify an available local worker. Retain all
+  // policy and budget checks, and keep this recovery strictly on that worker.
+  const localRecovery = cfg.state === "live" && primary.blocked === "cost_unpriced" &&
+    opts.providerStates?.some(s => s.id === "local" && s.health === "ready");
+  const decision = localRecovery
+    ? resolveTaskRoute(taskType, { ...routeCtx, provider: "local" })
+    : primary;
   const policy = TASK_POLICIES[taskType];
   // The output size the router priced the ceiling with (task-routing.ts):
   // what the run is PERMITTED to emit, not merely what we expect. Kept here so
@@ -464,13 +472,14 @@ export async function runAiAgentCore<T = unknown>(
     const chain: ChainDispatchContext | undefined = opts.providerStates
       ? {
           decision: d,
-          states: opts.providerStates,
+          states: localRecovery ? opts.providerStates.filter(s => s.id === "local") : opts.providerStates,
           cooldown: opts.providerCooldown,
           counters: opts.providerCounters,
           onAsk: (a) => {
             asked = a;
           },
           ...over,
+          ...(localRecovery ? { secondaries: [] } : {}),
         }
       : undefined;
     const result = await withLatencyTimeout(

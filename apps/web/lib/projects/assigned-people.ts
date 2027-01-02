@@ -119,6 +119,60 @@ export function assignedCountsByProject(
 const MEMBER_CHUNK = 100; // list_team_assignment_members_v1 reads at most 100 ids per call
 const TEAM_READ_LIMIT = 500;
 
+function* memberBatches(ids: readonly string[]) {
+  for (let i = 0; i < ids.length; i += MEMBER_CHUNK) yield ids.slice(i, i + MEMBER_CHUNK);
+}
+
+type MemberRow = {
+  assignment_id: string;
+  profile_id: string;
+  worker_id: string | null;
+  full_name: string | null;
+};
+
+type MemberPage = {
+  data: MemberRow[] | null;
+  error: { code?: string | null } | null;
+};
+
+/**
+ * The database accepts 100 assignment IDs, independently of the REST row
+ * ceiling. Preserve the existing one-response budget across batches. A full
+ * response needs an overlapping probe, never a guess about omitted members.
+ * Each query uses the caller's own client and the same ordered member RPC.
+ */
+export async function readAssignmentMembers(
+  assignmentIds: readonly string[],
+  query: (ids: string[]) => { range(from: number, to: number): PromiseLike<MemberPage> },
+) {
+  const maxRows = 1000; // supabase/config.toml, also bounds downstream avatar lookups
+  const data: MemberRow[] = [];
+  const incomplete = { data: null, error: { code: "incomplete_members" } };
+  try {
+    for (const ids of memberBatches(assignmentIds)) {
+      const remaining = maxRows - data.length;
+      const result = await query(ids).range(0, Math.min(remaining, maxRows - 1));
+      if (result.error) return { data: null, error: result.error };
+      if (!Array.isArray(result.data) || result.data.length > remaining) return incomplete;
+      if (result.data.length === maxRows) {
+        // Start on the last known row, not off the end of an exact page.
+        const probe = await query(ids).range(maxRows - 1, maxRows);
+        const last = result.data[maxRows - 1];
+        const anchor = probe.data?.[0];
+        if (
+          probe.error || !Array.isArray(probe.data) || probe.data.length !== 1 || !anchor || !last ||
+          anchor.assignment_id !== last.assignment_id || anchor.profile_id !== last.profile_id ||
+          anchor.worker_id !== last.worker_id
+        ) return incomplete;
+      }
+      data.push(...result.data);
+    }
+    return { data, error: null };
+  } catch {
+    return incomplete;
+  }
+}
+
 /**
  * The members of every ACTIVELY assigned team on the given projects (all
  * RLS-visible active team assignments when `projectIds` is omitted), as of now.
@@ -179,8 +233,7 @@ async function readTeamAssignedPeopleUncached(
     }[];
     const byId = new Map(assignments.map((a) => [a.id, a]));
     const out: TeamAssignedPersonRow[] = [];
-    for (let i = 0; i < assignments.length; i += MEMBER_CHUNK) {
-      const ids = assignments.slice(i, i + MEMBER_CHUNK).map((a) => a.id);
+    for (const ids of memberBatches(assignments.map((a) => a.id))) {
       const res = await supabase.rpc("list_team_assignment_members_v1" as never, {
         p_assignment_ids: ids,
       } as never);

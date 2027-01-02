@@ -15,6 +15,8 @@ import {
   formatLimits,
   isRetryableWithFreshToken,
   pickRecorderMime,
+  DICTATION_LANGUAGES,
+  localSpeechLanguage,
   SPEECH_LANGUAGES,
   type VoiceEnvironment,
 } from "./capture-model";
@@ -186,13 +188,21 @@ describe("speech language - a default, never a silent rule", () => {
     expect(defaultSpeechLanguage("lt", null)).toBe("lt");
     expect(defaultSpeechLanguage("pl-PL", undefined)).toBe("pl");
     expect(defaultSpeechLanguage("nb", null)).toBe("no");
-    expect(defaultSpeechLanguage("uk", null)).toBe("auto");
+    expect(defaultSpeechLanguage("uk", null)).toBe("uk");
     expect(defaultSpeechLanguage("ka", null)).toBe("auto");
   });
   it("the stored choice wins: an English UI can speak Lithuanian", () => {
     expect(defaultSpeechLanguage("en", "lt")).toBe("lt");
     expect(defaultSpeechLanguage("en", "auto")).toBe("auto");
     expect(defaultSpeechLanguage("lt", "xx")).toBe("lt"); // junk storage is ignored
+  });
+  it("dictation accepts Ukrainian and normalizes spoken language tags without sending uk to the server", () => {
+    expect(DICTATION_LANGUAGES).toContain("uk");
+    expect(SPEECH_LANGUAGES).not.toContain("uk");
+    expect(localSpeechLanguage("UK_ua")).toBe("uk");
+    expect(localSpeechLanguage("ua")).toBe("uk");
+    expect(localSpeechLanguage("nb-NO")).toBe("no");
+    expect(localSpeechLanguage("cs")).toBe("auto");
   });
   it("the choices are exactly the service's closed set", () => {
     expect([...SPEECH_LANGUAGES].sort()).toEqual([

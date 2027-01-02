@@ -33,9 +33,9 @@ name: DB backup (Supabase → VPS, encrypted)
 #
 # What it does, every night and on demand:
 #   1. pg_dump (PG 17 client), custom format, every schema a restore needs
-#      (2026-11-03): `public` (product), `auth` (accounts, identities), `storage`
+#      (2026-12-29): `public` (product), `private` (view dependencies), `auth` (accounts, identities), `storage`
 #      (bucket + object METADATA) and `supabase_migrations` (the applied-migration
-#      ledger). If that cannot be read the job falls back to `public` only and says
+#      ledger). If that cannot be read the job falls back to `public` plus `private` and says
 #      so as a warning and in the summary. Left out on purpose:
 #        - `vault`: Supabase-managed secrets, encrypted with this project's own key;
 #          ciphertext is useless in any other project and must not travel;
@@ -333,8 +333,9 @@ jobs:
           # Every schema a restore needs (2026-11-03; header §1 says why vault, realtime
           # and cron are not here). If that cannot be read (e.g. a URL role with
           # public-only rights, first drill 2026-10-17: "permission denied for schema
-          # auth"), fall back to public only — loudly, never silently.
-          FULL_SCHEMAS="public,auth,storage,supabase_migrations"
+          # auth"), keep public and its private dependencies together or fail.
+          # pg_dump --schema does not follow cross-schema dependencies (#4242).
+          FULL_SCHEMAS="public,private,auth,storage,supabase_migrations"
           # Restore proof: exact counts read from the source right before and right after
           # the dump (rows: every table; objects: per schema). The drill must land every
           # table inside that window - "the file restored" is not proof that the data
@@ -349,21 +350,43 @@ jobs:
               | psql "$CONN" -X -q -v ON_ERROR_STOP=1 -v schemas="$2" -tA -F "$(printf '\t')"
           }
           SCOPE="$FULL_SCHEMAS"
-          connect && src "$PROOF_ROWS_SQL" "$FULL_SCHEMAS" > "$T/rows.before"
-          connect && src "$PROOF_OBJECTS_SQL" "$FULL_SCHEMAS" > "$T/objects.before"
-          connect && src "$PROOF_GRANTS_SQL" "$FULL_SCHEMAS" > "$T/grants.before"
+          # Determine the scope before counting. Unexpected query failures stay fatal.
+          connect
+          readable=$(src "select not exists (
+            select 1 from pg_namespace n
+            where n.nspname in ('auth','storage','supabase_migrations')
+              and (not has_schema_privilege(n.oid, 'USAGE') or exists (
+                select 1 from pg_class c where c.relnamespace=n.oid
+                  and c.relkind in ('r','p') and not has_table_privilege(c.oid, 'SELECT')
+                  and not exists (select 1 from pg_depend d where d.classid='pg_class'::regclass
+                    and d.objid=c.oid and d.deptype='e')
+              )))" "")
+          case "$readable" in
+            t) ;;
+            f) SCOPE="public,private"; echo "::warning::limited database role, backing up public and private only" ;;
+            *) echo "::error::could not determine readable backup schemas"; exit 1 ;;
+          esac
+          snapshot() {
+            connect || return 1
+            src "$PROOF_ROWS_SQL" "$SCOPE" > "$T/rows.$1" || return 1
+            connect || return 1
+            src "$PROOF_OBJECTS_SQL" "$SCOPE" > "$T/objects.$1" || return 1
+            connect || return 1
+            src "$PROOF_GRANTS_SQL" "$SCOPE" > "$T/grants.$1" || return 1
+          }
+          snapshot before
           # Role names, for the drill only: grants and owners need them. Never printed.
           connect && src "select rolname from pg_roles where rolname !~ '^pg_' order by 1;" "" > "$T/roles.source"
-          schema_args=(); for s in ${FULL_SCHEMAS//,/ }; do schema_args+=("--schema=$s"); done
-          if ! { connect && pg_dump "$CONN" "${ROLE_ARGS[@]}" -Fc --no-owner "${schema_args[@]}" -f "$out" 2> "$T/dump.err"; }; then
-            echo "::warning::dump of $FULL_SCHEMAS failed ($(grep -m1 -oE 'ERROR: +[a-z ]+' "$T/dump.err" || echo 'see log')) — retrying public only"
-            rm -f "$out"; SCOPE="public"
+          schema_args=(); for s in ${SCOPE//,/ }; do schema_args+=("--schema=$s"); done
+          if ! { connect && pg_dump "$CONN" "${ROLE_ARGS[@]}" -Fc --strict-names --no-owner "${schema_args[@]}" -f "$out" 2> "$T/dump.err"; }; then
+            [ "$SCOPE" = "$FULL_SCHEMAS" ] || { echo "::error::limited backup failed"; exit 1; }
+            echo "::warning::dump of $FULL_SCHEMAS failed ($(grep -m1 -oE 'ERROR: +[a-z ]+' "$T/dump.err" || echo 'see log')) — retrying public and private only"
+            rm -f "$out"; SCOPE="public,private"
+            snapshot before
             connect
-            pg_dump "$CONN" "${ROLE_ARGS[@]}" -Fc --no-owner --schema=public -f "$out"
+            pg_dump "$CONN" "${ROLE_ARGS[@]}" -Fc --strict-names --no-owner --schema=public --schema=private -f "$out"
           fi
-          connect && src "$PROOF_ROWS_SQL" "$FULL_SCHEMAS" > "$T/rows.after"
-          connect && src "$PROOF_OBJECTS_SQL" "$FULL_SCHEMAS" > "$T/objects.after"
-          connect && src "$PROOF_GRANTS_SQL" "$FULL_SCHEMAS" > "$T/grants.after"
+          snapshot after
           # The Storage object list (bucket, name, recorded size) and the pg_cron job
           # definitions, for the files bundle. 600 files on the runner; never printed.
           connect && src "select json_build_object('b', bucket_id, 'n', name, 's', (metadata->>'size')::bigint) from storage.objects order by bucket_id, name;" "" > "$T/objects.jsonl"
@@ -376,7 +399,7 @@ jobs:
           echo "source counts read: tables before=$(wc -l < "$T/rows.before") after=$(wc -l < "$T/rows.after"); storage objects listed=$(wc -l < "$T/objects.jsonl"); cron jobs=$CRON_JOBS"
           size=$(stat -c %s "$out"); echo "dump scope=$SCOPE bytes=$size" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$size" -gt 100000 ] || { echo "::error::dump is suspiciously small ($size bytes)"; exit 1; }
-          [ "$SCOPE" = "$FULL_SCHEMAS" ] || echo "::warning::this backup holds the public schema only — accounts (auth), Storage metadata and the migration ledger are NOT in it (runbook §9.1)"
+          [ "$SCOPE" = "$FULL_SCHEMAS" ] || echo "::warning::this backup holds only public and private — accounts (auth), Storage metadata and the migration ledger are NOT in it (runbook §9.1)"
       - name: Drop the temporary login role (always)
         if: always() && env.MODE == 'pat'
         env:
@@ -502,6 +525,8 @@ jobs:
           # 4. Append-only evidence must come back whole: no journal entry without its worker.
           orphans=$(q "select count(*) from public.journal_entries j where not exists (select 1 from public.workers w where w.id = j.worker_id)")
           [ "$orphans" = "0" ] || { echo "::error::restore proof: $orphans journal entries restored without their worker"; exit 1; }
+          # A partial restore is diagnostic only. Never replace a complete backup with it.
+          [ "$SCOPE" = "public,private,auth,storage,supabase_migrations" ] || { echo "::error::limited backup cannot certify a full restore"; exit 1; }
           echo "restore proof: schema objects and grants exact; every key table inside its source window; every journal entry has its worker" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Storage files + cron job definitions (plaintext stays on this runner only)
         env:

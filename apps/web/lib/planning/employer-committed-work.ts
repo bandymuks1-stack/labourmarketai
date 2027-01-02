@@ -4,6 +4,7 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { readAssignmentMembers } from "@/lib/projects/assigned-people";
 import { PLANNED_TRIP_STATUSES } from "@/lib/planning/planning-model";
 import { expandShiftRuns, parseShiftPattern } from "@/lib/planning/shift-pattern";
 
@@ -305,22 +306,22 @@ async function readCommitments(
     if (teams.cut) cut.add("project");
     const teamRows = teams.rows;
     if (teamRows.length > 0) {
-      const memRes = await asAny(supabase).rpc("list_team_assignment_members_v1", {
-        p_assignment_ids: teamRows.map((r) => r.id),
-      });
-      if (memRes.error) {
-        if (!MISSING_OBJECT_CODES.has(memRes.error.code ?? "")) return { status: "unavailable" };
-      } else {
-        const rowById = new Map(teamRows.map((r) => [r.id, r]));
-        for (const m of (memRes.data ?? []) as { assignment_id: string; worker_id: string | null }[]) {
-          const row = rowById.get(m.assignment_id);
-          if (!row || !m.worker_id || !wanted.has(m.worker_id)) continue;
-          teamPairs.push({
-            workerId: m.worker_id,
-            projectId: row.project_id,
-            scope: row.work_object_id || row.task_id ? "narrow" : "project",
-          });
-        }
+      const memRes = await readAssignmentMembers(
+        teamRows.map((r) => r.id),
+        (batch) => asAny(supabase).rpc("list_team_assignment_members_v1", { p_assignment_ids: batch }),
+      );
+      // The assignment relation already returned rows. An unread resolver
+      // cannot prove that none of those teams holds a requested worker.
+      if (memRes.error) return { status: "unavailable" };
+      const rowById = new Map(teamRows.map((r) => [r.id, r]));
+      for (const m of memRes.data) {
+        const row = rowById.get(m.assignment_id);
+        if (!row || !m.worker_id || !wanted.has(m.worker_id)) continue;
+        teamPairs.push({
+          workerId: m.worker_id,
+          projectId: row.project_id,
+          scope: row.work_object_id || row.task_id ? "narrow" : "project",
+        });
       }
     }
   }

@@ -289,7 +289,7 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     await page.goto("/lt/dashboard");
     await workspace(page, "QA-SYNTHETIC Alfa");
     await page.goto("/lt/dashboard");
-    const door = page.getByTestId("chat-chip-link:/dashboard/learning").filter({ visible: true }).first();
+    const door = page.getByTestId("chat-chip-link:/dashboard/learning?view=pending").filter({ visible: true }).first();
     const offered = await door
       .waitFor({ state: "visible", timeout: 30_000 })
       .then(() => true)
@@ -375,57 +375,56 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     const seeded = (await seededRes.json()) as { id: string; journal_entry_id: string }[];
     const seededIds = seeded.map((r) => r.id);
     await door.click();
-    await expect(page).toHaveURL(/\/lt\/dashboard\/learning(?:[?#].*)?$/, { timeout: 30_000 });
-    const main = page.getByRole("main"); // hidden streaming holder, see step 1
-    await expect(main.getByTestId("learning-page")).toBeVisible({ timeout: 30_000 });
-    // Only a PENDING row counts: the queue also lists decided history. A
-    // pending, actionable row is the one carrying its decision controls.
-    const rows = main
-      .getByTestId("learning-review-row")
-      .filter({ has: page.locator('[data-testid^="learning-item-actions-"]') });
-    // The page closes PENDING suggestions whose entry was superseded or
-    // deleted on arrival (close_stale_learning_review_items), so the door's
-    // suggestion may be gone by the time the queue renders: not proven,
-    // never a failure of the door.
-    const reached = await rows
-      .first()
-      .waitFor({ state: "visible", timeout: 30_000 })
-      .then(() => true)
-      .catch(() => false);
-    if (!reached) {
-      // Closed on arrival, or a regression that removed every decision
-      // control? The seeded suggestions' status, by the owner's own read: one
-      // still PENDING with no actionable row on the queue is a FAILURE; only
-      // when every one was closed (stale) is the step not proven.
-      if (seededIds.length > 0) {
+    await expect(page).toHaveURL(/\/lt\/dashboard\/learning\?view=pending$/, { timeout: 30_000 });
+    const main = page.getByRole("main");
+    const queue = main.getByTestId("learning-page");
+    await expect(queue).toBeVisible({ timeout: 30_000 });
+    if (seededIds.length === 0) {
+      learningVerdict = {
+        kind: "not-proven",
+        why: "11.9 NOT PROVEN by this run: no seeded pending suggestion for the QA worker",
+      };
+      return;
+    }
+    const seededRow = queue.getByTestId("learning-review-row").filter({
+      has: page.locator(seededIds.map((id) => `[data-testid="learning-item-actions-${id}"]`).join(", ")),
+    });
+    // Follow the same pending queue as a manager, even if a page only
+    // contains their own read-only suggestions. Bound production traffic.
+    const older = queue.getByTestId("learning-older");
+    let pages = 1;
+    while (!(await seededRow.first().isVisible())) {
+      await expect(queue.getByTestId("learning-queue-retry")).toHaveCount(0);
+      await expect(queue.getByTestId("learning-not-available")).toHaveCount(0);
+      if (!(await older.isVisible())) {
+        // The stale-entry sweep may have closed a seeded suggestion on arrival.
         const after = await qaApi(
           `/rest/v1/learning_review_queue?select=id&status=eq.pending&id=in.(${seededIds.join(",")})`,
           bearerOf("owner"),
         );
         expect(after.status, "the seeded suggestions' status answered").toBe(200);
-        const stillPending = ((await after.json()) as unknown[]).length;
-        if (stillPending > 0) {
-          throw new Error("the seeded learning suggestion is still pending, yet the queue shows no row with its decision controls");
+        if (((await after.json()) as unknown[]).length > 0) {
+          throw new Error("A seeded pending suggestion has no decision controls anywhere in the queue");
         }
+        learningVerdict = { kind: "not-proven", why: "11.9 NOT PROVEN: the seeded suggestions closed on arrival" };
+        return;
       }
-      learningVerdict = {
-        kind: "not-proven",
-        why: "11.9 NOT PROVEN by this run: the door led to the queue, but no pending row was left (a stale suggestion is closed on arrival)",
-      };
-      return;
+      if (pages >= 3) {
+        learningVerdict = { kind: "not-proven", why: "11.9 NOT PROVEN: production paging budget reached" };
+        return;
+      }
+      const next = new URL((await older.getAttribute("href"))!, page.url());
+      const previous = new URL(page.url());
+      expect(next.origin === previous.origin && next.pathname === previous.pathname).toBe(true);
+      expect(next.searchParams.get("view")).toBe("pending");
+      expect(next.searchParams.has("org")).toBe(false);
+      expect(!!next.searchParams.get("after") && next.search !== previous.search).toBe(true);
+      await older.click();
+      await page.waitForURL(next.href, { timeout: 30_000 });
+      await expect(queue).toBeVisible({ timeout: 30_000 });
+      pages++;
     }
-    const n = await rows.count();
-    test.info().annotations.push({ type: "evidence", description: `pending learning review rows: ${n}` });
-    if (seededIds.length === 0) {
-      learningVerdict = {
-        kind: "not-proven",
-        why: "11.9 NOT PROVEN by this run: the door led to pending rows, but none is the seeded confirm_skill suggestion about the QA worker (see 2b SEEDING)",
-      };
-      return;
-    }
-    const seededRow = rows.filter({
-      has: page.locator(seededIds.map((id) => `[data-testid="learning-item-actions-${id}"]`).join(", ")),
-    });
+    test.info().annotations.push({ type: "evidence", description: `pending learning review pages: ${pages}` });
     await expect(seededRow.first(), "the seeded pending suggestion is listed with its decision controls").toBeVisible({
       timeout: 30_000,
     });
@@ -445,6 +444,18 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     const target = main.getByTestId("learning-journal-context");
     await expect(target).toHaveAttribute("data-review-id", seed.id);
     await expect(target.getByTestId(`inbox-entry-${seed.journal_entry_id}`)).toBeVisible({ timeout: 30_000 });
+    // A single journal entry can have more than one suggestion. Return to the
+    // suggestion we opened, with no approval, rejection or policy action.
+    const back = target.getByTestId("learning-return-to-suggestion");
+    const anchor = `learning-review-${seed.id}`;
+    const backPath = `/lt/dashboard/learning?learningReview=${seed.id}&org=${organizationId}#${anchor}`;
+    await expect(back).toHaveAttribute("href", backPath);
+    await back.click();
+    await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === backPath);
+    await expect(main.getByTestId("learning-review-row")).toHaveCount(1, { timeout: 30_000 });
+    const returned = main.locator(`li[id="${anchor}"]`);
+    await expect(returned).toBeInViewport({ timeout: 30_000 });
+    await expect(returned.getByTestId(`learning-item-actions-${seed.id}`)).toBeVisible();
     learningVerdict = { kind: "proven" };
   } catch (error) {
     learningVerdict = { kind: "failed", error };

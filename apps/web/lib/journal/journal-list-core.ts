@@ -233,7 +233,7 @@ type JournalPosition = Pick<JournalEntryListRow, "created_at" | "id">;
 
 // PostgreSQL emits up to six fractional digits. Keep the original value:
 // Date.toISOString() would discard microseconds at a page boundary.
-function encodeJournalCursor(row: JournalPosition): string {
+export function encodeJournalCursor(row: JournalPosition): string {
   return Buffer.from(`${row.created_at}|${row.id}`, "utf8").toString("base64url");
 }
 

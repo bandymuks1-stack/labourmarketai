@@ -13,6 +13,7 @@ let rows: Row[] = [];
 let failure: { code: string } | null = null;
 let workspace: Record<string, unknown> = {};
 let managesProject = true;
+let selected = "";
 vi.mock("@/lib/projects/project-manage-authority", () => ({ callerManagesProject: async () => managesProject }));
 
 vi.mock("server-only", () => ({}));
@@ -25,7 +26,7 @@ vi.mock("@/lib/supabase/server", () => ({
       let max = 0;
       const and: ((r: Row) => boolean)[] = [];
       const query = {
-        select: () => query,
+        select: (columns: string) => { selected = columns; return query; },
         or: () => query,
         eq: (c: string, value: unknown) => {
           and.push((r) => c === "project.organization_id" ? (r.project as Row)?.organization_id === value : r[c] === value);
@@ -117,7 +118,11 @@ describe("places rented for the managed project", () => {
       row("seller-first", { ...stay, seller_id: ME }),
     ];
     const places = await listProjectRentalPlaces(scope);
+    expect(selected).toMatch(/\bquantity\b/);
+    expect(selected).toMatch(/\bunit\b/);
+    expect(selected).not.toMatch(/people|price|note|worker/);
     expect(places).toEqual(["fulfilled", "place"].map(id => ({
+      quantity: id === "place" ? 2 : 1, unit: id === "place" ? "rooms" : null,
       id, title: "Chair", startsOn: stay.starts_on, endsOn: stay.ends_on,
     })));
     const focused = await readProjectRentalPurchase(scope, "place");

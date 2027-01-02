@@ -3,7 +3,8 @@
 import { PeriodMonthlyShare } from "@/components/app/period-monthly-share";
 import type { PeriodReadingLabels } from "@/components/app/period-monthly-share";
 import { EvidenceState, type EvidenceStanding } from "@/components/app/work-world/primitives";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState, type RefObject } from "react";
+import { foldText } from "@/lib/structuring/normalize";
 import { useTranslations } from "next-intl";
 
 import { Card } from "@/components/ui/Card";
@@ -133,6 +134,8 @@ function DisputeRecord({
   };
 }) {
   const [open, setOpen] = useState(false);
+  // React resets uncontrolled fields even when the action returns { ok: false }.
+  const [note, setNote] = useState("");
   const [state, submit, pending] = useActionState<
     DisputeEvidenceResult | null,
     FormData
@@ -170,6 +173,10 @@ function DisputeRecord({
         name="note"
         rows={2}
         maxLength={1000}
+        value={note}
+        onChange={(event) => setNote(event.currentTarget.value)}
+        readOnly={pending}
+        aria-label={labels.notePlaceholder}
         placeholder={labels.notePlaceholder}
         data-testid="evidence-dispute-note"
         className="w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-xs text-text-primary outline-none placeholder:text-text-muted focus:border-state-amber"
@@ -185,7 +192,10 @@ function DisputeRecord({
         </button>
         <button
           type="button"
-          onClick={() => setOpen(false)}
+          onClick={() => {
+            setNote("");
+            setOpen(false);
+          }}
           disabled={pending}
           className="rounded-md border border-ink-500 bg-ink-800 px-3 py-1.5 text-xs font-semibold text-text-secondary disabled:opacity-50"
         >
@@ -456,6 +466,99 @@ export function OrganizationEvidenceSummary({
   );
 }
 
+/** Move to an existing card. Never remove another card or reset its open
+ * correction form, even when it isn't one of the matches. Search stays
+ * inside this page and reads only the visible claims, not private notes. */
+function FindEvidenceRecord({
+  records, organizationNames, inputRef, onJump,
+}: {
+  records: readonly EvidenceRecordView[];
+  organizationNames: Readonly<Record<string, string>>;
+  inputRef: RefObject<HTMLInputElement | null>;
+  onJump: (index: number) => void;
+}) {
+  const t = useTranslations("evidenceImport.mine");
+  const [query, setQuery] = useState("");
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [last, setLast] = useState<string | null>(null);
+  const hasMine = records.some((rec) => rec.disputedByViewer);
+  const mine = onlyMine && hasMine;
+  const terms = foldText(query).trim().split(/\s+/).filter(Boolean);
+  const active = mine || terms.length > 0;
+  const matches: number[] = [];
+  if (active) {
+    records.forEach((rec, i) => {
+      if (mine && !rec.disputedByViewer) return;
+      const visible = foldText([organizationNames[rec.personId], rec.contextLabel,
+        recordWhen(rec), rec.text].join(" "));
+      if (terms.every((term) => visible.includes(term))) matches.push(i);
+    });
+  }
+  const next = matches.length > 0
+    ? (matches.findIndex((i) => records[i]?.id === last) + 1) % matches.length
+    : 0;
+  const jump = () => {
+    const index = matches[next];
+    if (index === undefined) return;
+    const record = records[index];
+    if (!record) return;
+    setLast(record.id);
+    onJump(index);
+  };
+
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-text-primary">
+        {t("findOnPage")}
+        <input
+          type="search"
+          ref={inputRef}
+          data-testid="evidence-find"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={t("findHint")}
+          className="min-h-11 w-full min-w-0 rounded-md border border-ink-500 bg-ink-800 px-3 text-base font-normal text-text-primary placeholder:text-text-muted focus:border-state-amber"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setLast(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            jump();
+          }}
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {hasMine ? (
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-text-primary">
+            <input
+              type="checkbox"
+              className="size-4"
+              checked={mine}
+              onChange={(event) => {
+                setOnlyMine(event.target.checked);
+                setLast(null);
+              }}
+            />
+            {t("myContests")}
+          </label>
+        ) : null}
+        <span role="status" className="text-sm text-text-secondary">
+          {active ? t("summaryRecords", { count: matches.length }) : null}
+        </span>
+        {matches.length > 0 ? (
+          <button type="button" onClick={jump} data-testid="evidence-jump"
+            className="min-h-11 rounded-md border border-ink-500 px-3 text-sm font-semibold text-text-primary hover:border-state-amber">
+            {t("showMatch")} {matches.length > 1 ? `(${next + 1}/${matches.length})` : null}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function OrganizationEvidenceSection({
   records,
   needsMigration,
@@ -487,6 +590,9 @@ export function OrganizationEvidenceSection({
   const tRole = useTranslations("evidenceImport.role");
   const tRecords = useTranslations("evidenceImport.records");
   const standingLabel = useStandingLabel();
+  const search = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const [located, setLocated] = useState<string | null>(null);
   // ONE set of period words for both halves of a record's period reading —
   // the row and its "how this was recorded" disclosure read the same labels.
   // `provenance: null`: the provenance words already stand beside the date.
@@ -524,6 +630,22 @@ export function OrganizationEvidenceSection({
           </p>
         ) : null}
 
+        {records.length > 1 ? (
+          <FindEvidenceRecord
+            key={records[0]?.id}
+            records={records}
+            organizationNames={organizationNames}
+            inputRef={search}
+            onJump={(index) => {
+              const row = list.current?.children.item(index);
+              const record = records[index];
+              if (!(row instanceof HTMLElement) || !record) return;
+              setLocated(record.id);
+              row.focus({ preventScroll: true });
+              row.scrollIntoView({ block: "start" });
+            }}
+          />
+        ) : null}
         {records.length === 0 ? (
           !needsMigration && (
             <p
@@ -536,17 +658,33 @@ export function OrganizationEvidenceSection({
         ) : (
           <ul
             className="flex flex-col gap-2"
+            ref={list}
             data-testid="organization-evidence-records"
           >
             {records.map((rec) => (
               <li
                 key={rec.id}
-                className={`${CARD} flex flex-col gap-1`}
+                tabIndex={-1}
+                className={`${CARD} flex scroll-mt-24 flex-col gap-1 [overflow-wrap:anywhere] focus:ring-2 focus:ring-state-amber`}
                 data-state={rec.state}
                 data-independently-verified={
                   rec.independentlyVerified ? "true" : "false"
                 }
               >
+                {located === rec.id && records.length > 1 ? (
+                  <button
+                    type="button"
+                    className="min-h-11 self-start text-sm font-medium text-text-secondary underline underline-offset-4"
+                    data-testid="evidence-find-return"
+                    onClick={() => {
+                      search.current?.focus({ preventScroll: true });
+                      search.current?.scrollIntoView({ block: "center" });
+                      setLocated(null);
+                    }}
+                  >
+                    ↑ {t("backToFind")}
+                  </button>
+                ) : null}
                 {/* The organization first, then the activity the row is about:
                     a person reads "who recorded this, and as what" before a
                     figure. Both are the record's own facts. */}

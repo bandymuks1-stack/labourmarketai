@@ -862,6 +862,7 @@ function ActionButton({
   const tUi = useTranslations("conversation.forms.ui");
   const tChat = useTranslations("conversation.chat");
   const tRecheck = useTranslations("candidatePipeline.recheck");
+  const tPropose = useTranslations("bookings.propose");
   // The organization these rows were read for — sent with the write so a
   // switch made elsewhere meanwhile is refused (`stale_context`) instead of
   // acting in an organization other than the one on screen.
@@ -918,6 +919,10 @@ function ActionButton({
       // Reopening a closed need over the free plan's active-position limit is
       // the same refusal the chat form names (inline-action-form): the limit
       // message and the plan link; the paid ceiling names the individual plan.
+      if (actionId === "company.propose-booking" && (res.code === "booking_counts_unavailable" || res.code === "rate_limited")) {
+        setError(res.code === "rate_limited" ? tPropose("rateLimited") : tPropose("countsUnavailable"));
+        return;
+      }
       setPlanLink(res.code === "plan_limit" || res.code === "over_open_need_limit_upgrade");
       setError(
         res.code === "plan_limit"
@@ -947,7 +952,7 @@ function ActionButton({
                           : tUi("errorGeneric"),
       );
     });
-  }, [actionId, input, locale, needsToken, onDone, recordWorldChange, t, tUi, tChat, tRecheck, expectedWorkspaceId]);
+  }, [actionId, input, locale, needsToken, onDone, recordWorldChange, t, tUi, tChat, tRecheck, tPropose, expectedWorkspaceId]);
 
   return (
     <span className="flex flex-col gap-1">

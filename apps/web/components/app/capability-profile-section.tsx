@@ -3,6 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { LocalDictationButton } from "@/components/app/voice/local-dictation-button";
 import { Wrench } from "lucide-react";
 import { statedDateLabel } from "@/lib/cv/period-dates";
 import { useSavedRows } from "@/lib/hooks/use-saved-rows";
@@ -704,6 +705,7 @@ export function CapabilityProfileSection({
               placeholder={t("expTitlePlaceholder")}
               data-testid="add-experience-title"
             />
+            {!isSavingExp && <LocalDictationButton fieldId="add-experience-title" onChange={setExpTitle} />}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="add-experience-kind">{t("expKindLabel")}</Label>

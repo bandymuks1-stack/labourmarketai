@@ -1,8 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { createTranslator, type Messages } from "next-intl";
 import { describe, expect, it } from "vitest";
 
 import { crewCompany, projectPageTeams, teamsByPerson } from "@/lib/projects/project-page-teams";
-import { CrewCompany, UnlessSupplied } from "@/components/app/projects/crew-company";
+import lt from "../../messages/lt.json";
+import { CrewCompany, RosterCompany, UnlessSupplied } from "@/components/app/projects/crew-company";
 import type { TeamAssignmentRow } from "@/lib/projects/team-assignment-model";
 
 const row = (over: Partial<TeamAssignmentRow>): TeamAssignmentRow => ({
@@ -58,12 +60,20 @@ describe("projectPageTeams", () => {
   });
 
   it("shows the supplier beside its crew, and a member's own company only without one", async () => {
+    const namespace = "projectOps.stadium.teams";
+    const t = createTranslator<Messages, typeof namespace>({ locale: "lt", messages: lt, namespace });
+    const children = RosterCompany({ name: "Client Builders", t });
     const shown = async (company: string | null) => [
-      renderToStaticMarkup(await CrewCompany({ company: Promise.resolve(company) })),
-      renderToStaticMarkup(await UnlessSupplied({ company: Promise.resolve(company), children: "Client Builders" })),
+      renderToStaticMarkup(await CrewCompany({ company: Promise.resolve(company), t })),
+      renderToStaticMarkup(await UnlessSupplied({ company: Promise.resolve(company), children })),
     ];
-    expect(await shown("Tiling Contractor")).toEqual([' · <span data-testid="stadium-team-company">Tiling Contractor</span>', ""]);
-    expect(await shown(null)).toEqual(["", "Client Builders"]);
+    const [crew, member] = await shown("Tiling Contractor");
+    expect(crew).toContain('Brigadą pasiūlė <bdi data-testid="stadium-team-company">Tiling Contractor</bdi>');
+    expect(member).toBe("");
+    const [noCrew, roster] = await shown(null);
+    expect(noCrew).toBe("");
+    expect(roster).toContain('Įmonės „<bdi data-testid="stadium-person-company">Client Builders</bdi>“ sąraše');
+    expect(renderToStaticMarkup(RosterCompany({ name: " ", t }))).toBe("");
   });
 
   it("a team with no members now is still a team on the project", () => {

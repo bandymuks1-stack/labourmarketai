@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { FoldedRows, FOLDED_ROWS_VISIBLE } from "@/components/app/folded-rows";
@@ -223,6 +223,11 @@ export function MarketplaceListingsSection({
   const subjects: readonly string[] =
     extended ? SUBJECTS_BY_DOMAIN[draft.domain] : LISTING_CATEGORIES;
   const allowedKinds = allowedKindsForDomain(draft.domain);
+  const unitListId = useId();
+  // Suggestions only. A listing keeps the publisher's unit, including custom wording.
+  const housingUnits = draft.listingKind === "rental" && draft.category === "accommodation"
+    ? [t("housingUnits.bed"), t("housingUnits.room"), t("housingUnits.apartment"), t("housingUnits.house")]
+    : null;
   // One price (design audit 2026-12-21): the amount, or a note in words when
   // there is no amount. A note already recorded beside an amount stays
   // editable, so nothing is dropped out of sight.
@@ -953,9 +958,16 @@ export function MarketplaceListingsSection({
                     className={inputCls}
                     value={draft.unit}
                     maxLength={24}
-                    placeholder={t("formUnitPlaceholder")}
+                    data-testid="listing-form-unit"
+                    list={housingUnits ? unitListId : undefined}
+                    placeholder={housingUnits?.[0] ?? t("formUnitPlaceholder")}
                     onChange={(e) => setDraft({ ...draft, unit: e.target.value })}
                   />
+                  {housingUnits && (
+                    <datalist id={unitListId}>
+                      {housingUnits.map((unit) => <option key={unit} value={unit} />)}
+                    </datalist>
+                  )}
                 </label>
                 <label className="col-span-2 flex flex-col gap-1 text-sm sm:col-span-1">
                   <span className="text-text-secondary">{t("formExpiryLabel")}</span>

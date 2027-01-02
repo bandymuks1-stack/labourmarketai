@@ -154,7 +154,12 @@ describe("3. voice input feeds the ONE existing search pipeline", () => {
     // The mic result feeds setQuery — the exact state the input's onChange
     // sets, which drives matchCommands AND the object-search effect.
     expect(DICTATION).toMatch(/onresult\s*=/);
-    expect(FINDER).toMatch(/setQuery\(transcript\)/);
+    expect(FINDER).toContain('mode === "local" ? setPartial(text) : setQuery(text)');
+    const end = FINDER.slice(FINDER.indexOf("onEnd: ({ text })"), FINDER.indexOf("onWithdrawn:"));
+    expect(end).toContain("setVoiceDraft(");
+    expect(end).not.toContain("setQuery(");
+    expect(FINDER).toContain('data-testid="command-finder-voice-search"');
+    expect(FINDER).toContain("setQuery(voiceDraft.trim())");
     expect(FINDER).toMatch(/onChange=\{\(e\) => setQuery\(e\.target\.value\)\}/);
   });
 
@@ -172,7 +177,7 @@ describe("3. voice input feeds the ONE existing search pipeline", () => {
     expect(DICTATION).toMatch(/webkitSpeechRecognition/);
     expect(FINDER).toMatch(/useBrowserDictation\(/);
     expect(FINDER_CODE).not.toMatch(/SpeechRecognition/);
-    expect(FINDER).toMatch(/start\(\{ language: locale \}\)/);
+    expect(FINDER).toContain('start({ language: mode === "local" ? "auto" : locale, fallbackLanguage: locale })');
     // Every ACTIVE locale carries a recognition language.
     for (const tag of ["lt-LT", "en-US", "ru-RU", "nl-NL", "de-DE"]) {
       expect(DICTATION).toContain(`"${tag}"`);
@@ -186,7 +191,9 @@ describe("3. voice input feeds the ONE existing search pipeline", () => {
     // honestly name the banned pattern).
     expect(FINDER_CODE.toLowerCase()).not.toContain("coming soon");
     expect(FINDER_CODE.toLowerCase()).not.toContain("netrukus");
-    expect(FINDER_CODE).not.toMatch(/disabled=\{[^}]*voice/i);
+    const micControl = FINDER_CODE.match(/<button\s[^<]*?data-testid="command-finder-voice"[^<]*?>/);
+    expect(micControl).not.toBeNull();
+    expect(micControl![0]).not.toMatch(/\bdisabled=/);
   });
 
   it("keyboard accessible + labelled; no transcript persisted", () => {
@@ -198,7 +205,7 @@ describe("3. voice input feeds the ONE existing search pipeline", () => {
     // The dictation adapter stores the vendor-speech DISCLOSURE flag only - a
     // consent marker, never a transcript.
     expect([...DICTATION.matchAll(/(local|session)Storage\.setItem\(/g)]).toHaveLength(1);
-    expect(DICTATION).toMatch(/localStorage\.setItem\(SPEECH_CONSENT_KEY, "accepted"\)/);
+    expect(DICTATION).toContain('localStorage.setItem(consentKey(mode), "accepted")');
     expect(FINDER).not.toMatch(/setItem\([^)]*transcript/i);
   });
 

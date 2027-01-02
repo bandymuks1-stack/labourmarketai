@@ -1,4 +1,5 @@
-import { AutomationsList } from "@/components/app/automations-list";
+import { AutomationsList, reportSettingsId } from "@/components/app/automations-list";
+import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { weekdayName } from "@/lib/time/display";
 import { getMySavedSearches } from "@/lib/opportunities/saved-searches";
 import { getTimesheetSchedules } from "@/lib/timesheets/timesheet-schedules";
@@ -358,11 +359,14 @@ export async function TimesheetsSection({
           calendarOriginField={calendarOriginField}
           searches={savedSearches.searches}
           matchDates={savedSearches.matchDates}
+          ownReports={overview.mine}
           ownReportOrganizations={ownReportOrganizations}
           olderOwnReports={scheduling.olderOwnReports}
         />
 
+        <DetailsHashOpener targetId="timesheet-schedule-settings" />
         <details
+          id="timesheet-schedule-settings"
           className="rounded-md border border-ink-600 p-3"
           data-testid="timesheet-schedule-settings"
         >
@@ -376,9 +380,9 @@ export async function TimesheetsSection({
               </p>
             ) : (
               <>
-                <p className="text-xs text-text-muted">
-                  {t("schedule.consent")}
-                </p>
+                {overview.orgOptions.length === 0 && (
+                  <p className="text-xs text-text-muted">{t("schedule.consent")}</p>
+                )}
                 {overview.orgOptions.map((org) => {
                   const saved = scheduling.schedules.find(
                     (s) => s.organization_id === org.organizationId,
@@ -386,16 +390,23 @@ export async function TimesheetsSection({
                   const templates = scheduling.templates.filter(
                     (d) => d.organization_id === org.organizationId,
                   );
-                  const prefix = "ts-schedule-" + org.organizationId;
+                  const prefix = reportSettingsId(org.organizationId);
                   return (
                     <form
                       key={org.organizationId}
+                      id={prefix}
+                      tabIndex={-1}
+                      aria-labelledby={prefix + "-title"}
+                      aria-describedby={prefix + "-consent"}
                       action={saveTimesheetScheduleAction}
-                      className="flex flex-wrap items-end gap-3 rounded-md border border-ink-600 p-3"
+                      className="flex scroll-mt-32 flex-wrap items-end gap-3 rounded-md border border-ink-600 p-3 target:border-brand-blue"
                     >
-                      <h3 className="w-full text-sm font-semibold">
+                      <h3 id={prefix + "-title"} className="w-full break-words text-sm font-semibold">
                         {org.name ?? t("create.unnamedOrganization")}
                       </h3>
+                      <p id={prefix + "-consent"} className="w-full text-xs text-text-muted">
+                        {t("schedule.consent")}
+                      </p>
                       <input type="hidden" name="locale" value={locale} />
                       {calendarOriginField}
                       <input

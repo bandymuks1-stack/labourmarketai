@@ -80,6 +80,14 @@ test.describe("auth fields — 44px touch floor", () => {
           timeout: 30_000,
         });
 
+        // Wait for the real link: login renders a disabled placeholder until
+        // it knows the safe return URL. Measure the interactive box itself.
+        const destination = route.endsWith("/login") ? "signup" : "login";
+        const alternate = page.locator(`form a[href*="/auth/${destination}"]`);
+        await expect(alternate).toBeVisible();
+        const box = await alternate.boundingBox();
+        expect(box?.height, `${route} @ ${width}px: switch link height`).toBeGreaterThanOrEqual(44);
+        expect(box?.width, `${route} @ ${width}px: switch link width`).toBeGreaterThanOrEqual(44);
         const { short, overflow } = await measure(page);
         expect(short, `${route} @ ${width}px: controls under 44px`).toEqual([]);
         expect(

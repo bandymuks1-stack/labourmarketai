@@ -192,6 +192,13 @@ describe("one destination guard", () => {
     expect(pageHandlesWorkspaceParam("/dashboard/company/people", new URLSearchParams("view=team"))).toBe(false);
     expect(pageHandlesWorkspaceParam("/dashboard/company/scouting", new URLSearchParams("offerNotice=team"))).toBe(true);
     expect(pageHandlesWorkspaceParam("/dashboard/absences", none)).toBe(false);
+    expect(pageHandlesWorkspaceParam("/dashboard/learning", none)).toBe(false);
+    const learning = new URLSearchParams({ org: ORG });
+    expect(pageHandlesWorkspaceParam("/dashboard/learning", learning)).toBe(false);
+    learning.set("learningReview", ORG);
+    expect(pageHandlesWorkspaceParam("/dashboard/learning", learning)).toBe(true);
+    learning.append("learningReview", "");
+    expect(pageHandlesWorkspaceParam("/dashboard/learning", learning)).toBe(true);
   });
 
   it("every page that reads `org` / `organization` / `outside` itself is on that list", () => {
@@ -202,7 +209,7 @@ describe("one destination guard", () => {
       .map((f) => "/" + rel(f).replace(/^app\/\[locale\]\//, "").replace(/\/page\.tsx$/, ""))
       .map((p) => p.replace(/\/\[[^\]]+\]/g, "/x"))
       .filter((p) => {
-        const everyMode = new URLSearchParams("view=members&review=off&offerNotice=team&interestNotice=x&orgDocument=x");
+        const everyMode = new URLSearchParams("view=members&review=off&offerNotice=team&interestNotice=x&orgDocument=x&learningReview=x");
         return !pageHandlesWorkspaceParam(p, everyMode);
       });
     expect(unhandled).toEqual([]);
@@ -468,7 +475,7 @@ describe("producers bind the workspace their count was read in", () => {
     // destination lists everything the person may decide or takes part in,
     // across organizations: none shows exactly one organization.
     expect([...employer.matchAll(/addChip\("link:([^"]+)"/g)].map((m) => m[1]))
-      .toEqual(["/dashboard/bookings", "/dashboard/inbox", "/dashboard/learning", "/dashboard/absences", "/dashboard/absences", "/dashboard/communication"]);
+      .toEqual(["/dashboard/bookings", "/dashboard/inbox", "/dashboard/learning?view=pending", "/dashboard/absences", "/dashboard/absences", "/dashboard/communication"]);
     expect(employer).not.toContain("addLink(");
     expect(employer).not.toContain("workspaceLinkHref(");
     // The inbox default view keeps every reviewable entry, whichever organization.
@@ -518,6 +525,7 @@ describe("producers bind the workspace their count was read in", () => {
       // inbox and the learning review.
       "/dashboard/communication",
       "/dashboard/learning",
+      "/dashboard/learning?view=pending",
       // The person's own received instructions, under the composer's path (FN-3.26).
       "/dashboard/instructions?view=received",
       "/dashboard/instructions?view=attention#attention-instruction-records",

@@ -900,7 +900,37 @@ test("EX-6. W1 contests one of R1's imported records on their own profile, the r
   expect(at, "one of R1's records offers a contest").toBeGreaterThanOrEqual(0);
   const record = items.nth(at);
   await record.getByTestId("evidence-dispute-open").click();
+  // Exercise an action-level rejection without saving anything. The user
+  // must be able to edit the same note and retry.
+  const note = record.getByTestId("evidence-dispute-note");
+  const tooLong = "x".repeat(1001);
+  await note.evaluate((el) => el.setAttribute("maxlength", "1001"));
+  await note.fill(tooLong);
+  await record.getByTestId("evidence-dispute-submit").click();
+  await expect(record.getByTestId("evidence-dispute-error")).toBeVisible();
+  await expect(note).toHaveValue(tooLong);
+  await note.evaluate((el) => el.setAttribute("maxlength", "1000"));
   await record.getByTestId("evidence-dispute-note").fill(`QA-SYNTHETIC contest ${RUN}: I was not on site that day`);
+  // A lookup moves focus, never the record or its in-progress dispute.
+  const finder = w1.getByRole("main").getByTestId("evidence-find");
+  const other = items.nth(at === 0 ? 1 : 0);
+  const date = (await other.getByTestId("organization-evidence-record-when").innerText()).trim();
+  expect(R1_RECORDS.map((row) => row.date)).toContain(date);
+  await finder.fill(date);
+  await finder.press("Enter");
+  await expect(other).toBeFocused();
+  await other.getByTestId("evidence-find-return").click();
+  await expect(finder).toBeFocused();
+  await expect(items).toHaveCount(R1_RECORDS.length);
+  await expect(record.getByTestId("evidence-dispute-note")).toHaveValue(`QA-SYNTHETIC contest ${RUN}: I was not on site that day`);
+  // Open the same record in a second tab before either request commits.
+  const second = await w1.context().newPage();
+  await second.goto(w1.url());
+  const stale = second.getByRole("main").getByTestId("organization-evidence-records").locator(":scope > li").nth(at);
+  await stale.getByTestId("evidence-dispute-open").click();
+  const recordInput = 'input[name="record_id"]';
+  await expect(stale.locator(recordInput)).toHaveValue(await record.locator(recordInput).inputValue());
+
   await record.getByTestId("evidence-dispute-submit").click();
   // The action revalidates the profile: on success the record re-renders as
   // "disputed by you" and the form (with its confirmation) is gone, so the
@@ -916,6 +946,12 @@ test("EX-6. W1 contests one of R1's imported records on their own profile, the r
   const [contest] = events();
   expect(contest).toMatchObject({ event_type: "disputed", actor_profile_id: s.w1Id, actor_role: null });
   expect(before.map((r) => r.id), "the contest is about one of R1's records").toContain(contest!.record_id);
+
+  // A stale tab must offer withdrawal immediately, without a second event.
+  await stale.getByTestId("evidence-dispute-submit").click();
+  await expect(stale.getByTestId("evidence-dispute-withdraw")).toBeVisible({ timeout: 30_000 });
+  expect(events()).toHaveLength(1);
+  await second.close();
 
   await w1.reload();
   const marked = w1.getByRole("main").getByTestId("organization-evidence-records").locator("li").filter({

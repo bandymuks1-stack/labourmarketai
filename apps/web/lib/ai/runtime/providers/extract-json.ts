@@ -23,6 +23,11 @@ export function extractJson(text: string): unknown {
   }
 }
 
+/** Use the same input envelope for sizing and actual dispatch. */
+export function completionUserText(request: { readonly locale: string; readonly input: unknown }): string {
+  return `Locale: ${request.locale}\nInput:\n${JSON.stringify(request.input)}`;
+}
+
 /** Shared JSON-only output instruction appended to the system prompt. */
 export function jsonSchemaHint(jsonSchema?: Record<string, unknown>): string {
   return jsonSchema

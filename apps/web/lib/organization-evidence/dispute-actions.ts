@@ -74,6 +74,10 @@ const UNIQUE_VIOLATION = "23505";
 const RLS_VIOLATION = "42501";
 const UNDEFINED_TABLE = "42P01";
 
+function refreshProfile(): void {
+  revalidatePath("/[locale]/dashboard/profile", "page");
+}
+
 export async function disputeEvidenceRecordAction(
   _previous: DisputeEvidenceResult | null,
   form: FormData,
@@ -127,15 +131,18 @@ export async function disputeEvidenceRecordAction(
 
   if (inserted.error) {
     const code = inserted.error.code;
-    // Already contested by this person. The unique index is doing exactly its
-    // job, and the honest answer to the reader is "it is on file", not "error".
-    if (code === UNIQUE_VIOLATION) return { ok: true, already: true };
+    // Another tab may have recorded the contest. Refresh the viewer's own
+    // standing so they can withdraw it here too, without another write.
+    if (code === UNIQUE_VIOLATION) {
+      refreshProfile();
+      return { ok: true, already: true };
+    }
     if (code === RLS_VIOLATION) return { ok: false, code: "not_allowed" };
     if (code === UNDEFINED_TABLE) return { ok: false, code: "needs_migration" };
     return { ok: false, code: "error" };
   }
 
-  revalidatePath("/[locale]/dashboard/profile", "page");
+  refreshProfile();
   return { ok: true };
 }
 
@@ -196,6 +203,6 @@ export async function withdrawEvidenceContestAction(
     return { ok: false, code: "error" };
   }
 
-  revalidatePath("/[locale]/dashboard/profile", "page");
+  refreshProfile();
   return { ok: true, withdrawn: res.withdrawn };
 }

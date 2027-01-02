@@ -141,6 +141,7 @@ export type BookingActionResult =
    *  to act for (the role or the workspace is gone). Labelling only — the
    *  gates themselves are unchanged. */
   | { kind: "not-entitled"; reason?: "plan" | "no-employer-access" }
+  | { kind: "counts-unavailable" }
   | { kind: "rate-limited" }
   | { kind: "error"; message: string };
 
@@ -271,6 +272,9 @@ export async function proposeBookingAction(
     { openCount: open.n, last24hCount: day.n },
     COMPANY_REQUEST_LIMITS,
   );
+  // Both refusals stop before a proposal is sent. Only a known count
+  // can tell the person that the request limit has been reached.
+  if (!budget.allowed && budget.reason === "counts_unavailable") return { kind: "counts-unavailable" };
   if (!budget.allowed) return { kind: "rate-limited" };
 
   const agencyBookingId = input.workerId ? null : (input.agencyBookingId ?? null);

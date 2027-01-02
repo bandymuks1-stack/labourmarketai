@@ -3,7 +3,9 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const src = readFileSync(join(__dirname, "home-server.ts"), "utf8");
+const src = ["home-server.ts", "home-events.ts"]
+  .map((file) => readFileSync(join(__dirname, file), "utf8"))
+  .join("\n");
 const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 
 describe("home loader — authorization boundary", () => {

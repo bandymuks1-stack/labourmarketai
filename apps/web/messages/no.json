@@ -1,4 +1,11 @@
 {
+  "commandFinder": {
+    "voiceLocalPartial": "Bare en del ble gjenkjent. Sjekk og rett teksten.",
+    "voiceLocalReview": "Sjekk og rett teksten du dikterte.",
+    "voiceLocalAppend": "Legg til i utkastet",
+    "voiceLocalDiscard": "Forkast teksten",
+    "voiceLocalTooLong": "Teksten er for lang. Forkort den eller kopier den delen du trenger."
+  },
   "cvImport": {
     "chooseWorkPeriod": "Datoene er forskjellige. Velg riktig arbeidsperiode."
   },
@@ -2201,6 +2208,8 @@
         "unavailable": "Teamene kunne ikke lastes inn. Prøv igjen.",
         "manage": "Endre team",
         "kindTeam": "arbeidslag",
+        "offeredBy": "Arbeidslag tilbudt av <name>{company}</name>",
+        "rosterOf": "På personlisten til <name>{company}</name>",
         "individual": "Tildelt én og én"
       },
       "mapLink": "Kart",
@@ -3091,6 +3100,8 @@
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
       "againModeNote": "[EN] This re-opens the same proposal to the same worker with new dates — the worker decides again. Nothing is booked until the worker accepts.",
       "afterSent": "[EN] The worker received your proposal and will accept or decline it. You'll see the answer under Bookings, and you can withdraw the proposal until then.",
+      "rateLimited": "Du har nådd grensen for bestillingsforslag (10 åpne forslag, 30 per dag). Prøv igjen senere.",
+      "countsUnavailable": "Vi kunne ikke sjekke antallet bestillingsforslag. Forslaget ditt ble ikke sendt. Prøv igjen.",
       "seePlan": "Din plan",
       "opensInNewTab": "(åpnes i en ny fane)",
       "alreadyAccepted": "Arbeidstakeren har allerede akseptert dette forslaget — avtalte vilkår overskrives ikke her. Avtal endringer i samtalen.",
@@ -3935,6 +3946,12 @@
     }
   },
   "learning": {
+    "allSuggestions": "Vis alle forslag",
+    "selectedSuggestion": "Valgt forslag",
+    "returnToSuggestion": "Tilbake til dette forslaget",
+    "errorGeneric": "Det er uklart om avgjørelsen ble lagret. Sjekk statusen for dette forslaget.",
+    "checkStatus": "Sjekk status",
+    "policyDeclined": "Vilkårene for automatisk bekreftelse er ikke oppfylt. Du kan vurdere forslaget selv.",
     "staleEntry": "Oppføringen er endret eller slettet — dette elementet er ikke lenger aktuelt."
   },
   "conversation": {
@@ -6318,6 +6335,10 @@
     "taskAmbiguous": "{count} oppgaver koblet — timer ikke tilordnet én",
     "rules": {
       "title": "Automatiseringer",
+      "coverage": "Planlagt rapportperiode · {period}",
+      "reportSettings": "Rapportinnstillinger",
+      "periodJournal": "Min personlige journal for disse dagene",
+      "openOverlap": "Åpne overlappende timeliste · {period} · {status}",
       "recentMatchNotices": "Siste varsler om treff",
       "openNewMatches": "Vis nye treff siden sist",
       "matchHistoryUnavailable": "Varselhistorikken for lagrede søk kunne ikke lastes inn.",
@@ -8465,6 +8486,22 @@
     "helpNeeded": "Trenger hjelp — {stage}:"
   },
   "projectForecast": {
+    "saved": {
+      "draft": "Prognoser lagres ikke så lenge prosjektet er et utkast. Når prosjektet har startet, kan prognoser lagres i tråd med organisasjonens innstillinger.",
+      "finishShift": "Endring i forventet sluttdato siden versjon {version} (dager)",
+      "asOf": "Den lagrede prognosen bygger på opplysninger fra {date}. Resultatet er et anslag.",
+      "show": "Vis lagrede prognoser",
+      "hide": "Skjul prognosehistorikk",
+      "empty": "Ingen lagrede prognoser er synlige ennå.",
+      "unavailable": "Kunne ikke laste inn lagrede prognoser. Prøv igjen.",
+      "version": "Versjon {version}",
+      "schedule": "Innstilling for ny beregning",
+      "weekly": "hver uke",
+      "daily": "hver dag",
+      "hourly": "hver time",
+      "live": "etter vesentlige endringer",
+      "paused": "satt på pause"
+    },
     "title": "Prognose",
     "notFact": "En prognose ut fra prosjektets registrerte arbeid per {date} — ikke et faktum og ikke et løfte. Den regnes ut på nytt hver gang siden åpnes.",
     "unavailable": "Prognosen kunne ikke leses akkurat nå.",
@@ -8891,6 +8928,8 @@
     "addSearch": "Søk personer",
     "addSearchNone": "Ingen treff.",
     "removeMember": {
+      "unknown": "Personen kan allerede være fjernet fra teamet. Kontroller listen før et nytt forsøk.",
+      "refresh": "Oppdater teamlisten",
       "label": "Fjern",
       "question": "Fjerne {name} fra teamet? Arbeidshistorikken blir stående. Hvis teamet er på et prosjekt, er personen ikke lenger med via teamet.",
       "confirm": "Ja, fjern",
@@ -9458,6 +9497,12 @@
     }
   },
   "marketplaceListings": {
+    "housingUnits": {
+      "bed": "seng",
+      "room": "rom",
+      "apartment": "leilighet",
+      "house": "hus"
+    },
     "formPriceNoteLabel": "Pris i ord",
     "formPriceNotePlaceholder": "f.eks. etter avtale",
     "formAmountLabel": "Pris",
@@ -9582,12 +9627,25 @@
       "noPeopleOptions": "Det er ingen personer å velge akkurat nå.",
       "backToProject": "Tilbake til prosjektet",
       "peopleTitle": "Hvem bor her",
+      "changes": "Ankomster og avreiser",
+      "partialPeople": "Gjestelisten kan være ufullstendig.",
+      "uncertainChange": "Endringen kan være lagret. Oppdater gjestelisten og kontroller datoene.",
+      "refreshPeople": "Oppdater gjestelisten",
+      "listedStay": "{name} · Datoer på gjestelisten",
+      "notListed": "{name} · Personen står ikke på gjestelisten.",
+      "arriving": "Sjekker inn",
       "stayDate": "Oppholdsdato",
       "allDays": "Alle datoer",
       "staying": "Overnatter",
       "leaving": "Sjekker ut",
+      "findByName": "Søk etter fornavn eller etternavn",
+      "chooseMatch": "Velg: {name}",
+      "foundPeople": "Treff: {count}",
+      "stillSelected": "Fortsatt valgt: {name}",
+      "showEveryone": "Vis alle",
       "personLabel": "Navn på personen",
       "personSave": "Lagre",
+      "personEditDates": "Endre datoer",
       "personRemove": "Fjern",
       "personUnnamed": "Navnet er ikke tilgjengelig",
       "invalidDays": "Dagene må ligge innenfor leieperioden, minst én natt.",

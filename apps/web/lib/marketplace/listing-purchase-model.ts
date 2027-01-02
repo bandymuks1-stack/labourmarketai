@@ -96,6 +96,18 @@ export interface RentalPerson {
   readonly endsOn: string;
 }
 
+/** A lost reply says nothing about the write. Only compare with a freshly
+ *  loaded list, regardless of the visible day. At the PostgREST max_rows
+ *  boundary a missing worker may be outside the returned part. */
+export function rentalResidentAfterRead(
+  people: readonly RentalPerson[],
+  check: { workerId: string; before: readonly RentalPerson[] | null },
+): RentalPerson | null | undefined {
+  if (!check.before || check.before === people) return undefined;
+  const person = people.find(p => p.workerId === check.workerId);
+  return person ?? (people.length < 1_000 ? null : undefined);
+}
+
 /** The rental part of a row; null for a purchase. */
 export interface ListingRental {
   readonly startsOn: string;
@@ -109,6 +121,24 @@ export interface ListingRental {
   readonly running: boolean;
   /** Who stays in the place: read by the renting organization only, empty for the owner. */
   readonly people: readonly RentalPerson[];
+}
+
+/** Only change dates from assignments the renter already sees. A long booking
+ * costs at most two entries per person, regardless of its duration. */
+export function rentalChangeDays(rental: ListingRental) {
+  const end = rental.endedOn ?? rental.endsOn;
+  const dates = new Map<string, { arrivals: number; departures: number }>();
+  function count(date: string, kind: "arrivals" | "departures") {
+    if (!isValidIsoDate(date) || date < rental.startsOn || date > end) return;
+    const totals = dates.get(date) ?? { arrivals: 0, departures: 0 };
+    totals[kind]++;
+    dates.set(date, totals);
+  }
+  for (const person of rental.people) {
+    count(person.startsOn, "arrivals");
+    count(person.endsOn, "departures");
+  }
+  return Array.from(dates, ([date, totals]) => ({ date, ...totals })).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** A checkout is visible on the roster that day but never occupies another

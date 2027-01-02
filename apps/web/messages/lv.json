@@ -1,4 +1,11 @@
 {
+  "commandFinder": {
+    "voiceLocalPartial": "Atpazīta tikai daļa runas. Pārskatiet un labojiet tekstu.",
+    "voiceLocalReview": "Pārskatiet un labojiet diktēto tekstu.",
+    "voiceLocalAppend": "Pievienot melnrakstam",
+    "voiceLocalDiscard": "Atmest tekstu",
+    "voiceLocalTooLong": "Teksts ir par garu. Saīsiniet to vai nokopējiet vajadzīgo daļu."
+  },
   "cvImport": {
     "chooseWorkPeriod": "Datumi atšķiras. Izvēlieties pareizo darba periodu."
   },
@@ -2201,6 +2208,8 @@
         "unavailable": "Komandas neizdevās ielādēt. Mēģiniet vēlreiz.",
         "manage": "Mainīt komandas",
         "kindTeam": "komanda",
+        "offeredBy": "Komandu piedāvāja <name>{company}</name>",
+        "rosterOf": "Uzņēmuma <name>{company}</name> sarakstā",
         "individual": "Piešķirti pa vienam"
       },
       "mapLink": "Karte",
@@ -3091,6 +3100,8 @@
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
       "againModeNote": "[EN] This re-opens the same proposal to the same worker with new dates — the worker decides again. Nothing is booked until the worker accepts.",
       "afterSent": "[EN] The worker received your proposal and will accept or decline it. You'll see the answer under Bookings, and you can withdraw the proposal until then.",
+      "rateLimited": "Sasniegts rezervācijas piedāvājumu limits (10 atvērti piedāvājumi, 30 dienā). Mēģiniet vēlāk.",
+      "countsUnavailable": "Neizdevās pārbaudīt rezervācijas piedāvājumu skaitu. Jūsu piedāvājums netika nosūtīts. Mēģiniet vēlreiz.",
       "seePlan": "Jūsu plāns",
       "opensInNewTab": "(atveras jaunā cilnē)",
       "alreadyAccepted": "Darbinieks šo piedāvājumu jau ir pieņēmis — saskaņotie nosacījumi šeit netiek pārrakstīti. Izmaiņas saskaņojiet sarunā.",
@@ -3935,6 +3946,12 @@
     }
   },
   "learning": {
+    "allSuggestions": "Rādīt visus ieteikumus",
+    "selectedSuggestion": "Atlasītais ieteikums",
+    "returnToSuggestion": "Atgriezties pie šī ieteikuma",
+    "errorGeneric": "Neizdevās pārbaudīt, vai lēmums ir saglabāts. Pārbaudiet šī ieteikuma statusu.",
+    "checkStatus": "Pārbaudīt statusu",
+    "policyDeclined": "Automātiskās apstiprināšanas nosacījumi nav izpildīti. Jūs varat izskatīt ieteikumu patstāvīgi.",
     "staleEntry": "Ieraksts ir mainīts vai izdzēsts — šis vienums vairs nav aktuāls."
   },
   "conversation": {
@@ -6318,6 +6335,10 @@
     "taskAmbiguous": "saistīti {count} uzdevumi — stundas nav attiecinātas uz vienu",
     "rules": {
       "title": "Automatizācijas",
+      "coverage": "Plānotais pārskata periods · {period}",
+      "reportSettings": "Pārskata iestatījumi",
+      "periodJournal": "Mana personīgā žurnāla ieraksti par šīm dienām",
+      "openOverlap": "Atvērt darba laika uzskaites lapu ar pārklājošiem datumiem · {period} · {status}",
       "recentMatchNotices": "Jaunākie paziņojumi par atbilstībām",
       "openNewMatches": "Skatīt jaunās atbilstības kopš pēdējās skatīšanas reizes",
       "matchHistoryUnavailable": "Neizdevās ielādēt saglabāto meklējumu paziņojumu vēsturi.",
@@ -8465,6 +8486,22 @@
     "helpNeeded": "Vajadzīga palīdzība — {stage}:"
   },
   "projectForecast": {
+    "saved": {
+      "draft": "Kamēr projekts ir melnraksts, prognozes netiek saglabātas. Pēc projekta sākuma prognozes var saglabāt atbilstoši organizācijas iestatījumiem.",
+      "finishShift": "Plānotā beigu datuma izmaiņas kopš versijas {version} (dienās)",
+      "asOf": "Saglabātā prognoze balstās uz {date} datiem. Rezultāts ir aptuvens.",
+      "show": "Skatīt saglabātās prognozes",
+      "hide": "Paslēpt prognožu vēsturi",
+      "empty": "Saglabātās prognozes vēl nav redzamas.",
+      "unavailable": "Neizdevās ielādēt saglabātās prognozes. Mēģiniet vēlreiz.",
+      "version": "Versija {version}",
+      "schedule": "Pārrēķina iestatījums",
+      "weekly": "katru nedēļu",
+      "daily": "katru dienu",
+      "hourly": "katru stundu",
+      "live": "pēc būtiskām izmaiņām",
+      "paused": "apturēts"
+    },
     "title": "Prognoze",
     "notFact": "Prognoze no šī projekta reģistrētā darba uz {date} — nav fakts un nav solījums. To pārrēķina katru reizi, kad šī lapa tiek atvērta.",
     "unavailable": "Prognozi pašlaik neizdevās nolasīt.",
@@ -8891,6 +8928,8 @@
     "addSearch": "Meklēt cilvēkus",
     "addSearchNone": "Neviens neatbilst.",
     "removeMember": {
+      "unknown": "Iespējams, šī persona jau ir izņemta no komandas. Pirms atkārtota mēģinājuma pārbaudiet sarakstu.",
+      "refresh": "Atjaunināt komandas sarakstu",
       "label": "Noņemt",
       "question": "Noņemt {name} no šīs komandas? Darba vēsture paliek. Ja komanda strādā projektā, šis cilvēks tajā caur komandu vairs nepiedalās.",
       "confirm": "Jā, noņemt",
@@ -9458,6 +9497,12 @@
     }
   },
   "marketplaceListings": {
+    "housingUnits": {
+      "bed": "gultasvieta",
+      "room": "istaba",
+      "apartment": "dzīvoklis",
+      "house": "māja"
+    },
     "formPriceNoteLabel": "Cena vārdiem",
     "formPriceNotePlaceholder": "piem., pēc vienošanās",
     "formAmountLabel": "Cena",
@@ -9582,12 +9627,25 @@
       "noPeopleOptions": "Pašlaik nav neviena, ko varētu izvēlēties.",
       "backToProject": "Atpakaļ uz projektu",
       "peopleTitle": "Kas šeit dzīvo",
+      "changes": "Ierašanās un izbraukšana",
+      "partialPeople": "Viesu saraksts var būt nepilnīgs.",
+      "uncertainChange": "Izmaiņa, iespējams, ir saglabāta. Atjauniniet viesu sarakstu un pārbaudiet datumus.",
+      "refreshPeople": "Atjaunināt viesu sarakstu",
+      "listedStay": "{name} · Viesu sarakstā norādītie datumi",
+      "notListed": "{name} · Šī persona nav viesu sarakstā.",
+      "arriving": "Ierodas",
       "stayDate": "Uzturēšanās datums",
       "allDays": "Visi datumi",
       "staying": "Nakšņo",
       "leaving": "Izbrauc",
+      "findByName": "Meklēt pēc vārda vai uzvārda",
+      "chooseMatch": "Izvēlēties: {name}",
+      "foundPeople": "Atrasti: {count}",
+      "stillSelected": "Joprojām atlasīts: {name}",
+      "showEveryone": "Rādīt visus",
       "personLabel": "Persona",
       "personSave": "Saglabāt",
+      "personEditDates": "Mainīt datumus",
       "personRemove": "Noņemt",
       "personUnnamed": "Vārds nav pieejams",
       "invalidDays": "Dienām jābūt nomas periodā, vismaz viena nakts.",

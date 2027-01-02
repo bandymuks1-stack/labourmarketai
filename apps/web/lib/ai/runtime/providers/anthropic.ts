@@ -21,6 +21,7 @@ import type {
   AiCompletionResult,
 } from "../types";
 import type { AiRuntimeConfig } from "../config-core";
+import { completionUserText, jsonSchemaHint } from "./extract-json";
 import { supportsAdaptiveThinking } from "../model-registry";
 
 /** Read the live key from server env at call time (never imported into client). */
@@ -82,9 +83,7 @@ export const anthropicCompletionProvider: AiCompletionProvider = {
 
     // The agent's strict schema is the contract; we instruct JSON-only output
     // and validate downstream (the agent layer rejects anything off-shape).
-    const schemaHint = request.jsonSchema
-      ? `\n\nReturn ONLY a single JSON object matching this JSON Schema (no prose, no code fence):\n${JSON.stringify(request.jsonSchema)}`
-      : "\n\nReturn ONLY a single JSON object (no prose, no code fence).";
+    const schemaHint = jsonSchemaHint(request.jsonSchema);
 
     try {
       const res = await client.messages.create({
@@ -101,7 +100,7 @@ export const anthropicCompletionProvider: AiCompletionProvider = {
         messages: [
           {
             role: "user",
-            content: `Locale: ${request.locale}\nInput:\n${JSON.stringify(request.input)}`,
+            content: completionUserText(request),
           },
         ],
       });

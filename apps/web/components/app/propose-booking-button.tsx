@@ -217,6 +217,10 @@ export function ProposeBookingButton({
         <span className="text-meta text-state-amber" data-testid="propose-booking-no-access">
           {tWorkspace("workspaceUnavailable")}
         </span>
+      ) : state === "counts_unavailable" ? (
+        <span role="alert" className="text-meta text-state-warning" data-testid="propose-booking-counts-unavailable">
+          {tPropose("countsUnavailable")}
+        </span>
       ) : state === "rate_limited" ? (
         // Bounded request budget reached (Wagon 1) — honest limit note.
         <span className="text-meta text-state-warning" data-testid="propose-booking-limit">

@@ -87,14 +87,8 @@ export function parseCompanyNeedPrefill(
   return out;
 }
 
-/**
- * Where to come back to after signing in or signing up from the public form,
- * with the person's typed answers as the form's own prefill (employer path P0
- * 2026-11-15). Only the fields `parseCompanyNeedPrefill` reads come along, and the
- * page's own `from`; never a name, an e-mail address or a phone number. The
- * description is shortened until the whole value fits the sign-in limit, so a
- * long text never costs the person the return.
- */
+/** Login and signup get bounded public selections only. The original form
+ * can still read older prefill links, but never forwards their free text. */
 export function companyNeedReturnPath(
   locale: string,
   read: (name: string) => string,
@@ -102,33 +96,19 @@ export function companyNeedReturnPath(
 ): string {
   const base = `/${locale}/company-need`;
   const p = new URLSearchParams();
-  const set = (key: string, value: string) => {
-    const v = value.trim();
-    if (v) p.set(key, v);
-  };
-  set("country", read("country"));
-  const workers = read("number_of_workers").trim();
-  if (workers && workers !== "1") set("number_of_workers", workers);
-  set("profession", read("profession"));
-  set("expected_duration", read("expected_duration").slice(0, MAX_DURATION_CHARS));
-  const engagement = read("engagement_model").trim();
-  if (engagement && engagement !== "employment") set("engagement", engagement);
+  const country = read("country").trim().toUpperCase();
+  if (ALL_ISO_COUNTRIES.includes(country)) p.set("country", country);
+  const { numberOfWorkers, engagement } = companyNeedSelection(new URLSearchParams({
+    number_of_workers: read("number_of_workers"),
+    engagement: read("engagement_model"),
+  }));
+  if (numberOfWorkers && numberOfWorkers !== 1) p.set("number_of_workers", String(numberOfWorkers));
+  const profession = read("profession").trim();
+  if (isWorkTypeSlug(profession)) p.set("profession", profession);
+  if (engagement && engagement !== "employment") p.set("engagement", engagement);
   const entry = new URLSearchParams(currentSearch).get("from")?.trim();
   if (entry && COMPANY_NEED_ENTRY.test(entry)) p.set("from", entry);
-
-  const build = (description: string) => {
-    const q = new URLSearchParams(p);
-    if (description) q.set("description", description);
-    const query = q.toString();
-    return query ? `${base}?${query}` : base;
-  };
-  let description = read("description").trim().slice(0, MAX_DESCRIPTION_CHARS);
-  let value = build(description);
-  while (value.length > COMPANY_NEED_RETURN_MAX_CHARS && description.length > 0) {
-    description = description.slice(0, Math.floor(description.length * 0.8)).trim();
-    value = build(description);
-  }
-  return value;
+  return p.size ? base + "?" + p : base;
 }
 
 /** Rebuild the public need form's return in the language just chosen. Other
@@ -154,6 +134,10 @@ export function companyNeedLocaleSwitchSuffix(
   }
   const prefill = new URLSearchParams(search);
   const read = (field: string) => prefill.get(field === "engagement_model" ? "engagement" : field) ?? "";
-  const destination = companyNeedReturnPath(targetLocale, read, search);
+  let destination = companyNeedReturnPath(targetLocale, read, search);
+  const ref = prefill.get("draft");
+  if (ref && prefill.getAll("draft").length === 1 && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(ref)) {
+    destination += (destination.includes("?") ? "&" : "?") + "draft=" + ref;
+  }
   return `?next=${encodeURIComponent(destination)}`;
 }

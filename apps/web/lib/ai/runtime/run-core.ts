@@ -36,6 +36,7 @@ import type {
   AiCompletionRequest,
   AiCompletionResult,
 } from "./types";
+import { completionUserText, jsonSchemaHint } from "./providers/extract-json";
 import { disabledCompletionProvider } from "./providers/disabled";
 import { mockCompletionProvider } from "./providers/mock";
 import { anthropicCompletionProvider } from "./providers/anthropic";
@@ -78,9 +79,10 @@ import {
   type AiProviderState,
   type ChainCandidate,
 } from "./provider-chain";
-import { taskTypeForAgent, type TaskRouteDecision, type AiTaskType } from "./task-routing";
+import { TASK_POLICIES, taskTypeForAgent, type TaskRouteDecision, type AiTaskType } from "./task-routing";
 import { AI_MODEL_CANDIDATES } from "./model-candidates";
-import { registryEntryForModel } from "./model-registry";
+import { registryEntryForModel, withinTokenRates } from "./model-registry";
+import { estimateCostUsd, estimateTokensFromText } from "./model-pricing";
 import type { AiAgentKey } from "../registry/types";
 import { blockedByZeroPaidBudget, paidProvidersAllowed, ZERO_PAID_BUDGET_REASON } from "./paid-budget";
 
@@ -403,6 +405,34 @@ function sensitivityForRequest(request: AiCompletionRequest): AiDataSensitivity 
   return task ? sensitivityForTask(task) : "SENSITIVE_FREE_TEXT";
 }
 
+// Check the model each candidate will actually receive. A different host's
+// price, a supplied estimate or a low input tariff cannot clear its output.
+function admittedRequest(
+  provider: string, request: AiCompletionRequest, cfg: AiRuntimeConfig,
+  task: AiTaskType | undefined,
+): AiCompletionRequest | null {
+  if (provider === "local") return request;
+  const model = request.modelAlias
+    ? AI_MODEL_CANDIDATES[provider]?.[request.modelAlias]
+    : request.model ?? cfg.model;
+  const entry = model && registryEntryForModel(model);
+  if (!entry || entry.provider !== provider || !withinTokenRates(entry)) return null;
+  const policy = task && TASK_POLICIES[task];
+  if (policy) {
+    let input: number;
+    try {
+      input = estimateTokensFromText(request.system + jsonSchemaHint(request.jsonSchema)) +
+        estimateTokensFromText(completionUserText(request));
+    } catch {
+      return null; // No request can be priced from an unserializable payload.
+    }
+    const output = Math.max(policy.expectedOutputTokens, request.maxOutputTokens ?? cfg.maxOutputTokens);
+    const cost = estimateCostUsd(model, input, output);
+    if (cost === null || cost > policy.maxEstimatedCostUsd) return null;
+  }
+  return model === request.model ? request : { ...request, model };
+}
+
 /** The gate for a single configured provider, used by the legacy path. */
 function legacyEgressVerdict(
   request: AiCompletionRequest,
@@ -457,7 +487,9 @@ export async function dispatchAiCompletion(
     }
     const { served } = await tryPreferredSecondary(request, cfg);
     if (served) return served;
-    return selectCompletionProvider(kind).complete(request, cfg);
+    const admitted = admittedRequest(kind, request, cfg, taskForRequest(request));
+    if (!admitted) return { status: "error", code: "unsupported", message: "model or pricing not permitted", provider: kind, model: null };
+    return selectCompletionProvider(kind).complete(admitted, cfg);
   }
 
   // ── Chain path ────────────────────────────────────────────────────────────
@@ -529,23 +561,8 @@ export async function dispatchAiCompletion(
    * model is skipped with a reason — never dispatched with another vendor's id
    * (or `undefined`) on the wire.
    */
-  const requestForCandidate = (
-    candidate: ChainCandidate,
-  ): AiCompletionRequest | null => {
-    // Local hosts exactly the model the operator pulled (cfg.localModel);
-    // the adapter ignores request.model by design.
-    if (candidate.id === "local") return request;
-    if (request.modelAlias) {
-      const model = AI_MODEL_CANDIDATES[candidate.id]?.[request.modelAlias];
-      if (!model) return null;
-      return model === request.model ? request : { ...request, model };
-    }
-    // No routed alias: pass a concrete model only to the provider it belongs
-    // to; an unrecognised model rides through unchanged (legacy behaviour).
-    const entry = request.model ? registryEntryForModel(request.model) : null;
-    if (entry && entry.provider !== candidate.id) return null;
-    return request;
-  };
+  const requestForCandidate = (candidate: ChainCandidate) =>
+    admittedRequest(candidate.id, request, cfg, chain.decision.taskType);
 
   for (const candidate of candidates) {
     const adapter = adapterForChainId(candidate.id);
@@ -566,7 +583,7 @@ export async function dispatchAiCompletion(
       if (!settled) last = {
         status: "error",
         code: "unsupported",
-        message: `provider "${candidate.id}" has no registry model for this route — skipped rather than dispatched with another vendor's model id`,
+        message: `provider "${candidate.id}" has no registry model for this route within the rate and task limits — skipped rather than dispatched with another vendor's model id`,
         provider: candidate.id,
         model: null,
       };

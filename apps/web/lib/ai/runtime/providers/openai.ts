@@ -35,6 +35,7 @@ import { registryEntryForModel } from "../model-registry";
 import {
   extractJson,
   fetchErrorResult,
+  completionUserText,
   jsonSchemaHint,
   malformedOrTruncated,
   httpErrorResult,
@@ -149,7 +150,7 @@ export function createOpenAiCompatibleProvider(
               { role: "system", content: request.system + jsonSchemaHint(request.jsonSchema) },
               {
                 role: "user",
-                content: `Locale: ${request.locale}\nInput:\n${JSON.stringify(request.input)}`,
+                content: completionUserText(request),
               },
             ],
           }),

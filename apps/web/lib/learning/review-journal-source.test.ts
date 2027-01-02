@@ -100,7 +100,7 @@ describe("the journal source opened from a manager's learning queue", () => {
     expect(html).toContain(`data-review-id="${reviewId}"`);
     expect(html).toContain(`data-testid="inbox-entry-${entryId}"`);
     expect(html).toContain(original);
-    expect(html).toContain('href="/dashboard/learning"');
+    expect(html).toContain(`href="/dashboard/learning?learningReview=${reviewId}&amp;org=${orgId}#learning-review-${reviewId}"`);
     expect(html).not.toContain("<button");
     expect(calls.sort()).toEqual(["learning_review_queue", "workers"]);
   });
@@ -121,6 +121,7 @@ describe("the journal source opened from a manager's learning queue", () => {
     const { html, calls } = await render({ ...opts, reviewableIds: [entryId] });
     expect(html).toContain("recordUnavailable");
     expect(html).toContain('href="/dashboard/learning"');
+    expect(html).not.toContain("learning-review-");
     expect(html).not.toContain(original);
     expect(calls).not.toContain("journal_entries");
   });
@@ -129,6 +130,7 @@ describe("the journal source opened from a manager's learning queue", () => {
     const { html } = await render({ org: other, active: other, reviewableIds: [entryId] });
     expect(html).toContain("recordUnavailable");
     expect(html).toContain('href="/dashboard/learning"');
+    expect(html).not.toContain("learning-review-");
     expect(html).not.toContain(original);
   });
 
@@ -147,7 +149,7 @@ describe("the journal source opened from a manager's learning queue", () => {
     async failure => {
       const { html } = await render({ reviewableIds: [entryId], ...failure });
       expect(html).toContain("inbox.loadFailed");
-      expect(html).toContain('href="/dashboard/learning"');
+      expect(html).toContain(`href="/dashboard/learning?learningReview=${reviewId}&amp;org=${orgId}#learning-review-${reviewId}"`);
       expect(html).not.toContain("<button>review</button>");
     },
   );

@@ -137,7 +137,7 @@ export async function CompanyWorkHistory({
         <OrganizationJournalBlock journal={load.journal} listedIn={journalListedIn} t={t} locale={locale} />
         <WorkForClientBlock work={load.forClient} unreadable={load.partnerWorkUnreadable} t={t} locale={locale} />
         <ClientsBlock clients={load.clients} t={t} />
-        <OrganizationProjectsBlock projects={load.projects} organizationId={load.organizationId} t={t} />
+        <OrganizationProjectsBlock projects={load.projects} organizationId={load.organizationId} readOnly={load.readOnly} t={t} />
       </section>
     );
   }
@@ -195,7 +195,7 @@ export async function CompanyWorkHistory({
 
       <OrganizationJournalBlock journal={load.journal} listedIn={journalListedIn} t={t} locale={locale} />
 
-      <OrganizationProjectsBlock projects={load.projects} organizationId={load.organizationId} t={t} />
+      <OrganizationProjectsBlock projects={load.projects} organizationId={load.organizationId} readOnly={load.readOnly} t={t} />
 
       <ul id="company-work-history-places" className="grid grid-cols-1 scroll-mt-20 gap-3 md:grid-cols-2" data-testid="company-work-history-places">
         {placed.map((p) => (
@@ -373,10 +373,12 @@ function ClientsBlock({
 function OrganizationProjectsBlock({
   projects,
   organizationId,
+  readOnly,
   t,
 }: {
   projects: OrganizationProjects | null;
   organizationId: string;
+  readOnly: boolean;
   t: Awaited<ReturnType<typeof getTranslations>>;
 }) {
   if (!projects || projects.total === 0) return null;
@@ -412,10 +414,11 @@ function OrganizationProjectsBlock({
           </li>
         ))}
       </ul>
-      {projects.total > projects.items.length ? (
+      {/* History includes completed projects. A history-only grant opens no workspace. */}
+      {readOnly === false && projects.total > projects.items.length ? (
         <Link
-          href={"/dashboard/projects" as "/dashboard"}
-          className="w-fit text-meta font-semibold text-brand-blue hover:underline"
+          href={workspaceHref("/dashboard/projects?status=all", organizationId) as "/dashboard"}
+          className="inline-flex min-h-11 w-fit max-w-full items-center text-sm font-semibold text-brand-blue hover:underline"
           data-testid="company-work-history-projects-all"
         >
           {projects.truncated ? t("projects.title") : t("projects.all", { count: projects.total })} →

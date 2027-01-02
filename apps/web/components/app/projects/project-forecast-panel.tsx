@@ -3,7 +3,8 @@ import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { getTranslations } from "next-intl/server";
 
 import type { ProjectForecastRead } from "@/lib/forecast/forecast-read";
-import { formatUtcDate } from "@/lib/time/display";
+import type { SavedForecasts } from "@/lib/forecast/saved-forecasts";
+import { formatUtcDate, formatUtcDateTime } from "@/lib/time/display";
 
 /**
  * THE PROJECT FORECAST — beside the project course, for the project's manager
@@ -22,18 +23,27 @@ export async function ProjectForecastPanel({
   locale,
   projectId,
   workspaceId = null,
+  history = null,
+  projectIsDraft = false,
+  historyHref,
 }: {
   readonly read: ProjectForecastRead;
   readonly locale: string;
   readonly projectId: string;
   /** The workspace the page rendered for: the doors keep it. */
   readonly workspaceId?: string | null;
+  readonly history?: SavedForecasts | null;
+  readonly projectIsDraft?: boolean;
+  readonly historyHref?: string;
 }) {
   if (read.state === "not_manager") return null;
   const t = await getTranslations("projectForecast");
 
+  const day = (iso: string | null) => (iso ? (formatUtcDate(iso, locale, { year: "numeric", month: "short", day: "numeric" }) ?? iso) : null);
+
   const shell = (state: string, body: React.ReactNode) => (
     <section
+      id="project-forecast"
       aria-label={t("title")}
       data-testid="project-forecast"
       data-state={state}
@@ -41,6 +51,61 @@ export async function ProjectForecastPanel({
     >
       <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">{t("title")}</h2>
       {body}
+      {historyHref && (
+        <div className="mt-4 border-t border-ink-600/70 pt-2">
+          <Link
+            href={historyHref}
+            prefetch={false}
+            replace
+            data-testid="forecast-history-link"
+            className="inline-flex min-h-11 items-center text-support font-medium text-text-primary underline underline-offset-4"
+          >
+            {history ? t("saved.hide") : t("saved.show")}
+          </Link>
+          {history && (
+            <div data-testid="forecast-history" data-state={history.state} className="space-y-2 text-support text-text-secondary">
+              {history.state === "saved" ? (
+                <>
+                  <p>{t("saved.schedule")} · {history.cadence
+                    ? history.cadence.enabled ? t(`saved.${history.cadence.mode}`) : t("saved.paused")
+                    : t("unknown")}</p>
+                  {history.versions.map((v) => (
+                    <details key={v.version} className="rounded-lg border border-ink-600/70 px-3">
+                      <summary className="mb-1 cursor-pointer py-3 text-text-primary">
+                        {t("saved.version", { version: v.version })} · <time dateTime={v.computedAt}>{formatUtcDateTime(v.computedAt, locale)} UTC</time>
+                      </summary>
+                      <p className="pb-2 text-meta">{t("saved.asOf", { date: day(v.asOf) ?? v.asOf })}</p>
+                      {v.status === "ok" ? (
+                        <dl className="mb-3 grid gap-2 sm:grid-cols-3">
+                          <div><dt>{t("completionLabel")}</dt><dd>{day(v.completionDate) ?? t("unknown")}</dd></div>
+                          <div><dt>{t("deadlineLabel")}</dt><dd>{t(`risk.${v.deadlineRisk}`)}</dd></div>
+                          <div><dt>{t("confidenceLabel")}</dt><dd>{t(`confidence.${v.confidence}`)}</dd></div>
+                          {v.comparisonWithPrevious && (
+                            <div className="flex flex-wrap gap-x-2 sm:col-span-3" data-testid="forecast-completion-shift">
+                              <dt>{t("saved.finishShift", { version: v.comparisonWithPrevious.previousVersion })}</dt>
+                              <dd className="font-semibold tabular-nums text-text-primary">
+                                {new Intl.NumberFormat(locale, { signDisplay: "exceptZero" }).format(v.comparisonWithPrevious.completionShiftDays)}
+                              </dd>
+                            </div>
+                          )}
+                        </dl>
+                      ) : (
+                        <p className="mb-3">{v.status === "not_applicable" ? t("notApplicable") : t("insufficient")}</p>
+                      )}
+                    </details>
+                  ))}
+                </>
+              ) : (
+                <p role="status">
+                  {history.state === "unavailable"
+                    ? t("saved.unavailable")
+                    : projectIsDraft ? t("saved.draft") : t("saved.empty")}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 
@@ -54,7 +119,6 @@ export async function ProjectForecastPanel({
   }
 
   const f = read.forecast;
-  const day = (iso: string | null) => (iso ? (formatUtcDate(iso, locale, { year: "numeric", month: "short", day: "numeric" }) ?? iso) : null);
   const note = (
     <p className="mt-1 text-meta leading-relaxed text-text-muted" data-testid="project-forecast-note">
       {t("notFact", { date: day(f.asOf) ?? f.asOf })}

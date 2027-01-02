@@ -3,9 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { readJoinableCohorts, type CohortJoinRead } from "@/lib/education/cohort-join";
-import { readMyNotificationEvents, type NotificationEventRow } from "@/lib/notifications/events";
 import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
-import { createClient } from "@/lib/supabase/server";
 import {
   deriveTodayGrowth,
   deriveTodayNext,
@@ -22,6 +20,7 @@ import {
   loadTodayWorkIntelligence,
 } from "@/lib/today/today-server";
 
+import { loadHomeEvents } from "./home-events";
 import { deriveBecause, deriveOutside, deriveRunning, deriveWaiting, type HomeProject } from "./home-state";
 import { deriveOpportunityFocus, type OpportunityFocus } from "./opportunity-focus";
 import { deriveSkillLearning } from "./skill-learning";
@@ -49,9 +48,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
  * two are never merged here.
  */
 
-/** The notification window the home reads. The activity centre keeps the
- *  complete list; the home only needs the freshest facts. */
-export const HOME_EVENTS_WINDOW = 20;
+export { HOME_EVENTS_WINDOW, loadHomeEvents } from "./home-events";
 
 export const loadHomeProjects = cache(async (): Promise<readonly HomeProject[] | null> => {
   try {
@@ -60,16 +57,6 @@ export const loadHomeProjects = cache(async (): Promise<readonly HomeProject[] |
     return result.rows
       .filter((row) => row.assignmentStatus === "active")
       .map((row) => ({ projectId: row.projectId, title: row.title, city: row.city }));
-  } catch {
-    return null;
-  }
-});
-
-export const loadHomeEvents = cache(async (): Promise<readonly NotificationEventRow[] | null> => {
-  try {
-    const supabase = await createClient();
-    const feed = await readMyNotificationEvents(supabase, HOME_EVENTS_WINDOW);
-    return feed.kind === "ready" ? feed.events : null;
   } catch {
     return null;
   }

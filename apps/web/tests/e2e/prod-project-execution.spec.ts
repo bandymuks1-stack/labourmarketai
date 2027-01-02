@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
+import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type Response } from "./prod-walk";
 import { proveActionTiles } from "./action-tile-proof";
 
 import { bearerOf, qaApi, qaMcp } from "./prod-qa-api";
@@ -61,7 +61,17 @@ const END = iso(new Date(TODAY.getTime() + 20 * 86_400_000));
 
 async function as(browser: Browser, slot: string): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await browser.newContext({ storageState: state(slot), locale: "lt-LT" });
-  return { ctx, page: await ctx.newPage() };
+  const page = await ctx.newPage();
+  // Retain only the framework code for these two surfaces. A page error on
+  // the roster during workspace selection is distinct from a list failure.
+  page.on("pageerror", (error) => {
+    const path = new URL(page.url()).pathname;
+    const surface = path === "/lt/dashboard/company/people" ? "roster"
+      : path === "/lt/dashboard/projects" ? "projects" : null;
+    const code = /^Minified React error #([0-9]{1,3});/.exec(error.message)?.[1];
+    if (surface && code) console.log("[project-surface] %s react=%s", surface, code);
+  });
+  return { ctx, page };
 }
 
 /**
@@ -212,17 +222,26 @@ async function freeColleaguesByRest(): Promise<FreeColleagues> {
   for (const a of assigned) projectHolds.push({ workerId: a.worker_id, projectId: a.project_id });
 
   const teams = await read<{ id: string; project_id: string; work_object_id: string | null; task_id: string | null }>(
-    "/rest/v1/team_assignments?select=id,project_id,work_object_id,task_id&ended_at=is.null&limit=500",
+    "/rest/v1/team_assignments?select=id,project_id,work_object_id,task_id&ended_at=is.null&limit=501",
   );
   if (!teams) return { status: "unknown", why: "team assignments unread" };
-  if (teams.length > 0) {
+  if (teams.length > 500) return { status: "unknown", why: "team assignments incomplete" };
+  // Independent of the application reader: the database examines at most
+  // 100 IDs. Require an exact row count before treating anyone as free.
+  const byId = new Map(teams.map((t) => [t.id, t]));
+  for (let i = 0; i < teams.length; i += 100) {
     const res = await qaApi("/rest/v1/rpc/list_team_assignment_members_v1", token, {
       method: "POST",
-      body: { p_assignment_ids: teams.map((t) => t.id) },
+      prefer: "count=exact",
+      body: { p_assignment_ids: teams.slice(i, i + 100).map((t) => t.id) },
     });
     if (res.status !== 200) return { status: "unknown", why: "team members unread" };
-    const byId = new Map(teams.map((t) => [t.id, t]));
-    for (const m of (await res.json()) as { assignment_id: string; worker_id: string | null }[]) {
+    const rows = (await res.json()) as { assignment_id: string; worker_id: string | null }[];
+    const total = res.headers.get("content-range")?.split("/")[1];
+    if (!Array.isArray(rows) || total !== String(rows.length)) {
+      return { status: "unknown", why: "team members incomplete" };
+    }
+    for (const m of rows) {
       const t = byId.get(m.assignment_id);
       if (!t || !m.worker_id || !profileOf.has(m.worker_id)) continue;
       if (t.work_object_id || t.task_id) busy.add(m.worker_id);
@@ -407,6 +426,38 @@ test.afterAll(async ({ browser }) => {
   } finally { await ctx.close(); }
 });
 
+// Check the actual link and a single navigation. This list is account-wide:
+// a workspace switch must not silently narrow the results to one company.
+async function openResponsibleFilter(page: Page) {
+  const filter = inMain(page).getByTestId("projects-view-responsible");
+  const source = new URL(page.url());
+  const target = new URL("/lt/dashboard/projects?status=responsible", source.origin);
+  const href = await filter.getAttribute("href");
+  expect(!!href && new URL(href, source).href === target.href, "responsible link keeps the requested scope").toBe(true);
+
+  // The Next router may serve a prefetched result without a new response.
+  // Never emit request URLs, headers or query values into the walk log.
+  const started = Date.now();
+  const statuses: number[] = [];
+  const observe = (response: Response) => {
+    const url = new URL(response.url());
+    if (url.origin === target.origin && url.pathname === target.pathname && url.searchParams.get("status") === "responsible") {
+      statuses.push(response.status());
+    }
+  };
+  page.on("response", observe);
+  try {
+    await filter.click();
+    await expect.poll(() => page.url() === target.href, { timeout: 30_000, message: "responsible filter URL committed" }).toBe(true);
+    await expect(filter).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
+    expect(statuses.every(status => status >= 200 && status < 400), "no failed project filter response").toBe(true);
+    return filter;
+  } finally {
+    page.off("response", observe);
+    console.log("[project-filter] ms=%d responses=%s target=%s", Date.now() - started, statuses.join(",") || "unobserved", page.url() === target.href);
+  }
+}
+
 // The country fixture has no team assignments. Only a current responsibility
 // may reveal its card to the employee. Never replace an existing assignment.
 test("E-1a.1 (3.41). manager filter, employee responsibility, return and revocation", async ({ browser }) => {
@@ -480,11 +531,8 @@ test("E-1a.1 (3.41). manager filter, employee responsibility, return and revocat
 
     await save(page, owner);
     await page.goto("/lt/dashboard/projects");
-    await inMain(page).getByTestId("projects-view-responsible").click();
-    await expect(page).toHaveURL(/[?&]status=responsible(?:&|$)/);
-    const filter = inMain(page).getByTestId("projects-view-responsible");
+    const filter = await openResponsibleFilter(page);
     const result = inMain(page).getByTestId("project-map").locator(`a[data-testid="project-stadium-link"][href*="/dashboard/projects/${id}"]`);
-    await expect(filter).toHaveAttribute("aria-current", "page");
     await expect(result).toContainText(title);
     const count = Number(await filter.locator("span").innerText());
     expect(count).toBeGreaterThan(0);
@@ -1064,6 +1112,17 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
     const res = await page.goto(`/lt/dashboard/projects/${projectA}`);
     expect(res?.status() ?? 0, "project page answered").toBeLessThan(500);
     await rendered(page, "owner project page");
+    // The existing direct assignment is a separate fact from crew supply.
+    // Scope the check to this worker in the individual branch, not another
+    // person on the same roster or the same person in a team.
+    const direct = inMain(page).getByTestId("stadium-structure")
+      .locator('summary:has([data-testid="stadium-individual"]) + ul > li')
+      .filter({ has: page.locator(`a[href$="/dashboard/people/${workerId}"], a[href*="/dashboard/people/${workerId}?"]`) });
+    const roster = direct.getByTestId("stadium-person-company");
+    await expect(roster).toBeVisible({ timeout: 30_000 });
+    await expect(roster).toContainText(ALFA);
+    await expect(direct).toContainText(`Įmonės „${await roster.innerText()}“ sąraše`);
+    await expect(direct.getByTestId("stadium-team-company")).toHaveCount(0);
     const panel = inMain(page).getByTestId("project-forecast");
     await expect(panel, "the forecast panel renders for the project's manager").toBeVisible({ timeout: 30_000 });
     const state = await panel.getAttribute("data-state");
@@ -1072,6 +1131,18 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
     // production — that is the failure this step exists to catch.
     expect(["ok", "insufficient_data", "not_applicable"], `forecast read in production (got ${state})`).toContain(state);
     await expect(panel.getByTestId("project-forecast-note"), "labelled a forecast, not a fact").toBeVisible();
+    const history = panel.getByTestId("forecast-history");
+    await expect(history).toHaveCount(0);
+    await panel.getByTestId("forecast-history-link").click();
+    await expect(history).toHaveAttribute("data-state", /^(saved|empty)$/, { timeout: 30_000 });
+    if ((await history.getAttribute("data-state")) === "saved") {
+      const latest = history.locator("details").first();
+      await latest.locator("summary").click();
+      await expect(latest.locator("time")).toBeVisible();
+      await expect(latest.locator("p").first()).toBeVisible();
+    }
+    await panel.getByTestId("forecast-history-link").click();
+    await expect(history).toHaveCount(0, { timeout: 30_000 });
     await ctx.close();
   }
   {
@@ -1123,7 +1194,7 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
   }
   {
     const { ctx, page } = await as(browser, "worker");
-    await page.goto(`/lt/dashboard/projects/${projectA}`);
+    await page.goto(`/lt/dashboard/projects/${projectA}?forecastHistory=1`);
     await rendered(page, "worker project page");
     await expect(page.locator("body")).toContainText(PROJECT_A, { timeout: 30_000 });
     await expect(page.getByTestId("project-forecast"), "the forecast is the manager's, not the worker's").toHaveCount(0);

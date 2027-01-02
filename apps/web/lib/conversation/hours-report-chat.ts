@@ -10,7 +10,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { saveTimesheetSchedule } from "@/lib/timesheets/timesheet-schedule-core";
 import { getTimesheetSchedules } from "@/lib/timesheets/timesheet-schedules";
 import { getTimesheetsOverview } from "@/lib/timesheets/timesheets";
-import { scheduleSettingLine } from "@/lib/timesheets/timesheets-model";
+import { scheduledTimesheetPeriod, scheduleSettingLine } from "@/lib/timesheets/timesheets-model";
 
 /**
  * THE HOURS REPORT SCHEDULE FROM THE CONVERSATION — the read and the save the
@@ -48,6 +48,7 @@ export type HoursReportContext = {
       | "time"
       | "zone"
       | "recipients"
+      | "selectTemplate"
       | "consent"
       | "save"
       | "noTemplate"
@@ -79,6 +80,7 @@ export async function loadHoursReportChatAction(): Promise<
 
   const organizations = overview.orgOptions.map((o): HoursReportOrganization => {
     const saved = scheduling.schedules.find((s) => s.organization_id === o.organizationId);
+    const coverage = saved && scheduledTimesheetPeriod(saved, locale);
     return {
       id: o.organizationId,
       name: o.name ?? t("create.unnamedOrganization"),
@@ -89,7 +91,10 @@ export async function loadHoursReportChatAction(): Promise<
         ? {
             definitionId: saved.definition_id,
             timeZone: saved.time_zone,
-            active: saved.enabled ? `${t("schedule.enabled")}: ${scheduleSettingLine(t, saved, locale)}` : null,
+            active: saved.enabled ? [
+              `${t("schedule.enabled")}: ${scheduleSettingLine(t, saved, locale)}`,
+              ...(coverage ? [t("rules.coverage", { period: coverage.label })] : []),
+            ].join(" · ") : null,
           }
         : null,
     };
@@ -119,6 +124,7 @@ export async function loadHoursReportChatAction(): Promise<
       time: t("schedule.time"),
       zone: t("schedule.zone"),
       recipients: t("schedule.recipients"),
+      selectTemplate: t("schedule.selectTemplate"),
       consent: t("schedule.consent"),
       save: t("schedule.save"),
       noTemplate: t("noTemplateNote"),
@@ -152,12 +158,15 @@ export async function saveHoursReportFromChatAction(input: {
   // schedule is saved by now, so a failed read never turns into a failed save.
   const read = await getTimesheetSchedules([]).catch(() => null);
   const stored = read?.schedules.find((s) => s.organization_id === input.organizationId && s.enabled);
-  const next = stored ? formatScheduledDelivery(stored.next_run_at, await getLocale(), stored.time_zone) : null;
+  const locale = stored ? await getLocale() : null;
+  const next = stored && locale ? formatScheduledDelivery(stored.next_run_at, locale, stored.time_zone) : null;
+  const coverage = stored && locale && next ? scheduledTimesheetPeriod(stored, locale) : null;
   return {
     ok: true,
     text: [
       t("notice.schedule_saved"),
       ...(stored && next ? [t("schedule.next", { date: next, zone: stored.time_zone })] : []),
+      ...(coverage ? [t("rules.coverage", { period: coverage.label })] : []),
     ].join(" "),
   };
 }

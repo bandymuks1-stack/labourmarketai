@@ -285,14 +285,16 @@ export const SPEECH_LANGUAGES = [
   "sv",
   "fi",
 ] as const;
-export type SpeechLanguage = (typeof SPEECH_LANGUAGES)[number];
+/** The browser and local model can also take Ukrainian; the server's closed set stays separate. */
+export const DICTATION_LANGUAGES = [...SPEECH_LANGUAGES, "uk"] as const;
+export type SpeechLanguage = (typeof DICTATION_LANGUAGES)[number];
 export type SpeechLanguageChoice = SpeechLanguage | "auto";
 
 export function isSpeechLanguageChoice(v: unknown): v is SpeechLanguageChoice {
   return (
     v === "auto" ||
     (typeof v === "string" &&
-      (SPEECH_LANGUAGES as readonly string[]).includes(v))
+      (DICTATION_LANGUAGES as readonly string[]).includes(v))
   );
 }
 
@@ -310,6 +312,14 @@ export function defaultSpeechLanguage(
   const base = uiLocale.toLowerCase().split("-")[0];
   const norm = base === "nb" || base === "nn" ? "no" : base;
   return isSpeechLanguageChoice(norm) ? norm : "auto";
+}
+
+/** Accept a speech choice or language tag coming from an existing language picker. */
+export function localSpeechLanguage(value: string): SpeechLanguageChoice {
+  const language = value.trim().toLowerCase().split(/[-_]/)[0];
+  if (language === "ua") return "uk";
+  if (language === "nb" || language === "nn") return "no";
+  return isSpeechLanguageChoice(language) ? language : "auto";
 }
 
 export const SPEECH_LANGUAGE_STORAGE_KEY = "lmai:voice-speech-language";

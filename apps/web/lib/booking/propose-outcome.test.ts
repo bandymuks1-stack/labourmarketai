@@ -28,6 +28,7 @@ describe("proposeOutcomeState — every answer has a visible state", () => {
     [{ kind: "not-entitled", reason: "plan" }, "not_entitled"],
     [{ kind: "not-entitled", reason: "no-employer-access" }, "no_employer_access"],
     [{ kind: "not-entitled" }, "no_employer_access"],
+    [{ kind: "counts-unavailable" }, "counts_unavailable"],
     [{ kind: "rate-limited" }, "rate_limited"],
     [{ kind: "already-accepted" }, "already_accepted"],
     [{ kind: "refused", reason: "worker-not-reachable" }, "refused_not_reachable"],

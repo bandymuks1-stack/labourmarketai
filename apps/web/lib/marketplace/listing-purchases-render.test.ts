@@ -15,7 +15,7 @@ vi.mock("@/lib/marketplace/listing-purchase-conversation", () => ({
 import { ListingPurchasesSection } from "@/components/app/listing-purchases-section";
 import { ListingPurchaseForm } from "@/components/app/listing-purchase-form";
 import { locales } from "@/lib/i18n/config";
-import { rentalPeopleOnDay, type ListingPurchaseRow } from "@/lib/marketplace/listing-purchase-model";
+import { rentalChangeDays, rentalPeopleOnDay, type ListingPurchaseRow } from "@/lib/marketplace/listing-purchase-model";
 
 /** A rental and a purchase in the one list (registry 6.25, 6.13): each reads in
  *  its own words, in every language, and never in the other's. */
@@ -112,6 +112,15 @@ describe("requests on listings, rendered", () => {
       { workerId: "b", name: null, startsOn: "2028-02-29", endsOn: "2028-03-01" },
     ] };
     const [a, b] = stay.people;
+    // Reverse the input order. A shared arrival and departure day is listed once.
+    expect(rentalChangeDays({ ...stay, people: [b, a] })).toEqual([
+      { date: "2028-02-28", arrivals: 1, departures: 0 },
+      { date: "2028-02-29", arrivals: 1, departures: 1 },
+      { date: "2028-03-01", arrivals: 0, departures: 1 },
+    ]);
+    expect(rentalChangeDays({ ...stay, people: [] })).toEqual([]);
+    expect(rentalChangeDays({ ...stay, endedOn: "2028-02-29" }).map(d => d.date))
+      .toEqual(["2028-02-28", "2028-02-29"]);
     expect(rentalPeopleOnDay(stay, "2028-02-28")).toEqual({ overnight: [a], departures: [] });
     expect(rentalPeopleOnDay(stay, "2028-02-29")).toEqual({ overnight: [b], departures: [a] });
     expect(rentalPeopleOnDay(stay, "2028-03-01")).toEqual({ overnight: [], departures: [b] });
@@ -162,10 +171,24 @@ describe("requests on listings, rendered", () => {
     for (const l of locales) {
       const words = wordsOf(l).rental;
       const html = render(l, mine, people);
-      for (const w of [words.peopleTitle, words.stayDate, words.personLabel, words.personSave, words.personRemove]) {
+      for (const w of [words.peopleTitle, words.stayDate, words.changes, words.arriving, words.leaving, words.personLabel, words.personSave, words.personEditDates, words.personRemove]) {
         expect(html, l).toContain(w);
       }
       expect(html, l).toContain('data-worker="w1"');
+    }
+    const roster = Array.from({ length: 7 }, (_, i) => ({ workerId: `w${i + 1}`, name: `QA ${i + 1}` }));
+    for (const l of locales) {
+      const longList = render(l, mine, roster);
+      expect(longList).toContain(wordsOf(l).rental.findByName);
+      expect(longList).toContain('data-testid="rental-person-search"');
+      expect(longList).toContain("QA 7");
+      expect(render(l, mine, people)).not.toContain('data-testid="rental-person-search"');
+    }
+    // A handover does not end the stay. The renting organization still manages it.
+    expect(render("en", { ...mine, status: "fulfilled" }, roster)).toContain('data-testid="rental-person-search"');
+    for (const row of [{ ...mine, actingOrganizationId: null }, { ...mine, rental: { ...stay, running: false } },
+      { ...mine, side: "seller" as const }]) {
+      expect(render("en", row, roster)).not.toContain('data-testid="rental-person-search"');
     }
     const overnight = render("en", { ...mine, rental: { ...period, startsOn: "2028-02-29", endsOn: "2028-03-01" } }, people);
     expect(overnight).toMatch(/<input [^>]*min="2028-02-29" max="2028-02-29"[^>]*data-testid="listing-rental-person-from"/);
@@ -173,10 +196,12 @@ describe("requests on listings, rendered", () => {
     const missingOrg = render("en", { ...mine, actingOrganizationId: null }, people);
     expect(missingOrg).toContain('data-worker="w1"');
     expect(missingOrg).not.toContain("listing-rental-person-save");
+    expect(missingOrg).not.toContain("listing-rental-person-edit");
     expect(missingOrg).not.toContain("listing-rental-person-remove");
     const closed = render("en", { ...mine, status: "fulfilled", rental: { ...stay, running: false } }, people);
     expect(closed).toContain('data-worker="w1"');
     expect(closed).not.toContain("listing-rental-person-save");
+    expect(closed).not.toContain("listing-rental-person-edit");
     for (const row of [{ ...mine, side: "seller" as const, rental: period }, { ...mine, viaOrganization: false, rental: period }]) {
       expect(render("en", row, people)).not.toContain("listing-rental-people");
     }
@@ -190,6 +215,7 @@ describe("requests on listings, rendered", () => {
     expect(html).toContain('data-testid="rental-roster-incomplete"');
     for (const id of ["assigned", "shared-ab"]) expect(html).toContain(`<option value="${id}"`);
     expect(html).not.toContain('value="only-b"');
+    expect(html).toContain('data-testid="listing-rental-person-edit"');
     expect(html).toContain('data-testid="listing-rental-person-remove"');
   });
   it("a purchase keeps the words of a purchase", () => {
