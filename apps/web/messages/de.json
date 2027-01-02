@@ -1196,6 +1196,7 @@
         "failed": "Die Stunden konnten nicht gelesen werden. Bitte versuchen Sie es erneut.",
         "act": {
           "download": "Abnahmeprotokoll herunterladen",
+          "prepareInvoice": "Rechnungsentwurf manuell vorbereiten",
           "empty": "Ihre Organisation hat in diesem Zeitraum keine bestätigten Stunden, die in das Protokoll aufgenommen werden können.",
           "title": "Abnahmeprotokoll",
           "contractor": "Auftragnehmer",
@@ -12871,6 +12872,7 @@
       "not_found": "Eintrag nicht gefunden.",
       "limit_reached": "Eintragslimit erreicht — diese manuelle Liste ist begrenzt.",
       "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
+      "act_changed": "Die bestätigten Stunden oder Tage haben sich geändert. Der Entwurf wurde nicht gespeichert. Prüfen Sie die aktualisierten Summen und geben Sie die Daten erneut ein.",
       "created_possible_duplicate": "Gespeichert — aber ein Eintrag mit diesem Geschäftspartner und dieser Rechnungsnummer existiert bereits. Bitte auf ein Duplikat prüfen.",
       "approval_submitted": "Freigabe angefragt. Die Freigebenden wurden benachrichtigt.",
       "approval_approved": "Dieser Eintrag wurde freigegeben.",

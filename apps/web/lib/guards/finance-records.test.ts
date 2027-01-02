@@ -22,7 +22,6 @@ import {
   buildFinanceCsv,
   buildFinanceCsvRow,
   deriveFinanceSummary,
-  financeApprovalContext,
   formatCentsAsEur,
   isOverdueRecord,
   parseAmountInputToCents,
@@ -435,6 +434,22 @@ describe("4. cents-only math — no floats, no parseFloat, no toFixed", () => {
     ]);
   });
 
+  it("counts each issued invoice at face value while keeping drafts and cancellations in the register", () => {
+    const rows = [
+      { status: "draft", amountCents: 100 },
+      { status: "issued", amountCents: 200 },
+      { status: "partially_paid", amountCents: 400 },
+      { status: "paid", amountCents: 800 },
+      { status: "cancelled", amountCents: 1600 },
+    ] as const;
+    const records = rows.map((row) => ({ ...row, recordType: "invoice_issued" as const, dueDate: null, projectId: null }));
+    const summary = deriveFinanceSummary(records, new Date("2026-12-01T00:00:00Z"));
+    expect(summary.issuedInvoiceCents).toBe(1400);
+    expect(summary.paidCents).toBe(800);
+    expect(summary.totalCount).toBe(5);
+    for (const row of rows) expect(summary.byStatus[row.status]).toEqual({ count: 1, amountCents: row.amountCents });
+  });
+
   it("the CSV export derives the same overdue flag and never invents a row", () => {
     const now = new Date("2026-07-11T10:00:00Z");
     const record: FinanceRecord = {
@@ -639,7 +654,8 @@ describe("7. registered everywhere a module must be", () => {
 describe("8. accessible controls — real actions, native navigation", () => {
   it("status transitions, create and edit are NATIVE-NAV server-action forms", () => {
     expect(PAGE).toMatch(/action=\{setFinanceRecordStatusAction\}/);
-    expect(PAGE).toMatch(/action=\{createFinanceRecordAction\}/);
+    expect(PAGE).toContain("action={createAction}");
+    expect(PAGE).toMatch(/const createAction = preparation\s*\? createPreparedFinanceDraftAction\.bind\(null, preparation\.context, preparation\.companyId\)\s*: createFinanceRecordAction/);
     expect(PAGE).toMatch(/action=\{updateFinanceRecordAction\}/);
     const code = PAGE.replace(/\/\*[\s\S]*?\*\//g, " ").replace(
       /(^|[^:])\/\/[^\n]*/g,

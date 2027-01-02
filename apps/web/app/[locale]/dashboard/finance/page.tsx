@@ -2,7 +2,8 @@ import { chipLinkClassName } from "@/components/ui/Chip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
-import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -11,6 +12,7 @@ import { listManagedProjects } from "@/lib/projects/projects";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import {
   createFinanceRecordAction,
+  createPreparedFinanceDraftAction,
   setFinanceRecordStatusAction,
   submitFinanceApprovalAction,
   syncFinanceApprovalAction,
@@ -28,11 +30,13 @@ import {
   canLinkFinanceToCompany,
   deriveFinanceSummary,
   formatCentsAsEur,
+  isIssuedInvoiceStatus,
   isOverdueRecord,
   type FinanceRecord,
   type FinanceRecordStatus,
   type FinanceRecordType,
 } from "@/lib/finance/finance-model";
+import { readActDraftPreparation } from "@/lib/finance/act-draft-preparation";
 import { listMyFinanceRecords } from "@/lib/finance/finance";
 import { createUtcFormatter } from "@/lib/time/display";
 import { ProcurementSection } from "./procurement-section";
@@ -151,7 +155,7 @@ const TRIP_NOTICES = new Set([
   "error",
 ]);
 
-/** "counted" = every status a total adds up, so all but cancelled. */
+/** "counted" opens the rows included in the selected type total. */
 type StatusFilter = FinanceRecordStatus | "overdue" | "counted";
 /** "cost" = what a project's actual cost adds up (lib/economics/economics.ts). */
 type TypeFilter = FinanceRecordType | "cost";
@@ -217,10 +221,15 @@ export default async function FinancePage({
     notice?: string;
     proc?: string;
     trip?: string;
+    actProject?: string;
+    from?: string;
+    to?: string;
   }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const linkGate = await workspaceLinkGate("/dashboard/finance", searchParams);
+  if (linkGate) return linkGate;
 
   const sp = await searchParams;
   const typeFilter: TypeFilter | null =
@@ -234,7 +243,9 @@ export default async function FinancePage({
       ? (sp.status as StatusFilter)
       : null;
   const statusOn = (status: StatusFilter) =>
-    statusFilter === status || (statusFilter === "counted" && status !== "cancelled" && status !== "overdue");
+    statusFilter === status || (statusFilter === "counted" && (
+      typeFilter === "invoice_issued" ? isIssuedInvoiceStatus(status) : status !== "cancelled" && status !== "overdue"
+    ));
   // Narrows the caller's own records only: an id that is not theirs matches nothing.
   const projectFilter =
     typeof sp.project === "string" && UUID_RX.test(sp.project) ? sp.project.toLowerCase() : null;
@@ -317,6 +328,23 @@ export default async function FinancePage({
     );
   }
 
+  const preparation = sp.actProject === undefined ? null : await readActDraftPreparation({
+    projectId: sp.actProject, organizationId: workspaceParamOf(sp), from: sp.from, to: sp.to,
+  });
+  const tHours = preparation ? await getTranslations("reports.org.hours") : null;
+  if (preparation && preparation.status !== "ok") {
+    return (
+      <div className="flex flex-col gap-4" data-testid="finance-page">
+        {header}
+        <p id="finance-create" role="alert" data-testid="finance-preparation-unavailable">
+          {preparation.status === "empty" && tHours ? tHours("act.empty") : t("unavailable")}
+        </p>
+      </div>
+    );
+  }
+  const createAction = preparation
+    ? createPreparedFinanceDraftAction.bind(null, preparation.context, preparation.companyId)
+    : createFinanceRecordAction;
   const managedProjects = await listManagedProjects();
   // The company link is offered only when the database would accept it
   // (finance_company_authority_v1: owner / admin / creator, never a
@@ -338,6 +366,7 @@ export default async function FinancePage({
   });
 
   const dateFmt = createUtcFormatter(locale, { dateStyle: "medium" });
+  const unitsFmt = new Intl.NumberFormat(locale);
 
   function hiddenContext() {
     return (
@@ -813,17 +842,38 @@ export default async function FinancePage({
           link is an opt-in checkbox over the caller's OWN company. */}
       <section
         className="flex flex-col gap-3 rounded-md border border-ink-500 bg-ink-800/30 p-4"
+        id="finance-create"
         data-testid="finance-create"
       >
         <h2 className="font-display text-lg font-semibold tracking-tight text-text-primary">
-          {t("form.title")}
+          {preparation && tHours ? tHours("act.prepareInvoice") : t("form.title")}
         </h2>
-        <form action={createFinanceRecordAction} className="flex flex-col gap-3">
+        {preparation && sp.notice === "act_changed" ? (
+          <p role="alert" className="rounded-md border border-state-warning/50 bg-state-warning/10 p-3 text-sm text-text-primary">
+            {t("notice.act_changed")}
+          </p>
+        ) : null}
+        {preparation && tHours ? (
+          <dl className="grid gap-2 text-sm sm:grid-cols-2" data-testid="finance-preparation">
+            {[
+              [tHours("file.columns.project"), managedProjects.find((p) => p.id === preparation.context.projectId)?.title || preparation.context.projectId],
+              [tHours("act.contractor"), preparation.contractor],
+              [tHours("act.period"), `${dateFmt(preparation.context.from)} – ${dateFmt(preparation.context.to)}`],
+              [tHours("act.title"), `${tHours("file.columns.hours")}: ${unitsFmt.format(preparation.context.reviewedTotal.hours)} · ${tHours("file.columns.days")}: ${unitsFmt.format(preparation.context.reviewedTotal.dayUnits)}`],
+            ].map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-text-muted">{label}</dt>
+                <dd className="break-words">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        <form action={createAction} className="flex flex-col gap-3">
           {hiddenContext()}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
               <Label>{t("form.typeLabel")}</Label>
-              <Select name="recordType" defaultValue="expense">
+              <Select name="recordType" disabled={!!preparation} defaultValue={preparation ? "invoice_issued" : "expense"}>
                 {FINANCE_RECORD_TYPES.map((type) => (
                   <option key={type} value={type}>
                     {t(`type.${type}`)}
@@ -833,7 +883,7 @@ export default async function FinancePage({
             </label>
             <label className="flex flex-col gap-1">
               <Label>{t("form.statusLabel")}</Label>
-              <Select name="initialStatus" defaultValue="draft">
+              <Select name="initialStatus" disabled={!!preparation} defaultValue="draft">
                 {FINANCE_CREATE_STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {t(`status.${s}`)}
@@ -868,7 +918,7 @@ export default async function FinancePage({
               <Input
                 name="amount"
                 inputMode="decimal"
-                placeholder="0.00"
+                placeholder={preparation ? undefined : "0.00"}
                 required
               />
             </label>
@@ -883,15 +933,15 @@ export default async function FinancePage({
               <Input
                 name="invoiceNumber"
                 maxLength={FINANCE_INVOICE_NUMBER_MAX}
-                placeholder={t("form.invoiceNoPlaceholder")}
+                placeholder={preparation ? undefined : t("form.invoiceNoPlaceholder")}
               />
             </label>
             <label className="flex flex-col gap-1">
               <Label>{t("form.vatLabel")}</Label>
-              <Input name="vatAmount" inputMode="decimal" placeholder="0.00" />
+              <Input name="vatAmount" inputMode="decimal" placeholder={preparation ? undefined : "0.00"} />
             </label>
           </div>
-          {managedProjects.length > 0 ? (
+          {!preparation && managedProjects.length > 0 ? (
             <label className="flex flex-col gap-1">
               <Label>{t("form.projectLabel")}</Label>
               <Select name="projectId" defaultValue="">
@@ -905,7 +955,7 @@ export default async function FinancePage({
               </Select>
             </label>
           ) : null}
-          {companyId ? (
+          {!preparation && companyId ? (
             <label className="flex items-center gap-2 text-sm text-text-secondary">
               <input type="hidden" name="companyId" value={companyId} />
               <input

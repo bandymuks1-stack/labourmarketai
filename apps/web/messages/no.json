@@ -6770,6 +6770,7 @@
       "checkApproval": "Sjekk godkjenning"
     },
     "notice": {
+      "act_changed": "Antall godkjente timer eller dager er endret. Utkastet ble ikke lagret. Kontroller de oppdaterte tallene og fyll inn opplysningene på nytt.",
       "created_possible_duplicate": "Lagret — men en post med denne motparten og dette fakturanummeret finnes allerede. Sjekk om det er en dublett.",
       "approval_submitted": "Godkjenning forespurt. Godkjennerne er varslet.",
       "approval_approved": "Denne posten ble godkjent.",
@@ -9446,6 +9447,7 @@
         "failed": "Timene kunne ikke leses. Prøv igjen.",
         "act": {
           "download": "Last ned godkjenningsprotokoll",
+          "prepareInvoice": "Forbered et fakturautkast manuelt",
           "empty": "Organisasjonen din har ingen bekreftede timer i perioden som kan tas med i protokollen.",
           "title": "Godkjenningsprotokoll for utført arbeid",
           "contractor": "Utførende",

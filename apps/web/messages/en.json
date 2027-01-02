@@ -1196,6 +1196,7 @@
         "failed": "The hours could not be read. Try again.",
         "act": {
           "download": "Download work acceptance act",
+          "prepareInvoice": "Prepare a manual invoice draft",
           "empty": "Your organization has no confirmed hours in this period that can be added to the act.",
           "title": "Work acceptance act",
           "contractor": "Contractor",
@@ -12871,6 +12872,7 @@
       "not_found": "Record not found.",
       "limit_reached": "Record limit reached — this manual list is capped.",
       "error": "Saving failed. Please try again.",
+      "act_changed": "The confirmed hours or days have changed. The draft was not saved. Review the updated totals and enter the details again.",
       "created_possible_duplicate": "Saved — but a record with this counterparty and invoice number already exists. Please check for a duplicate.",
       "approval_submitted": "Approval requested. The approvers have been notified.",
       "approval_approved": "This record was approved.",

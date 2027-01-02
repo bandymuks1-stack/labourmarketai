@@ -1196,6 +1196,7 @@
         "failed": "Nie udało się odczytać godzin. Proszę spróbować ponownie.",
         "act": {
           "download": "Pobierz protokół odbioru prac",
+          "prepareInvoice": "Przygotuj ręcznie projekt faktury",
           "empty": "Państwa organizacja nie ma w tym okresie potwierdzonych godzin, które można ująć w protokole.",
           "title": "Protokół odbioru prac",
           "contractor": "Wykonawca",
@@ -12871,6 +12872,7 @@
       "not_found": "Nie znaleziono wpisu.",
       "limit_reached": "Osiągnięto limit wpisów — ta ręczna lista ma ograniczoną pojemność.",
       "error": "Zapis nie powiódł się. Proszę spróbować ponownie.",
+      "act_changed": "Zmieniła się liczba zatwierdzonych godzin lub dni. Nie zapisano wersji roboczej. Sprawdź aktualne podsumowanie i wprowadź dane ponownie.",
       "created_possible_duplicate": "Zapisano — ale wpis z tym kontrahentem i numerem faktury już istnieje. Proszę sprawdzić, czy to nie duplikat.",
       "approval_submitted": "Poproszono o zatwierdzenie. Zatwierdzający zostali powiadomieni.",
       "approval_approved": "Ten wpis został zatwierdzony.",

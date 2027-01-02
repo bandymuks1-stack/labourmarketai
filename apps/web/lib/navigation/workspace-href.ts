@@ -154,6 +154,12 @@ export function isOrganizationScopedDestination(href: string): boolean {
   const beforeHash = hashAt === -1 ? href : href.slice(0, hashAt);
   const queryAt = beforeHash.indexOf("?");
   const pathname = (queryAt === -1 ? beforeHash : beforeHash.slice(0, queryAt)).replace(/\/+$/, "");
+  // An act is prepared for one project in one company. Its success link
+  // returns to that project's records. The general finance register stays personal.
+  if (pathname === "/dashboard/finance") {
+    const params = new URLSearchParams(queryAt === -1 ? "" : beforeHash.slice(queryAt + 1));
+    return params.has("actProject") || (params.has("project") && params.has(WORKSPACE_PARAM));
+  }
   if (pathname === "/dashboard/network") {
     return new URLSearchParams(queryAt === -1 ? "" : beforeHash.slice(queryAt + 1)).get("invite") === "1";
   }
@@ -389,7 +395,7 @@ export function workspaceLinkGateApplies(pathname: string, params: ParamReader):
   // its `view` / `instruction` (FN-3.26), and listings are an organization's
   // on their purchases `tab` only.
   const query = new URLSearchParams();
-  for (const name of ["invite", SERVICES_BOARD_PARAM, "need", "view", "instruction", "tab"]) for (const v of params.getAll(name)) query.append(name, v);
+  for (const name of ["invite", SERVICES_BOARD_PARAM, "need", "view", "instruction", "tab", "actProject", "project", WORKSPACE_PARAM]) for (const v of params.getAll(name)) query.append(name, v);
   const search = query.toString();
   return isOrganizationScopedDestination(search ? `${path}?${search}` : path) && !pageHandlesWorkspaceParam(path, params);
 }

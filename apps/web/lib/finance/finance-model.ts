@@ -45,6 +45,11 @@ export const FINANCE_RECORD_STATUSES = [
 ] as const;
 export type FinanceRecordStatus = (typeof FINANCE_RECORD_STATUSES)[number];
 
+/** A draft has not been issued; a cancelled invoice no longer counts. */
+export function isIssuedInvoiceStatus(status: string): boolean {
+  return status === "issued" || status === "partially_paid" || status === "paid";
+}
+
 /** Statuses that still await money — the only ones that can become overdue. */
 export const UNPAID_FINANCE_STATUSES = [
   "draft",
@@ -247,7 +252,7 @@ export type FinanceProjectTotal = {
 
 export type FinanceSummary = {
   readonly totalCount: number;
-  /** Sum of non-cancelled invoice_issued amounts. */
+  /** Face value of issued, partially paid and paid outgoing invoices. */
   readonly issuedInvoiceCents: number;
   /** Sum of non-cancelled invoice_received amounts. */
   readonly receivedInvoiceCents: number;
@@ -321,7 +326,9 @@ export function deriveFinanceSummary(
     byStatus[r.status].count += 1;
     byStatus[r.status].amountCents += r.amountCents;
     if (r.status !== "cancelled") {
-      if (r.recordType === "invoice_issued") issuedInvoiceCents += r.amountCents;
+      if (r.recordType === "invoice_issued" && isIssuedInvoiceStatus(r.status)) {
+        issuedInvoiceCents += r.amountCents;
+      }
       if (r.recordType === "invoice_received") {
         receivedInvoiceCents += r.amountCents;
       }

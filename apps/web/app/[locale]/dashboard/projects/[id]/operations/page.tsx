@@ -45,6 +45,7 @@ import {
 import { buildActivityTimeline } from "@/lib/projects/stage-gantt";
 import { getTaskCollaboration } from "@/lib/tasks/tasks";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { canLinkFinanceToCompany } from "@/lib/finance/finance-model";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { CrewHoursForm } from "@/components/app/reports/crew-hours-form";
 import { isIsoDay } from "@/lib/journal/hours-export";
@@ -655,6 +656,7 @@ export default async function ProjectOperationsPage({
               locale={locale}
               organizationId={employer.organizationId}
               projectId={id}
+              canPrepareInvoice={canLinkFinanceToCompany(employer)}
               from={isIsoDay(sp.from) ? sp.from : actMonth.start}
               to={isIsoDay(sp.to) ? sp.to : actMonth.end}
               failed={sp.act === "empty" ? "empty" : sp.act === "error"}

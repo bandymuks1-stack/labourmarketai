@@ -33,10 +33,14 @@ export type AcceptanceActResult =
 export async function readAcceptanceAct(
   projectId: string,
   range: { readonly start: string; readonly end: string },
+  expectedOrganizationId?: string,
 ): Promise<AcceptanceActResult> {
   const supabase = await createClient();
   const organizationId = (await getProjectManageFacts(projectId))?.organizationId ?? null;
   if (organizationId === null) return { status: "error" };
+  if (expectedOrganizationId !== undefined && organizationId !== expectedOrganizationId) {
+    return { status: "other-workspace" };
+  }
 
   const [hours, entries, clients] = await Promise.all([
     readCrewHours(range, organizationId),

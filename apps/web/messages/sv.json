@@ -1196,6 +1196,7 @@
         "failed": "Timmarna kunde inte läsas in. Försök igen.",
         "act": {
           "download": "Ladda ner godkännandeprotokoll",
+          "prepareInvoice": "Förbered ett fakturautkast manuellt",
           "empty": "Din organisation har inga bekräftade timmar under perioden som kan tas med i protokollet.",
           "title": "Godkännandeprotokoll för utfört arbete",
           "contractor": "Utförare",
@@ -12871,6 +12872,7 @@
       "not_found": "Posten hittades inte.",
       "limit_reached": "Gränsen för poster är nådd – den här manuella listan är begränsad.",
       "error": "Det gick inte att spara. Försök igen.",
+      "act_changed": "Antalet godkända timmar eller dagar har ändrats. Utkastet sparades inte. Kontrollera de uppdaterade summorna och fyll i uppgifterna igen.",
       "created_possible_duplicate": "Sparat — men en post med denna motpart och detta fakturanummer finns redan. Kontrollera om det är en dubblett.",
       "approval_submitted": "Godkännande begärt. Godkännarna har underrättats.",
       "approval_approved": "Denna post godkändes.",
