@@ -1957,6 +1957,7 @@ describe("the migration set is exactly what this slice declared", () => {
       // #4251 FN-4.11: current authority on market demand close/reopen. Independent RED draft, not applied.
       "20261227033000_demand_lifecycle_current_authority_v1.sql",
       "20261229164600_public_vacancy_sitemap_offset_plan_v1.sql",
+      "20261230010441_commercial_handoff_consent_priority_v1.sql",
     ]);
   });
 
