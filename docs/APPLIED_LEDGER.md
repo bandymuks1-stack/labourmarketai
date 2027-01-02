@@ -3162,3 +3162,9 @@ Applied in production through Supabase MCP before each merge. The owner approved
 Applied once with owner approval. Production ledger version `20261229092047` corresponds to `20261227013634_responsible_project_read_v1.sql` (SHA-256 `38b28af89643e154cf7c6bfc47d4213e6416013280e8bd3a8f24cbbf3b7c3765`). Do not reapply under the repository timestamp.
 
 The view uses invoker rights and a security barrier. Authenticated users have SELECT only. Anonymous access is denied. See FN-3.41 for the assignment and revocation check. The migration rollback `20261227013634_responsible_project_read_v1.down.sql` (SHA-256 `7035a8d5b9d5573de74f0939bf6e3fd67049c12884ff66b72cd967f13d794d0f`) was not applied.
+
+## 2027-01-02 — outbound partner queue (#4283)
+
+The owner separately approved `20261230010441_commercial_handoff_consent_priority_v1.sql`. Production recorded it once as `commercial_handoff_consent_priority_v1`, version `20270102090432`. The stored SQL matches the file at `de3d3e36` (SHA-256 `b662a0f7f131fa50236aa91b1d377d8b4e7d6ce29dbbd5dafaa30b3e1b5ad426`). Do not reapply it under the repository timestamp.
+
+The read-back confirmed the expected function body, unchanged execution permissions and the expected queue order without duplicates. Delivery still requires consent. The rollback `20261230010441_commercial_handoff_consent_priority_v1.down.sql` (SHA-256 `8b5fbd0f041edcc0d8988c9bf88432eab89b6472514121d730c985971e622e7c`) was not applied. See FN-10.22 for the outstanding delivery check.

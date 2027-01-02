@@ -1224,6 +1224,7 @@ active session and window works from THIS file. No second coordination register,
 
 | Session | Owns (single executor) | Open PRs | Depends on | State |
 |---|---|---|---|---|
+| Codex FN-10.22 | Record the approved outbound queue change | docs/codex/handoff-ledger-0102 | #4283 | Merged as `de3d3e36`. The owner separately approved the SQL. Production read-back matched the [applied migration](../APPLIED_LEDGER.md). A consented handoff and matching partner receipt remain to be verified. |
 | Codex FN-9.16 | Confirm inbound partner referrals | docs/codex/referral-proof-0102 | #3885, #3887 | Production API verified on 3e379a6b. Outbound handoffs stay with FN-10.22. |
 | Codex FN-6.25 | Match the rental date picker to overnight stays and same-day equipment | fix/codex/rental-dates-1229 | #4267 | Review and CI, production proof pending |
 | Codex FN-9.25 | Refresh the existing mobile dependency override | fix/codex/dependency-alerts-1229 | #4197 | Review and CI, production proof pending |
