@@ -9,6 +9,7 @@ export function PublicServiceOfferingCard({
   locale,
   heading: Heading = "h2",
   phoneRow = false,
+  listQuery = "",
 }: {
   offering: Omit<PublicServiceOffering, "createdAt">;
   remoteLabel: string;
@@ -17,6 +18,8 @@ export function PublicServiceOfferingCard({
   heading?: "h2" | "h3";
   /** A card of a row that is swiped on a phone (/services). */
   phoneRow?: boolean;
+  /** Normalized public search query when this card belongs to a result set. */
+  listQuery?: string;
 }) {
   const country = offering.locationCountry ? countryDisplayName(offering.locationCountry, locale) : null;
   const facts = [offering.categorySlug, country, offering.remote ? remoteLabel : null];
@@ -31,7 +34,7 @@ export function PublicServiceOfferingCard({
     >
       <Heading className="font-display text-lg font-semibold text-text-primary">
         <Link
-          href={"/services/" + offering.id}
+          href={"/services/" + offering.id + listQuery}
           className="inline-flex min-h-11 items-center break-words rounded-sm hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
         >
           {offering.title}

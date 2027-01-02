@@ -9,13 +9,11 @@ import { Select } from "@/components/ui/Select";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 import { PublicServiceOfferingCard } from "@/components/marketing/public-service-offering";
 import { searchPublicServiceOfferings } from "@/lib/services/public-service-offerings";
-import { normalizePublicServiceSearch, PUBLIC_SERVICE_MAX_PAGE } from "@/lib/services/public-service-offerings-shared";
+import { PUBLIC_SERVICE_MAX_PAGE, publicServiceFilters, publicServiceQuery, type PublicServiceSearchParams } from "@/lib/services/public-service-offerings-shared";
 import { buildPageMetadata, resolveActiveLocale } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = { q?: string | string[]; country?: string | string[]; category?: string | string[]; page?: string | string[] };
-const first = (value: string | string[] | undefined) => (typeof value === "string" ? value : "").trim();
 const fieldClass = "min-h-11 w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -32,14 +30,11 @@ export default async function PublicServicesPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<SearchParams>;
+  searchParams: Promise<PublicServiceSearchParams>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const sp = await searchParams;
-  const filter = normalizePublicServiceSearch({
-    query: first(sp.q), country: first(sp.country), category: first(sp.category), page: first(sp.page),
-  });
+  const filter = publicServiceFilters(await searchParams);
   const query = filter.query ?? "";
   const country = filter.country ?? "";
   const category = filter.category ?? "";
@@ -50,14 +45,8 @@ export default async function PublicServicesPage({
   ]);
   const countries = countryOptionsForLocale(locale);
   const filtered = !!(query || country || category);
-  function pageHref(page: number) {
-    const next = new URLSearchParams();
-    if (query) next.set("q", query);
-    if (country) next.set("country", country);
-    if (category) next.set("category", category);
-    next.set("page", String(page));
-    return "/services?" + next.toString();
-  }
+  const listQuery = publicServiceQuery(filter);
+  const pageHref = (page: number) => "/services" + publicServiceQuery(filter, page);
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12" data-testid="public-services-page">
@@ -85,7 +74,8 @@ export default async function PublicServicesPage({
       </ServiceSearchForm>
       {filtered && result.kind === "ok" && result.rows.length > 0 ? <Link href="/services" className={buttonLinkClassName("ghost", "sm")}>{t("clear")}</Link> : null}
       {result.kind !== "ok" ? (
-        <EmptyState title={t("unavailable")} why={t("unavailableHint")} cta={{ label: t("retry"), href: pageHref(1), variant: "secondary" }} testId="public-services-unavailable" />
+        // A query-only link reloads the same localized page, also without JavaScript.
+        <EmptyState title={t("unavailable")} why={t("unavailableHint")} cta={{ label: t("retry"), href: publicServiceQuery(filter, filter.page), variant: "secondary" }} testId="public-services-unavailable" />
       ) : result.rows.length === 0 ? (
         <EmptyState
           title={t(filtered || result.page > 1 ? "emptyFiltered" : "empty")}
@@ -102,7 +92,7 @@ export default async function PublicServicesPage({
           aria-label={t("results")}
           data-testid="public-services-results"
         >
-          {result.rows.map((offering) => <PublicServiceOfferingCard key={offering.id} offering={offering} locale={locale} remoteLabel={t("remote")} phoneRow />)}
+          {result.rows.map((offering) => <PublicServiceOfferingCard key={offering.id} offering={offering} locale={locale} remoteLabel={t("remote")} listQuery={listQuery} phoneRow />)}
         </ul>
       )}
       {result.kind === "ok" && (result.page > 1 || result.hasMore) ? (

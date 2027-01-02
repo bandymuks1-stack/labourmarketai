@@ -51,7 +51,8 @@ const offering = {
 const params = () => Promise.resolve({ locale: "lt", id });
 const renderList = async (searchParams: Record<string, string> = {}) =>
   renderToStaticMarkup(await PublicServicesPage({ params: params(), searchParams: Promise.resolve(searchParams) }));
-const renderDetail = async () => renderToStaticMarkup(await PublicServicePage({ params: params() }));
+const renderDetail = async (searchParams: Record<string, string | string[]> = {}) =>
+  renderToStaticMarkup(await PublicServicePage({ params: params(), searchParams: Promise.resolve(searchParams) }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -67,7 +68,7 @@ describe("public service search uses real results and addressable filters", () =
     io.search.mockResolvedValue({ kind: "ok", rows: [offering], page: 2, pageSize: 6, hasMore: true });
     const html = await renderList({ q: " paint & repair ", country: "lt", category: "repair", page: "2" });
     expect(io.search).toHaveBeenCalledWith({ query: "paint & repair", country: "LT", category: "repair", page: 2 });
-    expect(html).toContain('href="/services/' + id + '"');
+    expect(html).toContain('href="/services/' + id + '?q=paint+%26+repair&amp;country=LT&amp;category=repair&amp;page=2"');
     expect(html).toContain("Fixture service");
     expect(html).toContain('href="/services?q=paint+%26+repair&amp;country=LT&amp;category=repair&amp;page=3"');
     expect(html).toContain('role="search"');
@@ -110,6 +111,30 @@ describe("public service search uses real results and addressable filters", () =
     expect(html).toContain('data-testid="public-services-unavailable"');
     expect(html).not.toContain('data-testid="public-services-empty"');
     expect(html).not.toContain("Fixture service");
+  });
+
+  it("retries the same page in the current locale, even before hydration", async () => {
+    io.search.mockResolvedValue({ kind: "unavailable" });
+    const html = await renderList({ q: " paint & repair ", country: "lt", category: "repair", page: "3" });
+    expect(html).toContain('href="?q=paint+%26+repair&amp;country=LT&amp;category=repair&amp;page=3"');
+    expect(html).not.toContain("page=1");
+  });
+
+  it("returns from the offering or a failed detail read to the same bounded result set", async () => {
+    const filters = { q: " paint & repair ", country: "lt", category: "repair", page: "301", next: "//invalid.example" };
+    const detail = await renderDetail(filters);
+    const back = 'href="/services?q=paint+%26+repair&amp;country=LT&amp;category=repair&amp;page=100"';
+    expect(detail).toContain(back);
+    expect(detail).not.toContain("invalid.example");
+    expect(detail).toContain('href="/auth/login?next=' + encodeURIComponent("/lt/services/" + id) + '"');
+    io.detail.mockResolvedValue({ kind: "unavailable" });
+    expect(await renderDetail(filters)).toContain(back);
+    expect(await renderDetail({ q: ["one", "two"], country: "123", page: "-1" })).toContain('href="/services"');
+  });
+
+  it("keeps an unfiltered first result and a direct visit on their original paths", async () => {
+    expect(await renderList()).toContain('href="/services/' + id + '"');
+    expect(await renderDetail()).toContain('href="/services"');
   });
 
   it("keeps native GET navigation and announces an actual pending search", async () => {
