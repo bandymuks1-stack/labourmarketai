@@ -27,13 +27,13 @@ a security/permission row says only that an item is open.
 | `OPTIONAL_TEST` | an extra test scenario that does not block launch |
 | `DUPLICATE` | the same function as another row (named in the evidence); kept for history, never counted in the totals |
 
-## Current totals (296 functions, 2026-12-30)
+## Current totals (296 functions, 2027-01-02)
 
 | LIVE_VERIFIED | PASS_CI_ONLY | FAIL | BLOCKED | NOT_VERIFIED | NOT_IMPLEMENTED | OPTIONAL_TEST |
 |---|---|---|---|---|---|---|
-| 229 | 3 | 2 | 28 | 21 | 12 | 1 |
+| 230 | 3 | 2 | 27 | 21 | 12 | 1 |
 
-Production evidence covers 229 of 296 functions (77.4%). The other 67 include both incomplete work and checks still due.
+Production evidence covers 230 of 296 functions (77.7%). The other 66 include both incomplete work and checks still due.
 Each numbered function counts once. The dated tables below preserve earlier snapshots. The individual rows give the scope of each check.
 
 ## Totals (288 planned functions, 2026-11-03)
@@ -528,7 +528,7 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | 8.13 | Native app | BLOCKED | `OWNER_GATED` | native apps run against production; the store accounts are the owner's | rows 8.17 / 8.18 (Android, iOS on production) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 8.14 | App links | BLOCKED | `OWNER_GATED` | app links need the store accounts | register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 8.15 | Mobile store release | BLOCKED | `OWNER_GATED` | store release needs the owner store accounts + ARCH-6 | register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
-| 9.16 | External referral API | BLOCKED | `OWNER_GATED` | external referral API needs partner tokens; signed-out callers get 401 as they should | row evidence: anonymous 401 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
+| 9.16 | External referral API | LIVE_VERIFIED | 2027-01-02 | The partner received confirmation that LabourMarket.ai created the invitation and sent the email. | Production 3e379a6b. The partner receipt matches the intake and delivery records. Anonymous requests still receive 401. | Outbound handoffs are separate (10.22). |
 | 10.4 | MCP scopes | BLOCKED | `OWNER_GATED` | MCP OAuth scopes: security RED, design draft #2923, owner decision X-2 | RED draft #2923 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.5 | ChatGPT/Claude listings | BLOCKED | `OWNER_GATED` | ChatGPT / Claude directory listings: owner portals | register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.6 | AI runtime | NOT_VERIFIED | — | provider live since 2026-11-22; a walk of the intent door is due | — | Coordinator |
@@ -1240,7 +1240,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 9.13 | Personal location privacy | LIVE_VERIFIED | 2026-11-01 | prod walk search-support-privacy 41283989921 2026-11-01 on 38bfb9d93 (20 green, 2 planned skips) P-4; earlier: search-support-privacy run 40199732022 10-25: P-4 a preferred location's visibility changes, persists and is put back | yes |  |
 | 9.14 | Telemetry / funnel | LIVE_VERIFIED | 2026-10-25 | owner admin session 2026-10-25 12:30 LT, read-only Chromium (Claude in Chrome): /admin/telemetry funnel renders real counts (90-day, admin + non-prod excluded) | yes |  |
 | 9.15 | Search stacks | LIVE_VERIFIED | 2026-11-01 | prod walk search-support-privacy 41283989921 2026-11-01 on 38bfb9d93 (20 green, 2 planned skips) S-3; earlier: search-support-privacy run 40215640433 10-25 (20 green, 2 planned skips): S-3 synthetic organization findable in the network directory (directory part) | yes |  |
-| 9.16 | External referral API | BLOCKED | — | partner tokens; anon 401 PASS | unproven |  |
+| 9.16 | External referral API | LIVE_VERIFIED | 2027-01-02 | Production 3e379a6b (#3885, #3887). An authenticated referral created an invitation. The partner recorded the new invitation and email dispatch. The receiving service recorded intake, send reservation and delivery status. Anonymous requests still receive 401. | yes, API | This verifies inbound referrals only. It does not show that the recipient opened the email or accepted the invitation. |
 | 9.17 | Internal supply feed | PASS_CI_ONLY | 2026-10-23 | 401 anon; edge logs show authorized Agentai pulls 10-23 (readback 05:50, supply feed 06:02/08:32/11:01) | unproven | readback 1x/24 h vs 4/day intended |
 | 9.18 | Public JSON APIs | LIVE_VERIFIED | 2026-11-01 | prod walk register-gaps 41357630136 2026-11-01 G-2 (green; details in the private record); earlier: /api/health public 200 ok; others authenticated by design | yes |  |
 | 9.19 | Admin import sandbox | BLOCKED | 2026-10-25 | owner admin session 2026-10-25 12:30 LT, read-only Chromium (Claude in Chrome): renders 'disabled — set INTELLIGENCE_SANDBOX_ENABLED=1' (honest off state) | unproven | owner: enable flag if wanted |
@@ -1627,7 +1627,7 @@ Not filled yet: `Map: stages`. `Map: blockers` holds open PRs linked to function
 | 9.13 | Asmens vietos apsauga | Tavo tikslios vietos kiti nemato. | darbuotojas, ieškantis darbo |  |  | eisena | nenustatyta |  | registras |
 | 9.14 | Naudojimo statistika | Administratorius mato, kaip naudojama platforma. | administratorius | /dashboard/admin/telemetry |  | savininkas | nenustatyta |  | kodas |
 | 9.15 | Paieškos būdai | Skirtingos paieškos randa žmones, darbus ir paslaugas. | sistema |  |  | eisena | nenustatyta |  | registras |
-| 9.16 | Rekomendavimo sąsaja | Išorinė sistema siunčia rekomendacijas. | sistema |  |  | ne | nenustatyta | Savininkas, paskui koordinatorius | registras |
+| 9.16 | Rekomendavimo sąsaja | Išorinė sistema siunčia rekomendacijas. | sistema |  |  | api | nenustatyta |  | kodas |
 | 9.17 | Vidinis pasiūlos srautas | Vidinė sistema gauna pasiūlos duomenis. | sistema |  |  | ne | nenustatyta | Koordinatorius | registras |
 | 9.18 | Viešos duomenų sąsajos | Kitos svetainės gali gauti viešus duomenis. | sistema |  |  | eisena | nenustatyta |  | registras |
 | 9.19 | Importo bandymų erdvė | Administratorius išbando importą. | administratorius | /dashboard/admin/import-sandbox |  | savininkas | nenustatyta | Niekas dabar; savininkas, jei norės | kodas |
@@ -2254,7 +2254,7 @@ How it's tested:
 | 63 | 8.13 | Programėlė telefonui | D | walk once unblocked |  | J-17 | Waits; see its row |
 | 64 | 8.14 | Nuorodos į programėlę | D | walk once unblocked |  | J-17 | Waits; see its row |
 | 65 | 8.15 | Programėlių parduotuvės | D | walk once unblocked |  | J-17 | Waits; see its row |
-| 66 | 9.16 | Rekomendavimo sąsaja | D | walk once unblocked |  |  | Waits; see its row |
+| 66 | 9.16 | Rekomendavimo sąsaja | D | production API |  |  | Verified by production use on 2027-01-02. No browser step. |
 | 67 | 10.4 | Dirbtinio intelekto leidimų sritys | D | new walk once it exists |  |  | Not built |
 | 68 | 10.5 | Sąrašai dirbtinio intelekto parduotuvėse | D | walk once unblocked |  |  | Waits; see its row |
 | 69 | 10.7 | Pokalbio ketinimų atpažinimas | D | walk once unblocked |  |  | Waits; see its row |
