@@ -143,7 +143,15 @@ describe("one canonical journal — voice adds NO second write path", () => {
     const chat = read(CHAT);
     expect(chat).toMatch(/VOICE_TRANSCRIPT_DRAFT_KEY/);
     expect(chat).toMatch(/removeItem\(VOICE_TRANSCRIPT_DRAFT_KEY\)/);
-    expect(chat).toMatch(/decodeVoiceHandoff\(draft\)/);
+    expect(chat).toContain("const voiceOwnerId = auth?.user?.id;");
+    expect(chat).toContain("const displayedWorkspaceId = auth?.activeWorkspaceId;");
+    expect(chat).toContain("isCurrentConversationContext(displayedThread)");
+    expect(chat).toContain("reviewedContext={opts?.reviewedContext}");
+    expect(chat).toContain("decodeVoiceHandoff(draft, profileId, workspaceId)");
+    expect(read("app/[locale]/dashboard/journal/voice/page.tsx")).toContain("ownerProfileId={user.id}");
+    const signOut = read("components/app/intake-draft-sign-out-clear.tsx");
+    expect(signOut).toContain("removeItem(VOICE_TRANSCRIPT_DRAFT_KEY)");
+    expect(signOut.match(/clearVoiceHandoff\(\);/g)).toHaveLength(2);
     expect(chat).toMatch(/startWorkLog\(text, \{ voice:/);
     // The recorder targets the chat workspace, never the journal page's
     // composer anchor — since chat-first intake that composer mounts only in

@@ -19,6 +19,6 @@ export const VOICE_ALLOWED_MIME = [
 ] as const;
 
 /** sessionStorage key for the reviewed-transcript hand-off into the ONE
- *  canonical journal composer. Holds the worker-edited transcript text only,
- *  read once and cleared by the composer. */
+ *  canonical journal composer. Holds reviewed text, owner, time and provenance,
+ *  never audio. Read once by chat and cleared on sign-out. */
 export const VOICE_TRANSCRIPT_DRAFT_KEY = "lmai:voice-transcript-draft";

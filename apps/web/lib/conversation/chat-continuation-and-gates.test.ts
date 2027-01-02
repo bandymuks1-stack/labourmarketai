@@ -11,7 +11,9 @@ const PAGE = readFileSync(join(WEB, "app", "[locale]", "dashboard", "page.tsx"),
 
 describe("a request that needed another workspace survives the switch", () => {
   it("the dashboard remounts the chat on a workspace switch (why in-memory continuation is not enough)", () => {
-    expect(PAGE).toMatch(/conversationKey = `\$\{rootWorkspace\.activeWorkspaceId\}:\$\{identity\}`/);
+    const boundKey = /conversationKey = `\$\{user\.id\}:\$\{rootWorkspace\.activeWorkspaceId\}:\$\{identity\}`/;
+    expect(PAGE).toMatch(boundKey);
+    expect(PAGE.replace("${user.id}:", "")).not.toMatch(boundKey);
     expect(PAGE).toMatch(/<ConversationChat\s+key=\{conversationKey\}/);
   });
 

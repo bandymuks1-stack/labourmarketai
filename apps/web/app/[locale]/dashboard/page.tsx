@@ -445,7 +445,7 @@ export default async function DashboardHomePage({
       />
     ) : null;
   const companyOpeningContext = companyModel ?? null;
-  const conversationKey = `${rootWorkspace.activeWorkspaceId}:${identity}`;
+  const conversationKey = `${user.id}:${rootWorkspace.activeWorkspaceId}:${identity}`;
 
   // No overlay: the thin dashboard layout renders no chrome, so the chat simply
   // fills the viewport (its root is h-[100dvh]). The wide navbar lives only in

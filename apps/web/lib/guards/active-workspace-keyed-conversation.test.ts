@@ -49,7 +49,7 @@ function keyedOnActiveWorkspace(src: string): boolean {
   const el = conversationElement(src);
   const key = /key=\{(\w+)\}/.exec(el)?.[1];
   if (!key) return false;
-  const def = new RegExp(`const ${key} = \`\\$\\{rootWorkspace\\.activeWorkspaceId\\}:\\$\\{identity\\}\``);
+  const def = new RegExp(`const ${key} = \`\\$\\{user\\.id\\}:\\$\\{rootWorkspace\\.activeWorkspaceId\\}:\\$\\{identity\\}\``);
   return def.test(src);
 }
 
@@ -60,6 +60,7 @@ describe("the ONE conversation is keyed on the active workspace", () => {
 
   it("it carries a key built from the chip's own resolution and the acting identity", () => {
     expect(keyedOnActiveWorkspace(PAGE)).toBe(true);
+    expect(keyedOnActiveWorkspace(PAGE.replace("${user.id}:", ""))).toBe(false);
     // The workspace in the key is the ONE session resolution (no argument).
     expect(PAGE).toMatch(/getWorkspaceContext\(\)/);
     expect(PAGE).not.toMatch(/getWorkspaceContext\((identity|null|"person"|"company")\)/);

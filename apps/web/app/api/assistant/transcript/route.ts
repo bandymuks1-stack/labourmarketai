@@ -37,17 +37,29 @@ export async function POST(req: Request) {
   const raw = await req.text();
   if (raw.length > MAX_BODY) return NextResponse.json({ saved: false }, { status: 413 });
 
-  let body: { role?: unknown; text?: unknown; language?: unknown; conversationId?: unknown };
+  let body: { expected?: unknown; role?: unknown; text?: unknown; language?: unknown; conversationId?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
     return NextResponse.json({ saved: false }, { status: 400 });
+  }
+  if (!body || typeof body !== "object") return NextResponse.json({ saved: false }, { status: 400 });
+  let expected: { profileId: string; workspaceId: string } | undefined;
+  if (body.expected !== undefined) {
+    const value = body.expected;
+    if (!value || typeof value !== "object" ||
+        !("profileId" in value) || typeof value.profileId !== "string" || !value.profileId ||
+        !("workspaceId" in value) || typeof value.workspaceId !== "string" || !value.workspaceId) {
+      return NextResponse.json({ saved: false }, { status: 400 });
+    }
+    expected = { profileId: value.profileId, workspaceId: value.workspaceId };
   }
   const role = body.role === "user" || body.role === "assistant" ? body.role : null;
   const text = typeof body.text === "string" ? body.text : "";
   if (!role || !text.trim()) return NextResponse.json({ saved: false }, { status: 400 });
 
   const res = await appendAssistantTurn({
+    ...(expected ? { expected } : {}),
     conversationId: typeof body.conversationId === "string" ? body.conversationId : null,
     role,
     text,

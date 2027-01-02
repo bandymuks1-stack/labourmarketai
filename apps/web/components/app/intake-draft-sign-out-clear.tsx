@@ -2,10 +2,19 @@
 
 import { useEffect } from "react";
 
+import { VOICE_TRANSCRIPT_DRAFT_KEY } from "@/lib/voice/constants";
 import { clearAllTabDrafts } from "@/lib/drafts/tab-draft";
 import { clearQuickRecordDraft } from "@/lib/journal/quick-record-draft";
 import { clearWorkerIntakeDraft } from "@/lib/staffing/worker-intake-draft";
 import { mayHoldPushSubscription, releaseThisDevicePush, type PushDeviceNavigator } from "@/lib/notifications/web-push-device";
+
+function clearVoiceHandoff() {
+  try {
+    window.sessionStorage.removeItem(VOICE_TRANSCRIPT_DRAFT_KEY);
+  } catch {
+    // Storage may be disabled. Sign-out must still complete.
+  }
+}
 
 function pushNavigator(): PushDeviceNavigator | null {
   return typeof navigator !== "undefined" && "serviceWorker" in navigator
@@ -44,6 +53,7 @@ export function IntakeDraftSignOutClear() {
         clearWorkerIntakeDraft();
         clearQuickRecordDraft();
         clearAllTabDrafts();
+        clearVoiceHandoff();
         const sw = pushNavigator();
         if (mayHoldPushSubscription(sw)) {
           e.preventDefault();
@@ -57,6 +67,7 @@ export function IntakeDraftSignOutClear() {
         clearWorkerIntakeDraft();
         clearQuickRecordDraft();
         clearAllTabDrafts();
+        clearVoiceHandoff();
         const sw = pushNavigator();
         const plain = e instanceof MouseEvent && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
         if (plain && !link.target && mayHoldPushSubscription(sw)) {

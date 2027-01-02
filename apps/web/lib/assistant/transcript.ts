@@ -1,6 +1,7 @@
 "use server";
 
 import "server-only";
+import { matchesConversationContext, type DisplayedConversationContext } from "@/lib/conversation/dispatch-core";
 
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
@@ -68,8 +69,28 @@ export type TranscriptAppend =
   | { available: false }
   | { available: true; conversationId: string; seq: number };
 
+// getWorkspaceContext is request-cached. Compare the exact target of this
+// read/write as well as the completeness of the resolution. Never use client
+// context to select a thread, even when the previous workspace is still held.
+async function acceptsThread(
+  expected: DisplayedConversationContext | undefined,
+  profileId: string,
+  workspaceId: string | null,
+): Promise<boolean> {
+  if (expected === undefined) return true;
+  return expected?.workspaceId === (workspaceId ?? PERSONAL_WORKSPACE_ID) &&
+    matchesConversationContext(expected, profileId, await getWorkspaceContext());
+}
+
+/** Check an interrupted transfer before displaying anything. No transcript is sent. */
+export async function isCurrentConversationContext(expected: DisplayedConversationContext): Promise<boolean> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  return !!user && matchesConversationContext(expected, user.id, await getWorkspaceContext());
+}
+
 /** Load the caller's most recent assistant conversation tail (oldest-first). */
-export async function loadAssistantThread(limit = 40): Promise<TranscriptLoad> {
+export async function loadAssistantThread(limit = 40, expected?: DisplayedConversationContext): Promise<TranscriptLoad> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -80,6 +101,7 @@ export async function loadAssistantThread(limit = 40): Promise<TranscriptLoad> {
   // ONE thread per (person, workspace): a switch never restores another
   // organization's conversation (decision 0024).
   const workspaceId = await threadWorkspaceId();
+  if (!await acceptsThread(expected, user.id, workspaceId)) return { available: false };
   const scoped = db
     .from("assistant_conversations")
     .select("id")
@@ -129,6 +151,7 @@ export async function appendAssistantTurn(input: {
   language: string;
   actionId?: string | null;
   actionStatus?: string | null;
+  expected?: DisplayedConversationContext;
 }): Promise<TranscriptAppend> {
   const text = input.text.trim();
   if (!text) return { available: false };
@@ -140,6 +163,10 @@ export async function appendAssistantTurn(input: {
   if (!user) return { available: false };
   const db = supabase as unknown as LooseDb;
 
+  // A queued keepalive may arrive after an account or company change.
+  const workspaceId = await threadWorkspaceId();
+  if (!await acceptsThread(input.expected, user.id, workspaceId)) return { available: false };
+
   // THE THREAD IS RESOLVED HERE, SERVER-SIDE (P0 2026-10-14). A client
   // conversation id is only a hint: it is used when it is still this
   // person's visible thread in the CURRENT workspace, otherwise the one
@@ -147,7 +174,6 @@ export async function appendAssistantTurn(input: {
   // created. Before, a null id from a client that had not finished loading
   // created a second thread, and a stale id could write into another
   // workspace's thread.
-  const workspaceId = await threadWorkspaceId();
   const inWorkspace = (q: LooseFilter) =>
     workspaceId ? q.eq("organization_id", workspaceId) : q.is("organization_id", null);
   let conversationId: string | null = null;

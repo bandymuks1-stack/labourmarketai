@@ -237,7 +237,8 @@ import { isProjectStatus, type ProjectStatus } from "@/lib/projects/project-life
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { loadCriteriaSummaryForChat, loadWorkCardPrefillForChat } from "@/lib/conversation/criteria-summary";
 import { loadProfileSummaryForChat } from "@/lib/conversation/profile-summary";
-import { loadAssistantThread } from "@/lib/assistant/transcript";
+import type { DisplayedConversationContext } from "@/lib/conversation/dispatch-core";
+import { isCurrentConversationContext, loadAssistantThread } from "@/lib/assistant/transcript";
 import { postTranscriptTurn } from "@/lib/assistant/transcript-client";
 import { WorldStateProvider } from "@/components/app/world-state/world-state-provider";
 import { ContextPanel } from "@/components/app/world-state/context-panel";
@@ -1305,6 +1306,12 @@ export function ConversationChat({
   // conversation existed could open TWO threads. The chain starts with the
   // load, so early turns wait for it, and each append waits for the previous
   // one, so the first append creates the thread and the rest reuse it.
+  const voiceOwnerId = auth?.user?.id;
+  const displayedWorkspaceId = auth?.activeWorkspaceId;
+  const displayedThread = useMemo(() =>
+    voiceOwnerId && displayedWorkspaceId
+      ? { profileId: voiceOwnerId, workspaceId: displayedWorkspaceId }
+      : undefined, [voiceOwnerId, displayedWorkspaceId]);
   const transcriptRef = useRef<{ conversationId: string | null; enabled: boolean; chain: Promise<void> }>({
     conversationId: null,
     enabled: false,
@@ -1316,12 +1323,12 @@ export function ConversationChat({
   useEffect(() => {
     if (script) return; // design preview: never touches real persistence
     let cancelled = false;
-    const loading = loadAssistantThread();
+    const loading = loadAssistantThread(40, displayedThread);
     // The load only supplies a conversation-id HINT now; appends no longer
     // wait for it (the server resolves the thread itself — see persistTurn).
     loading.then(
       (res) => {
-        if (!res.available) return;
+        if (cancelled || !res.available) return;
         if (transcriptRef.current.conversationId === null) {
           transcriptRef.current.conversationId = res.conversationId;
         }
@@ -1367,7 +1374,7 @@ export function ConversationChat({
     };
     // labels/t are stable per locale; run once per surface mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [script]);
+  }, [script, displayedThread]);
 
   const persistTurn = useCallback(
     (role: "user" | "assistant", text: string) => {
@@ -1382,14 +1389,14 @@ export function ConversationChat({
       // question is always written before its answer.
       tr.chain = tr.chain
         .then(async () => {
-          const saved = await postTranscriptTurn({ conversationId: tr.conversationId, role, text, language: locale });
+          const saved = await postTranscriptTurn({ conversationId: tr.conversationId, role, text, language: locale, expected: displayedThread });
           if (saved) tr.conversationId = saved;
         })
         .catch(() => {
           /* degraded — nothing claimed */
         });
     },
-    [locale, script],
+    [locale, script, displayedThread],
   );
 
   const pushMessage = useCallback((message: ChatMessage) => {
@@ -4393,6 +4400,7 @@ export function ConversationChat({
         photoFirst?: boolean;
         explicit?: boolean;
         file?: File;
+        reviewedContext?: DisplayedConversationContext;
         voice?: { language: string; disclosureVersion: string };
       },
     ) => {
@@ -4463,6 +4471,7 @@ export function ConversationChat({
           labels={workLogLabels}
           photoFirst={opts?.photoFirst ?? false}
           initialFile={opts?.file ?? null}
+          reviewedContext={opts?.reviewedContext}
           voice={
             opts?.voice ??
             (turnOriginRef.current === "voice" ? (voiceProvenanceRef.current ?? undefined) : undefined)
@@ -4530,29 +4539,41 @@ export function ConversationChat({
     startWorkLog("", { explicit: true });
   }, [auth?.profile, identity, startWorkLog]);
 
-  const voiceDraftConsumedRef = useRef(false);
   useEffect(() => {
-    if (voiceDraftConsumedRef.current) return;
-    if (!auth?.profile || identity !== "person") return;
-    let draft: string | null = null;
+    if (script || !auth?.profile || identity !== "person" || !displayedThread) return;
+    let draft: string | null;
     try {
       draft = window.sessionStorage.getItem(VOICE_TRANSCRIPT_DRAFT_KEY);
-      if (draft !== null) {
-        window.sessionStorage.removeItem(VOICE_TRANSCRIPT_DRAFT_KEY);
-      }
     } catch {
-      draft = null;
+      return;
     }
-    const handoff = decodeVoiceHandoff(draft);
-    const text = handoff?.text ?? "";
-    if (!handoff || !text) return;
-    voiceDraftConsumedRef.current = true;
-    user(text);
-    // The provenance rides with the work-log flow's ONE save; it is a label on
-    // the record, not a second path (the dispatcher, confirmation and
-    // createJournalEntry are unchanged).
-    startWorkLog(text, { voice: { language: handoff.language, disclosureVersion: handoff.disclosureVersion } });
-  }, [auth?.profile, identity, user, startWorkLog]);
+    if (!draft) return;
+    const { profileId, workspaceId } = displayedThread;
+    const handoff = decodeVoiceHandoff(draft, profileId, workspaceId);
+    if (!handoff) {
+      try { window.sessionStorage.removeItem(VOICE_TRANSCRIPT_DRAFT_KEY); } catch { /* unavailable */ }
+      return;
+    }
+    // A cached layout can outlive a session change in another tab. Check
+    // just the displayed IDs before using any words. A later visit may retry
+    // a failed read. Never clear a newer draft or use a late response.
+    let cancelled = false;
+    void isCurrentConversationContext(displayedThread).then((current) => {
+      if (cancelled || !current) return;
+      try {
+        if (window.sessionStorage.getItem(VOICE_TRANSCRIPT_DRAFT_KEY) !== draft) return;
+        window.sessionStorage.removeItem(VOICE_TRANSCRIPT_DRAFT_KEY);
+      } catch {
+        return;
+      }
+      const text = handoff.text;
+      user(text);
+      startWorkLog(text, { voice: {
+        language: handoff.language, disclosureVersion: handoff.disclosureVersion,
+      }, reviewedContext: displayedThread });
+    }).catch(() => { /* Keep the same-person draft on a transient read failure. */ });
+    return () => { cancelled = true; };
+  }, [script, auth?.profile, identity, displayedThread, user, startWorkLog]);
 
   /**
    * The ONE work-context readback (Context Intelligence, rebuild phase 3):

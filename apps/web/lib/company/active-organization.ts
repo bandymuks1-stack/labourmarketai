@@ -459,6 +459,9 @@ export interface WorkspaceContext {
    *  was dropped there, so "absent from the list" read as a proven answer);
    *  absent only on EMPTY_WORKSPACE (no user). */
   readonly membershipsComplete?: boolean;
+  /** A working switch can use the cookie even when the durable read failed.
+   * A pending hand-off must not mistake that fallback for a verified choice. */
+  readonly selectionRead?: boolean;
 }
 
 const EMPTY_WORKSPACE: WorkspaceContext = {
@@ -675,6 +678,7 @@ export async function resolveActiveWorkspaceForCaller(
     ),
     pointerAvailable,
     membershipsComplete: memberships.complete,
+    selectionRead: !error && data != null,
   };
 }
 
@@ -756,5 +760,6 @@ export const getWorkspaceContext = cache(readOnlyScoped("workspace-context", asy
     // working switch buttons, never a "not enabled yet" production text.
     pointerAvailable: true,
     membershipsComplete: resolved.membershipsComplete,
+    selectionRead: resolved.selectionRead,
   };
 }));

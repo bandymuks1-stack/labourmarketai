@@ -27,6 +27,17 @@ describe("/api/assistant/transcript", () => {
     expect(append).toHaveBeenCalledWith({ conversationId: null, role: "user", text: "kiek žmonių dirba šiandien?", language: "lt" });
   });
 
+  it("passes the exact screen to the writer and never drops a malformed expectation", async () => {
+    const expected = { profileId: "worker", workspaceId: "personal" };
+    const turn = { role: "user", text: "reviewed" };
+    for (const invalid of [null, 4, {}, { ...expected, profileId: "" }, { ...expected, workspaceId: [] }]) {
+      expect((await POST(req({ ...turn, expected: invalid }))).status).toBe(400);
+    }
+    expect(append).not.toHaveBeenCalled();
+    await POST(req({ ...turn, expected }));
+    expect(append).toHaveBeenCalledWith(expect.objectContaining({ ...turn, expected }));
+  });
+
   it("refuses a cross-site write (another origin, or a cross-site fetch)", async () => {
     expect((await POST(req({ role: "user", text: "x" }, { origin: "https://evil.example", "sec-fetch-site": "cross-site" }))).status).toBe(403);
     expect((await POST(req({ role: "user", text: "x" }, { origin: "https://evil.example" }))).status).toBe(403);

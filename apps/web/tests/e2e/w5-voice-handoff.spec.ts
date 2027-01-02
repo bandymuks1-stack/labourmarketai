@@ -57,30 +57,29 @@ async function assertDraftConsumed(page: Page): Promise<void> {
   expect(residue).toBeNull();
 }
 
-test("desktop: a reviewed voice transcript becomes a chat work-log turn", async ({ page }) => {
-  await page.addInitScript(
-    ([k, v]) => window.sessionStorage.setItem(k, v),
-    [DRAFT_KEY, TRANSCRIPT] as [string, string],
-  );
-  await page.goto("/lt/dashboard");
-  await assertDraftConsumed(page);
-});
+for (const [label, raw] of [
+  ["legacy", TRANSCRIPT],
+  ["other account", JSON.stringify({ v: 2, ownerProfileId: "another-profile", workspaceId: "personal", origin: "voice", text: TRANSCRIPT })],
+] as const) {
+  test(`never display a ${label} draft`, async ({ page }) => {
+    await page.addInitScript(
+      ([key, value]) => {
+        const draft = value.startsWith("{")
+          ? JSON.stringify({ ...JSON.parse(value), at: Date.now() })
+          : value;
+        window.sessionStorage.setItem(key, draft);
+      },
+      [DRAFT_KEY, raw] as [string, string],
+    );
+    await page.goto("/lt/dashboard");
+    await expect.poll(() => page.evaluate((k) => sessionStorage.getItem(k), DRAFT_KEY), {
+      timeout: 60_000,
+    }).toBeNull();
+    await expect(page.getByTestId("msg-user").filter({ hasText: TRANSCRIPT })).toHaveCount(0);
+  });
+}
 
-test("mobile 375px: the same hand-off works and nothing overflows", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.addInitScript(
-    ([k, v]) => window.sessionStorage.setItem(k, v),
-    [DRAFT_KEY, TRANSCRIPT] as [string, string],
-  );
-  await page.goto("/lt/dashboard");
-  await assertDraftConsumed(page);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(1);
-});
-
-test("browser dictation: consent, listen, review, then the same chat work-log turn", async ({ page }) => {
+async function dictateAndReview(page: Page) {
   // Only the vendor recogniser supplies the sentence. This journey never needs
   // device access, including in browsers that also offer on-device dictation.
   await page.addInitScript((heard: string) => {
@@ -125,6 +124,19 @@ test("browser dictation: consent, listen, review, then the same chat work-log tu
   await expect(page.getByTestId("voice-transcript")).toHaveValue(TRANSCRIPT);
   await page.getByTestId("voice-use-in-journal").click();
   await assertDraftConsumed(page);
+}
+
+test("desktop: consent, listen, review and open the same work-log turn", async ({ page }) => {
+  await dictateAndReview(page);
+});
+
+test("mobile 375px: the same hand-off works and nothing overflows", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await dictateAndReview(page);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
 });
 
 test("the journal page opens the voice surface only when it can record", async ({ page }) => {
